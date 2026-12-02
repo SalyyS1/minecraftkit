@@ -116,7 +116,8 @@ def parse_sheet_json(payload: Any) -> SheetData:
 
 def load_sheet_json(path: Path) -> SheetData:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8-sig"))
+        # strict=False: Aseprite emits raw control characters from layer/tag names unescaped.
+        payload = json.loads(path.read_text(encoding="utf-8-sig"), strict=False)
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Cannot read sheet JSON {path}: {error}") from error
     return parse_sheet_json(payload)

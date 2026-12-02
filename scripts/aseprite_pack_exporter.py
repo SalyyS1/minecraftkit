@@ -43,11 +43,25 @@ _NAMESPACE_RE = re.compile(r"^[a-z0-9_.-]+$")
 _PATH_RE = re.compile(r"^[a-z0-9_.-]+(?:/[a-z0-9_.-]+)*$")
 
 
+# Device names Windows refuses as file names regardless of extension (CON.png is still CON).
+_WINDOWS_RESERVED = frozenset(
+    {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
+)
+
+
 def _check_id(namespace: str, path: str) -> None:
-    if not _NAMESPACE_RE.match(namespace):
+    """Accept only Minecraft resource-location characters, so ids can never leave the pack root.
+
+    fullmatch (not match + '$', which tolerates a trailing newline) with an ASCII charset rules out
+    absolute paths, drive letters (':'), backslashes and '..'/'.' segments are rejected explicitly.
+    """
+    if not isinstance(namespace, str) or not _NAMESPACE_RE.fullmatch(namespace) or namespace in (".", ".."):
         raise ValueError(f"namespace {namespace!r} must match [a-z0-9_.-]+.")
-    if not _PATH_RE.match(path) or any(part in (".", "..") for part in path.split("/")):
+    if not isinstance(path, str) or not _PATH_RE.fullmatch(path):
         raise ValueError(f"name {path!r} must be a lowercase resource path like 'ruby_sword' or 'tools/ruby'.")
+    for part in path.split("/"):
+        if part in (".", "..") or part.split(".")[0] in _WINDOWS_RESERVED:
+            raise ValueError(f"name {path!r} contains the reserved path segment {part!r}.")
 
 
 def resolve_pack_format(mc_version: str) -> tuple[int, int | None]:
@@ -116,10 +130,12 @@ def export_sheet(
 ) -> tuple[Path, Path]:
     """Export ``source`` as a vertical sheet + json-array data. Option order matters: --layer/--tag
     apply to the file that follows them, --scale to the files before it."""
+    # Absolute paths can never be mistaken for CLI options (a relative "--script.aseprite" could).
+    source = source.resolve()
     if not source.is_file():
         raise FileNotFoundError(f"Aseprite source not found: {source}")
-    sheet_png = out_dir / f"{stem}.png"
-    sheet_json = out_dir / f"{stem}.json"
+    sheet_png = out_dir.resolve() / f"{stem}.png"
+    sheet_json = out_dir.resolve() / f"{stem}.json"
     args: list[str] = []
     if layer is not None:
         args += ["--layer", layer]

@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import struct
 import sys
 import tempfile
@@ -81,6 +82,41 @@ def sheet_json(frames: list[tuple[int, int, int, int, int]], size: tuple[int, in
         ],
         "meta": {"size": {"w": size[0], "h": size[1]}, "frameTags": tags or [], "layers": []},
     }
+
+
+HOSTILE_NAMES = [
+    'a"); os.execute("calc") --',
+    'x\\"); os.exit(1) --',
+    "]] .. os.exit(1) .. [[",
+    "line\nos.exit(1)",
+    "tab\tcr\rnul\x00end",
+    "trailing backslash \\",
+    "rồng \U0001f40d",
+    "\x01\x7f9",
+]
+PRINTABLE_HOSTILE_NAMES = [n for n in HOSTILE_NAMES if all(ord(c) >= 0x20 and ord(c) != 0x7F for c in n)]
+_LUA_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+
+
+def decode_lua_literal(literal: str) -> str:
+    """Decode the subset of Lua short-string escapes that lua_string emits (backslash, quote, 3-digit)."""
+    assert literal[0] == literal[-1] == '"'
+    out = bytearray()
+    body, i = literal[1:-1], 0
+    while i < len(body):
+        char = body[i]
+        if char == "\\":
+            nxt = body[i + 1]
+            if nxt.isdigit():
+                out.append(int(body[i + 1:i + 4]))
+                i += 4
+                continue
+            out += nxt.encode("ascii")
+            i += 2
+            continue
+        out += char.encode("ascii")
+        i += 1
+    return out.decode("utf-8")
 
 
 def find_aseprite() -> aseprite_cli.AsepriteBinary | None:
@@ -408,6 +444,65 @@ class PackValidatorTests(unittest.TestCase):
         self.assertEqual(self.rules().get("mcmeta_gui"), "error")
 
 
+class SecurityHardeningTests(unittest.TestCase):
+    def test_hostile_names_round_trip_and_never_reach_code(self) -> None:
+        for name in HOSTILE_NAMES:
+            with self.subTest(name=name):
+                literal = lua_string(name)
+                literal.encode("ascii")
+                self.assertEqual(decode_lua_literal(literal), name)
+                self.assertNotIn("\n", literal)
+        for name in HOSTILE_NAMES:
+            if any(ord(char) < 0x20 or ord(char) == 0x7F for char in name):
+                with self.assertRaisesRegex(ValueError, "control characters"):
+                    validate_spec({"width": 1, "height": 1, "layers": [name]}, output="x.aseprite")
+        spec = {"width": 2, "height": 2, "palette": {"a": "#ffffff"}, "layers": PRINTABLE_HOSTILE_NAMES,
+                "draw": [{"layer": PRINTABLE_HOSTILE_NAMES[0], "rows": ["a"]}],
+                "tags": [{"name": name, "from": 0, "to": 0} for name in PRINTABLE_HOSTILE_NAMES]}
+        script = build_lua_script(validate_spec(spec, output='C:/out/"quoted";os.exit(1)--.aseprite'))
+        script.encode("ascii")
+        # Blank out every string literal: whatever is left is the code Lua would execute.
+        code_only = _LUA_LITERAL.sub('""', script)
+        self.assertNotIn("os.execute", code_only)
+        self.assertNotIn("os.exit", code_only)
+        self.assertEqual(code_only.count('"') % 2, 0)
+        decoded = {decode_lua_literal(literal) for literal in _LUA_LITERAL.findall(script)}
+        self.assertTrue(set(PRINTABLE_HOSTILE_NAMES) <= decoded)
+
+    def test_three_digit_escapes_do_not_swallow_following_digits(self) -> None:
+        self.assertEqual(lua_string("\n1"), '"\\0101"')
+        self.assertEqual(decode_lua_literal(lua_string("\n1")), "\n1")
+
+    def test_ids_cannot_escape_the_pack_root(self) -> None:
+        hostile = [
+            ("demo", "../evil"), ("demo", "a/../../evil"), ("demo", "/abs"), ("demo", "C:/evil"), ("demo", "c:evil"),
+            ("demo", "a\\b"), ("demo", "ruby\n"), ("demo", "a//b"), ("demo", "./x"), ("demo", "con"),
+            ("demo", "tools/aux.v2"), ("demo", "Ruby"), ("demo", "r\u00fcby"), ("..", "x"), ("C:", "x"),
+            ("de/mo", "x"), ("demo\n", "x"), ("", "x"), ("demo", ""),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "pack"
+            for namespace, name in hostile:
+                with self.subTest(namespace=namespace, name=name):
+                    with self.assertRaises(ValueError):
+                        aseprite_pack_exporter.export_to_pack(
+                            kind="item", pack_dir=pack, namespace=namespace, name=name,
+                            sheet_png=RUBY_SHEET_PNG, sheet_json=RUBY_SHEET_JSON,
+                        )
+            with self.assertRaises(ValueError):
+                aseprite_pack_exporter.export_to_pack(
+                    kind="font_glyph", pack_dir=pack, namespace="demo", name="g", font="../../evil",
+                    sheet_png=RUBY_SHEET_PNG, sheet_json=RUBY_SHEET_JSON, glyph_chars=["a"],
+                )
+            written = [p for p in Path(tmp).rglob("*") if p.is_file()]
+            self.assertTrue(all(pack in p.parents for p in written), written)
+
+    def test_subprocess_is_never_given_a_shell(self) -> None:
+        source = (SCRIPTS / "aseprite_cli.py").read_text(encoding="utf-8")
+        self.assertNotIn("shell=True", source)
+        self.assertNotIn("os.system", source)
+
+
 class McpWiringTests(unittest.TestCase):
     def setUp(self) -> None:
         self.server = MinecraftKitMcpServer(root=ROOT)
@@ -490,6 +585,16 @@ class AsepriteEndToEndTests(unittest.TestCase):
         for relative in ("textures/item/ruby.png.mcmeta", "models/item/ruby.json", "items/ruby.json"):
             self.assertEqual((via_source / "assets/demo" / relative).read_text(),
                              (via_sheet / "assets/demo" / relative).read_text(), relative)
+
+    def test_hostile_layer_and_tag_names_survive_a_real_run(self) -> None:
+        names = PRINTABLE_HOSTILE_NAMES
+        spec = {"width": 2, "height": 2, "palette": {"a": "#ffffff"}, "layers": names,
+                "draw": [{"layer": names[0], "rows": ["a"]}],
+                "tags": [{"name": names[1], "from": 0, "to": 0}]}
+        art = self.tmp / "hostile.aseprite"
+        result = aseprite_pack_tools.draw_sprite(spec, str(art), preview_scale=0)
+        self.assertEqual(result["layers"], names)
+        self.assertEqual([tag["name"] for tag in result["tags"]], [names[1]])
 
     def test_equipment_layers_exported_per_layer_type(self) -> None:
         spec = {"width": 64, "height": 32, "palette": {"a": "#aa2233", "b": "#2233aa"},

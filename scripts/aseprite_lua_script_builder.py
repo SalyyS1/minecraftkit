@@ -77,7 +77,7 @@ def parse_hex_color(raw: Any, *, where: str) -> tuple[int, int, int, int]:
     """Parse ``#RRGGBB`` or ``#RRGGBBAA`` into an RGBA tuple."""
     if not isinstance(raw, str):
         raise ValueError(f"{where}: colour must be a '#RRGGBB' or '#RRGGBBAA' string.")
-    match = _HEX_RE.match(raw.strip())
+    match = _HEX_RE.fullmatch(raw.strip())
     if match is None:
         raise ValueError(f"{where}: invalid colour {raw!r}; expected '#RRGGBB' or '#RRGGBBAA'.")
     rgb = match.group(1)
@@ -98,6 +98,10 @@ def _name_field(raw: Any, *, where: str) -> str:
         raise ValueError(f"{where} must be a non-empty string.")
     if len(raw) > 64:
         raise ValueError(f"{where} must be at most 64 characters.")
+    # Aseprite 1.3.18.5 writes layer/tag names into its --data JSON without escaping control
+    # characters, which makes that JSON unparseable; such names are also useless in an editor.
+    if any(ord(char) < 0x20 or ord(char) == 0x7F for char in raw):
+        raise ValueError(f"{where} must not contain control characters.")
     return raw
 
 
