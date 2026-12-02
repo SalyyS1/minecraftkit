@@ -2871,12 +2871,12 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_pack_deploy_custom_content",
-        "title": "Nexo / CraftEngine Custom Content Generator & Safe Deployer",
+        "title": "Nexo / CraftEngine / ItemsAdder Custom Content Generator & Safe Deployer",
         "description": (
             "Turn a vanilla resource pack folder plus a small item spec (items, note-block blocks, furniture, "
             "CraftEngine ModelEngine furniture) into documented Nexo items/ + pack/external_packs/ and CraftEngine "
-            "resources/<pack>/ configs, then plan (diff), apply (backup + atomic write) or roll back on a local "
-            "server folder or over SFTP, with optional RCON reload (nexo reload / ce reload all)."
+            "resources/<pack>/ configs (ItemsAdder contents/<namespace>/ on request), then plan (diff), apply (backup + atomic write) or roll back on a local "
+            "server folder or over SFTP, with optional RCON reload (nexo reload / ce reload all / iazip)."
         ),
         "inputSchema": {
             "type": "object",
@@ -2884,7 +2884,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "action": {"type": "string", "enum": ["generate", "plan", "apply", "rollback"], "default": "plan"},
                 "spec": {"type": "object", "description": "{pack: {name, namespace, author?, version?, description?}, items: [{id, kind?: item|block|furniture, display_name?, material?, lore?, texture? | model?, hardness?, hitbox?: solid|none, seat?: [x,y,z], modelengine_model?}]}"},
                 "pack_dir": {"type": "string", "description": "Local vanilla resource pack folder containing assets/."},
-                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine"]}},
+                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine", "itemsadder"]}, "description": "Default ['nexo', 'craftengine']."},
                 "target": {"type": "string", "enum": ["local", "sftp"], "default": "local"},
                 "server_root": {"type": "string", "description": "Local server folder (target=local)."},
                 "sftp": {

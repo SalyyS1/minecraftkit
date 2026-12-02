@@ -1,10 +1,10 @@
-# Custom Content Deploy: Nexo and CraftEngine
+# Custom Content Deploy: Nexo, CraftEngine and ItemsAdder
 
-`mc_pack_deploy_custom_content` turns a vanilla resource pack folder plus a small item spec into plugin-native configs for **Nexo** and **CraftEngine**, then deploys them to a server folder (local or SFTP) with a diff preview, a backup set, atomic writes, rollback, and an optional RCON reload.
+`mc_pack_deploy_custom_content` turns a vanilla resource pack folder plus a small item spec into plugin-native configs for **Nexo** and **CraftEngine** (and **ItemsAdder** when requested), then deploys them to a server folder (local or SFTP) with a diff preview, a backup set, atomic writes, rollback, and an optional RCON reload.
 
 Code: `scripts/custom_content_generator.py` (spec validation and config generation), `scripts/custom_content_deployer.py` (plan, apply, rollback, reload). Tests: `tests/test_custom_content_deploy.py`.
 
-ItemsAdder is not supported. This page and the generator only cover keys that were checked against the plugins' own documentation (retrieved 2026-12-03, Nexo docs for Nexo 1.29 and CraftEngine wiki `main`).
+`platforms` defaults to `["nexo", "craftengine"]`; add `"itemsadder"` to emit ItemsAdder configs. This page and the generator only cover keys that were checked against the plugins' own documentation (retrieved 2026-12-03: Nexo docs for Nexo 1.29, the CraftEngine wiki `main` branch, and the ItemsAdder wiki).
 
 ## Inputs
 
@@ -60,6 +60,15 @@ Not emitted for Nexo, because the generator does not map them: block hardness, s
 
 Keys emitted: `items.<ns:id>.material`, `data.item_name`, `data.lore`, `texture` or `model` (Your First Item, Item Models). Blocks use `behavior: {type: block_item, block: {state: {auto_state: note_block, texture|model}, settings: {hardness}, loot: {template: default:loot_table/self}}}`, and the item `model` points at the generated block model (Your First Block). Furniture uses `behavior: {type: furniture_item, rules.ground, furniture.variants.ground.elements/hitboxes, furniture.loot}` (Your First Furniture), with a `{type: model_engine, model: <name>}` element when `modelengine_model` is set (Furniture Variants). CraftEngine documents that textures load only from `textures/item/` and `textures/block/`, so the tool warns about any other texture folder.
 
+### ItemsAdder
+
+| File | Source |
+|---|---|
+| `plugins/ItemsAdder/contents/<namespace>/configs/<name>.yml` | Contents Folder page, "folders structure method 2" |
+| `plugins/ItemsAdder/contents/<namespace>/resourcepack/assets/...` | Same page |
+
+Keys emitted: `info.namespace`, `items.<id>.name` and `lore` (Item Properties > Basic; `name` replaced `display_name` after ItemsAdder 4.0.8), `material`, and `graphics.texture` or `graphics.model` (1.21.4+ Modern Items Creation, which requires ItemsAdder 4.0.13+ and 1.21.4+ clients). Blocks use `behaviours.block.placed_model.type: REAL_NOTE` plus optional `behaviours.block.hardness` (Blocks page). Furniture uses `behaviours.furniture.solid` with the default 1x1x1 hitbox (Furniture Example page). Graphics paths are namespace-relative, so a texture or model from another namespace is rejected. Seats and ModelEngine-only furniture are not emitted. The furniture example page uses the older `resource` key; using `graphics` for furniture follows the Modern Items page, which says `graphics` replaces `resource`. That pairing has not been tested on a live server.
+
 ## Actions
 
 | Action | Writes? | Result |
@@ -80,6 +89,7 @@ Pass `reload: {enabled: true, rcon_host, rcon_port, rcon_password, dry_run}` wit
 
 - Nexo: `nexo reload` reloads items, recipes, and the pack (Commands page).
 - CraftEngine: `ce reload all` reloads config, recipes, and hosting, then runs `reload_pack` workflows (Commands reference; Project Structure says texture and model changes need `all`).
+- ItemsAdder: `iazip` runs `/iareload` and generates the pack (Commands page).
 
 `reload.dry_run` defaults to `true`. Neither plugin's documentation says whether these commands accept console or RCON senders. That support is assumed here and has not been verified.
 
@@ -102,4 +112,5 @@ Review the plan, run it again with `"action": "apply"`, and keep the returned `b
 
 - Nexo: <https://docs.nexomc.com/community-guides/vendors>, <https://docs.nexomc.com/configuration/items>, <https://docs.nexomc.com/general-usage/faq>, <https://docs.nexomc.com/mechanics/custom-block-mechanics/noteblock-mechanic>, <https://docs.nexomc.com/mechanics/furniture-mechanic>, <https://docs.nexomc.com/configuration/resourcepack>, <https://docs.nexomc.com/general-usage/commands>
 - CraftEngine wiki source (<https://github.com/Xiao-MoMi/craft-engine-wiki>): `docs/getting_start/project_structure.mdx`, `items.mdx`, `item_models.mdx`, `first_block.mdx`, `first_furniture.mdx`, `docs/configuration/furniture/variants.mdx`; commands: <https://xiao-momi.github.io/craft-engine-wiki/reference/commands>
+- ItemsAdder: <https://wiki.itemsadder.com/plugin-usage/beginners/configs-and-resourcepack>, <https://wiki.itemsadder.com/adding-content/items/item-properties/basic>, <https://wiki.itemsadder.com/adding-content/items/modern-items-creation>, <https://wiki.itemsadder.com/adding-content/blocks>, <https://wiki.itemsadder.com/adding-content/furnitures/example>, <https://wiki.itemsadder.com/plugin-usage/plugin-configuration/commands>
 - CraftEngine source (<https://github.com/Xiao-MoMi/craft-engine>): `common-files/src/main/resources/resources/default_assets/pack.yml`, `default_templates/configuration/templates/loot_tables.yml` (defines `default:loot_table/self` and `default:loot_table/furniture`), `commands.yml`

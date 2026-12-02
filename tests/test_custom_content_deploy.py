@@ -155,6 +155,29 @@ class GeneratorTests(unittest.TestCase):
             self.assertEqual(yaml.safe_load(files[f"{base}/configuration/salyvn_gear.yml"].decode("utf-8")), tree)
             self.assertEqual(yaml.safe_load(files[f"{base}/pack.yml"].decode("utf-8"))["namespace"], "salyvn")
 
+    def test_itemsadder_contents_layout_and_graphics(self) -> None:
+        out = generator.generate(SPEC, self.pack, ["itemsadder"])
+        files = out["files"]
+        cfg = "plugins/ItemsAdder/contents/salyvn/configs/salyvn_gear.yml"
+        self.assertIn(cfg, files)
+        self.assertIn("plugins/ItemsAdder/contents/salyvn/resourcepack/assets/salyvn/textures/block/ruby_block.png", files)
+        tree, warnings = generator.build_itemsadder_config(generator.normalize_spec(SPEC))
+        self.assertEqual(tree["info"], {"namespace": "salyvn"})
+        items = tree["items"]
+        self.assertEqual(items["ruby"], {
+            "name": "<red>Ruby", "lore": ["<!i><gray>Shiny"], "material": "PAPER", "graphics": {"texture": "item/ruby"},
+        })
+        self.assertEqual(items["ruby_sword"]["graphics"], {"model": "item/ruby_sword"})
+        self.assertEqual(items["ruby_block"]["behaviours"], {"block": {"placed_model": {"type": "REAL_NOTE"}, "hardness": 4.5}})
+        self.assertEqual(items["chair"]["behaviours"], {"furniture": {"solid": True}})
+        self.assertTrue(any("4.0.13" in w for w in warnings))
+        self.assertEqual(out["summary"]["platforms"]["itemsadder"]["reload_command"], "iazip")
+        if yaml is not None:
+            self.assertEqual(yaml.safe_load(files[cfg].decode("utf-8")), tree)
+        foreign = {"pack": SPEC["pack"], "items": [{"id": "x", "texture": "minecraft:item/diamond"}]}
+        with self.assertRaises(generator.SpecError):
+            generator.build_itemsadder_config(generator.normalize_spec(foreign))
+
     def test_modelengine_furniture_is_craftengine_only(self) -> None:
         spec = {"pack": SPEC["pack"], "items": [{"id": "statue", "kind": "furniture", "modelengine_model": "statue"}]}
         tree, warnings = generator.build_craftengine_config(generator.normalize_spec(spec))
