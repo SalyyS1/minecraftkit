@@ -108,6 +108,14 @@ Pass `reload: {enabled: true, rcon_host, rcon_port, rcon_password, dry_run}` wit
 
 Review the plan, run it again with `"action": "apply"`, and keep the returned `backup_id` so you can roll back.
 
+The same flow is available from the command line. The CLI takes a local folder or an SFTP vault profile; it never accepts a password on the command line:
+
+```bash
+python scripts/custom_content_deployer.py plan --spec spec.json --pack-dir packs/salyvn_gear --platform nexo --platform craftengine --server-root servers/staging
+python scripts/custom_content_deployer.py apply --spec spec.json --pack-dir packs/salyvn_gear --sftp-profile prod --remote-root /home/container
+python scripts/custom_content_deployer.py rollback --server-root servers/staging --backup-id 20261203T010203Z-1a2b3c4d
+```
+
 ## Sources
 
 - Nexo: <https://docs.nexomc.com/community-guides/vendors>, <https://docs.nexomc.com/configuration/items>, <https://docs.nexomc.com/general-usage/faq>, <https://docs.nexomc.com/mechanics/custom-block-mechanics/noteblock-mechanic>, <https://docs.nexomc.com/mechanics/furniture-mechanic>, <https://docs.nexomc.com/configuration/resourcepack>, <https://docs.nexomc.com/general-usage/commands>

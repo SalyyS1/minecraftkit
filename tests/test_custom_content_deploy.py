@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -332,6 +334,19 @@ class DeployerTests(unittest.TestCase):
         undo_first = deployer.deploy_custom_content(action="rollback", target="local", server_root=str(self.server), backup_id=first_backup)
         self.assertEqual(undo_first["skipped"], [{"path": cfg.relative_to(self.server).as_posix(), "reason": "modified since deploy"}])
         self.assertFalse((self.server / "plugins/Nexo/items/salyvn_gear/salyvn_gear.yml").exists())
+
+    def test_cli_plan_and_error_exit(self) -> None:
+        spec_path = self.root / "spec.json"
+        spec_path.write_text(json.dumps(SPEC), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = deployer.main(["plan", "--spec", str(spec_path), "--pack-dir", str(self.pack),
+                                  "--platform", "craftengine", "--server-root", str(self.server)])
+        self.assertEqual(code, 0)
+        self.assertEqual(set(json.loads(out.getvalue())["counts"]), {"new"})
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            code = deployer.main(["apply", "--spec", str(spec_path), "--pack-dir", str(self.pack), "--server-root", str(self.root / "missing")])
+        self.assertEqual(code, 1)
+        self.assertIn("server_root", err.getvalue())
 
     def test_rollback_rejects_bad_backup_id(self) -> None:
         with self.assertRaises(RuntimeError):

@@ -423,3 +423,42 @@ def deploy_custom_content(
             dry_run=bool(reload.get("dry_run", True)),
         )
     return result
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI: local folder or vault-profile SFTP only (passwords are never taken from argv)."""
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description="Generate and deploy Nexo/CraftEngine/ItemsAdder custom content.")
+    parser.add_argument("action", choices=ACTIONS)
+    parser.add_argument("--spec", type=Path, help="Item spec JSON file (not needed for rollback).")
+    parser.add_argument("--pack-dir", default="", help="Vanilla resource pack folder containing assets/.")
+    parser.add_argument("--platform", action="append", choices=generator.SUPPORTED_PLATFORMS, dest="platforms")
+    parser.add_argument("--server-root", default="", help="Local server folder (local target).")
+    parser.add_argument("--sftp-profile", default="", help="mc_ops_profile_vault profile name (SFTP target).")
+    parser.add_argument("--remote-root", default="/", help="Remote server folder for the SFTP target.")
+    parser.add_argument("--backup-id", default="")
+    args = parser.parse_args(argv)
+    try:
+        spec = json.loads(args.spec.read_text(encoding="utf-8")) if args.spec else None
+        target = "sftp" if args.sftp_profile else "local"
+        result = deploy_custom_content(
+            action=args.action,
+            spec=spec,
+            pack_dir=args.pack_dir,
+            platforms=args.platforms,
+            target=target,
+            server_root=args.server_root,
+            sftp={"profile": args.sftp_profile, "remote_root": args.remote_root} if args.sftp_profile else None,
+            backup_id=args.backup_id,
+        )
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
+        print(f"custom content deploy failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
