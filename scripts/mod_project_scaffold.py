@@ -368,8 +368,10 @@ def generate_scaffold(args: dict[str, Any], *, resolver: toolchain.ToolchainReso
     steps = [
         f"Install JDK {java} and point Gradle at it (Gradle must itself run on Java {java} for Minecraft "
         f"{'26.1+, per the Fabric 26.1 announcement' if tc['unobfuscated'] else req['mc_version']}).",
-        f"Create the wrapper: `gradle wrapper --gradle-version {tc['gradle']['value']}` (or copy gradlew + "
-        "gradle/wrapper/gradle-wrapper.jar from the official template).",
+        f"Add the wrapper scripts: run `gradle wrapper --gradle-version {tc['gradle']['value']}` in an EMPTY "
+        "folder and copy gradlew, gradlew.bat and gradle/wrapper/gradle-wrapper.jar in (running it inside the "
+        "project fails when your local Gradle is older than the Loom/MDG plugin requires), or copy them from the "
+        "official template. gradle-wrapper.properties is already generated.",
         "Run `./gradlew build`; the mod jar lands in build/libs/.",
         "Inspect the built jar with mc_mod_inspect_jar before publishing.",
     ]
