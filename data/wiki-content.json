@@ -542,6 +542,22 @@
           "points": ["After the npm package is public, use npx minecraftkit install --target both or npm install -g minecraftkit.", "doctor checks Node, PowerShell, Python, and Codex/Claude topology; commands list the ten mc:* routes.", "The CLI runs only its locally packaged bootstrap; that bootstrap still downloads the GitHub release, verifies SHA-256, and invokes the transactional installer.", "There is no postinstall hook, telemetry, token, or background update; use --dry-run before changing a sensitive environment."]
         }
       }
+    },
+    {
+      "id": "custom-content-deploy",
+      "keywords": ["nexo", "craftengine", "custom items", "furniture", "custom block", "deploy", "sftp", "resource pack", "mc_pack_deploy_custom_content"],
+      "content": {
+        "vi": {
+          "title": "Triển khai nội dung tùy biến Nexo & CraftEngine",
+          "summary": "mc_pack_deploy_custom_content biến resource pack vanilla + spec item thành config gốc của Nexo/CraftEngine và triển khai an toàn lên server.",
+          "points": ["Đầu vào: thư mục resource pack vanilla (assets/<namespace>/textures|models) và spec item JSON (item, block note_block, furniture).", "Nexo: sinh plugins/Nexo/items/<pack>/<pack>.yml (itemname, material, Pack.texture/model, Mechanics.custom_block/furniture) và chép pack vào pack/external_packs/<pack>/.", "CraftEngine: sinh resources/<pack>/pack.yml, configuration/<pack>.yml (behavior block_item/furniture_item, element model_engine) và resourcepack/assets/.", "Hành động generate/plan/apply/rollback: plan hiện diff, apply sao lưu vào .mckit-backups/<backup_id>/ rồi ghi atomic; đích local hoặc SFTP (profile vault).", "Reload tùy chọn qua RCON: nexo reload và ce reload all (mặc định dry-run). Chỉ phát ra key đã đối chiếu tài liệu chính thức; ItemsAdder chưa hỗ trợ."]
+        },
+        "en": {
+          "title": "Nexo & CraftEngine custom content deploy",
+          "summary": "mc_pack_deploy_custom_content turns a vanilla resource pack plus an item spec into native Nexo/CraftEngine configs and deploys them safely.",
+          "points": ["Input: a vanilla resource pack folder (assets/<namespace>/textures|models) plus a JSON item spec (items, note-block blocks, furniture).", "Nexo: writes plugins/Nexo/items/<pack>/<pack>.yml (itemname, material, Pack.texture/model, Mechanics.custom_block/furniture) and copies the pack into pack/external_packs/<pack>/.", "CraftEngine: writes resources/<pack>/pack.yml, configuration/<pack>.yml (block_item/furniture_item behaviors, model_engine elements) and resourcepack/assets/.", "Actions generate/plan/apply/rollback: plan shows diffs, apply backs up to .mckit-backups/<backup_id>/ then writes atomically; local folder or SFTP (profile vault) targets.", "Optional RCON reload: nexo reload and ce reload all (dry-run by default). Only keys verified against official docs are emitted; ItemsAdder is not supported."]
+        }
+      }
     }
   ],
   "installers": [
