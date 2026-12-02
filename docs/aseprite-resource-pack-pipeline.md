@@ -61,7 +61,7 @@ sheet JSON fixtures next to it were made by that spec in Aseprite 1.3.18.5.
 | `gui_sprite` | `textures/gui/sprites/<name>.png` + `gui.scaling` (`stretch` / `tile` / `nine_slice`) |
 | `font_glyph` | `textures/font/<name>.png` + a `bitmap` provider merged into `font/<font>.json` (`glyph_chars` rows, `ascent` defaults to height − 1) |
 | `equipment` | `textures/entity/equipment/<layer_type>/<name>.png` per Aseprite layer named after a layer type (`humanoid`, `humanoid_leggings`, `wings`, `wolf_body`, ...) + `equipment/<name>.json` |
-| `trim_pattern` | `textures/trims/entity/<humanoid|humanoid_leggings>/<name>.png` + `{"palette": {"base_palette": "trim_base"}}` mcmeta. Only for 26.3+ (resource format 97). Older versions used the `armor_trims` atlas, which this exporter refuses to write. The data-pack `trim_pattern` entry is your job. |
+| `trim_pattern` | `textures/trims/entity/<layer>/<name>.png` (layer `humanoid` or `humanoid_leggings`). For 26.3+ (resource format 97) each gets a `{"palette": {"base_palette": "trim_base"}}` mcmeta. For 1.21.11, 26.1 and 26.2 (formats 75, 84, 88) the textures are added to a `paletted_permutations` source in `assets/minecraft/atlases/armor_trims.json` (atlas sources merge across packs; palette key and 16 permutations copied from those releases). Other formats are refused. The data-pack `trim_pattern` entry is your job. |
 
 `pack.mcmeta` is created for `mc_version` (default `26.3` → `min_format`/`max_format` `[97, 1]`)
 when it does not exist. An existing one is never touched. Existing asset files are only replaced

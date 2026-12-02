@@ -103,4 +103,4 @@ Validate JSON/schema/references, case-sensitive paths, cycles, allocation confli
 
 ## Authoring Art with Aseprite
 
-To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack assets, use `mc_aseprite_draw_sprite`, `mc_aseprite_export_pack_asset` and `mc_pack_validate_textures` (the CLI is `scripts/aseprite_pack_tools.py`). They export item textures with `items/` definitions, frame-duration `.mcmeta` animations, GUI sprites, bitmap font glyphs, equipment layers and 26.3 trim patterns. See [docs/aseprite-resource-pack-pipeline.md](../docs/aseprite-resource-pack-pipeline.md).
+To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack assets, use `mc_aseprite_draw_sprite`, `mc_aseprite_export_pack_asset` and `mc_pack_validate_textures` (the CLI is `scripts/aseprite_pack_tools.py`). They export item textures with `items/` definitions, frame-duration `.mcmeta` animations, GUI sprites, bitmap font glyphs, equipment layers and trim patterns (26.3+ palette mcmeta, 1.21.11–26.2 atlas entry). See [docs/aseprite-resource-pack-pipeline.md](../docs/aseprite-resource-pack-pipeline.md).

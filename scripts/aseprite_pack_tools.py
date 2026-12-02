@@ -153,7 +153,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "Export a .aseprite file (or a pre-exported sheet PNG + Aseprite --data JSON) into a plain pack folder: "
             "item (texture + models/item + 1.21.4+ items/ definition), texture, gui_sprite (gui.scaling), "
             "font_glyph (bitmap provider merged into font/<id>.json), equipment (per-layer-type textures + "
-            "equipment/<id>.json) or trim_pattern (26.3+ palette mcmeta). Frame durations become mcmeta "
+            "equipment/<id>.json) or trim_pattern (26.3+ palette mcmeta, or armor_trims atlas entry for 1.21.11-26.2). Frame durations become mcmeta "
             "frametime/frames in ticks; a chosen tag's direction (pingpong, reverse) becomes the frame order. "
             "Writes pack.mcmeta for the target version when missing."
         ),

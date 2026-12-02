@@ -352,11 +352,31 @@ class PackExporterOfflineTests(unittest.TestCase):
         self.assertTrue(any("trim_pattern/spiral.json" in w for w in result["warnings"]))
         self.assertTrue(validate_pack(self.pack)["ok"])
 
-        with self.assertRaisesRegex(ValueError, "26.3"):
+        old_pack = self.tmp / "old"
+        for name in ("spiral", "wave"):
             aseprite_pack_exporter.export_to_pack(
-                kind="trim_pattern", pack_dir=self.tmp / "old", namespace="demo", name="spiral",
-                mc_version="26.2", layer_pngs={"humanoid": str(humanoid)},
+                kind="trim_pattern", pack_dir=old_pack, namespace="demo", name=name, mc_version="26.2",
+                layer_pngs={"humanoid": str(humanoid), "humanoid_leggings": str(leggings)},
             )
+        atlas = json.loads((old_pack / "assets/minecraft/atlases/armor_trims.json").read_text())
+        self.assertEqual(len(atlas["sources"]), 1)
+        source = atlas["sources"][0]
+        self.assertEqual(source["palette_key"], "minecraft:trims/color_palettes/trim_palette")
+        self.assertEqual(len(source["permutations"]), 16)
+        self.assertEqual(source["textures"], [
+            "demo:trims/entity/humanoid/spiral", "demo:trims/entity/humanoid_leggings/spiral",
+            "demo:trims/entity/humanoid/wave", "demo:trims/entity/humanoid_leggings/wave",
+        ])
+        self.assertFalse((old_pack / "assets/demo/textures/trims/entity/humanoid/spiral.png.mcmeta").exists())
+        self.assertTrue(validate_pack(old_pack)["ok"])
+        for version in ("1.21.4", "1.20.1"):
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(ValueError, r"supported are 26\.3\+"):
+                    aseprite_pack_exporter.export_to_pack(
+                        kind="trim_pattern", pack_dir=self.tmp / f"old-{version}", namespace="demo",
+                        name="spiral", mc_version=version, layer_pngs={"humanoid": str(humanoid)},
+                    )
+                self.assertFalse((self.tmp / f"old-{version}").exists())
         with self.assertRaisesRegex(ValueError, "not a equipment layer type"):
             aseprite_pack_exporter.export_to_pack(
                 kind="equipment", pack_dir=self.pack, namespace="demo", name="bad",

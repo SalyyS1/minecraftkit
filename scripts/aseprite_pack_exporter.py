@@ -12,8 +12,9 @@ Asset kinds and where they land (paths verified against misode/mcmeta release as
   * ``gui_sprite``   textures/gui/sprites/<p>.png (+ gui.scaling / animation mcmeta)
   * ``font_glyph``   textures/font/<p>.png and a bitmap provider merged into font/<font>.json
   * ``equipment``    textures/entity/equipment/<layer_type>/<p>.png per layer, equipment/<p>.json
-  * ``trim_pattern`` textures/trims/entity/<humanoid|humanoid_leggings>/<p>.png + palette mcmeta
-                     (26.3 layout, resource format >= 97; older formats used an atlas and are refused)
+  * ``trim_pattern`` textures/trims/entity/<humanoid|humanoid_leggings>/<p>.png plus, for 26.3+
+                     (format >= 97), a palette mcmeta; for 1.21.11/26.1/26.2 an entry in
+                     assets/minecraft/atlases/armor_trims.json. Other formats are refused.
 """
 
 from __future__ import annotations
@@ -37,6 +38,21 @@ EQUIPMENT_LAYER_TYPES = frozenset({
 })
 TRIM_LAYER_TYPES = ("humanoid", "humanoid_leggings")
 TRIM_PALETTE_FORMAT = 97  # 26.3: trims/entity textures carry {"palette": {"base_palette": "trim_base"}}
+# Before 26.3 the trim textures are listed in the armor_trims atlas. Atlas sources from every active
+# pack are combined (minecraft.wiki "Atlas"), so a pack adds one paletted_permutations source.
+# The palette key and the 16 permutations below are identical in the vanilla
+# assets/minecraft/atlases/armor_trims.json of 1.21.11, 26.1 and 26.2 (misode/mcmeta *-assets tags),
+# so only those release formats are accepted; other formats are refused rather than guessed.
+TRIM_ATLAS_FORMATS = {75: "1.21.11", 84: "26.1.x", 88: "26.2"}
+TRIM_ATLAS_REL = "assets/minecraft/atlases/armor_trims.json"
+TRIM_ATLAS_PALETTE_KEY = "minecraft:trims/color_palettes/trim_palette"
+TRIM_ATLAS_PERMUTATIONS = {
+    material: f"minecraft:trims/color_palettes/{material}"
+    for material in (
+        "amethyst", "copper", "copper_darker", "diamond", "diamond_darker", "emerald", "gold", "gold_darker",
+        "iron", "iron_darker", "lapis", "netherite", "netherite_darker", "quartz", "redstone", "resin",
+    )
+}
 ITEM_PARENTS = {"generated": "minecraft:item/generated", "handheld": "minecraft:item/handheld"}
 DEFAULT_MC_VERSION = "26.3"
 _NAMESPACE_RE = re.compile(r"^[a-z0-9_.-]+$")
@@ -198,10 +214,12 @@ def export_to_pack(
     if (source is None) == (sheet_png is None and layer_pngs is None):
         raise ValueError("Pass exactly one input: source (.aseprite) or sheet_png+sheet_json / layer_pngs.")
     fmt = resolve_pack_format(mc_version)
-    if kind == "trim_pattern" and fmt[0] < TRIM_PALETTE_FORMAT:
+    if kind == "trim_pattern" and fmt[0] < TRIM_PALETTE_FORMAT and fmt[0] not in TRIM_ATLAS_FORMATS:
+        supported = ", ".join(f"{label} (format {number})" for number, label in TRIM_ATLAS_FORMATS.items())
         raise ValueError(
-            f"trim_pattern export targets resource format >= {TRIM_PALETTE_FORMAT} (26.3+); "
-            f"{mc_version} uses the armor_trims atlas instead, which this exporter does not write."
+            f"trim_pattern cannot target {mc_version} (resource format {fmt[0]}): supported are 26.3+ "
+            f"(format >= {TRIM_PALETTE_FORMAT}, palette mcmeta) and the armor_trims atlas releases {supported}. "
+            "Older releases use different trim texture paths or palette sets, which were not verified."
         )
     pack_root = Path(pack_dir)
     writer = _Writer(pack_root, overwrite)
@@ -227,8 +245,12 @@ def export_to_pack(
                 else:
                     texture_rel = f"{base}/textures/trims/entity/{layer_type}/{name}.png"
                 writer.copy(texture_rel, png)
-                if kind == "trim_pattern":
+                if kind == "trim_pattern" and fmt[0] >= TRIM_PALETTE_FORMAT:
                     writer.json(texture_rel + ".mcmeta", {"palette": {"base_palette": "trim_base"}})
+            if kind == "trim_pattern" and fmt[0] < TRIM_PALETTE_FORMAT:
+                _merge_trim_atlas(
+                    writer, [f"{namespace}:trims/entity/{layer_type}/{name}" for layer_type in layer_files]
+                )
             if kind == "equipment":
                 writer.json(
                     f"{base}/equipment/{name}.json",
@@ -343,6 +365,41 @@ def _layer_textures(
         png, _ = export_sheet(binary, source, work, f"layer_{layer_type}", layer=aseprite_layer)
         result[layer_type] = png
     return result
+
+
+def _merge_trim_atlas(writer: _Writer, textures: list[str]) -> None:
+    """Add trim textures to this pack's armor_trims atlas, keeping any sources already there."""
+    target = writer.root / TRIM_ATLAS_REL
+    data: dict[str, Any] = {"sources": []}
+    if target.is_file():
+        try:
+            data = json.loads(target.read_text(encoding="utf-8-sig"))
+        except json.JSONDecodeError as error:
+            raise ValueError(f"{TRIM_ATLAS_REL} is not valid JSON: {error}") from error
+        if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+            raise ValueError(f"{TRIM_ATLAS_REL} has no 'sources' list.")
+    source = next(
+        (
+            item for item in data["sources"]
+            if isinstance(item, dict)
+            and item.get("type") in ("minecraft:paletted_permutations", "paletted_permutations")
+            and item.get("palette_key") == TRIM_ATLAS_PALETTE_KEY
+            and isinstance(item.get("textures"), list)
+        ),
+        None,
+    )
+    if source is None:
+        source = {
+            "type": "minecraft:paletted_permutations",
+            "textures": [],
+            "palette_key": TRIM_ATLAS_PALETTE_KEY,
+            "permutations": dict(TRIM_ATLAS_PERMUTATIONS),
+        }
+        data["sources"].append(source)
+    for texture in textures:
+        if texture not in source["textures"]:
+            source["textures"].append(texture)
+    writer.json_merged(TRIM_ATLAS_REL, data)
 
 
 def _validated_gui_scaling(raw: dict[str, Any]) -> dict[str, Any]:
