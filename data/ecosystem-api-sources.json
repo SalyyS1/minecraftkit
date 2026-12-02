@@ -1,0 +1,1234 @@
+{
+  "plugins": [
+    {
+      "artifacts": [
+        {
+          "coordinate": "dev.aurelium:auraskills-api:2.4.0",
+          "sha256": "d4d14752ecf7a764ca05cdfea14d57918e0ab9bad680f31cbd233c8981e0f7ee",
+          "url": "https://repo1.maven.org/maven2/dev/aurelium/auraskills-api/2.4.0/auraskills-api-2.4.0.jar"
+        },
+        {
+          "coordinate": "dev.aurelium:auraskills-api-bukkit:2.4.0",
+          "sha256": "655cf417e5921749271ee9dc56760193e56fceb776d58c2e9019403c3b17aff1",
+          "url": "https://repo1.maven.org/maven2/dev/aurelium/auraskills-api-bukkit/2.4.0/auraskills-api-bukkit-2.4.0.jar"
+        }
+      ],
+      "category": "skills and stats",
+      "descriptor_evidence": "https://github.com/Archy-X/AuraSkills/blob/master/bukkit/src/main/resources/plugin.yml",
+      "docs_url": "https://wiki.aurelium.dev/auraskills/api",
+      "excluded_prefixes": [],
+      "id": "auraskills",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "dev.aurelium.auraskills.api.AuraSkillsApi#get",
+            "usage": "Static accessor for the platform-independent API."
+          },
+          {
+            "symbol": "dev.aurelium.auraskills.api.AuraSkillsApi#getUser",
+            "usage": "Look up a loaded SkillsUser by UUID."
+          },
+          {
+            "symbol": "dev.aurelium.auraskills.api.user.SkillsUser#addSkillXp",
+            "usage": "Grant skill XP, optionally attributed to an XpSource."
+          },
+          {
+            "symbol": "dev.aurelium.auraskills.api.user.SkillsUser#getSkillLevel",
+            "usage": "Read a skill level."
+          },
+          {
+            "symbol": "dev.aurelium.auraskills.api.AuraSkillsBukkit#get",
+            "usage": "Bukkit-specific API (item and location managers)."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Two artifacts: auraskills-api (platform-independent) and auraskills-api-bukkit (Bukkit adapters)."
+        ],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "AuraSkills",
+      "namespace_prefixes": [
+        "dev.aurelium.auraskills.api"
+      ],
+      "plugin_yml_name": "AuraSkills",
+      "source_url": "https://github.com/Archy-X/AuraSkills",
+      "version": "2.4.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "io.github.toxicity188:bettermodel-api:3.8.0",
+          "sha256": "cfeec246d16c77a68f580974b9cb80ec6e748ce15d7979ae10d504c72507c262",
+          "url": "https://repo1.maven.org/maven2/io/github/toxicity188/bettermodel-api/3.8.0/bettermodel-api-3.8.0.jar"
+        },
+        {
+          "coordinate": "io.github.toxicity188:bettermodel-bukkit-api:3.8.0",
+          "sha256": "ce045c6df6ef64f65970e17e764036d5c5b75b665d7b6c542aaf76dc155e36c5",
+          "url": "https://repo1.maven.org/maven2/io/github/toxicity188/bettermodel-bukkit-api/3.8.0/bettermodel-bukkit-api-3.8.0.jar"
+        }
+      ],
+      "category": "models and animation",
+      "descriptor_evidence": null,
+      "docs_url": "https://github.com/toxicity188/BetterModel/wiki",
+      "excluded_prefixes": [],
+      "id": "bettermodel",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "kr.toxicity.model.api.BetterModel#model",
+            "usage": "Optional lookup of a loaded model renderer by name."
+          },
+          {
+            "symbol": "kr.toxicity.model.api.BetterModel#modelOrNull",
+            "usage": "Nullable variant of the model lookup."
+          },
+          {
+            "symbol": "kr.toxicity.model.api.data.renderer.ModelRenderer#create",
+            "usage": "Create a tracker on a platform entity or a dummy tracker at a location."
+          },
+          {
+            "symbol": "kr.toxicity.model.api.BetterModel#registry",
+            "usage": "Find the tracker registry attached to an entity."
+          },
+          {
+            "symbol": "kr.toxicity.model.api.bukkit.BetterModelBukkit#platform",
+            "usage": "Bukkit platform handle (scheduler, adapter, event bus)."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "kr.toxicity.model.api.bukkit.BukkitModelEventBus#subscribe",
+            "usage": "Subscribe to BetterModel events with an owning plugin."
+          }
+        ],
+        "notes": [
+          "BetterModelBukkit exposes static IS_FOLIA / IS_PAPER / IS_PURPUR fields (bytecode)."
+        ],
+        "services": []
+      },
+      "license": "MIT",
+      "name": "BetterModel",
+      "namespace_prefixes": [
+        "kr.toxicity.model.api"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/toxicity188/BetterModel",
+      "version": "3.8.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "net.citizensnpcs:citizensapi:2.0.44-SNAPSHOT",
+          "sha256": "aa9f0af83976b0ca76db9410feb84cbdd4cda9977ea233d1e61c4b9522b5093e",
+          "url": "https://maven.citizensnpcs.co/repo/net/citizensnpcs/citizensapi/2.0.44-SNAPSHOT/citizensapi-2.0.44-20261020.020503-8.jar"
+        }
+      ],
+      "category": "NPCs",
+      "descriptor_evidence": "https://github.com/CitizensDev/Citizens2/blob/master/main/src/main/resources/plugin.yml",
+      "docs_url": "https://wiki.citizensnpcs.co/API",
+      "excluded_prefixes": [],
+      "id": "citizens",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "net.citizensnpcs.api.CitizensAPI#getNPCRegistry",
+            "usage": "Default NPC registry (create, look up, isNPC)."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.npc.NPCRegistry#createNPC",
+            "usage": "Create a new NPC."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.npc.NPCRegistry#isNPC",
+            "usage": "Check whether a Bukkit entity is a Citizens NPC."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.CitizensAPI#getTraitFactory",
+            "usage": "Trait factory used to register custom traits."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.trait.TraitFactory#registerTrait",
+            "usage": "Register a custom Trait via TraitInfo.create(Class)."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.CitizensAPI#hasImplementation",
+            "usage": "False until the Citizens plugin has provided the implementation."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "net.citizensnpcs.api.event.NPCRightClickEvent",
+            "usage": "Player right-clicked an NPC."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.event.NPCSpawnEvent",
+            "usage": "Cancellable NPC spawn."
+          },
+          {
+            "symbol": "net.citizensnpcs.api.event.CitizensEnableEvent",
+            "usage": "Citizens finished enabling."
+          }
+        ],
+        "notes": [
+          "Only SNAPSHOT builds are published for this API line; the jar is pinned by timestamped file name and SHA-256."
+        ],
+        "services": []
+      },
+      "license": "OSL-3.0",
+      "name": "Citizens",
+      "namespace_prefixes": [
+        "net.citizensnpcs.api"
+      ],
+      "plugin_yml_name": "Citizens",
+      "source_url": "https://github.com/CitizensDev/CitizensAPI",
+      "version": "2.0.44-SNAPSHOT"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "net.coreprotect:coreprotect:24.1",
+          "sha256": "f5e9c79eed22492f702be7f90a5864f51db357b050398af83839f2d12ac266a4",
+          "url": "https://maven.playpro.com/net/coreprotect/coreprotect/24.1/coreprotect-24.1.jar"
+        }
+      ],
+      "category": "logging and rollback",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/PlayPro/CoreProtect/blob/master/docs/api/version/v13.md",
+      "excluded_prefixes": [],
+      "id": "coreprotect",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "net.coreprotect.CoreProtect#getAPI",
+            "usage": "Cast the CoreProtect plugin instance and call getAPI()."
+          },
+          {
+            "symbol": "net.coreprotect.CoreProtectAPI#isEnabled",
+            "usage": "Docs check this before use."
+          },
+          {
+            "symbol": "net.coreprotect.CoreProtectAPI#APIVersion",
+            "usage": "Docs gate on the API version (v13 page checks APIVersion() < 13)."
+          },
+          {
+            "symbol": "net.coreprotect.CoreProtectAPI#blockLookup",
+            "usage": "Look up block history."
+          },
+          {
+            "symbol": "net.coreprotect.CoreProtectAPI#logPlacement",
+            "usage": "Log a placement made by your plugin."
+          },
+          {
+            "symbol": "net.coreprotect.CoreProtectAPI#logRemoval",
+            "usage": "Log a removal made by your plugin."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "net.coreprotect.event.CoreProtectPreLogEvent",
+            "usage": "Cancellable hook before an action is logged."
+          }
+        ],
+        "notes": [
+          "Docs (v13): database lookups run synchronously on the calling thread, so run them asynchronously; performRollback/performRestore must be called asynchronously."
+        ],
+        "services": []
+      },
+      "license": "Artistic-2.0",
+      "name": "CoreProtect",
+      "namespace_prefixes": [
+        "net.coreprotect.CoreProtect",
+        "net.coreprotect.CoreProtectAPI",
+        "net.coreprotect.api",
+        "net.coreprotect.event"
+      ],
+      "plugin_yml_name": "CoreProtect",
+      "source_url": "https://github.com/PlayPro/CoreProtect",
+      "version": "24.1"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "net.momirealms:craft-engine-core:26.11",
+          "sha256": "d02f4efbde41a00fda09d6110f172e9ee88da2e4b341b0dfc60bbb900350770c",
+          "url": "https://repo.momirealms.net/releases/net/momirealms/craft-engine-core/26.11/craft-engine-core-26.11.jar"
+        },
+        {
+          "coordinate": "net.momirealms:craft-engine-bukkit:26.11",
+          "sha256": "07d86964438e64643cd2cde2f0bf4fef76e0781e7e2d352334343679bf9686ca",
+          "url": "https://repo.momirealms.net/releases/net/momirealms/craft-engine-bukkit/26.11/craft-engine-bukkit-26.11.jar"
+        }
+      ],
+      "category": "custom items, blocks and furniture",
+      "descriptor_evidence": null,
+      "docs_url": "https://xiao-momi.github.io/craft-engine-wiki/",
+      "excluded_prefixes": [],
+      "id": "craftengine",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "net.momirealms.craftengine.core.util.Key#of",
+            "usage": "Build the namespaced id used by every lookup."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.CraftEngineItems#byId",
+            "usage": "Custom item definition by id."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.CraftEngineItems#getCustomItemId",
+            "usage": "Custom id of an ItemStack (null-safe check with isCustomItem)."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.CraftEngineBlocks#place",
+            "usage": "Place a custom block state at a Location."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.CraftEngineBlocks#getCustomBlockState",
+            "usage": "Custom block state of a Bukkit block."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.CraftEngineFurniture#place",
+            "usage": "Spawn furniture at a Location."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.event.CustomBlockBreakEvent",
+            "usage": "Cancellable custom block break."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.event.FurnitureInteractEvent",
+            "usage": "Cancellable furniture interaction."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent",
+            "usage": "Fired on CraftEngine reload."
+          },
+          {
+            "symbol": "net.momirealms.craftengine.bukkit.api.event.AsyncResourcePackGenerateEvent",
+            "usage": "Resource pack generation hook (async)."
+          }
+        ],
+        "notes": [
+          "Only the bukkit.api package and the core types its static facades return are indexed; CraftEngine internals are not a stable API.",
+          "Pack/item deployment into CraftEngine is out of scope for this catalog."
+        ],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "CraftEngine",
+      "namespace_prefixes": [
+        "net.momirealms.craftengine.bukkit.api",
+        "net.momirealms.craftengine.bukkit.item.BukkitItemDefinition",
+        "net.momirealms.craftengine.core.block.BlockDefinition",
+        "net.momirealms.craftengine.core.block.ImmutableBlockState",
+        "net.momirealms.craftengine.core.entity.furniture.FurnitureDefinition",
+        "net.momirealms.craftengine.core.font.Image",
+        "net.momirealms.craftengine.core.util.Key"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/Xiao-MoMi/craft-engine",
+      "version": "26.11"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.github.decentsoftware-eu:decentholograms:2.10.2",
+          "sha256": "807f8781220b3291fdf027d1dbb916f087dcd897dd952a75b28e4073cffbf0fd",
+          "url": "https://jitpack.io/com/github/decentsoftware-eu/decentholograms/2.10.2/decentholograms-2.10.2.jar"
+        }
+      ],
+      "category": "holograms",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://wiki.decentholograms.eu/api/",
+      "excluded_prefixes": [],
+      "id": "decentholograms",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "eu.decentsoftware.holograms.api.DHAPI#createHologram",
+            "usage": "Create a hologram (optionally saved to file)."
+          },
+          {
+            "symbol": "eu.decentsoftware.holograms.api.DHAPI#getHologram",
+            "usage": "Look up a hologram by name."
+          },
+          {
+            "symbol": "eu.decentsoftware.holograms.api.DHAPI#setHologramLines",
+            "usage": "Replace lines on a hologram page."
+          },
+          {
+            "symbol": "eu.decentsoftware.holograms.api.DHAPI#removeHologram",
+            "usage": "Delete a hologram by name."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "eu.decentsoftware.holograms.event.HologramClickEvent",
+            "usage": "Cancellable hologram click."
+          },
+          {
+            "symbol": "eu.decentsoftware.holograms.event.DecentHologramsReloadEvent",
+            "usage": "Fired on reload."
+          }
+        ],
+        "notes": [],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "DecentHolograms",
+      "namespace_prefixes": [
+        "eu.decentsoftware.holograms.api",
+        "eu.decentsoftware.holograms.event"
+      ],
+      "plugin_yml_name": "DecentHolograms",
+      "source_url": "https://github.com/DecentSoftware-eu/DecentHolograms",
+      "version": "2.10.2"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "net.essentialsx:EssentialsX:2.21.2",
+          "sha256": "0b759026f02f3c547c32886f3666db3c1f94cff73e141ae5648313fd0d0bdfc6",
+          "url": "https://repo.essentialsx.net/releases/net/essentialsx/EssentialsX/2.21.2/EssentialsX-2.21.2.jar"
+        }
+      ],
+      "category": "core server utilities",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/EssentialsX/Essentials",
+      "excluded_prefixes": [],
+      "id": "essentialsx",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "com.earth2me.essentials.Essentials#getUser",
+            "usage": "Resolve an Essentials User from a Player, UUID or name."
+          },
+          {
+            "symbol": "com.earth2me.essentials.User#getMoney",
+            "usage": "Essentials economy balance as BigDecimal."
+          },
+          {
+            "symbol": "com.earth2me.essentials.User#isVanished",
+            "usage": "Vanish state."
+          },
+          {
+            "symbol": "com.earth2me.essentials.Essentials#getBalanceTop",
+            "usage": "BalanceTop service (net.essentialsx.api.v2)."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "net.ess3.api.events.AfkStatusChangeEvent",
+            "usage": "AFK state change."
+          },
+          {
+            "symbol": "net.ess3.api.events.UserBalanceUpdateEvent",
+            "usage": "Balance changed."
+          }
+        ],
+        "notes": [
+          "Plugin name in plugin.yml is 'Essentials' (not 'EssentialsX'); use that in depend/softdepend.",
+          "Relocated libraries, commands and NMS providers inside the jar are not indexed."
+        ],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "EssentialsX",
+      "namespace_prefixes": [
+        "com.earth2me.essentials.Essentials",
+        "com.earth2me.essentials.IEssentials",
+        "com.earth2me.essentials.IUser",
+        "com.earth2me.essentials.User",
+        "com.earth2me.essentials.UserData",
+        "net.ess3.api",
+        "net.essentialsx.api"
+      ],
+      "plugin_yml_name": "Essentials",
+      "source_url": "https://github.com/EssentialsX/Essentials",
+      "version": "2.21.2"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "de.oliver:FancyHolograms:2.10.0",
+          "sha256": "f27ceeec0e87659d4242d774b7196ac88e8fa9ccfce72ebb81147f155dcb2b08",
+          "url": "https://repo.fancyinnovations.com/releases/de/oliver/FancyHolograms/2.10.0/FancyHolograms-2.10.0.jar"
+        }
+      ],
+      "category": "holograms",
+      "descriptor_evidence": null,
+      "docs_url": "https://fancyinnovations.com/docs/minecraft-plugins/fancyholograms/api/getting-started",
+      "excluded_prefixes": [],
+      "id": "fancyholograms",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "de.oliver.fancyholograms.api.FancyHologramsPlugin#get",
+            "usage": "Static accessor for the plugin API."
+          },
+          {
+            "symbol": "de.oliver.fancyholograms.api.FancyHologramsPlugin#getHologramManager",
+            "usage": "Hologram manager."
+          },
+          {
+            "symbol": "de.oliver.fancyholograms.api.HologramManager#create",
+            "usage": "Create a Hologram from HologramData."
+          },
+          {
+            "symbol": "de.oliver.fancyholograms.api.HologramManager#addHologram",
+            "usage": "Register the created hologram so it is managed."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "de.oliver.fancyholograms.api.events.HologramsLoadedEvent",
+            "usage": "Holograms finished loading."
+          },
+          {
+            "symbol": "de.oliver.fancyholograms.api.events.HologramCreateEvent",
+            "usage": "Cancellable hologram creation."
+          }
+        ],
+        "notes": [
+          "The published Maven artifact is the API only (no plugin.yml), so the descriptor name is not recorded here."
+        ],
+        "services": []
+      },
+      "license": "MIT",
+      "name": "FancyHolograms",
+      "namespace_prefixes": [
+        "de.oliver.fancyholograms.api"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/FancyInnovations/FancyPlugins",
+      "version": "2.10.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "org.geysermc.floodgate:api:2.2.5-SNAPSHOT",
+          "sha256": "fdfa0f55939438e6ba033fac58db7e4c0391a41adacbfe0dbcab904c06fe2e40",
+          "url": "https://repo.opencollab.dev/main/org/geysermc/floodgate/api/2.2.5-SNAPSHOT/api-2.2.5-20260917.145236-21.jar"
+        }
+      ],
+      "category": "Bedrock crossplay",
+      "descriptor_evidence": null,
+      "docs_url": "https://geysermc.org/wiki/floodgate/api/",
+      "excluded_prefixes": [],
+      "id": "floodgate",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "org.geysermc.floodgate.api.FloodgateApi#getInstance",
+            "usage": "Static accessor."
+          },
+          {
+            "symbol": "org.geysermc.floodgate.api.FloodgateApi#isFloodgatePlayer",
+            "usage": "True for Bedrock players joined through Floodgate."
+          },
+          {
+            "symbol": "org.geysermc.floodgate.api.FloodgateApi#getPlayer",
+            "usage": "FloodgatePlayer details for a UUID."
+          },
+          {
+            "symbol": "org.geysermc.floodgate.api.FloodgateApi#sendForm",
+            "usage": "Send a Cumulus form to a Bedrock player."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Only SNAPSHOT builds are published; the jar is pinned by timestamped file name and SHA-256."
+        ],
+        "services": []
+      },
+      "license": "MIT",
+      "name": "Floodgate",
+      "namespace_prefixes": [
+        "org.geysermc.floodgate.api"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/GeyserMC/Floodgate",
+      "version": "2.2.5-SNAPSHOT"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "org.geysermc.geyser:api:2.12.1-SNAPSHOT",
+          "sha256": "f6bed4f84b12c666b0963d48ec369edcaa624fb16ccda0e96989d1b1d3e51ce4",
+          "url": "https://repo.opencollab.dev/main/org/geysermc/geyser/api/2.12.1-SNAPSHOT/api-2.12.1-20261130.171455-45.jar"
+        }
+      ],
+      "category": "Bedrock crossplay",
+      "descriptor_evidence": null,
+      "docs_url": "https://geysermc.org/wiki/geyser/api/",
+      "excluded_prefixes": [],
+      "id": "geyser",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "org.geysermc.geyser.api.GeyserApi#api",
+            "usage": "Static accessor."
+          },
+          {
+            "symbol": "org.geysermc.geyser.api.GeyserApi#connectionByUuid",
+            "usage": "GeyserConnection for an online Bedrock player."
+          },
+          {
+            "symbol": "org.geysermc.geyser.api.GeyserApi#eventBus",
+            "usage": "Geyser's own event bus (not the Bukkit event system)."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "org.geysermc.geyser.api.event.lifecycle.GeyserDefineCustomItemsEvent#register",
+            "usage": "Register Bedrock custom item definitions."
+          },
+          {
+            "symbol": "org.geysermc.geyser.api.event.lifecycle.GeyserPostInitializeEvent",
+            "usage": "Geyser finished initializing."
+          }
+        ],
+        "notes": [
+          "Geyser events are delivered through GeyserApi#eventBus, not Bukkit listeners."
+        ],
+        "services": []
+      },
+      "license": "MIT",
+      "name": "Geyser",
+      "namespace_prefixes": [
+        "org.geysermc.geyser.api"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/GeyserMC/Geyser",
+      "version": "2.12.1-SNAPSHOT"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "net.luckperms:api:5.5",
+          "sha256": "cd910f936adc4dee7705fb51cc29401fde4f29aba6ee73a6475a3a0515f6294f",
+          "url": "https://repo1.maven.org/maven2/net/luckperms/api/5.5/api-5.5.jar"
+        }
+      ],
+      "category": "permissions",
+      "descriptor_evidence": null,
+      "docs_url": "https://luckperms.net/wiki/Developer-API",
+      "excluded_prefixes": [],
+      "id": "luckperms",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "net.luckperms.api.LuckPermsProvider#get",
+            "usage": "Static accessor; javadoc: throws IllegalStateException if the API is not loaded yet."
+          },
+          {
+            "symbol": "net.luckperms.api.LuckPerms#getUserManager",
+            "usage": "User manager."
+          },
+          {
+            "symbol": "net.luckperms.api.model.user.UserManager#loadUser",
+            "usage": "Load (possibly offline) user data; returns CompletableFuture."
+          },
+          {
+            "symbol": "net.luckperms.api.model.user.UserManager#modifyUser",
+            "usage": "Load, mutate and save a user in one call."
+          },
+          {
+            "symbol": "net.luckperms.api.node.types.PermissionNode#builder",
+            "usage": "Build a permission node."
+          },
+          {
+            "symbol": "net.luckperms.api.node.types.InheritanceNode#builder",
+            "usage": "Build a group-membership node."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "net.luckperms.api.LuckPerms#getEventBus",
+            "usage": "LuckPerms has its own EventBus; subscribe there, not via Bukkit listeners."
+          },
+          {
+            "symbol": "net.luckperms.api.event.EventBus#subscribe",
+            "usage": "Subscribe a handler to a LuckPerms event class."
+          },
+          {
+            "symbol": "net.luckperms.api.event.user.UserDataRecalculateEvent",
+            "usage": "A user's cached data was recalculated."
+          },
+          {
+            "symbol": "net.luckperms.api.event.node.NodeMutateEvent",
+            "usage": "Nodes changed on a user or group."
+          }
+        ],
+        "notes": [
+          "Source: LuckPermsProvider javadoc in LuckPerms/LuckPerms api module."
+        ],
+        "services": [
+          {
+            "symbol": "net.luckperms.api.LuckPerms",
+            "usage": "Also registered with the platform ServicesManager; LuckPermsProvider javadoc prefers the ServicesManager when viable."
+          }
+        ]
+      },
+      "license": "MIT",
+      "name": "LuckPerms",
+      "namespace_prefixes": [
+        "net.luckperms.api"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/LuckPerms/LuckPerms",
+      "version": "5.5"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "org.mvplugins.multiverse.core:multiverse-core:5.8.2",
+          "sha256": "792252b6bbcf17c94ab8385e595281c830d7a40c946aea1832d8a010702bb630",
+          "url": "https://repo.onarandombox.com/content/groups/public/org/mvplugins/multiverse/core/multiverse-core/5.8.2/multiverse-core-5.8.2.jar"
+        }
+      ],
+      "category": "worlds",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/Multiverse/Multiverse-Core/wiki",
+      "excluded_prefixes": [
+        "org.mvplugins.multiverse.core.commands",
+        "org.mvplugins.multiverse.core.commandtools"
+      ],
+      "id": "multiverse-core",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "org.mvplugins.multiverse.core.MultiverseCoreApi#get",
+            "usage": "Static accessor (check isLoaded first)."
+          },
+          {
+            "symbol": "org.mvplugins.multiverse.core.MultiverseCoreApi#isLoaded",
+            "usage": "Whether the API is available yet."
+          },
+          {
+            "symbol": "org.mvplugins.multiverse.core.MultiverseCoreApi#getWorldManager",
+            "usage": "World manager."
+          },
+          {
+            "symbol": "org.mvplugins.multiverse.core.world.WorldManager#getLoadedWorld",
+            "usage": "Loaded MultiverseWorld, returned as a vavr Option."
+          },
+          {
+            "symbol": "org.mvplugins.multiverse.core.world.WorldManager#createWorld",
+            "usage": "Create a world from CreateWorldOptions; returns an Attempt result."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Multiverse 5 moved to the org.mvplugins.multiverse.core package; the 4.x com.onarandombox API is a different contract.",
+          "Shaded libraries under org.mvplugins.multiverse.external are not indexed, though public signatures return vavr types from it."
+        ],
+        "services": []
+      },
+      "license": "BSD-3-Clause",
+      "name": "Multiverse-Core",
+      "namespace_prefixes": [
+        "org.mvplugins.multiverse.core"
+      ],
+      "plugin_yml_name": "Multiverse-Core",
+      "source_url": "https://github.com/Multiverse/Multiverse-Core",
+      "version": "5.8.2"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "io.lumine:Mythic-Dist:5.14.0",
+          "sha256": "b2f558747d7730890b38f228613cb324e77cd9fa020dfd5441af3f60f3a0176a",
+          "url": "https://mvn.lumine.io/repository/maven-public/io/lumine/Mythic-Dist/5.14.0/Mythic-Dist-5.14.0.jar"
+        }
+      ],
+      "category": "custom mobs and skills",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://git.mythiccraft.io/mythiccraft/MythicMobs/-/wikis/API",
+      "excluded_prefixes": [],
+      "id": "mythicmobs",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "io.lumine.mythic.bukkit.MythicBukkit#inst",
+            "usage": "Static plugin accessor."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.MythicBukkit#getAPIHelper",
+            "usage": "BukkitAPIHelper convenience methods."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.BukkitAPIHelper#isMythicMob",
+            "usage": "Check whether an entity is a Mythic mob."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.BukkitAPIHelper#getMythicMobInstance",
+            "usage": "ActiveMob for a Bukkit entity."
+          },
+          {
+            "symbol": "io.lumine.mythic.api.mobs.MythicMob#spawn",
+            "usage": "Spawn a mob type at an AbstractLocation with a level."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.BukkitAdapter#adapt",
+            "usage": "Convert between Bukkit and Mythic abstract types."
+          },
+          {
+            "symbol": "io.lumine.mythic.core.items.ItemExecutor#getItemStack",
+            "usage": "Build a Mythic item as a Bukkit ItemStack."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "io.lumine.mythic.bukkit.events.MythicMechanicLoadEvent#register",
+            "usage": "Register a custom skill mechanic while Mythic loads skills."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.events.MythicConditionLoadEvent#register",
+            "usage": "Register a custom condition."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.events.MythicMobDeathEvent",
+            "usage": "Mythic mob died."
+          },
+          {
+            "symbol": "io.lumine.mythic.bukkit.events.MythicMobSpawnEvent",
+            "usage": "Cancellable Mythic mob spawn."
+          }
+        ],
+        "notes": [
+          "Mythic-Dist is the public compile-only artifact; only the api package, Bukkit events, and the facades listed in namespace_prefixes are indexed.",
+          "The shipped plugin.yml declares folia-supported: true (see plugin_descriptor)."
+        ],
+        "services": []
+      },
+      "license": "proprietary (publicly published API artifact)",
+      "name": "MythicMobs",
+      "namespace_prefixes": [
+        "io.lumine.mythic.api",
+        "io.lumine.mythic.bukkit.BukkitAPIHelper",
+        "io.lumine.mythic.bukkit.BukkitAdapter",
+        "io.lumine.mythic.bukkit.MythicBukkit",
+        "io.lumine.mythic.bukkit.events",
+        "io.lumine.mythic.core.items.ItemExecutor",
+        "io.lumine.mythic.core.mobs.ActiveMob",
+        "io.lumine.mythic.core.mobs.MobExecutor",
+        "io.lumine.mythic.core.skills.SkillExecutor",
+        "io.lumine.mythic.core.skills.SkillMechanic"
+      ],
+      "plugin_yml_name": "MythicMobs",
+      "source_url": "https://mvn.lumine.io/repository/maven-public/io/lumine/Mythic-Dist/",
+      "version": "5.14.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.github.retrooper:packetevents-api:2.14.0",
+          "sha256": "cf1afcfd1ccffba5108b3227918f1d8d4d0f10fc6b654901cff42d0070e427ca",
+          "url": "https://repo.codemc.io/repository/maven-releases/com/github/retrooper/packetevents-api/2.14.0/packetevents-api-2.14.0.jar"
+        },
+        {
+          "coordinate": "com.github.retrooper:packetevents-spigot:2.14.0",
+          "sha256": "13e771d25e75aab7c7c9d3f383464bd956a7bee49f3d948cc74a1870e8440a0f",
+          "url": "https://repo.codemc.io/repository/maven-releases/com/github/retrooper/packetevents-spigot/2.14.0/packetevents-spigot-2.14.0.jar"
+        }
+      ],
+      "category": "packets",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/retrooper/packetevents-example",
+      "excluded_prefixes": [],
+      "id": "packetevents",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder#build",
+            "usage": "Build the API for a plugin when shading PacketEvents."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.PacketEvents#setAPI",
+            "usage": "Install the built API (official shading example does this in onLoad)."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.PacketEventsAPI#load",
+            "usage": "Load step, onLoad in the official shading example."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.PacketEventsAPI#init",
+            "usage": "Init step, onEnable in the official shading example."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.PacketEventsAPI#terminate",
+            "usage": "Clean-up step, onDisable in the official shading example."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.event.EventManager#registerListener",
+            "usage": "Register a PacketListener with a priority."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "com.github.retrooper.packetevents.event.PacketListener#onPacketReceive",
+            "usage": "Inbound packet callback."
+          },
+          {
+            "symbol": "com.github.retrooper.packetevents.event.PacketListener#onPacketSend",
+            "usage": "Outbound packet callback."
+          }
+        ],
+        "notes": [
+          "Lifecycle source: retrooper/packetevents-example shading-packetevents Main.java at commit 69310f12fe615b41dca149612a3710d8d72b3bee.",
+          "World/block-state, item-component, sound, recipe and particle protocol tables are not indexed to keep the catalog small."
+        ],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "PacketEvents",
+      "namespace_prefixes": [
+        "com.github.retrooper.packetevents.PacketEvents",
+        "com.github.retrooper.packetevents.PacketEventsAPI",
+        "com.github.retrooper.packetevents.event",
+        "com.github.retrooper.packetevents.manager",
+        "com.github.retrooper.packetevents.protocol.packettype",
+        "com.github.retrooper.packetevents.protocol.player",
+        "com.github.retrooper.packetevents.settings",
+        "com.github.retrooper.packetevents.wrapper",
+        "io.github.retrooper.packetevents.factory.spigot"
+      ],
+      "plugin_yml_name": "packetevents",
+      "source_url": "https://github.com/retrooper/packetevents",
+      "version": "2.14.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "me.clip:placeholderapi:2.12.3",
+          "sha256": "8abc7422e2db496a35b7df0e8a9a1facf2938d1169c7ff43bde8635bc9902406",
+          "url": "https://repo.extendedclip.com/releases/me/clip/placeholderapi/2.12.3/placeholderapi-2.12.3.jar"
+        }
+      ],
+      "category": "placeholders",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://wiki.placeholderapi.com/developers/creating-a-placeholderexpansion/",
+      "excluded_prefixes": [
+        "me.clip.placeholderapi.commands"
+      ],
+      "id": "placeholderapi",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "me.clip.placeholderapi.PlaceholderAPI#setPlaceholders",
+            "usage": "Parse %placeholders% for a player."
+          },
+          {
+            "symbol": "me.clip.placeholderapi.expansion.PlaceholderExpansion#register",
+            "usage": "Register an expansion bundled inside your plugin."
+          },
+          {
+            "symbol": "me.clip.placeholderapi.expansion.PlaceholderExpansion#persist",
+            "usage": "Docs: override to return true for plugin-internal expansions so /papi reload does not unregister them."
+          },
+          {
+            "symbol": "me.clip.placeholderapi.expansion.PlaceholderExpansion#getIdentifier",
+            "usage": "The %identifier_...% prefix."
+          },
+          {
+            "symbol": "me.clip.placeholderapi.PlaceholderHook#onRequest",
+            "usage": "Resolve a placeholder for an OfflinePlayer."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "me.clip.placeholderapi.events.ExpansionsLoadedEvent",
+            "usage": "All expansions finished loading."
+          }
+        ],
+        "notes": [],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "PlaceholderAPI",
+      "namespace_prefixes": [
+        "me.clip.placeholderapi"
+      ],
+      "plugin_yml_name": "PlaceholderAPI",
+      "source_url": "https://github.com/PlaceholderAPI/PlaceholderAPI",
+      "version": "2.12.3"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.comphenix.protocol:ProtocolLib:5.3.0",
+          "sha256": "1e10c4998d591c31c31f6889e0de01e49b1367e0d3e6c82829e51c0e1fb478b9",
+          "url": "https://repo.dmulloy2.net/repository/public/com/comphenix/protocol/ProtocolLib/5.3.0/ProtocolLib-5.3.0.jar"
+        }
+      ],
+      "category": "packets",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/dmulloy2/ProtocolLib",
+      "excluded_prefixes": [
+        "com.comphenix.protocol.metrics",
+        "com.comphenix.protocol.updater"
+      ],
+      "id": "protocollib",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "com.comphenix.protocol.ProtocolLibrary#getProtocolManager",
+            "usage": "Static accessor for the ProtocolManager."
+          },
+          {
+            "symbol": "com.comphenix.protocol.ProtocolManager#addPacketListener",
+            "usage": "Register a PacketAdapter."
+          },
+          {
+            "symbol": "com.comphenix.protocol.ProtocolManager#removePacketListeners",
+            "usage": "Unregister all listeners of a plugin (onDisable)."
+          },
+          {
+            "symbol": "com.comphenix.protocol.ProtocolManager#createPacket",
+            "usage": "Create a PacketContainer for a PacketType."
+          },
+          {
+            "symbol": "com.comphenix.protocol.ProtocolManager#sendServerPacket",
+            "usage": "Send a packet to a player."
+          }
+        ],
+        "events": [
+          {
+            "symbol": "com.comphenix.protocol.events.PacketAdapter#onPacketSending",
+            "usage": "Outbound packet callback."
+          },
+          {
+            "symbol": "com.comphenix.protocol.events.PacketAdapter#onPacketReceiving",
+            "usage": "Inbound packet callback."
+          }
+        ],
+        "notes": [
+          "5.3.0 is the latest non-SNAPSHOT release on repo.dmulloy2.net at retrieval time; newer Minecraft versions may need a 5.4.0 SNAPSHOT build."
+        ],
+        "services": []
+      },
+      "license": "GPL-2.0",
+      "name": "ProtocolLib",
+      "namespace_prefixes": [
+        "com.comphenix.protocol"
+      ],
+      "plugin_yml_name": "ProtocolLib",
+      "source_url": "https://github.com/dmulloy2/ProtocolLib",
+      "version": "5.3.0"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.github.SkriptLang:Skript:2.17.2",
+          "sha256": "534924d1f406aa9f85c2ae82ea720c5578bd1d091e7387374f534b0ad7c7235e",
+          "url": "https://repo.skriptlang.org/releases/com/github/SkriptLang/Skript/2.17.2/Skript-2.17.2.jar"
+        }
+      ],
+      "category": "scripting",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://github.com/SkriptLang/Skript/wiki",
+      "excluded_prefixes": [],
+      "id": "skript",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "ch.njol.skript.Skript#registerAddon",
+            "usage": "Legacy addon registration from your JavaPlugin."
+          },
+          {
+            "symbol": "ch.njol.skript.SkriptAddon#loadClasses",
+            "usage": "Load syntax classes from packages."
+          },
+          {
+            "symbol": "ch.njol.skript.Skript#registerEffect",
+            "usage": "Legacy static effect registration."
+          },
+          {
+            "symbol": "ch.njol.skript.Skript#registerExpression",
+            "usage": "Legacy static expression registration."
+          },
+          {
+            "symbol": "ch.njol.skript.Skript#isAcceptRegistrations",
+            "usage": "Whether syntax registration is still open."
+          },
+          {
+            "symbol": "org.skriptlang.skript.Skript#registerAddon",
+            "usage": "Newer addon API (org.skriptlang.skript.addon)."
+          },
+          {
+            "symbol": "org.skriptlang.skript.addon.SkriptAddon#syntaxRegistry",
+            "usage": "Newer SyntaxRegistry-based registration."
+          },
+          {
+            "symbol": "org.skriptlang.skript.addon.AddonModule",
+            "usage": "Module interface for the newer addon API."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Both the legacy ch.njol.skript registration API and the newer org.skriptlang.skript addon/registration API are present in 2.17.2 bytecode; concrete built-in syntax classes are not indexed."
+        ],
+        "services": []
+      },
+      "license": "GPL-3.0",
+      "name": "Skript",
+      "namespace_prefixes": [
+        "ch.njol.skript.Skript",
+        "ch.njol.skript.SkriptAddon",
+        "ch.njol.skript.classes",
+        "ch.njol.skript.lang",
+        "ch.njol.skript.registrations",
+        "org.skriptlang.skript.Skript",
+        "org.skriptlang.skript.addon",
+        "org.skriptlang.skript.lang",
+        "org.skriptlang.skript.registration"
+      ],
+      "plugin_yml_name": "Skript",
+      "source_url": "https://github.com/SkriptLang/Skript",
+      "version": "2.17.2"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.github.MilkBowl:VaultAPI:1.7.1",
+          "sha256": "46cbb044e6013b0f14e99b08c2afc273f5554b7da5320e36614ddb9d719cebcc",
+          "url": "https://jitpack.io/com/github/MilkBowl/VaultAPI/1.7.1/VaultAPI-1.7.1.jar"
+        }
+      ],
+      "category": "economy, permission and chat bridge",
+      "descriptor_evidence": null,
+      "docs_url": "https://github.com/MilkBowl/VaultAPI",
+      "excluded_prefixes": [],
+      "id": "vault",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "net.milkbowl.vault.economy.Economy#getBalance",
+            "usage": "Balance of an OfflinePlayer."
+          },
+          {
+            "symbol": "net.milkbowl.vault.economy.Economy#withdrawPlayer",
+            "usage": "Withdraw; check EconomyResponse#transactionSuccess."
+          },
+          {
+            "symbol": "net.milkbowl.vault.economy.Economy#depositPlayer",
+            "usage": "Deposit; returns EconomyResponse."
+          },
+          {
+            "symbol": "net.milkbowl.vault.economy.EconomyResponse#transactionSuccess",
+            "usage": "Whether the economy provider accepted the transaction."
+          },
+          {
+            "symbol": "net.milkbowl.vault.permission.Permission#playerHas",
+            "usage": "Provider-backed permission check."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "VaultAPI is an interface jar; an economy plugin (e.g. EssentialsX) must register the Economy provider."
+        ],
+        "services": [
+          {
+            "symbol": "net.milkbowl.vault.economy.Economy",
+            "usage": "README: getServer().getServicesManager().getRegistration(Economy.class); null provider means no economy plugin."
+          },
+          {
+            "symbol": "net.milkbowl.vault.permission.Permission",
+            "usage": "Same ServicesManager lookup for Permission."
+          },
+          {
+            "symbol": "net.milkbowl.vault.chat.Chat",
+            "usage": "Same ServicesManager lookup for Chat (prefix/suffix)."
+          }
+        ]
+      },
+      "license": "LGPL-3.0",
+      "name": "Vault",
+      "namespace_prefixes": [
+        "net.milkbowl.vault"
+      ],
+      "plugin_yml_name": null,
+      "source_url": "https://github.com/MilkBowl/VaultAPI",
+      "version": "1.7.1"
+    },
+    {
+      "artifacts": [
+        {
+          "coordinate": "com.sk89q.worldguard:worldguard-core:7.0.21",
+          "sha256": "87db4b92104589e05adcdf070a84c3bc351e93f759f71f182d15acddddf96788",
+          "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.jar"
+        },
+        {
+          "coordinate": "com.sk89q.worldguard:worldguard-bukkit:7.0.21",
+          "sha256": "2a27cc50588ac547141a6e91feca407a862b69de6117fb37f3ea488338cc39c5",
+          "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-bukkit/7.0.21/worldguard-bukkit-7.0.21.jar"
+        }
+      ],
+      "category": "regions and protection",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://worldguard.enginehub.org/en/latest/developer/",
+      "excluded_prefixes": [
+        "com.sk89q.worldguard.commands",
+        "com.sk89q.worldguard.bukkit.listener"
+      ],
+      "id": "worldguard",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "com.sk89q.worldguard.WorldGuard#getInstance",
+            "usage": "Platform-independent singleton."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.WorldGuard#getPlatform",
+            "usage": "Platform (region container lives here)."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.internal.platform.WorldGuardPlatform#getRegionContainer",
+            "usage": "Region container for all worlds."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.protection.regions.RegionContainer#createQuery",
+            "usage": "Cached RegionQuery for location/flag tests."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.protection.regions.RegionQuery#testState",
+            "usage": "Test StateFlags at a WorldEdit Location."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.protection.regions.RegionContainer#get",
+            "usage": "RegionManager of a WorldEdit world."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.protection.flags.registry.FlagRegistry#register",
+            "usage": "Register a custom flag."
+          },
+          {
+            "symbol": "com.sk89q.worldguard.bukkit.WorldGuardPlugin#wrapPlayer",
+            "usage": "Wrap a Bukkit Player as a LocalPlayer (RegionAssociable)."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Docs (custom flags): obtain WorldGuard.getInstance().getFlagRegistry() and register flags in onLoad (the documented example does this in onLoad).",
+          "Location and World parameters are WorldEdit types (com.sk89q.worldedit.*); WorldEdit itself is not indexed here.",
+          "The shipped plugin.yml declares folia-supported: true (see plugin_descriptor)."
+        ],
+        "services": []
+      },
+      "license": "NOASSERTION (GitHub license detection); see repository LICENSE",
+      "name": "WorldGuard",
+      "namespace_prefixes": [
+        "com.sk89q.worldguard"
+      ],
+      "plugin_yml_name": "WorldGuard",
+      "source_url": "https://github.com/EngineHub/WorldGuard",
+      "version": "7.0.21"
+    }
+  ],
+  "retrieved": "2026-12-03",
+  "schema_version": 1
+}
