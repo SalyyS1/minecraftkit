@@ -1,0 +1,58 @@
+{
+  "width": 16,
+  "height": 16,
+  "palette": {
+    ".": "#00000000",
+    "o": "#3a0b14",
+    "r": "#b3122e",
+    "R": "#e8314f",
+    "w": "#ffd6dd"
+  },
+  "layers": ["gem", "shine"],
+  "durations_ms": [150, 100, 100, 150],
+  "draw": [
+    {"layer": "gem", "frame": 0, "x": 4, "y": 3, "rows": [
+      "..oooooo",
+      ".orrRRrro",
+      "orrRRRRrro",
+      "orRRRRRRro",
+      ".orRRRRro",
+      "..orRRro",
+      "...orro",
+      "....oo"
+    ]},
+    {"layer": "gem", "frame": 1, "x": 4, "y": 3, "rows": [
+      "..oooooo",
+      ".orrRRrro",
+      "orrRRRRrro",
+      "orRRRRRRro",
+      ".orRRRRro",
+      "..orRRro",
+      "...orro",
+      "....oo"
+    ]},
+    {"layer": "gem", "frame": 2, "x": 4, "y": 3, "rows": [
+      "..oooooo",
+      ".orrRRrro",
+      "orrRRRRrro",
+      "orRRRRRRro",
+      ".orRRRRro",
+      "..orRRro",
+      "...orro",
+      "....oo"
+    ]},
+    {"layer": "gem", "frame": 3, "x": 4, "y": 3, "rows": [
+      "..oooooo",
+      ".orrRRrro",
+      "orrRRRRrro",
+      "orRRRRRRro",
+      ".orRRRRro",
+      "..orRRro",
+      "...orro",
+      "....oo"
+    ]},
+    {"layer": "shine", "frame": 1, "x": 6, "y": 4, "rows": ["w"]},
+    {"layer": "shine", "frame": 2, "x": 7, "y": 5, "rows": ["ww", " w"]}
+  ],
+  "tags": [{"name": "sparkle", "from": 0, "to": 3, "direction": "pingpong"}]
+}

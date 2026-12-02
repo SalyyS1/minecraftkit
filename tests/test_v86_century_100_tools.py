@@ -101,7 +101,7 @@ permissions:
         tools = json.loads(server.handle_message(json.dumps({
             "jsonrpc": "2.0", "id": 1000, "method": "tools/list",
         })) or "{}")["result"]["tools"]
-        self.assertEqual(len(tools), 100)
+        self.assertEqual(len(tools), 104)
 
         r100 = json.loads(server.handle_message(json.dumps({
             "jsonrpc": "2.0",
