@@ -205,6 +205,9 @@ class MinecraftKitMcpServerTests(unittest.TestCase):
                 "mc_ops_audit_plugin_yml",
                 "mc_bot_plan_soak_test",
                 "mc_qa_generate_executive_scorecard",
+                "mc_mod_resolve_toolchain",
+                "mc_mod_generate_scaffold",
+                "mc_mod_inspect_jar",
             ],
         )
         for tool in tools:
