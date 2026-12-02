@@ -2915,7 +2915,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             },
             "additionalProperties": False,
         },
-        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True},
     },
 )
 

@@ -140,16 +140,31 @@ class SftpTarget:
         path = self._path(rel)
         self._mkdirs(posixpath.dirname(path))
         tmp = f"{path}.mckit-{uuid.uuid4().hex[:8]}.tmp"
-        with self.sftp.open(tmp, "wb") as handle:
-            handle.write(data)
         try:
-            self.sftp.posix_rename(tmp, path)
-        except (OSError, AttributeError):
+            with self.sftp.open(tmp, "wb") as handle:
+                handle.write(data)
             try:
-                self.sftp.remove(path)
-            except OSError:
-                pass
-            self.sftp.rename(tmp, path)
+                self.sftp.posix_rename(tmp, path)
+            except (OSError, AttributeError):
+                # Servers without posix-rename@openssh.com: plain SFTP rename refuses an
+                # existing target, so remove it first (the apply step already backed it up).
+                if self._exists(path):
+                    self.sftp.remove(path)
+                self.sftp.rename(tmp, path)
+        finally:
+            # Never leave a temp file behind (it could be zipped into the generated pack).
+            if self._exists(tmp):
+                try:
+                    self.sftp.remove(tmp)
+                except OSError:
+                    pass
+
+    def _exists(self, path: str) -> bool:
+        try:
+            self.sftp.stat(path)
+            return True
+        except OSError:
+            return False
 
     def remove(self, rel: str) -> None:
         try:
@@ -231,10 +246,9 @@ def apply_files(files: dict[str, bytes], target: Target, backup_id: str | None =
     for entry in to_write:
         rel = entry["path"]
         record = {"path": rel, "deployed_sha256": entry["sha256"]}
-        if entry["status"] == "changed":
-            previous = target.read(rel)
-            if previous is None:
-                raise RuntimeError(f"File vanished while backing up: {rel}")
+        # Re-read now so a file that appeared after planning is still backed up before overwrite.
+        previous = target.read(rel)
+        if previous is not None:
             target.write(f"{base}/files/{rel}", previous)
             record["previous_sha256"] = _sha(previous)
             manifest["replaced"].append(record)

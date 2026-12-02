@@ -206,6 +206,25 @@ class GeneratorTests(unittest.TestCase):
             self.assertEqual(yaml.safe_load(text), {"a:b": {"k": "x: y #z", "n": 1, "t": True, "l": [{"p": "0,0,0", "q": [1]}]}})
         self.assertIn('"a:b":', text)
 
+    def test_yaml_emitter_hardening(self) -> None:
+        tree = {"on": 1, "null": 2, "ruby": "a b\x85c", "l": [[1, 2], {}, []]}
+        text = generator.dump_yaml(tree)
+        self.assertIn('"on": 1', text)
+        self.assertIn('"null": 2', text)
+        self.assertIn("\\u2028", text)
+        self.assertIn("\\u0085", text)
+        if yaml is not None:
+            self.assertEqual(yaml.safe_load(text), tree)
+        generator.dump_yaml({"x": "\ud800"}).encode("utf-8")  # lone surrogate is escaped, not fatal
+        with self.assertRaises(generator.SpecError):
+            generator.dump_yaml({"x": float("nan")})
+        for bad in ({"id": "b", "kind": "block", "texture": "t", "hardness": float("inf")},
+                    {"id": "f", "kind": "furniture", "model": "m", "seat": [0, float("nan"), 0]}):
+            with self.assertRaises(generator.SpecError):
+                generator.normalize_spec({"pack": SPEC["pack"], "items": [bad]})
+        with self.assertRaises(generator.SpecError):
+            generator.normalize_spec({"pack": {"name": "p", "namespace": ".."}, "items": [{"id": "x"}]})
+
 
 class DeployerTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -273,6 +292,25 @@ class DeployerTests(unittest.TestCase):
             target.read("../escape.yml")
         undo = deployer.rollback(target, result["backup_id"])
         self.assertEqual(len(undo["removed"]), len(files))
+
+    def test_sftp_target_falls_back_without_posix_rename(self) -> None:
+        fake = FakeSftp()
+
+        def no_posix_rename(src: str, dst: str) -> None:
+            raise OSError("posix-rename@openssh.com unsupported")
+
+        def strict_rename(src: str, dst: str) -> None:
+            if dst in fake.files:
+                raise OSError("target exists")
+            fake.files[dst] = fake.files.pop(src)
+
+        fake.posix_rename = no_posix_rename  # type: ignore[method-assign]  # simulate a server lacking the extension
+        fake.rename = strict_rename  # type: ignore[method-assign]
+        target = deployer.SftpTarget(fake, "/srv/mc")
+        target.write("plugins/a.yml", b"one")
+        target.write("plugins/a.yml", b"two")
+        self.assertEqual(fake.files["/srv/mc/plugins/a.yml"], b"two")
+        self.assertFalse(any(path.endswith(".tmp") for path in fake.files))
 
     def test_sftp_plan_never_connects(self) -> None:
         plan = deployer.deploy_custom_content(action="plan", spec=SPEC, pack_dir=str(self.pack), target="sftp", sftp={"host": "203.0.113.9"})

@@ -40,6 +40,8 @@ ItemsAdder (https://wiki.itemsadder.com):
 from __future__ import annotations
 
 import json
+import math
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -47,7 +49,7 @@ from typing import Any
 SUPPORTED_PLATFORMS = ("nexo", "craftengine", "itemsadder")
 SUPPORTED_KINDS = ("item", "block", "furniture")
 # Namespace/path rules documented by CraftEngine (and vanilla ResourceLocation).
-_NAMESPACE_RE = re.compile(r"^[a-z0-9_.\-]+$")
+_NAMESPACE_RE = re.compile(r"^[a-z0-9_][a-z0-9_.\-]*$")
 _PATH_RE = re.compile(r"^[a-z0-9_.\-/]+$")
 _ID_RE = re.compile(r"^[a-z0-9_\-]+$")
 _PACK_NAME_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
@@ -80,13 +82,28 @@ def _yaml_scalar(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, (int, float)):
+        if not math.isfinite(value):
+            raise SpecError("Non-finite numbers cannot be written to plugin YAML.")
         return json.dumps(value)
-    # JSON double-quoted strings are valid YAML double-quoted scalars.
-    return json.dumps(str(value), ensure_ascii=False)
+    return _yaml_quote(str(value))
+
+
+# Code points YAML 1.1 parsers treat as line breaks or reject; json.dumps leaves them raw.
+_YAML_UNSAFE_CHARS = re.compile("[\x7f-\x9f\u2028\u2029\ufffe\uffff\ud800-\udfff]")
+# Plain keys SnakeYAML (YAML 1.1) would resolve to booleans or null.
+_YAML_RESERVED_KEYS = frozenset({"y", "n", "yes", "no", "on", "off", "true", "false", "null", "~"})
+
+
+def _yaml_quote(text: str) -> str:
+    """Double-quoted YAML scalar: JSON escaping plus \\uXXXX escapes for YAML-hostile code points."""
+    quoted = json.dumps(text, ensure_ascii=False)
+    return _YAML_UNSAFE_CHARS.sub(lambda match: "\\u%04x" % ord(match.group()), quoted)
 
 
 def _yaml_key(key: str) -> str:
-    return key if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]*", key) else json.dumps(key, ensure_ascii=False)
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]*", key) and key.lower() not in _YAML_RESERVED_KEYS:
+        return key
+    return _yaml_quote(key)
 
 
 def dump_yaml(data: Any, indent: int = 0) -> str:
@@ -106,10 +123,14 @@ def dump_yaml(data: Any, indent: int = 0) -> str:
                 lines.append(f"{pad}{_yaml_key(str(key))}: {_yaml_scalar(value)}")
     elif isinstance(data, list):
         for value in data:
-            if isinstance(value, dict) and value:
+            if isinstance(value, (dict, list)) and value:
                 inner = dump_yaml(value, indent + 1).rstrip("\n").split("\n")
                 lines.append(f"{pad}- {inner[0].lstrip()}")
                 lines.extend(inner[1:])
+            elif isinstance(value, dict):
+                lines.append(f"{pad}- {{}}")
+            elif isinstance(value, list):
+                lines.append(f"{pad}- []")
             else:
                 lines.append(f"{pad}- {_yaml_scalar(value)}")
     else:
@@ -133,8 +154,12 @@ def _resource_ref(raw: Any, field: str, default_ns: str) -> tuple[str, str]:
     return namespace, path
 
 
+def _is_finite_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def _vec(raw: Any, field: str) -> str:
-    if not isinstance(raw, list) or len(raw) != 3 or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in raw):
+    if not isinstance(raw, list) or len(raw) != 3 or not all(_is_finite_number(v) for v in raw):
         raise SpecError(f"'{field}' must be a list of 3 numbers.")
     return ",".join(f"{v:g}" for v in raw)
 
@@ -209,7 +234,7 @@ def normalize_spec(spec: Any) -> dict[str, Any]:
             if not (norm["texture"] or norm["model"]):
                 raise SpecError(f"{where}: blocks need 'texture' or 'model'.")
             hardness = item.get("hardness")
-            if hardness is not None and (not isinstance(hardness, (int, float)) or isinstance(hardness, bool) or hardness < 0):
+            if hardness is not None and (not _is_finite_number(hardness) or hardness < 0):
                 raise SpecError(f"{where}.hardness must be a non-negative number.")
             norm["hardness"] = hardness
         if kind == "furniture":
@@ -244,12 +269,14 @@ def collect_pack_files(pack_dir: str | Path) -> dict[str, bytes]:
         raise SpecError(f"Resource pack folder has no assets/ directory: {pack_dir}")
     files: dict[str, bytes] = {}
     total = 0
+    real_root = os.path.realpath(root)
     candidates = [p for p in assets.rglob("*") if p.is_file()]
     if (root / "pack.mcmeta").is_file():
         candidates.append(root / "pack.mcmeta")
     for path in sorted(candidates):
-        if path.is_symlink():
-            raise SpecError(f"Symlinks are not allowed in the source pack: {path}")
+        # Reject symlinks and anything (e.g. a Windows junction) that resolves outside the pack folder.
+        if path.is_symlink() or os.path.commonpath([real_root, os.path.realpath(path)]) != real_root:
+            raise SpecError(f"Links leaving the source pack are not allowed: {path}")
         rel = path.relative_to(root).as_posix()
         data = path.read_bytes()
         total += len(data)
