@@ -226,6 +226,64 @@ class GeneratorTests(unittest.TestCase):
             generator.normalize_spec({"pack": {"name": "p", "namespace": ".."}, "items": [{"id": "x"}]})
 
 
+def key_paths(tree: Any, wildcard_depth: int | None) -> set[str]:
+    """Collect dotted key paths; the map level at `wildcard_depth` (item ids) becomes '*', lists become '[]'."""
+    paths: set[str] = set()
+
+    def walk(node: Any, prefix: str, depth: int) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                name = "*" if depth == wildcard_depth else str(key)
+                path = f"{prefix}.{name}" if prefix else name
+                paths.add(path)
+                walk(value, path, depth + 1)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, f"{prefix}[]", depth)
+
+    walk(tree, "", 0)
+    return paths
+
+
+class DocumentedKeyTests(unittest.TestCase):
+    """Every key path the generator emits must appear in an example transcribed from the official docs."""
+
+    EXAMPLES = json.loads((ROOT / "tests" / "custom_content_doc_examples.json").read_text(encoding="utf-8"))
+    SPEC_ALL = {
+        "pack": SPEC["pack"],
+        "items": SPEC["items"] + [
+            {"id": "statue", "kind": "furniture", "model": "salyvn:item/chair", "modelengine_model": "statue", "hitbox": "none"},
+            {"id": "model_block", "kind": "block", "model": "salyvn:item/chair"},
+        ],
+    }
+
+    def documented(self, platform: str, depth: int | None) -> set[str]:
+        paths: set[str] = set()
+        for example in self.EXAMPLES[platform]["examples"]:
+            paths |= key_paths(example, depth)
+        return paths
+
+    def assert_documented(self, tree: dict[str, Any], platform: str, depth: int | None) -> None:
+        undocumented = key_paths(tree, depth) - self.documented(platform, depth)
+        self.assertEqual(undocumented, set(), f"{platform} emits keys missing from the documented examples")
+
+    def test_nexo_keys_are_documented(self) -> None:
+        spec = dict(self.SPEC_ALL, items=[i for i in self.SPEC_ALL["items"] if i["id"] != "model_block"])
+        tree, _ = generator.build_nexo_items(generator.normalize_spec(spec))
+        self.assert_documented(tree, "nexo", 0)
+
+    def test_craftengine_keys_are_documented(self) -> None:
+        normalized = generator.normalize_spec(self.SPEC_ALL)
+        tree, _ = generator.build_craftengine_config(normalized)
+        self.assert_documented(tree, "craftengine", 1)
+        pack_yml = {k: normalized["pack"][k] for k in ("author", "version", "description", "namespace")}
+        self.assert_documented(pack_yml, "craftengine_pack", None)
+
+    def test_itemsadder_keys_are_documented(self) -> None:
+        tree, _ = generator.build_itemsadder_config(generator.normalize_spec(self.SPEC_ALL))
+        self.assert_documented(tree, "itemsadder", 1)
+
+
 class DeployerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
