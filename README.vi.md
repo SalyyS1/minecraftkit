@@ -1,16 +1,16 @@
-# Salyyy Minecraft Kit (v10.4.0 GRAND FLAGSHIP — 100 MCP Tools · 7 Biểu Đồ PNG · 10-Engine Lab · 15 Bot Presets · BossBar/ActionBar/GUI QA!)
+# Salyyy Minecraft Kit (v10.5.0 GRAND FLAGSHIP — 108 MCP Tools · Aseprite → Resource Pack · Deploy Nexo/CraftEngine · Mod Fabric/NeoForge · Catalog API 20 Plugin · 7 Biểu Đồ PNG · 10-Engine Lab · 15 Bot Presets · BossBar/ActionBar/GUI QA!)
 
 [English (README.md)](README.md) · [**Trang Giới Thiệu Chính (Showcase)**](https://salyys1.github.io/minecraftkit/showcase.html) · [RPG API Explorer](https://salyys1.github.io/minecraftkit/) · [Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html) · [Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html) · [Wiki Song Ngữ](https://salyys1.github.io/minecraftkit/wiki.html) · [Hướng Dẫn Hosting 2FA & SFTP](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Benchmark Tối Ưu RAM Bot](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Chiến Lược Cộng Đồng](docs/GROWTH_STRATEGY.md)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
-[![Version: v10.4.0](https://img.shields.io/badge/version-v10.4.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v10.4.0)
-[![Protocol: MCP JSON-RPC 2.0](https://img.shields.io/badge/MCP-100%20Tools-1f6feb)](https://modelcontextprotocol.io)
+[![Version: v10.5.0](https://img.shields.io/badge/version-v10.5.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v10.5.0)
+[![Protocol: MCP JSON-RPC 2.0](https://img.shields.io/badge/MCP-108%20Tools-1f6feb)](https://modelcontextprotocol.io)
 
-Bộ công cụ **AI Engineering, Autonomous Bot QA & Server Ops** toàn diện cho hệ sinh thái Minecraft (`Paper`, `Folia`, `Purpur`, `Velocity`, `Geyser/Bedrock`, `Fabric`, `MythicMobs`, `MMOItems`, `ModelEngine`, `Skript`, `WorldGuard`) với **100 công cụ MCP chuẩn JSON-RPC 2.0**, **14 lệnh/kỹ năng `/mc:*`**, **Bot Kiểm Thử Tự Động siêu nhẹ (~18–42 MB RAM/bot, không cần mở app Minecraft, không chiếm màn hình)**, **7 biểu đồ PNG tự động đính kèm vào chat (TPS, Entity Lag, Chunk Density, JVM Heap, GC Pause, Bot Load-Test, Executive Release Scorecard)**, **Bảng Điểm Quyết Định Ra Mắt GO/NO-GO**, **6 mẫu Cloud/Docker chống nổ RAM (gồm cả Oracle Cloud Always-Free 24 GB ARM64 miễn phí $0/tháng)**, **Kết nối Hosting/VPS có 2FA TOTP & SFTP ngầm (có rollback `.mckit.bak` tự động)**, **Plugin/Mod Companion Java 21**, và **tích hợp trọn bộ 10 repo Minecraft của SalyVn / Salyyy**.
+Bộ công cụ **AI Engineering, Autonomous Bot QA & Server Ops** toàn diện cho hệ sinh thái Minecraft (`Paper`, `Folia`, `Purpur`, `Velocity`, `Geyser/Bedrock`, `Fabric`, `MythicMobs`, `MMOItems`, `ModelEngine`, `Skript`, `WorldGuard`) với **108 công cụ MCP chuẩn JSON-RPC 2.0**, **14 lệnh/kỹ năng `/mc:*`**, **Bot Kiểm Thử Tự Động siêu nhẹ (~18–42 MB RAM/bot, không cần mở app Minecraft, không chiếm màn hình)**, **7 biểu đồ PNG tự động đính kèm vào chat (TPS, Entity Lag, Chunk Density, JVM Heap, GC Pause, Bot Load-Test, Executive Release Scorecard)**, **Bảng Điểm Quyết Định Ra Mắt GO/NO-GO**, **6 mẫu Cloud/Docker chống nổ RAM (gồm cả Oracle Cloud Always-Free 24 GB ARM64 miễn phí $0/tháng)**, **Kết nối Hosting/VPS có 2FA TOTP & SFTP ngầm (có rollback `.mckit.bak` tự động)**, **Plugin/Mod Companion Java 21**, và **tích hợp trọn bộ 10 repo Minecraft của SalyVn / Salyyy**.
 
 ```mermaid
 flowchart LR
-  AI["Trợ lý AI (Claude Code / Cursor / Codex)"] -->|JSON-RPC 2.0 Stdio| MCP["MinecraftKit MCP Server (100 Tools)"]
+  AI["Trợ lý AI (Claude Code / Cursor / Codex)"] -->|JSON-RPC 2.0 Stdio| MCP["MinecraftKit MCP Server (108 Tools)"]
   MCP --> BOT["Tier-1 Bot Protocol (18-42 MB RAM, 0 GUI)"]
   MCP --> VIS["Tier-2 Docker/Xvfb + Fabric Visual Mod (/pack-status)"]
   MCP --> OPS["Hosting 2FA TOTP + SFTP + RCON + Systemd/DR"]
@@ -27,7 +27,7 @@ flowchart LR
 | **Tier-1 Headless Protocol (`bot/` + `mc_proto_client.py`)** | **~180–420 MB** | **Không (0 GUI)** | AuthMe/nLogin, lệnh, Shop/GUI, Inventory, Scoreboard, Stress Test |
 | **Tier-2 Hybrid (1 Docker/Xvfb Visual + 9 Protocol)** | **~1.3 GB** | **Không (chạy ngầm)** | Kiểm tra Shader GLSL, Resource Pack 3D, quay GIF/MP4 |
 
-## Các Nhóm Tính Năng Cốt Lõi (v10.4.0 GRAND FLAGSHIP)
+## Các Nhóm Tính Năng Cốt Lõi (v10.5.0 GRAND FLAGSHIP)
 
 1. **Bot Kiểm Thử Tự Động Không Chiếm Màn Hình (`bot/`, `mc_bot_*`)**:
    - Tự join server Java (`1.20.4`–`26.3`, kiểm tra ma trận ViaVersion/ViaBackwards/Geyser qua `mc_bot_probe_protocol_matrix`) & Bedrock/Geyser UDP (`mc_bot_ping_bedrock`).
@@ -46,6 +46,11 @@ flowchart LR
    - Kiểm tra file thế giới Anvil `.mca` & `level.dat`, lỗ hổng dupe/exploit, bảo mật Velocity/Paper/Geyser forwarding, quyền LuckPerms RBAC, HikariCP/SQL pool, hồ sơ lag Spark/Timings, Datapack 1.21+, và Shader GLSL 1.21+.
 5. **Tích Hợp Trọn Bộ 10 Repo Minecraft Của SalyVn (`mc_suite_full_ecosystem_doctor`, `mc_qa_run_full_lifecycle`)**:
    - `mcstage`, `shadersmith`, `packmigrate`, `packmerge`, `glyphsmith`, `pluginscope`, `serverdoctor`, `foliascan`, `rp-engine`, `texlab` + **41.887 API plugin RPG offline** (`ModelEngine`, `MMOItems`, `MMOCore`, `MythicCrucible`, `MythicDungeons`...).
+6. **Nội Dung Tùy Biến, Mod & Catalog API Mới (v10.5.0)**:
+   - **Aseprite → Resource Pack (`mc_aseprite_*`, `mc_pack_validate_textures`)**: vẽ/sửa pixel art bằng Aseprite chạy ngầm, xuất texture item, animation `.mcmeta`, GUI sprite, glyph font, equipment layer, trim pattern và kiểm tra texture của pack.
+   - **Deploy Nexo / CraftEngine / ItemsAdder (`mc_pack_deploy_custom_content`)**: từ pack vanilla + spec item sinh config gốc của plugin, có `plan` (diff), `apply` (sao lưu trước khi ghi), `rollback`, đích local hoặc SFTP và reload qua RCON tùy chọn.
+   - **Phát triển mod Fabric & NeoForge (`mc_mod_*`)**: lấy phiên bản toolchain trực tiếp từ nguồn chính thức, tạo khung dự án theo template chính thức và kiểm tra tĩnh file jar mod (metadata, mixin, an toàn client/server, mức Java).
+   - **Catalog API 20 plugin server phổ biến** (LuckPerms, Vault, PlaceholderAPI, WorldGuard, WorldEdit, Citizens, ProtocolLib, Geyser, MythicMobs, CraftEngine, Skript...) trích từ artifact Maven công khai được ghim SHA-256, tra cứu qua `mc_search_api`.
 
 ## Cài Đặt Nhanh (1 Dòng)
 
