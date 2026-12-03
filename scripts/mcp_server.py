@@ -17,6 +17,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from catalog_io import strict_json_file  # noqa: E402
 import anticheat_auditor  # noqa: E402
+import aseprite_pack_tools  # noqa: E402
 import auth_plugin_auditor  # noqa: E402
 import backup_cron_auditor  # noqa: E402
 import bot_ci_workflow_gen  # noqa: E402
@@ -2978,6 +2979,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
 )
 TOOL_DEFINITIONS = TOOL_DEFINITIONS + mod_dev_tools.TOOL_DEFINITIONS
+TOOL_DEFINITIONS = TOOL_DEFINITIONS + aseprite_pack_tools.TOOL_DEFINITIONS
 
 
 def _strip_gradle_comments(script: str) -> str:
@@ -4054,6 +4056,18 @@ class MinecraftKitMcpServer:
             "mc_pack_deploy_custom_content": self._tool_pack_deploy_custom_content,
         }
         self._handlers.update(mod_dev_tools.mcp_handlers(ToolOutcome, _pretty_json))
+        for aseprite_tool in aseprite_pack_tools.TOOL_NAMES:
+            self._handlers[aseprite_tool] = self._aseprite_handler(aseprite_tool)
+
+    @staticmethod
+    def _aseprite_handler(tool_name: str) -> Any:
+        """Bind one Aseprite pipeline tool (scripts/aseprite_pack_tools.py) to the ToolOutcome contract."""
+
+        def handler(args: dict[str, Any]) -> ToolOutcome:
+            payload, images, is_error = aseprite_pack_tools.call_tool(tool_name, args)
+            return ToolOutcome(_pretty_json(payload), is_error=is_error, images=tuple(images))
+
+        return handler
 
     def handle_message(self, raw: str) -> str | None:
         stripped = raw.strip()

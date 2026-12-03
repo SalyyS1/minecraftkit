@@ -44,7 +44,7 @@ function printShowcase(metadata, json, output) {
   const payload = {
     name: metadata.name,
     version: metadata.version,
-    mcpTools: 100,
+    mcpTools: 108,
     inlinePngCharts: 7,
     offlineLabEngines: 10,
     showcase: SHOWCASE_URL,
@@ -55,7 +55,7 @@ function printShowcase(metadata, json, output) {
   };
   if (json) return output(JSON.stringify(payload, null, 2));
   output([
-    `MinecraftKit ${metadata.version} — Live Web Suite (100 MCP Tools · 7 PNG Charts · 9-Engine Lab)`,
+    `MinecraftKit ${metadata.version} — Live Web Suite (108 MCP Tools · 7 PNG Charts · 9-Engine Lab)`,
     `  Showcase : ${SHOWCASE_URL}`,
     `  Wiki     : ${WIKI_URL}`,
     `  Atlas    : ${ATLAS_URL}`,
