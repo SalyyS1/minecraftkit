@@ -25,6 +25,13 @@ SUPPORTED_TARGETS = (
 )
 
 
+VPS_SYSTEMD_BOT_REQUIREMENT = (
+    "The release ZIP installed by `npx minecraftkit install` does not ship bot/. This unit needs a clone of "
+    "https://github.com/SalyyS1/minecraftkit at /opt/minecraftkit with `cd /opt/minecraftkit/bot && npm install` "
+    "run once (installs mineflayer)."
+)
+
+
 def generate_cloud_bot_deploy(
     *,
     target: str = "github_actions",
@@ -43,6 +50,7 @@ def generate_cloud_bot_deploy(
     ram_mb = (1400 + max(0, bots - 1) * 42) if include_visual_xvfb else max(256, bots * 48 + 96)
     mem_limit_mb = int(ram_mb * 1.25)
 
+    requirements: list[str] = []
     if tgt == "github_actions":
         filename = ".github/workflows/mckit-bot-qa.yml"
         content = f"""name: MinecraftKit Autonomous Off-Screen Bot QA
@@ -98,7 +106,14 @@ primary_region = "sin"
 """
     elif tgt == "vps_systemd":
         filename = "mckit-bot-pool.service"
-        content = f"""[Unit]
+        # The installed release payload excludes bot/ (validate_kit.EXCLUDED_DIRECTORY_NAMES), so this unit
+        # only works from a repository clone. Say so in the unit itself and in the tool result.
+        requirements = [VPS_SYSTEMD_BOT_REQUIREMENT]
+        content = f"""# Requires a clone of https://github.com/SalyyS1/minecraftkit at /opt/minecraftkit:
+#   git clone https://github.com/SalyyS1/minecraftkit.git /opt/minecraftkit
+#   cd /opt/minecraftkit/bot && npm install
+# The kit installed by `npx minecraftkit install` does not include bot/.
+[Unit]
 Description=MinecraftKit Headless Bot QA Pool (Zero Display / Anti-OOM)
 After=network-online.target
 
@@ -225,7 +240,7 @@ spec:
               cpu: "1000m"
 """
 
-    return {
+    result = {
         "ok": True,
         "target": tgt,
         "filename": filename,
@@ -236,3 +251,6 @@ spec:
         "screen_lock_free": True,
         "content": content,
     }
+    if requirements:
+        result["requirements"] = requirements
+    return result

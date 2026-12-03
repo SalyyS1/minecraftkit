@@ -248,6 +248,8 @@ npm install</code></pre></div>
     }
   }
 }</code></pre></div>
+        <p lang="en">The same applies to the systemd unit from <code>mc_bot_generate_cloud_deploy</code> (target <code>vps_systemd</code>): it runs <code>/opt/minecraftkit/bot/pool-runner.mjs</code>, so the VPS needs a clone at <code>/opt/minecraftkit</code> with <code>npm install</code> run in <code>bot/</code>. The generated unit says this at the top.</p>
+        <p lang="vi">Unit systemd do <code>mc_bot_generate_cloud_deploy</code> sinh ra (target <code>vps_systemd</code>) cũng vậy: nó chạy <code>/opt/minecraftkit/bot/pool-runner.mjs</code>, nên VPS cần một bản clone ở <code>/opt/minecraftkit</code> và đã chạy <code>npm install</code> trong <code>bot/</code>. Unit sinh ra có ghi chú này ở đầu file.</p>
         <p lang="en">A real run reports <code>"execution_backend": "node-mineflayer-headless"</code>; the simulation reports <code>python-headless-slp-stage-engine</code>.</p>
         <p lang="vi">Lần chạy thật ghi <code>"execution_backend": "node-mineflayer-headless"</code>; bản mô phỏng ghi <code>python-headless-slp-stage-engine</code>.</p>
 <!-- showcase:bot-qa -->

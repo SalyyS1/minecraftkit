@@ -71,6 +71,12 @@ class PluginMatrixAndCloudGridTests(unittest.TestCase):
             self.assertTrue(out["screen_lock_free"])
             self.assertIn("staging.salyvn.net", out["content"])
             self.assertGreater(out["anti_oom_limit_mb"], 0)
+            if target == "vps_systemd":
+                # bot/ is not in the installed kit, so the unit must point users at a repository clone.
+                self.assertIn("git clone https://github.com/SalyyS1/minecraftkit.git /opt/minecraftkit", out["content"])
+                self.assertIn("npm install", out["requirements"][0])
+            else:
+                self.assertNotIn("requirements", out)
 
 
 if __name__ == "__main__":
