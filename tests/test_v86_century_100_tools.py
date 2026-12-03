@@ -101,7 +101,7 @@ permissions:
         tools = json.loads(server.handle_message(json.dumps({
             "jsonrpc": "2.0", "id": 1000, "method": "tools/list",
         })) or "{}")["result"]["tools"]
-        self.assertGreaterEqual(len(tools), 100)
+        self.assertGreaterEqual(len(tools), 100)  # the 100th tool stays registered as later tools are appended
 
         r100 = json.loads(server.handle_message(json.dumps({
             "jsonrpc": "2.0",

@@ -382,6 +382,47 @@ def execute_hosting_action(
         return {"ok": False, "dry_run": False, "error": redact_secrets(f"{type(err).__name__}: {err}", secrets)}
 
 
+def _connect_sftp(client: Any, *, host: str, port: int, username: str, password: str, private_key_path: str) -> Any:
+    """Connect a paramiko SSHClient with the kit's auth precedence and return an open SFTP session."""
+    connect_kwargs: dict[str, Any] = {
+        "hostname": host,
+        "port": int(port),
+        "username": username,
+        "timeout": 10.0,
+        "allow_agent": not bool(password or private_key_path),
+        "look_for_keys": not bool(password),
+    }
+    if private_key_path:
+        connect_kwargs["key_filename"] = private_key_path
+    elif password:
+        connect_kwargs["password"] = password
+    client.connect(**connect_kwargs)
+    return client.open_sftp()
+
+
+def open_sftp_session(*, host: str, port: int = 22, username: str, password: str = "", private_key_path: str = "") -> tuple[Any, Any]:
+    """Open a live (ssh_client, sftp) pair for multi-file workflows; caller must close both.
+
+    Raises RuntimeError when paramiko is not installed.
+    """
+    if not host or not username:
+        raise ValueError("'host' and 'username' are required for SFTP.")
+    if not (1 <= int(port) <= 65535):
+        raise ValueError("'port' must be between 1 and 65535.")
+    try:
+        import paramiko  # type: ignore
+    except ImportError as err:
+        raise RuntimeError("Live SFTP requires 'paramiko' (`pip install paramiko`).") from err
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    try:
+        sftp = _connect_sftp(client, host=host, port=port, username=username, password=password, private_key_path=private_key_path)
+    except Exception:
+        client.close()
+        raise
+    return client, sftp
+
+
 def sftp_operation(
     *,
     host: str,
@@ -517,21 +558,7 @@ def sftp_operation(
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        connect_kwargs: dict[str, Any] = {
-            "hostname": host,
-            "port": int(port),
-            "username": username,
-            "timeout": 10.0,
-            "allow_agent": not bool(password or private_key_path),
-            "look_for_keys": not bool(password),
-        }
-        if private_key_path:
-            connect_kwargs["key_filename"] = private_key_path
-        elif password:
-            connect_kwargs["password"] = password
-
-        client.connect(**connect_kwargs)
-        sftp = client.open_sftp()
+        sftp = _connect_sftp(client, host=host, port=port, username=username, password=password, private_key_path=private_key_path)
         try:
             if operation == "list":
                 entries = [
