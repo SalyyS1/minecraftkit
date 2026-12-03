@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
+sys.path.insert(0, str(ROOT / "scripts"))
 
 
 class UnifiedWebShellTests(unittest.TestCase):
@@ -65,6 +67,19 @@ class UnifiedWebShellTests(unittest.TestCase):
         mentioned = set(re.findall(r"\bmc_[a-z0-9_]+", document))
         self.assertTrue(mentioned)
         self.assertEqual(set(), mentioned - declared)
+
+
+    def test_docs_page_sends_live_bot_users_to_a_clone(self) -> None:
+        """The release payload excludes bot/, so any bot/ instruction must explain the clone + --root route."""
+        import validate_kit  # scripts/ is put on sys.path at module import
+
+        self.assertIn("bot", validate_kit.EXCLUDED_DIRECTORY_NAMES)
+        document = (WEB / "docs.html").read_text(encoding="utf-8")
+        self.assertIn("git clone https://github.com/SalyyS1/minecraftkit.git", document)
+        self.assertIn('"mcp", "--root", "/path/to/minecraftkit"', document)
+        for paragraph in re.findall(r"<p lang=\"(?:en|vi)\">(.*?)</p>", document, re.S):
+            if "<code>bot/</code>" in paragraph:
+                self.assertRegex(paragraph, r"clone", paragraph)
 
 
 if __name__ == "__main__":

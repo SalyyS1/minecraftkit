@@ -168,6 +168,8 @@ html:not(.js) .docs-lang, html:not(.js) .docs-search { display: none; }
 .docs-cards a > span { color: var(--muted); font-size: 0.9rem; }
 
 .docs-steps { counter-reset: step; padding-left: 0 !important; list-style: none; }
+/* A list split by a code block keeps counting from the previous list. */
+.docs-steps-continue { counter-reset: step 1; }
 .docs-steps > li { position: relative; margin-bottom: 10px; padding-left: 40px; }
 .docs-steps > li::before {
   position: absolute;
