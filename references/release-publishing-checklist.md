@@ -143,6 +143,14 @@ See GitHub's [secrets guidance](https://docs.github.com/en/actions/concepts/secu
 
 Use GitHub's [release management](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) and [artifact attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) documentation.
 
+### npm (Trusted Publishing)
+
+- Publish from CI with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (OIDC): GitHub-hosted runner, `permissions: id-token: write`, npm CLI >= 11.5.1 on Node >= 22.14.0, and `repository.url` matching the GitHub repository. No `NPM_TOKEN`; provenance is attached automatically for public repositories.
+- The trusted-publisher entry on npmjs.com names the workflow **filename**, allows `npm publish` explicitly, and must complete its first publish within 2 days. Keep `npm publish` in that workflow, not in a called workflow.
+- After the first OIDC publish succeeds, set Publishing access to "Require two-factor authentication and disallow tokens" and revoke old automation tokens.
+
+This Kit's own flow: publishing a GitHub release `vX.Y.Z` runs `.github/workflows/release.yml`, which checks that the tag, `manifest.json`, `npm/package.json` and `server.json` versions agree, re-runs `ci.yml` on the tag, builds `minecraftkit-X.Y.Z.zip` + `.zip.sha256` with `scripts/package_kit.py`, attaches them (skipped when identical assets exist) and publishes `npm/` via OIDC (skipped when that version is already on npm). Run it manually with `workflow_dispatch` (`tag`, `dry_run`) to rebuild or rehearse without uploading.
+
 ### Hangar
 
 - Create the project/channel and token with only the required version-publication permission.
