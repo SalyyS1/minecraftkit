@@ -145,8 +145,8 @@
       "sha256": "401a3595552f0a036819e96f6ecc9f33a5ec497cd07ccfec4fd8d047e6ff5ad8"
     },
     "data/wiki-content.json": {
-      "bytes": 54613,
-      "sha256": "d97bc495085db06ea795a566a691131263897587f23d8cda1aedde15c31bcf5f"
+      "bytes": 57350,
+      "sha256": "c8adf27450c5745b2b52c0d57ba2139eba14509cb3dd9801c6ae2f02d34d284d"
     },
     "data/minecraft-version-catalog.json": {
       "bytes": 323457,
@@ -185,8 +185,8 @@
       "sha256": "976eb61b6367f3f30fe5be9ca6aba0220bf0313a527db92406eda261bb38b8df"
     },
     "web/data/wiki.js": {
-      "bytes": 48838,
-      "sha256": "c2f19270f0b157adb7284b87b03724843bd55400fc0c5be83b30d69571e73f9b"
+      "bytes": 51193,
+      "sha256": "5e740656b9c09482d04d8dc4103c28a2a98b34950249bfaf6b054ebff6cd7898"
     },
     "web/index.html": {
       "bytes": 10067,

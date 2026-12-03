@@ -44,6 +44,8 @@ For multi-domain work, choose one primary route and add dependencies explicitly.
 
 For production plugin work, route the build/release contract through `mc:build` and load only the required direct references: [Kotlin, Java, and Gradle](references/kotlin-java-gradle.md), [database, configuration, and runtime](references/database-config-and-runtime.md), and [release publishing checklist](references/release-publishing-checklist.md).
 
+For Fabric or NeoForge **mods** (not plugins), route through `mc:client` or `mc:core` and load [Mod development](references/mod-development.md): live toolchain versions, project scaffolds, and static mod-jar diagnostics via `mc_mod_resolve_toolchain`, `mc_mod_generate_scaffold`, and `mc_mod_inspect_jar`.
+
 ## Evidence Sources
 
 Use the generated catalogs instead of memory for unstable facts:

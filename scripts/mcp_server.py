@@ -46,6 +46,7 @@ import geyser_config_auditor  # noqa: E402
 import gif_recorder  # noqa: E402
 import hosting_bridge  # noqa: E402
 import mc_proto_client  # noqa: E402
+import mod_dev_tools  # noqa: E402
 import multiserver_mesh_planner  # noqa: E402
 import mythic_mmo_auditor  # noqa: E402
 import pack_auditor  # noqa: E402
@@ -2976,6 +2977,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True},
     },
 )
+TOOL_DEFINITIONS = TOOL_DEFINITIONS + mod_dev_tools.TOOL_DEFINITIONS
 
 
 def _strip_gradle_comments(script: str) -> str:
@@ -4051,6 +4053,7 @@ class MinecraftKitMcpServer:
             "mc_qa_generate_executive_scorecard": self._tool_qa_generate_executive_scorecard,
             "mc_pack_deploy_custom_content": self._tool_pack_deploy_custom_content,
         }
+        self._handlers.update(mod_dev_tools.mcp_handlers(ToolOutcome, _pretty_json))
 
     def handle_message(self, raw: str) -> str | None:
         stripped = raw.strip()

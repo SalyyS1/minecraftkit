@@ -558,6 +558,43 @@
           "points": ["Input: a vanilla resource pack folder (assets/<namespace>/textures|models) plus a JSON item spec (items, note-block blocks, furniture).", "Nexo: writes plugins/Nexo/items/<pack>/<pack>.yml (itemname, material, Pack.texture/model, Mechanics.custom_block/furniture) and copies the pack into pack/external_packs/<pack>/.", "CraftEngine: writes resources/<pack>/pack.yml, configuration/<pack>.yml (block_item/furniture_item behaviors, model_engine elements) and resourcepack/assets/.", "Actions generate/plan/apply/rollback: plan shows diffs, apply backs up to .mckit-backups/<backup_id>/ then writes atomically; local folder or SFTP (profile vault) targets.", "Optional RCON reload: nexo reload and ce reload all (dry-run by default). Only keys verified against official docs are emitted; ItemsAdder (contents/<namespace>/, 1.21.4+ graphics, iazip) is opt-in."]
         }
       }
+    },
+    {
+      "id": "mod-development",
+      "keywords": [
+        "mod",
+        "fabric",
+        "neoforge",
+        "loom",
+        "moddevgradle",
+        "mixin",
+        "fabric.mod.json",
+        "neoforge.mods.toml"
+      ],
+      "content": {
+        "vi": {
+          "title": "Phát triển mod Fabric & NeoForge",
+          "summary": "Ba công cụ MCP lấy phiên bản toolchain trực tiếp từ nguồn chính thức, tạo khung dự án mod và kiểm tra tĩnh file jar đã build.",
+          "points": [
+            "mc_mod_resolve_toolchain lấy Java (Mojang piston-meta), Fabric Loader, Loom, Fabric API, NeoForge, ModDevGradle và Gradle của template chính thức; mỗi giá trị ghi rõ live hay pinned kèm URL nguồn.",
+            "Từ 26.1 Minecraft không còn obfuscation: dùng plugin net.fabricmc.fabric-loom, implementation thay cho modImplementation, Java 25; Yarn không còn được Fabric hỗ trợ chính thức.",
+            "mc_mod_generate_scaffold dựng dự án theo fabric-example-mod hoặc NeoForge MDK; chỉ ghi ra đĩa khi có output_dir và không ghi đè nếu chưa bật overwrite.",
+            "mc_mod_inspect_jar kiểm tra metadata, mixin config, class client bị gọi từ code chung và bytecode mới hơn Java của game; với jar Minecraft 26.1+ còn xác minh target của mixin.",
+            "Kiểm tra side-safety là phân tích tĩnh: vẫn cần khởi động dedicated server thật trước khi phát hành."
+          ]
+        },
+        "en": {
+          "title": "Fabric & NeoForge mod development",
+          "summary": "Three MCP tools fetch toolchain versions live from official sources, scaffold a mod project, and statically inspect a built jar.",
+          "points": [
+            "mc_mod_resolve_toolchain resolves Java (Mojang piston-meta), Fabric Loader, Loom, Fabric API, NeoForge, ModDevGradle and the official template's Gradle; each value states live or pinned with its source URL.",
+            "Minecraft 26.1+ ships unobfuscated: use the net.fabricmc.fabric-loom plugin, implementation instead of modImplementation, and Java 25; Yarn is no longer officially supported by Fabric.",
+            "mc_mod_generate_scaffold builds a project modelled on fabric-example-mod or the NeoForge MDK; it writes to disk only with output_dir and never overwrites unless overwrite is set.",
+            "mc_mod_inspect_jar checks metadata, mixin configs, client classes reached from common code, and bytecode newer than the game's Java; with a 26.1+ Minecraft jar it also verifies mixin targets.",
+            "Side-safety checks are static analysis: still boot a real dedicated server before release."
+          ]
+        }
+      }
     }
   ],
   "installers": [
