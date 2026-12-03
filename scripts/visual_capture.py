@@ -941,7 +941,7 @@ def render_executive_scorecard_png(
     *,
     width: int = 640,
     height: int = 260,
-    title: str = "MCKIT RELEASE READINESS SCORECARD (100 MCP TOOLS)",
+    title: str = "MCKIT RELEASE READINESS SCORECARD (108 MCP TOOLS)",
 ) -> bytes:
     """Render a zero-dependency dark-mode PNG dashboard for mc_qa_generate_executive_scorecard."""
     decision = str(scorecard.get("decision", "GO"))

@@ -925,11 +925,19 @@
       { id: "mc_qa_generate_executive_scorecard", cat: "suite", desc: "100th MCP Tool! Unified GO/NO-GO release readiness scorecard with inline PNG dashboard." },
       { id: "mc_qa_run_full_lifecycle", cat: "suite", desc: "Single-call E2E pipeline: deploy -> host restart -> bot QA stages -> bridge telemetry -> HTML proof." },
       { id: "mc_suite_full_ecosystem_doctor", cat: "suite", desc: "Unified health check across Python, Node, Java 21, Docker, ffmpeg, companion bridges & 10 repos." },
+      { id: "mc_aseprite_status", cat: "create", desc: "Locates a scripting-capable Aseprite executable and reports its version, or why none is usable." },
+      { id: "mc_aseprite_draw_sprite", cat: "create", desc: "Draws or edits pixel art headlessly in Aseprite from a spec (palette, layers, frame durations, tags) and returns an inline PNG preview." },
+      { id: "mc_aseprite_export_pack_asset", cat: "create", desc: "Exports Aseprite art as pack assets: item textures + items/ definitions, .mcmeta animations, GUI sprites, glyphs, equipment & trims." },
+      { id: "mc_pack_validate_textures", cat: "audit", desc: "Offline pack texture check: PNG headers, animation .mcmeta, gui.scaling, items/ -> models/ -> textures references, font grids & equipment layers." },
+      { id: "mc_pack_deploy_custom_content", cat: "ops", desc: "Vanilla pack + item spec to Nexo / CraftEngine (ItemsAdder opt-in) configs with plan diff, backed-up apply & rollback." },
+      { id: "mc_mod_resolve_toolchain", cat: "create", desc: "Live Fabric/NeoForge toolchain versions (Java, Loom, Fabric API, NeoForge, ModDevGradle) with source URLs." },
+      { id: "mc_mod_generate_scaffold", cat: "create", desc: "Fabric or NeoForge mod project modelled on the official templates (26.1+ unobfuscated aware)." },
+      { id: "mc_mod_inspect_jar", cat: "audit", desc: "Static mod-jar diagnostics: metadata, mixin configs, client/server side safety, Java level & mixin targets." },
       { id: "mc_search_rpg_api", cat: "suite", desc: "Offline bytecode-verified search across 41,887 members in 10 RPG plugins (MMOItems, ModelEngine...)." }
     ];
 
     var activeCat = "all";
-    var cats = ["all", "bot", "ops", "audit", "suite"];
+    var cats = ["all", "bot", "ops", "audit", "create", "suite"];
 
     function render() {
       var q = String(searchIn.value || "").trim().toLowerCase();
