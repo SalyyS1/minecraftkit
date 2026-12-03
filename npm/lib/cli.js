@@ -1,5 +1,5 @@
 import { parseCliArguments, usage } from "./arguments.js";
-import { ATLAS_URL, packageMetadata, PLAYGROUND_URL, REPOSITORY_URL, ROUTES, SHOWCASE_URL, WIKI_URL } from "./constants.js";
+import { ATLAS_URL, DOCS_URL, packageMetadata, PLAYGROUND_URL, REPOSITORY_URL, ROUTES, SHOWCASE_URL } from "./constants.js";
 import { collectDoctorReport, doctorExitCode, formatDoctor } from "./doctor.js";
 import { runMcpCommand } from "./mcp.js";
 import { runBundledInstaller } from "./powershell.js";
@@ -48,7 +48,7 @@ function printShowcase(metadata, json, output) {
     inlinePngCharts: 7,
     offlineLabEngines: 10,
     showcase: SHOWCASE_URL,
-    wiki: WIKI_URL,
+    docs: DOCS_URL,
     atlas: ATLAS_URL,
     playground: PLAYGROUND_URL,
     repository: REPOSITORY_URL
@@ -57,7 +57,7 @@ function printShowcase(metadata, json, output) {
   output([
     `MinecraftKit ${metadata.version} — Live Web Suite (108 MCP Tools · 7 PNG Charts · 9-Engine Lab)`,
     `  Showcase : ${SHOWCASE_URL}`,
-    `  Wiki     : ${WIKI_URL}`,
+    `  Docs     : ${DOCS_URL}`,
     `  Atlas    : ${ATLAS_URL}`,
     `  Lab      : ${PLAYGROUND_URL}`,
     `  GitHub   : ${REPOSITORY_URL}`,
@@ -81,7 +81,8 @@ export function runCli(
   const metadata = packageMetadata();
   if (options.command === "help") { output(usage()); return 0; }
   if (options.command === "version") { output(`${metadata.name} ${metadata.version}`); return 0; }
-  if (options.command === "wiki") { output(WIKI_URL); return 0; }
+  // "wiki" is kept as an alias: the old wiki page now redirects to the docs page.
+  if (options.command === "docs" || options.command === "wiki") { output(DOCS_URL); return 0; }
   if (options.command === "showcase") { printShowcase(metadata, options.json, output); return 0; }
   if (options.command === "bot-plan") {
     const plan = buildBotPlan({ bots: options.bots, ramGb: options.ramGb, visual: options.visual });

@@ -7,7 +7,7 @@ MinecraftKit separates upstream facts, bytecode facts, source-derived architectu
 - 103 reviewed GitHub sources pinned to canonical identity and commit SHA.
 - 901 official Mojang Java Edition version records in manifest order.
 - 10 focused routes across production builds, core, RPG, shaders, dialogs, clients, packs, models, protocols, and NMS.
-- Static VI/EN command wiki, ecosystem/source/version atlas, and deep RPG API explorer.
+- Static VI/EN docs page, ecosystem/source/version atlas, and deep RPG API explorer.
 
 ## Catalog Snapshot
 

@@ -1,6 +1,6 @@
 # Salyyy Minecraft Kit
 
-[Tiếng Việt (README.vi.md)](README.vi.md) · [**Flagship Showcase**](https://salyys1.github.io/minecraftkit/showcase.html) · [RPG API Explorer](https://salyys1.github.io/minecraftkit/) · [Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html) · [Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html) · [Documentation Wiki](https://salyys1.github.io/minecraftkit/wiki.html) · [Hosting 2FA & SFTP Guide](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Bot RAM Benchmarks](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Growth Playbook](docs/GROWTH_STRATEGY.md) · [npm](https://www.npmjs.com/package/minecraftkit)
+[Tiếng Việt (README.vi.md)](README.vi.md) · [**Flagship Showcase**](https://salyys1.github.io/minecraftkit/showcase.html) · [RPG API Explorer](https://salyys1.github.io/minecraftkit/) · [Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html) · [Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html) · [Documentation](https://salyys1.github.io/minecraftkit/docs.html) · [Hosting 2FA & SFTP Guide](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Bot RAM Benchmarks](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Growth Playbook](docs/GROWTH_STRATEGY.md) · [npm](https://www.npmjs.com/package/minecraftkit)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
 [![Version: v10.5.0](https://img.shields.io/badge/version-v10.5.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v10.5.0)
@@ -184,7 +184,7 @@ minecraftkit update [codex|claude|both]
 minecraftkit mcp [--print-config] [--root <dir>]
 minecraftkit doctor [--json]
 minecraftkit commands [--json]
-minecraftkit wiki
+minecraftkit docs
 minecraftkit version
 ```
 
@@ -212,7 +212,7 @@ minecraftkit version
 - **[RPG API Explorer](https://salyys1.github.io/minecraftkit/)**: Search indexed plugin classes, methods, fields, and architectural insights in the browser.
 - **[Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html)**: Run client-side Spark flamegraph hotspot classification (`SPARK-001`..`SPARK-008`), Folia 4-domain scheduler trace verification (`FOLIA-TRC-001`..`FOLIA-TRC-007`), Netty `StreamCodec` wire-byte budget and HikariCP/SQLite persistence audits (`NETTY-001`..`NETTY-008`, `SQL-001`..`SQL-007`), Moonrise chunk I/O barrier & Spark/JFR trace correlation (`CHUNK-IO-001`..`CHUNK-IO-008`, `CORR-001`..`CORR-007`), and SARIF v2.1.0 export with zero uploads.
 - **[Minecraft Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html)**: Browse 103 reviewed upstream repositories, Mojang version history, and release capability profiles.
-- **[Bilingual Wiki (VI/EN)](https://salyys1.github.io/minecraftkit/wiki.html)**: Step-by-step installation guides, route overviews, and engineering checklists.
+- **[Bilingual Docs (VI/EN)](https://salyys1.github.io/minecraftkit/docs.html)**: Installation, MCP client setup, and every feature with output from real tool runs.
 
 ## Companion Minecraft Static Analysis & Resource Pack CLI Suite
 

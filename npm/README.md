@@ -24,7 +24,7 @@ minecraftkit update [codex|claude|both]
 minecraftkit mcp [--print-config] [--root <dir>]
 minecraftkit doctor [--json]
 minecraftkit commands [--json]
-minecraftkit wiki
+minecraftkit docs
 minecraftkit version
 ```
 
@@ -34,4 +34,4 @@ minecraftkit version
 
 The CLI executes its locally packaged bootstrap (`lib/install-from-github.ps1` when PowerShell is available, or `lib/posix-installer.js` on Linux/macOS without `pwsh`); it never evaluates a raw remote script. Both paths download the selected GitHub release ZIP plus its `.sha256` checksum, verify SHA-256 in constant time, reject unsafe archives (path traversal, symlinks, case collisions, CRC mismatches), and run the audited transactional physical-copy installer. No telemetry, postinstall hook, or background update check exists.
 
-See the [VI/EN wiki](https://salyys1.github.io/minecraftkit/wiki.html), the [repository](https://github.com/SalyyS1/minecraftkit), and `NOTICE.md` for provenance and redistribution limits.
+See the [VI/EN docs](https://salyys1.github.io/minecraftkit/docs.html), the [repository](https://github.com/SalyyS1/minecraftkit), and `NOTICE.md` for provenance and redistribution limits.

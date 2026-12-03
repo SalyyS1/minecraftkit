@@ -1,6 +1,6 @@
 import { TARGETS } from "./constants.js";
 
-const COMMANDS = new Set(["install", "update", "doctor", "commands", "mcp", "wiki", "showcase", "bot-plan", "version", "help"]);
+const COMMANDS = new Set(["install", "update", "doctor", "commands", "mcp", "docs", "wiki", "showcase", "bot-plan", "version", "help"]);
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 function requireValue(argv, index, flag) {
@@ -80,7 +80,7 @@ Usage:
   minecraftkit showcase [--json]
   minecraftkit doctor [--json]
   minecraftkit commands [--json]
-  minecraftkit wiki
+  minecraftkit docs            (alias: wiki)
   minecraftkit version
 
 Examples:
