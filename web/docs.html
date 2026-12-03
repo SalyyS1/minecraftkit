@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Simple bilingual (English / Vietnamese) docs for Salyyy Minecraft Kit: what it does, how to install it, and short how-to guides for every feature.">
+  <title>Salyyy Minecraft Kit v10.5.0 | Docs</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2306141b'/%3E%3Cpath d='M14 14h36v36H14z' fill='none' stroke='%2352edc5' stroke-width='4'/%3E%3Cpath d='M22 40V24h6l4 7 4-7h6v16h-5V31l-5 8-5-8v9z' fill='%2383f7dc'/%3E%3C/svg%3E">
+  <script>
+    /* Pick the language before first paint so the page does not flash both languages. */
+    (function () {
+      var root = document.documentElement;
+      var language = "";
+      try { language = window.localStorage.getItem("minecraftkit-docs-lang") || ""; } catch (error) { language = ""; }
+      if (language !== "en" && language !== "vi") {
+        language = /^vi\b/i.test(window.navigator.language || "") ? "vi" : "en";
+      }
+      root.classList.add("js");
+      root.setAttribute("data-ui-lang", language);
+      root.lang = language;
+    }());
+  </script>
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="docs.css">
+  <script src="shell.js" defer></script>
+  <script src="docs.js" defer></script>
+</head>
+<body data-page="docs">
+  <a class="docs-skip" href="#docs-main"><span lang="en">Skip to content</span><span lang="vi">Bỏ qua, đến nội dung</span></a>
+
+  <div class="docs-layout">
+    <aside class="docs-sidebar" aria-label="Docs navigation">
+      <h2>Minecraft Kit Docs</h2>
+      <p class="docs-version">v10.5.0 · 108 MCP tools</p>
+
+      <div class="docs-lang" role="group" aria-label="Language / Ngôn ngữ">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="vi" aria-pressed="false">Tiếng Việt</button>
+      </div>
+      <p class="docs-lang-hint">Each section is written in English first, then Vietnamese. / Mỗi mục có tiếng Anh trước, tiếng Việt sau.</p>
+
+      <div class="docs-search">
+        <label for="docs-search-input"><span lang="en">Search the docs</span><span lang="vi">Tìm trong tài liệu</span></label>
+        <input id="docs-search-input" type="search" autocomplete="off" spellcheck="false"
+          data-placeholder-en="e.g. SFTP, Aseprite, bot" data-placeholder-vi="vd: SFTP, Aseprite, bot"
+          placeholder="e.g. SFTP, Aseprite, bot" aria-describedby="docs-search-status">
+        <p id="docs-search-status" class="docs-search-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <nav class="docs-toc" aria-label="Sections">
+        <ol>
+          <li class="toc-group" aria-hidden="true"><span lang="en">Start here</span><span lang="vi">Bắt đầu</span></li>
+          <li><a href="#home"><span lang="en">What is it?</span><span lang="vi">Kit là gì?</span></a></li>
+          <li><a href="#install"><span lang="en">Install</span><span lang="vi">Cài đặt</span></a></li>
+          <li><a href="#connect"><span lang="en">Connect your AI</span><span lang="vi">Kết nối với AI</span></a></li>
+          <li class="toc-group" aria-hidden="true"><span lang="en">Features</span><span lang="vi">Tính năng</span></li>
+          <li><a href="#bot-qa"><span lang="en">Test bots</span><span lang="vi">Bot kiểm thử</span></a></li>
+          <li><a href="#hosting"><span lang="en">Hosting &amp; SFTP</span><span lang="vi">Hosting &amp; SFTP</span></a></li>
+          <li><a href="#diagnostics"><span lang="en">Diagnostics</span><span lang="vi">Chẩn đoán lỗi</span></a></li>
+          <li><a href="#plugin-apis"><span lang="en">Plugin API catalog</span><span lang="vi">Tra cứu API plugin</span></a></li>
+          <li><a href="#packs"><span lang="en">Resource &amp; data packs</span><span lang="vi">Resource pack &amp; datapack</span></a></li>
+          <li><a href="#aseprite"><span lang="en">Aseprite → pack</span><span lang="vi">Aseprite → pack</span></a></li>
+          <li><a href="#custom-content"><span lang="en">Nexo / CraftEngine deploy</span><span lang="vi">Deploy Nexo / CraftEngine</span></a></li>
+          <li><a href="#mods"><span lang="en">Fabric &amp; NeoForge mods</span><span lang="vi">Mod Fabric &amp; NeoForge</span></a></li>
+          <li><a href="#skills"><span lang="en">/mc:* skills</span><span lang="vi">Kỹ năng /mc:*</span></a></li>
+          <li class="toc-group" aria-hidden="true"><span lang="en">Help</span><span lang="vi">Trợ giúp</span></li>
+          <li><a href="#faq"><span lang="en">FAQ &amp; fixes</span><span lang="vi">Hỏi đáp &amp; sửa lỗi</span></a></li>
+          <li><a href="#links"><span lang="en">More resources</span><span lang="vi">Tài liệu thêm</span></a></li>
+        </ol>
+      </nav>
+    </aside>
+
+    <main id="docs-main" class="docs-content" tabindex="-1">
+
+      <!-- HOME -->
+      <section class="docs-section" id="home" aria-labelledby="home-title">
+        <h1 id="home-title"><span lang="en">Salyyy Minecraft Kit, explained simply</span><span lang="vi">Salyyy Minecraft Kit, giải thích thật dễ hiểu</span></h1>
+        <p class="docs-lede" lang="en">A toolbox that lets your AI assistant (Claude Code, Cursor, Codex and others) build, test and run Minecraft servers and plugins for you, with real checks instead of guesses.</p>
+        <p class="docs-lede" lang="vi">Một bộ công cụ giúp trợ lý AI của bạn (Claude Code, Cursor, Codex...) viết, kiểm thử và vận hành server, plugin Minecraft. AI làm việc dựa trên kiểm tra thật, không đoán mò.</p>
+
+        <h3><span lang="en">Who is it for?</span><span lang="vi">Dành cho ai?</span></h3>
+        <ul lang="en">
+          <li>Plugin and mod developers (Paper, Folia, Velocity, Fabric, NeoForge).</li>
+          <li>Server owners and admins who want quick checks on configs, logs and backups.</li>
+          <li>Resource pack and custom item makers (Nexo, CraftEngine, ItemsAdder).</li>
+        </ul>
+        <ul lang="vi">
+          <li>Người viết plugin và mod (Paper, Folia, Velocity, Fabric, NeoForge).</li>
+          <li>Chủ server, admin muốn kiểm tra nhanh config, log và bản backup.</li>
+          <li>Người làm resource pack và item tùy biến (Nexo, CraftEngine, ItemsAdder).</li>
+        </ul>
+
+        <h3><span lang="en">The 30-second overview</span><span lang="vi">Tóm tắt trong 30 giây</span></h3>
+        <ol class="docs-steps" lang="en">
+          <li><strong>Install</strong> the kit with one <code>npx</code> command.</li>
+          <li><strong>Connect</strong> its MCP server to your AI client. Your AI now has 108 Minecraft tools.</li>
+          <li><strong>Ask in plain words</strong>, e.g. “check my server log for errors”. The AI picks the right tool and shows you the result.</li>
+        </ol>
+        <ol class="docs-steps" lang="vi">
+          <li><strong>Cài</strong> kit bằng một lệnh <code>npx</code>.</li>
+          <li><strong>Kết nối</strong> MCP server của kit với ứng dụng AI. Từ giờ AI có thêm 108 công cụ Minecraft.</li>
+          <li><strong>Cứ nói bình thường</strong>, ví dụ “xem log server giúp mình có lỗi gì không”. AI sẽ tự chọn công cụ phù hợp và trả kết quả cho bạn.</li>
+        </ol>
+
+        <h3><span lang="en">What can it do?</span><span lang="vi">Kit làm được gì?</span></h3>
+        <ul class="docs-cards">
+          <li><a href="#bot-qa"><strong><span lang="en">Test bots</span><span lang="vi">Bot kiểm thử</span></strong><span lang="en">Light bots join your server, log in and check things, without opening Minecraft.</span><span lang="vi">Bot nhẹ tự vào server, đăng nhập và kiểm tra, không cần mở game.</span></a></li>
+          <li><a href="#hosting"><strong><span lang="en">Hosting &amp; SFTP</span><span lang="vi">Hosting &amp; SFTP</span></strong><span lang="en">Control panels, read logs and deploy jars safely, with backups.</span><span lang="vi">Điều khiển panel, đọc log, đẩy file jar an toàn, có backup.</span></a></li>
+          <li><a href="#diagnostics"><strong><span lang="en">Diagnostics</span><span lang="vi">Chẩn đoán lỗi</span></strong><span lang="en">Explain crashes, lag and risky configs.</span><span lang="vi">Giải thích crash, lag và config nguy hiểm.</span></a></li>
+          <li><a href="#plugin-apis"><strong><span lang="en">Plugin API catalog</span><span lang="vi">Tra cứu API plugin</span></strong><span lang="en">Look up real classes and methods of 30 plugins offline.</span><span lang="vi">Tra class và method thật của 30 plugin, không cần mạng.</span></a></li>
+          <li><a href="#aseprite"><strong>Aseprite → pack</strong><span lang="en">Draw pixel art and turn it into resource pack files.</span><span lang="vi">Vẽ pixel art rồi biến thành file resource pack.</span></a></li>
+          <li><a href="#custom-content"><strong><span lang="en">Custom items</span><span lang="vi">Item tùy biến</span></strong><span lang="en">Generate Nexo / CraftEngine / ItemsAdder configs and deploy them.</span><span lang="vi">Sinh config Nexo / CraftEngine / ItemsAdder và deploy lên server.</span></a></li>
+          <li><a href="#mods"><strong><span lang="en">Mods</span><span lang="vi">Mod</span></strong><span lang="en">Correct Fabric / NeoForge versions, project scaffolds and jar checks.</span><span lang="vi">Đúng phiên bản Fabric / NeoForge, tạo khung dự án và kiểm tra jar.</span></a></li>
+          <li><a href="#skills"><strong><span lang="en">/mc:* skills</span><span lang="vi">Kỹ năng /mc:*</span></strong><span lang="en">14 expert guides your AI follows for each topic.</span><span lang="vi">14 bộ hướng dẫn chuyên sâu để AI làm theo từng chủ đề.</span></a></li>
+        </ul>
+      </section>
+
+      <!-- INSTALL -->
+      <section class="docs-section" id="install" aria-labelledby="install-title">
+        <h2 id="install-title"><span lang="en">Install</span><span lang="vi">Cài đặt</span></h2>
+        <p lang="en">You need <strong>Node.js 18+</strong> (for the installer) and <strong>Python 3.10+</strong> (the MCP server is written in Python). Then run:</p>
+        <p lang="vi">Bạn cần <strong>Node.js 18+</strong> (để chạy trình cài) và <strong>Python 3.10+</strong> (MCP server viết bằng Python). Sau đó chạy:</p>
+        <div class="docs-code"><pre><code>npx minecraftkit install --target both</code></pre></div>
+        <p lang="en"><code>both</code> installs the skill for Claude Code and Codex. Use <code>--target claude</code> or <code>--target codex</code> for just one. Then check that everything is in place:</p>
+        <p lang="vi"><code>both</code> sẽ cài kỹ năng cho cả Claude Code và Codex. Chỉ cần một bên thì dùng <code>--target claude</code> hoặc <code>--target codex</code>. Cài xong, kiểm tra lại cho chắc:</p>
+        <div class="docs-code"><pre><code>npx minecraftkit doctor</code></pre></div>
+        <p lang="en">Prefer a global command? <code>npm install -g minecraftkit</code>, then use <code>minecraftkit</code> instead of <code>npx minecraftkit</code>.</p>
+        <p lang="vi">Muốn gõ lệnh ở đâu cũng được? Chạy <code>npm install -g minecraftkit</code>, sau đó dùng <code>minecraftkit</code> thay cho <code>npx minecraftkit</code>.</p>
+        <h3><span lang="en">Other CLI commands</span><span lang="vi">Các lệnh CLI khác</span></h3>
+        <div class="docs-code"><pre><code>minecraftkit update [codex|claude|both]
+minecraftkit mcp [--print-config] [--root &lt;dir&gt;]
+minecraftkit bot-plan [--bots &lt;N&gt;] [--ram &lt;GB&gt;] [--visual] [--json]
+minecraftkit commands [--json]
+minecraftkit wiki
+minecraftkit version</code></pre></div>
+      </section>
+
+      <!-- CONNECT -->
+      <section class="docs-section" id="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title"><span lang="en">Connect your AI client</span><span lang="vi">Kết nối với ứng dụng AI</span></h2>
+        <p lang="en">The easiest way: let the kit print a config that already matches your machine.</p>
+        <p lang="vi">Cách dễ nhất: để kit tự in ra cấu hình đúng với máy của bạn.</p>
+        <div class="docs-code"><pre><code>npx minecraftkit mcp --print-config</code></pre></div>
+        <p lang="en">Or paste this block into your client's MCP config file:</p>
+        <p lang="vi">Hoặc dán đoạn này vào file cấu hình MCP của ứng dụng:</p>
+        <div class="docs-code"><pre><code>{
+  "mcpServers": {
+    "minecraftkit": {
+      "command": "npx",
+      "args": ["-y", "minecraftkit", "mcp"]
+    }
+  }
+}</code></pre></div>
+        <dl class="docs-facts">
+          <dt>Claude Code</dt><dd><code>.mcp.json</code> <span lang="en">in your project folder</span><span lang="vi">trong thư mục dự án</span></dd>
+          <dt>Cursor</dt><dd><code>.cursor/mcp.json</code></dd>
+          <dt>Claude Desktop</dt><dd><code>claude_desktop_config.json</code></dd>
+          <dt><span lang="en">Others</span><span lang="vi">Ứng dụng khác</span></dt><dd><span lang="en">Windsurf and other MCP clients: add the same server in their MCP settings.</span><span lang="vi">Windsurf và các ứng dụng MCP khác: thêm server y như trên trong phần cài đặt MCP.</span></dd>
+        </dl>
+        <p lang="en">Cloned the repository? You can skip npm and start the server with Python directly:</p>
+        <p lang="vi">Nếu bạn đã clone repo, có thể bỏ qua npm và chạy thẳng bằng Python:</p>
+        <div class="docs-code"><pre><code>{
+  "mcpServers": {
+    "minecraftkit": {
+      "command": "python3",
+      "args": ["-B", "/path/to/minecraftkit/scripts/mcp_server.py"]
+    }
+  }
+}</code></pre></div>
+        <p lang="en">Restart your AI client, then ask: <em>“Run the minecraftkit self doctor.”</em> It calls <code>mc_kit_self_doctor</code> and grades your setup from A to D.</p>
+        <p lang="vi">Khởi động lại ứng dụng AI rồi thử hỏi: <em>“Chạy self doctor của minecraftkit giúp mình.”</em> AI sẽ gọi <code>mc_kit_self_doctor</code> và chấm điểm máy bạn từ A đến D.</p>
+      </section>
+
+      <!-- BOT QA -->
+      <section class="docs-section" id="bot-qa" aria-labelledby="bot-qa-title">
+        <h2 id="bot-qa-title"><span lang="en">Test bots (bot QA)</span><span lang="vi">Bot kiểm thử (bot QA)</span></h2>
+        <p lang="en"><strong>What it does:</strong> lightweight headless bots (about 42 MB RAM each, no game window) join your server, auto-handle <code>/register</code> and <code>/login</code> for AuthMe, nLogin and similar plugins, run commands, click GUI slots and check chat, GUIs and scoreboards. They send back PNG snapshots straight into the chat. Passwords are always hidden as <code>[REDACTED_PASSWORD]</code>.</p>
+        <p lang="vi"><strong>Làm gì:</strong> các bot chạy ngầm siêu nhẹ (khoảng 42 MB RAM mỗi bot, không mở cửa sổ game) tự vào server, tự <code>/register</code> và <code>/login</code> với AuthMe, nLogin và các plugin tương tự, gõ lệnh, bấm slot GUI, kiểm tra chat, GUI và scoreboard. Kết quả gửi về kèm ảnh PNG ngay trong khung chat. Mật khẩu luôn bị che thành <code>[REDACTED_PASSWORD]</code>.</p>
+        <p lang="en"><strong>When to use it:</strong> before a release, after changing a shop or login plugin, or to load-test with many bots instead of opening many Minecraft windows.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> trước khi ra bản mới, sau khi đổi plugin shop hay plugin đăng nhập, hoặc khi cần test tải bằng nhiều bot thay vì mở cả chục cửa sổ Minecraft.</p>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Ping play.example.net, then send a bot that logs in, runs /shop and checks that the shop GUI opens.”</p>
+          <p lang="vi">“Ping play.example.net, rồi cho một bot vào đăng nhập, gõ /shop và kiểm tra GUI shop có mở không.”</p>
+        </div>
+        <p lang="en"><strong>Main tools:</strong></p>
+        <p lang="vi"><strong>Công cụ chính:</strong></p>
+        <ul class="docs-tools">
+          <li><code>mc_bot_ping_server</code></li><li><code>mc_bot_fingerprint_server</code></li><li><code>mc_bot_run_stages</code></li>
+          <li><code>mc_bot_session_start</code></li><li><code>mc_bot_session_action</code></li><li><code>mc_bot_session_stop</code></li>
+          <li><code>mc_bot_generate_stage_preset</code></li><li><code>mc_bot_stress_benchmark</code></li><li><code>mc_bot_plan_resources</code></li>
+          <li><code>mc_qa_run_full_lifecycle</code></li><li><code>mc_qa_generate_html_report</code></li>
+        </ul>
+        <div class="docs-note"><p lang="en">Real live bots need Node.js and the <code>mineflayer</code> package in the kit's <code>bot/</code> folder (<code>cd bot &amp;&amp; npm install</code>). Without it, the default <code>auto</code> mode runs a protocol probe plus an offline simulation instead.</p>
+          <p lang="vi">Muốn bot vào server thật, cần Node.js và gói <code>mineflayer</code> trong thư mục <code>bot/</code> của kit (<code>cd bot &amp;&amp; npm install</code>). Nếu chưa có, chế độ mặc định <code>auto</code> sẽ chỉ dò protocol và chạy mô phỏng offline.</p></div>
+      </section>
+
+      <!-- HOSTING -->
+      <section class="docs-section" id="hosting" aria-labelledby="hosting-title">
+        <h2 id="hosting-title"><span lang="en">Hosting panels, SFTP &amp; the profile vault</span><span lang="vi">Panel hosting, SFTP &amp; kho profile</span></h2>
+        <p lang="en"><strong>What it does:</strong> talks to Pterodactyl, Pelican, Crafty Controller, PufferPanel and Multicraft (2FA codes are generated for you), and works with your server files over SFTP: list folders, tail <code>latest.log</code>, patch a config (a <code>.mckit.bak</code> backup is made first), deploy a plugin jar atomically and verify its SHA-256.</p>
+        <p lang="vi"><strong>Làm gì:</strong> làm việc với Pterodactyl, Pelican, Crafty Controller, PufferPanel và Multicraft (mã 2FA được tạo tự động), và thao tác file server qua SFTP: xem thư mục, đọc đuôi <code>latest.log</code>, sửa config (luôn tạo bản backup <code>.mckit.bak</code> trước), đẩy file jar plugin một cách an toàn và kiểm tra SHA-256.</p>
+        <p lang="en"><strong>When to use it:</strong> to restart a server, read the latest errors, or update a plugin without opening the panel in a browser.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> khi cần restart server, xem lỗi mới nhất hoặc cập nhật plugin mà không phải mở panel trên trình duyệt.</p>
+        <h3><span lang="en">Save your login once (profile vault)</span><span lang="vi">Lưu thông tin đăng nhập một lần (kho profile)</span></h3>
+        <p lang="en">Profiles are stored only on your machine in <code>~/.minecraftkit/profiles.json</code> (owner-only permissions). Point secrets at environment variables with <code>env:VAR_NAME</code>, so the password itself never sits in the file. The AI only ever sees masked values.</p>
+        <p lang="vi">Profile chỉ lưu trên máy bạn, ở <code>~/.minecraftkit/profiles.json</code> (chỉ chủ máy đọc được). Hãy trỏ mật khẩu tới biến môi trường bằng <code>env:TEN_BIEN</code> để file không chứa mật khẩu thật. AI chỉ nhìn thấy giá trị đã bị che.</p>
+        <div class="docs-code"><pre><code>{
+  "action": "save",
+  "name": "prod",
+  "fields": {
+    "sftp_host": "node1.example.net",
+    "sftp_port": 2022,
+    "sftp_username": "srv_abcd1234",
+    "sftp_password": "env:MCKIT_SFTP_PASSWORD"
+  }
+}</code></pre></div>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Show me the last 80 lines of logs/latest.log on my server and explain any errors.”</p>
+          <p lang="vi">“Cho mình xem 80 dòng cuối của logs/latest.log trên server và giải thích lỗi nếu có.”</p>
+        </div>
+        <ul class="docs-tools">
+          <li><code>mc_ops_profile_vault</code></li><li><code>mc_sftp_operations</code></li><li><code>mc_hosting_connect_plan</code></li>
+          <li><code>mc_hosting_server_action</code></li><li><code>mc_hosting_backup_verify</code></li><li><code>mc_ops_rcon_execute</code></li>
+          <li><code>mc_ops_vps_ssh_preflight</code></li>
+        </ul>
+        <div class="docs-note"><p lang="en">Changing operations default to a dry run first. Read the plan, then ask the AI to run it for real.</p>
+          <p lang="vi">Các thao tác có thay đổi file mặc định chạy thử (dry run) trước. Đọc kỹ kế hoạch rồi mới bảo AI chạy thật.</p></div>
+      </section>
+
+      <!-- DIAGNOSTICS -->
+      <section class="docs-section" id="diagnostics" aria-labelledby="diagnostics-title">
+        <h2 id="diagnostics-title"><span lang="en">Diagnostics &amp; audits</span><span lang="vi">Chẩn đoán lỗi &amp; kiểm tra</span></h2>
+        <p lang="en"><strong>What it does:</strong> reads crash reports, server logs, Spark profiles and config files, then explains what is wrong and how to fix it. It also audits plugin builds, permissions, proxies, databases, worlds and Folia thread safety, all without starting the server.</p>
+        <p lang="vi"><strong>Làm gì:</strong> đọc crash report, log server, kết quả Spark và các file config, rồi giải thích lỗi nằm ở đâu và sửa thế nào. Kit cũng kiểm tra cách build plugin, quyền (permission), proxy, database, world và độ an toàn luồng trên Folia, tất cả không cần bật server.</p>
+        <p lang="en"><strong>When to use it:</strong> the server crashed, TPS dropped, or you are about to move a plugin to Folia.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> server vừa crash, TPS tụt, hoặc bạn sắp đưa plugin lên Folia.</p>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Here is my crash report. What caused it and what should I change?”</p>
+          <p lang="vi">“Đây là crash report của mình. Nguyên nhân là gì và mình cần sửa gì?”</p>
+        </div>
+        <ul class="docs-tools">
+          <li><code>mc_diagnose_crash_report</code></li><li><code>mc_diagnose_server_log</code></li><li><code>mc_audit_spark_flamegraph</code></li>
+          <li><code>mc_folia_migration_advisor</code></li><li><code>mc_audit_gradle_build</code></li><li><code>mc_audit_server_properties</code></li>
+          <li><code>mc_audit_permissions_rbac</code></li><li><code>mc_world_audit_integrity</code></li>
+        </ul>
+        <p lang="en">Prefer a browser? The <a href="playground.html">Diagnostics Lab</a> runs several of these analyzers locally in the page, with nothing uploaded.</p>
+        <p lang="vi">Thích dùng trình duyệt hơn? <a href="playground.html">Diagnostics Lab</a> chạy một số bộ phân tích này ngay trong trang, không tải dữ liệu lên đâu cả.</p>
+      </section>
+
+      <!-- PLUGIN APIS -->
+      <section class="docs-section" id="plugin-apis" aria-labelledby="plugin-apis-title">
+        <h2 id="plugin-apis-title"><span lang="en">Plugin API catalog</span><span lang="vi">Tra cứu API plugin</span></h2>
+        <p lang="en"><strong>What it does:</strong> gives your AI the real class and method names of popular plugins, so it does not invent APIs. There are two offline catalogs:</p>
+        <p lang="vi"><strong>Làm gì:</strong> cung cấp cho AI tên class và method thật của các plugin phổ biến, để AI không bịa API. Có hai bộ dữ liệu offline:</p>
+        <ul lang="en">
+          <li><strong>RPG catalog:</strong> 10 RPG plugins (ModelEngine, MMOItems, MMOCore, MythicCrucible and more), 41,887 verified members.</li>
+          <li><strong>Ecosystem catalog:</strong> 20 common server plugins (LuckPerms, Vault, PlaceholderAPI, WorldGuard, Citizens, ProtocolLib, Geyser, MythicMobs, CraftEngine, Skript and more), taken from SHA-256-pinned public Maven artifacts.</li>
+        </ul>
+        <ul lang="vi">
+          <li><strong>Bộ RPG:</strong> 10 plugin RPG (ModelEngine, MMOItems, MMOCore, MythicCrucible...), 41.887 thành viên đã kiểm chứng.</li>
+          <li><strong>Bộ hệ sinh thái:</strong> 20 plugin server thông dụng (LuckPerms, Vault, PlaceholderAPI, WorldGuard, Citizens, ProtocolLib, Geyser, MythicMobs, CraftEngine, Skript...), lấy từ artifact Maven công khai đã ghim SHA-256.</li>
+        </ul>
+        <p lang="en"><strong>When to use it:</strong> whenever you write code that hooks into another plugin.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> mỗi khi viết code móc nối vào một plugin khác.</p>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“How do I get a player's WorldGuard regions? Look up the real API first.”</p>
+          <p lang="vi">“Lấy danh sách region WorldGuard của người chơi thế nào? Tra API thật trước đã nhé.”</p>
+        </div>
+        <ul class="docs-tools">
+          <li><code>mc_search_api</code></li><li><code>mc_inspect_type</code></li><li><code>mc_list_plugins</code></li>
+        </ul>
+        <p lang="en">You can also browse the RPG catalog in the <a href="index.html">API Explorer</a>.</p>
+        <p lang="vi">Bạn cũng có thể xem bộ RPG trên trang <a href="index.html">API Explorer</a>.</p>
+      </section>
+
+      <!-- PACKS -->
+      <section class="docs-section" id="packs" aria-labelledby="packs-title">
+        <h2 id="packs-title"><span lang="en">Resource packs &amp; data packs</span><span lang="vi">Resource pack &amp; datapack</span></h2>
+        <p lang="en"><strong>What it does:</strong> writes a correct <code>pack.mcmeta</code> for the versions you target, checks item components and datapacks, and makes sure your server item configs match the models in your resource pack.</p>
+        <p lang="vi"><strong>Làm gì:</strong> tạo <code>pack.mcmeta</code> đúng cho các phiên bản bạn nhắm tới, kiểm tra item component và datapack, và đối chiếu config item phía server với model trong resource pack.</p>
+        <p lang="en"><strong>When to use it:</strong> a pack shows as “incompatible”, or custom items show the wrong texture.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> pack báo “không tương thích”, hoặc item tùy biến hiện sai texture.</p>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Make a pack.mcmeta that works from 1.21.4 to 26.3.”</p>
+          <p lang="vi">“Tạo giúp mình pack.mcmeta chạy được từ 1.21.4 đến 26.3.”</p>
+        </div>
+        <ul class="docs-tools">
+          <li><code>mc_generate_pack_overlay</code></li><li><code>mc_validate_item_components</code></li><li><code>mc_audit_datapack</code></li>
+          <li><code>mc_pack_verify_parity</code></li><li><code>mc_pack_audit_bundle</code></li><li><code>mc_version_capabilities</code></li>
+        </ul>
+      </section>
+
+      <!-- ASEPRITE -->
+      <section class="docs-section" id="aseprite" aria-labelledby="aseprite-title">
+        <h2 id="aseprite-title"><span lang="en">Aseprite → resource pack</span><span lang="vi">Aseprite → resource pack</span></h2>
+        <p lang="en"><strong>What it does:</strong> the AI draws or edits pixel art in Aseprite (running in the background) and exports it as normal resource pack files: item textures, <code>.mcmeta</code> animations, GUI sprites, font glyphs, equipment layers and armor trim patterns. Then it validates the textures.</p>
+        <p lang="vi"><strong>Làm gì:</strong> AI vẽ hoặc sửa pixel art trong Aseprite (chạy ngầm) rồi xuất thành file resource pack bình thường: texture item, animation <code>.mcmeta</code>, sprite GUI, glyph font, layer trang bị và mẫu trim giáp. Sau đó kiểm tra lại texture.</p>
+        <p lang="en"><strong>When to use it:</strong> you need a new item icon or an animated texture and want it placed in the right pack folders automatically.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> cần icon item mới hay texture động, và muốn file tự vào đúng thư mục của pack.</p>
+        <h3><span lang="en">Four steps</span><span lang="vi">Bốn bước</span></h3>
+        <ol class="docs-steps" lang="en">
+          <li>Check Aseprite is found: <code>mc_aseprite_status</code>.</li>
+          <li>Draw or edit the sprite: <code>mc_aseprite_draw_sprite</code> (you get a preview image back).</li>
+          <li>Export it into the pack: <code>mc_aseprite_export_pack_asset</code>.</li>
+          <li>Validate the pack: <code>mc_pack_validate_textures</code>.</li>
+        </ol>
+        <ol class="docs-steps" lang="vi">
+          <li>Kiểm tra máy đã có Aseprite: <code>mc_aseprite_status</code>.</li>
+          <li>Vẽ hoặc sửa sprite: <code>mc_aseprite_draw_sprite</code> (có ảnh xem trước gửi về).</li>
+          <li>Xuất vào pack: <code>mc_aseprite_export_pack_asset</code>.</li>
+          <li>Kiểm tra pack: <code>mc_pack_validate_textures</code>.</li>
+        </ol>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Draw a 16×16 ruby gem with a 4-frame sparkle and export it as item ruby in namespace myserver.”</p>
+          <p lang="vi">“Vẽ viên hồng ngọc 16×16 có hiệu ứng lấp lánh 4 khung hình, xuất thành item ruby trong namespace myserver.”</p>
+        </div>
+        <p lang="en">Same thing from the command line:</p>
+        <p lang="vi">Làm bằng dòng lệnh cũng được:</p>
+        <div class="docs-code"><pre><code>python scripts/aseprite_pack_tools.py status
+python scripts/aseprite_pack_tools.py draw --spec s.json --output a.aseprite
+python scripts/aseprite_pack_tools.py export --kind item --pack out --namespace ns --name id --source a.aseprite
+python scripts/aseprite_pack_tools.py validate --pack out</code></pre></div>
+        <p lang="en">Aseprite 1.3 or newer is required for drawing. Details: <code>docs/aseprite-resource-pack-pipeline.md</code>.</p>
+        <p lang="vi">Cần Aseprite 1.3 trở lên để vẽ. Chi tiết: <code>docs/aseprite-resource-pack-pipeline.md</code>.</p>
+      </section>
+
+      <!-- CUSTOM CONTENT -->
+      <section class="docs-section" id="custom-content" aria-labelledby="custom-content-title">
+        <h2 id="custom-content-title"><span lang="en">Custom items: Nexo, CraftEngine &amp; ItemsAdder</span><span lang="vi">Item tùy biến: Nexo, CraftEngine &amp; ItemsAdder</span></h2>
+        <p lang="en"><strong>What it does:</strong> takes a vanilla resource pack folder plus a short item list, and writes the plugin's own config files (items, note-block blocks, furniture). Nexo and CraftEngine are the default; ItemsAdder is added when you ask for it. It deploys to a local folder or over SFTP, and can reload the plugin through RCON.</p>
+        <p lang="vi"><strong>Làm gì:</strong> từ một thư mục resource pack vanilla và danh sách item ngắn gọn, kit sinh ra file config đúng chuẩn của plugin (item, block dạng note block, nội thất). Mặc định là Nexo và CraftEngine; ItemsAdder thì thêm khi bạn yêu cầu. Kit deploy vào thư mục local hoặc qua SFTP, và có thể reload plugin qua RCON.</p>
+        <p lang="en"><strong>When to use it:</strong> you have textures (for example from the Aseprite step) and want them in game as custom items without writing YAML by hand.</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> bạn đã có texture (ví dụ từ bước Aseprite) và muốn đưa vào game thành item tùy biến mà không phải tự viết YAML.</p>
+        <h3><span lang="en">Safe workflow</span><span lang="vi">Quy trình an toàn</span></h3>
+        <ol class="docs-steps" lang="en">
+          <li><strong>plan</strong>: shows which files are new or changed, with diffs. Nothing is written.</li>
+          <li><strong>apply</strong>: backs up first, then writes. Keep the returned <code>backup_id</code>.</li>
+          <li><strong>rollback</strong>: restores everything from that <code>backup_id</code> if you change your mind.</li>
+        </ol>
+        <ol class="docs-steps" lang="vi">
+          <li><strong>plan</strong>: cho xem file nào mới, file nào đổi, kèm diff. Chưa ghi gì cả.</li>
+          <li><strong>apply</strong>: sao lưu trước rồi mới ghi. Nhớ giữ lại <code>backup_id</code> trả về.</li>
+          <li><strong>rollback</strong>: khôi phục toàn bộ từ <code>backup_id</code> đó nếu bạn đổi ý.</li>
+        </ol>
+        <div class="docs-code"><pre><code>python scripts/custom_content_deployer.py plan --spec spec.json --pack-dir packs/salyvn_gear --platform nexo --platform craftengine --server-root servers/staging
+python scripts/custom_content_deployer.py apply --spec spec.json --pack-dir packs/salyvn_gear --sftp-profile prod --remote-root /home/container
+python scripts/custom_content_deployer.py rollback --server-root servers/staging --backup-id 20261203T010203Z-1a2b3c4d</code></pre></div>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Plan a Nexo and CraftEngine deploy of my ruby item from D:/packs/salyvn_gear to my staging server.”</p>
+          <p lang="vi">“Lên plan deploy item ruby từ D:/packs/salyvn_gear cho Nexo và CraftEngine lên server staging giúp mình.”</p>
+        </div>
+        <ul class="docs-tools"><li><code>mc_pack_deploy_custom_content</code></li><li><code>mc_ops_profile_vault</code></li></ul>
+        <p lang="en">Details: <code>docs/custom-content-deploy.md</code>.</p>
+        <p lang="vi">Chi tiết: <code>docs/custom-content-deploy.md</code>.</p>
+      </section>
+
+      <!-- MODS -->
+      <section class="docs-section" id="mods" aria-labelledby="mods-title">
+        <h2 id="mods-title"><span lang="en">Fabric &amp; NeoForge mods</span><span lang="vi">Mod Fabric &amp; NeoForge</span></h2>
+        <p lang="en"><strong>What it does:</strong> finds the correct versions for a Minecraft release (Java, Fabric Loader, Loom, Fabric API, NeoForge, ModDevGradle), creates a starter project modelled on the official templates, and checks a built mod jar for common mistakes (bad metadata, broken mixins, client code on the server, too-new Java).</p>
+        <p lang="vi"><strong>Làm gì:</strong> tìm đúng phiên bản cho từng bản Minecraft (Java, Fabric Loader, Loom, Fabric API, NeoForge, ModDevGradle), tạo khung dự án theo template chính thức, và kiểm tra file jar mod đã build để bắt các lỗi hay gặp (metadata sai, mixin hỏng, code client lọt vào server, Java quá mới).</p>
+        <p lang="en"><strong>When to use it:</strong> starting a new mod, or moving a mod to a new Minecraft version (26.1+ uses Java 25 and no longer remaps).</p>
+        <p lang="vi"><strong>Khi nào dùng:</strong> bắt đầu mod mới, hoặc nâng mod lên bản Minecraft mới (từ 26.1 dùng Java 25 và không còn remap).</p>
+        <div class="docs-prompt"><b><span lang="en">Try asking</span><span lang="vi">Thử hỏi AI</span></b>
+          <p lang="en">“Create a Fabric mod project for 26.3 with the right Loom and Fabric API versions, then inspect build/libs after I build it.”</p>
+          <p lang="vi">“Tạo dự án mod Fabric cho 26.3 với đúng phiên bản Loom và Fabric API, build xong thì kiểm tra giúp mình file trong build/libs.”</p>
+        </div>
+        <ul class="docs-tools"><li><code>mc_mod_resolve_toolchain</code></li><li><code>mc_mod_generate_scaffold</code></li><li><code>mc_mod_inspect_jar</code></li></ul>
+        <p lang="en">Fabric is supported from 1.20.1, NeoForge from 1.21.1. Static checks do not replace starting a real server with the jar.</p>
+        <p lang="vi">Fabric hỗ trợ từ 1.20.1, NeoForge từ 1.21.1. Kiểm tra tĩnh không thay được việc chạy thử jar trên server thật.</p>
+      </section>
+
+      <!-- SKILLS -->
+      <section class="docs-section" id="skills" aria-labelledby="skills-title">
+        <h2 id="skills-title"><span lang="en">The /mc:* skills</span><span lang="vi">Các kỹ năng /mc:*</span></h2>
+        <p lang="en"><strong>What it does:</strong> 14 slash commands, each a focused guide the AI follows for one topic. Not sure which one fits? Ask, and <code>mc_route_skill</code> recommends one.</p>
+        <p lang="vi"><strong>Làm gì:</strong> 14 lệnh gạch chéo, mỗi lệnh là một bộ hướng dẫn chuyên sâu để AI làm theo cho một chủ đề. Không biết chọn cái nào? Cứ hỏi, <code>mc_route_skill</code> sẽ gợi ý.</p>
+        <dl class="docs-facts">
+          <dt><code>/mc:core</code></dt><dd><span lang="en">Paper, Folia, Purpur, Velocity, Fabric, NeoForge basics and versions</span><span lang="vi">Nền tảng Paper, Folia, Purpur, Velocity, Fabric, NeoForge và phiên bản</span></dd>
+          <dt><code>/mc:build</code></dt><dd><span lang="en">Gradle builds, Shadow relocation, databases, CI</span><span lang="vi">Build Gradle, relocate Shadow, database, CI</span></dd>
+          <dt><code>/mc:rpg</code></dt><dd><span lang="en">RPG systems and RPG plugin integrations</span><span lang="vi">Hệ thống RPG và tích hợp plugin RPG</span></dd>
+          <dt><code>/mc:protocol</code></dt><dd><span lang="en">Packets and network code</span><span lang="vi">Packet và code mạng</span></dd>
+          <dt><code>/mc:nms</code></dt><dd><span lang="en">Server internals (NMS) and mappings</span><span lang="vi">Code nội bộ server (NMS) và mapping</span></dd>
+          <dt><code>/mc:bot</code></dt><dd><span lang="en">Test bots</span><span lang="vi">Bot kiểm thử</span></dd>
+          <dt><code>/mc:ops</code></dt><dd><span lang="en">Hosting panels, 2FA and SFTP</span><span lang="vi">Panel hosting, 2FA và SFTP</span></dd>
+          <dt><code>/mc:qa</code></dt><dd><span lang="en">Full test pipeline: audit, deploy, bot test, proof</span><span lang="vi">Quy trình test trọn gói: kiểm tra, deploy, test bằng bot, xuất bằng chứng</span></dd>
+          <dt><code>/mc:suite</code></dt><dd><span lang="en">The 10 companion SalyyS1 tools</span><span lang="vi">10 công cụ đi kèm của SalyyS1</span></dd>
+          <dt><code>/mc:pack</code></dt><dd><span lang="en">Resource packs, data packs, fonts and item models</span><span lang="vi">Resource pack, datapack, font và model item</span></dd>
+          <dt><code>/mc:model</code></dt><dd><span lang="en">Blockbench models, animations, ModelEngine</span><span lang="vi">Model Blockbench, animation, ModelEngine</span></dd>
+          <dt><code>/mc:shader</code></dt><dd><span lang="en">Core and post shaders</span><span lang="vi">Shader core và post</span></dd>
+          <dt><code>/mc:dialog</code></dt><dd><span lang="en">Server-driven dialogs and click actions</span><span lang="vi">Dialog do server điều khiển và hành động click</span></dd>
+          <dt><code>/mc:client</code></dt><dd><span lang="en">Client mods vs. what a vanilla client can show</span><span lang="vi">Mod client so với những gì client vanilla hiển thị được</span></dd>
+        </dl>
+      </section>
+
+      <!-- FAQ -->
+      <section class="docs-section docs-faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title"><span lang="en">FAQ &amp; troubleshooting</span><span lang="vi">Hỏi đáp &amp; sửa lỗi</span></h2>
+
+        <details open>
+          <summary><span lang="en">“Python 3.10+ was not found on PATH”</span><span lang="vi">Báo lỗi “Python 3.10+ was not found on PATH”</span></summary>
+          <p lang="en">The MCP server runs on Python. Install Python 3.10 or newer, make sure <code>python</code> (Windows) or <code>python3</code> (macOS/Linux) works in a terminal, then run <code>npx minecraftkit doctor</code>.</p>
+          <p lang="vi">MCP server chạy bằng Python. Cài Python 3.10 trở lên, đảm bảo gõ <code>python</code> (Windows) hoặc <code>python3</code> (macOS/Linux) trong terminal chạy được, rồi chạy <code>npx minecraftkit doctor</code>.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">“MinecraftKit catalogs were not found locally”</span><span lang="vi">Báo lỗi “MinecraftKit catalogs were not found locally”</span></summary>
+          <p lang="en">The kit is not installed yet. Run <code>npx minecraftkit install --target both</code> first, or start the server from a cloned repository, or pass <code>--root &lt;dir&gt;</code>.</p>
+          <p lang="vi">Kit chưa được cài. Chạy <code>npx minecraftkit install --target both</code> trước, hoặc chạy server từ repo đã clone, hoặc truyền <code>--root &lt;thư-mục&gt;</code>.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">Which Java version do I need?</span><span lang="vi">Cần Java phiên bản nào?</span></summary>
+          <p lang="en">The kit itself does not need Java. Java matters for what you build: the companion <code>mckit-bridge-plugin</code> targets Java 21 (Paper/Folia), and mods follow the game: 26.1 and newer need Java 25, 1.20.5 to 1.21.11 need Java 21. Ask the AI to run <code>mc_mod_resolve_toolchain</code> or <code>mc_version_capabilities</code> for an exact version.</p>
+          <p lang="vi">Bản thân kit không cần Java. Java chỉ quan trọng với thứ bạn build: plugin đi kèm <code>mckit-bridge-plugin</code> dùng Java 21 (Paper/Folia), còn mod thì theo phiên bản game: từ 26.1 trở lên cần Java 25, từ 1.20.5 đến 1.21.11 cần Java 21. Muốn biết chính xác, nhờ AI chạy <code>mc_mod_resolve_toolchain</code> hoặc <code>mc_version_capabilities</code>.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">Aseprite is not installed (or not found)</span><span lang="vi">Chưa cài Aseprite (hoặc kit không tìm thấy)</span></summary>
+          <p lang="en">Aseprite is paid software (official site or Steam), or you can compile it yourself under its EULA. After installing, put <code>aseprite</code> on your PATH or set <code>ASEPRITE_PATH</code> to the executable. Without Aseprite you can still generate the Lua script only (<code>emit_script_only</code>), or export a sprite sheet PNG + JSON yourself and run the exporter and validator on those files.</p>
+          <p lang="vi">Aseprite là phần mềm trả phí (trang chủ hoặc Steam), hoặc bạn tự build theo EULA của họ. Cài xong, thêm <code>aseprite</code> vào PATH hoặc đặt biến <code>ASEPRITE_PATH</code> trỏ tới file chạy. Không có Aseprite bạn vẫn có thể chỉ sinh script Lua (<code>emit_script_only</code>), hoặc tự xuất sheet PNG + JSON rồi dùng bước export và validate trên các file đó.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">How do I give SFTP credentials without pasting my password into the chat?</span><span lang="vi">Làm sao đưa thông tin SFTP mà không dán mật khẩu vào chat?</span></summary>
+          <p lang="en">Set the password as an environment variable on your machine (for example <code>MCKIT_SFTP_PASSWORD</code>), then save a vault profile with <code>"sftp_password": "env:MCKIT_SFTP_PASSWORD"</code> (see <a href="#hosting">Hosting &amp; SFTP</a>). Tools such as the custom-content deploy accept the profile name, and the vault only shows masked values back to the AI.</p>
+          <p lang="vi">Đặt mật khẩu thành biến môi trường trên máy (ví dụ <code>MCKIT_SFTP_PASSWORD</code>), rồi lưu profile với <code>"sftp_password": "env:MCKIT_SFTP_PASSWORD"</code> (xem mục <a href="#hosting">Hosting &amp; SFTP</a>). Các công cụ như deploy item tùy biến nhận tên profile, và kho profile chỉ trả về giá trị đã che cho AI.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">My bots never join the real server</span><span lang="vi">Bot không vào được server thật</span></summary>
+          <p lang="en">Install Node.js 18+ and run <code>npm install</code> in the kit's <code>bot/</code> folder so <code>mineflayer</code> is available. Also check the server is reachable first with <code>mc_bot_ping_server</code>.</p>
+          <p lang="vi">Cài Node.js 18+ và chạy <code>npm install</code> trong thư mục <code>bot/</code> của kit để có <code>mineflayer</code>. Kiểm tra trước xem server có kết nối được không bằng <code>mc_bot_ping_server</code>.</p>
+        </details>
+
+        <details open>
+          <summary><span lang="en">Will the AI change my server without asking?</span><span lang="vi">AI có tự ý sửa server của mình không?</span></summary>
+          <p lang="en">SFTP operations, hosting panel actions and RCON commands default to a dry run, and the custom-content deploy has a separate <code>plan</code> step that writes nothing. Config patches keep a <code>.mckit.bak</code> backup, and deploys keep a backup set you can roll back.</p>
+          <p lang="vi">Thao tác SFTP, lệnh panel hosting và lệnh RCON mặc định chỉ chạy thử (dry run), còn deploy item tùy biến có riêng bước <code>plan</code> không ghi gì cả. Khi sửa config luôn có bản <code>.mckit.bak</code>, còn deploy thì có bộ backup để rollback.</p>
+        </details>
+      </section>
+
+      <!-- LINKS -->
+      <section class="docs-section" id="links" aria-labelledby="links-title">
+        <h2 id="links-title"><span lang="en">More resources</span><span lang="vi">Tài liệu thêm</span></h2>
+        <ul>
+          <li><a href="wiki.html"><span lang="en">Full wiki</span><span lang="vi">Wiki đầy đủ</span></a> <span lang="en">– install guides, routes and engineering checklists.</span><span lang="vi">– hướng dẫn cài, các tuyến và checklist kỹ thuật.</span></li>
+          <li><a href="showcase.html">Showcase</a> <span lang="en">– interactive tour of the kit.</span><span lang="vi">– giới thiệu tương tác về kit.</span></li>
+          <li><a href="ecosystem.html">Ecosystem Atlas</a> <span lang="en">– upstream sources and Minecraft versions.</span><span lang="vi">– nguồn upstream và phiên bản Minecraft.</span></li>
+          <li><a href="https://github.com/SalyyS1/minecraftkit">GitHub: SalyyS1/minecraftkit</a></li>
+          <li><a href="https://www.npmjs.com/package/minecraftkit">npm: minecraftkit</a></li>
+        </ul>
+      </section>
+
+      <p id="docs-empty" class="docs-empty" hidden><span lang="en">No section matches your search.</span><span lang="vi">Không có mục nào khớp với từ khóa.</span></p>
+    </main>
+  </div>
+</body>
+</html>

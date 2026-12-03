@@ -43,6 +43,7 @@ REQUIRED = (
     "web/ecosystem.html", "web/ecosystem.css", "web/ecosystem-app.js",
     "web/ecosystem-renderers.js", "web/data/ecosystem.js",
     "web/wiki.html", "web/wiki.css", "web/wiki-app.js", "web/shell.css", "web/shell.js",
+    "web/docs.html", "web/docs.css", "web/docs.js",
     "web/assets/salyyy-minecraft-kit-logo.webp", "web/data/wiki.js", "data/wiki-content.json",
     "references/api-lookup.md", "references/architecture-review.md",
     "references/source-analysis-and-regeneration.md", "references/rpg-feature-design.md",
@@ -433,11 +434,13 @@ def validate(root: Path) -> list[str]:
             "wiki.html", "wiki.css", "wiki-app.js",
             "playground.html", "playground.css", "playground.js",
             "showcase.html", "showcase.css", "showcase.js",
+            # docs.html is excluded on purpose: it links out to the GitHub repo and npm page.
+            "docs.css", "docs.js",
         )
     )
     if re.search(r"https?://|\bfetch\s*\(", web_text, re.IGNORECASE):
         errors.append("offline web contains a remote URL or fetch call")
-    for safe_js in ("web/wiki-app.js", "web/playground.js", "web/showcase.js"):
+    for safe_js in ("web/wiki-app.js", "web/playground.js", "web/showcase.js", "web/docs.js"):
         js_runtime = (root / safe_js).read_text(encoding="utf-8")
         if re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(", js_runtime):
             errors.append(f"{safe_js} contains an unsafe DOM or evaluation sink")

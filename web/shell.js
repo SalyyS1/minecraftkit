@@ -4,6 +4,7 @@
   var page = document.body.dataset.page || "wiki";
   var pages = [
     { id: "showcase", href: "showcase.html", label: "Showcase" },
+    { id: "docs", href: "docs.html", label: "Docs" },
     { id: "wiki", href: "wiki.html", label: "Wiki" },
     { id: "ecosystem", href: "ecosystem.html", label: "Ecosystem" },
     { id: "api", href: "index.html", label: "API Explorer" },
@@ -125,7 +126,7 @@
       var link = event.target.closest("a[href]");
       if (!link || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
       var href = link.getAttribute("href");
-      if (!href || !/^(?:wiki\.html|ecosystem\.html|index\.html|playground\.html)(?:$|[?#])/.test(href)) { return; }
+      if (!href || !/^(?:docs\.html|wiki\.html|ecosystem\.html|index\.html|playground\.html)(?:$|[?#])/.test(href)) { return; }
       var target = new URL(link.href, window.location.href);
       if (target.pathname === window.location.pathname) { return; }
       event.preventDefault();
