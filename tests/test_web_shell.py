@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ class UnifiedWebShellTests(unittest.TestCase):
     def test_every_explorer_uses_the_local_shell_and_logo(self) -> None:
         for name, page in {
             "showcase.html": "showcase",
+            "docs.html": "docs",
             "wiki.html": "wiki",
             "ecosystem.html": "ecosystem",
             "index.html": "api",
@@ -32,7 +34,7 @@ class UnifiedWebShellTests(unittest.TestCase):
         self.assertIn("localStorage", shell)
         self.assertIn("mk-loader", shell)
         self.assertNotRegex(shell + styles, r"https?://|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(")
-        for script_name in ("shell.js", "playground.js", "showcase.js"):
+        for script_name in ("shell.js", "playground.js", "showcase.js", "docs.js"):
             result = subprocess.run(
                 ["node", "--check", str(WEB / script_name)],
                 text=True,
@@ -40,6 +42,29 @@ class UnifiedWebShellTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_docs_page_is_bilingual_and_readable_without_js(self) -> None:
+        document = (WEB / "docs.html").read_text(encoding="utf-8")
+        script = (WEB / "docs.js").read_text(encoding="utf-8")
+        styles = (WEB / "docs.css").read_text(encoding="utf-8")
+        self.assertIn('href="docs.css"', document)
+        self.assertIn('src="docs.js" defer', document)
+        self.assertGreater(document.count('lang="en"'), 50)
+        self.assertGreater(document.count('lang="vi"'), 50)
+        # Only the JS-enabled root hides the inactive language; without JS both stay visible.
+        self.assertIn('html.js[data-ui-lang="en"] body [lang="vi"]', styles)
+        self.assertIn("localStorage", script)
+        self.assertNotRegex(script + styles, r"https?://|innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(")
+        shell = (WEB / "shell.js").read_text(encoding="utf-8")
+        self.assertIn('href: "docs.html"', shell)
+
+    def test_docs_page_only_names_real_mcp_tools(self) -> None:
+        document = (WEB / "docs.html").read_text(encoding="utf-8")
+        server = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "scripts").glob("*.py"))
+        declared = set(re.findall(r'"name":\s*"(mc_[a-z0-9_]+)"', server))
+        mentioned = set(re.findall(r"\bmc_[a-z0-9_]+", document))
+        self.assertTrue(mentioned)
+        self.assertEqual(set(), mentioned - declared)
 
 
 if __name__ == "__main__":
