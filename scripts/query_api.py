@@ -70,6 +70,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("terms", nargs="*", help="Case-insensitive terms; all must match")
     parser.add_argument("--index", type=Path, default=Path(__file__).resolve().parents[1] / "data" / "api-index.json")
+    parser.add_argument(
+        "--catalog",
+        choices=("rpg", "ecosystem"),
+        default="rpg",
+        help="rpg: deep RPG plugin index (--index); ecosystem: pinned server-plugin catalog (data/ecosystem-api-index.json)",
+    )
     parser.add_argument("--plugin")
     parser.add_argument("--kind", choices=("class", "interface", "enum", "annotation", "record", "field", "method", "constructor"))
     parser.add_argument("--origin", choices=("plugin-owned", "bundled-third-party"), default="plugin-owned")
@@ -78,7 +84,12 @@ def main() -> int:
     args = parser.parse_args()
     if args.limit < 1 or args.limit > 5000:
         parser.error("--limit must be between 1 and 5000")
-    index = json.loads(args.index.read_text(encoding="utf-8"))
+    if args.catalog == "ecosystem":
+        from ecosystem_api_catalog import load_expanded_index
+
+        index = load_expanded_index(Path(__file__).resolve().parents[1])
+    else:
+        index = json.loads(args.index.read_text(encoding="utf-8"))
     results, total = [], 0
     for record in iter_records(index):
         if matches(record, args.terms, args.plugin, args.kind, args.origin):

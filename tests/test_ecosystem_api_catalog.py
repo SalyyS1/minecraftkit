@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -125,6 +126,15 @@ class CommittedCatalogTests(unittest.TestCase):
         ))
         ids = [record["id"] for record in query_api.iter_records(self.expanded)]
         self.assertEqual(len(ids), len(set(ids)), "ecosystem API ids must be unique")
+
+    def test_query_api_cli_reads_ecosystem_catalog(self) -> None:
+        completed = subprocess.run(
+            [sys.executable, str(SCRIPTS / "query_api.py"), "--catalog", "ecosystem", "getProtocolManager", "--plugin", "ProtocolLib", "--json"],
+            capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertTrue(any(item["owner"] == "com.comphenix.protocol.ProtocolLibrary" for item in payload["results"]))
 
     def test_artifact_descriptor_names_are_enforced(self) -> None:
         by_name = {plugin["name"]: plugin for plugin in self.expanded["plugins"]}
