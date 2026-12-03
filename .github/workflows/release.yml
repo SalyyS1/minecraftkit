@@ -1,0 +1,224 @@
+# Release automation for minecraftkit.
+#
+# On a published GitHub release this workflow re-verifies the tagged source with the
+# same checks CI runs, builds the deterministic Kit ZIP + SHA-256 the installers
+# require, attaches them to the release, and publishes the npm CLI through npm
+# Trusted Publishing (OIDC: no NPM_TOKEN, no 2FA prompt, provenance attached).
+#
+# The npm trusted-publisher entry on npmjs.com must name this exact filename
+# (release.yml). Keep the `npm publish` step in this file: npm validates the
+# workflow that triggered the run, so moving it into a called workflow breaks auth.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build, e.g. v10.5.0
+        type: string
+        required: true
+      dry_run:
+        description: Build and verify only; no asset upload, `npm publish --dry-run`
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve tag and verify versions
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      dry_run: ${{ steps.tag.outputs.dry_run }}
+    steps:
+      - name: Resolve release tag
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ]; then
+            tag="$RELEASE_TAG"
+            dry_run=false
+          else
+            tag="$INPUT_TAG"
+            dry_run="$INPUT_DRY_RUN"
+          fi
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Release tag '$tag' is not of the form vX.Y.Z"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=${tag#v}"
+            echo "dry_run=$dry_run"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Verify tag, manifest, npm and MCP registry versions agree
+        env:
+          EXPECTED: ${{ steps.tag.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          expected = os.environ["EXPECTED"]
+
+          def load(path):
+              with open(path, encoding="utf-8") as handle:
+                  return json.load(handle)
+
+          server = load("server.json")
+          found = {
+              "manifest.json version": load("manifest.json").get("version"),
+              "npm/package.json version": load("npm/package.json").get("version"),
+              "server.json version": server.get("version"),
+          }
+          for index, package in enumerate(server.get("packages", [])):
+              if package.get("registryType") == "npm" and package.get("identifier") == "minecraftkit":
+                  found[f"server.json packages[{index}].version"] = package.get("version")
+          bad = {name: value for name, value in found.items() if value != expected}
+          for name, value in found.items():
+              print(f"{name}: {value}")
+          if bad:
+              for name, value in bad.items():
+                  print(f"::error::{name} is {value!r}, tag expects {expected!r}")
+              sys.exit(1)
+          print(f"All versions match {expected}")
+          PY
+
+  checks:
+    name: CI checks on release tag
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: refs/tags/${{ needs.resolve.outputs.tag }}
+
+  release:
+    name: Package, attach assets, publish npm
+    needs: [resolve, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # gh release upload
+      id-token: write # npm Trusted Publishing (OIDC) + provenance
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      DRY_RUN: ${{ needs.resolve.outputs.dry_run }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # The checkout directory is named after the repository (minecraftkit), which
+      # validate_kit.py requires to match the skill name.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Trusted Publishing needs npm >= 11.5.1 and Node >= 22.14.0; Node 24.23.0 bundles npm 11.21.3.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Check npm supports Trusted Publishing
+        run: |
+          set -euo pipefail
+          version="$(npm --version)"
+          echo "node $(node --version), npm $version"
+          if [ "$(printf '%s\n%s\n' 11.5.1 "$version" | sort -V | head -n1)" != "11.5.1" ]; then
+            echo "::error::npm $version is older than 11.5.1 and cannot use Trusted Publishing"
+            exit 1
+          fi
+
+      - name: Build Kit ZIP and SHA-256
+        run: |
+          set -euo pipefail
+          python3 -B scripts/package_kit.py .
+          cd dist
+          test -f "minecraftkit-$VERSION.zip"
+          test -f "minecraftkit-$VERSION.zip.sha256"
+          sha256sum -c "minecraftkit-$VERSION.zip.sha256"
+
+      - name: Attach ZIP and SHA-256 to the release
+        run: |
+          set -euo pipefail
+          zip="dist/minecraftkit-$VERSION.zip"
+          sum="$zip.sha256"
+          zip_digest="sha256:$(sha256sum "$zip" | cut -d' ' -f1)"
+          sum_digest="sha256:$(sha256sum "$sum" | cut -d' ' -f1)"
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest // "")"')"
+          echo "Existing release assets:"
+          printf '%s\n' "${assets:-<none>}"
+          remote_zip="$(printf '%s\n' "$assets" | awk -v n="minecraftkit-$VERSION.zip" '$1 == n {print $2}')"
+          remote_sum="$(printf '%s\n' "$assets" | awk -v n="minecraftkit-$VERSION.zip.sha256" '$1 == n {print $2}')"
+          echo "Built  $zip_digest  $(basename "$zip")"
+          echo "Built  $sum_digest  $(basename "$sum")"
+          if [ "$remote_zip" = "$zip_digest" ] && [ "$remote_sum" = "$sum_digest" ]; then
+            echo "Release already carries identical assets; skipping upload."
+            exit 0
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::Dry run: would upload $(basename "$zip") and $(basename "$sum") to $TAG (remote zip='${remote_zip:-missing}', remote sha256='${remote_sum:-missing}')."
+            exit 0
+          fi
+          gh release upload "$TAG" "$zip" "$sum" --clobber
+          echo "Uploaded $(basename "$zip") and $(basename "$sum") to $TAG."
+
+      - name: Publish npm package (Trusted Publishing)
+        working-directory: npm
+        run: |
+          set -euo pipefail
+          # npm 11 `npm view` exits 0 with the version when it exists and fails with
+          # E404 when the version (or package) is missing; anything else is a real error.
+          err="$RUNNER_TEMP/npm-view.err"
+          if published="$(npm view "minecraftkit@$VERSION" version 2>"$err")" && [ "$published" = "$VERSION" ]; then
+            exists=true
+          elif grep -q E404 "$err"; then
+            exists=false
+          else
+            cat "$err" >&2
+            echo "::error::Could not query npm for minecraftkit@$VERSION"
+            exit 1
+          fi
+
+          if [ "$exists" = "true" ]; then
+            echo "::notice::minecraftkit@$VERSION is already on npm; publish skipped."
+            if [ "$DRY_RUN" = "true" ]; then
+              # `npm publish --dry-run` refuses an existing version, so verify the
+              # prepublish checks and tarball contents directly instead.
+              npm run check
+              npm pack --dry-run
+            fi
+            exit 0
+          fi
+
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish --dry-run
+            exit 0
+          fi
+          # Authenticates through OIDC (id-token: write); there is no NPM_TOKEN.
+          npm publish --provenance --access public

@@ -4,6 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Reused by release.yml so a release runs exactly the checks CI runs, against the release tag.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to verify (defaults to the triggering ref)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -14,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || '' }}
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
