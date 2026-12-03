@@ -88,6 +88,7 @@ HOSTILE_NAMES = [
     'a"); os.execute("calc") --',
     'x\\"); os.exit(1) --',
     "]] .. os.exit(1) .. [[",
+    "\"]] os.execute('x') --[[",
     "line\nos.exit(1)",
     "tab\tcr\rnul\x00end",
     "trailing backslash \\",
