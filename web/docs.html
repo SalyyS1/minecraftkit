@@ -191,8 +191,34 @@ minecraftkit version</code></pre></div>
           <li><code>mc_bot_generate_stage_preset</code></li><li><code>mc_bot_stress_benchmark</code></li><li><code>mc_bot_plan_resources</code></li>
           <li><code>mc_qa_run_full_lifecycle</code></li><li><code>mc_qa_generate_html_report</code></li>
         </ul>
-        <div class="docs-note"><p lang="en">Real live bots need Node.js and the <code>mineflayer</code> package in the kit's <code>bot/</code> folder (<code>cd bot &amp;&amp; npm install</code>). Without it, the default <code>auto</code> mode runs a protocol probe plus an offline simulation instead.</p>
-          <p lang="vi">Muốn bot vào server thật, cần Node.js và gói <code>mineflayer</code> trong thư mục <code>bot/</code> của kit (<code>cd bot &amp;&amp; npm install</code>). Nếu chưa có, chế độ mặc định <code>auto</code> sẽ chỉ dò protocol và chạy mô phỏng offline.</p></div>
+        <h3 id="live-bots"><span lang="en">Live bots need a clone of the repository</span><span lang="vi">Bot vào server thật cần bản clone của repo</span></h3>
+        <p lang="en">The kit installed with <code>npx minecraftkit install</code> does not include the <code>bot/</code> folder (the Mineflayer worker). Without it, the default <code>auto</code> mode runs a protocol probe plus an offline simulation instead of a real bot. Real live bots need a clone of the repository (plus Node.js 18+ and git):</p>
+        <p lang="vi">Bản kit cài bằng <code>npx minecraftkit install</code> không có thư mục <code>bot/</code> (worker Mineflayer). Khi thiếu thư mục này, chế độ mặc định <code>auto</code> chỉ dò protocol và chạy mô phỏng offline chứ không có bot thật. Muốn có bot thật vào server, bạn cần một bản clone của repo (kèm Node.js 18+ và git):</p>
+        <ol class="docs-steps" lang="en">
+          <li>Clone the repository and install the bot worker's dependency (<code>mineflayer</code>):</li>
+        </ol>
+        <ol class="docs-steps" lang="vi">
+          <li>Clone repo rồi cài thư viện cho bot worker (<code>mineflayer</code>):</li>
+        </ol>
+        <div class="docs-code"><pre><code>git clone https://github.com/SalyyS1/minecraftkit.git
+cd minecraftkit/bot
+npm install</code></pre></div>
+        <ol class="docs-steps docs-steps-continue" lang="en">
+          <li>Point your MCP config at the clone with <code>--root</code>, then restart your AI client:</li>
+        </ol>
+        <ol class="docs-steps docs-steps-continue" lang="vi">
+          <li>Trỏ cấu hình MCP vào bản clone bằng <code>--root</code>, rồi khởi động lại ứng dụng AI:</li>
+        </ol>
+        <div class="docs-code"><pre><code>{
+  "mcpServers": {
+    "minecraftkit": {
+      "command": "npx",
+      "args": ["-y", "minecraftkit", "mcp", "--root", "/path/to/minecraftkit"]
+    }
+  }
+}</code></pre></div>
+        <p lang="en">Running <code>scripts/mcp_server.py</code> from the clone directly (see <a href="#connect">Connect your AI</a>) works too. Each result says which backend ran: <code>node-mineflayer-headless</code> means a real bot joined.</p>
+        <p lang="vi">Chạy thẳng <code>scripts/mcp_server.py</code> trong bản clone (xem mục <a href="#connect">Kết nối với AI</a>) cũng được. Mỗi kết quả đều ghi rõ backend đã chạy: <code>node-mineflayer-headless</code> nghĩa là bot thật đã vào server.</p>
       </section>
 
       <!-- HOSTING -->
@@ -412,8 +438,8 @@ python scripts/custom_content_deployer.py rollback --server-root servers/staging
 
         <details open>
           <summary><span lang="en">Which Java version do I need?</span><span lang="vi">Cần Java phiên bản nào?</span></summary>
-          <p lang="en">The kit itself does not need Java. Java matters for what you build: the companion <code>mckit-bridge-plugin</code> targets Java 21 (Paper/Folia), and mods follow the game: 26.1 and newer need Java 25, 1.20.5 to 1.21.11 need Java 21. Ask the AI to run <code>mc_mod_resolve_toolchain</code> or <code>mc_version_capabilities</code> for an exact version.</p>
-          <p lang="vi">Bản thân kit không cần Java. Java chỉ quan trọng với thứ bạn build: plugin đi kèm <code>mckit-bridge-plugin</code> dùng Java 21 (Paper/Folia), còn mod thì theo phiên bản game: từ 26.1 trở lên cần Java 25, từ 1.20.5 đến 1.21.11 cần Java 21. Muốn biết chính xác, nhờ AI chạy <code>mc_mod_resolve_toolchain</code> hoặc <code>mc_version_capabilities</code>.</p>
+          <p lang="en">The kit itself does not need Java. Java matters for what you build: the companion <code>mckit-bridge-plugin</code> targets Java 21 (Paper/Folia; its source is in the repository's <code>bridge-plugin/</code> folder and is not part of the installed kit), and mods follow the game: 26.1 and newer need Java 25, 1.20.5 to 1.21.11 need Java 21. Ask the AI to run <code>mc_mod_resolve_toolchain</code> or <code>mc_version_capabilities</code> for an exact version.</p>
+          <p lang="vi">Bản thân kit không cần Java. Java chỉ quan trọng với thứ bạn build: plugin đi kèm <code>mckit-bridge-plugin</code> dùng Java 21 (Paper/Folia; mã nguồn nằm trong thư mục <code>bridge-plugin/</code> của repo, không có trong bản kit đã cài), còn mod thì theo phiên bản game: từ 26.1 trở lên cần Java 25, từ 1.20.5 đến 1.21.11 cần Java 21. Muốn biết chính xác, nhờ AI chạy <code>mc_mod_resolve_toolchain</code> hoặc <code>mc_version_capabilities</code>.</p>
         </details>
 
         <details open>
@@ -430,8 +456,8 @@ python scripts/custom_content_deployer.py rollback --server-root servers/staging
 
         <details open>
           <summary><span lang="en">My bots never join the real server</span><span lang="vi">Bot không vào được server thật</span></summary>
-          <p lang="en">Install Node.js 18+ and run <code>npm install</code> in the kit's <code>bot/</code> folder so <code>mineflayer</code> is available. Also check the server is reachable first with <code>mc_bot_ping_server</code>.</p>
-          <p lang="vi">Cài Node.js 18+ và chạy <code>npm install</code> trong thư mục <code>bot/</code> của kit để có <code>mineflayer</code>. Kiểm tra trước xem server có kết nối được không bằng <code>mc_bot_ping_server</code>.</p>
+          <p lang="en">The installed kit has no <code>bot/</code> folder, so <code>auto</code> mode falls back to a protocol probe and offline simulation. Clone the repository, run <code>npm install</code> in its <code>bot/</code> folder and start the MCP server with <code>--root</code> pointing at the clone (steps in <a href="#live-bots">Test bots</a>). Also check the server is reachable first with <code>mc_bot_ping_server</code>.</p>
+          <p lang="vi">Bản kit đã cài không có thư mục <code>bot/</code>, nên chế độ <code>auto</code> chỉ dò protocol và mô phỏng offline. Hãy clone repo, chạy <code>npm install</code> trong thư mục <code>bot/</code> của bản clone, rồi chạy MCP server với <code>--root</code> trỏ vào bản clone (các bước ở mục <a href="#live-bots">Bot kiểm thử</a>). Kiểm tra trước xem server có kết nối được không bằng <code>mc_bot_ping_server</code>.</p>
         </details>
 
         <details open>
