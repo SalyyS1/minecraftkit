@@ -68,3 +68,16 @@ test("showcase prints live URLs in JSON and text mode", () => {
   assert.match(payload.showcase, /showcase\.html$/);
   assert.match(payload.playground, /playground\.html$/);
 });
+
+test("docs prints the docs URL and wiki stays as an alias", () => {
+  for (const command of ["docs", "wiki"]) {
+    const output = [];
+    const code = runCli([command], {
+      output: (line) => output.push(line),
+      error: () => assert.fail(`${command} should not report an error`),
+      runInstaller: () => assert.fail(`${command} must not install`)
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(output, ["https://salyys1.github.io/minecraftkit/docs.html"]);
+  }
+});

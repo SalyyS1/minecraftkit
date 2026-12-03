@@ -1,11 +1,10 @@
 (function () {
   "use strict";
 
-  var page = document.body.dataset.page || "wiki";
+  var page = document.body.dataset.page || "docs";
   var pages = [
     { id: "showcase", href: "showcase.html", label: "Showcase" },
     { id: "docs", href: "docs.html", label: "Docs" },
-    { id: "wiki", href: "wiki.html", label: "Wiki" },
     { id: "ecosystem", href: "ecosystem.html", label: "Ecosystem" },
     { id: "api", href: "index.html", label: "API Explorer" },
     { id: "playground", href: "playground.html", label: "Diagnostics Lab" }
@@ -22,56 +21,25 @@
     var nav = make("nav", "mk-global-nav");
     nav.setAttribute("aria-label", "Salyyy Minecraft Kit navigation");
     var brand = make("a", "mk-global-brand");
-    brand.href = "wiki.html";
+    brand.href = "docs.html";
     var image = document.createElement("img");
     image.src = "assets/salyyy-minecraft-kit-logo.webp";
     image.alt = "";
     brand.append(image, document.createTextNode("Salyyy Minecraft Kit"));
     nav.append(brand);
-    if (page === "wiki") {
-      [
-        { href: "#routes", label: "Hướng dẫn" },
-        { href: "#handbook", label: "Kinh nghiệm" },
-        { href: "#install", label: "Cài đặt" }
-      ].forEach(function (item) {
-        var sectionLink = make("a", "mk-global-link mk-section-link", item.label);
-        sectionLink.href = item.href;
-        sectionLink.addEventListener("click", function (event) {
-          event.preventDefault();
-          var target = document.querySelector(item.href);
-          if (target) { target.scrollIntoView({ behavior: "smooth", block: "start" }); }
-        });
-        nav.append(sectionLink);
-      });
-    }
     pages.forEach(function (item) {
       var link = make("a", "mk-global-link", item.label);
       link.href = item.href;
       if (item.id === page) { link.setAttribute("aria-current", "page"); }
       nav.append(link);
     });
-    if (page === "wiki") {
-      ["vi", "en"].forEach(function (language) {
-        var button = make("button", "mk-language-button", language.toUpperCase());
-        button.type = "button";
-        button.setAttribute("aria-pressed", String(language === "vi"));
-        button.addEventListener("click", function () {
-          var source = document.querySelector('[data-language="' + language + '"]');
-          if (source) { source.click(); }
-          nav.querySelectorAll(".mk-language-button").forEach(function (candidate) {
-            candidate.setAttribute("aria-pressed", String(candidate === button));
-          });
-        });
-        nav.append(button);
-      });
-    }
     document.body.insertBefore(nav, document.body.firstElementChild);
   }
 
   function addIntro() {
     var config = {
       ecosystem: ["Ecosystem atlas", "Pinned sources, exact versions, and platform contracts."],
-      api: ["RPG API explorer", "Search the deep, local symbol catalog without leaving the Kit wiki."],
+      api: ["RPG API explorer", "Search the deep, local symbol catalog without leaving the Kit docs."],
       playground: ["Diagnostics lab", "Offline Spark flamegraph, 4-domain Folia trace, Netty/HikariCP persistence, and Moonrise chunk I/O + JFR correlation lab."]
     }[page];
     if (!config) { return; }
@@ -126,7 +94,7 @@
       var link = event.target.closest("a[href]");
       if (!link || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
       var href = link.getAttribute("href");
-      if (!href || !/^(?:docs\.html|wiki\.html|ecosystem\.html|index\.html|playground\.html)(?:$|[?#])/.test(href)) { return; }
+      if (!href || !/^(?:docs\.html|ecosystem\.html|index\.html|playground\.html)(?:$|[?#])/.test(href)) { return; }
       var target = new URL(link.href, window.location.href);
       if (target.pathname === window.location.pathname) { return; }
       event.preventDefault();

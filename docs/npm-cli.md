@@ -28,7 +28,7 @@ minecraftkit update claude
 | `update` | Alias for `install`; resolves the latest verified GitHub release. |
 | `doctor` | Reports Node, PowerShell, Python and Codex/Claude installation topology. |
 | `commands` | Lists the ten `mc:*` routes. |
-| `wiki` | Prints the VI/EN wiki URL. |
+| `docs` | Prints the VI/EN docs URL (`wiki` still works as an alias). |
 | `version` | Prints the npm CLI package version. |
 
 ## Package maintenance

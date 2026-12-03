@@ -22,7 +22,7 @@ from build_manifest import (
     build as build_release_manifest,
 )
 from render_ecosystem_web import build_payload as build_ecosystem_payload
-from render_wiki_web import validate as validate_wiki_document
+from build_docs_showcases import check as check_docs_showcases
 from validate_minecraftkit_catalogs import validate_minecraftkit
 from ecosystem_api_catalog import validate_catalog as validate_ecosystem_catalog
 
@@ -42,9 +42,9 @@ REQUIRED = (
     "web/index.html", "web/styles.css", "web/app.js", "web/data/manifest.js", "web/data/insights.js",
     "web/ecosystem.html", "web/ecosystem.css", "web/ecosystem-app.js",
     "web/ecosystem-renderers.js", "web/data/ecosystem.js",
-    "web/wiki.html", "web/wiki.css", "web/wiki-app.js", "web/shell.css", "web/shell.js",
-    "web/docs.html", "web/docs.css", "web/docs.js",
-    "web/assets/salyyy-minecraft-kit-logo.webp", "web/data/wiki.js", "data/wiki-content.json",
+    "web/wiki.html", "web/shell.css", "web/shell.js",
+    "web/docs.html", "web/docs.css", "web/docs.js", "data/docs-showcases.json",
+    "web/assets/salyyy-minecraft-kit-logo.webp",
     "references/api-lookup.md", "references/architecture-review.md",
     "references/source-analysis-and-regeneration.md", "references/rpg-feature-design.md",
     "references/addon-blueprint.md", "references/compatibility-and-safety.md",
@@ -69,7 +69,7 @@ REQUIRED = (
     "skill-wrappers/mc-nms/SKILL.md", "skill-wrappers/mc-build/SKILL.md",
     "skill-wrappers/mc-ops/SKILL.md", "skill-wrappers/mc-qa/SKILL.md", "skill-wrappers/mc-suite/SKILL.md",
     "scripts/render_ecosystem_web.py", "tests/test_render_ecosystem_web.py",
-    "scripts/render_wiki_web.py", "tests/test_render_wiki_web.py",
+    "scripts/build_docs_showcases.py", "scripts/docs_showcase_support.py",
     "scripts/install-global.ps1", "scripts/install-from-github.ps1",
     "tests/test_install_layout.py", "tests/test_github_bootstrap_installer.py",
     "tests/evals.json",
@@ -389,7 +389,6 @@ def validate(root: Path) -> list[str]:
         web_manifest = parse_assignment(root / "web/data/manifest.js", "window.MinecraftRPGManifest=")
         web_insights = parse_assignment(root / "web/data/insights.js", "window.MinecraftRPGInsights=")
         web_ecosystem = parse_assignment(root / "web/data/ecosystem.js", "window.MinecraftKitEcosystem=")
-        web_wiki = parse_assignment(root / "web/data/wiki.js", "window.SalyyyMinecraftKitWiki=")
         if len(web_manifest.get("plugins", [])) != 10 or not web_manifest.get("insightsFile"):
             errors.append("web manifest is incomplete")
         if web_insights.get("stats", {}).get("totalMembers") != 41887:
@@ -415,11 +414,6 @@ def validate(root: Path) -> list[str]:
         )
         if not strictly_equal(web_ecosystem, expected_ecosystem):
             errors.append("ecosystem web payload is stale or differs from its source catalogs")
-        expected_wiki = validate_wiki_document(strict_json(root / "data/wiki-content.json"))
-        if not strictly_equal(web_wiki, expected_wiki):
-            errors.append("wiki web payload is stale or differs from its source catalog")
-        if len(web_wiki.get("routes", [])) != 10 or len(web_wiki.get("installers", [])) != 3:
-            errors.append("wiki route or installer count does not reconcile")
         for plugin in web_manifest.get("plugins", []):
             plugin_path = safe_posix_descendant(root / "web", plugin["file"])
             if not plugin_path.is_file():
@@ -431,7 +425,7 @@ def validate(root: Path) -> list[str]:
         for name in (
             "index.html", "styles.css", "app.js", "ecosystem.html",
             "ecosystem.css", "ecosystem-app.js", "ecosystem-renderers.js", "shell.css", "shell.js",
-            "wiki.html", "wiki.css", "wiki-app.js",
+            "wiki.html",
             "playground.html", "playground.css", "playground.js",
             "showcase.html", "showcase.css", "showcase.js",
             # docs.html is excluded on purpose: it links out to the GitHub repo and npm page.
@@ -440,11 +434,12 @@ def validate(root: Path) -> list[str]:
     )
     if re.search(r"https?://|\bfetch\s*\(", web_text, re.IGNORECASE):
         errors.append("offline web contains a remote URL or fetch call")
-    for safe_js in ("web/wiki-app.js", "web/playground.js", "web/showcase.js", "web/docs.js"):
+    for safe_js in ("web/playground.js", "web/showcase.js", "web/docs.js"):
         js_runtime = (root / safe_js).read_text(encoding="utf-8")
         if re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(", js_runtime):
             errors.append(f"{safe_js} contains an unsafe DOM or evaluation sink")
 
+    errors.extend(f"docs showcases: {problem}" for problem in check_docs_showcases(root))
     errors.extend(validate_minecraftkit(root))
     errors.extend(validate_ecosystem_catalog(root))
 

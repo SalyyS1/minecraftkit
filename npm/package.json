@@ -41,7 +41,7 @@
   "bugs": {
     "url": "https://github.com/SalyyS1/minecraftkit/issues"
   },
-  "homepage": "https://salyys1.github.io/minecraftkit/wiki.html",
+  "homepage": "https://salyys1.github.io/minecraftkit/docs.html",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"

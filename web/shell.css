@@ -115,22 +115,7 @@ body::before {
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
 }
 
-.mk-language-button {
-  min-width: 38px;
-  min-height: 38px;
-  border: 1px solid rgba(104, 219, 232, 0.34);
-  color: #9abdbd;
-  background: transparent;
-  font: 700 0.66rem/1 "Cascadia Code", Consolas, monospace;
-  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
-}
 
-.mk-language-button[aria-pressed="true"],
-.mk-language-button:hover {
-  border-color: var(--mk-aqua);
-  color: #07131c;
-  background: var(--mk-aqua);
-}
 
 .mk-global-link:hover,
 .mk-global-link:focus-visible,
@@ -235,7 +220,6 @@ body::before {
 
 /* The global navigation owns the only visual logo; older page headers keep their text, not a second glyph. */
 .brand-mark, .wordmark-code, .brand-rune { display: none !important; }
-body[data-page="wiki"] .site-header { display: none; }
 
 @keyframes mk-line-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes mk-mark-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
@@ -245,7 +229,6 @@ body[data-page="wiki"] .site-header { display: none; }
   .mk-global-nav { position: relative; top: auto; left: auto; width: min(100% - 24px, 1380px); flex-wrap: wrap; margin: 12px auto 0; transform: none; }
   .mk-global-brand { width: 100%; }
   .mk-global-link { flex: 1 1 0; padding-inline: 8px; font-size: 0.65rem; }
-  .mk-section-link { display: none; }
   .mk-launcher { grid-template-columns: 1fr; }
   .mk-page-intro { width: min(100% - 24px, 1380px); padding: 24px 20px; }
 }

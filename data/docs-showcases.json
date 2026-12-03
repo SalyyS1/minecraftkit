@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "generator": "scripts/build_docs_showcases.py",
+  "showcases": [
+    {
+      "id": "bot-qa",
+      "kind": "simulation",
+      "title": {
+        "en": "a scripted bot run",
+        "vi": "một lượt chạy bot theo kịch bản"
+      },
+      "note": {
+        "en": "Simulation: no server was contacted. The chat prompt, GUI contents and TPS are inputs given in initial_state and mock_gui. What is real is the stage runner, the auth-prompt detection, the password redaction and the PNG renderer. A live run needs a repository clone (see Live bots above).",
+        "vi": "Mô phỏng: không kết nối server nào. Dòng chat, nội dung GUI và TPS là dữ liệu đầu vào khai trong initial_state và mock_gui. Phần chạy thật là bộ chạy các bước, nhận diện lời nhắc đăng nhập, che mật khẩu và vẽ ảnh PNG. Muốn chạy với server thật cần bản clone của repo (xem mục Bot vào server thật ở trên)."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Run six stages in simulate mode",
+            "vi": "Chạy sáu bước ở chế độ simulate"
+          },
+          "call": "mc_bot_run_stages\n{\n  \"host\": \"127.0.0.1\",\n  \"port\": 25565,\n  \"username\": \"DocsBot\",\n  \"password\": \"ExamplePass123\",\n  \"mode\": \"simulate\",\n  \"initial_state\": {\n    \"chat\": [\n      \"[AuthMe] Please register: /register <password> <password>\"\n    ],\n    \"scoreboard\": {\n      \"title\": \"RPG Hub\",\n      \"lines\": [\n        \"Rank: Warrior\"\n      ]\n    },\n    \"tps\": 19.8\n  },\n  \"stages\": [\n    {\n      \"name\": \"Join\",\n      \"action\": \"join\"\n    },\n    {\n      \"name\": \"Auto register\",\n      \"action\": \"auth\"\n    },\n    {\n      \"name\": \"Open shop\",\n      \"action\": \"command\",\n      \"command\": \"/shop\",\n      \"mock_gui\": {\n        \"title\": \"RPG Shop\",\n        \"slots\": [\n          {\n            \"slot\": 13,\n            \"name\": \"Iron Sword\",\n            \"count\": 1\n          }\n        ]\n      }\n    },\n    {\n      \"name\": \"Shop GUI is open\",\n      \"action\": \"assert_gui\",\n      \"title_pattern\": \"RPG Shop\",\n      \"min_populated_slots\": 1\n    },\n    {\n      \"name\": \"TPS at least 19\",\n      \"action\": \"assert_tps\",\n      \"min_tps\": 19.0\n    },\n    {\n      \"name\": \"Snapshot\",\n      \"action\": \"capture\"\n    }\n  ],\n  \"capture_snapshot\": true\n}",
+          "output": "{\n  \"execution_backend\": \"python-headless-slp-stage-engine\",\n  \"summary\": {\n    \"total_stages\": 6,\n    \"passed\": 6,\n    \"failed\": 0,\n    \"auth_state\": \"AUTHENTICATED\",\n    \"resource_pack_status\": \"NONE\"\n  },\n  \"chat\": [\n    \"[AuthMe] Please register: /register [REDACTED_PASSWORD]\",\n    \"[Bot -> Server] /register [REDACTED_PASSWORD] [REDACTED_PASSWORD]\",\n    \"[Auth] Successfully registered and logged in.\",\n    \"[Bot] /shop\"\n  ],\n  \"stages\": [\n    {\n      \"name\": \"Join\",\n      \"passed\": true,\n      \"detail\": \"Session initialized for DocsBot@127.0.0.1:25565 (headless tier1-protocol)\"\n    },\n    {\n      \"name\": \"Auto register\",\n      \"passed\": true,\n      \"detail\": \"Auto-detected registration prompt and completed /register [REDACTED_PASSWORD]\"\n    },\n    {\n      \"name\": \"Open shop\",\n      \"passed\": true,\n      \"detail\": \"Sent /shop\"\n    },\n    {\n      \"name\": \"Shop GUI is open\",\n      \"passed\": true,\n      \"detail\": \"Verified GUI 'RPG Shop' (1 slots).\"\n    },\n    \"… 2 more\"\n  ]\n}",
+          "trimmed": true
+        }
+      ],
+      "images": [
+        {
+          "src": "assets/docs/bot-qa-snapshot.webp",
+          "width": 640,
+          "height": 387,
+          "alt": {
+            "en": "Bot snapshot card rendered by the kit",
+            "vi": "Ảnh trạng thái bot do kit vẽ"
+          },
+          "caption": {
+            "en": "The PNG card the tool returned to the chat (converted to WebP).",
+            "vi": "Ảnh PNG công cụ trả về khung chat (đã chuyển sang WebP)."
+          }
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only bot-qa"
+    },
+    {
+      "id": "hosting",
+      "kind": "real",
+      "title": {
+        "en": "profile vault and an SFTP deploy plan",
+        "vi": "kho profile và kế hoạch deploy qua SFTP"
+      },
+      "note": {
+        "en": "Run against a throwaway vault file in a temp folder and the reserved host sftp.example.net with dry_run on, so no connection was made. The inline api_key comes back masked; the env: reference is kept as a reference.",
+        "vi": "Chạy với file vault tạm trong thư mục tạm và host dành riêng sftp.example.net ở chế độ dry run, nên không có kết nối nào. api_key ghi thẳng bị che khi đọc lại; tham chiếu env: được giữ nguyên là tham chiếu."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Save a profile (one inline secret, one env: reference)",
+            "vi": "Lưu profile (một secret ghi thẳng, một tham chiếu env:)"
+          },
+          "call": "mc_ops_profile_vault\n{\n  \"action\": \"save\",\n  \"name\": \"staging\",\n  \"vault_path\": \"<tmp>/vault/profiles.json\",\n  \"fields\": {\n    \"sftp_host\": \"sftp.example.net\",\n    \"sftp_port\": 2022,\n    \"sftp_username\": \"srv_demo\",\n    \"sftp_password\": \"env:MCKIT_SFTP_PASSWORD\",\n    \"api_key\": \"ptlc_inline_demo_key\"\n  }\n}",
+          "output": "{\n  \"saved\": true,\n  \"vault_path\": \"<tmp>/vault/profiles.json\",\n  \"profile\": {\n    \"sftp_host\": \"sftp.example.net\",\n    \"sftp_port\": 2022,\n    \"sftp_username\": \"srv_demo\",\n    \"sftp_password\": \"env:MCKIT_SFTP_PASSWORD\",\n    \"api_key\": \"[REDACTED_SECRET]\",\n    \"name\": \"staging\"\n  }\n}",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "Read it back",
+            "vi": "Đọc lại profile"
+          },
+          "call": "mc_ops_profile_vault\n{\n  \"action\": \"get\",\n  \"name\": \"staging\",\n  \"vault_path\": \"<tmp>/vault/profiles.json\"\n}",
+          "output": "{\n  \"found\": true,\n  \"profile\": {\n    \"sftp_host\": \"sftp.example.net\",\n    \"sftp_port\": 2022,\n    \"sftp_username\": \"srv_demo\",\n    \"sftp_password\": \"env:MCKIT_SFTP_PASSWORD\",\n    \"api_key\": \"[REDACTED_SECRET]\",\n    \"name\": \"staging\"\n  }\n}",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "Plan a jar deploy (dry run, nothing is sent)",
+            "vi": "Lên kế hoạch đẩy jar (dry run, không gửi gì)"
+          },
+          "call": "mc_sftp_operations\n{\n  \"host\": \"sftp.example.net\",\n  \"port\": 2022,\n  \"username\": \"srv_demo\",\n  \"operation\": \"deploy_jar\",\n  \"local_path\": \"build/libs/MyPlugin.jar\",\n  \"remote_path\": \"/plugins/MyPlugin.jar\",\n  \"dry_run\": true\n}",
+          "output": "{\n  \"dry_run\": true,\n  \"target\": \"sftp://srv_demo@sftp.example.net:2022/plugins/MyPlugin.jar\",\n  \"operation\": \"deploy_jar\",\n  \"safety_checks\": {\n    \"normalized_remote_path\": \"/plugins/MyPlugin.jar\",\n    \"path_traversal_blocked\": true,\n    \"secrets_redacted\": true\n  },\n  \"atomic_deploy_steps\": [\n    \"1. Compute local SHA-256 of build/libs/MyPlugin.jar\",\n    \"2. Upload to temporary staging file /plugins/MyPlugin.jar.mckit-upload.tmp\",\n    \"3. Backup existing /plugins/MyPlugin.jar to /plugins/MyPlugin.jar.bak (if present)\",\n    \"4. Atomic SFTP POSIX rename /plugins/MyPlugin.jar.mckit-upload.tmp -> /plugins/MyPlugin.jar\",\n    \"… 1 more\"\n  ],\n  \"…\": \"3 more fields omitted\"\n}",
+          "trimmed": true
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only hosting"
+    },
+    {
+      "id": "diagnostics",
+      "kind": "real",
+      "title": {
+        "en": "crash report triage",
+        "vi": "phân loại crash report"
+      },
+      "note": {
+        "en": "The crash report is a short sample written for this page (shown in the call). The diagnosis is the tool's real output.",
+        "vi": "Crash report là mẫu ngắn viết cho trang này (có trong lời gọi). Phần chẩn đoán là kết quả thật của công cụ."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Diagnose a crash report",
+            "vi": "Chẩn đoán một crash report"
+          },
+          "call": "mc_diagnose_crash_report\n{\n  \"crash_report\": \"---- Minecraft Crash Report ----\\n// Sample input written for the docs page.\\nTime: 2026-12-04 09:12:44\\nDescription: Ticking entity\\n\\njava.lang.NullPointerException: Cannot invoke \\\"net.minecraft.world.entity.ai.goal.Goal.tick()\\\" because \\\"goal\\\" is null\\n    at net.minecraft.world.entity.ai.goal.GoalSelector.tick(GoalSelector.java:120)\\n    at net.minecraft.world.entity.Mob.serverAiStep(Mob.java:812)\\n    at net.minecraft.world.entity.LivingEntity.aiStep(LivingEntity.java:3100)\\n\\n-- Entity being ticked --\\nDetails:\\n    Entity Type: minecraft:zombie (net.minecraft.world.entity.monster.Zombie)\\n    Entity ID: 5521\\n    Entity Name: Dungeon Guard\\n    Entity's Exact location: 312.50, 64.00, -88.50\\n    Entity's Block location: World: (312,64,-89)\\n\\n-- System Details --\\nDetails:\\n    Minecraft Version: 26.3\\n    Paper: true\\n\",\n  \"server_flavor\": \"paper\"\n}",
+          "output": "{\n  \"status\": \"fail\",\n  \"root_cause_category\": \"TICKING_ENTITY\",\n  \"offending_component\": {\n    \"type\": \"entity\",\n    \"name\": \"minecraft:zombie\",\n    \"class_name\": null,\n    \"method_name\": null,\n    \"location\": \"World: (312,64,-89)\"\n  },\n  \"remediation_steps\": [\n    \"Execute console command: /minecraft:kill @e[type=minecraft:zombie,x=312,y=64,z=-89,distance=..2]\",\n    \"If server crashes before console access, load world in MCA Selector / Chunker and prune the entity from chunk data.\"\n  ],\n  \"…\": \"7 more fields omitted\"\n}",
+          "trimmed": true
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only diagnostics"
+    },
+    {
+      "id": "plugin-apis",
+      "kind": "real",
+      "title": {
+        "en": "two catalog lookups",
+        "vi": "hai lần tra cứu catalog"
+      },
+      "note": {
+        "en": "Offline lookups against the catalogs shipped in the kit.",
+        "vi": "Tra cứu offline trên các catalog có sẵn trong kit."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Ecosystem catalog: WorldGuard",
+            "vi": "Bộ hệ sinh thái: WorldGuard"
+          },
+          "call": "mc_search_api\n{\n  \"terms\": \"getRegionContainer\",\n  \"plugin\": \"WorldGuard\",\n  \"catalog\": \"ecosystem\",\n  \"limit\": 3\n}",
+          "output": "{\n  \"total\": 2,\n  \"results\": [\n    {\n      \"plugin\": \"WorldGuard\",\n      \"owner\": \"com.sk89q.worldguard.bukkit.BukkitWorldGuardPlatform\",\n      \"name\": \"getRegionContainer\",\n      \"kind\": \"method\",\n      \"return_type\": \"com.sk89q.worldguard.protection.regions.RegionContainer\",\n      \"catalog\": \"ecosystem\",\n      \"…\": \"9 more fields omitted\"\n    },\n    {\n      \"plugin\": \"WorldGuard\",\n      \"owner\": \"com.sk89q.worldguard.internal.platform.WorldGuardPlatform\",\n      \"name\": \"getRegionContainer\",\n      \"kind\": \"method\",\n      \"return_type\": \"com.sk89q.worldguard.protection.regions.RegionContainer\",\n      \"catalog\": \"ecosystem\",\n      \"…\": \"9 more fields omitted\"\n    }\n  ]\n}",
+          "trimmed": true
+        },
+        {
+          "label": {
+            "en": "RPG catalog: ModelEngine",
+            "vi": "Bộ RPG: ModelEngine"
+          },
+          "call": "mc_search_api\n{\n  \"terms\": \"getActiveModel\",\n  \"catalog\": \"rpg\",\n  \"limit\": 3\n}",
+          "output": "{\n  \"total\": 13,\n  \"results\": [\n    {\n      \"plugin\": \"ModelEngine\",\n      \"owner\": \"com.ticxo.modelengine.api.animation.handler.AnimationHandler\",\n      \"name\": \"getActiveModel\",\n      \"kind\": \"method\",\n      \"return_type\": \"com.ticxo.modelengine.api.model.ActiveModel\",\n      \"catalog\": \"rpg\",\n      \"…\": \"9 more fields omitted\"\n    },\n    {\n      \"plugin\": \"ModelEngine\",\n      \"owner\": \"com.ticxo.modelengine.api.events.ModelSetupEvent\",\n      \"name\": \"getActiveModel\",\n      \"kind\": \"method\",\n      \"return_type\": \"com.ticxo.modelengine.api.model.ActiveModel\",\n      \"catalog\": \"rpg\",\n      \"…\": \"9 more fields omitted\"\n    },\n    {\n      \"plugin\": \"ModelEngine\",\n      \"owner\": \"com.ticxo.modelengine.api.model.bone.ModelBone\",\n      \"name\": \"getActiveModel\",\n      \"kind\": \"method\",\n      \"return_type\": \"com.ticxo.modelengine.api.model.ActiveModel\",\n      \"catalog\": \"rpg\",\n      \"…\": \"9 more fields omitted\"\n    }\n  ]\n}",
+          "trimmed": true
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only plugin-apis"
+    },
+    {
+      "id": "packs",
+      "kind": "real",
+      "title": {
+        "en": "item component validation",
+        "vi": "kiểm tra item component"
+      },
+      "note": {
+        "en": "The item stack is a deliberately outdated sample. The findings are the tool's real output.",
+        "vi": "Item stack là mẫu cố tình viết theo kiểu cũ. Các lỗi tìm được là kết quả thật của công cụ."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Validate an item stack for 26.3",
+            "vi": "Kiểm tra một item stack cho 26.3"
+          },
+          "call": "mc_validate_item_components\n{\n  \"payload\": {\n    \"id\": \"minecraft:diamond_sword\",\n    \"Count\": 1,\n    \"tag\": \"{Legacy:1b}\",\n    \"components\": {\n      \"minecraft:hide_tooltip\": {},\n      \"minecraft:custom_model_data\": 1001,\n      \"minecraft:unbreakable\": {\n        \"show_in_tooltip\": false\n      },\n      \"minecraft:max_damage\": 500,\n      \"minecraft:max_stack_size\": 64\n    }\n  },\n  \"target_version\": \"26.3\"\n}",
+          "output": "{\n  \"target_version\": \"26.3\",\n  \"payload_kind\": \"item_stack\",\n  \"validated_component_count\": 5,\n  \"expected_client_item_definition_path\": null,\n  \"finding_count\": 5,\n  \"severity_counts\": {\n    \"critical\": 5,\n    \"high\": 0,\n    \"medium\": 0,\n    \"low\": 0\n  },\n  \"status\": \"fail\",\n  \"findings\": [\n    {\n      \"rule_id\": \"COMP-001\",\n      \"severity\": \"critical\",\n      \"title\": \"Legacy pre-1.20.5 item NBT keys detected at root\",\n      \"evidence\": [\n        \"tag\",\n        \"Count\"\n      ],\n      \"problem\": \"Minecraft 1.20.5 through 26.3+ removed raw 'tag', uppercase 'Count', 'HideFlags', and root 'Damage' in favor of lowercase 'id', 'count', and structured 'components'.\",\n      \"remediation\": \"Migrate legacy NBT fields into 'components' (e.g. minecraft:custom_data, minecraft:custom_model_data, minecraft:tooltip_display).\"\n    },\n    {\n      \"rule_id\": \"COMP-002\",\n      \"severity\": \"critical\",\n      \"title\": \"Component 'minecraft:hide_tooltip' was removed in Minecraft 1.21.5+ / Paper 26.3\",\n      \"evidence\": [\n        \"minecraft:hide_tooltip\"\n      ],\n      \"problem\": \"'minecraft:hide_tooltip' no longer exists in DataComponents on 26.3 and fails strict Codec deserialization.\",\n      \"remediation\": \"Replace with 'minecraft:tooltip_display': {'hide_tooltip': true}.\"\n    },\n    {\n      \"rule_id\": \"COMP-003\",\n      \"severity\": \"critical\",\n      \"title\": \"Legacy integer minecraft:custom_model_data fails on Minecraft 1.21.4-26.3+\",\n      \"evidence\": [\n… 19 more lines",
+          "trimmed": true
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only packs"
+    },
+    {
+      "id": "aseprite",
+      "kind": "real",
+      "title": {
+        "en": "a sprite drawn and exported by Aseprite",
+        "vi": "sprite do Aseprite vẽ và xuất"
+      },
+      "note": {
+        "en": "Aseprite ran headless on this machine. The spec is the test fixture in the repository.",
+        "vi": "Aseprite chạy ngầm trên máy này. Spec là fixture kiểm thử có trong repo."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Draw the sprite from a JSON spec",
+            "vi": "Vẽ sprite từ spec JSON"
+          },
+          "call": "mc_aseprite_draw_sprite\n{\n  \"spec\": \"(contents of tests/fixtures/aseprite/ruby_gem_spec.json)\",\n  \"output\": \"<tmp>/art/ruby.aseprite\",\n  \"preview_scale\": 12,\n  \"aseprite_binary\": \"<aseprite>\"\n}",
+          "output": "{\n  \"ok\": true,\n  \"ran\": true,\n  \"aseprite\": {\n    \"path\": \"<aseprite>\",\n    \"version\": \"1.3.18.5\",\n    \"tested_version\": \"1.3.18.5\",\n    \"tested\": true\n  },\n  \"aseprite_file\": \"<tmp>/art/ruby.aseprite\",\n  \"sheet_png\": \"<tmp>/art/ruby.sheet.png\",\n  \"sheet_json\": \"<tmp>/art/ruby.sheet.json\",\n  \"size\": {\n    \"w\": 16,\n    \"h\": 16\n  },\n  \"frames\": 4,\n  \"layers\": [\n    \"gem\",\n    \"shine\"\n  ],\n  \"tags\": [\n    {\n      \"name\": \"sparkle\",\n      \"from\": 0,\n      \"to\": 3,\n      \"direction\": \"pingpong\"\n    }\n  ],\n  \"stdout\": \"MCKIT_ASEPRITE_OK 16x16 frames=4 layers=2\",\n  \"warnings\": []\n}",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "Export it as an item into a pack folder",
+            "vi": "Xuất thành item vào thư mục pack"
+          },
+          "call": "mc_aseprite_export_pack_asset\n{\n  \"kind\": \"item\",\n  \"pack_dir\": \"<tmp>/pack\",\n  \"namespace\": \"docs_demo\",\n  \"name\": \"ruby\",\n  \"source\": \"<tmp>/art/ruby.aseprite\",\n  \"tag\": \"sparkle\",\n  \"aseprite_binary\": \"<aseprite>\"\n}",
+          "output": "{\n  \"ok\": true,\n  \"kind\": \"item\",\n  \"pack\": \"<tmp>/pack\",\n  \"resource_pack_format\": [\n    97,\n    1\n  ],\n  \"written\": [\n    \"pack.mcmeta\",\n    \"assets/docs_demo/textures/item/ruby.png\",\n    \"assets/docs_demo/textures/item/ruby.png.mcmeta\",\n    \"assets/docs_demo/models/item/ruby.json\",\n    \"… 1 more\"\n  ],\n  \"mcmeta\": {\n    \"animation\": {\n      \"frametime\": 2,\n      \"frames\": [\n        {\n          \"index\": 0,\n          \"time\": 3\n        },\n        1,\n        2,\n        {\n          \"index\": 3,\n          \"time\": 3\n        },\n        \"… 2 more\"\n      ]\n    }\n  },\n  \"warnings\": [],\n  \"validation\": {\n    \"ok\": true,\n    \"pack\": \"<tmp>/pack\",\n    \"errors\": 0,\n    \"warnings\": 0,\n    \"counts\": {\n… 10 more lines",
+          "trimmed": true
+        },
+        {
+          "label": {
+            "en": "Files written (pack tree) and the generated .mcmeta",
+            "vi": "Các file đã ghi (cây thư mục pack) và file .mcmeta sinh ra"
+          },
+          "call": "(directory listing of <tmp>/pack after the export)",
+          "output": "assets/docs_demo/items/ruby.json\nassets/docs_demo/models/item/ruby.json\nassets/docs_demo/textures/item/ruby.png\nassets/docs_demo/textures/item/ruby.png.mcmeta\npack.mcmeta\n\n# assets/docs_demo/textures/item/ruby.png.mcmeta\n{\n  \"animation\": {\n    \"frametime\": 2,\n    \"frames\": [\n      {\n        \"index\": 0,\n        \"time\": 3\n      },\n      1,\n      2,\n      {\n        \"index\": 3,\n        \"time\": 3\n      },\n      2,\n      1\n    ]\n  }\n}",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "Validate the pack",
+            "vi": "Kiểm tra pack"
+          },
+          "call": "mc_pack_validate_textures\n{\n  \"pack_dir\": \"<tmp>/pack\"\n}",
+          "output": "{\n  \"ok\": true,\n  \"pack\": \"<tmp>/pack\",\n  \"errors\": 0,\n  \"warnings\": 0,\n  \"counts\": {\n    \"textures\": 1,\n    \"mcmeta\": 1,\n    \"item_definitions\": 1,\n    \"models\": 1,\n    \"fonts\": 0,\n    \"equipment\": 0\n  },\n  \"findings\": []\n}",
+          "trimmed": false
+        }
+      ],
+      "images": [
+        {
+          "src": "assets/docs/aseprite-ruby-preview.webp",
+          "width": 192,
+          "height": 768,
+          "alt": {
+            "en": "Ruby gem sprite preview drawn by Aseprite",
+            "vi": "Ảnh xem trước viên hồng ngọc do Aseprite vẽ"
+          },
+          "caption": {
+            "en": "Preview returned by mc_aseprite_draw_sprite (upscaled, converted to WebP).",
+            "vi": "Ảnh xem trước mc_aseprite_draw_sprite trả về (phóng to, chuyển sang WebP)."
+          }
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only aseprite --aseprite <path-to-aseprite>"
+    },
+    {
+      "id": "custom-content",
+      "kind": "real",
+      "title": {
+        "en": "plan, apply and a diff for Nexo and CraftEngine",
+        "vi": "plan, apply và diff cho Nexo và CraftEngine"
+      },
+      "note": {
+        "en": "The pack is the one exported in the Aseprite showcase. The server is an empty temp folder, so apply wrote to disk only there.",
+        "vi": "Pack là pack vừa xuất ở phần Aseprite. Server là một thư mục tạm trống, nên apply chỉ ghi vào đó."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "1. Plan against an empty server folder (writes nothing)",
+            "vi": "1. Plan với thư mục server trống (không ghi gì)"
+          },
+          "call": "mc_pack_deploy_custom_content\n{\n  \"action\": \"plan\",\n  \"spec\": {\n    \"pack\": {\n      \"name\": \"docs_demo_gear\",\n      \"namespace\": \"docs_demo\"\n    },\n    \"items\": [\n      {\n        \"id\": \"ruby\",\n        \"display_name\": \"<red>Ruby\",\n        \"texture\": \"docs_demo:item/ruby\",\n        \"lore\": [\n          \"<!i><gray>Shiny\"\n        ]\n      }\n    ]\n  },\n  \"pack_dir\": \"<tmp>/pack\",\n  \"platforms\": [\n    \"nexo\",\n    \"craftengine\"\n  ],\n  \"target\": \"local\",\n  \"server_root\": \"<tmp>/server\"\n}",
+          "output": "{\n  \"dry_run\": true,\n  \"counts\": {\n    \"new\": 12\n  },\n  \"plan\": [\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/configuration/docs_demo_gear.yml\",\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/pack.yml\",\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/resourcepack/assets/docs_demo/items/ruby.json\",\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/resourcepack/assets/docs_demo/models/item/ruby.json\",\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/resourcepack/assets/docs_demo/textures/item/ruby.png\",\n    \"new  plugins/CraftEngine/resources/docs_demo_gear/resourcepack/assets/docs_demo/textures/item/ruby.png.mcmeta\",\n    \"new  plugins/Nexo/items/docs_demo_gear/docs_demo_gear.yml\",\n    \"new  plugins/Nexo/pack/external_packs/docs_demo_gear/assets/docs_demo/items/ruby.json\",\n    \"new  plugins/Nexo/pack/external_packs/docs_demo_gear/assets/docs_demo/models/item/ruby.json\",\n    \"new  plugins/Nexo/pack/external_packs/docs_demo_gear/assets/docs_demo/textures/item/ruby.png\",\n    \"new  plugins/Nexo/pack/external_packs/docs_demo_gear/assets/docs_demo/textures/item/ruby.png.mcmeta\",\n    \"new  plugins/Nexo/pack/external_packs/docs_demo_gear/pack.mcmeta\"\n  ]\n}",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "2. Apply (backs up, then writes)",
+            "vi": "2. Apply (sao lưu rồi mới ghi)"
+          },
+          "call": "mc_pack_deploy_custom_content\n{\n  \"action\": \"apply\",\n  \"spec\": {\n    \"pack\": {\n      \"name\": \"docs_demo_gear\",\n      \"namespace\": \"docs_demo\"\n    },\n    \"items\": [\n      {\n        \"id\": \"ruby\",\n        \"display_name\": \"<red>Ruby\",\n        \"texture\": \"docs_demo:item/ruby\",\n        \"lore\": [\n          \"<!i><gray>Shiny\"\n        ]\n      }\n    ]\n  },\n  \"pack_dir\": \"<tmp>/pack\",\n  \"platforms\": [\n    \"nexo\",\n    \"craftengine\"\n  ],\n  \"target\": \"local\",\n  \"server_root\": \"<tmp>/server\"\n}",
+          "output": "{\n  \"backup_id\": \"20261203T180553Z-2497a648\",\n  \"counts\": {\n    \"new\": 12\n  },\n  \"…\": \"7 more fields omitted\"\n}",
+          "trimmed": true
+        },
+        {
+          "label": {
+            "en": "3. Rename the item and plan again: only the changed lines show up",
+            "vi": "3. Đổi tên item rồi plan lại: chỉ hiện các dòng thay đổi"
+          },
+          "call": "mc_pack_deploy_custom_content\n{\n  \"action\": \"plan\",\n  \"spec\": {\n    \"pack\": {\n      \"name\": \"docs_demo_gear\",\n      \"namespace\": \"docs_demo\"\n    },\n    \"items\": [\n      {\n        \"id\": \"ruby\",\n        \"display_name\": \"<gold>Ruby of Embers\",\n        \"texture\": \"docs_demo:item/ruby\",\n        \"lore\": [\n          \"<!i><gray>Shiny\"\n        ]\n      }\n    ]\n  },\n  \"pack_dir\": \"<tmp>/pack\",\n  \"platforms\": [\n    \"nexo\",\n    \"craftengine\"\n  ],\n  \"target\": \"local\",\n  \"server_root\": \"<tmp>/server\"\n}",
+          "output": "counts: {\"changed\": 2, \"unchanged\": 10}\n\n--- a/plugins/CraftEngine/resources/docs_demo_gear/configuration/docs_demo_gear.yml\n+++ b/plugins/CraftEngine/resources/docs_demo_gear/configuration/docs_demo_gear.yml\n@@ -3,7 +3,7 @@\n   \"docs_demo:ruby\":\n     material: \"paper\"\n     data:\n-      item_name: \"<red>Ruby\"\n+      item_name: \"<gold>Ruby of Embers\"\n       lore:\n         - \"<!i><gray>Shiny\"\n     texture: \"docs_demo:item/ruby\"\n\n--- a/plugins/Nexo/items/docs_demo_gear/docs_demo_gear.yml\n+++ b/plugins/Nexo/items/docs_demo_gear/docs_demo_gear.yml\n@@ -1,6 +1,6 @@\n # Generated by minecraftkit custom_content_generator for pack docs_demo_gear\n ruby:\n-  itemname: \"<red>Ruby\"\n+  itemname: \"<gold>Ruby of Embers\"\n   material: \"PAPER\"\n   lore:\n     - \"<!i><gray>Shiny\"",
+          "trimmed": false
+        },
+        {
+          "label": {
+            "en": "4. The generated YAML (action: generate)",
+            "vi": "4. YAML được sinh ra (action: generate)"
+          },
+          "call": "mc_pack_deploy_custom_content\n{\n  \"action\": \"generate\",\n  \"spec\": {\n    \"pack\": {\n      \"name\": \"docs_demo_gear\",\n      \"namespace\": \"docs_demo\"\n    },\n    \"items\": [\n      {\n        \"id\": \"ruby\",\n        \"display_name\": \"<gold>Ruby of Embers\",\n        \"texture\": \"docs_demo:item/ruby\",\n        \"lore\": [\n          \"<!i><gray>Shiny\"\n        ]\n      }\n    ]\n  },\n  \"pack_dir\": \"<tmp>/pack\",\n  \"platforms\": [\n    \"nexo\",\n    \"craftengine\"\n  ],\n  \"target\": \"local\",\n  \"server_root\": \"<tmp>/server\"\n}",
+          "output": "# plugins/CraftEngine/resources/docs_demo_gear/configuration/docs_demo_gear.yml\n# Generated by minecraftkit custom_content_generator for pack docs_demo_gear\nitems:\n  \"docs_demo:ruby\":\n    material: \"paper\"\n    data:\n      item_name: \"<gold>Ruby of Embers\"\n      lore:\n        - \"<!i><gray>Shiny\"\n    texture: \"docs_demo:item/ruby\"\n\n# plugins/CraftEngine/resources/docs_demo_gear/pack.yml\nauthor: \"unknown\"\nversion: \"1.0\"\ndescription: \"docs_demo_gear custom content\"\nnamespace: \"docs_demo\"\n\n# plugins/Nexo/items/docs_demo_gear/docs_demo_gear.yml\n# Generated by minecraftkit custom_content_generator for pack docs_demo_gear\nruby:\n  itemname: \"<gold>Ruby of Embers\"\n  material: \"PAPER\"\n  lore:\n    - \"<!i><gray>Shiny\"\n  Pack:\n    texture: \"docs_demo:item/ruby\"",
+          "trimmed": false
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only custom-content --aseprite <path-to-aseprite>"
+    },
+    {
+      "id": "mods",
+      "kind": "real",
+      "title": {
+        "en": "toolchain, scaffold and jar check",
+        "vi": "toolchain, khung dự án và kiểm tra jar"
+      },
+      "note": {
+        "en": "Version values are fetched from the official endpoints; each one says live or pinned. The inspected jar was built with ./gradlew build (Temurin 25) from a 26.3 Fabric scaffold generated by the kit; the check ran against the official 26.3 client.jar.",
+        "vi": "Các phiên bản được lấy từ nguồn chính thức; mỗi giá trị ghi rõ live hay pinned. File jar được kiểm tra build bằng ./gradlew build (Temurin 25) từ khung dự án Fabric 26.3 do kit tạo; phần kiểm tra mixin chạy với client.jar 26.3 chính thức."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Resolve the Fabric toolchain for 26.3",
+            "vi": "Tra toolchain Fabric cho 26.3"
+          },
+          "call": "mc_mod_resolve_toolchain\n{\n  \"loader\": \"fabric\",\n  \"mc_version\": \"26.3\"\n}",
+          "output": "{\n  \"loader\": \"fabric\",\n  \"mc_version\": \"26.3\",\n  \"unobfuscated\": true,\n  \"java\": {\n    \"value\": 25,\n    \"source\": \"live\",\n    \"…\": \"1 more field omitted\"\n  },\n  \"mappings\": \"none\",\n  \"loom_plugin_id\": \"net.fabricmc.fabric-loom\",\n  \"loom\": {\n    \"value\": \"1.19.7\",\n    \"source\": \"live\",\n    \"…\": \"1 more field omitted\"\n  },\n  \"fabric_loader\": {\n    \"value\": \"0.20.1\",\n    \"source\": \"live\",\n    \"…\": \"1 more field omitted\"\n  },\n  \"fabric_api\": {\n    \"value\": \"0.168.0+26.3\",\n    \"source\": \"live\",\n    \"…\": \"1 more field omitted\"\n  },\n  \"gradle\": {\n    \"value\": \"9.8.2\",\n    \"source\": \"live\",\n    \"…\": \"2 more fields omitted\"\n  },\n  \"resolution\": \"live\",\n  \"pinned_snapshot_date\": \"2026-12-03\"\n}",
+          "trimmed": true
+        },
+        {
+          "label": {
+            "en": "Generate a scaffold (in memory, no output_dir)",
+            "vi": "Tạo khung dự án (trong bộ nhớ, không có output_dir)"
+          },
+          "call": "mc_mod_generate_scaffold\n{\n  \"loader\": \"fabric\",\n  \"mc_version\": \"26.3\",\n  \"mod_id\": \"docs_demo\"\n}",
+          "output": "{\n  \"files\": [\n    \".github/workflows/build.yml\",\n    \".gitignore\",\n    \"build.gradle\",\n    \"gradle.properties\",\n    \"gradle/wrapper/gradle-wrapper.properties\",\n    \"settings.gradle\",\n    \"src/client/java/com/example/docs_demo/client/DocsDemoModClient.java\",\n    \"src/client/java/com/example/docs_demo/client/mixin/ExampleClientMixin.java\",\n    \"src/client/resources/docs_demo.client.mixins.json\",\n    \"src/main/java/com/example/docs_demo/DocsDemoMod.java\",\n    \"src/main/java/com/example/docs_demo/mixin/ExampleMixin.java\",\n    \"src/main/resources/docs_demo.mixins.json\",\n    \"src/main/resources/fabric.mod.json\"\n  ],\n  \"next_steps\": [\n    \"Install JDK 25 and point Gradle at it (Gradle must itself run on Java 25 for Minecraft 26.1+, per the Fabric 26.1 announcement).\",\n    \"Add the wrapper scripts: run `gradle wrapper --gradle-version 9.8.2` in a scratch folder containing only an empty settings.gradle, then copy gradlew, gradlew.bat and gradle/wrapper/gradle-wrapper.jar in (running it inside the project fails … (156 more chars)\",\n    \"Run `./gradlew build`; the mod jar lands in build/libs/.\",\n    \"Inspect the built jar with mc_mod_inspect_jar before publishing.\"\n  ],\n  \"…\": \"3 more fields omitted\"\n}",
+          "trimmed": true
+        },
+        {
+          "label": {
+            "en": "Inspect a jar built from that kind of scaffold",
+            "vi": "Kiểm tra jar build từ khung dự án như vậy"
+          },
+          "call": "mc_mod_inspect_jar\n{\n  \"jar_path\": \"build/libs/mckit_probe-1.0.0.jar\",\n  \"minecraft_jar\": \"<minecraft>/mc-26.3-client.jar\"\n}",
+          "output": "{\n  \"jar\": \"build/libs\\\\mckit_probe-1.0.0.jar\",\n  \"loaders\": [\n    \"fabric\"\n  ],\n  \"mod_ids\": [\n    \"mckit_probe\"\n  ],\n  \"verdict\": \"pass\",\n  \"counts\": {\n    \"error\": 0,\n    \"warning\": 0,\n    \"info\": 0\n  },\n  \"stats\": {\n    \"entries\": 8,\n    \"classes\": 4,\n    \"bytecode_java\": 25,\n    \"minecraft_range\": \"~26.3\",\n    \"mixin_configs\": [\n      \"mckit_probe.mixins.json\",\n      \"mckit_probe.client.mixins.json\"\n    ],\n    \"mixin_classes\": 2,\n    \"classes_reachable_from_common\": 2,\n    \"mixin_target_check\": {\n      \"checked\": true,\n      \"target_classes\": 2,\n      \"injector_selectors\": 2\n    }\n  },\n  \"findings\": [],\n  \"limits\": [\n    \"Side-safety is a static reference walk: a flagged path is safe if it is guarded so it only runs on the physical client; an unflagged jar can still crash through reflection or string class names.\",\n    \"Mixin target checks need minecraft_jar and are only meaningful for unobfuscated (26.1+) Minecraft.\"\n  ]\n}",
+          "trimmed": false
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only mods --mod-jar <built-mod.jar> --minecraft-jar <26.3-client.jar>"
+    },
+    {
+      "id": "skills",
+      "kind": "real",
+      "title": {
+        "en": "skill routing",
+        "vi": "chọn kỹ năng"
+      },
+      "note": {
+        "en": "Routing is offline keyword and signal matching over the 14 routes.",
+        "vi": "Việc chọn kỹ năng chạy offline, dựa trên từ khóa và tín hiệu của 14 tuyến."
+      },
+      "steps": [
+        {
+          "label": {
+            "en": "Ask which skill fits a task",
+            "vi": "Hỏi kỹ năng nào hợp với việc cần làm"
+          },
+          "call": "mc_route_skill\n{\n  \"task\": \"Make my RPG dungeon teleport work on Folia\"\n}",
+          "output": "{\n  \"task\": \"Make my RPG dungeon teleport work on Folia\",\n  \"primary_route\": {\n    \"id\": \"rpg\",\n    \"route\": \"mc:rpg\",\n    \"slash_command\": \"/mc:rpg\",\n    \"skill_directory\": \"mc-rpg\",\n    \"name\": \"RPG Systems\",\n    \"reference\": \"references/rpg-feature-design.md\",\n    \"score\": 4,\n    \"matched_signals\": [\n      \"dungeon\",\n      \"rpg\"\n    ]\n  },\n  \"secondary_routes\": [\n    {\n      \"id\": \"core\",\n      \"route\": \"mc:core\",\n      \"slash_command\": \"/mc:core\",\n      \"skill_directory\": \"mc-core\",\n      \"name\": \"Minecraft Core\",\n      \"reference\": \"references/core-platforms-and-versions.md\",\n      \"score\": 2,\n      \"matched_signals\": [\n        \"folia\"\n      ]\n    }\n  ],\n  \"recommended_references\": [\n    \"references/rpg-feature-design.md\",\n    \"references/core-platforms-and-versions.md\",\n    \"references/api-lookup.md\",\n    \"references/plugin-routing-index.md\",\n    \"… 1 more\"\n  ],\n  \"…\": \"3 more fields omitted\"\n}",
+          "trimmed": true
+        }
+      ],
+      "kit_version": "10.5.0",
+      "generated": "2026-12-04",
+      "reproduce": "python scripts/build_docs_showcases.py run --only skills"
+    }
+  ],
+  "kit_version": "10.5.0"
+}
