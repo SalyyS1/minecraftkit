@@ -27,6 +27,7 @@ import bot_session_hub  # noqa: E402
 import bot_soak_planner  # noqa: E402
 import bot_stress_harness  # noqa: E402
 import ci_workflow_generator  # noqa: E402
+import custom_content_deployer  # noqa: E402
 import cloud_grid_templates  # noqa: E402
 import datapack_auditor  # noqa: E402
 import db_pool_auditor  # noqa: E402
@@ -2926,6 +2927,54 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         },
         "annotations": {"readOnlyHint": True},
     },
+    {
+        "name": "mc_pack_deploy_custom_content",
+        "title": "Nexo / CraftEngine / ItemsAdder Custom Content Generator & Safe Deployer",
+        "description": (
+            "Turn a vanilla resource pack folder plus a small item spec (items, note-block blocks, furniture, "
+            "CraftEngine ModelEngine furniture) into documented Nexo items/ + pack/external_packs/ and CraftEngine "
+            "resources/<pack>/ configs (ItemsAdder contents/<namespace>/ on request), then plan (diff), apply (backup + atomic write) or roll back on a local "
+            "server folder or over SFTP, with optional RCON reload (nexo reload / ce reload all / iazip)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["generate", "plan", "apply", "rollback"], "default": "plan"},
+                "spec": {"type": "object", "description": "{pack: {name, namespace, author?, version?, description?}, items: [{id, kind?: item|block|furniture, display_name?, material?, lore?, texture? | model?, hardness?, hitbox?: solid|none, seat?: [x,y,z], modelengine_model?}]}"},
+                "pack_dir": {"type": "string", "description": "Local vanilla resource pack folder containing assets/."},
+                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine", "itemsadder"]}, "description": "Default ['nexo', 'craftengine']."},
+                "target": {"type": "string", "enum": ["local", "sftp"], "default": "local"},
+                "server_root": {"type": "string", "description": "Local server folder (target=local)."},
+                "sftp": {
+                    "type": "object",
+                    "properties": {
+                        "host": {"type": "string"},
+                        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                        "username": {"type": "string"},
+                        "password": {"type": "string"},
+                        "private_key_path": {"type": "string"},
+                        "profile": {"type": "string", "description": "mc_ops_profile_vault profile name for SFTP credentials."},
+                        "remote_root": {"type": "string", "description": "Remote server folder (default '/')."},
+                    },
+                    "additionalProperties": False,
+                },
+                "backup_id": {"type": "string", "description": "Backup id returned by apply (action=rollback)."},
+                "reload": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {"type": "boolean", "default": False},
+                        "rcon_host": {"type": "string", "default": "127.0.0.1"},
+                        "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575},
+                        "rcon_password": {"type": "string"},
+                        "dry_run": {"type": "boolean", "default": True},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True},
+    },
 )
 
 
@@ -4000,6 +4049,7 @@ class MinecraftKitMcpServer:
             "mc_ops_audit_plugin_yml": self._tool_ops_audit_plugin_yml,
             "mc_bot_plan_soak_test": self._tool_bot_plan_soak_test,
             "mc_qa_generate_executive_scorecard": self._tool_qa_generate_executive_scorecard,
+            "mc_pack_deploy_custom_content": self._tool_pack_deploy_custom_content,
         }
 
     def handle_message(self, raw: str) -> str | None:
@@ -11372,6 +11422,26 @@ class MinecraftKitMcpServer:
             sample_interval_sec=int(args.get("sample_interval_sec", 60)),
             max_heap_growth_mb_per_hour=float(args.get("max_heap_growth_mb_per_hour", 25.0)),
             min_tps_floor=float(args.get("min_tps_floor", 19.0)),
+        )
+        return ToolOutcome(_pretty_json(payload))
+
+    def _tool_pack_deploy_custom_content(self, args: dict[str, Any]) -> ToolOutcome:
+        platforms = args.get("platforms")
+        if platforms is not None and (not isinstance(platforms, list) or not all(isinstance(p, str) for p in platforms)):
+            raise ValueError("'platforms' must be a list of strings.")
+        for field in ("sftp", "reload"):
+            if args.get(field) is not None and not isinstance(args.get(field), dict):
+                raise ValueError(f"'{field}' must be an object.")
+        payload = custom_content_deployer.deploy_custom_content(
+            action=str(args.get("action", "plan")),
+            spec=args.get("spec"),
+            pack_dir=str(args.get("pack_dir", "")),
+            platforms=platforms,
+            target=str(args.get("target", "local")),
+            server_root=str(args.get("server_root", "")),
+            sftp=args.get("sftp"),
+            backup_id=str(args.get("backup_id", "")),
+            reload=args.get("reload"),
         )
         return ToolOutcome(_pretty_json(payload))
 

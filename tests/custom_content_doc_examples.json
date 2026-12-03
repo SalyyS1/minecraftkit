@@ -1,0 +1,72 @@
+{
+  "_comment": "Config examples transcribed from the plugins' official docs (retrieved 2026-12-03). Top-level item ids are normalized to '*' by the test; every key path the generator emits must appear in one of these examples.",
+  "nexo": {
+    "sources": [
+      "https://docs.nexomc.com/configuration/items",
+      "https://docs.nexomc.com/general-usage/faq",
+      "https://docs.nexomc.com/mechanics/custom-block-mechanics/noteblock-mechanic",
+      "https://docs.nexomc.com/mechanics/furniture-mechanic"
+    ],
+    "examples": [
+      {"my_item": {"itemname": "<red><bold>Example"}},
+      {"my_item": {"material": "WOODEN_SWORD"}},
+      {"my_item": {"lore": ["One line", "<green>Another line"]}},
+      {"myitem": {"Pack": {"model": "minecraft:item/paper.json", "texture": "nexo:item/nexo_defaults/forest_axe"}}},
+      {"my_block": {"itemname": "My block", "material": "DIAMOND", "Pack": {"parent_model": "block/cube_all", "texture": "my_block_texture.png"}}},
+      {"my_block": {"Mechanics": {"custom_block": {"type": "NOTEBLOCK", "custom_variation": 2, "model": "my_block", "drop": {"silktouch": false, "minimal_type": "STONE"}}}}},
+      {"myitem": {"itemname": "<gray>Table", "material": "PAPER", "Pack": {"model": "default/table"}, "Mechanics": {"furniture": {"hitbox": {"barriers": ["0,0,0"]}, "drop": {"silktouch": false}}}}}
+    ]
+  },
+  "craftengine_pack": {
+    "sources": ["https://github.com/Xiao-MoMi/craft-engine/blob/main/common-files/src/main/resources/resources/default_assets/pack.yml"],
+    "examples": [
+      {"author": "XiaoMoMi", "version": "1.0", "description": "Default Assets for CraftEngine", "namespace": "default"}
+    ]
+  },
+  "craftengine": {
+    "sources": [
+      "https://github.com/Xiao-MoMi/craft-engine-wiki/blob/main/docs/getting_start/items.mdx",
+      "https://github.com/Xiao-MoMi/craft-engine-wiki/blob/main/docs/getting_start/item_models.mdx",
+      "https://github.com/Xiao-MoMi/craft-engine-wiki/blob/main/docs/getting_start/first_block.mdx",
+      "https://github.com/Xiao-MoMi/craft-engine-wiki/blob/main/docs/getting_start/first_furniture.mdx",
+      "https://github.com/Xiao-MoMi/craft-engine-wiki/blob/main/docs/configuration/furniture/variants.mdx"
+    ],
+    "examples": [
+      {"items": {"tutorial:diamond": {"material": "diamond", "data": {"item_name": "<blue>Shiny Diamond", "lore": ["<!i><gray>Blessed by the CraftEngine magic"]}}}},
+      {"items": {"tutorial:toxic_sword": {"material": "golden_sword", "data": {"item_name": "<!i><#3CB371>Toxic Sword"}, "texture": "tutorial:item/toxic_sword"}}},
+      {"items": {"tutorial:toxic_sword": {"material": "golden_sword", "data": {"item_name": "<!i><#3CB371>Toxic Sword"}, "model": "tutorial:item/toxic_sword"}}},
+      {"items": {"tutorial:topaz_block": {"material": "paper", "model": "tutorial:block/topaz_block", "behavior": {"type": "block_item", "block": {
+        "state": {"auto_state": "note_block", "texture": "tutorial:block/topaz_block"},
+        "settings": {"hardness": 4.5, "tags": ["minecraft:mineable/pickaxe"]},
+        "loot": {"template": "default:loot_table/self"}}}}}},
+      {"items": {"tutorial:topaz_block": {"behavior": {"block": {"state": {"auto_state": "note_block", "model": "tutorial:block/topaz_block"}}}}}},
+      {"items": {"tutorial:my_chair": {"material": "paper", "model": "tutorial:item/chair", "behavior": {
+        "type": "furniture_item",
+        "rules": {"ground": {"rotation": "four", "alignment": "center"}},
+        "furniture": {
+          "settings": {"hit_times": 3},
+          "variants": {"ground": {"elements": [{"item": "tutorial:my_chair"}], "hitboxes": [
+            {"position": "0,0,0", "type": "shulker", "blocks_building": true, "interactive": true, "interaction_entity": true, "seats": ["0,0.5,0"]}]}},
+          "loot": {"template": "default:loot_table/furniture", "arguments": {"item": "tutorial:my_chair"}}}}}}},
+      {"items": {"default:x": {"behavior": {"furniture": {"variants": {"ground": {"elements": [{"type": "model_engine", "model": "custom_model"}]}}}}}}}
+    ]
+  },
+  "itemsadder": {
+    "sources": [
+      "https://wiki.itemsadder.com/plugin-usage/beginners/configs-and-resourcepack",
+      "https://wiki.itemsadder.com/adding-content/items/item-properties/basic",
+      "https://wiki.itemsadder.com/adding-content/items/modern-items-creation",
+      "https://wiki.itemsadder.com/adding-content/blocks",
+      "https://wiki.itemsadder.com/adding-content/furnitures/example"
+    ],
+    "examples": [
+      {"info": {"namespace": "myitems"}},
+      {"items": {"modern_texture": {"name": "Modern Texture", "graphics": {"texture": "item/modern_texture"}}}},
+      {"items": {"modern_model": {"name": "Modern Model", "graphics": {"model": "item/modern_model"}}}},
+      {"items": {"modern_bow": {"name": "Modern Bow", "material": "bow"}}},
+      {"items": {"x": {"lore": ["&7When you mine a block"]}}},
+      {"items": {"modern_textures_block_2": {"graphics": {"texture": "block/modern_textures_block_all"}, "behaviours": {"block": {"placed_model": {"type": "REAL_NOTE"}, "hardness": 2}}}}},
+      {"items": {"lamp": {"behaviours": {"furniture": {"light_level": 13, "solid": true}}}}}
+    ]
+  }
+}
