@@ -24,4 +24,6 @@ Choose the plugin that already owns the requested domain, then integrate through
 - CoreTools and Mythic skill systems are orchestration layers. Avoid making script context the durable source of truth.
 - Use adapters for optional dependencies and return a clear disabled/degraded status when absent.
 
+Server-ecosystem plugins (permissions, economy, placeholders, regions, NPCs, holograms, packets, crossplay, worlds, scripting, models, custom items) are routed through [ecosystem-plugin-apis.md](ecosystem-plugin-apis.md); prefer their published API artifacts over the deep-catalog plugins only when they own the domain (for example LuckPerms for permissions, Vault for economy access).
+
 Aliases used in requests may omit pluralization: MythicDungeon maps to the catalog name `MythicDungeons`; MythicEnchant maps to `MythicEnchants`.
