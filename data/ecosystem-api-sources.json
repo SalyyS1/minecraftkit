@@ -1158,6 +1158,86 @@
     {
       "artifacts": [
         {
+          "coordinate": "com.sk89q.worldedit:worldedit-core:7.4.6",
+          "sha256": "fa796d6b903f79aaa4348d510729e0526182e7c9df752865da1b690710c8d1fb",
+          "url": "https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-core/7.4.6/worldedit-core-7.4.6.jar"
+        },
+        {
+          "coordinate": "com.sk89q.worldedit:worldedit-bukkit:7.4.6",
+          "sha256": "d1731b62471819df95a7305b54b4435bf5dae978d073362ff737cb64c7988f89",
+          "url": "https://maven.enginehub.org/repo/com/sk89q/worldedit/worldedit-bukkit/7.4.6/worldedit-bukkit-7.4.6.jar"
+        }
+      ],
+      "category": "world editing and schematics",
+      "descriptor_evidence": "artifact",
+      "docs_url": "https://worldedit.enginehub.org/en/latest/api/",
+      "excluded_prefixes": [],
+      "id": "worldedit",
+      "integration": {
+        "entry_points": [
+          {
+            "symbol": "com.sk89q.worldedit.WorldEdit#getInstance",
+            "usage": "Platform-independent singleton."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.WorldEdit#newEditSession",
+            "usage": "Open an EditSession (AutoCloseable; use try-with-resources)."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.bukkit.BukkitAdapter#adapt",
+            "usage": "Convert Bukkit World/Location/Player to WorldEdit types and back (also needed for WorldGuard calls)."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.bukkit.BukkitAdapter#asBlockVector",
+            "usage": "Bukkit Location to BlockVector3."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.math.BlockVector3#at",
+            "usage": "Integer block position."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.extent.clipboard.io.ClipboardFormats#findByFile",
+            "usage": "Detect a schematic format from a file."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.function.operation.Operations#complete",
+            "usage": "Run an Operation (for example a clipboard paste) to completion."
+          },
+          {
+            "symbol": "com.sk89q.worldedit.session.SessionManager#get",
+            "usage": "LocalSession of a player (selection, clipboard)."
+          }
+        ],
+        "events": [],
+        "notes": [
+          "Indexed mainly because WorldGuard's API is expressed in WorldEdit types; only the session, math, region, clipboard and adapter surface is indexed.",
+          "FastAsyncWorldEdit ships its own build of the com.sk89q.worldedit packages; that artifact is not indexed here."
+        ],
+        "services": []
+      },
+      "license": "NOASSERTION (GitHub license detection); see repository LICENSE",
+      "name": "WorldEdit",
+      "namespace_prefixes": [
+        "com.sk89q.worldedit.EditSession",
+        "com.sk89q.worldedit.LocalSession",
+        "com.sk89q.worldedit.WorldEdit",
+        "com.sk89q.worldedit.bukkit.BukkitAdapter",
+        "com.sk89q.worldedit.bukkit.WorldEditPlugin",
+        "com.sk89q.worldedit.extent.clipboard",
+        "com.sk89q.worldedit.function.operation",
+        "com.sk89q.worldedit.math",
+        "com.sk89q.worldedit.regions",
+        "com.sk89q.worldedit.session",
+        "com.sk89q.worldedit.util.Location",
+        "com.sk89q.worldedit.world.World"
+      ],
+      "plugin_yml_name": "WorldEdit",
+      "source_url": "https://github.com/EngineHub/WorldEdit",
+      "version": "7.4.6"
+    },
+    {
+      "artifacts": [
+        {
           "coordinate": "com.sk89q.worldguard:worldguard-core:7.0.21",
           "sha256": "87db4b92104589e05adcdf070a84c3bc351e93f759f71f182d15acddddf96788",
           "url": "https://maven.enginehub.org/repo/com/sk89q/worldguard/worldguard-core/7.0.21/worldguard-core-7.0.21.jar"

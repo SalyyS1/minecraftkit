@@ -369,8 +369,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "Search 41,800+ offline classes, interfaces, enums, methods, fields, and constructors "
             "across indexed Minecraft RPG and utility plugins (ModelEngine, MMOItems, MMOCore, "
             "MMOInventory, MMOProfiles, MythicCrucible, MythicDungeons, MythicEnchants, MythicRPG, CoreTools), "
-            "plus the server-ecosystem catalog of 19 plugins indexed from SHA-256-pinned public Maven artifacts "
-            "(LuckPerms, Vault, PlaceholderAPI, WorldGuard, Citizens, EssentialsX, CoreProtect, MythicMobs, "
+            "plus the server-ecosystem catalog of 20 plugins indexed from SHA-256-pinned public Maven artifacts "
+            "(LuckPerms, Vault, PlaceholderAPI, WorldGuard, WorldEdit, Citizens, EssentialsX, CoreProtect, MythicMobs, "
             "ProtocolLib, PacketEvents, Geyser, Floodgate, Skript, Multiverse-Core, AuraSkills, BetterModel, "
             "CraftEngine, DecentHolograms, FancyHolograms)."
         ),
@@ -401,7 +401,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (19 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'.",
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'.",
                 },
                 "limit": {
                     "type": "integer",
@@ -420,7 +420,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "description": (
             "List the 10 indexed Minecraft RPG plugins with exact versions, bytecode class-file "
             "targets, type/member counts, API boundaries, architectural patterns, and integration risks; "
-            "with catalog='ecosystem' list the 19 server plugins (pinned Maven artifacts, plugin.yml name, "
+            "with catalog='ecosystem' list the 20 server plugins (pinned Maven artifacts, plugin.yml name, "
             "license, and bytecode-verified entry points, events, and services)."
         ),
         "inputSchema": {
@@ -437,7 +437,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (19 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'rpg' for listings; a 'plugin' lookup searches all catalogs unless one is given.",
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'rpg' for listings; a 'plugin' lookup searches all catalogs unless one is given.",
                 },
             },
             "additionalProperties": False,
@@ -627,7 +627,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (19 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'; RPG matches rank first for ambiguous simple names.",
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'; RPG matches rank first for ambiguous simple names.",
                 },
             },
             "required": ["type_name"],
