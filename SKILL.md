@@ -64,6 +64,7 @@ python <skill-root>/scripts/query_api.py register stat --plugin MMOItems --limit
 ```
 
 Use [API lookup](references/api-lookup.md), [architecture review](references/architecture-review.md), and [plugin routing](references/plugin-routing-index.md) for the deep RPG catalog.
+Use [server ecosystem plugin APIs](references/ecosystem-plugin-apis.md) for LuckPerms, Vault, PlaceholderAPI, WorldGuard, Citizens, EssentialsX, CoreProtect, MythicMobs, ProtocolLib, PacketEvents, Geyser/Floodgate, WorldEdit, Skript, Multiverse-Core, AuraSkills, BetterModel, CraftEngine and hologram plugins (`query_api.py --catalog ecosystem`).
 
 Query reviewed upstream sources without loading the full snapshots:
 

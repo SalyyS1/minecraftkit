@@ -24,6 +24,7 @@ from build_manifest import (
 from render_ecosystem_web import build_payload as build_ecosystem_payload
 from render_wiki_web import validate as validate_wiki_document
 from validate_minecraftkit_catalogs import validate_minecraftkit
+from ecosystem_api_catalog import validate_catalog as validate_ecosystem_catalog
 
 
 REQUIRED = (
@@ -442,6 +443,7 @@ def validate(root: Path) -> list[str]:
             errors.append(f"{safe_js} contains an unsafe DOM or evaluation sink")
 
     errors.extend(validate_minecraftkit(root))
+    errors.extend(validate_ecosystem_catalog(root))
 
     try:
         expected_release = build_release_manifest(root)
