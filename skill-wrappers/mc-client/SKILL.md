@@ -11,7 +11,7 @@ Distinguish an installed client mod from a vanilla-client projection produced by
 
 1. Record Java/Bedrock clients, loader/mod requirements, server fork, versions and per-viewer isolation.
 2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/client-and-projection.md`; add pack/protocol references only when needed.
+3. Load `<minecraftkit-root>/references/client-and-projection.md`; add pack/protocol references only when needed, and `references/mod-development.md` for Fabric/NeoForge mod projects.
 4. Define authoritative server state separately from projected entity/block/UI state.
 5. Design viewer join/respawn/world-change/teleport/reload cleanup and entity-ID lifecycle.
 6. Validate interaction routing, packet order, tracking range, bandwidth, anti-cheat and Bedrock degradation.

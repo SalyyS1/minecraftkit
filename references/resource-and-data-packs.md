@@ -101,6 +101,10 @@ Validate JSON/schema/references, case-sensitive paths, cycles, allocation confli
 
 `ORIGINAL_DESIGN`: a capability-aware pack compiler can combine owned RPG/item/model sources, allocate typed item/glyph channels, emit version-specific Java variants plus a Geyser fallback, then publish an immutable provenance manifest. The original composition is the conflict-aware multi-client build graph; no vendor is claimed to provide the whole pipeline.
 
+## Deploying To Nexo, CraftEngine Or ItemsAdder
+
+To turn an authored vanilla pack plus an item spec into plugin-native configs, use the MCP tool `mc_pack_deploy_custom_content`. It covers items, note-block blocks, furniture, and CraftEngine ModelEngine furniture. Run `generate` or `plan` first: `plan` shows a diff and writes nothing. `apply` writes a backup set under `.mckit-backups/<backup_id>/` before replacing any file. `rollback` restores that backup set. Reload is optional and goes through RCON (`nexo reload`, `ce reload all`, `iazip`). The tool emits only keys verified against each plugin's docs. See `docs/custom-content-deploy.md` for the spec format, the emitted keys and their sources.
+
 ## Authoring Art with Aseprite
 
 To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack assets, use `mc_aseprite_draw_sprite`, `mc_aseprite_export_pack_asset` and `mc_pack_validate_textures` (the CLI is `scripts/aseprite_pack_tools.py`). They export item textures with `items/` definitions, frame-duration `.mcmeta` animations, GUI sprites, bitmap font glyphs, equipment layers and trim patterns (26.3+ palette mcmeta, 1.21.11–26.2 atlas entry). See [docs/aseprite-resource-pack-pipeline.md](../docs/aseprite-resource-pack-pipeline.md).

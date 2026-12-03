@@ -40,6 +40,8 @@ TRACKED = (
     "data/minecraft-release-capabilities.json",
     "data/github-source-catalog.json",
     "data/github-source-snapshot.json",
+    "data/ecosystem-api-index.json",
+    "data/ecosystem-api-sources.json",
     "web/data/manifest.js",
     "web/data/insights.js",
     "web/data/ecosystem.js",

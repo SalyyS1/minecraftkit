@@ -28,6 +28,7 @@ import bot_session_hub  # noqa: E402
 import bot_soak_planner  # noqa: E402
 import bot_stress_harness  # noqa: E402
 import ci_workflow_generator  # noqa: E402
+import custom_content_deployer  # noqa: E402
 import cloud_grid_templates  # noqa: E402
 import datapack_auditor  # noqa: E402
 import db_pool_auditor  # noqa: E402
@@ -37,6 +38,7 @@ import docker_stack_generator  # noqa: E402
 import e2e_qa_orchestrator  # noqa: E402
 import economy_config_auditor  # noqa: E402
 import economy_stress_sim  # noqa: E402
+import ecosystem_api_catalog  # noqa: E402
 import ecosystem_doctor  # noqa: E402
 import exploit_auditor  # noqa: E402
 import fabric_capture_bridge  # noqa: E402
@@ -45,6 +47,7 @@ import geyser_config_auditor  # noqa: E402
 import gif_recorder  # noqa: E402
 import hosting_bridge  # noqa: E402
 import mc_proto_client  # noqa: E402
+import mod_dev_tools  # noqa: E402
 import multiserver_mesh_planner  # noqa: E402
 import mythic_mmo_auditor  # noqa: E402
 import pack_auditor  # noqa: E402
@@ -191,6 +194,15 @@ def _parse_bounded_int(raw: Any, *, field: str, default: int, minimum: int, maxi
     return raw
 
 
+def _parse_catalog(value: Any, *, default: str) -> str:
+    """Validate the optional 'catalog' tool argument."""
+    if value is None:
+        return default
+    if not isinstance(value, str) or value not in {"rpg", "ecosystem", "all"}:
+        raise ValueError("'catalog' must be 'rpg', 'ecosystem', or 'all'.")
+    return value
+
+
 class CatalogStore:
     """Lazy-loaded, read-only in-memory cache over MinecraftKit's offline JSON catalogs."""
 
@@ -215,21 +227,45 @@ class CatalogStore:
     def api_index(self) -> dict[str, Any]:
         return self._load_json("data/api-index.json")
 
-    def class_graph(self) -> dict[str, Any]:
-        key = "__class_graph__"
+    def ecosystem_index(self) -> dict[str, Any]:
+        """Server-ecosystem plugin bytecode, expanded to the api-index.json shape."""
+        key = "__ecosystem_index__"
+        if key not in self._cache:
+            self._cache[key] = ecosystem_api_catalog.load_expanded_index(self.root)
+        return self._cache[key]
+
+    def ecosystem_sources(self) -> dict[str, Any]:
+        return self._load_json(ecosystem_api_catalog.SOURCES_RELATIVE)
+
+    def catalog_indexes(self, catalog: str) -> list[tuple[str, dict[str, Any]]]:
+        """Return (catalog name, api-index document) pairs selected by 'rpg', 'ecosystem', or 'all'."""
+        selected: list[tuple[str, dict[str, Any]]] = []
+        if catalog in {"rpg", "all"}:
+            selected.append(("rpg", self.api_index()))
+        if catalog in {"ecosystem", "all"}:
+            selected.append(("ecosystem", self.ecosystem_index()))
+        return selected
+
+    def class_graph(self, catalog: str = "rpg") -> dict[str, Any]:
+        key = f"__class_graph__{catalog}"
         if key not in self._cache:
             by_fqcn_lower: dict[str, list[dict[str, Any]]] = {}
             by_simple_lower: dict[str, list[dict[str, Any]]] = {}
             subtypes: dict[str, list[dict[str, str]]] = {}
             all_classes: list[dict[str, Any]] = []
 
-            for plugin in self.api_index().get("plugins", []):
+            selected_plugins = [
+                (catalog_name, plugin)
+                for catalog_name, index in self.catalog_indexes(catalog)
+                for plugin in index.get("plugins", [])
+            ]
+            for catalog_name, plugin in selected_plugins:
                 plugin_name = str(plugin.get("name", ""))
                 for cls in plugin.get("classes", []):
                     fqcn = str(cls.get("name", ""))
                     simple = str(cls.get("simple_name") or fqcn.rsplit(".", 1)[-1])
                     origin = str(cls.get("origin", "plugin-owned"))
-                    enriched = cls if cls.get("plugin") else {**cls, "plugin": plugin_name}
+                    enriched = {**cls, "plugin": cls.get("plugin") or plugin_name, "catalog": catalog_name}
                     all_classes.append(enriched)
                     by_fqcn_lower.setdefault(fqcn.casefold(), []).append(enriched)
                     by_simple_lower.setdefault(simple.casefold(), []).append(enriched)
@@ -272,11 +308,14 @@ class CatalogStore:
             self._cache[key] = tuple(files)
         return self._cache[key]
 
-    def api_records(self) -> tuple[dict[str, Any], ...]:
-        key = "__flattened_api_records__"
+    def api_records(self, catalog: str = "rpg") -> tuple[dict[str, Any], ...]:
+        key = f"__flattened_api_records__{catalog}"
         if key not in self._cache:
-            index = self._load_json("data/api-index.json")
-            self._cache[key] = tuple(query_api.iter_records(index))
+            self._cache[key] = tuple(
+                {**record, "catalog": catalog_name}
+                for catalog_name, index in self.catalog_indexes(catalog)
+                for record in query_api.iter_records(index)
+            )
         return self._cache[key]
 
     def coverage(self) -> dict[str, Any]:
@@ -332,7 +371,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "description": (
             "Search 41,800+ offline classes, interfaces, enums, methods, fields, and constructors "
             "across indexed Minecraft RPG and utility plugins (ModelEngine, MMOItems, MMOCore, "
-            "MMOInventory, MMOProfiles, MythicCrucible, MythicDungeons, MythicEnchants, MythicRPG, CoreTools)."
+            "MMOInventory, MMOProfiles, MythicCrucible, MythicDungeons, MythicEnchants, MythicRPG, CoreTools), "
+            "plus the server-ecosystem catalog of 20 plugins indexed from SHA-256-pinned public Maven artifacts "
+            "(LuckPerms, Vault, PlaceholderAPI, WorldGuard, WorldEdit, Citizens, EssentialsX, CoreProtect, MythicMobs, "
+            "ProtocolLib, PacketEvents, Geyser, Floodgate, Skript, Multiverse-Core, AuraSkills, BetterModel, "
+            "CraftEngine, DecentHolograms, FancyHolograms)."
         ),
         "inputSchema": {
             "type": "object",
@@ -358,6 +401,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "enum": ["plugin-owned", "bundled-third-party", "all"],
                     "description": "Symbol ownership filter (defaults to plugin-owned).",
                 },
+                "catalog": {
+                    "type": "string",
+                    "enum": ["rpg", "ecosystem", "all"],
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'.",
+                },
                 "limit": {
                     "type": "integer",
                     "minimum": 1,
@@ -374,7 +422,9 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "List Indexed Plugins & Architecture Insights",
         "description": (
             "List the 10 indexed Minecraft RPG plugins with exact versions, bytecode class-file "
-            "targets, type/member counts, API boundaries, architectural patterns, and integration risks."
+            "targets, type/member counts, API boundaries, architectural patterns, and integration risks; "
+            "with catalog='ecosystem' list the 20 server plugins (pinned Maven artifacts, plugin.yml name, "
+            "license, and bytecode-verified entry points, events, and services)."
         ),
         "inputSchema": {
             "type": "object",
@@ -386,6 +436,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "include_insights": {
                     "type": "boolean",
                     "description": "Include architectural summary, API boundaries, and risks (default true).",
+                },
+                "catalog": {
+                    "type": "string",
+                    "enum": ["rpg", "ecosystem", "all"],
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'rpg' for listings; a 'plugin' lookup searches all catalogs unless one is given.",
                 },
             },
             "additionalProperties": False,
@@ -571,6 +626,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "minimum": 1,
                     "maximum": 500,
                     "description": "Maximum members returned per category (1..500, default 100).",
+                },
+                "catalog": {
+                    "type": "string",
+                    "enum": ["rpg", "ecosystem", "all"],
+                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'; RPG matches rank first for ambiguous simple names.",
                 },
             },
             "required": ["type_name"],
@@ -2869,7 +2929,56 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         },
         "annotations": {"readOnlyHint": True},
     },
+    {
+        "name": "mc_pack_deploy_custom_content",
+        "title": "Nexo / CraftEngine / ItemsAdder Custom Content Generator & Safe Deployer",
+        "description": (
+            "Turn a vanilla resource pack folder plus a small item spec (items, note-block blocks, furniture, "
+            "CraftEngine ModelEngine furniture) into documented Nexo items/ + pack/external_packs/ and CraftEngine "
+            "resources/<pack>/ configs (ItemsAdder contents/<namespace>/ on request), then plan (diff), apply (backup + atomic write) or roll back on a local "
+            "server folder or over SFTP, with optional RCON reload (nexo reload / ce reload all / iazip)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {"type": "string", "enum": ["generate", "plan", "apply", "rollback"], "default": "plan"},
+                "spec": {"type": "object", "description": "{pack: {name, namespace, author?, version?, description?}, items: [{id, kind?: item|block|furniture, display_name?, material?, lore?, texture? | model?, hardness?, hitbox?: solid|none, seat?: [x,y,z], modelengine_model?}]}"},
+                "pack_dir": {"type": "string", "description": "Local vanilla resource pack folder containing assets/."},
+                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine", "itemsadder"]}, "description": "Default ['nexo', 'craftengine']."},
+                "target": {"type": "string", "enum": ["local", "sftp"], "default": "local"},
+                "server_root": {"type": "string", "description": "Local server folder (target=local)."},
+                "sftp": {
+                    "type": "object",
+                    "properties": {
+                        "host": {"type": "string"},
+                        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                        "username": {"type": "string"},
+                        "password": {"type": "string"},
+                        "private_key_path": {"type": "string"},
+                        "profile": {"type": "string", "description": "mc_ops_profile_vault profile name for SFTP credentials."},
+                        "remote_root": {"type": "string", "description": "Remote server folder (default '/')."},
+                    },
+                    "additionalProperties": False,
+                },
+                "backup_id": {"type": "string", "description": "Backup id returned by apply (action=rollback)."},
+                "reload": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {"type": "boolean", "default": False},
+                        "rcon_host": {"type": "string", "default": "127.0.0.1"},
+                        "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575},
+                        "rcon_password": {"type": "string"},
+                        "dry_run": {"type": "boolean", "default": True},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True},
+    },
 )
+TOOL_DEFINITIONS = TOOL_DEFINITIONS + mod_dev_tools.TOOL_DEFINITIONS
 TOOL_DEFINITIONS = TOOL_DEFINITIONS + aseprite_pack_tools.TOOL_DEFINITIONS
 
 
@@ -3944,7 +4053,9 @@ class MinecraftKitMcpServer:
             "mc_ops_audit_plugin_yml": self._tool_ops_audit_plugin_yml,
             "mc_bot_plan_soak_test": self._tool_bot_plan_soak_test,
             "mc_qa_generate_executive_scorecard": self._tool_qa_generate_executive_scorecard,
+            "mc_pack_deploy_custom_content": self._tool_pack_deploy_custom_content,
         }
+        self._handlers.update(mod_dev_tools.mcp_handlers(ToolOutcome, _pretty_json))
         for aseprite_tool in aseprite_pack_tools.TOOL_NAMES:
             self._handlers[aseprite_tool] = self._aseprite_handler(aseprite_tool)
 
@@ -4292,10 +4403,11 @@ class MinecraftKitMcpServer:
         origin_filter = None if origin_raw == "all" else origin_raw
 
         limit = _parse_bounded_int(args.get("limit"), field="limit", default=25, minimum=1, maximum=200)
+        catalog = _parse_catalog(args.get("catalog"), default="all")
 
         results: list[dict[str, Any]] = []
         total = 0
-        for record in self.store.api_records():
+        for record in self.store.api_records(catalog):
             if query_api.matches(record, terms, plugin, kind, origin_filter):
                 total += 1
                 if len(results) < limit:
@@ -4309,6 +4421,7 @@ class MinecraftKitMcpServer:
                 "plugin": plugin,
                 "kind": kind,
                 "origin": origin_raw,
+                "catalog": catalog,
                 "limit": limit,
             },
             "results": results,
@@ -4324,8 +4437,9 @@ class MinecraftKitMcpServer:
         include_insights = args.get("include_insights", True)
         if not isinstance(include_insights, bool):
             raise ValueError("'include_insights' must be a boolean.")
+        catalog = _parse_catalog(args.get("catalog"), default="all" if needle else "rpg")
 
-        coverage_entries = self.store.coverage().get("plugins", [])
+        coverage_entries = self.store.coverage().get("plugins", []) if catalog in {"rpg", "all"} else []
         insights_by_name = {
             item["name"].casefold(): item
             for item in self.store.plugin_insights().get("plugins", [])
@@ -4363,9 +4477,17 @@ class MinecraftKitMcpServer:
                     "evidence": insight.get("evidence", []),
                 }
             combined.append(entry)
+        ecosystem_entries = (
+            self._ecosystem_plugin_entries(include_insights) if catalog in {"ecosystem", "all"} else []
+        )
+        combined.extend(
+            entry for entry in ecosystem_entries
+            if not needle or needle in {entry["name"].casefold(), entry["id"].casefold()}
+        )
 
         if needle and not combined:
             available = [str(c.get("plugin", "")) for c in coverage_entries]
+            available += [entry["name"] for entry in ecosystem_entries]
             return ToolOutcome(
                 _pretty_json({
                     "error": f"Unknown plugin '{plugin_filter}'.",
@@ -4375,6 +4497,7 @@ class MinecraftKitMcpServer:
             )
 
         payload = {
+            "catalog": catalog,
             "plugin_count": len(combined),
             "totals": {
                 "plugin_owned_types": sum(item["plugin_owned_types"] for item in combined),
@@ -4385,6 +4508,40 @@ class MinecraftKitMcpServer:
             "plugins": combined,
         }
         return ToolOutcome(_pretty_json(payload))
+
+    def _ecosystem_plugin_entries(self, include_insights: bool) -> list[dict[str, Any]]:
+        """Merge curated ecosystem sources with counts from the generated bytecode index."""
+        indexed = {plugin["name"]: plugin for plugin in self.store.ecosystem_index().get("plugins", [])}
+        entries: list[dict[str, Any]] = []
+        for source in self.store.ecosystem_sources().get("plugins", []):
+            plugin = indexed.get(source["name"], {})
+            classes = plugin.get("classes", [])
+            types = len(classes)
+            members = sum(len(record.get("members", [])) for record in classes)
+            entry: dict[str, Any] = {
+                "id": source["id"],
+                "name": source["name"],
+                "catalog": "ecosystem",
+                "version": source["version"],
+                "category": source["category"],
+                "license": source["license"],
+                "plugin_yml_name": source["plugin_yml_name"],
+                "plugin_descriptor": plugin.get("plugin_descriptor"),
+                "artifacts": source["artifacts"],
+                "indexed_namespaces": source["namespace_prefixes"],
+                "source_url": source["source_url"],
+                "docs_url": source["docs_url"],
+                "plugin_owned_types": types,
+                "plugin_owned_members": members,
+                "published_types": types,
+                "published_members": members,
+                "bundled_third_party_types": 0,
+                "bundled_third_party_members": 0,
+            }
+            if include_insights:
+                entry["integration"] = source["integration"]
+            entries.append(entry)
+        return entries
 
     def _tool_search_sources(self, args: dict[str, Any]) -> ToolOutcome:
         terms = _normalize_terms(args.get("terms"), "terms")
@@ -4818,7 +4975,8 @@ class MinecraftKitMcpServer:
             maximum=500,
         )
 
-        graph = self.store.class_graph()
+        catalog = _parse_catalog(args.get("catalog"), default="all")
+        graph = self.store.class_graph(catalog)
         candidates: list[dict[str, Any]] = list(graph["by_fqcn_lower"].get(q_low, []))
         if not candidates:
             candidates = list(graph["by_simple_lower"].get(q_low, []))
@@ -4861,6 +5019,7 @@ class MinecraftKitMcpServer:
         candidates.sort(
             key=lambda c: (
                 0 if c.get("origin", "plugin-owned") == "plugin-owned" else 1,
+                0 if c.get("catalog") == "rpg" else 1,
                 0 if c.get("visibility") == "public" else 1,
                 str(c.get("name", "")).count("."),
                 str(c.get("plugin", "")),
@@ -4942,6 +5101,7 @@ class MinecraftKitMcpServer:
 
         payload: dict[str, Any] = {
             "plugin": str(selected.get("plugin", "")),
+            "catalog": str(selected.get("catalog", "rpg")),
             "id": str(selected.get("id", "")),
             "name": fqcn,
             "simple_name": str(selected.get("simple_name") or fqcn.rsplit(".", 1)[-1]),
@@ -4969,6 +5129,8 @@ class MinecraftKitMcpServer:
             "methods": methods,
             "fields": fields,
         }
+        if selected.get("artifact"):
+            payload["artifact"] = selected["artifact"]
         if other_candidates:
             payload["other_candidates"] = other_candidates
         return ToolOutcome(_pretty_json(payload))
@@ -11277,6 +11439,26 @@ class MinecraftKitMcpServer:
             sample_interval_sec=int(args.get("sample_interval_sec", 60)),
             max_heap_growth_mb_per_hour=float(args.get("max_heap_growth_mb_per_hour", 25.0)),
             min_tps_floor=float(args.get("min_tps_floor", 19.0)),
+        )
+        return ToolOutcome(_pretty_json(payload))
+
+    def _tool_pack_deploy_custom_content(self, args: dict[str, Any]) -> ToolOutcome:
+        platforms = args.get("platforms")
+        if platforms is not None and (not isinstance(platforms, list) or not all(isinstance(p, str) for p in platforms)):
+            raise ValueError("'platforms' must be a list of strings.")
+        for field in ("sftp", "reload"):
+            if args.get(field) is not None and not isinstance(args.get(field), dict):
+                raise ValueError(f"'{field}' must be an object.")
+        payload = custom_content_deployer.deploy_custom_content(
+            action=str(args.get("action", "plan")),
+            spec=args.get("spec"),
+            pack_dir=str(args.get("pack_dir", "")),
+            platforms=platforms,
+            target=str(args.get("target", "local")),
+            server_root=str(args.get("server_root", "")),
+            sftp=args.get("sftp"),
+            backup_id=str(args.get("backup_id", "")),
+            reload=args.get("reload"),
         )
         return ToolOutcome(_pretty_json(payload))
 
