@@ -8,7 +8,10 @@ Code: `scripts/custom_content_generator.py` (spec validation and config generati
 
 ## Inputs
 
-**Resource pack folder** (`pack_dir`): a vanilla pack with `assets/<namespace>/textures/...` and/or `assets/<namespace>/models/...`, for example the output of an Aseprite export pipeline. `pack.mcmeta` is optional.
+**Resource pack folder** (`pack_dir`): a vanilla pack with `assets/<namespace>/textures/...` and/or `assets/<namespace>/models/...`, for example the output of an Aseprite export pipeline. `pack.mcmeta` is optional. The kit's Aseprite export writes a compatible layout:
+- Items go to `textures/item/<name>.png`, plus `models/item/<name>.json` and, for 1.21.4+, `items/<name>.json`. Reference them with `"texture": "<ns>:item/<name>"` or `"model": "<ns>:item/<name>"`.
+- Block textures go to `textures/block/<name>.png` with no model file. Reference them with `"texture": "<ns>:block/<name>"`.
+- Animated textures come with `.png.mcmeta` sidecar files, which are copied along with the pack.
 
 **Item spec** (`spec`):
 
