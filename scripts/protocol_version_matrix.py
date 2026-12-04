@@ -12,7 +12,40 @@ PROTOCOL_TABLE: list[dict[str, Any]] = [
     {"mc": "1.21.4", "protocol": 769, "rp_format": 46, "dp_format": 61, "java": 21, "notes": "Introduced minecraft:item_model definitions & assets/<ns>/items/*.json."},
     {"mc": "1.21.5", "protocol": 770, "rp_format": 55, "dp_format": 71, "java": 21, "notes": "Custom tooltip_display, blocks_attacks, and updated shader uniform blocks."},
     {"mc": "1.21.11", "protocol": 774, "rp_format": 75, "dp_format": 94, "java": 21, "notes": "Modern Dialog API & unified registry-driven packs."},
-    {"mc": "26.3", "protocol": 775, "rp_format": 84, "dp_format": 101, "java": 21, "notes": "Calendar-versioned Paper/Folia 26.x series with strict Core shaders & modern Components."},
+    {
+        "mc": "26.1",
+        "protocol": 775,
+        "rp_format": 84,
+        "dp_format": 101,
+        "java": 25,
+        "obfuscated": False,
+        "notes": "First calendar-versioned unobfuscated Mojang 26.x release requiring Java 25 LTS.",
+    },
+    {
+        "mc": "26.2",
+        "protocol": 776,
+        "rp_format": 88,
+        "dp_format": 107,
+        "java": 25,
+        "obfuscated": False,
+        "notes": "Unobfuscated Mojang 26.x runtime (Java 25 LTS) with native Dialog API and pack format 88.",
+    },
+    {
+        "mc": "26.3",
+        "protocol": 777,
+        "rp_format": 93,
+        "dp_format": 113,
+        "java": 25,
+        "obfuscated": False,
+        "features": [
+            "unobfuscated_mojang_26x_runtime",
+            "native_paper_dialog_api",
+            "native_minecraft_mannequin_entity",
+            "native_player_input_event",
+            "java_25_lts",
+        ],
+        "notes": "Paper/Folia 26.3 (protocol 777, resource pack_format 93, Java 25 LTS, unobfuscated Mojang 26.x runtime, native Paper Dialog API, native minecraft:mannequin entity, native PlayerInputEvent).",
+    },
 ]
 
 BY_MC = {row["mc"]: row for row in PROTOCOL_TABLE}

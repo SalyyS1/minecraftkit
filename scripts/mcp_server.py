@@ -18,6 +18,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from catalog_io import strict_json_file  # noqa: E402
 import anticheat_auditor  # noqa: E402
 import aseprite_pack_tools  # noqa: E402
+import studio_bridge  # noqa: E402
 import auth_plugin_auditor  # noqa: E402
 import backup_cron_auditor  # noqa: E402
 import bot_ci_workflow_gen  # noqa: E402
@@ -575,7 +576,9 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "description": (
             "Analyze Minecraft Paper, Folia, Purpur, or Velocity console logs and stack traces "
             "to pinpoint off-region thread violations, Java classfile version mismatches, "
-            "paper-plugin.yml classloader/shading conflicts, and tick-thread stalls."
+            "paper-plugin.yml classloader/shading conflicts, tick-thread stalls, and Paper 26.3 / Java 25 "
+            "diagnostics (WorldFolderMigration, VanillaWorldMigration, resource-pack-id missing, "
+            "JEP 472 --enable-native-access warnings, Display/SET_CAMERA flight kicks, and plugin config validation warnings)."
         ),
         "inputSchema": {
             "type": "object",
@@ -760,7 +763,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "and JVM flags for network-compression-threshold CPU/bandwidth hazards, Velocity/BungeeCord "
             "forwarding & online-mode authentication mismatches, Netty EventLoop thread starvation or "
             "oversubscription, quadratic view/simulation-distance chunk budgets, RCON plaintext exposure, "
-            "resource-pack SHA-1/UUID contracts, Paper 26.3 schema drift, and JVM GC flags."
+            "resource-pack SHA-1/UUID contracts, Paper 26.3 schema drift, Java 25 --enable-native-access "
+            "flags, Display/SET_CAMERA allow-flight cinematics safety, and JVM GC flags."
         ),
         "inputSchema": {
             "type": "object",
@@ -797,6 +801,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "minimum": 1,
                     "maximum": 512,
                     "description": "Available host vCPUs/hardware threads for Netty and Moonrise worker sizing (default 4).",
+                },
+                "java_version": {
+                    "type": "integer",
+                    "minimum": 8,
+                    "maximum": 30,
+                    "description": "Optional target JVM major version (e.g. 25 for Paper 26.3) to audit Java 25 JEP 472 --enable-native-access flags.",
+                },
+                "uses_camera_cinematics": {
+                    "type": "boolean",
+                    "description": "Set true when plugins use Display/ArmorStand SET_CAMERA anchors, PacketEvents WrapperPlayServerCamera, or ADVENTURE-mode flight cinematics (default false).",
                 },
             },
             "required": ["server_properties"],
@@ -850,7 +864,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "Forge, NeoForge). Analyzes crash headers, thread stacks, ticking entities (coordinates, NBT, "
             "type), ticking block entities (tile location, container state), mixin application conflicts, "
             "classloader NoSuchMethodError/NoClassDefFoundError linkage faults, JVM OOM/Metaspace exhaustion, "
-            "and corrupted chunk I/O boundaries. Returns structured root cause categorization, offending "
+            "corrupted chunk I/O boundaries, and Paper 26.3 / Java 25 failures (WorldFolderMigration I/O, "
+            "JEP 472 restricted native access, and legacy v1_* CraftBukkit NMS). Returns structured root cause categorization, offending "
             "mod/plugin attribution, stack trace origin, remediation steps, and optional OASIS SARIF v2.1.0 output."
         ),
         "inputSchema": {
@@ -2980,6 +2995,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
 )
 TOOL_DEFINITIONS = TOOL_DEFINITIONS + mod_dev_tools.TOOL_DEFINITIONS
 TOOL_DEFINITIONS = TOOL_DEFINITIONS + aseprite_pack_tools.TOOL_DEFINITIONS
+TOOL_DEFINITIONS = TOOL_DEFINITIONS + tuple(studio_bridge.TOOL_DEFINITIONS)
 
 
 def _strip_gradle_comments(script: str) -> str:
@@ -4058,6 +4074,8 @@ class MinecraftKitMcpServer:
         self._handlers.update(mod_dev_tools.mcp_handlers(ToolOutcome, _pretty_json))
         for aseprite_tool in aseprite_pack_tools.TOOL_NAMES:
             self._handlers[aseprite_tool] = self._aseprite_handler(aseprite_tool)
+        for studio_tool in studio_bridge.TOOL_NAMES:
+            self._handlers[studio_tool] = self._studio_handler(studio_tool)
 
     @staticmethod
     def _aseprite_handler(tool_name: str) -> Any:
@@ -4065,6 +4083,16 @@ class MinecraftKitMcpServer:
 
         def handler(args: dict[str, Any]) -> ToolOutcome:
             payload, images, is_error = aseprite_pack_tools.call_tool(tool_name, args)
+            return ToolOutcome(_pretty_json(payload), is_error=is_error, images=tuple(images))
+
+        return handler
+
+    @staticmethod
+    def _studio_handler(tool_name: str) -> Any:
+        """Bind one vendored studio/devtest/ops/publish tool (scripts/studio_bridge.py) to ToolOutcome."""
+
+        def handler(args: dict[str, Any]) -> ToolOutcome:
+            payload, images, is_error = studio_bridge.call_tool(tool_name, args)
             return ToolOutcome(_pretty_json(payload), is_error=is_error, images=tuple(images))
 
         return handler
@@ -4603,6 +4631,33 @@ class MinecraftKitMcpServer:
             for item in cap_doc.get("releases", [])
             if isinstance(item, dict) and isinstance(item.get("id"), str)
         }
+        # Runtime overlay for live releases newer than the frozen catalog snapshot.
+        runtime_profiles: dict[str, dict[str, Any]] = {
+            "26.3": {
+                "id": "26.3",
+                "evidence_class": "verified-live-paper-26.3-runtime",
+                "protocol": 777,
+                "java_major": 25,
+                "obfuscated": False,
+                "runtime_mappings": "mojang-unobfuscated",
+                "resource_pack": {"major": 93, "minor": 0},
+                "data_pack": {"major": 113, "minor": 0, "min_format": 93},
+                "paper_features": [
+                    "unobfuscated_mojang_26x_runtime",
+                    "native_paper_dialog_api",
+                    "native_minecraft_mannequin_entity",
+                    "native_player_input_event",
+                    "java_25_lts",
+                ],
+                "notes": (
+                    "Minecraft/Paper 26.3 runs on Java 25 LTS with unobfuscated Mojang 26.x classes, "
+                    "protocol 777, resource pack_format 93, data pack_format 93+, native Paper Dialog API, "
+                    "native minecraft:mannequin entity, and native PlayerInputEvent."
+                ),
+            }
+        }
+        for rid, profile in runtime_profiles.items():
+            cap_by_id.setdefault(rid, profile)
 
         if requested:
             target_id = requested
@@ -4612,6 +4667,13 @@ class MinecraftKitMcpServer:
                 target_id = str(latest.get("snapshot", ""))
 
             entry = next((v for v in versions if isinstance(v, dict) and v.get("id") == target_id), None)
+            if entry is None and target_id in runtime_profiles:
+                entry = {
+                    "id": target_id,
+                    "type": "release",
+                    "protocol": runtime_profiles[target_id]["protocol"],
+                    "java_major": runtime_profiles[target_id]["java_major"],
+                }
             if entry is None:
                 lower = target_id.casefold()
                 suggestions = [
@@ -4856,7 +4918,10 @@ class MinecraftKitMcpServer:
         diagnoses: list[dict[str, Any]] = []
 
         # Extract non-core plugin stack frames
-        frames = re.findall(r"at\s+([a-zA-Z0-9_.$]+)\.([a-zA-Z0-9_$<>]+)\(([^)]+)\)", log_text)
+        frames = re.findall(
+            r"at\s+(?:[a-zA-Z0-9_.-]+//+|[a-zA-Z0-9_.-]+/)?([a-zA-Z0-9_.$]+)\.([a-zA-Z0-9_$<>]+)\(([^)]+)\)",
+            log_text,
+        )
         plugin_frames = [
             f"{cls}.{meth}({src})"
             for cls, meth, src in frames
@@ -4917,6 +4982,319 @@ class MinecraftKitMcpServer:
                 "summary": "Plugin descriptor omits 'folia-supported: true', causing Folia to reject loading it.",
                 "suspect_plugin_frames": plugin_frames,
                 "remediation": "Add 'folia-supported: true' to plugin.yml or paper-plugin.yml only after verifying scheduler safety with FoliaScan.",
+            })
+
+        if re.search(r"org\.bukkit\.craftbukkit\.v1_\d+_r\d+", lower) or "spigot remapping" in lower and "26." in lower:
+            diagnoses.append({
+                "category": "paper_26x_unobfuscated_nms_mismatch",
+                "severity": "high",
+                "summary": "Legacy versioned CraftBukkit package (org.bukkit.craftbukkit.v1_*) or Spigot remapping fails on unobfuscated Paper 26.x.",
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": "Target Paper 26.3 unobfuscated Mojang mappings (Java 25 LTS, remove reobfJar and versioned CraftBukkit reflection, prefer native Paper Dialog API / minecraft:mannequin / PlayerInputEvent).",
+            })
+
+        dc_field_m = re.search(
+            r"(?:java\.lang\.)?NoSuchFieldError:\s*Class\s+io\.papermc\.paper\.datacomponent\.DataComponentTypes\s+does not have member field\s+'?([^'\r\n]+)'?",
+            log_text,
+        )
+        if not dc_field_m:
+            dc_field_m = re.search(
+                r"Class\s+io\.papermc\.paper\.datacomponent\.DataComponentTypes\s+does not have member field\s+'?([^'\r\n]+)'?",
+                log_text,
+            )
+        has_dc_nosuchfield = (
+            dc_field_m is not None
+            or (
+                "nosuchfielderror" in lower
+                and "io.papermc.paper.datacomponent.datacomponenttypes" in lower
+            )
+        )
+        palette_warn_lines = [
+            ln.strip()
+            for ln in log_text.splitlines()
+            if "unknown metadata part name: palette" in ln.casefold()
+        ]
+        if has_dc_nosuchfield or palette_warn_lines:
+            field_desc = dc_field_m.group(1).strip() if dc_field_m else None
+            missing_field = field_desc.split()[-1] if field_desc else None
+            if not missing_field and has_dc_nosuchfield:
+                alt_m = re.search(r"NoSuchFieldError:\s*([A-Z0-9_]+)", log_text)
+                if alt_m:
+                    missing_field = alt_m.group(1)
+            nexo_detected = (
+                "com.nexomc.nexo" in lower
+                or re.search(r"\bnexo\b", lower) is not None
+            )
+            nexo_ver_m = re.search(
+                r"(?:Nexo\s+v|nexo-)(\d+\.\d+(?:\.\d+)?)",
+                log_text,
+                re.IGNORECASE,
+            )
+            nexo_version = nexo_ver_m.group(1) if nexo_ver_m else None
+            nexo_item_builder = "com.nexomc.nexo.items.itembuilder.<init>" in lower
+            affected_items = list(
+                dict.fromkeys(
+                    re.findall(r'ERROR BUILDING ITEM\s+"([^"]+)"', log_text)
+                )
+            )
+            dc_details: dict[str, Any] = {
+                "datacomponent_class": "io.papermc.paper.datacomponent.DataComponentTypes",
+                "nexo_detected": nexo_detected,
+                "nexo_item_builder_init": nexo_item_builder,
+                "vanilla_pack_palette_warning_detected": bool(palette_warn_lines),
+                "vanilla_pack_palette_warning_count": len(palette_warn_lines),
+            }
+            if missing_field:
+                dc_details["missing_field"] = missing_field
+            if field_desc:
+                dc_details["missing_field_descriptor"] = field_desc
+            if nexo_version:
+                dc_details["nexo_version"] = nexo_version
+            if affected_items:
+                dc_details["affected_items"] = affected_items[:10]
+            if palette_warn_lines:
+                dc_details["sample_palette_warnings"] = palette_warn_lines[:3]
+
+            if has_dc_nosuchfield:
+                field_label = missing_field or "a removed DataComponentTypes constant"
+                if nexo_detected:
+                    ver_suffix = f" v{nexo_version}" if nexo_version else " <= 1.28"
+                    summary = (
+                        f"Paper 26.3 DataComponentTypes ABI mismatch: Nexo{ver_suffix} referenced removed field "
+                        f"'{field_label}' in io.papermc.paper.datacomponent.DataComponentTypes"
+                        f"{' (com.nexomc.nexo.items.ItemBuilder.<init>)' if nexo_item_builder else ''}."
+                    )
+                    if palette_warn_lines:
+                        summary += (
+                            f" Also detected {len(palette_warn_lines)} Nexo MC 26.3 vanilla pack "
+                            "'Unknown metadata part name: palette' STDERR warning(s)."
+                        )
+                else:
+                    summary = (
+                        f"Paper 26.3 DataComponentTypes ABI mismatch: plugin referenced removed field "
+                        f"'{field_label}' in io.papermc.paper.datacomponent.DataComponentTypes."
+                    )
+                remediation = (
+                    "Disable or park Nexo <= 1.28 until Nexo 1.29+ (v26_R3) supports Paper 26.3, "
+                    "or serve custom models directly via native DataComponentTypes.ITEM_MODEL and the server resource pack."
+                    if nexo_detected
+                    else (
+                        "Update the plugin to a Paper 26.3-compatible release that removes deprecated DataComponentTypes fields, "
+                        "or migrate custom item models to native DataComponentTypes.ITEM_MODEL plus a server resource pack."
+                    )
+                )
+                severity = "critical"
+            else:
+                summary = (
+                    f"Nexo MC 26.3 vanilla resource pack extraction emitted {len(palette_warn_lines)} "
+                    "'[STDERR] Warning: Unknown metadata part name: palette' error(s), indicating an outdated pack parser on Paper 26.3."
+                )
+                remediation = (
+                    "Disable or park Nexo <= 1.28 until Nexo 1.29+ (v26_R3) supports Paper 26.3 vanilla pack metadata, "
+                    "or serve custom models directly via native DataComponentTypes.ITEM_MODEL and the server resource pack."
+                )
+                severity = "high"
+
+            diagnoses.append({
+                "category": "paper_263_datacomponent_field_removed",
+                "severity": severity,
+                "summary": summary,
+                "details": dc_details,
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": remediation,
+            })
+
+        if (
+            "[worldfoldermigration]" in lower
+            or "world storage migration is required during startup" in lower
+            or "applying file structure changes for world" in lower
+        ):
+            world_m = re.search(
+                r'(?:starting upgrade|applying file structure changes|upgrade done) for world ["\']([^"\']+)["\']',
+                log_text,
+                re.IGNORECASE,
+            )
+            world_name = world_m.group(1) if world_m else None
+            fs_m = re.search(r"FileSystemCapabilities\[atomicMove=(true|false),\s*hardLinks=(true|false)\]", log_text)
+            atomic_ok = (fs_m.group(1).lower() == "true") if fs_m else None
+            hardlinks_ok = (fs_m.group(2).lower() == "true") if fs_m else None
+            countdown_m = re.search(r"continuing in\s+(\d+)\s+seconds", log_text, re.IGNORECASE)
+            has_mig_failure = (
+                any(
+                    tok in lower
+                    for tok in (
+                        "ioexception",
+                        "filesystemexception",
+                        "atomicmovenotsupportedexception",
+                        "accessdeniedexception",
+                        "directorynotemptyexception",
+                        "failed to migrate",
+                    )
+                )
+                or atomic_ok is False
+                or hardlinks_ok is False
+            )
+            mig_details: dict[str, Any] = {}
+            if world_name:
+                mig_details["world"] = world_name
+            if fs_m:
+                mig_details["atomic_move"] = atomic_ok
+                mig_details["hard_links"] = hardlinks_ok
+            if countdown_m:
+                mig_details["startup_countdown_seconds"] = int(countdown_m.group(1))
+            diagnoses.append({
+                "category": "paper_263_world_folder_migration",
+                "severity": "critical" if has_mig_failure else "medium",
+                "summary": (
+                    f"Paper 26.3 WorldFolderMigration failed or encountered unsupported filesystem capabilities{f' for world {world_name!r}' if world_name else ''}."
+                    if has_mig_failure
+                    else f"Paper 26.3 WorldFolderMigration detected{f' for world {world_name!r}' if world_name else ''} (enforces a 30-second backup countdown and rewrites dimension directories)."
+                ),
+                "details": mig_details,
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": (
+                    "Restore pre-migration world backup, ensure the world directory sits on a single POSIX mount supporting atomicMove and hardLinks (avoid cross-mount overlayfs/NFS), and verify filesystem permissions before retrying."
+                    if has_mig_failure
+                    else "Verify a pre-migration world backup exists, allow >= 90s startup timeout in CI/panel scripts for the 30-second countdown, and update world automation to use Paper 26.3's unified <world>/dimensions/ layout."
+                ),
+            })
+
+        if "[vanillaworldmigration]" in lower or "[worldmigrationsupport]" in lower:
+            imp_m = re.search(r"Vanilla import for world ['\"]([^'\"]+)['\"]\s*\(([^)]+)\)", log_text)
+            cfg_m = re.search(r"Migrating Paper world config from\s+(\S+)\s+to\s+(\S+)", log_text)
+            v_details: dict[str, Any] = {}
+            if imp_m:
+                v_details["world"] = imp_m.group(1)
+                v_details["dimension"] = imp_m.group(2)
+            if cfg_m:
+                v_details["legacy_paper_world_yml"] = cfg_m.group(1)
+                v_details["migrated_paper_world_yml"] = cfg_m.group(2)
+            mig_lines = [
+                ln.casefold()
+                for ln in log_text.splitlines()
+                if "[vanillaworldmigration]" in ln.casefold() or "[worldmigrationsupport]" in ln.casefold()
+            ]
+            has_vanilla_mig_err = any(
+                any(tok in ln for tok in ("failed", "exception", "/error]", "error:"))
+                for ln in mig_lines
+            )
+            diagnoses.append({
+                "category": "paper_263_vanilla_world_migration",
+                "severity": "medium" if has_vanilla_mig_err else "info",
+                "summary": (
+                    f"Paper 26.3 VanillaWorldMigration relocated dimension storage and Paper world config to '{cfg_m.group(2)}'."
+                    if cfg_m
+                    else "Paper 26.3 VanillaWorldMigration imported legacy Bukkit/Spigot world layout into unified Vanilla dimension folders."
+                ),
+                "details": v_details,
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": "Update backup globs, SFTP deploy pipelines, and per-world config sync tools to reference <world>/dimensions/minecraft/<dimension>/paper-world.yml instead of legacy <world>/paper-world.yml.",
+            })
+
+        rp_missing_m = re.search(
+            r"resource-pack-id missing,\s*using default of\s*([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+            log_text,
+            re.IGNORECASE,
+        )
+        if rp_missing_m or "resource-pack-id missing" in lower:
+            fallback_uuid = rp_missing_m.group(1) if rp_missing_m else None
+            diagnoses.append({
+                "category": "paper_263_resource_pack_id_missing",
+                "severity": "medium",
+                "summary": (
+                    f"server.properties omits resource-pack-id; Paper 26.3 fell back to URL-derived UUID {fallback_uuid}."
+                    if fallback_uuid
+                    else "server.properties omits resource-pack-id; Paper 26.3 falls back to a URL-derived UUID."
+                ),
+                "details": {"fallback_uuid": fallback_uuid} if fallback_uuid else {},
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": (
+                    f"Pin resource-pack-id={fallback_uuid} in server.properties so 1.20.3+/26.3 clients replace packs cleanly across CDN URL changes and startup warnings stop."
+                    if fallback_uuid
+                    else "Assign a stable RFC 4122 UUID to resource-pack-id in server.properties."
+                ),
+            })
+
+        native_access_denied = "illegal native access from" in lower
+        native_access_warn = (
+            re.search(r"warning:\s*a\s+(?:restricted|native)\s+method\s+in\s+\S+\s+has\s+been\s+(?:called|bound)", lower) is not None
+            or "use --enable-native-access=" in lower
+        )
+        if native_access_denied or native_access_warn:
+            caller_m = re.search(r"has been called by\s+([a-zA-Z0-9_.$]+)\s+in\s+([^\r\n]+)", log_text)
+            if not caller_m:
+                caller_m = re.search(r"Illegal native access from\s+([^\r\n]+)", log_text)
+            native_details: dict[str, Any] = {"mode": "denied" if native_access_denied else "warning"}
+            if caller_m:
+                native_details["caller"] = caller_m.group(1).strip()
+            diagnoses.append({
+                "category": "java_25_restricted_native_access",
+                "severity": "critical" if native_access_denied else "medium",
+                "summary": (
+                    "Java 25 JEP 472 blocked restricted JNI/native library loading (IllegalCallerException)."
+                    if native_access_denied
+                    else "Java 25 JEP 472 emitted restricted native-access warnings (for sqlite-jdbc, Netty epoll, or Velocity libdeflate/OpenSSL natives)."
+                ),
+                "details": native_details,
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": "Add '--enable-native-access=ALL-UNNAMED' to the JVM startup command before '-jar server.jar' on Java 25 LTS (Paper 26.3).",
+            })
+
+        if any(tok in lower for tok in ("was kicked for floating too long!", "flying is not enabled on this server", "multiplayer.disconnect.flying")):
+            player_m = re.search(r"([A-Za-z0-9_]{1,16})\s+was kicked for floating too long!", log_text)
+            cinematic_ctx = any(tok in lower for tok in ("set_camera", "packetevents", "textdisplay", "slselectclass", "modelengine", "cinematic", "story"))
+            flight_details: dict[str, Any] = {"cinematic_context_detected": cinematic_ctx}
+            if player_m:
+                flight_details["player"] = player_m.group(1)
+            diagnoses.append({
+                "category": "paper_263_cinematic_flight_kick",
+                "severity": "high",
+                "summary": (
+                    "Player was disconnected by Paper's vanilla flight check during a Display/SET_CAMERA cinematic or elevated levitation session."
+                    if cinematic_ctx
+                    else "Player was disconnected by Paper's vanilla flight check ('Flying is not enabled on this server')."
+                ),
+                "details": flight_details,
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": "Set 'allow-flight=true' in server.properties when running Display/ArmorStand SET_CAMERA cutscenes or ADVENTURE-mode flight isolation, and delegate survival anti-fly checks to an anti-cheat plugin with cinematic exemptions.",
+            })
+
+        validation_warn_lines: list[str] = []
+        validation_plugins: set[str] = set()
+        for raw_line in log_text.splitlines():
+            ln_low = raw_line.casefold()
+            is_warn_or_err = any(lvl in ln_low for lvl in ("/warn]", "/error]", "warning:", "validation failed"))
+            if not is_warn_or_err:
+                continue
+            if (
+                "progression graph is disabled because validation failed" in ln_low
+                or "validation failed" in ln_low
+                or re.search(r"referenced\s+[a-z0-9_ -]+\s+does not exist", ln_low) is not None
+                or "config validation" in ln_low
+                or "schema validation" in ln_low
+                or "failed to validate" in ln_low
+            ):
+                validation_warn_lines.append(raw_line.strip())
+                for tag in re.findall(r"\[([A-Za-z][A-Za-z0-9_-]{1,32})\]", raw_line):
+                    if tag not in {"WARN", "ERROR", "INFO"}:
+                        validation_plugins.add(tag)
+        if validation_warn_lines:
+            sorted_plugins = sorted(validation_plugins)
+            plugin_label = ", ".join(sorted_plugins) if sorted_plugins else "plugin"
+            diagnoses.append({
+                "category": "plugin_config_validation_warning",
+                "severity": "medium",
+                "summary": f"Plugin configuration or graph validation failed for {plugin_label} ({len(validation_warn_lines)} warning line(s)).",
+                "details": {
+                    "plugins": sorted_plugins,
+                    "warning_count": len(validation_warn_lines),
+                    "sample_warnings": validation_warn_lines[:5],
+                },
+                "suspect_plugin_frames": plugin_frames,
+                "remediation": (
+                    f"Inspect and fix the invalid YAML/graph references reported by {plugin_label} "
+                    "(for example missing archetype or node IDs in progression/class configs), then reload or restart and verify zero validation warnings."
+                ),
             })
 
         if not diagnoses:
@@ -5988,6 +6366,20 @@ class MinecraftKitMcpServer:
             maximum=512,
         )
 
+        raw_java_ver = args.get("java_version")
+        java_version: int | None = None
+        if raw_java_ver is not None:
+            java_version = _parse_bounded_int(
+                raw_java_ver,
+                field="java_version",
+                default=25,
+                minimum=8,
+                maximum=30,
+            )
+        uses_camera_cinematics = args.get("uses_camera_cinematics", False)
+        if not isinstance(uses_camera_cinematics, bool):
+            raise ValueError("'uses_camera_cinematics' must be a boolean.")
+
         parsed_props = _parse_java_properties(raw_props)
         props: dict[str, str] = parsed_props["values"]
         duplicates: list[str] = parsed_props["duplicates"]
@@ -6033,6 +6425,8 @@ class MinecraftKitMcpServer:
         rp_url = props.get("resource-pack", "").strip()
         rp_sha1 = props.get("resource-pack-sha1", "").strip()
         rp_id = props.get("resource-pack-id", "").strip()
+        require_rp = _prop_bool("require-resource-pack", False)
+        allow_flight = _prop_bool("allow-flight", False)
 
         paper_scalars = paper_doc["scalars"] if paper_doc else {}
         spigot_scalars = spigot_doc["scalars"] if spigot_doc else {}
@@ -6296,9 +6690,18 @@ class MinecraftKitMcpServer:
                     "severity": "medium",
                     "title": "Missing or invalid UUID in resource-pack-id",
                     "evidence": [f"resource-pack-id={rp_id!r}"],
-                    "problem": "Minecraft 1.20.3+ identifies stacked server resource packs by UUID; omitting resource-pack-id derives a URL-based fallback that breaks clean pack replacement across CDN URLs.",
-                    "remediation": "Assign a stable RFC 4122 UUID to resource-pack-id in server.properties.",
+                    "problem": "Minecraft 1.20.3+ / Paper 26.3 identifies stacked server resource packs by UUID; omitting resource-pack-id logs 'resource-pack-id missing, using default of <uuid>' twice per boot and derives a URL-based fallback that breaks clean pack replacement across CDN URLs.",
+                    "remediation": "Assign a stable RFC 4122 UUID to resource-pack-id in server.properties (pin the UUID Paper logged if already live).",
                 })
+        elif require_rp:
+            findings.append({
+                "rule_id": "PROP-006",
+                "severity": "medium",
+                "title": "require-resource-pack=true configured without a resource-pack URL",
+                "evidence": ["require-resource-pack=true", "resource-pack=''"],
+                "problem": "Requiring a server resource pack while resource-pack is empty reflects incomplete pack deployment configuration.",
+                "remediation": "Set resource-pack, resource-pack-sha1, and resource-pack-id, or set require-resource-pack=false until the pack URL is ready.",
+            })
 
         # PROP-007: Paper 26.3 schema & duplicate server.properties keys
         if duplicates:
@@ -6311,9 +6714,12 @@ class MinecraftKitMcpServer:
                 "remediation": "Remove duplicate property definitions so each key appears exactly once.",
             })
 
+        paper_schema_version: int | None = None
         if paper_doc is not None:
             raw_ver = paper_scalars.get("_version") or paper_scalars.get("version")
-            if raw_ver is not None and raw_ver.lstrip("-").isdigit() and int(raw_ver) < 30:
+            if raw_ver is not None and raw_ver.lstrip("-").isdigit():
+                paper_schema_version = int(raw_ver)
+            if paper_schema_version is not None and paper_schema_version < 30:
                 findings.append({
                     "rule_id": "PROP-007",
                     "severity": "medium",
@@ -6322,14 +6728,14 @@ class MinecraftKitMcpServer:
                     "problem": "Paper 26.3 uses global configuration schema version 30+; legacy config files miss modern item-validation and Moonrise chunk-system defaults.",
                     "remediation": "Boot Paper 26.3 once in staging to migrate config/paper-global.yml cleanly and remove obsolete keys.",
                 })
-            deprecated_roots = [k for k in ("timings", "chunk-loading", "messages") if k in paper_doc["root_keys"]]
+            deprecated_roots = [k for k in ("timings", "chunk-loading") if k in paper_doc["root_keys"]]
             if deprecated_roots:
                 findings.append({
                     "rule_id": "PROP-007",
                     "severity": "medium",
                     "title": "Deprecated legacy root sections present in paper-global.yml",
                     "evidence": deprecated_roots,
-                    "problem": "Root 'timings' (replaced by built-in Spark profiler), 'chunk-loading' (replaced by 'chunk-system'), and legacy 'messages' blocks are obsolete in Paper 26.3.",
+                    "problem": "Root 'timings' (replaced by built-in Spark profiler) and 'chunk-loading' (replaced by 'chunk-system') are obsolete in Paper 26.3.",
                     "remediation": "Remove obsolete root sections from config/paper-global.yml and use Spark (/spark) plus chunk-system.",
                 })
             book_page_max = paper_scalars.get("item-validation.book-size.page-max")
@@ -6377,6 +6783,41 @@ class MinecraftKitMcpServer:
                         "problem": "Setting -Xms lower than -Xmx forces the JVM to request and zero OS memory pages dynamically during GC spikes, causing multi-hundred-millisecond tick stalls.",
                         "remediation": f"Pin -Xms equal to -Xmx (for example: -Xms{xmx_m.group(1)} -Xmx{xmx_m.group(1)}).",
                     })
+
+            has_enable_native = "--enable-native-access" in jvm_text
+            has_deny_native = "--illegal-native-access=deny" in jvm_text
+            is_java_25_context = (java_version is not None and java_version >= 24) or (
+                paper_schema_version is not None and paper_schema_version >= 31
+            )
+            if has_deny_native and not has_enable_native:
+                findings.append({
+                    "rule_id": "PROP-008",
+                    "severity": "high",
+                    "title": "--illegal-native-access=deny blocks Paper 26.3 / plugin JNI native libraries",
+                    "evidence": ["--illegal-native-access=deny", "missing --enable-native-access=ALL-UNNAMED"],
+                    "problem": "Paper 26.3 and plugins load JNI libraries from the unnamed module (Velocity libdeflate/OpenSSL, Netty epoll, sqlite-jdbc); denying native access throws IllegalCallerException at runtime.",
+                    "remediation": "Pass '--enable-native-access=ALL-UNNAMED' alongside or instead of '--illegal-native-access=deny'.",
+                })
+            elif is_java_25_context and not has_enable_native:
+                findings.append({
+                    "rule_id": "PROP-008",
+                    "severity": "medium",
+                    "title": "Java 25 JVM flags omit --enable-native-access=ALL-UNNAMED for Paper 26.3",
+                    "evidence": [f"java_version={java_version or 25}", "missing --enable-native-access=ALL-UNNAMED"],
+                    "problem": "OpenJDK 25 (JEP 472) emits restricted native-access warnings when Paper 26.3 or plugins load JNI libraries (Velocity libdeflate/OpenSSL, Netty epoll, sqlite-jdbc) without explicit native access.",
+                    "remediation": "Add '--enable-native-access=ALL-UNNAMED' to the JVM startup flags before '-jar server.jar'.",
+                })
+
+        # PROP-009: allow-flight recommendation for Display/SET_CAMERA cinematics
+        if uses_camera_cinematics and not allow_flight:
+            findings.append({
+                "rule_id": "PROP-009",
+                "severity": "low",
+                "title": "allow-flight=false can kick players during Display/SET_CAMERA cinematics",
+                "evidence": ["allow-flight=false", "uses_camera_cinematics=true"],
+                "problem": "Display/ArmorStand SET_CAMERA anchors (PacketEvents WrapperPlayServerCamera) and elevated ADVENTURE-mode cutscenes suspend players mid-air; Paper disconnects players after ~80 ticks with 'Flying is not enabled on this server'.",
+                "remediation": "Set allow-flight=true in server.properties and enforce survival flight checks via a dedicated anti-cheat plugin with cinematic exemptions.",
+            })
 
         counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
         for item in findings:
@@ -7192,6 +7633,171 @@ class MinecraftKitMcpServer:
             })
             remediation_steps.append(f"Check mod compatibility for mod '{mod_id or 'unknown'}'. Update or remove this mod.")
             remediation_steps.append("Verify both mods target the exact same Minecraft minor version.")
+
+        # Check 3b: WORLD_MIGRATION_FAILURE (Paper 26.3 WorldFolderMigration / VanillaWorldMigration)
+        elif any(
+            term in report_text
+            for term in (
+                "WorldFolderMigration",
+                "VanillaWorldMigration",
+                "WorldMigrationSupport",
+                "Applying file structure changes for world",
+            )
+        ):
+            root_cause_category = "WORLD_MIGRATION_FAILURE"
+            offending_component["type"] = "world_migration"
+            world_m = re.search(r'for world ["\']([^"\']+)["\']', report_text)
+            offending_component["name"] = world_m.group(1) if world_m else "unknown"
+            fs_m = re.search(r"FileSystemCapabilities\[atomicMove=(true|false),\s*hardLinks=(true|false)\]", report_text)
+            exc_m = re.search(
+                r"([a-zA-Z0-9_.]*(?:IOException|FileSystemException|AccessDeniedException|AtomicMoveNotSupportedException|DirectoryNotEmptyException)):\s*([^\r\n]+)",
+                report_text,
+            )
+            findings.append({
+                "rule_id": "CRASH009",
+                "name": "WorldFolderMigrationFailure",
+                "severity": "critical",
+                "message": f"Paper 26.3 world folder/dimension migration failed for world '{offending_component['name']}'.",
+                "details": {
+                    "world": offending_component["name"],
+                    "atomic_move": (fs_m.group(1) == "true") if fs_m else None,
+                    "hard_links": (fs_m.group(2) == "true") if fs_m else None,
+                    "exception": exc_m.group(1) if exc_m else None,
+                    "exception_message": exc_m.group(2).strip() if exc_m else None,
+                },
+            })
+            remediation_steps.append("Restore the pre-migration world backup before retrying Paper 26.3 startup.")
+            remediation_steps.append("Ensure the world folder is on a single POSIX filesystem supporting atomicMove and hardLinks with sufficient free disk space and non-root write permissions.")
+
+        # Check 3c: JAVA_25_RESTRICTED_NATIVE_ACCESS (JEP 472)
+        elif "IllegalCallerException" in report_text and (
+            "Illegal native access from" in report_text or "enable-native-access" in report_text
+        ):
+            root_cause_category = "JAVA_25_RESTRICTED_NATIVE_ACCESS"
+            offending_component["type"] = "jvm_native_access"
+            caller_m = re.search(r"Illegal native access from\s+([^\r\n]+)", report_text)
+            offending_component["name"] = caller_m.group(1).strip() if caller_m else "unnamed module"
+            findings.append({
+                "rule_id": "CRASH010",
+                "name": "Java25RestrictedNativeAccess",
+                "severity": "high",
+                "message": f"Java 25 JEP 472 blocked restricted native library access for '{offending_component['name']}'.",
+                "details": {
+                    "caller": offending_component["name"],
+                    "java_version": java_version,
+                },
+            })
+            remediation_steps.append("Add '--enable-native-access=ALL-UNNAMED' to the JVM startup flags before '-jar server.jar'.")
+            remediation_steps.append("Remove '--illegal-native-access=deny' unless all plugin and server JNI modules are explicitly allowlisted.")
+
+        # Check 3d: PAPER_26X_UNOBFUSCATED_NMS_MISMATCH
+        elif re.search(r"org[./]bukkit[./]craftbukkit[./]v1_\d+_R\d+", report_text) or (
+            "spigot remapping" in report_text.lower() and "26." in report_text
+        ):
+            root_cause_category = "PAPER_26X_UNOBFUSCATED_NMS_MISMATCH"
+            offending_component["type"] = "plugin_or_mod"
+            cb_m = re.search(r"(org[./]bukkit[./]craftbukkit[./]v1_\d+_R\d+[a-zA-Z0-9_./$]*)", report_text)
+            offending_component["class_name"] = cb_m.group(1).replace("/", ".") if cb_m else None
+            for line in lines:
+                stripped = line.strip()
+                if stripped.startswith("at ") and not any(pkg in stripped for pkg in ("java.", "javax.", "jdk.", "sun.", "net.minecraft.", "org.bukkit.", "io.papermc.", "io.netty.")):
+                    frame_m = re.search(r"at\s+([a-zA-Z0-9_.]+)\.([a-zA-Z0-9_$<]+)\(", stripped)
+                    if frame_m:
+                        parts = frame_m.group(1).split(".")
+                        offending_component["name"] = parts[1] if len(parts) > 1 and parts[0] in ("com", "net", "org", "io") else parts[0]
+                        offending_component["method_name"] = frame_m.group(2)
+                        break
+            findings.append({
+                "rule_id": "CRASH011",
+                "name": "Paper26xUnobfuscatedNmsMismatch",
+                "severity": "high",
+                "message": f"Legacy versioned CraftBukkit NMS reference ({offending_component['class_name'] or 'org.bukkit.craftbukkit.v1_*'}) failed on unobfuscated Paper 26.x.",
+                "details": {
+                    "legacy_nms_class": offending_component["class_name"],
+                    "inferred_plugin": offending_component["name"],
+                },
+            })
+            remediation_steps.append("Update the plugin to a Paper 26.3 unobfuscated Mojang-mapped build (Java 25 LTS, remove reobfJar and versioned CraftBukkit reflection).")
+            remediation_steps.append("Prefer Paper 26.3 native APIs (Dialog API, minecraft:mannequin, PlayerInputEvent) or PacketEvents 2.14.0+.")
+
+        # Check 3e: PAPER_263_DATACOMPONENT_ABI_MISMATCH
+        elif (
+            "NoSuchFieldError" in report_text
+            and "io.papermc.paper.datacomponent.DataComponentTypes" in report_text
+        ) or (
+            "io.papermc.paper.datacomponent.DataComponentTypes" in report_text
+            and "does not have member field" in report_text
+        ):
+            root_cause_category = "PAPER_263_DATACOMPONENT_ABI_MISMATCH"
+            offending_component["type"] = "plugin_or_mod"
+            field_m = re.search(
+                r"io\.papermc\.paper\.datacomponent\.DataComponentTypes\s+does not have member field\s+'?([^'\r\n]+)'?",
+                report_text,
+            )
+            field_desc = field_m.group(1).strip() if field_m else None
+            missing_field = field_desc.split()[-1] if field_desc else None
+            if not missing_field:
+                alt_m = re.search(r"NoSuchFieldError:\s*([A-Z0-9_]+)", report_text)
+                if alt_m:
+                    missing_field = alt_m.group(1)
+
+            for line in lines:
+                stripped = line.strip()
+                if stripped.startswith("at ") and not any(
+                    pkg in stripped
+                    for pkg in ("java.", "javax.", "jdk.", "sun.", "kotlin.", "net.minecraft.", "org.bukkit.", "io.papermc.", "io.netty.")
+                ):
+                    frame_m = re.search(
+                        r"at\s+(?:[a-zA-Z0-9_.-]+//+|[a-zA-Z0-9_.-]+/)?([a-zA-Z0-9_.$]+)\.([a-zA-Z0-9_$<>]+)\(",
+                        stripped,
+                    )
+                    if frame_m:
+                        offending_component["class_name"] = frame_m.group(1)
+                        offending_component["method_name"] = frame_m.group(2)
+                        parts = frame_m.group(1).split(".")
+                        offending_component["name"] = parts[1] if len(parts) > 1 and parts[0] in ("com", "net", "org", "io") else parts[0]
+                        break
+
+            is_nexo = (
+                "com.nexomc.nexo" in report_text.lower()
+                or re.search(r"\bnexo\b", report_text, re.IGNORECASE) is not None
+            )
+            nexo_ver_m = re.search(r"(?:Nexo\s+v|nexo-)(\d+\.\d+(?:\.\d+)?)", report_text, re.IGNORECASE)
+            nexo_version = nexo_ver_m.group(1) if nexo_ver_m else None
+            if is_nexo:
+                offending_component["name"] = "Nexo"
+
+            findings.append({
+                "rule_id": "CRASH012",
+                "name": "Paper263DataComponentAbiMismatch",
+                "severity": "critical",
+                "message": (
+                    f"Paper 26.3 DataComponentTypes ABI mismatch: missing field '{missing_field or 'unknown'}' "
+                    f"in io.papermc.paper.datacomponent.DataComponentTypes "
+                    f"(caller: '{offending_component['class_name'] or 'unknown'}')."
+                ),
+                "details": {
+                    "datacomponent_class": "io.papermc.paper.datacomponent.DataComponentTypes",
+                    "missing_field": missing_field,
+                    "missing_field_descriptor": field_desc,
+                    "caller_class": offending_component["class_name"],
+                    "caller_method": offending_component["method_name"],
+                    "inferred_plugin": offending_component["name"],
+                    "nexo_detected": is_nexo,
+                    "nexo_version": nexo_version,
+                },
+            })
+            if is_nexo:
+                remediation_steps.append(
+                    "Disable or park Nexo <= 1.28 until Nexo 1.29+ (v26_R3) supports Paper 26.3 DataComponentTypes."
+                )
+            else:
+                remediation_steps.append(
+                    f"Update plugin '{offending_component['name'] or 'unknown'}' to a Paper 26.3 build compiled against current io.papermc.paper.datacomponent.DataComponentTypes."
+                )
+            remediation_steps.append(
+                "Serve custom models directly via native DataComponentTypes.ITEM_MODEL and a server resource pack without legacy DataComponentTypes fields."
+            )
 
         # Check 4: LINKAGE_OR_API_MISMATCH
         elif any(err in report_text for err in ("NoSuchMethodError", "NoClassDefFoundError", "AbstractMethodError", "NoSuchFieldError")):

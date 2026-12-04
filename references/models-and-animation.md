@@ -86,6 +86,21 @@ Define caps for texture bytes/dimensions, cubes/meshes, bones, keyframes, animat
 
 Test static format validation, exporter reproducibility, exact runtime load, resource reload, animation transitions/interruptions, culling, transforms/pivots, hitbox separation, join/respawn/world change, unload/disable cleanup and fallback. For client mods, include renderer/shader/cosmetic compatibility.
 
+## Turnkey Blockbench 3D Studio MCP Tools
+
+Use the built-in pure-Python studio tools (zero Blender dependency) for 1-call generation, rendering, and geometry auditing:
+
+- **List or generate 17 corpus-calibrated 3D presets** (`mc_studio_generate_3d_asset`):
+  - List all presets: `{"action": "list"}` across `bosses` (`abyssal_sovereign_boss`, `infernal_elder_dragon`, `crystal_colossus_boss`, `soul_reaper_wraith`), `weapons` (`solaris_greatsword_3d`, `solaris_battleaxe_3d`, `solaris_astral_scythe_3d`, `solaris_runed_pickaxe_3d`), `furniture_crops_fishing` (`arcanist_spell_table`, `mimic_treasure_chest`, `royal_dragon_throne`, `starlight_berry_crop`, `abyssal_lanternfish_fishing`), and `pets_mounts_cosmetics` (`nine_tail_kitsune_pet`, `runebound_war_stag_mount`, `valkyrie_seraph_wings`, `wayfarer_adventurer_backpack`).
+  - Generate with auto-validation and inline preview: `{"asset_id": "solaris_greatsword_3d", "render_gifs": true, "gif_size": 384}`. Enforces 0 OBB overlaps and 0 coplanar Z-fights automatically.
+- **Render turntable, action, or multi-stage GIFs** (`mc_studio_render_blockbench_gifs`):
+  - Single `.bbmodel` or MC 3D `.json`: `{"model_path": "/path/to/model.bbmodel", "mode": "both", "clip": "attack", "frames": 24, "size": 384}`.
+  - Multi-stage crop/item progression: `{"mode": "stages", "stage_paths": ["stage_0.json", "stage_1.json", "stage_2.json", "stage_3.json"]}`.
+  - Embeds a 6-frame contact PNG directly in the MCP response for visual verification.
+- **Audit 3D geometry & texture realism** (`mc_studio_audit_3d_geometry`):
+  - Pass `model_path` (`.bbmodel` or `.json`) or inline `model_json` plus optional `texture_path`.
+  - Runs 15-axis 3D OBB SAT interpenetration detection, coplanar Z-fight detection, concentric `inflate` checks, vanilla MC JSON bounds/rotation checks, and Oklab/Jappa texture realism grading, returning offending cube pairs and actionable fix hints.
+
 ## Primary References
 
 - [Blockbench formats](https://www.blockbench.net/wiki/blockbench/formats/)

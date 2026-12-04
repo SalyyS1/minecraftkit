@@ -53,8 +53,14 @@ def fingerprint_server_stack(
             timeout_seconds=float(timeout_seconds),
         )
 
-    version_name = str(java_res.get("version_name") or java_res.get("version") or "")
-    motd = str(java_res.get("motd") or "")
+    ver_obj = java_res.get("version")
+    if isinstance(ver_obj, dict):
+        version_name = str(ver_obj.get("name") or "")
+        slp_proto = ver_obj.get("protocol")
+    else:
+        version_name = str(java_res.get("version_name") or ver_obj or "")
+        slp_proto = java_res.get("protocol")
+    motd = str(java_res.get("motd") or java_res.get("description") or "")
     brand = _infer_brand(version_name, motd)
     mc_ver = _extract_mc_version(version_name)
     proto_matrix = protocol_version_matrix.probe_protocol_matrix(
@@ -62,7 +68,7 @@ def fingerprint_server_stack(
         has_geyser=bool(bedrock_res and bedrock_res.get("reachable")),
     )
 
-    proto_num = java_res.get("protocol") or proto_matrix["recommended_bot_protocol"]
+    proto_num = slp_proto if isinstance(slp_proto, int) and slp_proto > 0 else proto_matrix["recommended_bot_protocol"]
     is_proxy = brand in ("velocity", "bungeecord", "waterfall")
     recommended_preset = (
         "folia_region_stress" if brand == "folia"

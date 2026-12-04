@@ -49,7 +49,7 @@ class V58QaHtmlAndLifecycleTests(unittest.TestCase):
             preset="skyblock_island_coop",
         )
         self.assertTrue(res["ok"])
-        self.assertEqual(res["phases"]["0_protocol_matrix"]["recommended_bot_protocol"], 775)
+        self.assertEqual(res["phases"]["0_protocol_matrix"]["recommended_bot_protocol"], 777)
         self.assertGreaterEqual(res["phases"]["5_html_qa_proof"]["snapshot_count"], 2)
 
 

@@ -8,3 +8,6 @@ dist/
 *.tmp
 .DS_Store
 Thumbs.db
+bot/node_modules/
+bridge-plugin/.gradle/
+bridge-plugin/build/

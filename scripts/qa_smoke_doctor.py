@@ -2,13 +2,57 @@
 
 from __future__ import annotations
 
+import importlib.metadata
+import json
 import os
 import platform
+import re
 import shutil
 import stat
 import sys
 from pathlib import Path
 from typing import Any
+
+
+def detect_kit_version(root: Path) -> str:
+    """Resolve the MinecraftKit version dynamically from project metadata."""
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            text = pyproject.read_text(encoding="utf-8")
+            try:
+                import tomllib  # Python 3.11+
+
+                data = tomllib.loads(text)
+                ver = data.get("project", {}).get("version") or data.get("tool", {}).get("poetry", {}).get("version")
+                if isinstance(ver, str) and ver.strip():
+                    return ver.strip()
+            except Exception:  # noqa: BLE001
+                match = re.search(r'(?m)^\s*version\s*=\s*["\']([^"\']+)["\']', text)
+                if match:
+                    return match.group(1).strip()
+        except OSError:
+            pass
+
+    for rel in ("manifest.json", "npm/package.json", "server.json"):
+        meta_path = root / rel
+        if meta_path.is_file():
+            try:
+                doc = json.loads(meta_path.read_text(encoding="utf-8"))
+                ver = doc.get("version") if isinstance(doc, dict) else None
+                if isinstance(ver, str) and ver.strip():
+                    return ver.strip()
+            except (OSError, json.JSONDecodeError):
+                pass
+
+    try:
+        pkg_ver = importlib.metadata.version("minecraftkit")
+        if pkg_ver and pkg_ver.strip():
+            return pkg_ver.strip()
+    except importlib.metadata.PackageNotFoundError:
+        pass
+
+    return "unknown"
 
 
 def run_kit_doctor(root: Path) -> dict[str, Any]:
@@ -61,6 +105,7 @@ def run_kit_doctor(root: Path) -> dict[str, Any]:
 
     return {
         "ok": required_ok,
+        "kit_version": detect_kit_version(root),
         "grade": grade,
         "score": score,
         "os": platform.system(),

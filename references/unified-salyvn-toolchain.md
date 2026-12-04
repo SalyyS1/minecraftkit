@@ -18,3 +18,19 @@ MinecraftKit unifies all 10 open-source SalyyS1 Minecraft engineering tools behi
 | `texlab` | Pixel art Minecraft resource pack texture editor with AI MCP integration | `textures` |
 
 Place downloaded release JARs in `~/.minecraftkit/tools/<tool>.jar` or set `<TOOL>_JAR` env vars for instant local execution via `mc_suite_orchestrate`.
+
+## Built-In Pure-Python Turnkey MCP Engines (Zero External JARs Needed)
+
+MinecraftKit also vendors pure-Python studio, bytecode audit, world patching, Spark decoding, and marketplace publishing engines directly under `scripts/studio_engines/`:
+
+| MCP Tool | 1-Call Recipe |
+|---|---|
+| `mc_studio_generate_3d_asset` | `{"asset_id": "abyssal_sovereign_boss", "render_gifs": true}` or `{"action": "list"}` |
+| `mc_studio_render_blockbench_gifs` | `{"model_path": "model.bbmodel", "mode": "both", "clip": "attack"}` |
+| `mc_studio_audit_3d_geometry` | `{"model_path": "model.bbmodel", "texture_path": "tex.png"}` |
+| `mc_studio_generate_2d_or_ui_pack` | `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold"}` or `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}` |
+| `mc_studio_compile_multiversion_pack` | `{"assets_dir": "/path/to/assets", "namespace": "omnisamp"}` |
+| `mc_devtest_audit_plugin_jar` | `{"jar_path": "build/libs/Plugin.jar", "yaml_dir": "src/main/resources", "sarif_out": "audit.sarif"}` |
+| `mc_world_patch_anvil_mca` | `{"region_path": "world/region/r.0.0.mca", "action": "patch", "replace_blocks": {"minecraft:dirt": "minecraft:stone"}, "dry_run": true}` |
+| `mc_ops_diagnose_spark_binary` | `{"profile_path": "profile.sparkprofile", "top_hotspots": 15}` |
+| `mc_publish_compile_bundle` | `{"markdown_path": "listing.md", "name": "MyPlugin", "version": "1.2.0", "out_dir": "dist/release"}` |

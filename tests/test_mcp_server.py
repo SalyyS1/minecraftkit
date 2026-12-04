@@ -213,6 +213,15 @@ class MinecraftKitMcpServerTests(unittest.TestCase):
                 "mc_aseprite_draw_sprite",
                 "mc_aseprite_export_pack_asset",
                 "mc_pack_validate_textures",
+                "mc_studio_generate_3d_asset",
+                "mc_studio_render_blockbench_gifs",
+                "mc_studio_audit_3d_geometry",
+                "mc_studio_generate_2d_or_ui_pack",
+                "mc_studio_compile_multiversion_pack",
+                "mc_devtest_audit_plugin_jar",
+                "mc_world_patch_anvil_mca",
+                "mc_ops_diagnose_spark_binary",
+                "mc_publish_compile_bundle",
             ],
         )
         for tool in tools:
@@ -367,7 +376,7 @@ class MinecraftKitMcpServerTests(unittest.TestCase):
         header_part, framed_resp = remainder.split(b"\r\n\r\n", 1)
         declared_len = int(header_part.split(b":", 1)[1].strip())
         self.assertEqual(declared_len, len(framed_resp))
-        self.assertEqual(len(json.loads(framed_resp.decode("utf-8"))["result"]["tools"]), 108)
+        self.assertEqual(len(json.loads(framed_resp.decode("utf-8"))["result"]["tools"]), 117)
 
     def test_resources_and_prompts_endpoints_serve_handbooks_and_routes(self) -> None:
         res_list = self.rpc({"jsonrpc": "2.0", "id": 30, "method": "resources/list"})
@@ -1323,7 +1332,7 @@ dependencies:
         ):
             self.assertIn(expected, codes)
         self.assertEqual(res["sarif_report"]["version"], "2.1.0")
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "10.5.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "10.5.3")
 
         # Clean bounded RegistryFriendlyByteBuf codec with exact field wire math
         clean_codec = "\n".join([
@@ -1500,7 +1509,7 @@ dependencies:
             "CHUNK-IO-008",
         ):
             self.assertIn(expected, codes)
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "10.5.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "10.5.3")
 
         # Healthy sub-critical LZ4 async pipeline passes cleanly
         clean_src = "\n".join([

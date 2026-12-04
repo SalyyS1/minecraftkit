@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Salyyy MinecraftKit — Tier-1 Headless Protocol Bot Worker (~42 MB RAM/bot).
+ * Salyyy MinecraftKit - Tier-1 Headless Protocol Bot Worker (~42 MB RAM/bot).
  * Zero desktop GUI, zero screen lock, auto-register/login (AuthMe, nLogin,
  * OpeNLogin, LimboAuth, Vietnamese/English prompts) with strict password redaction,
  * stage-driven assertions (chat, GUI, inventory, scoreboard, movement), and live
  * HUD/GUI/Scoreboard/Entity capture.
  *
  * Reads a JSON stage plan from stdin and writes structured JSON results to stdout.
+ * Supports optional CLI flags: --version <mc_version> --fallback-version <mc_version>.
  */
 
 import { createRequire } from "node:module";
@@ -278,7 +279,70 @@ function snapshotState(bot, ctx) {
   };
 }
 
+export function parseCliArgs(argv = process.argv.slice(2)) {
+  const out = { versionOverride: null, fallbackVersion: null };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = String(argv[i] || "");
+    if (arg === "--version" && i + 1 < argv.length) {
+      out.versionOverride = String(argv[++i]).trim();
+    } else if (arg.startsWith("--version=")) {
+      out.versionOverride = arg.slice("--version=".length).trim();
+    } else if (arg === "--fallback-version" && i + 1 < argv.length) {
+      out.fallbackVersion = String(argv[++i]).trim();
+    } else if (arg.startsWith("--fallback-version=")) {
+      out.fallbackVersion = arg.slice("--fallback-version=".length).trim();
+    }
+  }
+  return out;
+}
+
+export function checkMineflayerVersionSupport(requestedVersion, testedVersions = []) {
+  const ver = requestedVersion === false || requestedVersion == null ? "" : String(requestedVersion).trim();
+  const known = Array.isArray(testedVersions) ? testedVersions.map(String) : [];
+  if (!ver || ver === "auto") {
+    return { supported: true, requested: "auto", latestTested: known[known.length - 1] || "26.1" };
+  }
+  if (ver === "26.3" || ver === "777") {
+    const has263 = known.includes("26.3");
+    return {
+      supported: has263,
+      requested: ver,
+      protocol: 777,
+      latestTested: known[known.length - 1] || "26.1",
+    };
+  }
+  return { supported: true, requested: ver, latestTested: known[known.length - 1] || "26.1" };
+}
+
+export function buildUnsupportedProtocolDiagnostic({
+  host,
+  port,
+  requestedVersion,
+  errorMessage = "",
+  testedVersions = [],
+}) {
+  const latest = testedVersions.length ? testedVersions[testedVersions.length - 1] : "26.1";
+  const is263 =
+    String(requestedVersion || "") === "26.3" ||
+    /26\.3|protocol\s*777|unsupported protocol version:\s*26\.3|No data available for version 26\.3/i.test(errorMessage);
+  return {
+    ok: false,
+    error_code: is263 ? "UNSUPPORTED_PROTOCOL_777_MINEFLAYER" : "UNSUPPORTED_PROTOCOL_VERSION",
+    host,
+    port,
+    detected_mc_version: is263 ? "26.3" : String(requestedVersion || "unknown"),
+    detected_protocol: is263 ? 777 : null,
+    mineflayer_latest_tested_version: latest,
+    detail: errorMessage || `Mineflayer/minecraft-data does not yet include native packet definitions for Minecraft ${requestedVersion}.`,
+    remediation: [
+      "If the Paper 26.3 server runs ViaVersion + ViaBackwards, pass an explicit client override such as --version 1.21.11 or --version 1.21.4 (or set plan.version / plan.fallback_version).",
+      "For zero-dependency native protocol 777 checks without ViaBackwards, use MinecraftKit's pure-Python mc_bot_ping_server, mc_bot_login_handshake_probe, or mc_bot_play_command_probe with protocol_version=777.",
+    ],
+  };
+}
+
 async function main() {
+  const cli = parseCliArgs(process.argv.slice(2));
   const plan = await readStdinJson();
   let mineflayer;
   try {
@@ -291,9 +355,28 @@ async function main() {
   const host = plan.host || "127.0.0.1";
   const port = Number(plan.port || 25565);
   const username = plan.username || "MCKitBot";
-  const version = plan.version || false;
+  const testedVersions = Array.isArray(mineflayer.testedVersions) ? mineflayer.testedVersions : [];
+  let version = cli.versionOverride || plan.version || false;
+  const fallbackVersion = cli.fallbackVersion || plan.fallback_version || null;
   const password = String(plan.password || "");
   const stages = Array.isArray(plan.stages) ? plan.stages : [];
+
+  const supportCheck = checkMineflayerVersionSupport(version, testedVersions);
+  if (!supportCheck.supported) {
+    if (fallbackVersion) {
+      version = fallbackVersion;
+    } else {
+      const diag = buildUnsupportedProtocolDiagnostic({
+        host,
+        port,
+        requestedVersion: version,
+        testedVersions,
+      });
+      process.stdout.write(JSON.stringify(diag, null, 2) + "\n");
+      process.stderr.write(`${diag.error_code}: ${diag.detail} Try --version 1.21.11 or --version 1.21.4 (with ViaBackwards) or mc_bot_login_handshake_probe(protocol_version=777).\n`);
+      process.exit(1);
+    }
+  }
 
   const ctx = {
     host,
@@ -309,14 +392,56 @@ async function main() {
     allPassed: true,
   };
 
-  const bot = mineflayer.createBot({
-    host,
-    port,
-    username,
-    version,
-    auth: plan.auth || "offline",
-    hideErrors: true,
-  });
+  let bot;
+  try {
+    bot = mineflayer.createBot({
+      host,
+      port,
+      username,
+      version,
+      auth: plan.auth || "offline",
+      hideErrors: true,
+    });
+  } catch (err) {
+    const msg = redact(err?.message || String(err), password);
+    if (/unsupported protocol version|No data available for version/i.test(msg)) {
+      const diag = buildUnsupportedProtocolDiagnostic({
+        host,
+        port,
+        requestedVersion: version,
+        errorMessage: msg,
+        testedVersions,
+      });
+      process.stdout.write(JSON.stringify(diag, null, 2) + "\n");
+      process.stderr.write(`${diag.error_code}: ${msg}\n`);
+      process.exit(1);
+    }
+    process.stderr.write(`${msg}\n`);
+    process.exit(1);
+  }
+
+  // Auto-ACK 1.20.3+/26.3 Configuration & Play resource pack prompts so headless bots never stall in config state
+  if (bot && bot._client) {
+    const ackPack = (pkt) => {
+      const uuid = pkt && pkt.uuid ? pkt.uuid : "00000000-0000-0000-0000-000000000000";
+      try {
+        bot._client.write("resource_pack_receive", { uuid, result: 3 });
+        bot._client.write("resource_pack_receive", { uuid, result: 0 });
+        ctx.resourcePackStatus = "SUCCESSFULLY_LOADED";
+      } catch (_) {}
+    };
+    bot._client.on("add_resource_pack", ackPack);
+    bot._client.on("resource_pack_send", ackPack);
+    if (plan.drop_idle_movement !== false) {
+      const origWrite = bot._client.write.bind(bot._client);
+      bot._client.write = (name, params) => {
+        if (name === "position" || name === "position_look" || name === "look" || name === "flying") {
+          return;
+        }
+        return origWrite(name, params);
+      };
+    }
+  }
 
   bot.on("messagestr", (msg) => {
     const safe = redact(msg, password);
@@ -495,7 +620,20 @@ async function main() {
     }, null, 2) + "\n");
   } catch (err) {
     try { bot.quit(); } catch { /* ignore */ }
-    process.stderr.write(`${redact(err?.message || String(err), password)}\n`);
+    const msg = redact(err?.message || String(err), password);
+    if (/unsupported protocol version|No data available for version/i.test(msg)) {
+      const diag = buildUnsupportedProtocolDiagnostic({
+        host,
+        port,
+        requestedVersion: version,
+        errorMessage: msg,
+        testedVersions,
+      });
+      process.stdout.write(JSON.stringify(diag, null, 2) + "\n");
+      process.stderr.write(`${diag.error_code}: ${msg}\n`);
+      process.exit(1);
+    }
+    process.stderr.write(`${msg}\n`);
     process.exit(1);
   }
 }

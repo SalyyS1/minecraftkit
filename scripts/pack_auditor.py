@@ -23,8 +23,24 @@ PACK_FORMAT_BY_MC: dict[str, int] = {
     "1.21.11": 75,
     "26.1": 84,
     "26.2": 88,
-    "26.3": 88,
+    "26.3": 93,
 }
+
+# Releases where snapshot/pre-release and live Paper builds use distinct major pack formats.
+ACCEPTED_PACK_FORMATS_BY_MC: dict[str, tuple[int, ...]] = {
+    "26.3": (93, 97),
+}
+
+
+def _extract_format_major(value: Any) -> int | None:
+    """Extract the major pack format integer from an int or [major, minor] pair."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, list) and value and isinstance(value[0], int) and not isinstance(value[0], bool):
+        return value[0]
+    return None
 
 VALID_RESOURCE_PATH_RE = re.compile(r"^[a-z0-9/._-]+$")
 VALID_ITEM_MODEL_TYPES = frozenset({
@@ -104,18 +120,30 @@ def audit_resource_pack_bundle(
                     "remediation": "Wrap pack_format and description inside a 'pack' JSON object.",
                 })
             else:
+                accepted_fmts = ACCEPTED_PACK_FORMATS_BY_MC.get(target_mc_version.strip(), (expected_fmt,))
                 fmt = pack_obj.get("pack_format")
-                min_fmt = pack_obj.get("min_format")
-                max_fmt = pack_obj.get("max_format")
+                fmt_major = _extract_format_major(fmt)
+                min_fmt = _extract_format_major(pack_obj.get("min_format"))
+                max_fmt = _extract_format_major(pack_obj.get("max_format"))
                 supported = pack_obj.get("supported_formats")
                 fmt_ok = False
-                if isinstance(fmt, int) and fmt == expected_fmt:
+                if fmt_major is not None and fmt_major in accepted_fmts:
                     fmt_ok = True
-                elif isinstance(supported, list) and len(supported) == 2 and supported[0] <= expected_fmt <= supported[1]:
+                if not fmt_ok and isinstance(supported, int) and not isinstance(supported, bool) and supported in accepted_fmts:
                     fmt_ok = True
-                elif isinstance(supported, dict) and supported.get("min_inclusive", 999) <= expected_fmt <= supported.get("max_inclusive", -1):
+                if not fmt_ok and isinstance(supported, list) and len(supported) == 2:
+                    s_min = _extract_format_major(supported[0])
+                    s_max = _extract_format_major(supported[1])
+                    if s_min is not None and s_max is not None and any(s_min <= af <= s_max for af in accepted_fmts):
+                        fmt_ok = True
+                if not fmt_ok and isinstance(supported, dict):
+                    s_min = _extract_format_major(supported.get("min_inclusive"))
+                    s_max = _extract_format_major(supported.get("max_inclusive"))
+                    if s_min is not None and s_max is not None and any(s_min <= af <= s_max for af in accepted_fmts):
+                        fmt_ok = True
+                if not fmt_ok and min_fmt is not None and max_fmt is not None and any(min_fmt <= af <= max_fmt for af in accepted_fmts):
                     fmt_ok = True
-                elif isinstance(min_fmt, int) and isinstance(max_fmt, int) and min_fmt <= expected_fmt <= max_fmt:
+                if not fmt_ok and min_fmt is not None and max_fmt is None and any(min_fmt <= af for af in accepted_fmts):
                     fmt_ok = True
                 if not fmt_ok:
                     findings.append({
@@ -123,7 +151,7 @@ def audit_resource_pack_bundle(
                         "severity": "high",
                         "file": "pack.mcmeta",
                         "message": f"pack_format={fmt!r} does not cover Minecraft {target_mc_version} (expected pack_format {expected_fmt}).",
-                        "remediation": f"Set pack_format to {expected_fmt} or declare supported_formats covering {expected_fmt}.",
+                        "remediation": f"Set pack_format to {expected_fmt} or declare min_format/max_format or supported_formats covering {expected_fmt}.",
                     })
 
     # 2. Inspect all asset files

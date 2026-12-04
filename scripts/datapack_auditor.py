@@ -32,8 +32,19 @@ TARGET_MIN_FORMAT = {
     "1.21.5": 71,
     "1.21.11": 94,
     "26.1": 101,
-    "26.3": 101,
+    "26.2": 107,
+    "26.3": 93,
 }
+
+
+def _extract_major(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, list) and value and isinstance(value[0], int) and not isinstance(value[0], bool):
+        return value[0]
+    return None
 
 
 def audit_datapack_directory(
@@ -68,24 +79,28 @@ def audit_datapack_directory(
     else:
         try:
             meta = json.loads(pack_mcmeta.read_text(encoding="utf-8"))
-            pf = meta.get("pack", {}).get("pack_format") if isinstance(meta, dict) else None
-            if isinstance(pf, int):
-                pack_format = pf
-                if pf < expected_min:
+            pack_obj = meta.get("pack", {}) if isinstance(meta, dict) else {}
+            pf = _extract_major(pack_obj.get("pack_format")) if isinstance(pack_obj, dict) else None
+            max_fmt = _extract_major(pack_obj.get("max_format")) if isinstance(pack_obj, dict) else None
+            min_fmt = _extract_major(pack_obj.get("min_format")) if isinstance(pack_obj, dict) else None
+            effective_pf = pf if pf is not None else (max_fmt if max_fmt is not None else min_fmt)
+            if effective_pf is not None:
+                pack_format = effective_pf
+                if effective_pf < expected_min:
                     findings.append({
                         "code": "DP-002",
                         "severity": "warning",
                         "path": "pack.mcmeta",
-                        "message": f"pack_format={pf} is older than Minecraft {target_mc_version} (expected >= {expected_min}).",
-                        "remediation": f"Bump pack_format to {expected_min} (or add supported_formats range) and migrate singular folder names.",
+                        "message": f"pack_format={effective_pf} is older than Minecraft {target_mc_version} (expected >= {expected_min}).",
+                        "remediation": f"Bump pack_format (or min_format/max_format) to {expected_min} and migrate singular folder names.",
                     })
             else:
                 findings.append({
                     "code": "DP-002",
                     "severity": "error",
                     "path": "pack.mcmeta",
-                    "message": "pack.mcmeta is missing integer pack.pack_format.",
-                    "remediation": f"Set pack.pack_format to {expected_min}.",
+                    "message": "pack.mcmeta is missing integer pack.pack_format (or 26.x min_format/max_format).",
+                    "remediation": f"Set pack.pack_format (or min_format/max_format) to {expected_min}.",
                 })
         except (OSError, json.JSONDecodeError) as exc:
             findings.append({

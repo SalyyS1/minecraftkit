@@ -55,9 +55,20 @@ public final class McKitBridgePlugin extends JavaPlugin {
     private final Deque<String> errorRing = new ArrayDeque<>(MAX_ERROR_RING);
     private final Deque<String> tpsHistoryRing = new ArrayDeque<>(MAX_TPS_HISTORY);
     private Handler julErrorHandler;
+    private boolean isFolia;
+
+    private static boolean detectFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException ignored) {
+            return false;
+        }
+    }
 
     @Override
     public void onEnable() {
+        this.isFolia = detectFolia();
         saveDefaultConfig();
         int port = getConfig().getInt("port", 25590);
         String configuredToken = getConfig().getString("token", "");

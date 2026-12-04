@@ -107,4 +107,15 @@ To turn an authored vanilla pack plus an item spec into plugin-native configs, u
 
 ## Authoring Art with Aseprite
 
-To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack assets, use `mc_aseprite_draw_sprite`, `mc_aseprite_export_pack_asset` and `mc_pack_validate_textures` (the CLI is `scripts/aseprite_pack_tools.py`). They export item textures with `items/` definitions, frame-duration `.mcmeta` animations, GUI sprites, bitmap font glyphs, equipment layers and trim patterns (26.3+ palette mcmeta, 1.21.11–26.2 atlas entry). See [docs/aseprite-resource-pack-pipeline.md](../docs/aseprite-resource-pack-pipeline.md).
+To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack assets, use `mc_aseprite_draw_sprite`, `mc_aseprite_export_pack_asset` and `mc_pack_validate_textures` (the CLI is `scripts/aseprite_pack_tools.py`). They export item textures with `items/` definitions, frame-duration `.mcmeta` animations, GUI sprites, bitmap font glyphs, equipment layers and trim patterns (26.3+ palette mcmeta, 1.21.11-26.2 atlas entry). See [docs/aseprite-resource-pack-pipeline.md](../docs/aseprite-resource-pack-pipeline.md).
+
+## Turnkey Procedural Sprites, UI/Font Packs & Dual-Era Compilation
+
+When Aseprite is not required or you need corpus-calibrated pixel art, custom Chest GUIs/HUDs/fonts, or a verified multi-version pack ZIP in 1 call:
+
+- **2D Oklab RPG sprites or Family 5 UI/HUD/Font packs** (`mc_studio_generate_2d_or_ui_pack`):
+  - Enumerate all archetypes, themes, and UI pack IDs: `{"preset": "list"}`.
+  - Generate a 16x16 or 32x32 Oklab split-bevel sprite with realism scoring and crisp upscaled inline preview: `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold", "size": 16, "frames": 4}`.
+  - Generate a Family 5 UI/HUD/Font pack (`ornate_forge_chest_gui`, `mmorpg_bossbar_skill_hud`, `pixel_rank_badges_pack`) with real `font/*.json` (370 negative-space glyphs) and inline PNG preview: `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}`.
+- **Compile & validate dual-era resource pack ZIP** (`mc_studio_compile_multiversion_pack`):
+  - Pass `{"assets_dir": "/path/to/generated_assets", "namespace": "omnisamp"}` to build a ZipSlip-hardened dual-era pack ZIP (Format 46 for 1.21.4 + Format 65+ for 1.21.9-26.3+), run `validate_resource_pack`, compute SHA-256, and emit Nexo, ItemsAdder, and ModelEngine YAML snippets.

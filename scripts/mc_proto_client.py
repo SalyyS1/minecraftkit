@@ -1,13 +1,13 @@
 """Zero-dependency pure-Python Minecraft Java Edition protocol packet engine.
 
-Implements wire-accurate Minecraft Java Edition (1.20.2 - 1.21.4+ / protocol 764-775)
+Implements wire-accurate Minecraft Java Edition (1.20.2 - 26.3 / protocol 764-777+)
 VarInt framing, optional zlib threshold compression (Set Compression 0x03), offline-mode
 UUID v3 generation (`OfflinePlayer:<name>`), Handshake (0x00) -> Login Start (0x00) ->
-Login Success (0x02) -> Login Acknowledged (0x03) -> Configuration KeepAlive/Finish ->
+Login Success (0x02) -> Login Acknowledged (0x03) -> Configuration KeepAlive/KnownPacks/Finish ->
 Play KeepAlive & Chat Command dispatch, with strict password redaction.
 
 Runs at ~18 MB RSS with zero Minecraft GUI, zero GPU, zero desktop focus lock, and zero
-external npm/pip dependencies — ideal for ultra-lightweight CI smoke tests and auto-auth
+external npm/pip dependencies - ideal for ultra-lightweight CI smoke tests and auto-auth
 probes on offline/staging Paper, Folia, and Purpur servers.
 """
 
@@ -384,6 +384,23 @@ def run_offline_play_probe(
                         "estimated_ram_mb": 18,
                         "screen_lock_free": True,
                     }
+                if pid == 0x01:
+                    events.append("recv EncryptionRequest (online-mode server detected)")
+                    return {
+                        "ok": False,
+                        "host": host,
+                        "port": int(port),
+                        "username": username,
+                        "protocol_version": int(protocol_version),
+                        "phase_reached": "login-encryption-required",
+                        "disconnect_reason": "Server enforces online-mode Mojang encryption; offline play probe requires offline/staging mode.",
+                        "latency_ms": round((time.monotonic() - t0) * 1000.0, 2),
+                        "events": events,
+                        "chat_messages": chat_messages,
+                        "commands_sent": sent_commands_redacted,
+                        "estimated_ram_mb": 18,
+                        "screen_lock_free": True,
+                    }
                 if pid == 0x03:
                     compression, _ = decode_varint(payload, 0)
                     events.append(f"recv SetCompression({compression})")
@@ -393,12 +410,16 @@ def run_offline_play_probe(
                     phase = "configuration"
                     login_ok = True
                     break
+                elif pid == 0x04:
+                    msg_id, _ = decode_varint(payload, 0)
+                    sock.sendall(frame_packet(0x02, encode_varint(msg_id) + b"\x00", compression_threshold=compression))
+                    events.append(f"replied LoginPluginResponse(msg_id={msg_id}, understood=false)")
             if not login_ok:
                 raise RuntimeError("Login phase did not complete with LoginSuccess.")
 
-            # 2. Configuration phase
+            # 2. Configuration phase (1.20.5 - 26.3 servers emit 40+ RegistryData packets + SelectKnownPacks)
             in_play = False
-            for _ in range(24):
+            for _ in range(256):
                 pid, payload = read_packet(sock, compression_threshold=compression)
                 if pid == 0x02:  # Config Disconnect
                     reason, _ = decode_mc_string(payload, 0)
@@ -416,11 +437,17 @@ def run_offline_play_probe(
                 if pid == 0x04:  # Config KeepAlive -> echo 8-byte id back as 0x04
                     sock.sendall(frame_packet(0x04, payload[:8], compression_threshold=compression))
                     events.append("replied ConfigKeepAlive")
+                elif pid == 0x05:  # Config Ping -> echo 4-byte id back as 0x05 Pong
+                    sock.sendall(frame_packet(0x05, payload[:4], compression_threshold=compression))
+                    events.append("replied ConfigPing")
                 elif pid == 0x09:  # Add Resource Pack -> reply Accepted (3) then Successfully Loaded (0)
                     pack_uuid = payload[:16] if len(payload) >= 16 else b"\x00" * 16
                     sock.sendall(frame_packet(0x06, pack_uuid + encode_varint(3), compression_threshold=compression))
                     sock.sendall(frame_packet(0x06, pack_uuid + encode_varint(0), compression_threshold=compression))
                     events.append("auto-accepted Configuration ResourcePackPush")
+                elif pid == 0x0E:  # Select Known Packs (1.20.5 - 26.3) -> acknowledge empty known packs list (0x07)
+                    sock.sendall(frame_packet(0x07, encode_varint(0), compression_threshold=compression))
+                    events.append("replied ConfigSelectKnownPacks(count=0)")
                 elif pid == 0x03:  # Finish Configuration -> send Acknowledge Finish Configuration (0x03)
                     sock.sendall(frame_packet(0x03, b"", compression_threshold=compression))
                     events.append("recv FinishConfiguration -> entered PLAY")
@@ -430,13 +457,19 @@ def run_offline_play_probe(
             if not in_play:
                 raise RuntimeError("Configuration phase did not emit FinishConfiguration.")
 
-            # 3. Play phase: dispatch commands (packet 0x04 ChatCommand in 1.21.x) & read replies
+            # 3. Play phase: dispatch commands with protocol-era packet IDs & read replies
+            proto_num = int(protocol_version)
+            chat_cmd_pid = 0x07 if proto_num >= 775 else 0x04
+            keepalive_s2c_pids = (0x2C,) if proto_num >= 775 else (0x26, 0x27)
+            keepalive_c2s_pid = 0x1C if proto_num >= 775 else 0x18
+            system_chat_s2c_pids = (0x79, 0x6C, 0x72) if proto_num >= 775 else (0x6C, 0x72)
+
             for raw_cmd in cmds:
                 clean_cmd = raw_cmd.lstrip("/")
-                sock.sendall(frame_packet(0x04, encode_mc_string(clean_cmd), compression_threshold=compression))
+                sock.sendall(frame_packet(chat_cmd_pid, encode_mc_string(clean_cmd), compression_threshold=compression))
                 redacted = bot_engine.redact_bot_text("/" + clean_cmd)
                 sent_commands_redacted.append(redacted)
-                events.append(f"sent PlayChatCommand: {redacted}")
+                events.append(f"sent PlayChatCommand(pid=0x{chat_cmd_pid:02x}): {redacted}")
 
             sock.settimeout(min(0.8, timeout_seconds))
             for _ in range(16):
@@ -444,10 +477,10 @@ def run_offline_play_probe(
                     pid, payload = read_packet(sock, compression_threshold=compression)
                 except (TimeoutError, socket.timeout, ConnectionError):
                     break
-                if pid == 0x26 or pid == 0x27:  # Play KeepAlive
-                    sock.sendall(frame_packet(0x18, payload[:8], compression_threshold=compression))
+                if pid in keepalive_s2c_pids:
+                    sock.sendall(frame_packet(keepalive_c2s_pid, payload[:8], compression_threshold=compression))
                     events.append("replied PlayKeepAlive")
-                elif pid == 0x6C or pid == 0x72:  # System Chat Message (string / component preview)
+                elif pid in system_chat_s2c_pids:
                     try:
                         msg, _ = decode_mc_string(payload, 0)
                     except Exception:  # noqa: BLE001

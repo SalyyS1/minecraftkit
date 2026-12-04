@@ -46,6 +46,22 @@ For production plugin work, route the build/release contract through `mc:build` 
 
 For Fabric or NeoForge **mods** (not plugins), route through `mc:client` or `mc:core` and load [Mod development](references/mod-development.md): live toolchain versions, project scaffolds, and static mod-jar diagnostics via `mc_mod_resolve_toolchain`, `mc_mod_generate_scaffold`, and `mc_mod_inspect_jar`.
 
+## Turnkey Studio, Audit & Release MCP Tools (1-Call Recipes)
+
+Prefer these self-validating MCP tools whenever generating 3D models, GIF previews, 2D sprites, UI/font packs, multi-version resource packs, JAR bytecode audits, Anvil `.mca` patches, Spark binary profiles, or marketplace release bundles:
+
+| MCP Tool | 1-Call Purpose |
+|---|---|
+| `mc_studio_generate_3d_asset` | Generate any of 17 corpus-calibrated 3D presets (`bosses`, `weapons`, `furniture_crops_fishing`, `pets_mounts_cosmetics`) with 0 OBB overlaps/Z-fights + inline contact PNG (`action="list"` lists all 17). |
+| `mc_studio_render_blockbench_gifs` | Pure-Python `.bbmodel` (4.x/5.x) or MC 3D `.json` renderer -> turntable, keyframe action, or multi-stage GIF + inline 6-frame contact PNG (no Blender required). |
+| `mc_studio_audit_3d_geometry` | 15-axis 3D OBB SAT interpenetration, coplanar Z-fight, concentric `inflate`, MC JSON bounds, and Oklab texture realism audit with concrete fix hints. |
+| `mc_studio_generate_2d_or_ui_pack` | Generate 16x16/32x32 Oklab split-bevel RPG sprites (`mode="sprite"`) or Family 5 UI/HUD/Font packs (`mode="ui_pack"`, 370 negative-space glyphs) with inline PNG preview. |
+| `mc_studio_compile_multiversion_pack` | Compile generated/custom assets into a ZipSlip-hardened dual-era Format 46 + Format 65+ (1.21.4-26.3+) ZIP with `validate_resource_pack`, SHA-256, and Nexo/ItemsAdder/ModelEngine snippets. |
+| `mc_devtest_audit_plugin_jar` | Pure-Python JVM bytecode + `invokedynamic`/`LambdaMetafactory` Folia/sync-I/O auditor (`FOLIA-001..008`, `IO-001..003`) + Bukkit 1.21.4-26.3 YAML Material check + optional SARIF 2.1.0. |
+| `mc_world_patch_anvil_mca` | Safe atomic Anvil `.mca` region inspector and patcher (block replace, box fill, chunk delete, orphan pruning, zlib/LZ4 recompression; `dry_run=true` default + `.bak` backup). |
+| `mc_ops_diagnose_spark_binary` | Decode binary `.sparkprofile` protobuf (`SamplerData.threads`), Spark JSON, or `latest.log` into top CPU hotspots and Paper/Folia tuning actions. |
+| `mc_publish_compile_bundle` | Compile single-source Markdown release specs into BuiltByBit BBCode, SpigotMC BBCode, Hangar MD (policy-guarded), Modrinth MD, GitHub Releases MD, and <= 6000-char Discord embed + SEO audit. |
+
 ## Evidence Sources
 
 Use the generated catalogs instead of memory for unstable facts:

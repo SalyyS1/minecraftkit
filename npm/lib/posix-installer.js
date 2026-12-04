@@ -31,7 +31,25 @@ const ASSET_DOWNLOAD_HOSTS = new Set([
 ]);
 const CANONICAL_SKILL_NAME = "minecraftkit";
 const LEGACY_SKILL_NAME = "minecraft-rpg-kit";
-const EXCLUDED_NAMES = new Set(["dist", "npm", "__pycache__", ".git", ".gitignore", ".gitattributes"]);
+const EXCLUDED_NAMES = new Set([
+  "dist",
+  "npm",
+  "bot",
+  "bridge-plugin",
+  "client-mod",
+  "docker",
+  "node_modules",
+  "__pycache__",
+  ".pytest_cache",
+  ".git",
+  ".github",
+  ".gitignore",
+  ".gitattributes",
+  "Dockerfile",
+  "glama.json",
+  "smithery.yaml",
+  "server.json"
+]);
 const RESERVED_WINDOWS_SEGMENT = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 const CRC32_TABLE = (() => {
@@ -84,7 +102,7 @@ export function assertDirectChild(childPath, parentPath) {
   }
 }
 
-export function assertPhysicalTree(rootPath) {
+export function assertPhysicalTree(rootPath, { skipExcluded = false } = {}) {
   const fullRoot = resolve(rootPath);
   if (!existsSync(fullRoot)) throw new Error(`Directory does not exist: ${fullRoot}`);
   const rootStat = lstatSync(fullRoot);
@@ -95,6 +113,9 @@ export function assertPhysicalTree(rootPath) {
   while (stack.length > 0) {
     const dir = stack.pop();
     for (const entry of readdirSync(dir)) {
+      if (skipExcluded && EXCLUDED_NAMES.has(entry)) {
+        continue;
+      }
       const fullEntry = join(dir, entry);
       const stat = lstatSync(fullEntry);
       if (stat.isSymbolicLink()) {
@@ -651,7 +672,7 @@ export function installFromSourceRoot({
     throw new Error(`Invalid MinecraftKit source: ${source}`);
   }
   assertNoSymlinkAncestors(source);
-  assertPhysicalTree(source);
+  assertPhysicalTree(source, { skipExcluded: true });
 
   const installCodex = target === "codex" || target === "both";
   const installClaude = target === "claude" || target === "both";
