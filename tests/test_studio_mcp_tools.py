@@ -1,4 +1,4 @@
-"""End-to-end MCP tests for the 9 vendored studio, devtest, world, ops, and publish tools."""
+"""End-to-end MCP tests for the 13 vendored studio, devtest, world, ops, and publish tools."""
 
 from __future__ import annotations
 
@@ -177,13 +177,14 @@ class StudioMcpToolsTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_tools_list_exposes_all_9_studio_tools(self) -> None:
+    def test_tools_list_exposes_all_13_studio_tools(self) -> None:
         resp = json.loads(
             self.server.handle_message(json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})) or "{}"
         )
         tools = resp["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 117)
+        self.assertEqual(len(tools), 121)
+        self.assertEqual(len(studio_bridge.TOOL_NAMES), 13)
         for expected in studio_bridge.TOOL_NAMES:
             self.assertIn(expected, names)
 
@@ -451,6 +452,212 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertLessEqual(pub_res["discord_embed_chars"], 6000)
             self.assertTrue(pub_res["written_files"])
             self.assertIsNotNone(pub_res["seo_audit"])
+
+    def test_prompt_to_3d_voxel_judge_and_bb_plugin_tools(self) -> None:
+        from studio_engines import load_engine
+
+        # Verify omni_model_judge works 100% standalone when corpus priors file is absent.
+        omj = load_engine("omni_model_judge")
+        fallback_priors = omj.load_archetype_priors("/nonexistent/path/corpus_archetype_priors.json")
+        self.assertEqual(fallback_priors["source_catalog"], "built_in_fallback")
+        self.assertGreaterEqual(len(fallback_priors["archetypes"]), 10)
+
+        with tempfile.TemporaryDirectory(prefix="mckit-studio-v106-") as tmp:
+            tmp_path = Path(tmp)
+
+            # 10. mc_studio_prompt_to_3d with real Vietnamese prompt + GeckoLib bundle
+            p3d_dir = tmp_path / "prompt_kitsune"
+            p3d_res, p3d_imgs, is_err = self._call_tool(
+                "mc_studio_prompt_to_3d",
+                {
+                    "prompt": "H\u1ed3 ly ch\u00edn \u0111u\u00f4i l\u00f4ng tr\u1eafng tuy\u1ebft",
+                    "out_dir": str(p3d_dir),
+                    "max_rounds": 2,
+                    "target_score": 88.0,
+                    "render_gifs": True,
+                    "gif_size": 160,
+                    "gif_frames": 10,
+                    "export_geckolib": True,
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"prompt_to_3d failed: {p3d_res}")
+            self.assertTrue(p3d_res["ok"])
+            self.assertTrue(Path(p3d_res["bbmodel_path"]).is_file())
+            self.assertTrue(Path(p3d_res["turntable_gif"]).is_file())
+            self.assertTrue(Path(p3d_res["action_gif"]).is_file())
+            self.assertEqual(p3d_res["obb_audit"]["bbmodel_overlaps"], 0)
+            self.assertEqual(p3d_res["obb_audit"]["bbmodel_zfights"], 0)
+            self.assertGreater(float(p3d_res["judge_score"]), 60.0)
+            self.assertTrue(p3d_res["grade"])
+            self.assertTrue(p3d_res["rounds"])
+            self.assertIsInstance(p3d_res["semantic_spec"], dict)
+            self.assertIsNotNone(p3d_res["geckolib"])
+            self.assertTrue(p3d_res["geckolib"]["validation"]["ok"])
+            self.assertTrue(Path(p3d_res["geckolib"]["geo_path"]).is_file())
+            self.assertTrue(Path(p3d_res["geckolib"]["animation_path"]).is_file())
+            self.assertEqual(len(p3d_imgs), 1)
+            self.assertTrue(base64.b64decode(p3d_imgs[0]["data"]).startswith(b"\x89PNG"))
+
+            # 11a. mc_studio_voxel_sculpt_3d list
+            v_list, _, is_err = self._call_tool("mc_studio_voxel_sculpt_3d", {"action": "list"})
+            self.assertFalse(is_err)
+            self.assertTrue(v_list["ok"])
+            self.assertEqual(v_list["count"], 6)
+
+            # 11b. mc_studio_voxel_sculpt_3d preset generate with palette_override
+            v_gen_dir = tmp_path / "voxel_preset"
+            v_gen, v_gen_imgs, is_err = self._call_tool(
+                "mc_studio_voxel_sculpt_3d",
+                {
+                    "action": "generate",
+                    "asset_id": "shrine_kitsune_mask_3dpixel",
+                    "palette_override": {"crimson_lacquer": "#C92A2A"},
+                    "out_dir": str(v_gen_dir),
+                    "render_gifs": True,
+                    "gif_size": 160,
+                    "gif_frames": 10,
+                    "run_judge": True,
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"voxel generate failed: {v_gen}")
+            self.assertTrue(v_gen["ok"])
+            self.assertEqual(v_gen["obb_audit"]["bbmodel_overlaps"], 0)
+            self.assertEqual(v_gen["obb_audit"]["bbmodel_zfights"], 0)
+            self.assertTrue(Path(v_gen["bbmodel_path"]).is_file())
+            self.assertTrue(Path(v_gen["mc_json_path"]).is_file())
+            self.assertTrue(Path(v_gen["blueprint_png"]).is_file())
+            self.assertTrue(Path(v_gen["media"]["turntable_gif"]).is_file())
+            self.assertTrue(Path(v_gen["media"]["action_gif"]).is_file())
+            self.assertIsNotNone(v_gen["judge"])
+            self.assertEqual(len(v_gen_imgs), 1)
+
+            # 11c. mc_studio_voxel_sculpt_3d custom carve_triview blueprint carving
+            triview_dir = tmp_path / "voxel_triview"
+            front_grid = [
+                "..GG..",
+                ".GXXG.",
+                "GXXXXG",
+                "GXXXXG",
+                ".GXXG.",
+                "..GG..",
+            ]
+            side_grid = [
+                "..GG..",
+                ".XXXX.",
+                "XXXXXX",
+                "XXXXXX",
+                ".XXXX.",
+                "..GG..",
+            ]
+            top_grid = [
+                "..GG..",
+                ".XXXX.",
+                "XXXXXX",
+                "XXXXXX",
+                ".XXXX.",
+                "..GG..",
+            ]
+            v_carve, v_carve_imgs, is_err = self._call_tool(
+                "mc_studio_voxel_sculpt_3d",
+                {
+                    "action": "carve_triview",
+                    "name": "jade_orb_triview",
+                    "front_grid": front_grid,
+                    "side_grid": side_grid,
+                    "top_grid": top_grid,
+                    "palette_map": {"X": "#28A76E", "G": "gold_filigree"},
+                    "out_dir": str(triview_dir),
+                    "render_gifs": True,
+                    "gif_size": 160,
+                    "gif_frames": 8,
+                    "run_judge": False,
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"voxel carve_triview failed: {v_carve}")
+            self.assertTrue(v_carve["ok"])
+            self.assertEqual(v_carve["obb_audit"]["bbmodel_overlaps"], 0)
+            self.assertEqual(v_carve["obb_audit"]["bbmodel_zfights"], 0)
+            self.assertGreater(v_carve["decomposition"]["greedy_cuboids"], 0)
+            self.assertTrue(Path(v_carve["bbmodel_path"]).is_file())
+            self.assertTrue(Path(v_carve["mc_json_path"]).is_file())
+            self.assertTrue(Path(v_carve["blueprint_png"]).is_file())
+            self.assertEqual(len(v_carve_imgs), 1)
+
+            # 12a. mc_studio_judge_model in 3d mode
+            j3d_res, j3d_imgs, is_err = self._call_tool(
+                "mc_studio_judge_model",
+                {
+                    "mode": "3d",
+                    "model_path": v_gen["bbmodel_path"],
+                    "archetype": "wearable_prop",
+                    "render_size": 160,
+                    "anim_frames": 12,
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"judge 3d failed: {j3d_res}")
+            self.assertTrue(j3d_res["ok"])
+            self.assertEqual(j3d_res["mode"], "3d")
+            self.assertGreater(float(j3d_res["score"]), 50.0)
+            self.assertEqual(len(j3d_res["subscores"]), 7)
+            self.assertIsInstance(j3d_res["prescriptions"], list)
+            self.assertEqual(len(j3d_imgs), 1)
+            self.assertTrue(base64.b64decode(j3d_imgs[0]["data"]).startswith(b"\x89PNG"))
+
+            # 12b. mc_studio_judge_model in 2d mode
+            sp_dir = tmp_path / "judge_sprite"
+            sp_res, _, is_err = self._call_tool(
+                "mc_studio_generate_2d_or_ui_pack",
+                {
+                    "mode": "sprite",
+                    "archetype": "sword",
+                    "theme": "celestial_diamond",
+                    "size": 16,
+                    "frames": 4,
+                    "out_dir": str(sp_dir),
+                    "attach_preview": False,
+                },
+            )
+            self.assertFalse(is_err)
+            j2d_res, j2d_imgs, is_err = self._call_tool(
+                "mc_studio_judge_model",
+                {
+                    "mode": "2d",
+                    "sheet_path": sp_res["sprite_png"],
+                    "mcmeta_path": sp_res["mcmeta_path"],
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"judge 2d failed: {j2d_res}")
+            self.assertTrue(j2d_res["ok"])
+            self.assertEqual(j2d_res["mode"], "2d")
+            self.assertGreater(float(j2d_res["score"]), 40.0)
+            self.assertEqual(len(j2d_res["subscores"]), 5)
+            self.assertEqual(len(j2d_imgs), 1)
+
+            # 13. mc_studio_export_bb_plugin exporting both .js plugin and GeckoLib bundle
+            exp_dir = tmp_path / "bb_export"
+            exp_res, _, is_err = self._call_tool(
+                "mc_studio_export_bb_plugin",
+                {
+                    "action": "both",
+                    "out_dir": str(exp_dir),
+                    "bbmodel_path": p3d_res["bbmodel_path"],
+                    "model_name": "snow_kitsune_test",
+                },
+            )
+            self.assertFalse(is_err, f"export_bb_plugin failed: {exp_res}")
+            self.assertTrue(exp_res["ok"])
+            plugin_js = Path(exp_res["plugin"]["path"])
+            self.assertTrue(plugin_js.is_file())
+            self.assertIn("Plugin.register", plugin_js.read_text(encoding="ascii"))
+            self.assertEqual(len(exp_res["plugin"]["sha256"]), 64)
+            self.assertTrue(exp_res["geckolib"]["validation"]["ok"])
+            self.assertTrue(Path(exp_res["geckolib"]["geo_path"]).is_file())
+            self.assertTrue(Path(exp_res["geckolib"]["animation_path"]).is_file())
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Turnkey MCP tool bridge for vendored OmniFactory studio, devtest, world, ops, and publish engines.
 
-Exposes 9 self-validating MCP tools matching the MinecraftKit plugin bridge contract:
+Exposes 13 self-validating MCP tools matching the MinecraftKit plugin bridge contract:
   - TOOL_DEFINITIONS: list[dict[str, Any]]
   - TOOL_NAMES: tuple[str, ...]
   - call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]
@@ -78,6 +78,30 @@ SPRITE_THEMES_ENUM: tuple[str, ...] = (
     "solar_gold",
     "amethyst_void",
     "frost_steel",
+)
+
+VOXEL_ASSETS_ENUM: tuple[str, ...] = (
+    "shrine_kitsune_mask_3dpixel",
+    "snow_bunny_plushie_3dpixel",
+    "jade_dragon_totem_3dpixel",
+    "celestial_moon_blade_3dpixel",
+    "royal_crown_halo_3dpixel",
+    "arcane_lantern_staff_3dpixel",
+)
+
+JUDGE_ARCHETYPES_ENUM: tuple[str, ...] = (
+    "kitsune_fox",
+    "dragon",
+    "biped_boss",
+    "quadruped_mount",
+    "wraith",
+    "aquatic_fish",
+    "weapon_3d",
+    "tool_3d",
+    "furniture_chest",
+    "crop_plant",
+    "wings_cosmetic",
+    "wearable_prop",
 )
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -575,6 +599,282 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
         "annotations": {"readOnlyHint": False},
     },
+    {
+        "name": "mc_studio_prompt_to_3d",
+        "title": "Compile Bilingual VI/EN Prompt to Self-Critiqued 3D Blockbench Model",
+        "description": (
+            "Compile any natural Vietnamese or English prompt into a validated 3D Minecraft asset "
+            "(.bbmodel, optional vanilla 3D MC .json, Oklab textures + emissives, turntable/action GIFs, "
+            "and optional GeckoLib 4 / AzureLib bundle) using closed-loop self-critique via omni_model_judge. "
+            "Guarantees 0 OBB interpenetration overlaps and 0 coplanar Z-fights and embeds a contact PNG preview."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "prompt": {
+                    "type": "string",
+                    "description": "Natural Vietnamese or English prompt describing the desired 3D asset.",
+                },
+                "out_dir": {
+                    "type": "string",
+                    "description": "Target output directory. Creates an isolated temp directory when omitted.",
+                },
+                "max_rounds": {
+                    "type": "integer",
+                    "default": 3,
+                    "minimum": 1,
+                    "maximum": 5,
+                    "description": "Maximum closed-loop self-critique refinement rounds (1..5).",
+                },
+                "target_score": {
+                    "type": "number",
+                    "default": 88.0,
+                    "minimum": 50.0,
+                    "maximum": 100.0,
+                    "description": "Early-stop judge score threshold (50.0..100.0).",
+                },
+                "render_gifs": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Render 360-degree turntable GIF, action GIF, and 6-frame contact PNG.",
+                },
+                "gif_size": {
+                    "type": "integer",
+                    "default": 384,
+                    "minimum": 128,
+                    "maximum": 640,
+                    "description": "Square pixel resolution of rendered GIF frames (128..640).",
+                },
+                "gif_frames": {
+                    "type": "integer",
+                    "default": 24,
+                    "minimum": 8,
+                    "maximum": 60,
+                    "description": "Frame count per GIF (8..60).",
+                },
+                "export_geckolib": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Also export a validated GeckoLib 4 / AzureLib (.geo.json + .animation.json) bundle.",
+                },
+                "attach_preview": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Embed the generated contact-sheet PNG directly in the MCP response.",
+                },
+            },
+            "required": ["prompt"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False},
+    },
+    {
+        "name": "mc_studio_voxel_sculpt_3d",
+        "title": "Sculpt 3D-Pixel Voxel Models (6 Presets or Custom Tri-View Blueprint Carving)",
+        "description": (
+            "Sculpt articulated 3D-pixel voxel Minecraft models with exact greedy rectangular cuboid "
+            "decomposition (0 OBB overlaps, 0 Z-fights), 1px UV gutter padding, and continuous 3D voxel AO. "
+            "Supports action='list' (enumerate 6 presets), action='generate' (build any preset with optional "
+            "palette_override), or action='carve_triview' (carve custom Front/Side/Top ASCII blueprints into "
+            ".bbmodel, MC 3D .json, blueprint PNG, turntable/action GIFs, and inline preview)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["generate", "list", "carve_triview"],
+                    "default": "generate",
+                    "description": "Use 'list', 'generate' (preset), or 'carve_triview' (custom 2D blueprints).",
+                },
+                "asset_id": {
+                    "type": "string",
+                    "enum": list(VOXEL_ASSETS_ENUM),
+                    "default": "shrine_kitsune_mask_3dpixel",
+                    "description": "3D-pixel voxel preset ID for action='generate'.",
+                },
+                "name": {
+                    "type": "string",
+                    "default": "custom_triview_3dpixel",
+                    "description": "Model name for action='carve_triview'.",
+                },
+                "front_grid": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "H x W ASCII rows for Front (XY) blueprint in action='carve_triview'.",
+                },
+                "side_grid": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "H x D ASCII rows for Side (ZY) blueprint in action='carve_triview'.",
+                },
+                "top_grid": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "D x W ASCII rows for Top (XZ) blueprint in action='carve_triview'.",
+                },
+                "palette_map": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": (
+                        "Map of single-character blueprint symbols to material names (e.g. 'porcelain_white') "
+                        "or #RRGGBB hex colors for action='carve_triview'."
+                    ),
+                },
+                "palette_override": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": "Optional material-key to #RRGGBB hex override map.",
+                },
+                "voxel_scale": {
+                    "type": "number",
+                    "default": 0.75,
+                    "minimum": 0.2,
+                    "maximum": 4.0,
+                    "description": "Blockbench units per voxel for action='carve_triview'.",
+                },
+                "out_dir": {
+                    "type": "string",
+                    "description": "Target output directory. Creates an isolated temp directory when omitted.",
+                },
+                "render_gifs": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Render turntable GIF, action GIF, and 6-frame contact PNG.",
+                },
+                "gif_size": {
+                    "type": "integer",
+                    "default": 384,
+                    "minimum": 128,
+                    "maximum": 640,
+                    "description": "Square pixel resolution of rendered GIF frames (128..640).",
+                },
+                "gif_frames": {
+                    "type": "integer",
+                    "default": 24,
+                    "minimum": 8,
+                    "maximum": 60,
+                    "description": "Frame count per GIF (8..60).",
+                },
+                "run_judge": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Run omni_model_judge 7-axis evaluation on the sculpted model.",
+                },
+                "attach_preview": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Embed the generated contact or blueprint PNG directly in the MCP response.",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False},
+    },
+    {
+        "name": "mc_studio_judge_model",
+        "title": "Judge 3D Blockbench Models (7-Axis) or 2D Animated Sprite Sheets (5-Axis)",
+        "description": (
+            "Evaluate a 3D .bbmodel / MC 3D .json (mode='3d') across 7 corpus-calibrated axes "
+            "(albedo, silhouette, articulation, animation physics, geometry, UV craft, VFX) OR an "
+            "animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes. Returns "
+            "0..100 score, letter grade, subscores, actionable fix prescriptions, and optional inline preview."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": ["3d", "2d"],
+                    "default": "3d",
+                    "description": "Evaluation mode: '3d' for .bbmodel/.json or '2d' for sprite strip PNG.",
+                },
+                "model_path": {
+                    "type": "string",
+                    "description": "Path to .bbmodel or MC 3D .json (for mode='3d').",
+                },
+                "sheet_path": {
+                    "type": "string",
+                    "description": "Path to animated 2D sprite strip PNG (for mode='2d').",
+                },
+                "mcmeta_path": {
+                    "type": "string",
+                    "description": "Optional path to .png.mcmeta file (for mode='2d').",
+                },
+                "archetype": {
+                    "type": "string",
+                    "enum": list(JUDGE_ARCHETYPES_ENUM),
+                    "description": "Optional 3D archetype override; auto-inferred when omitted.",
+                },
+                "expected_palette": {
+                    "oneOf": [
+                        {"type": "string"},
+                        {"type": "object", "additionalProperties": True},
+                    ],
+                    "description": "Optional palette hint string or structured palette spec for mode='3d'.",
+                },
+                "prompt_hints": {
+                    "type": "string",
+                    "description": "Optional prompt or description hint for archetype and palette scoring.",
+                },
+                "render_size": {
+                    "type": "integer",
+                    "default": 224,
+                    "minimum": 96,
+                    "maximum": 512,
+                    "description": "Multiview rasterizer resolution for mode='3d' (96..512).",
+                },
+                "anim_frames": {
+                    "type": "integer",
+                    "default": 36,
+                    "minimum": 8,
+                    "maximum": 60,
+                    "description": "Animation sample frame count for mode='3d' (8..60).",
+                },
+                "attach_preview": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "Embed a 2x2 multiview contact PNG (mode='3d') or upscaled sprite PNG (mode='2d').",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "mc_studio_export_bb_plugin",
+        "title": "Export Blockbench Desktop Plugin (.js) and/or GeckoLib 4 / AzureLib Bundle",
+        "description": (
+            "Export the installable Blockbench Desktop plugin (omni_studio_bb_plugin.js) and/or convert "
+            "any .bbmodel into a validated GeckoLib 4 / AzureLib bundle (.geo.json, .animation.json, "
+            "diffuse and emissive textures) with full Bedrock pivot/cube/keyframe verification."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["plugin", "geckolib", "both"],
+                    "default": "plugin",
+                    "description": "Export 'plugin' (.js), 'geckolib' bundle, or 'both'.",
+                },
+                "out_dir": {
+                    "type": "string",
+                    "description": "Destination output directory. Creates an isolated temp directory when omitted.",
+                },
+                "bbmodel_path": {
+                    "type": "string",
+                    "description": "Path to source .bbmodel file (required for action='geckolib' or 'both').",
+                },
+                "model_name": {
+                    "type": "string",
+                    "description": "Optional clean identifier override for exported GeckoLib files.",
+                },
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False},
+    },
 ]
 
 TOOL_NAMES: tuple[str, ...] = tuple(tool["name"] for tool in TOOL_DEFINITIONS)
@@ -610,6 +910,25 @@ def _opt_bool(args: dict[str, Any], key: str, default: bool) -> bool:
     if not isinstance(val, bool):
         raise ValueError(f"'{key}' must be a boolean.")
     return val
+
+
+def _opt_float(
+    args: dict[str, Any],
+    key: str,
+    default: float,
+    *,
+    lo: float | None = None,
+    hi: float | None = None,
+) -> float:
+    val = args.get(key, default)
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"'{key}' must be a number.")
+    fval = float(val)
+    if lo is not None and fval < lo:
+        raise ValueError(f"'{key}' must be >= {lo}.")
+    if hi is not None and fval > hi:
+        raise ValueError(f"'{key}' must be <= {hi}.")
+    return fval
 
 
 def _encode_png_b64(path: Path) -> str | None:
@@ -1687,6 +2006,545 @@ def _handle_publish_compile_bundle(args: dict[str, Any]) -> tuple[dict[str, Any]
             temp_ctx.cleanup()
 
 
+def _validate_hex_map(raw: Any, field_name: str) -> dict[str, str] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in raw.items()
+    ):
+        raise ValueError(f"'{field_name}' must be an object mapping strings to strings.")
+    return dict(raw)
+
+
+def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
+    ops = load_engine("omni_prompt_studio")
+
+    prompt = _opt_str(args, "prompt")
+    if not prompt or not prompt.strip():
+        raise ValueError("'prompt' must be a non-empty Vietnamese or English string.")
+
+    max_rounds = _opt_int(args, "max_rounds", 3, lo=1, hi=5)
+    target_score = _opt_float(args, "target_score", 88.0, lo=50.0, hi=100.0)
+    render_gifs = _opt_bool(args, "render_gifs", True)
+    gif_size = _opt_int(args, "gif_size", 384, lo=128, hi=640)
+    gif_frames = _opt_int(args, "gif_frames", 24, lo=8, hi=60)
+    export_geckolib = _opt_bool(args, "export_geckolib", False)
+    attach_preview = _opt_bool(args, "attach_preview", True)
+    out_dir = _resolve_out_dir(_opt_str(args, "out_dir"), "mckit-prompt3d-")
+
+    res = ops.generate_with_self_critique(
+        prompt=prompt.strip(),
+        out_dir=out_dir,
+        max_rounds=max_rounds,
+        target_score=target_score,
+        render_gifs=render_gifs,
+        gif_size=gif_size,
+        gif_frames=gif_frames,
+    )
+
+    files_map = res.get("files") if isinstance(res.get("files"), dict) else {}
+    media_map = res.get("media") if isinstance(res.get("media"), dict) else {}
+    bb_path_str = files_map.get("bbmodel")
+    geckolib_res: dict[str, Any] | None = None
+    geckolib_ok = True
+    if export_geckolib and bb_path_str and Path(bb_path_str).is_file():
+        obp = load_engine("omni_bb_plugin_gen")
+        geckolib_res = obp.export_geckolib_bundle(
+            bb_path_str,
+            out_dir / "geckolib",
+            model_name=str(res.get("slug") or Path(bb_path_str).stem),
+        )
+        geckolib_ok = bool((geckolib_res.get("validation") or {}).get("ok", False))
+
+    contact_png_path: Path | None = None
+    if media_map.get("contact_png"):
+        cand = Path(str(media_map["contact_png"]))
+        if cand.is_file():
+            contact_png_path = cand
+    elif isinstance(res.get("ui_result"), dict):
+        ui_preview = res["ui_result"].get("preview_png")
+        if ui_preview and Path(str(ui_preview)).is_file():
+            contact_png_path = Path(str(ui_preview))
+    elif files_map.get("blueprint_png") and Path(str(files_map["blueprint_png"])).is_file():
+        contact_png_path = Path(str(files_map["blueprint_png"]))
+
+    images: list[tuple[str, str]] = []
+    if attach_preview and contact_png_path is not None:
+        b64 = _encode_png_b64(contact_png_path)
+        if b64:
+            images.append((b64, "image/png"))
+
+    obb_audit = res.get("obb_audit") if isinstance(res.get("obb_audit"), dict) else {}
+    overlaps = int(obb_audit.get("bbmodel_overlaps", 0))
+    z_fights = int(obb_audit.get("bbmodel_zfights", 0))
+    passed = overlaps == 0 and z_fights == 0 and geckolib_ok
+
+    payload: dict[str, Any] = {
+        "ok": passed,
+        "prompt": res.get("prompt", prompt),
+        "slug": res.get("slug"),
+        "pipeline": res.get("pipeline"),
+        "out_dir": str(out_dir),
+        "bbmodel_path": bb_path_str,
+        "mc_json_path": files_map.get("mc_json"),
+        "blueprint_png": files_map.get("blueprint_png"),
+        "turntable_gif": media_map.get("turntable_gif"),
+        "action_gif": media_map.get("action_gif"),
+        "contact_png": str(contact_png_path) if contact_png_path else None,
+        "preview_attached": bool(images),
+        "semantic_spec": res.get("spec"),
+        "judge_score": res.get("final_score"),
+        "grade": res.get("final_grade"),
+        "round1_score": res.get("round1_score"),
+        "score_delta": res.get("score_delta"),
+        "best_round": res.get("best_round"),
+        "rounds": res.get("rounds", []),
+        "judge": res.get("judge"),
+        "obb_audit": obb_audit,
+        "files": files_map,
+        "media": media_map,
+        "geckolib": geckolib_res,
+        "elapsed_ms": res.get("elapsed_ms"),
+    }
+    return payload, images, not passed
+
+
+def _handle_voxel_sculpt_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
+    ovs = load_engine("omni_voxel_sculptor")
+    obs = load_engine("omni_blockbench_studio")
+    oc = load_engine("omni_corpus")
+    obr = load_engine("omni_bb_renderer")
+
+    action = _opt_str(args, "action", "generate") or "generate"
+    if action == "list":
+        presets = [
+            {
+                "asset_id": aid,
+                "builder": ovs.VOXEL_BUILDERS[aid].__name__,
+                "description": (ovs.VOXEL_BUILDERS[aid].__doc__ or "").strip(),
+            }
+            for aid in VOXEL_ASSETS_ENUM
+            if aid in ovs.VOXEL_BUILDERS
+        ]
+        return {
+            "ok": True,
+            "action": "list",
+            "count": len(presets),
+            "presets": presets,
+            "triview_contract": {
+                "front_grid": "H x W ASCII rows (row 0 = top y=H-1)",
+                "side_grid": "H x D ASCII rows (row 0 = top y=H-1, col 0 = front z=0)",
+                "top_grid": "D x W ASCII rows (row 0 = front z=0, col 0 = x=0)",
+                "empty_symbols": [".", " "],
+                "wildcard_symbol": "*",
+                "palette_map": "symbol -> material name or #RRGGBB hex",
+            },
+        }, [], False
+
+    if action not in ("generate", "carve_triview"):
+        raise ValueError("action must be 'generate', 'list', or 'carve_triview'.")
+
+    palette_override = _validate_hex_map(args.get("palette_override"), "palette_override") or {}
+    render_gifs = _opt_bool(args, "render_gifs", True)
+    gif_size = _opt_int(args, "gif_size", 384, lo=128, hi=640)
+    gif_frames = _opt_int(args, "gif_frames", 24, lo=8, hi=60)
+    run_judge = _opt_bool(args, "run_judge", True)
+    attach_preview = _opt_bool(args, "attach_preview", True)
+
+    if action == "generate":
+        asset_id = _opt_str(args, "asset_id", "shrine_kitsune_mask_3dpixel") or "shrine_kitsune_mask_3dpixel"
+        if asset_id not in VOXEL_ASSETS_ENUM or asset_id not in ovs.VOXEL_BUILDERS:
+            raise ValueError(
+                f"Unknown voxel asset_id '{asset_id}'. Valid presets: {', '.join(VOXEL_ASSETS_ENUM)}"
+            )
+        out_dir = _resolve_out_dir(_opt_str(args, "out_dir"), f"mckit-voxel-{asset_id}-")
+
+        asm, stats, meta = ovs.VOXEL_BUILDERS[asset_id]()
+        if palette_override:
+            asm.palette_override.update(palette_override)
+        global_canvas = stats.pop("global_canvas")
+        model_id = asset_id
+        title = str(meta.get("title") or asset_id)
+        display_transforms = meta["display_transforms"]
+        ground_y = bool(meta.get("ground_y", False))
+        yaw_deg = float(meta.get("yaw_deg", 32.0))
+        pitch_deg = float(meta.get("pitch_deg", 16.0))
+        judge_archetype = str(meta.get("archetype") or "wearable_prop")
+        expected_palette = meta.get("expected_palette") if not palette_override else None
+        action_clip = "action"
+    else:
+        raw_name = _opt_str(args, "name", "custom_triview_3dpixel") or "custom_triview_3dpixel"
+        model_id = _slugify(raw_name).replace("-", "_")
+        front_rows = args.get("front_grid")
+        side_rows = args.get("side_grid")
+        top_rows = args.get("top_grid")
+        for grid_name, grid_val in (("front_grid", front_rows), ("side_grid", side_rows), ("top_grid", top_rows)):
+            if not isinstance(grid_val, list) or not grid_val or not all(isinstance(r, str) for r in grid_val):
+                raise ValueError(f"'{grid_name}' must be a non-empty list of ASCII row strings.")
+
+        palette_map = _validate_hex_map(args.get("palette_map"), "palette_map")
+        if not palette_map:
+            raise ValueError("'palette_map' must be a non-empty mapping of symbol -> material name or #RRGGBB hex.")
+
+        voxel_scale = _opt_float(args, "voxel_scale", 0.75, lo=0.2, hi=4.0)
+        out_dir = _resolve_out_dir(_opt_str(args, "out_dir"), f"mckit-triview-{model_id}-")
+
+        legend: dict[str, str | None] = {}
+        eff_palette_override = dict(palette_override)
+        for sym, target_val in palette_map.items():
+            if len(sym) != 1:
+                raise ValueError(f"palette_map keys must be single characters; got {sym!r}.")
+            val = target_val.strip()
+            if val.startswith("#"):
+                if not re.fullmatch(r"#[0-9a-fA-F]{6}", val):
+                    raise ValueError(f"Invalid hex color '{val}' for symbol '{sym}'. Expected #RRGGBB.")
+                mat_key = f"custom_sym_{ord(sym):02x}"
+                legend[sym] = mat_key
+                eff_palette_override[mat_key] = val.upper()
+            else:
+                legend[sym] = val
+
+        f_grid = ovs.parse_pixel_blueprint(front_rows, legend)
+        s_grid = ovs.parse_pixel_blueprint(side_rows, legend)
+        t_grid = ovs.parse_pixel_blueprint(top_rows, legend)
+        canvas = ovs.carve_from_triview_blueprints(f_grid, s_grid, t_grid)
+        if canvas.voxel_count() == 0:
+            raise ValueError("Tri-view visual hull intersection produced 0 voxels; check grid alignment.")
+
+        pivot = (canvas.width * 0.5, 0.0, canvas.depth * 0.5)
+        part = ovs.BoneVoxelPart(
+            bone_name="body",
+            canvas=canvas,
+            pivot_voxel=pivot,
+            parent="root",
+            color_idx=1,
+        )
+        asm, stats = ovs.sculpt_articulated_voxel_model(
+            model_name=model_id,
+            bone_parts=[part],
+            voxel_scale=voxel_scale,
+            texels_per_voxel=2,
+            uv_gutter_px=1,
+            palette_override=eff_palette_override,
+        )
+        asm.add_animation(
+            "idle",
+            "loop",
+            1.6,
+            {
+                "body": [
+                    ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                    ("position", 0.8, (0.0, 0.45, 0.0), "catmullrom"),
+                    ("position", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+                    ("rotation", 0.0, (0.0, -3.0, 0.0), "catmullrom"),
+                    ("rotation", 0.8, (0.0, 3.0, 0.0), "catmullrom"),
+                    ("rotation", 1.6, (0.0, -3.0, 0.0), "catmullrom"),
+                ]
+            },
+        )
+        asm.add_animation(
+            "action",
+            "loop",
+            1.2,
+            {
+                "body": [
+                    ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                    ("position", 0.4, (0.0, 1.2, 0.0), "catmullrom"),
+                    ("position", 1.2, (0.0, 0.0, 0.0), "catmullrom"),
+                    ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                    ("rotation", 0.6, (8.0, 20.0, -4.0), "catmullrom"),
+                    ("rotation", 1.2, (0.0, 0.0, 0.0), "catmullrom"),
+                ]
+            },
+        )
+        global_canvas = stats.pop("global_canvas")
+        title = raw_name
+        display_transforms = obs.FURNITURE_DISPLAY_TRANSFORMS
+        ground_y = True
+        yaw_deg = 32.0
+        pitch_deg = 16.0
+        judge_archetype = "wearable_prop"
+        expected_palette = None
+        action_clip = "action"
+
+    bb_path = out_dir / f"{model_id}.bbmodel"
+    asm.export(bb_path, export_textures=True)
+    bb_doc = json.loads(bb_path.read_text(encoding="utf-8"))
+    obb_bb = oc.audit_obb_geometry(bb_doc, model_format="bbmodel")
+    bb_overlaps = int(obb_bb.get("interpenetrating_pairs", 0))
+    bb_zfights = int(obb_bb.get("coplanar_zfight_pairs", 0))
+
+    mc_doc = ovs.export_mc_json_from_voxel_assembler(
+        asm,
+        texture_ref=f"{ovs.NAMESPACE}:item/{model_id}",
+        display_transforms=display_transforms,
+        ground_y=ground_y,
+    )
+    mc_val = obs.validate_mc_json_constraints(mc_doc, label=model_id)
+    mc_path = out_dir / f"{model_id}.json"
+    mc_path.write_text(json.dumps(mc_doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+
+    bp_path = out_dir / f"{model_id}_blueprint.png"
+    ovs.render_triview_blueprint_png(global_canvas, bp_path, title=title, stats=stats)
+
+    render_info: dict[str, Any] = {}
+    contact_path = out_dir / f"{model_id}_contact.png"
+    if render_gifs:
+        tt_path = out_dir / f"{model_id}_turntable.gif"
+        act_path = out_dir / f"{model_id}_action.gif"
+        tt_res = obr.render_turntable_gif(
+            bb_path,
+            tt_path,
+            clip="idle",
+            frames=gif_frames,
+            fps=18,
+            size=gif_size,
+            pitch_deg=pitch_deg,
+            start_yaw_deg=yaw_deg,
+            contact_png=contact_path,
+        )
+        act_res = obr.render_action_gif(
+            bb_path,
+            act_path,
+            clip=action_clip,
+            frames=gif_frames,
+            fps=20,
+            size=gif_size,
+            yaw_deg=yaw_deg,
+            pitch_deg=pitch_deg,
+            yaw_pan_deg=18.0,
+        )
+        render_info = {
+            "turntable_gif": str(tt_path),
+            "turntable_bytes": tt_res["gif_bytes"],
+            "action_gif": str(act_path),
+            "action_bytes": act_res["gif_bytes"],
+            "contact_png": str(contact_path),
+            "render_size": gif_size,
+        }
+
+    judge_summary: dict[str, Any] | None = None
+    if run_judge:
+        omj = load_engine("omni_model_judge")
+        j_res = omj.judge_model(
+            bb_path,
+            archetype=judge_archetype,
+            expected_palette=expected_palette,
+            render_size=224,
+            anim_frames=24,
+        )
+        judge_summary = {
+            "score": j_res["score"],
+            "grade": j_res["grade"],
+            "archetype": j_res["archetype"],
+            "subscores": j_res["subscores"],
+            "prescriptions": [
+                {"code": p["code"], "severity": p["severity"], "summary": p["summary"]}
+                for p in (j_res.get("prescriptions") or [])
+            ],
+        }
+
+    preview_path: Path | None = None
+    if contact_path.is_file():
+        preview_path = contact_path
+    elif bp_path.is_file():
+        preview_path = bp_path
+
+    images: list[tuple[str, str]] = []
+    if attach_preview and preview_path is not None:
+        b64 = _encode_png_b64(preview_path)
+        if b64:
+            images.append((b64, "image/png"))
+
+    passed = bb_overlaps == 0 and bb_zfights == 0 and bool(mc_val["ok"])
+    payload: dict[str, Any] = {
+        "ok": passed,
+        "action": action,
+        "model_id": model_id,
+        "title": title,
+        "out_dir": str(out_dir),
+        "bbmodel_path": str(bb_path),
+        "mc_json_path": str(mc_path),
+        "blueprint_png": str(bp_path),
+        "contact_png": str(contact_path) if contact_path.is_file() else None,
+        "preview_attached": bool(images),
+        "decomposition": stats,
+        "obb_audit": {
+            "bbmodel_overlaps": bb_overlaps,
+            "bbmodel_zfights": bb_zfights,
+            "mc_json_overlaps": int(mc_val["obb_audit"].get("interpenetrating_pairs", 0)),
+            "mc_json_zfights": int(mc_val["obb_audit"].get("coplanar_zfight_pairs", 0)),
+            "mc_json_valid": bool(mc_val["ok"]),
+        },
+        "media": render_info,
+        "judge": judge_summary,
+    }
+    return payload, images, not passed
+
+
+def _compose_2x2_views_png(views_dir: Path, model_name: str, out_png: Path) -> Path | None:
+    from PIL import Image
+
+    order = ("front", "side", "top", "iso")
+    imgs = []
+    for vname in order:
+        p = views_dir / f"{model_name}_{vname}.png"
+        if p.is_file():
+            imgs.append(Image.open(p).convert("RGB"))
+    if not imgs:
+        return None
+    w, h = imgs[0].size
+    pad = 8
+    sheet = Image.new("RGB", (w * 2 + pad * 3, h * 2 + pad * 3), (244, 244, 246))
+    coords = [(pad, pad), (w + pad * 2, pad), (pad, h + pad * 2), (w + pad * 2, h + pad * 2)]
+    for im, (x, y) in zip(imgs, coords):
+        sheet.paste(im, (x, y))
+    sheet.save(out_png, format="PNG", optimize=True)
+    return out_png
+
+
+def _handle_judge_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
+    omj = load_engine("omni_model_judge")
+
+    mode = _opt_str(args, "mode", "3d") or "3d"
+    if mode not in ("3d", "2d"):
+        raise ValueError("mode must be '3d' or '2d'.")
+    attach_preview = _opt_bool(args, "attach_preview", True)
+
+    if mode == "3d":
+        model_path_str = _opt_str(args, "model_path")
+        if not model_path_str:
+            raise ValueError("'model_path' is required for mode='3d'.")
+        model_path = Path(model_path_str).expanduser().resolve()
+        if not model_path.is_file():
+            raise FileNotFoundError(f"Model file not found: {model_path}")
+
+        archetype = _opt_str(args, "archetype")
+        expected_palette = args.get("expected_palette")
+        if expected_palette is not None and not isinstance(expected_palette, (str, dict)):
+            raise ValueError("'expected_palette' must be a string or JSON object.")
+        prompt_hints = _opt_str(args, "prompt_hints")
+        render_size = _opt_int(args, "render_size", 224, lo=96, hi=512)
+        anim_frames = _opt_int(args, "anim_frames", 36, lo=8, hi=60)
+
+        images: list[tuple[str, str]] = []
+        with tempfile.TemporaryDirectory(prefix="mckit-judge-views-") as tmp:
+            views_dir = Path(tmp) if attach_preview else None
+            report = omj.judge_model(
+                model_path,
+                archetype=archetype,
+                expected_palette=expected_palette,
+                prompt_hints=prompt_hints,
+                render_size=render_size,
+                anim_frames=anim_frames,
+                save_views_dir=views_dir,
+            )
+            if attach_preview and views_dir is not None:
+                contact_png = _compose_2x2_views_png(
+                    views_dir, str(report.get("model") or model_path.stem), views_dir / "contact_2x2.png"
+                )
+                if contact_png is not None:
+                    b64 = _encode_png_b64(contact_png)
+                    if b64:
+                        images.append((b64, "image/png"))
+
+        payload = {
+            "ok": True,
+            "mode": "3d",
+            "model": report.get("model"),
+            "path": report.get("path"),
+            "archetype": report.get("archetype"),
+            "score": report.get("score"),
+            "grade": report.get("grade"),
+            "subscores": report.get("subscores"),
+            "prescriptions": report.get("prescriptions"),
+            "corpus_comparison": report.get("corpus_comparison"),
+            "metrics": report.get("metrics"),
+            "preview_attached": bool(images),
+        }
+        return payload, images, False
+
+    sheet_path_str = _opt_str(args, "sheet_path") or _opt_str(args, "model_path")
+    if not sheet_path_str:
+        raise ValueError("'sheet_path' is required for mode='2d'.")
+    sheet_path = Path(sheet_path_str).expanduser().resolve()
+    if not sheet_path.is_file():
+        raise FileNotFoundError(f"Sprite sheet PNG not found: {sheet_path}")
+    mcmeta_arg = _opt_str(args, "mcmeta_path")
+    mcmeta_path = Path(mcmeta_arg).expanduser().resolve() if mcmeta_arg else None
+
+    report = omj.judge_2d_sprite_animation(sheet_path, mcmeta_path=mcmeta_path)
+    images = []
+    if attach_preview:
+        from PIL import Image
+
+        img = Image.open(sheet_path).convert("RGBA")
+        scale = max(1, min(8, 256 // max(1, max(img.width, img.height))))
+        up = img.resize((img.width * scale, img.height * scale), Image.Resampling.NEAREST)
+        buf = io.BytesIO()
+        up.save(buf, format="PNG")
+        images.append((base64.b64encode(buf.getvalue()).decode("ascii"), "image/png"))
+
+    payload = {
+        "ok": True,
+        "mode": "2d",
+        "sheet_path": str(sheet_path),
+        "score": report.get("score"),
+        "grade": report.get("grade"),
+        "frames": report.get("frames"),
+        "frame_size": report.get("frame_size"),
+        "subscores": report.get("subscores"),
+        "prescriptions": report.get("prescriptions"),
+        "metrics": report.get("metrics"),
+        "preview_attached": bool(images),
+    }
+    return payload, images, False
+
+
+def _handle_export_bb_plugin(args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
+    obp = load_engine("omni_bb_plugin_gen")
+
+    action = _opt_str(args, "action", "plugin") or "plugin"
+    if action not in ("plugin", "geckolib", "both"):
+        raise ValueError("action must be 'plugin', 'geckolib', or 'both'.")
+
+    out_dir = _resolve_out_dir(_opt_str(args, "out_dir"), "mckit-bb-export-")
+    plugin_info: dict[str, Any] | None = None
+    geckolib_info: dict[str, Any] | None = None
+
+    if action in ("plugin", "both"):
+        plugin_info = obp.export_blockbench_plugin(out_dir / obp.PLUGIN_FILENAME)
+
+    if action in ("geckolib", "both"):
+        bb_path_str = _opt_str(args, "bbmodel_path")
+        if not bb_path_str:
+            raise ValueError("'bbmodel_path' is required for action='geckolib' or 'both'.")
+        bb_path = Path(bb_path_str).expanduser().resolve()
+        if not bb_path.is_file():
+            raise FileNotFoundError(f"Blockbench model file not found: {bb_path}")
+        model_name = _opt_str(args, "model_name")
+        gk_dir = out_dir / "geckolib" if action == "both" else out_dir
+        geckolib_info = obp.export_geckolib_bundle(bb_path, gk_dir, model_name=model_name)
+
+    passed = True
+    if geckolib_info is not None:
+        passed = bool((geckolib_info.get("validation") or {}).get("ok", False))
+
+    payload: dict[str, Any] = {
+        "ok": passed,
+        "action": action,
+        "out_dir": str(out_dir),
+        "plugin": plugin_info,
+        "geckolib": geckolib_info,
+        "install_steps": (
+            "In Blockbench Desktop: File -> Plugins -> Load Plugin from File -> select omni_studio_bb_plugin.js"
+            if plugin_info is not None
+            else None
+        ),
+    }
+    return payload, [], not passed
+
+
 _DISPATCH = {
     "mc_studio_generate_3d_asset": _handle_generate_3d_asset,
     "mc_studio_render_blockbench_gifs": _handle_render_blockbench_gifs,
@@ -1697,6 +2555,10 @@ _DISPATCH = {
     "mc_world_patch_anvil_mca": _handle_world_patch_anvil_mca,
     "mc_ops_diagnose_spark_binary": _handle_diagnose_spark_binary,
     "mc_publish_compile_bundle": _handle_publish_compile_bundle,
+    "mc_studio_prompt_to_3d": _handle_prompt_to_3d,
+    "mc_studio_voxel_sculpt_3d": _handle_voxel_sculpt_3d,
+    "mc_studio_judge_model": _handle_judge_model,
+    "mc_studio_export_bb_plugin": _handle_export_bb_plugin,
 }
 
 

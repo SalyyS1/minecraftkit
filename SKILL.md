@@ -7,7 +7,7 @@ description: Research, design, build, implement, debug, review, release, or publ
 
 Use MinecraftKit as an evidence-backed router for Minecraft engineering. RPG is a deep domain, not the boundary of the kit. Select the smallest relevant route, resolve the exact version/platform contract, then load only the references needed for the task.
 
-**Salyyy Minecraft Kit — authored by SalyVn / Salyyy.**
+**Salyyy Minecraft Kit - authored by SalyVn / Salyyy.**
 
 ## Establish The Contract
 
@@ -53,6 +53,10 @@ Prefer these self-validating MCP tools whenever generating 3D models, GIF previe
 | MCP Tool | 1-Call Purpose |
 |---|---|
 | `mc_studio_generate_3d_asset` | Generate any of 17 corpus-calibrated 3D presets (`bosses`, `weapons`, `furniture_crops_fishing`, `pets_mounts_cosmetics`) with 0 OBB overlaps/Z-fights + inline contact PNG (`action="list"` lists all 17). |
+| `mc_studio_prompt_to_3d` | Compile any Vietnamese or English prompt to a self-critiqued `.bbmodel` (+ optional MC `.json`, turntable/action GIFs, GeckoLib 4/AzureLib bundle) via `omni_model_judge` with 0 OBB overlaps/Z-fights + inline contact PNG. |
+| `mc_studio_voxel_sculpt_3d` | Sculpt 6 3D-pixel voxel presets (`action="generate"`) or carve custom Front/Side/Top ASCII blueprints (`action="carve_triview"`) via 3D Visual Hull -> Greedy Cuboids (0/0 OBB) + blueprint/contact PNGs and GIFs. |
+| `mc_studio_judge_model` | Score 3D `.bbmodel`/MC `.json` across 7 corpus-calibrated axes (`mode="3d"`) or animated 2D sprite sheets across 5 axes (`mode="2d"`), returning 0..100 score, grade, subscores, prescriptions, and inline preview. |
+| `mc_studio_export_bb_plugin` | Export the installable Blockbench Desktop plugin (`omni_studio_bb_plugin.js`) and/or convert any `.bbmodel` into a validated GeckoLib 4 / AzureLib bundle (`.geo.json` + `.animation.json` + textures). |
 | `mc_studio_render_blockbench_gifs` | Pure-Python `.bbmodel` (4.x/5.x) or MC 3D `.json` renderer -> turntable, keyframe action, or multi-stage GIF + inline 6-frame contact PNG (no Blender required). |
 | `mc_studio_audit_3d_geometry` | 15-axis 3D OBB SAT interpenetration, coplanar Z-fight, concentric `inflate`, MC JSON bounds, and Oklab texture realism audit with concrete fix hints. |
 | `mc_studio_generate_2d_or_ui_pack` | Generate 16x16/32x32 Oklab split-bevel RPG sprites (`mode="sprite"`) or Family 5 UI/HUD/Font packs (`mode="ui_pack"`, 370 negative-space glyphs) with inline PNG preview. |

@@ -30,6 +30,7 @@ _SCRIPT_DIR = Path(__file__).resolve().parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
+import omni_anim_engine as anim_engine
 import omni_bb_renderer as bb_renderer
 import omni_corpus
 import omni_pixelpack as pp
@@ -84,52 +85,89 @@ BACKPACK_DISPLAY_TRANSFORMS: Dict[str, Dict[str, List[float]]] = {
     "fixed": {"rotation": [0.0, 0.0, 0.0], "translation": [0.0, 0.0, 0.0], "scale": [1.3, 1.3, 1.3]},
 }
 
-# Material palette specs: (hex_color, metallic, emissive, dark_anchor, max_L)
-STUDIO_MATERIAL_DEFS: Dict[str, Tuple[str, bool, bool, float, float]] = {
-    "dark_steel": ("#363E50", True, False, -0.05, 0.78),
-    "steel": ("#6D7B91", True, False, -0.03, 0.83),
-    "iron": ("#4E5664", True, False, -0.04, 0.78),
-    "obsidian": ("#261E36", False, False, -0.06, 0.70),
-    "basalt": ("#414552", False, False, -0.04, 0.76),
-    "stone": ("#686C78", False, False, -0.03, 0.79),
-    "gold": ("#DEA22C", True, False, -0.02, 0.85),
-    "brass": ("#BC8839", True, False, -0.03, 0.81),
-    "crimson_cloth": ("#9E2232", False, False, -0.04, 0.77),
-    "velvet": ("#7C1C34", False, False, -0.05, 0.74),
-    "dark_cloak": ("#242B3E", False, False, -0.05, 0.70),
-    "oak_wood": ("#8E5D35", False, False, -0.03, 0.76),
-    "dark_oak": ("#54351F", False, False, -0.04, 0.72),
-    "leather": ("#7E4B2B", False, False, -0.04, 0.75),
-    "leather_light": ("#AB7044", False, False, -0.02, 0.79),
-    "bone": ("#D6C7AA", False, False, -0.02, 0.82),
-    "ivory": ("#DDD7C8", False, False, -0.01, 0.84),
-    "horn_dark": ("#1D2236", False, False, -0.08, 0.68),
-    "dragon_scale": ("#3A1F28", False, False, -0.06, 0.72),
-    "dragon_belly": ("#6A3530", False, False, -0.04, 0.75),
-    "fox_fur": ("#DC742E", False, False, -0.03, 0.80),
-    "fox_cream": ("#E5D9C3", False, False, -0.01, 0.84),
-    "stag_hide": ("#524662", False, False, -0.04, 0.76),
-    "stag_silver": ("#8D98AD", True, False, -0.02, 0.83),
-    "white_feather": ("#DCE2EC", False, False, -0.01, 0.85),
-    "leaf_green": ("#3B823E", False, False, -0.03, 0.78),
-    "stem_green": ("#4B7031", False, False, -0.03, 0.76),
-    "soil": ("#4D3626", False, False, -0.04, 0.70),
-    "deep_scale": ("#1E3D60", False, False, -0.05, 0.75),
-    "fin_blue": ("#2E7394", False, False, -0.03, 0.80),
-    "parchment": ("#DBC9A0", False, False, -0.02, 0.82),
-    "wax": ("#DDD7CA", False, False, -0.01, 0.83),
-    "ruby_glass": ("#C72D45", False, False, -0.03, 0.80),
-    "crimson_glow": ("#F2384D", False, True, -0.02, 0.89),
-    "magma_glow": ("#FF6B1A", False, True, -0.02, 0.90),
-    "fire_core": ("#FFF08A", False, True, 0.0, 0.94),
-    "fire_mid": ("#FF9224", False, True, -0.01, 0.91),
-    "fire_tip": ("#E0361C", False, True, -0.02, 0.86),
-    "amethyst_glow": ("#A855F7", False, True, -0.02, 0.89),
-    "teal_glow": ("#22D3C5", False, True, -0.02, 0.90),
-    "cyan_glow": ("#38BDF8", False, True, -0.02, 0.90),
-    "gold_glow": ("#FACC15", False, True, -0.01, 0.91),
-    "star_berry": ("#60A5FA", False, True, -0.01, 0.90),
-    "emerald_glow": ("#34D399", False, True, -0.02, 0.89),
+# Material palette specs: (hex_col, metallic, emissive, surface_mode, border_mode, surface_grain)
+STUDIO_MATERIAL_DEFS: Dict[str, Tuple[str, bool, bool, str, str, str]] = {
+    # Legacy and core metals & armor
+    "dark_steel": ("#363E50", True, False, "metal_dark", "bevel", "metal_brushed"),
+    "abyssal_plate": ("#2E374D", True, False, "metal_dark", "bevel", "metal_brushed"),
+    "steel": ("#7A8BA3", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "iron": ("#596373", True, False, "metal_dark", "bevel", "metal_brushed"),
+    "gold": ("#EAB238", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "royal_gold": ("#F5C242", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "brass": ("#C8943F", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "stag_silver": ("#A6B3C9", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "mithril_silver": ("#C8D4E6", True, False, "metal_bright", "bevel", "metal_brushed"),
+    "lacquer_black": ("#1E202B", True, False, "metal_dark", "bevel", "metal_brushed"),
+    # Stone, mineral, obsidian, horn & bone
+    "obsidian": ("#261E36", False, False, "metal_dark", "masonry", "stone_chisel"),
+    "basalt": ("#464B59", False, False, "stone_mineral", "masonry", "stone_chisel"),
+    "basalt_carved": ("#3E4454", False, False, "stone_mineral", "masonry", "stone_chisel"),
+    "stone": ("#737885", False, False, "stone_mineral", "masonry", "stone_chisel"),
+    "soil": ("#573E2C", False, False, "stone_mineral", "masonry", "stone_chisel"),
+    "horn_dark": ("#22283E", False, False, "stone_mineral", "bevel", "stone_chisel"),
+    "bone": ("#E8DEC8", False, False, "ivory_light", "borderless", "stone_chisel"),
+    "ivory": ("#F2ECE0", False, False, "ivory_light", "borderless", "stone_chisel"),
+    "wax": ("#EFEAE0", False, False, "ivory_light", "borderless", "fur_tuft"),
+    "parchment": ("#EAD9B2", False, False, "ivory_light", "borderless", "cloth_weave"),
+    # Luminous whites, snow fur & seraph plumage
+    "snow_fur": ("#FAF7F2", False, False, "snow_fur", "borderless", "fur_tuft"),
+    "cream_belly": ("#F3ECE1", False, False, "snow_fur", "borderless", "fur_tuft"),
+    "arctic_fur": ("#F2F6FA", False, False, "snow_fur", "borderless", "fur_tuft"),
+    "fox_cream": ("#F5EFE4", False, False, "snow_fur", "borderless", "fur_tuft"),
+    "seraph_feather": ("#F8FAFC", False, False, "feather_white", "borderless", "feather_barb"),
+    "white_feather": ("#F4F7FB", False, False, "feather_white", "borderless", "feather_barb"),
+    # Vibrant fabrics, cloaks & silks
+    "shrine_vermilion": ("#E03A2E", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "crimson_cloth": ("#B82538", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "velvet": ("#8E1E3A", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "dark_cloak": ("#273047", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "wraith_shroud": ("#252F4A", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "sakura_pink": ("#F9A8D4", False, False, "cloth_vibrant", "borderless", "fur_tuft"),
+    "azure_silk": ("#38BDF8", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "celestial_indigo": ("#3730A3", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    # Organic fur, hide, leather & skin
+    "fox_fur": ("#E87A30", False, False, "warm_fur", "borderless", "fur_tuft"),
+    "fox_orange": ("#EA7B30", False, False, "warm_fur", "borderless", "fur_tuft"),
+    "fox_ear_pink": ("#F4B4C6", False, False, "organic_skin", "borderless", "fur_tuft"),
+    "warm_skin": ("#E6B89C", False, False, "organic_skin", "borderless", "fur_tuft"),
+    "stag_hide": ("#5D5070", False, False, "warm_fur", "borderless", "fur_tuft"),
+    "stag_coat_silver": ("#C4CEDE", False, False, "warm_fur", "borderless", "fur_tuft"),
+    "leather": ("#8A5330", False, False, "warm_fur", "bevel", "cloth_weave"),
+    "leather_light": ("#BA7D4D", False, False, "warm_fur", "bevel", "cloth_weave"),
+    # Dragon & aquatic scales
+    "dragon_scale": ("#48232E", False, False, "warm_fur", "borderless", "scale_drake"),
+    "dragon_crimson_scale": ("#C83A44", False, False, "warm_fur", "borderless", "scale_drake"),
+    "dragon_obsidian_scale": ("#463C5E", False, False, "metal_dark", "borderless", "scale_drake"),
+    "dragon_belly": ("#9B564A", False, False, "warm_fur", "borderless", "scale_drake"),
+    "deep_scale": ("#1E4670", False, False, "cloth_vibrant", "borderless", "scale_drake"),
+    "fin_blue": ("#3488B0", False, False, "crystal_translucent", "borderless", "feather_barb"),
+    # Wood & organic foliage
+    "oak_wood": ("#9C683C", False, False, "wood_organic", "bevel", "wood_plank"),
+    "dark_oak": ("#5C3B23", False, False, "wood_organic", "bevel", "wood_plank"),
+    "cherry_wood": ("#B4654A", False, False, "wood_organic", "bevel", "wood_plank"),
+    "bamboo_green": ("#65A34E", False, False, "foliage_organic", "borderless", "wood_plank"),
+    "leaf_green": ("#3E9444", False, False, "foliage_organic", "borderless", "foliage_leaf"),
+    "stem_green": ("#528538", False, False, "foliage_organic", "borderless", "foliage_leaf"),
+    "moss_foliage": ("#2F7D3B", False, False, "foliage_organic", "borderless", "foliage_leaf"),
+    # Crystals & translucent gems
+    "jade_emerald": ("#10B981", False, False, "crystal_translucent", "bevel", "crystal_facet"),
+    "frost_ice": ("#BAE6FD", False, False, "crystal_translucent", "bevel", "crystal_facet"),
+    "ruby_glass": ("#D9304C", False, False, "crystal_translucent", "bevel", "crystal_facet"),
+    # Emissive energy & spirit fire
+    "crimson_glow": ("#F43F5E", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "magma_glow": ("#FF6B1A", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "fire_core": ("#FFF394", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "fire_mid": ("#FF9224", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "fire_tip": ("#E0361C", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "amethyst_glow": ("#B060FF", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "teal_glow": ("#22E0D0", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "cyan_glow": ("#0EA5E9", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "gold_glow": ("#EAB308", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "star_berry": ("#60B0FF", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "emerald_glow": ("#34E0A1", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "blizzard_glow": ("#0284C7", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "spirit_fire_cyan": ("#0EA5E9", False, True, "emissive_vivid", "borderless", "energy_pulse"),
+    "spirit_fire_gold": ("#EAB308", False, True, "emissive_vivid", "borderless", "energy_pulse"),
 }
 
 
@@ -345,6 +383,8 @@ class StudioAssembler(pp.BbmodelAssembler):
         accent_material: str = "gold",
         gem_material: str = "crimson_glow",
         force_square_atlas: bool = False,
+        uv_padding: int = 1,
+        use_physics_anim: bool = True,
     ) -> None:
         super().__init__(
             model_name=model_name,
@@ -358,31 +398,65 @@ class StudioAssembler(pp.BbmodelAssembler):
         self.accent_material = accent_material
         self.gem_material = gem_material
         self.force_square_atlas = force_square_atlas
+        self.uv_padding = max(0, int(uv_padding))
+        self.use_physics_anim = bool(use_physics_anim)
         self._last_cube_faces: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self._last_albedo_bytes: bytes = b""
         self._last_emissive_bytes: bytes = b""
 
-    def _build_studio_ramps(self) -> Tuple[Dict[str, List[Tuple[int, int, int]]], set[str]]:
+    def _build_studio_ramps(
+        self,
+    ) -> Tuple[
+        Dict[str, List[Tuple[int, int, int]]],
+        set[str],
+        Dict[str, Tuple[str, str]],
+    ]:
+        crisp_emissives = {
+            "cyan_glow",
+            "gold_glow",
+            "spirit_fire_cyan",
+            "spirit_fire_gold",
+            "blizzard_glow",
+        }
         ramps: Dict[str, List[Tuple[int, int, int]]] = {}
         emissive_set: set[str] = set()
-        for mat_name, (hex_col, metallic, emissive, dark_anchor, max_l) in STUDIO_MATERIAL_DEFS.items():
+        surface_meta: Dict[str, Tuple[str, str]] = {}
+        for mat_name, (hex_col, metallic, emissive, surface_mode, border_mode, surface_grain) in STUDIO_MATERIAL_DEFS.items():
             eff_hex = self.palette_override.get(mat_name, hex_col)
-            ramps[mat_name] = self.engine.build_voxel_ramp_8(
+            ramp = self.engine.build_voxel_ramp_8(
                 eff_hex,
                 metallic=metallic,
                 emissive=emissive,
-                dark_anchor=dark_anchor,
-                max_L=max_l,
+                surface_mode=surface_mode,
             )
+            if mat_name in crisp_emissives:
+                # Cap top highlight lightness so cyan/gold glow pops crisply on white backdrops.
+                tuned: List[Tuple[int, int, int]] = []
+                for idx, rgb in enumerate(ramp):
+                    lv, cv, hv = pp.rgb_to_oklch(rgb)
+                    if idx >= 5:
+                        cap_l = 0.78 if mat_name == "blizzard_glow" else (0.82 if "cyan" in mat_name else 0.85)
+                        lv = min(lv, cap_l)
+                        cv = max(cv, 0.135)
+                    tuned.append(pp.clip_oklch_to_srgb(lv, cv, hv))
+                ramp = tuned
+            ramps[mat_name] = ramp
+            surface_meta[mat_name] = (border_mode, surface_grain)
             if emissive:
                 emissive_set.add(mat_name)
         for mat_name, hex_col in self.palette_override.items():
             if mat_name not in ramps:
                 is_em = mat_name.endswith("_glow")
-                ramps[mat_name] = self.engine.build_voxel_ramp_8(hex_col, emissive=is_em)
+                s_mode = "emissive_vivid" if is_em else "cloth_vibrant"
+                ramps[mat_name] = self.engine.build_voxel_ramp_8(
+                    hex_col,
+                    emissive=is_em,
+                    surface_mode=s_mode,
+                )
+                surface_meta[mat_name] = ("borderless", "energy_pulse" if is_em else "cloth_weave")
                 if is_em:
                     emissive_set.add(mat_name)
-        return ramps, emissive_set
+        return ramps, emissive_set, surface_meta
 
     def _paint_studio_detail(
         self,
@@ -397,6 +471,8 @@ class StudioAssembler(pp.BbmodelAssembler):
         seed: int,
         force_emissive: bool,
         outline_col: Tuple[int, int, int],
+        border_mode: str = "auto",
+        surface_grain: str = "auto",
     ) -> None:
         super()._paint_face(
             atlas,
@@ -410,6 +486,8 @@ class StudioAssembler(pp.BbmodelAssembler):
             seed=seed,
             force_emissive=force_emissive,
             outline_col=outline_col,
+            border_mode=border_mode,
+            surface_grain=surface_grain,
         )
         u1, v1, u2, v2 = uv
         fw = u2 - u1
@@ -438,12 +516,20 @@ class StudioAssembler(pp.BbmodelAssembler):
             set_px(fw - 3, eye_y, g_mid, glow=True)
         elif detail == "fox_face" and face_name == "north" and fw >= 5 and fh >= 4:
             eye_y = max(1, fh // 2 - 1)
+            vermilion = (224, 58, 46)
+            lash = (38, 30, 42)
+            # Glowing spirit eyes framed by dark upper lashes and shrine vermilion eye-corner markings.
             set_px(1, eye_y, g_hi, glow=True)
             set_px(fw - 2, eye_y, g_hi, glow=True)
-            set_px(1, eye_y - 1, dark, glow=False)
-            set_px(fw - 2, eye_y - 1, dark, glow=False)
+            set_px(0, eye_y, vermilion, glow=False)
+            set_px(fw - 1, eye_y, vermilion, glow=False)
+            set_px(1, eye_y - 1, lash, glow=False)
+            set_px(fw - 2, eye_y - 1, lash, glow=False)
+            if fw >= 7 and fh >= 5:
+                set_px(fw // 2, 1, vermilion, glow=False)
+                set_px(fw // 2 - 1, 1, vermilion, glow=False)
             for lx in range(1, fw - 1):
-                set_px(lx, fh - 1, (226, 214, 194), glow=False)
+                set_px(lx, fh - 1, ramp[min(len(ramp) - 2, 5)], glow=False)
         elif detail == "stag_face" and face_name == "north" and fw >= 4 and fh >= 4:
             eye_y = max(1, fh // 2 - 1)
             set_px(0, eye_y, g_hi, glow=True)
@@ -455,7 +541,7 @@ class StudioAssembler(pp.BbmodelAssembler):
             set_px(1, 1, g_hi, glow=True)
             set_px(fw - 2, 1, g_hi, glow=True)
             for lx in range(1, fw - 1, 2):
-                set_px(lx, fh - 1, (230, 224, 210), glow=False)
+                set_px(lx, fh - 1, (238, 232, 218), glow=False)
         elif detail == "chest_lock" and face_name == "north" and fw >= 2 and fh >= 3:
             set_px(fw // 2, fh // 2, g_hi, glow=True)
             set_px(0, 0, a_hi, glow=False)
@@ -469,12 +555,15 @@ class StudioAssembler(pp.BbmodelAssembler):
             for ly in range(fh):
                 for lx in range(fw):
                     edge = (lx == 0 or ly == 0 or lx == fw - 1 or ly == fh - 1)
-                    col = ramp[2 if edge else min(len(ramp) - 1, 4)]
+                    col = ramp[2 if edge else min(len(ramp) - 1, 5)]
                     set_px(lx, ly, col, glow=True)
 
     def _pack_and_bake_atlas(self) -> Tuple[bytes, bytes, Dict[str, Dict[str, Dict[str, Any]]]]:
-        ramps, emissive_set = self._build_studio_ramps()
-        outline_cols = {k: pp._contour_color(v[3]) for k, v in ramps.items()}
+        ramps, emissive_set, surface_meta = self._build_studio_ramps()
+        outline_cols = {
+            k: (v[1] if surface_meta.get(k, ("auto", "auto"))[0] == "borderless" else pp._contour_color(v[3]))
+            for k, v in ramps.items()
+        }
         accent_ramp = ramps.get(self.accent_material, ramps["gold"])
         gem_ramp = ramps.get(self.gem_material, ramps["crimson_glow"])
 
@@ -505,9 +594,12 @@ class StudioAssembler(pp.BbmodelAssembler):
                 face_jobs.append((fh, fw, idx, f_idx, cube, fname))
 
         face_jobs.sort(key=lambda item: (-max(item[0], item[1]), -item[0], -item[1], item[2], item[3]))
+        pad = max(0, int(self.uv_padding))
 
         if self.resolution is None:
-            res_w, res_h = pp.choose_compact_atlas_resolution([(fw, fh) for fh, fw, *_ in face_jobs])
+            res_w, res_h = pp.choose_compact_atlas_resolution(
+                [(fw + 2 * pad, fh + 2 * pad) for fh, fw, *_ in face_jobs]
+            )
             if self.force_square_atlas:
                 side = max(res_w, res_h)
                 res_w, res_h = side, side
@@ -519,13 +611,13 @@ class StudioAssembler(pp.BbmodelAssembler):
                 res_w, res_h = side, side
                 self.resolution = (res_w, res_h)
 
-        # Guarantee SkylinePacker fits cleanly; double resolution if needed
+        # Guarantee SkylinePacker fits cleanly with gutter padding; double resolution if needed
         while True:
             try:
                 packer = pp.SkylinePacker(res_w, res_h)
                 allocs: List[Tuple[int, int, int, int]] = []
                 for fh, fw, *_ in face_jobs:
-                    allocs.append(packer.alloc(fw, fh))
+                    allocs.append(packer.alloc(fw + 2 * pad, fh + 2 * pad))
                 break
             except ValueError:
                 res_w *= 2
@@ -534,10 +626,20 @@ class StudioAssembler(pp.BbmodelAssembler):
 
         atlas = np.zeros((res_h, res_w, 4), dtype=np.uint8)
         emissive_atlas = np.zeros((res_h, res_w, 4), dtype=np.uint8)
+        crisp_emissives = {
+            "cyan_glow",
+            "gold_glow",
+            "spirit_fire_cyan",
+            "spirit_fire_gold",
+            "blizzard_glow",
+        }
 
-        for (fh, fw, idx, f_idx, cube, fname), uv in zip(face_jobs, allocs):
+        for (fh, fw, idx, f_idx, cube, fname), alloc_uv in zip(face_jobs, allocs):
+            ax0, ay0, _ax1, _ay1 = alloc_uv
+            uv = (ax0 + pad, ay0 + pad, ax0 + pad + fw, ay0 + pad + fh)
             mat_key = cube.material if cube.material in ramps else "dark_steel"
             ramp = ramps[mat_key]
+            b_mode, g_mode = surface_meta.get(mat_key, ("auto", "auto"))
             force_em = (mat_key in emissive_set) or (cube.detail == "vfx_energy")
             self._paint_studio_detail(
                 atlas,
@@ -551,7 +653,31 @@ class StudioAssembler(pp.BbmodelAssembler):
                 seed=idx * 17 + f_idx * 5,
                 force_emissive=force_em,
                 outline_col=outline_cols[mat_key],
+                border_mode=b_mode,
+                surface_grain=g_mode,
             )
+            u1, v1, u2, v2 = uv
+            if mat_key in crisp_emissives:
+                # Balanced bloom gain keeps cyan/gold glow vivid against light backdrops.
+                em_patch = emissive_atlas[v1:v2, u1:u2]
+                em_on = em_patch[:, :, 3] > 0
+                if bool(np.any(em_on)):
+                    em_patch[em_on, :3] = np.clip(
+                        em_patch[em_on, :3].astype(np.float32) * 0.92,
+                        0.0,
+                        255.0,
+                    ).astype(np.uint8)
+            if pad > 0:
+                # Bleed-extrude 1px edge texels into gutter to prevent mipmap/UV seam bleeding.
+                for p in range(1, pad + 1):
+                    atlas[v1 - p, u1:u2] = atlas[v1, u1:u2]
+                    atlas[v2 - 1 + p, u1:u2] = atlas[v2 - 1, u1:u2]
+                    emissive_atlas[v1 - p, u1:u2] = emissive_atlas[v1, u1:u2]
+                    emissive_atlas[v2 - 1 + p, u1:u2] = emissive_atlas[v2 - 1, u1:u2]
+                    atlas[v1 - p : v2 + p, u1 - p] = atlas[v1 - p : v2 + p, u1]
+                    atlas[v1 - p : v2 + p, u2 - 1 + p] = atlas[v1 - p : v2 + p, u2 - 1]
+                    emissive_atlas[v1 - p : v2 + p, u1 - p] = emissive_atlas[v1 - p : v2 + p, u1]
+                    emissive_atlas[v1 - p : v2 + p, u2 - 1 + p] = emissive_atlas[v1 - p : v2 + p, u2 - 1]
             cube_faces[cube.uuid_str][fname] = {"uv": [uv[0], uv[1], uv[2], uv[3]], "texture": 0}
 
         self.last_uv_fill_ratio = packer.fill_ratio
@@ -563,6 +689,12 @@ class StudioAssembler(pp.BbmodelAssembler):
         self._last_albedo_bytes = albedo_bytes
         self._last_emissive_bytes = emissive_bytes
         return albedo_bytes, emissive_bytes, cube_faces
+
+    def build_dict(self) -> Tuple[Dict[str, Any], bytes, bytes]:
+        doc, albedo_bytes, emissive_bytes = super().build_dict()
+        if self.use_physics_anim and self.model_name in ASSET_ARCHETYPES:
+            doc = _apply_studio_physics_animations(doc, self.model_name)
+        return doc, albedo_bytes, emissive_bytes
 
     def build_mc_json_dict(
         self,
@@ -685,98 +817,151 @@ def make_animated_strip_png(
 def _build_abyssal_sovereign_boss(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "abyssal_sovereign_boss",
-        accent_material="gold",
+        accent_material="royal_gold",
         gem_material="crimson_glow",
         palette_override=palette_override,
     )
     asm.add_bone("root", [0, 0, 0])
     asm.add_bone("hitbox", [0, 0, 0], parent="root")
-    asm.add_cube("hitbox", "hitbox_main", [-12, 0, -12], [12, 48, 12], is_hitbox=True)
+    asm.add_cube("hitbox", "hitbox_main", [-13, 0, -13], [13, 50, 13], is_hitbox=True)
     asm.add_bone("ob_torso", [0, 22, 0], parent="root")
 
-    # Legs (y: 0..17)
-    for side, sx in (("left", 1), ("right", -1)):
-        b = f"{side}_leg"
-        x_lo = 1.2 if sx > 0 else -7.2
-        x_hi = 7.2 if sx > 0 else -1.2
-        cx = 0.5 * (x_lo + x_hi)
-        asm.add_bone(b, [cx, 17, 0], parent="root")
-        asm.add_cube(b, f"{side}_sabaton", [x_lo - 0.4, 0, -4.4], [x_hi + 0.4, 3.0, 3.6], material="dark_steel", detail="armor_plate")
-        asm.add_cube(b, f"{side}_greave", [x_lo, 3.1, -3.2], [x_hi, 11.2, 3.2], material="dark_steel", detail="armor_plate")
-        asm.add_cube(b, f"{side}_knee_guard", [x_lo + 0.4, 11.3, -3.9], [x_hi - 0.4, 14.1, -3.25], material="gold")
-        asm.add_cube(b, f"{side}_thigh", [x_lo + 0.2, 11.3, -3.0], [x_hi - 0.2, 17.0, 3.0], material="obsidian", detail="armor_plate")
+    # 2-Segment Articulated Legs in a Heroic Wide Warrior Stance (+/-6 deg)
+    for tag, sgn in (("l", 1.0), ("r", -1.0)):
+        cx = 4.3 * sgn
+        th = f"leg_{tag}_thigh"
+        sh = f"leg_{tag}_shin"
+        asm.add_bone(th, [cx, 17.4, 0.0], parent="root", rotation=[-5.0, 6.0 * sgn, 6.0 * sgn])
+        asm.add_cube(th, f"thigh_{tag}", [cx - 2.7, 11.2, -2.8], [cx + 2.7, 16.8, 2.8], material="obsidian", detail="armor_plate")
+        asm.add_cube(
+            th, f"knee_guard_{tag}", [cx - 2.2, 11.2, -4.1], [cx + 2.2, 13.8, -3.15],
+            origin=[cx, 12.5, -3.6], rotation=[-12.0, 0.0, 0.0], material="royal_gold",
+        )
 
-    # Body / Torso (y: 17.1..35)
-    asm.add_bone("body", [0, 17.2, 0], parent="root")
-    asm.add_cube("body", "waist_belt", [-7.0, 17.2, -4.2], [7.0, 20.4, 4.2], material="obsidian", detail="armor_plate")
-    asm.add_cube("body", "belt_buckle", [-2.2, 17.6, -5.0], [2.2, 20.2, -4.25], material="gold")
-    asm.add_cube("body", "left_tasset", [7.15, 13.8, -3.4], [8.5, 19.6, 3.4], material="dark_steel", detail="armor_trim")
-    asm.add_cube("body", "right_tasset", [-8.5, 13.8, -3.4], [-7.15, 19.6, 3.4], material="dark_steel", detail="armor_trim")
-    asm.add_cube("body", "chest_cuirass", [-8.2, 20.5, -5.0], [8.2, 33.4, 5.0], material="dark_steel", detail="armor_plate")
-    asm.add_cube("body", "chest_trim_top", [-8.5, 33.5, -5.2], [8.5, 35.0, 5.2], material="gold")
-    asm.add_cube("body", "back_spine_ridge", [-2.0, 21.5, 5.1], [2.0, 32.5, 6.2], material="gold")
+        asm.add_bone(sh, [cx, 10.8, 0.0], parent=th, rotation=[8.0, 0.0, -4.0 * sgn])
+        asm.add_cube(sh, f"greave_{tag}", [cx - 2.8, 3.3, -3.0], [cx + 2.8, 10.2, 3.0], material="abyssal_plate", detail="armor_plate")
+        asm.add_cube(sh, f"sabaton_{tag}", [cx - 3.2, 0.0, -4.5], [cx + 3.2, 3.1, 3.4], material="dark_steel", detail="armor_plate")
+
+    # Sculpted Armored Torso (y: 17.4..35.4) + Flared Hip Tassets
+    asm.add_bone("body", [0, 17.4, 0], parent="root")
+    asm.add_cube("body", "waist_belt", [-6.8, 17.6, -4.1], [6.8, 20.6, 4.1], material="obsidian", detail="armor_plate")
+    asm.add_cube("body", "belt_buckle", [-2.2, 17.9, -5.0], [2.2, 20.4, -4.2], material="royal_gold")
+    asm.add_cube(
+        "body", "left_tasset", [7.3, 13.8, -3.3], [8.6, 19.6, 3.3],
+        origin=[7.3, 19.6, 0.0], rotation=[0.0, 0.0, 14.0], material="dark_steel", detail="armor_trim",
+    )
+    asm.add_cube(
+        "body", "right_tasset", [-8.6, 13.8, -3.3], [-7.3, 19.6, 3.3],
+        origin=[-7.3, 19.6, 0.0], rotation=[0.0, 0.0, -14.0], material="dark_steel", detail="armor_trim",
+    )
+    asm.add_cube("body", "chest_cuirass", [-8.0, 20.7, -4.9], [8.0, 33.4, 4.9], material="abyssal_plate", detail="armor_plate")
+    asm.add_cube("body", "chest_trim_top", [-8.3, 33.5, -5.1], [8.3, 35.1, 5.1], material="royal_gold")
+    asm.add_cube("body", "back_spine_ridge", [-1.9, 21.6, 5.05], [1.9, 32.5, 6.0], material="royal_gold")
 
     # Glowing crimson chest core (ef_)
     asm.add_bone("ef_chest_core", [0, 27.0, -5.6], parent="body")
-    asm.add_cube("ef_chest_core", "core_frame", [-3.4, 24.0, -5.55], [3.4, 30.0, -5.1], material="gold")
-    asm.add_cube("ef_chest_core", "core_gem", [-2.2, 25.0, -6.35], [2.2, 29.0, -5.6], material="crimson_glow", detail="magma_core")
+    asm.add_cube("ef_chest_core", "core_frame", [-3.4, 24.0, -5.55], [3.4, 30.0, -5.05], material="royal_gold")
+    asm.add_cube("ef_chest_core", "core_gem", [-2.2, 25.0, -6.4], [2.2, 29.0, -5.65], material="crimson_glow", detail="magma_core")
 
-    # Flowing tattered crimson cape
-    asm.add_bone("cape", [0, 33.4, 6.3], parent="body")
-    asm.add_cube("cape", "cape_upper", [-7.2, 22.0, 6.35], [7.2, 33.4, 7.6], material="crimson_cloth", detail="armor_trim")
-    asm.add_cube("cape", "cape_mid", [-8.0, 11.4, 6.9], [8.0, 21.9, 8.1], material="crimson_cloth")
-    asm.add_cube("cape", "cape_hem_l", [1.0, 4.0, 7.3], [7.6, 11.3, 8.4], material="velvet")
-    asm.add_cube("cape", "cape_hem_r", [-7.6, 4.0, 7.3], [-1.0, 11.3, 8.4], material="velvet")
-    asm.add_cube("cape", "cape_gold_border", [-6.6, 32.0, 7.65], [6.6, 33.3, 8.2], material="gold")
+    # 3-Segment Flowing Royal Crimson Cape draped back at 10 -> 16 -> 22 deg
+    asm.add_bone("cape_top", [0.0, 33.4, 6.2], parent="body", rotation=[-10.0, 0.0, 0.0])
+    asm.add_cube("cape_top", "cape_gold_clasp", [-6.8, 32.2, 6.6], [6.8, 33.5, 7.6], material="royal_gold")
+    asm.add_cube("cape_top", "cape_upper", [-7.2, 22.8, 6.4], [7.2, 32.1, 7.5], material="shrine_vermilion")
 
-    # Head & Crown Horns (h_head)
-    asm.add_bone("h_head", [0, 35.1, 0], parent="body")
-    asm.add_cube("h_head", "helm_skull", [-4.6, 35.2, -4.6], [4.6, 44.2, 4.6], material="obsidian", detail="visor_face")
-    asm.add_cube("h_head", "crown_band", [-4.9, 44.3, -4.9], [4.9, 45.8, 4.9], material="gold")
-    asm.add_cube("h_head", "crown_spire_mid", [-1.2, 45.9, -4.6], [1.2, 49.4, -2.6], material="gold")
-    asm.add_cube("h_head", "horn_l_base", [4.8, 41.2, -1.6], [8.8, 44.0, 1.6], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_l_tip", [7.6, 44.1, -1.3], [10.4, 50.2, 1.3], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_r_base", [-8.8, 41.2, -1.6], [-4.8, 44.0, 1.6], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_r_tip", [-10.4, 44.1, -1.3], [-7.6, 50.2, 1.3], material="horn_dark", detail="horn_carved")
+    asm.add_bone("cape_mid", [0.0, 22.4, 6.95], parent="cape_top", rotation=[-6.0, 0.0, 0.0])
+    asm.add_cube("cape_mid", "cape_middle", [-7.9, 13.0, 6.45], [7.9, 22.2, 7.55], material="crimson_cloth")
 
+    asm.add_bone("cape_hem", [0.0, 12.6, 7.0], parent="cape_mid", rotation=[-6.0, 0.0, 0.0])
+    asm.add_cube("cape_hem", "cape_hem_l", [2.6, 4.4, 6.5], [7.6, 12.4, 7.55], material="velvet")
+    asm.add_cube("cape_hem", "cape_hem_r", [-7.6, 4.4, 6.5], [-2.6, 12.4, 7.55], material="velvet")
+    asm.add_cube("cape_hem", "cape_hem_c", [-2.4, 6.2, 6.55], [2.4, 12.4, 7.5], material="crimson_cloth")
+
+    # Head & Tilted Horned Obsidian Crown (h_head)
+    asm.add_bone("h_head", [0, 35.2, 0], parent="body")
+    asm.add_cube("h_head", "helm_skull", [-4.5, 35.4, -4.5], [4.5, 44.2, 4.5], material="obsidian", detail="visor_face")
+    asm.add_cube("h_head", "crown_band", [-4.8, 44.3, -4.8], [4.8, 45.8, 4.8], material="royal_gold")
+    asm.add_cube(
+        "h_head", "crown_spire_mid", [-1.1, 46.1, -4.8], [1.1, 49.8, -3.1],
+        origin=[0.0, 46.1, -3.9], rotation=[-12.0, 0.0, 0.0], material="royal_gold",
+    )
+    asm.add_cube(
+        "h_head", "crown_spire_l", [2.4, 46.1, -4.6], [4.2, 48.8, -3.2],
+        origin=[3.3, 46.1, -3.9], rotation=[-10.0, 0.0, -14.0], material="royal_gold",
+    )
+    asm.add_cube(
+        "h_head", "crown_spire_r", [-4.2, 46.1, -4.6], [-2.4, 48.8, -3.2],
+        origin=[-3.3, 46.1, -3.9], rotation=[-10.0, 0.0, 14.0], material="royal_gold",
+    )
+    # Angled Curved Obsidian Crown Horns (+/-22 deg flare + swept upward tips)
+    for tag, sgn in (("l", 1.0), ("r", -1.0)):
+        bx0, bx1 = (5.2, 8.75) if sgn > 0 else (-8.75, -5.2)
+        asm.add_cube(
+            "h_head", f"horn_{tag}_base", [bx0, 41.6, -1.4], [bx1, 43.9, 1.4],
+            origin=[5.2 * sgn, 42.75, 0.0], rotation=[0.0, -10.0 * sgn, 20.0 * sgn],
+            material="horn_dark", detail="horn_carved",
+        )
+        tx0, tx1 = (8.0, 10.2) if sgn > 0 else (-10.2, -8.0)
+        asm.add_cube(
+            "h_head", f"horn_{tag}_tip", [tx0, 45.3, -1.0], [tx1, 51.2, 1.2],
+            origin=[9.1 * sgn, 45.3, 0.1], rotation=[-14.0, 0.0, -14.0 * sgn],
+            material="horn_dark", detail="horn_carved",
+        )
+
+    # 2-Segment Articulated Arms with Angled Layered Pauldrons (tight concave elbow pivots)
     # Left Arm (shielded gauntlet)
-    asm.add_bone("left_arm", [11.2, 31.6, 0], parent="body")
-    asm.add_cube("left_arm", "l_pauldron", [8.7, 29.8, -5.0], [15.4, 35.6, 5.0], material="obsidian", detail="armor_plate")
-    asm.add_cube("left_arm", "l_pauldron_crest", [11.0, 35.7, -3.4], [14.6, 37.8, 3.4], material="gold")
-    asm.add_cube("left_arm", "l_upper_arm", [9.2, 22.8, -2.8], [14.2, 29.6, 2.8], material="dark_steel", detail="armor_plate")
-    asm.add_cube("left_arm", "l_gauntlet", [8.9, 15.2, -3.2], [14.5, 22.6, 3.2], material="dark_steel", detail="armor_trim")
-    asm.add_cube("left_arm", "l_knuckle_glow", [9.6, 15.8, -3.9], [13.8, 18.2, -3.25], material="crimson_glow")
+    asm.add_bone("arm_l_upper", [11.2, 31.8, 0.0], parent="body", rotation=[6.0, 0.0, 10.0])
+    asm.add_cube(
+        "arm_l_upper", "l_pauldron_main", [9.2, 31.0, -4.8], [15.8, 36.0, 4.8],
+        origin=[9.2, 33.5, 0.0], rotation=[0.0, 0.0, -14.0], material="obsidian", detail="armor_plate",
+    )
+    asm.add_cube(
+        "arm_l_upper", "l_pauldron_crest", [11.0, 36.4, -3.4], [14.8, 38.4, 3.4],
+        origin=[9.2, 33.5, 0.0], rotation=[0.0, 0.0, -14.0], material="royal_gold",
+    )
+    asm.add_cube("arm_l_upper", "l_upper_arm", [9.4, 23.2, -2.6], [14.0, 29.2, 2.6], material="dark_steel", detail="armor_plate")
 
-    # Right Arm + Greatsword
-    asm.add_bone("right_arm", [-11.2, 31.6, 0], parent="body")
-    asm.add_cube("right_arm", "r_pauldron", [-15.4, 29.8, -5.0], [-8.7, 35.6, 5.0], material="obsidian", detail="armor_plate")
-    asm.add_cube("right_arm", "r_pauldron_crest", [-14.6, 35.7, -3.4], [-11.0, 37.8, 3.4], material="gold")
-    asm.add_cube("right_arm", "r_upper_arm", [-14.2, 22.8, -2.8], [-9.2, 29.6, 2.8], material="dark_steel", detail="armor_plate")
-    asm.add_cube("right_arm", "r_gauntlet", [-14.5, 15.2, -3.2], [-8.9, 22.6, 3.2], material="dark_steel", detail="armor_trim")
+    asm.add_bone("arm_l_forearm", [11.7, 23.1, -2.6], parent="arm_l_upper", rotation=[18.0, 6.0, -8.0])
+    asm.add_cube("arm_l_forearm", "l_gauntlet", [9.1, 15.2, -3.0], [14.3, 22.85, 3.0], material="abyssal_plate", detail="armor_trim")
+    asm.add_cube("arm_l_forearm", "l_knuckle_glow", [9.8, 15.8, -3.75], [13.6, 18.2, -3.1], material="crimson_glow")
 
-    asm.add_bone("sword", [-11.7, 17.5, -3.4], parent="right_arm")
-    asm.add_cube("sword", "sw_pommel", [-12.9, 16.3, 3.5], [-10.5, 18.7, 5.9], material="gold")
-    asm.add_cube("sword", "sw_grip", [-12.5, 16.7, -8.5], [-10.9, 18.3, -3.4], material="leather", detail="grip_wrap")
-    asm.add_cube("sword", "sw_guard", [-16.2, 15.8, -11.0], [-7.2, 19.2, -8.6], material="gold", detail="armor_trim")
-    asm.add_cube("sword", "sw_guard_gem", [-12.6, 19.25, -10.6], [-10.8, 20.4, -9.0], material="crimson_glow")
-    asm.add_cube("sword", "sw_blade_base", [-14.0, 16.6, -24.0], [-9.4, 18.4, -11.1], material="steel", detail="blade_rune")
-    asm.add_cube("sword", "sw_blade_mid", [-13.6, 16.8, -36.5], [-9.8, 18.2, -24.1], material="steel", detail="blade_rune")
-    asm.add_cube("sword", "sw_blade_tip", [-12.7, 17.0, -43.0], [-10.7, 18.0, -36.6], material="crimson_glow", detail="blade_edge")
+    # Right Arm + Articulated Forearm + Weapon Socket (Greatsword)
+    asm.add_bone("arm_r_upper", [-11.2, 31.8, 0.0], parent="body", rotation=[10.0, 0.0, -10.0])
+    asm.add_cube(
+        "arm_r_upper", "r_pauldron_main", [-15.8, 31.0, -4.8], [-9.2, 36.0, 4.8],
+        origin=[-9.2, 33.5, 0.0], rotation=[0.0, 0.0, 14.0], material="obsidian", detail="armor_plate",
+    )
+    asm.add_cube(
+        "arm_r_upper", "r_pauldron_crest", [-14.8, 36.4, -3.4], [-11.0, 38.4, 3.4],
+        origin=[-9.2, 33.5, 0.0], rotation=[0.0, 0.0, 14.0], material="royal_gold",
+    )
+    asm.add_cube("arm_r_upper", "r_upper_arm", [-14.0, 23.2, -2.6], [-9.4, 29.2, 2.6], material="dark_steel", detail="armor_plate")
+
+    asm.add_bone("arm_r_forearm", [-11.7, 23.1, -2.6], parent="arm_r_upper", rotation=[22.0, -6.0, 8.0])
+    asm.add_cube("arm_r_forearm", "r_gauntlet", [-14.3, 15.2, -3.0], [-9.1, 22.85, 3.0], material="abyssal_plate", detail="armor_trim")
+
+    asm.add_bone("weapon_socket", [-11.7, 17.5, -3.4], parent="arm_r_forearm", rotation=[-6.0, 0.0, 0.0])
+    asm.add_cube("weapon_socket", "sw_pommel", [-12.9, 16.3, 3.6], [-10.5, 18.7, 6.0], material="royal_gold")
+    asm.add_cube("weapon_socket", "sw_grip", [-12.5, 16.7, -8.5], [-10.9, 18.3, -3.6], material="leather", detail="grip_wrap")
+    asm.add_cube("weapon_socket", "sw_guard", [-16.2, 15.8, -11.0], [-7.2, 19.2, -8.6], material="royal_gold", detail="armor_trim")
+    asm.add_cube("weapon_socket", "sw_guard_gem", [-12.6, 19.25, -10.6], [-10.8, 20.4, -9.0], material="crimson_glow")
+    asm.add_cube("weapon_socket", "sw_blade_base", [-14.0, 16.6, -24.0], [-9.4, 18.4, -11.1], material="mithril_silver", detail="blade_rune")
+    asm.add_cube("weapon_socket", "sw_blade_mid", [-13.6, 16.8, -36.5], [-9.8, 18.2, -24.1], material="steel", detail="blade_rune")
+    asm.add_cube("weapon_socket", "sw_blade_tip", [-12.7, 17.0, -43.0], [-10.7, 18.0, -36.6], material="crimson_glow", detail="blade_edge")
 
     # VFX Crescent Slash Arc (well clear of body/sword in rest pose, scale=0 in idle)
-    asm.add_bone("vfx_slash_arc", [0, 24.0, -18.0], parent="root")
-    asm.add_cube("vfx_slash_arc", "vfx_arc_1", [-19.0, 27.5, -24.5], [-11.5, 29.8, -22.8], material="gold_glow", detail="vfx_energy")
-    asm.add_cube("vfx_slash_arc", "vfx_arc_2", [-11.0, 24.5, -27.5], [-2.5, 27.5, -25.6], material="crimson_glow", detail="vfx_energy")
-    asm.add_cube("vfx_slash_arc", "vfx_arc_3", [-2.0, 21.5, -29.0], [7.0, 24.8, -27.0], material="crimson_glow", detail="vfx_energy")
-    asm.add_cube("vfx_slash_arc", "vfx_arc_4", [7.5, 18.2, -27.5], [15.5, 21.2, -25.6], material="gold_glow", detail="vfx_energy")
-    asm.add_cube("vfx_slash_arc", "vfx_arc_5", [16.0, 15.2, -24.5], [21.5, 17.6, -22.8], material="crimson_glow", detail="vfx_energy")
+    asm.add_bone("vfx_slash_arc", [0, 24.0, -24.0], parent="root")
+    asm.add_cube("vfx_slash_arc", "vfx_arc_1", [-19.0, 27.5, -30.5], [-11.5, 29.8, -28.8], material="gold_glow", detail="vfx_energy")
+    asm.add_cube("vfx_slash_arc", "vfx_arc_2", [-11.0, 24.5, -33.5], [-2.5, 27.5, -31.6], material="crimson_glow", detail="vfx_energy")
+    asm.add_cube("vfx_slash_arc", "vfx_arc_3", [-2.0, 21.5, -35.0], [7.0, 24.8, -33.0], material="crimson_glow", detail="vfx_energy")
+    asm.add_cube("vfx_slash_arc", "vfx_arc_4", [7.5, 18.2, -33.5], [15.5, 21.2, -31.6], material="gold_glow", detail="vfx_energy")
+    asm.add_cube("vfx_slash_arc", "vfx_arc_5", [16.0, 15.2, -30.5], [21.5, 17.6, -28.8], material="crimson_glow", detail="vfx_energy")
 
     asm.add_animation(
         "idle", "loop", 2.0,
         {
             "body": [
                 ("position", 0.0, (0, 0, 0), "catmullrom"),
-                ("position", 1.0, (0, 1.1, 0), "catmullrom"),
+                ("position", 1.0, (0, 1.0, 0), "catmullrom"),
                 ("position", 2.0, (0, 0, 0), "catmullrom"),
             ],
             "h_head": [
@@ -784,20 +969,40 @@ def _build_abyssal_sovereign_boss(palette_override: Optional[Mapping[str, str]] 
                 ("rotation", 1.0, (-3, 6, 0), "catmullrom"),
                 ("rotation", 2.0, (2, -5, 0), "catmullrom"),
             ],
-            "right_arm": [
-                ("rotation", 0.0, (-12, 0, -4), "catmullrom"),
-                ("rotation", 1.0, (-18, 0, -6), "catmullrom"),
-                ("rotation", 2.0, (-12, 0, -4), "catmullrom"),
+            "arm_r_upper": [
+                ("rotation", 0.0, (-4, 0, -2), "catmullrom"),
+                ("rotation", 1.0, (-10, 0, -5), "catmullrom"),
+                ("rotation", 2.0, (-4, 0, -2), "catmullrom"),
             ],
-            "left_arm": [
-                ("rotation", 0.0, (-6, 0, 5), "catmullrom"),
-                ("rotation", 1.0, (-10, 0, 8), "catmullrom"),
-                ("rotation", 2.0, (-6, 0, 5), "catmullrom"),
+            "arm_r_forearm": [
+                ("rotation", 0.0, (-4, 0, 0), "catmullrom"),
+                ("rotation", 1.0, (4, 0, 0), "catmullrom"),
+                ("rotation", 2.0, (-4, 0, 0), "catmullrom"),
             ],
-            "cape": [
-                ("rotation", 0.0, (6, 0, 0), "catmullrom"),
-                ("rotation", 1.0, (14, 0, 0), "catmullrom"),
-                ("rotation", 2.0, (6, 0, 0), "catmullrom"),
+            "arm_l_upper": [
+                ("rotation", 0.0, (-3, 0, 3), "catmullrom"),
+                ("rotation", 1.0, (-7, 0, 6), "catmullrom"),
+                ("rotation", 2.0, (-3, 0, 3), "catmullrom"),
+            ],
+            "arm_l_forearm": [
+                ("rotation", 0.0, (-3, 0, 0), "catmullrom"),
+                ("rotation", 1.0, (5, 0, 0), "catmullrom"),
+                ("rotation", 2.0, (-3, 0, 0), "catmullrom"),
+            ],
+            "cape_top": [
+                ("rotation", 0.0, (3, 0, 0), "catmullrom"),
+                ("rotation", 1.0, (9, 0, 0), "catmullrom"),
+                ("rotation", 2.0, (3, 0, 0), "catmullrom"),
+            ],
+            "cape_mid": [
+                ("rotation", 0.0, (-3, 0, 0), "catmullrom"),
+                ("rotation", 1.0, (8, 0, 0), "catmullrom"),
+                ("rotation", 2.0, (-3, 0, 0), "catmullrom"),
+            ],
+            "cape_hem": [
+                ("rotation", 0.0, (-5, 0, 0), "catmullrom"),
+                ("rotation", 1.0, (10, 0, 0), "catmullrom"),
+                ("rotation", 2.0, (-5, 0, 0), "catmullrom"),
             ],
             "vfx_slash_arc": [
                 ("scale", 0.0, (0, 0, 0), "linear"),
@@ -811,29 +1016,50 @@ def _build_abyssal_sovereign_boss(palette_override: Optional[Mapping[str, str]] 
         {
             "body": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.45, (-12, -32, 0), "catmullrom"),
-                ("rotation", 0.85, (20, 38, 0), "catmullrom"),
-                ("rotation", 1.25, (12, 26, 0), "catmullrom"),
+                ("rotation", 0.45, (-12, -30, 0), "catmullrom"),
+                ("rotation", 0.85, (18, 36, 0), "catmullrom"),
+                ("rotation", 1.25, (10, 24, 0), "catmullrom"),
                 ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
-            "right_arm": [
-                ("rotation", 0.0, (-12, 0, -4), "catmullrom"),
-                ("rotation", 0.45, (-125, -18, -22), "catmullrom"),
-                ("rotation", 0.80, (48, 28, 12), "catmullrom"),
-                ("rotation", 1.20, (32, 16, 6), "catmullrom"),
-                ("rotation", 1.6, (-12, 0, -4), "catmullrom"),
+            "arm_r_upper": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (-115, -16, -20), "catmullrom"),
+                ("rotation", 0.80, (44, 26, 12), "catmullrom"),
+                ("rotation", 1.20, (28, 14, 6), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
-            "left_arm": [
-                ("rotation", 0.0, (-6, 0, 5), "catmullrom"),
-                ("rotation", 0.45, (-32, 15, 22), "catmullrom"),
-                ("rotation", 0.85, (28, -18, 14), "catmullrom"),
-                ("rotation", 1.6, (-6, 0, 5), "catmullrom"),
+            "arm_r_forearm": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (-24, 0, 0), "catmullrom"),
+                ("rotation", 0.80, (14, 0, 0), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
-            "cape": [
-                ("rotation", 0.0, (6, 0, 0), "catmullrom"),
-                ("rotation", 0.50, (24, 10, 0), "catmullrom"),
-                ("rotation", 0.90, (36, -16, 0), "catmullrom"),
-                ("rotation", 1.6, (6, 0, 0), "catmullrom"),
+            "arm_l_upper": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (-28, 14, 18), "catmullrom"),
+                ("rotation", 0.85, (24, -16, 12), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "arm_l_forearm": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (-16, 0, 0), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "cape_top": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.50, (16, 8, 0), "catmullrom"),
+                ("rotation", 0.90, (24, -14, 0), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "cape_mid": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.65, (18, 0, 0), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "cape_hem": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.80, (22, 0, 0), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
             "vfx_slash_arc": [
                 ("scale", 0.0, (0, 0, 0), "linear"),
@@ -853,120 +1079,218 @@ def _build_abyssal_sovereign_boss(palette_override: Optional[Mapping[str, str]] 
 def _build_infernal_elder_dragon(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "infernal_elder_dragon",
-        accent_material="gold",
+        accent_material="royal_gold",
         gem_material="magma_glow",
         palette_override=palette_override,
     )
     asm.add_bone("root", [0, 0, 0])
     asm.add_bone("hitbox", [0, 0, 0], parent="root")
-    asm.add_cube("hitbox", "hitbox_main", [-18, 0, -18], [18, 34, 18], is_hitbox=True)
+    asm.add_cube("hitbox", "hitbox_main", [-18, 0, -18], [18, 36, 18], is_hitbox=True)
     asm.add_bone("ob_body", [0, 16, 0], parent="root")
 
-    # Quadruped Torso (y: 11..23, z: -12..14)
-    asm.add_bone("body", [0, 16, 2], parent="root")
-    asm.add_cube("body", "chest_core", [-7.0, 12.0, -12.0], [7.0, 23.0, 1.0], material="dragon_scale", detail="dragon_body")
-    asm.add_cube("body", "chest_magma_ribs", [-5.4, 11.1, -11.0], [5.4, 11.95, 0.0], material="magma_glow", detail="magma_core")
-    asm.add_cube("body", "hind_torso", [-6.0, 12.6, 1.1], [6.0, 22.0, 14.0], material="dragon_scale", detail="dragon_body")
-    asm.add_cube("body", "belly_plate", [-4.6, 11.8, 1.5], [4.6, 12.55, 13.0], material="dragon_belly")
+    # Sculpted Quadruped Drake Torso (broad chest, tucked waist, muscular haunches)
+    asm.add_bone("body", [0, 16.5, 2.0], parent="root")
+    asm.add_cube("body", "chest_core", [-6.8, 12.2, -11.6], [6.8, 22.8, 0.8], material="dragon_crimson_scale", detail="dragon_body")
+    asm.add_cube("body", "chest_magma_ribs", [-5.2, 11.2, -10.8], [5.2, 12.1, 0.0], material="magma_glow", detail="magma_core")
+    asm.add_cube("body", "waist_core", [-5.2, 13.2, 0.9], [5.2, 21.8, 7.6], material="dragon_crimson_scale", detail="dragon_body")
+    asm.add_cube("body", "hind_torso", [-5.8, 12.8, 7.7], [5.8, 22.2, 14.2], material="dragon_crimson_scale", detail="dragon_body")
+    asm.add_cube("body", "belly_plate", [-4.2, 11.8, 1.4], [4.2, 12.7, 13.2], material="dragon_belly")
 
-    # Magma spine plates (ef_)
-    asm.add_bone("ef_magma_spine", [0, 23.1, 0], parent="body")
-    for idx, z0 in enumerate((-10.5, -5.5, -0.5, 4.5, 9.5)):
+    # Swept-back angled dorsal magma spine plates (ef_)
+    asm.add_bone("ef_magma_spine", [0, 23.0, 0], parent="body")
+    for idx, z0 in enumerate((-10.2, -5.2, -0.2, 4.8, 9.8)):
         asm.add_cube(
             "ef_magma_spine",
             f"spine_plate_{idx}",
-            [-1.2, 23.1, z0],
-            [1.2, 26.2 - idx * 0.2, z0 + 3.2],
+            [-1.1, 23.4, z0],
+            [1.1, 26.8 - idx * 0.2, z0 + 2.8],
+            origin=[0.0, 23.4, z0 + 1.4],
+            rotation=[24.0, 0.0, 0.0],
             material="magma_glow" if idx % 2 == 0 else "horn_dark",
             detail="horn_carved" if idx % 2 else "magma_core",
         )
 
-    # 4 Articulated Clawed Legs
+    # 4 Articulated 2-Segment Clawed Legs (thigh -> shin/claw)
     leg_defs = [
-        ("fl_leg", 7.3, 12.3, -10.0, -5.0),
-        ("fr_leg", -12.3, -7.3, -10.0, -5.0),
-        ("bl_leg", 6.3, 11.3, 6.5, 11.5),
-        ("br_leg", -11.3, -6.3, 6.5, 11.5),
+        ("fl", 9.6, -7.8, -14.0, 18.0, 8.0),
+        ("fr", -9.6, -7.8, -14.0, 18.0, -8.0),
+        ("bl", 8.8, 9.8, 16.0, -20.0, 8.0),
+        ("br", -8.8, 9.8, 16.0, -20.0, -8.0),
     ]
-    for lname, x0, x1, z0, z1 in leg_defs:
-        cx, cz = 0.5 * (x0 + x1), 0.5 * (z0 + z1)
-        asm.add_bone(lname, [cx, 15.0, cz], parent="body")
-        asm.add_cube(lname, f"{lname}_upper", [x0, 7.6, z0], [x1, 16.5, z1], material="dragon_scale", detail="scales")
-        asm.add_cube(lname, f"{lname}_lower", [x0 + 0.4, 2.2, z0 + 0.4], [x1 - 0.4, 7.5, z1 - 0.4], material="obsidian", detail="scales")
-        asm.add_cube(lname, f"{lname}_foot", [x0 - 0.2, 0.0, z0 - 1.4], [x1 + 0.2, 2.1, z1 + 0.2], material="horn_dark")
+    for tag, cx, cz, r_th, r_sh, rz_out in leg_defs:
+        th = f"{tag}_thigh"
+        sh = f"{tag}_shin"
+        asm.add_bone(th, [cx, 15.2, cz], parent="body", rotation=[r_th, 0.0, rz_out])
+        asm.add_cube(th, f"{tag}_upper", [cx - 2.2, 8.8, cz - 2.3], [cx + 2.2, 16.0, cz + 2.3], material="dragon_crimson_scale", detail="scales")
 
-    # Articulated 2-Segment Neck -> Head -> Hinged Jaw
-    asm.add_bone("neck_1", [0, 20.0, -12.2], parent="body")
-    asm.add_cube("neck_1", "neck_seg_1", [-4.0, 17.5, -19.5], [4.0, 24.5, -12.2], material="dragon_scale", detail="dragon_body")
-    asm.add_cube("neck_1", "neck_crest_1", [-0.9, 24.6, -18.5], [0.9, 27.4, -14.0], material="magma_glow")
+        asm.add_bone(sh, [cx, 8.2, cz], parent=th, rotation=[r_sh, 0.0, -rz_out])
+        asm.add_cube(sh, f"{tag}_lower", [cx - 1.8, 2.3, cz - 1.8], [cx + 1.8, 7.6, cz + 1.8], material="dragon_obsidian_scale", detail="scales")
+        asm.add_cube(sh, f"{tag}_foot", [cx - 2.2, 0.0, cz - 3.0], [cx + 2.2, 2.15, cz + 2.1], material="horn_dark")
+        asm.add_cube(sh, f"{tag}_claw_l", [cx + 0.7, 0.2, cz - 4.4], [cx + 1.7, 1.6, cz - 3.1], material="ivory")
+        asm.add_cube(sh, f"{tag}_claw_r", [cx - 1.7, 0.2, cz - 4.4], [cx - 0.7, 1.6, cz - 3.1], material="ivory")
 
-    asm.add_bone("neck_2", [0, 23.0, -19.7], parent="neck_1")
-    asm.add_cube("neck_2", "neck_seg_2", [-3.5, 21.0, -26.2], [3.5, 27.2, -19.7], material="dragon_scale", detail="dragon_body")
+    # 3-Segment S-Curved Articulated Neck (tight concave pivots so segments flow cleanly)
+    asm.add_bone("neck_1", [0.0, 22.8, -11.7], parent="body", rotation=[22.0, 0.0, 0.0])
+    asm.add_cube("neck_1", "neck_seg_1", [-3.9, 17.2, -19.4], [3.9, 23.2, -12.0], material="dragon_crimson_scale", detail="dragon_body")
+    asm.add_cube(
+        "neck_1", "neck_crest_1", [-0.9, 23.8, -18.2], [0.9, 26.8, -14.6],
+        origin=[0.0, 23.8, -14.6], rotation=[20.0, 0.0, 0.0], material="magma_glow",
+    )
 
-    asm.add_bone("h_head", [0, 25.0, -26.4], parent="neck_2")
-    asm.add_cube("h_head", "skull_main", [-4.6, 22.8, -34.2], [4.6, 30.2, -26.4], material="dragon_scale", detail="dragon_head")
-    asm.add_cube("h_head", "snout_upper", [-3.6, 24.5, -41.4], [3.6, 28.4, -34.3], material="dragon_scale", detail="dragon_snout_upper")
-    asm.add_cube("h_head", "horn_l_a", [2.6, 30.3, -30.5], [5.2, 33.8, -25.0], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_l_b", [3.8, 33.9, -27.0], [6.0, 38.2, -21.0], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_r_a", [-5.2, 30.3, -30.5], [-2.6, 33.8, -25.0], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "horn_r_b", [-6.0, 33.9, -27.0], [-3.8, 38.2, -21.0], material="horn_dark", detail="horn_carved")
-    asm.add_cube("h_head", "fang_l", [2.2, 23.4, -40.8], [3.2, 24.45, -39.6], material="ivory")
-    asm.add_cube("h_head", "fang_r", [-3.2, 23.4, -40.8], [-2.2, 24.45, -39.6], material="ivory")
+    asm.add_bone("neck_2", [0.0, 17.4, -19.6], parent="neck_1", rotation=[-12.0, 0.0, 0.0])
+    asm.add_cube("neck_2", "neck_seg_2", [-3.3, 17.8, -26.8], [3.3, 23.4, -19.8], material="dragon_crimson_scale", detail="dragon_body")
+    asm.add_cube(
+        "neck_2", "neck_crest_2", [-0.8, 24.0, -25.6], [0.8, 26.6, -22.2],
+        origin=[0.0, 24.0, -22.2], rotation=[18.0, 0.0, 0.0], material="horn_dark",
+    )
 
-    asm.add_bone("jaw", [0, 22.6, -34.0], parent="h_head")
-    asm.add_cube("jaw", "lower_jaw", [-3.3, 20.6, -40.8], [3.3, 22.6, -33.2], material="dragon_belly", detail="dragon_snout_lower")
+    # Horned Sculpted Elder Dragon Skull + Brow Crests + Swept Horns + Hinged Fang Jaw
+    asm.add_bone("h_head", [0.0, 18.0, -27.0], parent="neck_2", rotation=[-10.0, 0.0, 0.0])
+    asm.add_cube("h_head", "skull_main", [-4.4, 18.4, -35.6], [4.4, 25.4, -27.2], material="dragon_crimson_scale", detail="dragon_head")
+    asm.add_cube(
+        "h_head", "brow_l", [2.2, 25.85, -35.0], [4.5, 27.1, -30.2],
+        origin=[2.2, 25.85, -30.2], rotation=[6.0, 6.0, -8.0], material="horn_dark",
+    )
+    asm.add_cube(
+        "h_head", "brow_r", [-4.5, 25.85, -35.0], [-2.2, 27.1, -30.2],
+        origin=[-2.2, 25.85, -30.2], rotation=[6.0, -6.0, 8.0], material="horn_dark",
+    )
+    asm.add_cube(
+        "h_head", "snout_upper", [-3.4, 20.2, -43.2], [3.4, 24.0, -36.0],
+        origin=[0.0, 23.8, -36.0], rotation=[-6.0, 0.0, 0.0], material="dragon_crimson_scale", detail="dragon_snout_upper",
+    )
+    asm.add_cube("h_head", "fang_l", [2.0, 18.2, -42.4], [3.0, 19.4, -41.3], material="ivory")
+    asm.add_cube("h_head", "fang_r", [-3.0, 18.2, -42.4], [-2.0, 19.4, -41.3], material="ivory")
 
-    # Swept Articulated Wings (inner + outer per side, well clear of legs/body)
-    for side, sgn in (("left", 1), ("right", -1)):
-        wi = f"{side}_wing_inner"
-        wo = f"{side}_wing_outer"
-        x_base = 7.4 if sgn > 0 else -7.4
-        asm.add_bone(wi, [x_base, 22.5, -6.5], parent="body")
-        x_in0, x_in1 = (7.4, 21.0) if sgn > 0 else (-21.0, -7.4)
-        asm.add_cube(wi, f"{side}_wing_arm", [x_in0, 22.0, -8.0], [x_in1, 24.8, -5.2], material="horn_dark", detail="horn_carved")
-        asm.add_cube(wi, f"{side}_wing_web_in", [x_in0 + (0.4 if sgn > 0 else 0.0), 17.0, -5.1], [x_in1 - (0.0 if sgn > 0 else 0.4), 23.6, 6.0], material="crimson_cloth", detail="wing_membrane")
+    # Swept-back curved dragon horns seated cleanly on skull (+/-22 deg flare)
+    for tag, sgn in (("l", 1.0), ("r", -1.0)):
+        ax0, ax1 = (2.6, 4.8) if sgn > 0 else (-4.8, -2.6)
+        asm.add_cube(
+            "h_head", f"horn_{tag}_a", [ax0, 25.6, -29.2], [ax1, 29.0, -23.6],
+            origin=[3.7 * sgn, 25.6, -29.2], rotation=[-20.0, 18.0 * sgn, -14.0 * sgn],
+            material="horn_dark", detail="horn_carved",
+        )
+        bx0, bx1 = (4.6, 6.4) if sgn > 0 else (-6.4, -4.6)
+        asm.add_cube(
+            "h_head", f"horn_{tag}_b", [bx0, 29.1, -24.2], [bx1, 32.4, -18.2],
+            origin=[5.5 * sgn, 29.1, -24.2], rotation=[-12.0, 22.0 * sgn, -20.0 * sgn],
+            material="horn_dark", detail="horn_carved",
+        )
 
-        x_out_piv = 21.2 if sgn > 0 else -21.2
-        asm.add_bone(wo, [x_out_piv, 23.4, -6.6], parent=wi)
-        x_out0, x_out1 = (21.2, 36.0) if sgn > 0 else (-36.0, -21.2)
-        asm.add_cube(wo, f"{side}_wing_spar", [x_out0, 22.8, -7.8], [x_out1, 25.0, -5.6], material="horn_dark")
-        asm.add_cube(wo, f"{side}_wing_web_out", [x_out0, 17.5, -5.5], [x_out1, 23.8, 4.5], material="crimson_cloth", detail="wing_membrane")
-        x_claw0, x_claw1 = (20.2, 22.4) if sgn > 0 else (-22.4, -20.2)
-        asm.add_cube(wo, f"{side}_wing_claw", [x_claw0, 25.1, -9.8], [x_claw1, 27.6, -7.85], material="ivory")
+    asm.add_bone("jaw", [0.0, 18.0, -35.2], parent="h_head", rotation=[-12.0, 0.0, 0.0])
+    asm.add_cube("jaw", "lower_jaw", [-3.0, 15.8, -42.4], [3.0, 17.7, -35.2], material="dragon_belly", detail="dragon_snout_lower")
+    asm.add_cube("jaw", "lower_fang_l", [1.5, 17.8, -40.6], [2.3, 18.7, -39.7], material="ivory")
+    asm.add_cube("jaw", "lower_fang_r", [-2.3, 17.8, -40.6], [-1.5, 18.7, -39.7], material="ivory")
 
-    # 3-Segment Articulated Spiked Tail
-    asm.add_bone("tail_1", [0, 17.0, 14.2], parent="body")
-    asm.add_cube("tail_1", "tail_seg_1", [-4.2, 13.8, 14.2], [4.2, 20.0, 23.0], material="dragon_scale", detail="scales")
-    asm.add_bone("tail_2", [0, 16.5, 23.2], parent="tail_1")
-    asm.add_cube("tail_2", "tail_seg_2", [-3.0, 14.4, 23.2], [3.0, 19.0, 31.5], material="dragon_scale", detail="scales")
-    asm.add_bone("tail_3", [0, 16.2, 31.7], parent="tail_2")
-    asm.add_cube("tail_3", "tail_seg_3", [-1.8, 14.8, 31.7], [1.8, 18.0, 39.5], material="obsidian")
-    asm.add_cube("tail_3", "tail_spade", [-4.0, 15.6, 39.6], [4.0, 17.2, 44.5], material="magma_glow")
+    # Articulated 3-Stage Bat/Dragon Wings (continuous webbed panels + finger ribs)
+    for side, sgn in (("left", 1.0), ("right", -1.0)):
+        wa = f"{side}_wing_arm"
+        wh = f"{side}_wing_hand"
+        wt = f"{side}_wing_tip"
 
-    # Multi-stage Fire Breath VFX (sculpted volumetric flame plumes ahead of jaw)
-    asm.add_bone("vfx_fire_core", [0, 23.5, -42.5], parent="h_head")
-    asm.add_cube("vfx_fire_core", "fire_core_jet", [-1.8, 22.0, -51.5], [1.8, 25.2, -42.5], material="fire_core", detail="vfx_energy")
+        def _xw(a: float, b: float) -> Tuple[float, float]:
+            return (a, b) if sgn > 0 else (-b, -a)
 
-    asm.add_bone("vfx_fire_mid", [0, 23.5, -52.2], parent="h_head")
-    asm.add_cube("vfx_fire_mid", "fire_mid_core", [-2.8, 21.0, -64.0], [2.8, 26.2, -52.2], material="fire_mid", detail="vfx_energy")
-    asm.add_cube("vfx_fire_mid", "fire_mid_lick_u", [-1.6, 26.3, -62.5], [1.6, 28.4, -55.0], material="fire_core", detail="vfx_energy")
-    asm.add_cube("vfx_fire_mid", "fire_mid_lick_d", [-1.6, 18.8, -62.5], [1.6, 20.9, -55.0], material="fire_tip", detail="vfx_energy")
+        asm.add_bone(wa, [7.2 * sgn, 22.8, -6.5], parent="body", rotation=[-8.0, -10.0 * sgn, 24.0 * sgn])
+        x0, x1 = _xw(7.8, 19.6)
+        asm.add_cube(wa, f"{side}_wing_humerus", [x0, 22.2, -7.8], [x1, 24.6, -5.2], material="horn_dark", detail="horn_carved")
+        wx0, wx1 = _xw(8.6, 18.8)
+        asm.add_cube(
+            wa, f"{side}_wing_web_in", [wx0, 17.0, -5.0], [wx1, 23.0, 5.2],
+            origin=[13.7 * sgn, 23.0, -5.0], rotation=[16.0, 0.0, 0.0],
+            material="dragon_crimson_scale", detail="wing_membrane",
+        )
 
-    asm.add_bone("vfx_fire_tip", [0, 23.5, -64.8], parent="h_head")
-    asm.add_cube("vfx_fire_tip", "fire_tip_center", [-3.2, 20.6, -75.5], [3.2, 26.6, -64.8], material="fire_mid", detail="vfx_energy")
-    asm.add_cube("vfx_fire_tip", "fire_tip_l", [3.3, 21.6, -73.0], [5.8, 25.6, -66.2], material="fire_tip", detail="vfx_energy")
-    asm.add_cube("vfx_fire_tip", "fire_tip_r", [-5.8, 21.6, -73.0], [-3.3, 25.6, -66.2], material="fire_tip", detail="vfx_energy")
-    asm.add_cube("vfx_fire_tip", "fire_tip_spear", [-1.8, 22.0, -81.5], [1.8, 25.2, -75.6], material="fire_tip", detail="vfx_energy")
+        asm.add_bone(wh, [20.0 * sgn, 23.3, -6.5], parent=wa, rotation=[4.0, -8.0 * sgn, -14.0 * sgn])
+        x0, x1 = _xw(20.4, 32.0)
+        asm.add_cube(wh, f"{side}_wing_radius", [x0, 22.4, -7.6], [x1, 24.6, -5.4], material="horn_dark")
+        cx0, cx1 = _xw(19.9, 21.6)
+        asm.add_cube(
+            wh, f"{side}_wing_thumb", [cx0, 24.8, -10.0], [cx1, 27.4, -8.0],
+            origin=[20.75 * sgn, 24.8, -8.0], rotation=[-18.0, 0.0, 0.0], material="ivory",
+        )
+        fx0, fx1 = _xw(21.2, 22.4)
+        asm.add_cube(
+            wh, f"{side}_wing_finger1", [fx0, 22.2, -4.8], [fx1, 23.3, 5.4],
+            origin=[21.8 * sgn, 22.75, -4.8], rotation=[18.0, 4.0 * sgn, 0.0], material="horn_dark",
+        )
+        mx0, mx1 = _xw(23.2, 30.6)
+        asm.add_cube(
+            wh, f"{side}_wing_web_mid", [mx0, 17.4, -4.8], [mx1, 22.9, 4.6],
+            origin=[26.9 * sgn, 22.9, -4.8], rotation=[20.0, 0.0, 0.0],
+            material="dragon_crimson_scale", detail="wing_membrane",
+        )
+
+        asm.add_bone(wt, [32.4 * sgn, 23.5, -6.5], parent=wh, rotation=[6.0, -10.0 * sgn, -18.0 * sgn])
+        x0, x1 = _xw(32.8, 43.2)
+        asm.add_cube(wt, f"{side}_wing_tip_spar", [x0, 22.8, -7.4], [x1, 24.5, -5.7], material="horn_dark")
+        f2x0, f2x1 = _xw(33.5, 34.6)
+        asm.add_cube(
+            wt, f"{side}_wing_finger2", [f2x0, 22.4, -5.0], [f2x1, 23.3, 3.6],
+            origin=[34.05 * sgn, 22.85, -5.0], rotation=[22.0, 4.0 * sgn, 0.0], material="horn_dark",
+        )
+        tx0, tx1 = _xw(35.3, 43.0)
+        asm.add_cube(
+            wt, f"{side}_wing_web_tip", [tx0, 18.2, -5.0], [tx1, 22.9, 3.2],
+            origin=[39.0 * sgn, 22.9, -5.0], rotation=[24.0, 0.0, 0.0],
+            material="shrine_vermilion", detail="wing_membrane",
+        )
+
+    # 4-Segment Tapered Swept Tail (tail_1 -> tail_2 -> tail_3 -> tail_tip)
+    asm.add_bone("tail_1", [0.0, 17.2, 14.5], parent="body", rotation=[14.0, 0.0, 0.0])
+    asm.add_cube("tail_1", "tail_seg_1", [-4.0, 14.0, 15.2], [4.0, 19.8, 23.0], material="dragon_crimson_scale", detail="scales")
+    asm.add_cube(
+        "tail_1", "tail_fin_1", [-0.7, 20.8, 16.4], [0.7, 23.0, 21.6],
+        origin=[0.0, 20.8, 19.0], rotation=[20.0, 0.0, 0.0], material="magma_glow",
+    )
+
+    asm.add_bone("tail_2", [0.0, 16.9, 23.4], parent="tail_1", rotation=[-8.0, 6.0, 0.0])
+    asm.add_cube("tail_2", "tail_seg_2", [-2.9, 14.6, 24.0], [2.9, 19.0, 31.4], material="dragon_crimson_scale", detail="scales")
+
+    asm.add_bone("tail_3", [0.0, 16.8, 31.8], parent="tail_2", rotation=[-14.0, -10.0, 0.0])
+    asm.add_cube("tail_3", "tail_seg_3", [-1.9, 15.0, 32.4], [1.9, 18.2, 39.2], material="dragon_obsidian_scale", detail="scales")
+
+    asm.add_bone("tail_tip", [0.0, 16.6, 39.6], parent="tail_3", rotation=[-10.0, -6.0, 0.0])
+    asm.add_cube("tail_tip", "tail_spade_core", [-1.5, 15.6, 40.2], [1.5, 17.6, 46.2], material="magma_glow")
+    asm.add_cube(
+        "tail_tip", "tail_barb_l", [1.7, 15.9, 40.8], [4.6, 17.3, 44.6],
+        origin=[1.7, 16.6, 44.6], rotation=[0.0, -24.0, 0.0], material="magma_glow",
+    )
+    asm.add_cube(
+        "tail_tip", "tail_barb_r", [-4.6, 15.9, 40.8], [-1.7, 17.3, 44.6],
+        origin=[-1.7, 16.6, 44.6], rotation=[0.0, 24.0, 0.0], material="magma_glow",
+    )
+
+    # Multi-stage Fire Breath VFX (mounted ahead of sculpted jaw)
+    asm.add_bone("vfx_fire_core", [0, 20.0, -45.2], parent="h_head")
+    asm.add_cube("vfx_fire_core", "fire_core_jet", [-1.8, 18.4, -54.2], [1.8, 21.6, -45.2], material="fire_core", detail="vfx_energy")
+
+    asm.add_bone("vfx_fire_mid", [0, 20.0, -54.9], parent="h_head")
+    asm.add_cube("vfx_fire_mid", "fire_mid_core", [-2.8, 17.4, -66.5], [2.8, 22.6, -54.9], material="fire_mid", detail="vfx_energy")
+    asm.add_cube("vfx_fire_mid", "fire_mid_lick_u", [-1.6, 22.7, -65.0], [1.6, 24.8, -57.5], material="fire_core", detail="vfx_energy")
+    asm.add_cube("vfx_fire_mid", "fire_mid_lick_d", [-1.6, 15.2, -65.0], [1.6, 17.3, -57.5], material="fire_tip", detail="vfx_energy")
+
+    asm.add_bone("vfx_fire_tip", [0, 20.0, -67.3], parent="h_head")
+    asm.add_cube("vfx_fire_tip", "fire_tip_center", [-3.2, 17.0, -78.0], [3.2, 23.0, -67.3], material="fire_mid", detail="vfx_energy")
+    asm.add_cube("vfx_fire_tip", "fire_tip_l", [3.3, 18.0, -75.5], [5.8, 22.0, -68.7], material="fire_tip", detail="vfx_energy")
+    asm.add_cube("vfx_fire_tip", "fire_tip_r", [-5.8, 18.0, -75.5], [-3.3, 22.0, -68.7], material="fire_tip", detail="vfx_energy")
+    asm.add_cube("vfx_fire_tip", "fire_tip_spear", [-1.8, 18.4, -84.0], [1.8, 21.6, -78.1], material="fire_tip", detail="vfx_energy")
 
     asm.add_animation(
         "idle", "loop", 2.0,
         {
-            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 1.2, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
-            "left_wing_inner": [("rotation", 0.0, (0, 0, 14), "catmullrom"), ("rotation", 1.0, (0, 0, 28), "catmullrom"), ("rotation", 2.0, (0, 0, 14), "catmullrom")],
-            "right_wing_inner": [("rotation", 0.0, (0, 0, -14), "catmullrom"), ("rotation", 1.0, (0, 0, -28), "catmullrom"), ("rotation", 2.0, (0, 0, -14), "catmullrom")],
+            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 1.1, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
+            "left_wing_arm": [("rotation", 0.0, (0, 0, -6), "catmullrom"), ("rotation", 1.0, (0, 0, 10), "catmullrom"), ("rotation", 2.0, (0, 0, -6), "catmullrom")],
+            "right_wing_arm": [("rotation", 0.0, (0, 0, 6), "catmullrom"), ("rotation", 1.0, (0, 0, -10), "catmullrom"), ("rotation", 2.0, (0, 0, 6), "catmullrom")],
+            "left_wing_hand": [("rotation", 0.0, (0, 0, -4), "catmullrom"), ("rotation", 1.0, (0, 0, 8), "catmullrom"), ("rotation", 2.0, (0, 0, -4), "catmullrom")],
+            "right_wing_hand": [("rotation", 0.0, (0, 0, 4), "catmullrom"), ("rotation", 1.0, (0, 0, -8), "catmullrom"), ("rotation", 2.0, (0, 0, 4), "catmullrom")],
             "neck_1": [("rotation", 0.0, (-4, -4, 0), "catmullrom"), ("rotation", 1.0, (4, 4, 0), "catmullrom"), ("rotation", 2.0, (-4, -4, 0), "catmullrom")],
-            "tail_1": [("rotation", 0.0, (0, -10, 0), "catmullrom"), ("rotation", 1.0, (0, 10, 0), "catmullrom"), ("rotation", 2.0, (0, -10, 0), "catmullrom")],
-            "tail_2": [("rotation", 0.0, (0, -14, 0), "catmullrom"), ("rotation", 1.0, (0, 14, 0), "catmullrom"), ("rotation", 2.0, (0, -14, 0), "catmullrom")],
+            "neck_2": [("rotation", 0.0, (3, -3, 0), "catmullrom"), ("rotation", 1.0, (-3, 3, 0), "catmullrom"), ("rotation", 2.0, (3, -3, 0), "catmullrom")],
+            "h_head": [("rotation", 0.0, (-2, 4, 0), "catmullrom"), ("rotation", 1.0, (2, -4, 0), "catmullrom"), ("rotation", 2.0, (-2, 4, 0), "catmullrom")],
+            "tail_1": [("rotation", 0.0, (0, -8, 0), "catmullrom"), ("rotation", 1.0, (0, 8, 0), "catmullrom"), ("rotation", 2.0, (0, -8, 0), "catmullrom")],
+            "tail_2": [("rotation", 0.0, (0, -12, 0), "catmullrom"), ("rotation", 1.0, (0, 12, 0), "catmullrom"), ("rotation", 2.0, (0, -12, 0), "catmullrom")],
+            "tail_3": [("rotation", 0.0, (0, -14, 0), "catmullrom"), ("rotation", 1.0, (0, 14, 0), "catmullrom"), ("rotation", 2.0, (0, -14, 0), "catmullrom")],
+            "tail_tip": [("rotation", 0.0, (0, -16, 0), "catmullrom"), ("rotation", 1.0, (0, 16, 0), "catmullrom"), ("rotation", 2.0, (0, -16, 0), "catmullrom")],
             "vfx_fire_core": [("scale", 0.0, (0, 0, 0), "linear"), ("scale", 2.0, (0, 0, 0), "linear")],
             "vfx_fire_mid": [("scale", 0.0, (0, 0, 0), "linear"), ("scale", 2.0, (0, 0, 0), "linear")],
             "vfx_fire_tip": [("scale", 0.0, (0, 0, 0), "linear"), ("scale", 2.0, (0, 0, 0), "linear")],
@@ -978,33 +1302,50 @@ def _build_infernal_elder_dragon(palette_override: Optional[Mapping[str, str]] =
         {
             "body": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.5, (-16, 0, 0), "catmullrom"),
-                ("rotation", 1.7, (-12, 0, 0), "catmullrom"),
+                ("rotation", 0.5, (-14, 0, 0), "catmullrom"),
+                ("rotation", 1.7, (-10, 0, 0), "catmullrom"),
                 ("rotation", 2.4, (0, 0, 0), "catmullrom"),
             ],
-            "left_wing_inner": [
-                ("rotation", 0.0, (0, 0, 14), "catmullrom"),
-                ("rotation", 0.5, (0, -12, 42), "catmullrom"),
-                ("rotation", 1.7, (0, -8, 36), "catmullrom"),
-                ("rotation", 2.4, (0, 0, 14), "catmullrom"),
+            "left_wing_arm": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.5, (0, -10, 24), "catmullrom"),
+                ("rotation", 1.7, (0, -6, 18), "catmullrom"),
+                ("rotation", 2.4, (0, 0, 0), "catmullrom"),
             ],
-            "right_wing_inner": [
-                ("rotation", 0.0, (0, 0, -14), "catmullrom"),
-                ("rotation", 0.5, (0, 12, -42), "catmullrom"),
-                ("rotation", 1.7, (0, 8, -36), "catmullrom"),
-                ("rotation", 2.4, (0, 0, -14), "catmullrom"),
+            "right_wing_arm": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.5, (0, 10, -24), "catmullrom"),
+                ("rotation", 1.7, (0, 6, -18), "catmullrom"),
+                ("rotation", 2.4, (0, 0, 0), "catmullrom"),
+            ],
+            "left_wing_hand": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.6, (0, -8, 16), "catmullrom"),
+                ("rotation", 2.4, (0, 0, 0), "catmullrom"),
+            ],
+            "right_wing_hand": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.6, (0, 8, -16), "catmullrom"),
+                ("rotation", 2.4, (0, 0, 0), "catmullrom"),
             ],
             "neck_1": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.5, (-18, 0, 0), "catmullrom"),
-                ("rotation", 1.1, (8, -14, 0), "catmullrom"),
-                ("rotation", 1.6, (8, 14, 0), "catmullrom"),
+                ("rotation", 0.5, (-14, 0, 0), "catmullrom"),
+                ("rotation", 1.1, (6, -12, 0), "catmullrom"),
+                ("rotation", 1.6, (6, 12, 0), "catmullrom"),
+                ("rotation", 2.4, (0, 0, 0), "catmullrom"),
+            ],
+            "neck_2": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.5, (-8, 0, 0), "catmullrom"),
+                ("rotation", 1.1, (4, -8, 0), "catmullrom"),
+                ("rotation", 1.6, (4, 8, 0), "catmullrom"),
                 ("rotation", 2.4, (0, 0, 0), "catmullrom"),
             ],
             "jaw": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.45, (48, 0, 0), "catmullrom"),
-                ("rotation", 1.80, (44, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (42, 0, 0), "catmullrom"),
+                ("rotation", 1.80, (38, 0, 0), "catmullrom"),
                 ("rotation", 2.4, (0, 0, 0), "catmullrom"),
             ],
             "vfx_fire_core": [
@@ -1053,14 +1394,14 @@ def _build_crystal_colossus_boss(palette_override: Optional[Mapping[str, str]] =
         b = f"{side}_leg"
         x0, x1 = (2.0, 10.0) if sx > 0 else (-10.0, -2.0)
         asm.add_bone(b, [0.5 * (x0 + x1), 15.0, 0], parent="root")
-        asm.add_cube(b, f"{side}_foot", [x0 - 0.6, 0, -5.2], [x1 + 0.6, 4.2, 5.2], material="basalt", detail="pedestal_stone")
-        asm.add_cube(b, f"{side}_shin", [x0, 4.3, -4.4], [x1, 14.8, 4.4], material="basalt", detail="pedestal_stone")
+        asm.add_cube(b, f"{side}_foot", [x0 - 0.6, 0, -5.2], [x1 + 0.6, 4.2, 5.2], material="basalt_carved", detail="pedestal_stone")
+        asm.add_cube(b, f"{side}_shin", [x0, 4.3, -4.4], [x1, 14.8, 4.4], material="basalt_carved", detail="pedestal_stone")
         asm.add_cube(b, f"{side}_knee_crys", [x0 + 1.8, 9.0, -5.3], [x1 - 1.8, 13.0, -4.45], material="amethyst_glow")
 
     # Monolithic Torso
     asm.add_bone("body", [0, 15.0, 0], parent="root")
-    asm.add_cube("body", "pelvis_block", [-8.5, 15.0, -5.0], [8.5, 19.8, 5.0], material="basalt", detail="pedestal_stone")
-    asm.add_cube("body", "torso_back", [-11.5, 20.0, 0.5], [11.5, 35.5, 7.5], material="basalt", detail="pedestal_stone")
+    asm.add_cube("body", "pelvis_block", [-8.5, 15.0, -5.0], [8.5, 19.8, 5.0], material="basalt_carved", detail="pedestal_stone")
+    asm.add_cube("body", "torso_back", [-11.5, 20.0, 0.5], [11.5, 35.5, 7.5], material="basalt_carved", detail="pedestal_stone")
     asm.add_cube("body", "torso_left_rib", [4.8, 20.0, -6.5], [11.5, 35.5, 0.4], material="obsidian", detail="armor_plate")
     asm.add_cube("body", "torso_right_rib", [-11.5, 20.0, -6.5], [-4.8, 35.5, 0.4], material="obsidian", detail="armor_plate")
     asm.add_cube("body", "torso_brow_bar", [-11.8, 32.0, -7.2], [11.8, 36.2, -6.55], material="basalt", detail="rune_pillar")
@@ -1074,17 +1415,17 @@ def _build_crystal_colossus_boss(palette_override: Optional[Mapping[str, str]] =
 
     # Monolith Head (h_head)
     asm.add_bone("h_head", [0, 36.2, -1.5], parent="body")
-    asm.add_cube("h_head", "head_monolith", [-4.6, 36.3, -5.6], [4.6, 44.0, 1.4], material="basalt", detail="visor_face")
+    asm.add_cube("h_head", "head_monolith", [-4.6, 36.3, -5.6], [4.6, 44.0, 1.4], material="basalt_carved", detail="visor_face")
     asm.add_cube("h_head", "head_crest", [-1.6, 44.1, -4.4], [1.6, 48.2, -1.2], material="amethyst_glow")
 
     # Floating Shoulder Crystals
     asm.add_bone("left_crystal_float", [16.5, 39.5, 0], parent="body")
     asm.add_cube("left_crystal_float", "l_float_shard_a", [14.2, 37.2, -2.2], [18.8, 43.2, 2.2], material="amethyst_glow")
-    asm.add_cube("left_crystal_float", "l_float_shard_b", [15.4, 43.3, -1.2], [17.6, 46.2, 1.2], material="cyan_glow")
+    asm.add_cube("left_crystal_float", "l_float_shard_b", [15.4, 43.3, -1.2], [17.6, 46.2, 1.2], material="blizzard_glow")
 
     asm.add_bone("right_crystal_float", [-16.5, 39.5, 0], parent="body")
     asm.add_cube("right_crystal_float", "r_float_shard_a", [-18.8, 37.2, -2.2], [-14.2, 43.2, 2.2], material="amethyst_glow")
-    asm.add_cube("right_crystal_float", "r_float_shard_b", [-17.6, 43.3, -1.2], [-15.4, 46.2, 1.2], material="cyan_glow")
+    asm.add_cube("right_crystal_float", "r_float_shard_b", [-17.6, 43.3, -1.2], [-15.4, 46.2, 1.2], material="blizzard_glow")
 
     # Heavy Basalt Gauntlet Arms
     for side, sx in (("left", 1), ("right", -1)):
@@ -1092,7 +1433,7 @@ def _build_crystal_colossus_boss(palette_override: Optional[Mapping[str, str]] =
         x0, x1 = (12.2, 20.6) if sx > 0 else (-20.6, -12.2)
         cx = 0.5 * (x0 + x1)
         asm.add_bone(b, [cx, 32.5, 0], parent="body")
-        asm.add_cube(b, f"{side}_shoulder_boulder", [x0, 28.0, -4.8], [x1, 35.2, 4.8], material="basalt", detail="pedestal_stone")
+        asm.add_cube(b, f"{side}_shoulder_boulder", [x0, 28.0, -4.8], [x1, 35.2, 4.8], material="basalt_carved", detail="pedestal_stone")
         asm.add_cube(b, f"{side}_upper_arm", [x0 + 1.0, 20.0, -3.6], [x1 - 1.0, 27.9, 3.6], material="obsidian")
         asm.add_cube(b, f"{side}_gauntlet_heavy", [x0 - 0.8, 8.2, -5.2], [x1 + 0.8, 19.8, 5.2], material="basalt", detail="armor_plate")
         asm.add_cube(b, f"{side}_knuckle_crystal", [x0 + 1.0, 9.2, -6.1], [x1 - 1.0, 14.8, -5.25], material="amethyst_glow")
@@ -1106,7 +1447,7 @@ def _build_crystal_colossus_boss(palette_override: Optional[Mapping[str, str]] =
     for sname, sx, sz, sh in spike_pos:
         asm.add_bone(sname, [sx, 0.0, sz], parent="root")
         asm.add_cube(sname, f"{sname}_base", [sx - 3.0, 0.0, sz - 3.0], [sx + 3.0, sh * 0.55, sz + 3.0], material="amethyst_glow", detail="vfx_energy")
-        asm.add_cube(sname, f"{sname}_tip", [sx - 1.8, sh * 0.56, sz - 1.8], [sx + 1.8, sh, sz + 1.8], material="cyan_glow", detail="vfx_energy")
+        asm.add_cube(sname, f"{sname}_tip", [sx - 1.8, sh * 0.56, sz - 1.8], [sx + 1.8, sh, sz + 1.8], material="blizzard_glow", detail="vfx_energy")
 
     asm.add_animation(
         "idle", "loop", 2.0,
@@ -1186,73 +1527,133 @@ def _build_crystal_colossus_boss(palette_override: Optional[Mapping[str, str]] =
 def _build_soul_reaper_wraith(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "soul_reaper_wraith",
-        accent_material="gold",
+        accent_material="royal_gold",
         gem_material="teal_glow",
         palette_override=palette_override,
     )
     asm.add_bone("root", [0, 0, 0])
     asm.add_bone("hitbox", [0, 0, 0], parent="root")
-    asm.add_cube("hitbox", "hitbox_main", [-10, 0, -10], [10, 42, 10], is_hitbox=True)
+    asm.add_cube("hitbox", "hitbox_main", [-11, 0, -11], [11, 44, 11], is_hitbox=True)
     asm.add_bone("ob_wraith", [0, 22, 0], parent="root")
 
     asm.add_bone("body", [0, 18.0, 0], parent="root")
-    # Floating cloak tail
-    asm.add_bone("cloak_tail", [0, 17.5, 0], parent="body")
-    asm.add_cube("cloak_tail", "cloak_mid", [-5.8, 10.0, -4.2], [5.8, 17.5, 4.2], material="dark_cloak")
-    asm.add_cube("cloak_tail", "cloak_tatter_c", [-3.2, 4.2, -3.2], [3.2, 9.9, 3.2], material="obsidian")
-    asm.add_cube("cloak_tail", "cloak_tatter_l", [3.4, 5.8, -2.5], [5.6, 9.9, 2.5], material="dark_cloak")
-    asm.add_cube("cloak_tail", "cloak_tatter_r", [-5.6, 5.8, -2.5], [-3.4, 9.9, 2.5], material="dark_cloak")
+    # 3-Segment Flowing Tattered Cloak Strips (cloak_back_1 -> cloak_back_2 -> cloak_back_3)
+    asm.add_bone("cloak_back_1", [0.0, 17.5, 0.0], parent="body", rotation=[-8.0, 0.0, 0.0])
+    asm.add_cube("cloak_back_1", "cloak_upper", [-5.4, 12.2, -3.6], [5.4, 17.1, 3.6], material="wraith_shroud")
+    asm.add_cube(
+        "cloak_back_1", "cloak_side_l", [5.7, 11.4, -2.4], [6.9, 16.8, 2.4],
+        origin=[5.7, 16.8, 0.0], rotation=[0.0, 0.0, 14.0], material="dark_cloak",
+    )
+    asm.add_cube(
+        "cloak_back_1", "cloak_side_r", [-6.9, 11.4, -2.4], [-5.7, 16.8, 2.4],
+        origin=[-5.7, 16.8, 0.0], rotation=[0.0, 0.0, -14.0], material="dark_cloak",
+    )
+
+    asm.add_bone("cloak_back_2", [0.0, 11.8, 0.2], parent="cloak_back_1", rotation=[-8.0, 0.0, 0.0])
+    asm.add_cube("cloak_back_2", "cloak_mid_c", [-3.6, 7.2, -2.4], [3.6, 11.5, 2.8], material="dark_cloak")
+    asm.add_cube(
+        "cloak_back_2", "cloak_mid_l", [3.9, 7.6, -2.0], [5.8, 11.4, 2.2],
+        origin=[3.9, 11.4, 0.0], rotation=[0.0, 0.0, 10.0], material="wraith_shroud",
+    )
+    asm.add_cube(
+        "cloak_back_2", "cloak_mid_r", [-5.8, 7.6, -2.0], [-3.9, 11.4, 2.2],
+        origin=[-3.9, 11.4, 0.0], rotation=[0.0, 0.0, -10.0], material="wraith_shroud",
+    )
+
+    asm.add_bone("cloak_back_3", [0.0, 6.8, 0.4], parent="cloak_back_2", rotation=[-10.0, 0.0, 0.0])
+    asm.add_cube("cloak_back_3", "cloak_hem_c", [-2.2, 2.2, -1.4], [2.2, 6.4, 1.8], material="wraith_shroud")
+    asm.add_cube(
+        "cloak_back_3", "cloak_hem_l", [2.5, 3.0, -1.2], [4.1, 6.4, 1.4],
+        origin=[2.5, 6.4, 0.0], rotation=[0.0, 0.0, 14.0], material="dark_cloak",
+    )
+    asm.add_cube(
+        "cloak_back_3", "cloak_hem_r", [-4.1, 3.0, -1.2], [-2.5, 6.4, 1.4],
+        origin=[-2.5, 6.4, 0.0], rotation=[0.0, 0.0, -14.0], material="dark_cloak",
+    )
 
     # Spectral torso + exposed luminous ribcage (ef_ribs)
-    asm.add_cube("body", "torso_spine", [-3.0, 17.6, 0.2], [3.0, 28.9, 4.4], material="dark_cloak")
-    asm.add_cube("body", "mantle_collar", [-7.5, 29.0, -4.8], [7.5, 32.0, 4.8], material="obsidian", detail="armor_trim")
-    asm.add_cube("body", "clasp_gold", [-2.2, 29.4, -5.5], [2.2, 31.6, -4.85], material="gold")
+    asm.add_cube("body", "torso_spine", [-3.0, 17.8, 0.2], [3.0, 28.9, 4.2], material="wraith_shroud")
+    asm.add_cube("body", "mantle_collar", [-7.4, 29.0, -4.6], [7.4, 31.9, 4.6], material="abyssal_plate", detail="armor_trim")
+    asm.add_cube("body", "clasp_gold", [-2.2, 29.4, -5.4], [2.2, 31.6, -4.7], material="royal_gold")
 
     asm.add_bone("ef_ribs", [0, 23.5, -2.2], parent="body")
-    asm.add_cube("ef_ribs", "soul_core", [-2.2, 21.0, -2.5], [2.2, 27.2, 0.1], material="teal_glow", detail="magma_core")
-    for idx, y0 in enumerate((19.5, 22.5, 25.5)):
-        asm.add_cube("ef_ribs", f"rib_l_{idx}", [2.4, y0, -3.6], [5.2, y0 + 1.6, 0.0], material="bone")
-        asm.add_cube("ef_ribs", f"rib_r_{idx}", [-5.2, y0, -3.6], [-2.4, y0 + 1.6, 0.0], material="bone")
+    asm.add_cube("ef_ribs", "soul_core", [-2.1, 21.0, -2.4], [2.1, 27.2, 0.0], material="teal_glow", detail="magma_core")
+    for idx, y0 in enumerate((19.6, 22.5, 25.4)):
+        asm.add_cube(
+            "ef_ribs", f"rib_l_{idx}", [2.4, y0, -3.5], [5.1, y0 + 1.4, -0.1],
+            origin=[2.4, y0 + 0.7, -1.8], rotation=[0.0, 10.0, -6.0], material="bone",
+        )
+        asm.add_cube(
+            "ef_ribs", f"rib_r_{idx}", [-5.1, y0, -3.5], [-2.4, y0 + 1.4, -0.1],
+            origin=[-2.4, y0 + 0.7, -1.8], rotation=[0.0, -10.0, 6.0], material="bone",
+        )
 
-    # Pointed Cowl Hood (h_head)
+    # Angled Horned Cowl Hood (h_head)
     asm.add_bone("h_head", [0, 32.1, 0], parent="body")
-    asm.add_cube("h_head", "hood_main", [-4.6, 32.2, -4.6], [4.6, 40.4, 4.6], material="dark_cloak", detail="skull_hood")
-    asm.add_cube("h_head", "hood_peak_1", [-3.4, 40.5, -2.5], [3.4, 43.2, 5.2], material="obsidian")
-    asm.add_cube("h_head", "hood_peak_2", [-2.0, 41.2, 5.3], [2.0, 43.6, 8.6], material="dark_cloak")
+    asm.add_cube("h_head", "hood_main", [-4.5, 32.3, -4.5], [4.5, 40.3, 4.5], material="wraith_shroud", detail="skull_hood")
+    asm.add_cube(
+        "h_head", "hood_peak_1", [-3.3, 41.4, -2.4], [3.3, 43.8, 4.8],
+        origin=[0.0, 41.4, 1.2], rotation=[14.0, 0.0, 0.0], material="dark_cloak",
+    )
+    asm.add_cube(
+        "h_head", "hood_peak_2", [-1.9, 41.2, 5.4], [1.9, 43.5, 9.0],
+        origin=[0.0, 42.3, 5.4], rotation=[20.0, 0.0, 0.0], material="wraith_shroud",
+    )
+    # Angled spectral hood horns (+/-15 deg flare)
+    for tag, sgn in (("l", 1.0), ("r", -1.0)):
+        hx0, hx1 = (4.8, 6.6) if sgn > 0 else (-6.6, -4.8)
+        asm.add_cube(
+            "h_head", f"hood_horn_{tag}", [hx0, 38.8, -1.8], [hx1, 44.6, 0.2],
+            origin=[5.7 * sgn, 38.8, -0.8], rotation=[-12.0, 12.0 * sgn, -16.0 * sgn],
+            material="horn_dark", detail="horn_carved",
+        )
 
-    # Left Arm + Soul Lantern
-    asm.add_bone("left_arm", [8.5, 30.0, 0], parent="body")
-    asm.add_cube("left_arm", "l_sleeve", [7.6, 20.0, -2.8], [12.0, 31.0, 2.8], material="dark_cloak")
-    asm.add_cube("left_arm", "l_hand", [8.2, 17.5, -4.4], [11.4, 19.9, -0.8], material="bone")
-    asm.add_bone("lantern", [9.8, 17.4, -3.6], parent="left_arm")
-    asm.add_cube("lantern", "lan_chain", [9.4, 14.8, -4.0], [10.2, 17.3, -3.2], material="gold")
-    asm.add_cube("lantern", "lan_cap", [8.0, 13.6, -5.4], [11.6, 14.7, -1.8], material="brass")
-    asm.add_cube("lantern", "lan_flame", [8.4, 9.6, -5.0], [11.2, 13.5, -2.2], material="teal_glow", detail="magma_core")
-    asm.add_cube("lantern", "lan_base", [8.0, 8.4, -5.4], [11.6, 9.5, -1.8], material="brass")
+    # 2-Segment Articulated Left Arm + Swinging Soul Lantern (concave elbow pivot)
+    asm.add_bone("arm_l_upper", [8.8, 30.2, 0.0], parent="body", rotation=[8.0, 0.0, 10.0])
+    asm.add_cube("arm_l_upper", "l_shoulder_drape", [7.9, 24.2, -2.6], [11.9, 30.8, 2.6], material="wraith_shroud")
+    asm.add_bone("arm_l_forearm", [9.9, 24.1, -2.4], parent="arm_l_upper", rotation=[24.0, 0.0, -8.0])
+    asm.add_cube("arm_l_forearm", "l_sleeve_low", [8.1, 18.4, -2.4], [11.7, 23.9, 2.4], material="dark_cloak")
+    asm.add_cube("arm_l_forearm", "l_hand", [8.5, 16.0, -4.1], [11.3, 18.2, -0.8], material="bone")
 
-    # Right Arm + Oversized Crescent Scythe
-    asm.add_bone("right_arm", [-8.5, 30.0, 0], parent="body")
-    asm.add_cube("right_arm", "r_sleeve", [-12.0, 20.0, -2.8], [-7.6, 31.0, 2.8], material="dark_cloak")
-    asm.add_cube("right_arm", "r_hand", [-11.4, 17.5, -4.4], [-8.2, 19.9, -0.8], material="bone")
+    asm.add_bone("lantern", [9.9, 15.8, -3.4], parent="arm_l_forearm", rotation=[-22.0, 0.0, 0.0])
+    asm.add_cube("lantern", "lan_chain", [9.5, 13.4, -3.8], [10.3, 15.6, -3.0], material="royal_gold")
+    asm.add_cube("lantern", "lan_cap", [8.1, 12.2, -5.2], [11.7, 13.3, -1.6], material="brass")
+    asm.add_cube("lantern", "lan_flame", [8.5, 8.2, -4.8], [11.3, 12.1, -2.0], material="teal_glow", detail="magma_core")
+    asm.add_cube("lantern", "lan_base", [8.1, 7.0, -5.2], [11.7, 8.1, -1.6], material="brass")
 
-    asm.add_bone("scythe", [-9.8, 18.5, -3.9], parent="right_arm")
-    asm.add_cube("scythe", "sc_shaft_low", [-10.7, 5.0, -4.8], [-8.9, 17.4, -3.0], material="dark_oak", detail="grip_wrap")
-    asm.add_cube("scythe", "sc_shaft_hi", [-10.7, 20.0, -4.8], [-8.9, 41.5, -3.0], material="dark_oak", detail="grip_wrap")
-    asm.add_cube("scythe", "sc_collar", [-11.4, 41.6, -5.6], [-8.2, 44.6, -2.2], material="gold")
-    asm.add_cube("scythe", "sc_blade_1", [-10.8, 41.8, -15.4], [-8.8, 45.2, -5.7], material="steel", detail="blade_rune")
-    asm.add_cube("scythe", "sc_blade_2", [-10.6, 37.8, -23.1], [-9.0, 42.0, -15.5], material="steel", detail="blade_edge")
-    asm.add_cube("scythe", "sc_blade_tip", [-10.4, 32.0, -27.1], [-9.2, 37.7, -23.2], material="teal_glow", detail="blade_edge")
-    asm.add_cube("scythe", "sc_edge_glow", [-10.4, 40.8, -15.1], [-9.2, 41.7, -6.1], material="teal_glow")
+    # 2-Segment Articulated Right Arm + Curved Crescent Scythe
+    asm.add_bone("arm_r_upper", [-8.8, 30.2, 0.0], parent="body", rotation=[10.0, 0.0, -10.0])
+    asm.add_cube("arm_r_upper", "r_shoulder_drape", [-11.9, 24.2, -2.6], [-7.9, 30.8, 2.6], material="wraith_shroud")
+    asm.add_bone("arm_r_forearm", [-9.9, 24.1, -2.4], parent="arm_r_upper", rotation=[22.0, 0.0, 8.0])
+    asm.add_cube("arm_r_forearm", "r_sleeve_low", [-11.7, 18.4, -2.4], [-8.1, 23.9, 2.4], material="dark_cloak")
+    asm.add_cube("arm_r_forearm", "r_hand", [-11.3, 16.0, -4.1], [-8.5, 18.2, -0.8], material="bone")
+
+    asm.add_bone("scythe", [-9.9, 17.2, -3.6], parent="arm_r_forearm", rotation=[-12.0, 0.0, 0.0])
+    asm.add_cube("scythe", "sc_shaft_low", [-10.7, 4.0, -4.6], [-9.1, 15.8, -3.0], material="dark_oak")
+    asm.add_cube("scythe", "sc_shaft_hi", [-10.7, 18.6, -4.6], [-9.1, 40.8, -3.0], material="dark_oak")
+    asm.add_cube("scythe", "sc_collar", [-11.4, 41.0, -5.4], [-8.4, 43.9, -2.2], material="royal_gold")
+    asm.add_cube(
+        "scythe", "sc_blade_1", [-10.8, 41.2, -15.4], [-9.0, 44.5, -5.6],
+        origin=[-9.9, 41.2, -5.6], rotation=[-8.0, 0.0, 0.0], material="mithril_silver", detail="blade_rune",
+    )
+    asm.add_cube(
+        "scythe", "sc_blade_2", [-10.6, 37.6, -23.0], [-9.2, 41.6, -15.6],
+        origin=[-9.9, 39.6, -15.6], rotation=[-20.0, 0.0, 0.0], material="steel", detail="blade_edge",
+    )
+    asm.add_cube(
+        "scythe", "sc_blade_tip", [-10.4, 31.8, -27.2], [-9.4, 36.8, -22.8],
+        origin=[-9.9, 36.8, -22.8], rotation=[-32.0, 0.0, 0.0], material="teal_glow", detail="blade_edge",
+    )
 
     # Orbiting Spectral Slash Ring (vfx_reap_ring)
     asm.add_bone("vfx_reap_ring", [0, 22.0, 0], parent="root")
     ring_segs = [
-        ("vfx_r1", [-18.0, 20.8, -24.5], [-6.0, 23.2, -22.0]),
-        ("vfx_r2", [6.0, 20.8, -24.5], [18.0, 23.2, -22.0]),
-        ("vfx_r3", [22.0, 20.8, -12.0], [24.5, 23.2, 12.0]),
-        ("vfx_r4", [6.0, 20.8, 22.0], [18.0, 23.2, 24.5]),
-        ("vfx_r5", [-18.0, 20.8, 22.0], [-6.0, 23.2, 24.5]),
-        ("vfx_r6", [-24.5, 20.8, -12.0], [-22.0, 23.2, 12.0]),
+        ("vfx_r1", [-17.0, 21.45, -24.2], [-6.5, 22.55, -22.4]),
+        ("vfx_r2", [6.5, 21.45, -24.2], [17.0, 22.55, -22.4]),
+        ("vfx_r3", [22.4, 21.45, -11.0], [24.2, 22.55, 11.0]),
+        ("vfx_r4", [6.5, 21.45, 22.4], [17.0, 22.55, 24.2]),
+        ("vfx_r5", [-17.0, 21.45, 22.4], [-6.5, 22.55, 24.2]),
+        ("vfx_r6", [-24.2, 21.45, -11.0], [-22.4, 22.55, 11.0]),
     ]
     for rname, fxyz, txyz in ring_segs:
         asm.add_cube("vfx_reap_ring", rname, fxyz, txyz, material="teal_glow", detail="vfx_energy")
@@ -1260,8 +1661,12 @@ def _build_soul_reaper_wraith(palette_override: Optional[Mapping[str, str]] = No
     asm.add_animation(
         "idle", "loop", 2.0,
         {
-            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 2.8, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
-            "cloak_tail": [("rotation", 0.0, (6, 0, 0), "catmullrom"), ("rotation", 1.0, (16, 0, 0), "catmullrom"), ("rotation", 2.0, (6, 0, 0), "catmullrom")],
+            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 2.6, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
+            "cloak_back_1": [("rotation", 0.0, (3, 0, 0), "catmullrom"), ("rotation", 1.0, (10, 0, 0), "catmullrom"), ("rotation", 2.0, (3, 0, 0), "catmullrom")],
+            "cloak_back_2": [("rotation", 0.0, (-3, 0, 0), "catmullrom"), ("rotation", 1.0, (12, 0, 0), "catmullrom"), ("rotation", 2.0, (-3, 0, 0), "catmullrom")],
+            "cloak_back_3": [("rotation", 0.0, (-6, 0, 0), "catmullrom"), ("rotation", 1.0, (14, 0, 0), "catmullrom"), ("rotation", 2.0, (-6, 0, 0), "catmullrom")],
+            "arm_l_upper": [("rotation", 0.0, (-3, 0, 2), "catmullrom"), ("rotation", 1.0, (4, 0, -2), "catmullrom"), ("rotation", 2.0, (-3, 0, 2), "catmullrom")],
+            "arm_r_upper": [("rotation", 0.0, (3, 0, -2), "catmullrom"), ("rotation", 1.0, (-4, 0, 2), "catmullrom"), ("rotation", 2.0, (3, 0, -2), "catmullrom")],
             "lantern": [("rotation", 0.0, (-8, 0, 6), "catmullrom"), ("rotation", 1.0, (8, 0, -6), "catmullrom"), ("rotation", 2.0, (-8, 0, 6), "catmullrom")],
             "vfx_reap_ring": [("scale", 0.0, (0, 0, 0), "linear"), ("scale", 2.0, (0, 0, 0), "linear")],
         },
@@ -1276,12 +1681,19 @@ def _build_soul_reaper_wraith(palette_override: Optional[Mapping[str, str]] = No
                 ("rotation", 1.25, (14, 360, 0), "linear"),
                 ("rotation", 1.8, (0, 360, 0), "catmullrom"),
             ],
-            "right_arm": [
+            "arm_r_upper": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.35, (-55, -25, -45), "catmullrom"),
-                ("rotation", 1.25, (-70, 25, -80), "catmullrom"),
+                ("rotation", 0.35, (-50, -22, -40), "catmullrom"),
+                ("rotation", 1.25, (-64, 22, -72), "catmullrom"),
                 ("rotation", 1.8, (0, 0, 0), "catmullrom"),
             ],
+            "arm_r_forearm": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.50, (-18, 0, 0), "catmullrom"),
+                ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+            ],
+            "cloak_back_1": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.9, (24, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+            "cloak_back_2": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.9, (28, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
             "vfx_reap_ring": [
                 ("scale", 0.0, (0, 0, 0), "linear"),
                 ("scale", 0.35, (0, 0, 0), "linear"),
@@ -1842,15 +2254,15 @@ def _build_starlight_berry_stage(stage: int, palette_override: Optional[Mapping[
         asm.add_cube("plant", "bud_r", [3.4, 11.6, 7.0], [4.9, 13.1, 9.0], material="gold_glow")
     else:
         # Stage 3: 16 cubes total - lush flowering starlight berry bush with luminous berries!
-        asm.add_cube("plant", "trunk_s3", [6.5, 2.05, 6.5], [9.5, 5.8, 9.5], material="oak_wood", detail="wood_plank")
+        asm.add_cube("plant", "trunk_s3", [6.5, 2.05, 6.5], [9.5, 5.8, 9.5], material="oak_wood")
         asm.add_cube("plant", "canopy_base", [2.4, 5.85, 2.4], [13.6, 12.6, 13.6], material="leaf_green")
-        asm.add_cube("plant", "canopy_mid", [3.8, 12.65, 3.8], [12.2, 16.8, 12.2], material="leaf_green")
+        asm.add_cube("plant", "canopy_mid", [3.8, 12.65, 3.8], [12.2, 16.8, 12.2], material="moss_foliage")
         asm.add_cube("plant", "canopy_crown", [5.6, 16.85, 5.6], [10.4, 19.2, 10.4], material="stem_green")
         # Outer foliage clusters
         asm.add_cube("plant", "leaf_pad_n", [4.8, 7.5, 0.8], [11.2, 11.2, 2.3], material="stem_green")
         asm.add_cube("plant", "leaf_pad_s", [4.8, 7.5, 13.7], [11.2, 11.2, 15.2], material="stem_green")
-        asm.add_cube("plant", "leaf_pad_e", [13.7, 7.5, 4.8], [15.2, 11.2, 11.2], material="stem_green")
-        asm.add_cube("plant", "leaf_pad_w", [0.8, 7.5, 4.8], [2.3, 11.2, 11.2], material="stem_green")
+        asm.add_cube("plant", "leaf_pad_e", [13.7, 7.5, 4.8], [15.2, 11.2, 11.2], material="moss_foliage")
+        asm.add_cube("plant", "leaf_pad_w", [0.8, 7.5, 4.8], [2.3, 11.2, 11.2], material="moss_foliage")
         # 7 luminous starlight berries + crown star blossom
         berries = [
             ("berry_1", [5.0, 12.8, 1.8], [7.0, 14.8, 3.7], "star_berry"),
@@ -1858,12 +2270,12 @@ def _build_starlight_berry_stage(stage: int, palette_override: Optional[Mapping[
             ("berry_3", [12.3, 12.8, 6.2], [14.3, 14.8, 8.2], "star_berry"),
             ("berry_4", [1.7, 12.8, 7.8], [3.7, 14.8, 9.8], "star_berry"),
             ("berry_5", [6.8, 13.2, 12.3], [8.8, 15.2, 14.3], "star_berry"),
-            ("berry_6", [2.6, 7.6, 0.0], [4.4, 9.4, 1.8], "cyan_glow"),
-            ("berry_7", [11.6, 7.6, 0.0], [13.4, 9.4, 1.8], "cyan_glow"),
+            ("berry_6", [2.6, 7.6, 0.0], [4.4, 9.4, 1.8], "blizzard_glow"),
+            ("berry_7", [11.6, 7.6, 0.0], [13.4, 9.4, 1.8], "blizzard_glow"),
         ]
         for bname, fxyz, txyz, bmat in berries:
             asm.add_cube("plant", bname, fxyz, txyz, material=bmat, detail="magma_core")
-        asm.add_cube("plant", "star_blossom", [7.0, 19.3, 7.0], [9.0, 21.3, 9.0], material="gold_glow", detail="magma_core")
+        asm.add_cube("plant", "star_blossom", [7.0, 19.3, 7.0], [9.0, 21.3, 9.0], material="spirit_fire_gold", detail="magma_core")
 
     asm.add_animation(
         "idle", "loop", 2.0,
@@ -1891,66 +2303,101 @@ def _build_starlight_berry_stage(stage: int, palette_override: Optional[Mapping[
 def _build_abyssal_lanternfish(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "abyssal_lanternfish_fishing",
-        accent_material="gold",
-        gem_material="cyan_glow",
+        accent_material="royal_gold",
+        gem_material="spirit_fire_cyan",
         palette_override=palette_override,
         force_square_atlas=True,
     )
     asm.add_bone("root", [8, 8, 8])
     asm.add_bone("body", [8, 8, 8], parent="root")
 
-    # Head & hinged fang jaw (front is -Z)
+    # Head & hinged fang jaw (front is -Z; all coords strictly within MC [-16, 32])
     asm.add_bone("head", [8.0, 8.5, 4.0], parent="body")
     asm.add_cube("head", "head_cranium", [4.2, 6.4, -2.0], [11.8, 12.6, 4.2], material="deep_scale", detail="fish_face")
     asm.add_cube("head", "brow_ridge", [4.8, 12.65, -1.6], [11.2, 13.8, 3.6], material="fin_blue")
     asm.add_cube("head", "upper_fang_l", [10.4, 5.4, -1.8], [11.4, 6.35, -0.8], material="ivory")
     asm.add_cube("head", "upper_fang_r", [4.6, 5.4, -1.8], [5.6, 6.35, -0.8], material="ivory")
 
-    asm.add_bone("jaw", [8.0, 4.5, 3.8], parent="head")
+    asm.add_bone("jaw", [8.0, 4.5, 3.8], parent="head", rotation=[-10.0, 0.0, 0.0])
     asm.add_cube("jaw", "lower_jaw", [4.5, 2.8, -2.8], [11.5, 4.5, 3.8], material="deep_scale")
     asm.add_cube("jaw", "lower_fang_l", [9.0, 4.55, -2.5], [9.9, 5.35, -1.6], material="ivory")
     asm.add_cube("jaw", "lower_fang_r", [6.1, 4.55, -2.5], [7.0, 5.35, -1.6], material="ivory")
 
-    # Bioluminescent Angler Lure Stalk & Glowing Bulb
-    asm.add_bone("lure_stalk", [8.0, 13.8, -0.8], parent="head")
-    asm.add_cube("lure_stalk", "stalk_up", [7.5, 13.85, -1.4], [8.5, 17.8, -0.4], material="fin_blue")
-    asm.add_cube("lure_stalk", "stalk_fwd", [7.5, 17.0, -7.2], [8.5, 18.0, -1.45], material="fin_blue")
-    asm.add_bone("lure_bulb", [8.0, 16.9, -6.8], parent="lure_stalk")
-    asm.add_cube("lure_bulb", "esca_stem", [7.6, 14.6, -7.2], [8.4, 16.9, -6.4], material="gold")
-    asm.add_cube("lure_bulb", "esca_orb", [6.6, 11.8, -8.2], [9.4, 14.55, -5.4], material="cyan_glow", detail="magma_core")
+    # Curved 3-Bone Bioluminescent Angler Lure Stalk (lure_base -> lure_tip -> lure_bulb)
+    asm.add_bone("lure_base", [8.0, 14.0, -0.6], parent="head", rotation=[-16.0, 0.0, 0.0])
+    asm.add_cube(
+        "lure_base", "stalk_up", [7.5, 14.2, -1.4], [8.5, 18.2, -0.4],
+        origin=[8.0, 14.2, -0.9], rotation=[-22.5, 0.0, 0.0], material="fin_blue",
+    )
+    asm.add_bone("lure_tip", [8.0, 18.1, -2.8], parent="lure_base", rotation=[-18.0, 0.0, 0.0])
+    asm.add_cube(
+        "lure_tip", "stalk_fwd", [7.55, 17.5, -7.8], [8.45, 18.4, -2.9],
+        origin=[8.0, 17.95, -2.9], rotation=[22.5, 0.0, 0.0], material="fin_blue",
+    )
+    asm.add_bone("lure_bulb", [8.0, 16.2, -7.5], parent="lure_tip", rotation=[24.0, 0.0, 0.0])
+    asm.add_cube("lure_bulb", "esca_stem", [7.6, 13.8, -7.9], [8.4, 16.1, -7.1], material="royal_gold")
+    asm.add_cube("lure_bulb", "esca_orb", [6.6, 11.0, -8.9], [9.4, 13.7, -6.1], material="spirit_fire_cyan", detail="magma_core")
 
-    # Mid body + bioluminescent lateral spots + pectoral & dorsal fins
+    # Mid body + bioluminescent lateral spots + angled pectoral & dorsal fins
     asm.add_cube("body", "torso_mid", [4.6, 4.6, 4.3], [11.4, 12.2, 12.4], material="deep_scale", detail="scales")
-    asm.add_cube("body", "belly_fin", [7.3, 2.2, 5.5], [8.7, 4.55, 10.8], material="fin_blue")
-    asm.add_cube("body", "spot_l1", [11.45, 7.6, 5.6], [11.95, 9.2, 7.2], material="cyan_glow")
+    asm.add_cube(
+        "body", "belly_fin", [7.4, 2.0, 6.2], [8.6, 4.2, 10.6],
+        origin=[8.0, 4.2, 6.2], rotation=[22.5, 0.0, 0.0], material="fin_blue",
+    )
+    asm.add_cube("body", "spot_l1", [11.45, 7.6, 5.6], [11.95, 9.2, 7.2], material="spirit_fire_cyan")
     asm.add_cube("body", "spot_l2", [11.45, 7.6, 9.0], [11.95, 9.2, 10.6], material="teal_glow")
-    asm.add_cube("body", "spot_r1", [4.05, 7.6, 5.6], [4.55, 9.2, 7.2], material="cyan_glow")
+    asm.add_cube("body", "spot_r1", [4.05, 7.6, 5.6], [4.55, 9.2, 7.2], material="spirit_fire_cyan")
     asm.add_cube("body", "spot_r2", [4.05, 7.6, 9.0], [4.55, 9.2, 10.6], material="teal_glow")
 
-    asm.add_bone("dorsal_fin", [8.0, 12.3, 8.0], parent="body")
-    asm.add_cube("dorsal_fin", "dorsal_a", [7.4, 12.3, 4.6], [8.6, 16.2, 9.2], material="fin_blue")
-    asm.add_cube("dorsal_fin", "dorsal_b", [7.5, 12.3, 9.3], [8.5, 15.0, 12.2], material="teal_glow")
+    asm.add_bone("dorsal_fin", [8.0, 12.4, 8.0], parent="body")
+    asm.add_cube(
+        "dorsal_fin", "dorsal_a", [7.4, 12.6, 5.0], [8.6, 16.6, 8.6],
+        origin=[8.0, 12.6, 8.6], rotation=[22.5, 0.0, 0.0], material="fin_blue",
+    )
+    asm.add_cube(
+        "dorsal_fin", "dorsal_b", [7.5, 12.6, 9.4], [8.5, 15.6, 12.0],
+        origin=[8.0, 12.6, 12.0], rotation=[22.5, 0.0, 0.0], material="teal_glow",
+    )
 
-    asm.add_bone("left_fin", [12.0, 6.2, 6.0], parent="body")
-    asm.add_cube("left_fin", "pec_fin_l", [12.1, 4.6, 5.0], [16.0, 7.2, 9.6], origin=[12.1, 5.9, 7.0], rotation=[0, 0, -22.5], material="fin_blue")
-    asm.add_bone("right_fin", [4.0, 6.2, 6.0], parent="body")
-    asm.add_cube("right_fin", "pec_fin_r", [0.0, 4.6, 5.0], [3.9, 7.2, 9.6], origin=[3.9, 5.9, 7.0], rotation=[0, 0, 22.5], material="fin_blue")
+    asm.add_bone("left_fin", [12.4, 6.2, 6.0], parent="body", rotation=[0.0, -14.0, -8.0])
+    asm.add_cube("left_fin", "pec_fin_l", [12.9, 4.8, 5.2], [17.0, 7.2, 9.4], origin=[12.9, 6.0, 7.2], rotation=[0, 0, -22.5], material="fin_blue")
+    asm.add_bone("right_fin", [3.6, 6.2, 6.0], parent="body", rotation=[0.0, 14.0, 8.0])
+    asm.add_cube("right_fin", "pec_fin_r", [-1.0, 4.8, 5.2], [3.1, 7.2, 9.4], origin=[3.1, 6.0, 7.2], rotation=[0, 0, 22.5], material="fin_blue")
 
-    # Articulated Tail
-    asm.add_bone("tail_base", [8.0, 8.2, 12.5], parent="body")
-    asm.add_cube("tail_base", "tail_peduncle", [5.8, 5.8, 12.5], [10.2, 10.8, 18.2], material="deep_scale", detail="scales")
-    asm.add_bone("tail_fin", [8.0, 8.2, 18.3], parent="tail_base")
-    asm.add_cube("tail_fin", "caudal_up", [7.4, 8.6, 18.3], [8.6, 14.0, 23.8], material="fin_blue")
-    asm.add_cube("tail_fin", "caudal_low", [7.4, 2.8, 18.3], [8.6, 8.2, 23.8], material="fin_blue")
-    asm.add_cube("tail_fin", "caudal_glow", [7.5, 6.8, 23.9], [8.5, 10.0, 25.4], material="cyan_glow")
+    # 4-Segment Articulated Fish Spine (body -> tail_mid -> tail_fin -> fin_tip)
+    asm.add_bone("tail_mid", [8.0, 8.2, 12.6], parent="body", rotation=[0.0, 10.0, 0.0])
+    asm.add_cube("tail_mid", "tail_peduncle", [5.8, 5.8, 13.0], [10.2, 10.6, 17.6], material="deep_scale", detail="scales")
+
+    asm.add_bone("tail_fin", [8.0, 8.2, 17.9], parent="tail_mid", rotation=[0.0, -14.0, 0.0])
+    asm.add_cube(
+        "tail_fin", "caudal_up", [7.4, 8.8, 18.4], [8.6, 12.6, 22.8],
+        origin=[8.0, 8.8, 18.4], rotation=[-22.5, 0.0, 0.0], material="fin_blue",
+    )
+    asm.add_cube(
+        "tail_fin", "caudal_low", [7.4, 3.8, 18.4], [8.6, 7.6, 22.8],
+        origin=[8.0, 7.6, 18.4], rotation=[22.5, 0.0, 0.0], material="fin_blue",
+    )
+
+    asm.add_bone("fin_tip", [8.0, 8.2, 22.8], parent="tail_fin", rotation=[0.0, -10.0, 0.0])
+    asm.add_cube(
+        "fin_tip", "caudal_glow_up", [7.5, 11.1, 22.9], [8.5, 13.5, 26.2],
+        origin=[8.0, 11.1, 22.9], rotation=[-22.5, 0.0, 0.0], material="spirit_fire_cyan",
+    )
+    asm.add_cube(
+        "fin_tip", "caudal_glow_low", [7.5, 2.9, 22.9], [8.5, 5.3, 26.2],
+        origin=[8.0, 5.3, 22.9], rotation=[22.5, 0.0, 0.0], material="teal_glow",
+    )
 
     asm.add_animation(
         "idle", "loop", 1.8,
         {
             "body": [("rotation", 0.0, (0, -6, 0), "catmullrom"), ("rotation", 0.9, (0, 6, 0), "catmullrom"), ("rotation", 1.8, (0, -6, 0), "catmullrom")],
-            "tail_base": [("rotation", 0.0, (0, 14, 0), "catmullrom"), ("rotation", 0.9, (0, -14, 0), "catmullrom"), ("rotation", 1.8, (0, 14, 0), "catmullrom")],
-            "tail_fin": [("rotation", 0.0, (0, 22, 0), "catmullrom"), ("rotation", 0.9, (0, -22, 0), "catmullrom"), ("rotation", 1.8, (0, 22, 0), "catmullrom")],
+            "tail_mid": [("rotation", 0.0, (0, 12, 0), "catmullrom"), ("rotation", 0.9, (0, -12, 0), "catmullrom"), ("rotation", 1.8, (0, 12, 0), "catmullrom")],
+            "tail_fin": [("rotation", 0.0, (0, 18, 0), "catmullrom"), ("rotation", 0.9, (0, -18, 0), "catmullrom"), ("rotation", 1.8, (0, 18, 0), "catmullrom")],
+            "fin_tip": [("rotation", 0.0, (0, 24, 0), "catmullrom"), ("rotation", 0.9, (0, -24, 0), "catmullrom"), ("rotation", 1.8, (0, 24, 0), "catmullrom")],
             "lure_bulb": [("rotation", 0.0, (-12, 0, 0), "catmullrom"), ("rotation", 0.9, (12, 0, 0), "catmullrom"), ("rotation", 1.8, (-12, 0, 0), "catmullrom")],
+            "left_fin": [("rotation", 0.0, (0, -6, 0), "catmullrom"), ("rotation", 0.9, (0, 8, 0), "catmullrom"), ("rotation", 1.8, (0, -6, 0), "catmullrom")],
+            "right_fin": [("rotation", 0.0, (0, 6, 0), "catmullrom"), ("rotation", 0.9, (0, -8, 0), "catmullrom"), ("rotation", 1.8, (0, 6, 0), "catmullrom")],
         },
     )
     asm.add_animation(
@@ -1963,36 +2410,42 @@ def _build_abyssal_lanternfish(palette_override: Optional[Mapping[str, str]] = N
                 ("rotation", 1.35, (0, 12, 0), "catmullrom"),
                 ("rotation", 1.8, (0, -10, 0), "catmullrom"),
             ],
-            "tail_base": [
-                ("rotation", 0.0, (0, 22, 0), "catmullrom"),
-                ("rotation", 0.45, (0, -26, 0), "catmullrom"),
-                ("rotation", 0.90, (0, 26, 0), "catmullrom"),
-                ("rotation", 1.35, (0, -22, 0), "catmullrom"),
-                ("rotation", 1.8, (0, 22, 0), "catmullrom"),
+            "tail_mid": [
+                ("rotation", 0.0, (0, 20, 0), "catmullrom"),
+                ("rotation", 0.45, (0, -24, 0), "catmullrom"),
+                ("rotation", 0.90, (0, 24, 0), "catmullrom"),
+                ("rotation", 1.35, (0, -20, 0), "catmullrom"),
+                ("rotation", 1.8, (0, 20, 0), "catmullrom"),
             ],
             "tail_fin": [
-                ("rotation", 0.0, (0, 32, 0), "catmullrom"),
-                ("rotation", 0.45, (0, -34, 0), "catmullrom"),
-                ("rotation", 0.90, (0, 34, 0), "catmullrom"),
-                ("rotation", 1.35, (0, -30, 0), "catmullrom"),
-                ("rotation", 1.8, (0, 32, 0), "catmullrom"),
+                ("rotation", 0.0, (0, 28, 0), "catmullrom"),
+                ("rotation", 0.45, (0, -30, 0), "catmullrom"),
+                ("rotation", 0.90, (0, 30, 0), "catmullrom"),
+                ("rotation", 1.35, (0, -26, 0), "catmullrom"),
+                ("rotation", 1.8, (0, 28, 0), "catmullrom"),
+            ],
+            "fin_tip": [
+                ("rotation", 0.0, (0, 34, 0), "catmullrom"),
+                ("rotation", 0.45, (0, -36, 0), "catmullrom"),
+                ("rotation", 0.90, (0, 36, 0), "catmullrom"),
+                ("rotation", 1.8, (0, 34, 0), "catmullrom"),
             ],
             "jaw": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.50, (42, 0, 0), "catmullrom"),
-                ("rotation", 0.72, (-4, 0, 0), "catmullrom"),
-                ("rotation", 1.15, (36, 0, 0), "catmullrom"),
+                ("rotation", 0.50, (38, 0, 0), "catmullrom"),
+                ("rotation", 0.72, (-6, 0, 0), "catmullrom"),
+                ("rotation", 1.15, (32, 0, 0), "catmullrom"),
                 ("rotation", 1.38, (0, 0, 0), "catmullrom"),
                 ("rotation", 1.8, (0, 0, 0), "catmullrom"),
             ],
-            "lure_stalk": [
+            "lure_base": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.55, (-18, 0, 0), "catmullrom"),
-                ("rotation", 1.15, (14, 0, 0), "catmullrom"),
+                ("rotation", 0.55, (-16, 0, 0), "catmullrom"),
+                ("rotation", 1.15, (12, 0, 0), "catmullrom"),
                 ("rotation", 1.8, (0, 0, 0), "catmullrom"),
             ],
-            "left_fin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.6, (0, 24, 0), "catmullrom"), ("rotation", 1.2, (0, -18, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
-            "right_fin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.6, (0, -24, 0), "catmullrom"), ("rotation", 1.2, (0, 18, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+            "left_fin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.6, (0, 22, 0), "catmullrom"), ("rotation", 1.2, (0, -16, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+            "right_fin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.6, (0, -22, 0), "catmullrom"), ("rotation", 1.2, (0, 16, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
         },
     )
     return asm
@@ -2012,14 +2465,14 @@ def _build_runed_fishing_rod(cast: bool = False, palette_override: Optional[Mapp
 
     asm.add_cube("rod", "butt_cap", [6.8, -4.0, 6.8], [9.2, -2.0, 9.2], material="brass")
     asm.add_cube("rod", "grip", [7.1, -1.9, 7.1], [8.9, 4.0, 8.9], material="leather", detail="grip_wrap")
-    asm.add_cube("rod", "reel_mount", [6.8, 4.1, 6.8], [9.2, 6.0, 9.2], material="gold")
+    asm.add_cube("rod", "reel_mount", [6.8, 4.1, 6.8], [9.2, 6.0, 9.2], material="royal_gold")
     asm.add_cube("rod", "reel_spool", [9.3, 3.8, 6.4], [11.6, 6.4, 9.6], material="brass")
-    asm.add_cube("rod", "reel_gem", [11.65, 4.6, 7.4], [12.1, 5.6, 8.6], material="cyan_glow")
-    asm.add_cube("rod", "blank_1", [7.3, 6.1, 7.3], [8.7, 15.0, 8.7], material="dark_oak")
-    asm.add_cube("rod", "eyelet_1", [7.4, 15.1, 6.0], [8.6, 16.1, 7.2], material="gold")
+    asm.add_cube("rod", "reel_gem", [11.65, 4.6, 7.4], [12.1, 5.6, 8.6], material="spirit_fire_cyan")
+    asm.add_cube("rod", "blank_1", [7.3, 6.1, 7.3], [8.7, 15.0, 8.7], material="cherry_wood")
+    asm.add_cube("rod", "eyelet_1", [7.4, 15.1, 6.0], [8.6, 16.1, 7.2], material="royal_gold")
     asm.add_cube("rod", "blank_2", [7.4, 15.1, 7.4], [8.6, 23.0, 8.6], material="oak_wood")
-    asm.add_cube("rod", "eyelet_2", [7.5, 23.1, 6.2], [8.5, 24.0, 7.3], material="gold")
-    asm.add_cube("rod", "blank_tip", [7.5, 23.1, 7.5], [8.5, 30.2, 8.5], material="cyan_glow")
+    asm.add_cube("rod", "eyelet_2", [7.5, 23.1, 6.2], [8.5, 24.0, 7.3], material="royal_gold")
+    asm.add_cube("rod", "blank_tip", [7.5, 23.1, 7.5], [8.5, 30.2, 8.5], material="spirit_fire_cyan")
 
     if not cast:
         asm.add_cube("rod", "line_drop", [7.7, 15.5, 4.2], [8.3, 29.8, 4.8], material="ivory")
@@ -2038,182 +2491,412 @@ def _build_runed_fishing_rod(cast: bool = False, palette_override: Optional[Mapp
 def _build_nine_tail_kitsune_pet(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "nine_tail_kitsune_pet",
-        accent_material="gold",
-        gem_material="cyan_glow",
+        accent_material="royal_gold",
+        gem_material="spirit_fire_cyan",
         palette_override=palette_override,
     )
     asm.add_bone("root", [0, 0, 0])
     asm.add_bone("hitbox", [0, 0, 0], parent="root")
-    asm.add_cube("hitbox", "hitbox_pet", [-8, 0, -8], [8, 18, 8], is_hitbox=True)
-    asm.add_bone("body", [0, 6.0, 0], parent="root")
+    asm.add_cube("hitbox", "hitbox_pet", [-9, 0, -9], [9, 20, 9], is_hitbox=True)
+    asm.add_bone("body", [0, 8.0, 0], parent="root")
 
-    # Compact spirit fox torso + crimson-gold scarf
-    asm.add_cube("body", "torso_main", [-3.8, 4.6, -5.0], [3.8, 10.6, 5.2], material="fox_cream")
-    asm.add_cube("body", "back_fur", [-3.4, 10.65, -4.4], [3.4, 11.6, 4.6], material="fox_fur")
-    asm.add_cube("body", "scarf_band", [-4.3, 7.4, -6.2], [4.3, 10.2, -5.05], material="crimson_cloth", detail="armor_trim")
-    asm.add_cube("body", "scarf_bell", [-1.1, 5.6, -6.8], [1.1, 7.35, -5.2], material="gold")
+    # Sculpted graceful fox torso: arched chest, slender waist, raised haunches
+    asm.add_cube("body", "chest_core", [-3.3, 5.8, -5.0], [3.3, 10.9, -0.4], material="snow_fur")
+    asm.add_cube(
+        "body", "chest_ruff", [-3.6, 6.2, -6.9], [3.6, 10.6, -5.45],
+        origin=[0.0, 8.4, -6.1], rotation=[12.0, 0.0, 0.0], material="snow_fur",
+    )
+    asm.add_cube("body", "waist_mid", [-2.7, 6.2, -0.3], [2.7, 10.5, 3.2], material="snow_fur")
+    asm.add_cube("body", "rump_haunch", [-3.2, 6.0, 3.3], [3.2, 11.2, 6.8], material="snow_fur")
+    asm.add_cube("body", "belly_fluff", [-1.4, 5.2, -4.2], [1.4, 5.75, 2.8], material="cream_belly")
+    asm.add_cube("body", "back_fur_ridge", [-2.2, 11.0, -4.4], [2.2, 11.55, 2.8], material="cream_belly")
 
-    # 4 Nimble Paws
-    for tag, x0, z0 in (("fl", 1.4, -4.4), ("fr", -3.6, -4.4), ("bl", 1.4, 2.2), ("br", -3.6, 2.2)):
-        asm.add_bone(f"leg_{tag}", [x0 + 1.1, 4.5, z0 + 1.1], parent="body")
-        asm.add_cube(f"leg_{tag}", f"paw_{tag}_hi", [x0, 1.8, z0], [x0 + 2.2, 4.55, z0 + 2.2], material="fox_cream")
-        asm.add_cube(f"leg_{tag}", f"paw_{tag}_tip", [x0, 0.0, z0 - 0.3], [x0 + 2.2, 1.75, z0 + 2.2], material="fox_fur")
+    # Shimenawa twisted shrine cord + dangling golden suzu bell (snugly draped on chest)
+    asm.add_bone("shrine_collar", [0.0, 9.8, -5.8], parent="body")
+    asm.add_cube(
+        "shrine_collar", "shimenawa_front", [-3.7, 8.8, -8.1], [3.7, 10.3, -6.9],
+        origin=[0.0, 9.55, -7.5], rotation=[14.0, 0.0, 0.0], material="shrine_vermilion",
+    )
+    asm.add_cube(
+        "shrine_collar", "shimenawa_l", [3.6, 9.0, -5.0], [4.45, 10.5, -2.2],
+        origin=[3.6, 9.75, -3.6], rotation=[6.0, 6.0, -8.0], material="shrine_vermilion",
+    )
+    asm.add_cube(
+        "shrine_collar", "shimenawa_r", [-4.45, 9.0, -5.0], [-3.6, 10.5, -2.2],
+        origin=[-3.6, 9.75, -3.6], rotation=[6.0, -6.0, 8.0], material="shrine_vermilion",
+    )
+    asm.add_cube(
+        "shrine_collar", "shimenawa_knot_l", [2.1, 8.5, -9.0], [3.3, 9.6, -8.3],
+        origin=[2.7, 9.05, -8.65], rotation=[0.0, 0.0, -18.0], material="cream_belly",
+    )
+    asm.add_cube(
+        "shrine_collar", "shimenawa_knot_r", [-3.3, 8.5, -9.0], [-2.1, 9.6, -8.3],
+        origin=[-2.7, 9.05, -8.65], rotation=[0.0, 0.0, 18.0], material="cream_belly",
+    )
+    asm.add_bone("suzu_bell", [0.0, 8.4, -8.15], parent="shrine_collar", rotation=[10.0, 0.0, 0.0])
+    asm.add_cube("suzu_bell", "bell_orb", [-1.0, 6.4, -9.15], [1.0, 8.3, -7.15], material="royal_gold")
+    asm.add_cube("suzu_bell", "bell_tassel", [-0.55, 4.9, -8.6], [0.55, 6.25, -7.7], material="shrine_vermilion")
 
-    # Fox Head + Snout + Pointed Ears
-    asm.add_bone("h_head", [0, 12.0, -5.2], parent="body")
-    asm.add_cube("h_head", "head_main", [-4.0, 11.7, -10.8], [4.0, 18.4, -3.6], material="fox_cream", detail="fox_face")
-    asm.add_cube("h_head", "snout", [-2.0, 11.9, -13.4], [2.0, 14.3, -10.85], material="fox_cream")
-    asm.add_cube("h_head", "nose", [-0.7, 13.4, -14.0], [0.7, 14.3, -13.45], material="obsidian")
-    asm.add_cube("h_head", "ear_l_base", [1.4, 18.45, -7.8], [3.8, 21.8, -5.6], material="fox_cream")
-    asm.add_cube("h_head", "ear_l_tip", [1.8, 21.85, -7.4], [3.4, 24.0, -6.0], material="fox_fur")
-    asm.add_cube("h_head", "ear_r_base", [-3.8, 18.45, -7.8], [-1.4, 21.8, -5.6], material="fox_cream")
-    asm.add_cube("h_head", "ear_r_tip", [-3.4, 21.85, -7.4], [-1.8, 24.0, -6.0], material="fox_fur")
-
-    # 7 Fanned Luminous Spirit Tails (clean non-overlapping attached fan behind rump)
-    asm.add_bone("tail_fan", [0, 8.2, 5.4], parent="body")
-    asm.add_cube("tail_fan", "tail_root_plume", [-4.2, 6.2, 5.25], [4.2, 10.6, 7.6], material="fox_cream")
-    tail_specs = [
-        ("tail_c", 0.0, 11.4, 7.7, 0.0),
-        ("tail_l1", 2.8, 9.8, 7.7, 14.0),
-        ("tail_r1", -2.8, 9.8, 7.7, -14.0),
-        ("tail_l2", 5.2, 7.8, 7.7, 26.0),
-        ("tail_r2", -5.2, 7.8, 7.7, -26.0),
-        ("tail_l3", 3.6, 5.6, 7.7, 34.0),
-        ("tail_r3", -3.6, 5.6, 7.7, -34.0),
+    # 4 Articulated 3-Bone Digitigrade Legs (tight concave joint pivots)
+    leg_defs = [
+        ("fl", 2.7, -3.4, -12.0, 16.0, -4.0, 4.0),
+        ("fr", -2.7, -3.4, -12.0, 16.0, -4.0, -4.0),
+        ("bl", 2.7, 4.7, 14.0, -22.0, 8.0, 4.0),
+        ("br", -2.7, 4.7, 14.0, -22.0, 8.0, -4.0),
     ]
-    for tname, tx, ty, tz, yaw_d in tail_specs:
-        asm.add_bone(tname, [tx, ty, tz], parent="tail_fan")
-        asm.add_cube(tname, f"{tname}_base", [tx - 1.0, ty - 1.0, tz], [tx + 1.0, ty + 1.0, tz + 5.6], material="fox_cream")
-        asm.add_cube(tname, f"{tname}_tip", [tx - 0.85, ty - 0.85, tz + 5.7], [tx + 0.85, ty + 0.85, tz + 9.2], material="fox_fur")
+    for tag, cx, cz, r_th, r_sh, r_pw, rz_out in leg_defs:
+        th_b = f"leg_{tag}_thigh"
+        sh_b = f"leg_{tag}_shin"
+        pw_b = f"leg_{tag}_paw"
+        asm.add_bone(th_b, [cx, 5.75, cz], parent="body", rotation=[r_th, 0.0, rz_out])
+        asm.add_cube(th_b, f"{tag}_thigh", [cx - 1.05, 3.45, cz - 1.1], [cx + 1.05, 5.48, cz + 1.1], material="snow_fur")
 
-    # 2 Orbiting Glowing Blue Foxfire Wisps
-    asm.add_bone("vfx_foxfire_orbit", [0, 12.0, -2.0], parent="root")
-    asm.add_cube("vfx_foxfire_orbit", "foxfire_l", [9.2, 12.0, -5.0], [11.6, 14.4, -2.6], material="cyan_glow", detail="vfx_energy")
-    asm.add_cube("vfx_foxfire_orbit", "foxfire_r", [-11.6, 10.5, -1.0], [-9.2, 12.9, 1.4], material="cyan_glow", detail="vfx_energy")
+        sh_piv_z = cz - 0.85 if r_sh > 0 else cz + 0.85
+        asm.add_bone(sh_b, [cx, 3.4, sh_piv_z], parent=th_b, rotation=[r_sh, 0.0, -rz_out])
+        asm.add_cube(sh_b, f"{tag}_shin", [cx - 0.85, 1.35, cz - 0.85], [cx + 0.85, 3.3, cz + 0.85], material="snow_fur")
 
-    asm.add_animation(
-        "idle", "loop", 2.0,
-        {
-            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 0.8, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
-            "tail_fan": [("rotation", 0.0, (-8, 0, 0), "catmullrom"), ("rotation", 1.0, (8, 0, 0), "catmullrom"), ("rotation", 2.0, (-8, 0, 0), "catmullrom")],
-            "vfx_foxfire_orbit": [
-                ("rotation", 0.0, (0, 0, 0), "linear"),
-                ("rotation", 2.0, (0, 360, 0), "linear"),
-            ],
-        },
+        pw_piv_z = cz - 0.85 if r_pw > 0 else cz + 0.85
+        asm.add_bone(pw_b, [cx, 1.3, pw_piv_z], parent=sh_b, rotation=[r_pw, 0.0, 0.0])
+        asm.add_cube(pw_b, f"{tag}_paw", [cx - 0.95, 0.0, cz - 1.35], [cx + 0.95, 1.22, cz + 0.85], material="shrine_vermilion")
+
+    # Sculpted Fox Head: flared cheek ruffs, 2-step tapered muzzle, hinged jaw, angled ears
+    asm.add_bone("h_head", [0.0, 11.8, -5.4], parent="body")
+    asm.add_cube("h_head", "head_skull", [-3.5, 11.8, -10.8], [3.5, 17.7, -4.2], material="snow_fur", detail="fox_face")
+    asm.add_cube("h_head", "head_crown", [-2.7, 17.75, -9.9], [2.7, 18.6, -4.9], material="snow_fur")
+
+    # Flared cheek fur tufts (swept outward and back)
+    asm.add_cube(
+        "h_head", "cheek_l", [3.75, 12.1, -9.0], [5.35, 15.1, -5.2],
+        origin=[3.75, 13.6, -9.0], rotation=[0.0, 22.0, -12.0], material="snow_fur",
     )
-    asm.add_animation(
-        "attack", "once", 1.8,
-        {
-            "body": [
-                ("position", 0.0, (0, 0, 0), "catmullrom"),
-                ("position", 0.40, (0, -2.2, 1.5), "catmullrom"),
-                ("position", 0.85, (0, 7.5, -5.0), "catmullrom"),
-                ("position", 1.35, (0, 0.5, -1.0), "catmullrom"),
-                ("position", 1.8, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.40, (16, 0, 0), "catmullrom"),
-                ("rotation", 0.85, (-22, 0, 0), "catmullrom"),
-                ("rotation", 1.8, (0, 0, 0), "catmullrom"),
-            ],
-            "tail_fan": [
-                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.85, (-34, 0, 0), "catmullrom"),
-                ("rotation", 1.8, (0, 0, 0), "catmullrom"),
-                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
-                ("scale", 0.85, (1.22, 1.22, 1.18), "catmullrom"),
-                ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
-            ],
-            "vfx_foxfire_orbit": [
-                ("rotation", 0.0, (0, 0, 0), "linear"),
-                ("rotation", 1.8, (0, 720, 0), "linear"),
-                ("scale", 0.0, (0.9, 0.9, 0.9), "catmullrom"),
-                ("scale", 0.85, (1.45, 1.45, 1.45), "catmullrom"),
-                ("scale", 1.8, (0.9, 0.9, 0.9), "catmullrom"),
-            ],
-        },
+    asm.add_cube(
+        "h_head", "cheek_r", [-5.35, 12.1, -9.0], [-3.75, 15.1, -5.2],
+        origin=[-3.75, 13.6, -9.0], rotation=[0.0, -22.0, 12.0], material="snow_fur",
     )
+
+    # 2-Step tapered muzzle + wet nose + slender hinged jaw
+    asm.add_cube(
+        "h_head", "snout_bridge", [-1.9, 13.0, -13.7], [1.9, 15.1, -11.2],
+        origin=[0.0, 15.0, -11.2], rotation=[-8.0, 0.0, 0.0], material="snow_fur",
+    )
+    asm.add_cube(
+        "h_head", "snout_tip", [-1.3, 12.7, -15.6], [1.3, 14.3, -13.95],
+        origin=[0.0, 13.9, -13.95], rotation=[-6.0, 0.0, 0.0], material="snow_fur",
+    )
+    asm.add_cube("h_head", "wet_nose", [-0.65, 13.35, -16.35], [0.65, 14.15, -15.7], material="lacquer_black")
+    asm.add_bone("jaw", [0.0, 12.2, -10.9], parent="h_head", rotation=[6.0, 0.0, 0.0])
+    asm.add_cube("jaw", "lower_jaw", [-1.4, 11.4, -14.5], [1.4, 12.3, -11.1], material="cream_belly")
+
+    # Large Angled Pointed Fox Ears (ear_l / ear_r bones with inner pink fluff & vermilion tips)
+    for side, sgn in (("l", 1.0), ("r", -1.0)):
+        eb = f"ear_{side}"
+        ex = 2.4 * sgn
+        asm.add_bone(eb, [ex, 18.7, -7.2], parent="h_head", rotation=[-10.0, 14.0 * sgn, -18.0 * sgn])
+        x0, x1 = (1.3, 3.5) if sgn > 0 else (-3.5, -1.3)
+        asm.add_cube(eb, f"ear_{side}_base", [x0, 19.2, -7.9], [x1, 22.3, -6.2], material="snow_fur")
+        ix0, ix1 = (1.7, 3.1) if sgn > 0 else (-3.1, -1.7)
+        asm.add_cube(eb, f"ear_{side}_pink", [ix0, 19.5, -8.3], [ix1, 21.9, -7.95], material="fox_ear_pink")
+        mx0, mx1 = (1.55, 3.25) if sgn > 0 else (-3.25, -1.55)
+        asm.add_cube(eb, f"ear_{side}_mid", [mx0, 22.4, -7.7], [mx1, 24.6, -6.4], material="shrine_vermilion")
+        tx0, tx1 = (1.9, 2.9) if sgn > 0 else (-2.9, -1.9)
+        asm.add_cube(eb, f"ear_{side}_tip", [tx0, 24.7, -7.45], [tx1, 26.4, -6.65], material="shrine_vermilion")
+
+    # True 9 Lush Curved Multi-Segment Tails (27 tail bones in a 3D celestial lotus arc)
+    asm.add_bone("tail_fan", [0.0, 8.8, 7.0], parent="body")
+    asm.add_cube("tail_fan", "tail_root_tuft", [-2.6, 7.4, 6.85], [2.6, 10.2, 8.0], material="snow_fur")
+
+    # 9 tails fanned yaw -68..+68 deg, alternating upper/lower elevation for dense lush 3D volume
+    tail_layout = [
+        # (idx, yaw_deg, base_pitch_deg, root_x, root_y, root_z, mid_pitch, tip_pitch)
+        (0, -68.0, -16.0, -3.5, 7.6, 7.7, -14.0, 20.0),
+        (1, -51.0, -30.0, -2.8, 9.9, 7.9, -15.0, 22.0),
+        (2, -34.0, -18.0, -1.9, 7.4, 8.2, -16.0, 22.0),
+        (3, -17.0, -34.0, -1.5, 9.9, 8.2, -16.0, 24.0),
+        (4, 0.0, -52.0, 0.0, 11.3, 8.0, -14.0, 26.0),
+        (5, 17.0, -34.0, 1.5, 9.9, 8.2, -16.0, 24.0),
+        (6, 34.0, -18.0, 1.9, 7.4, 8.2, -16.0, 22.0),
+        (7, 51.0, -30.0, 2.8, 9.9, 7.9, -15.0, 22.0),
+        (8, 68.0, -16.0, 3.5, 7.6, 7.7, -14.0, 20.0),
+    ]
+    for tidx, yaw_d, base_rx, rx, ry, rz, mid_rx, tip_rx in tail_layout:
+        b_base = f"tail_{tidx}_base"
+        b_mid = f"tail_{tidx}_mid"
+        b_tip = f"tail_{tidx}_tip"
+        asm.add_bone(b_base, [rx, ry, rz], parent="tail_fan", rotation=[base_rx, yaw_d, 0.0])
+        asm.add_cube(b_base, f"t{tidx}_seg1", [rx - 0.78, ry - 0.78, rz + 0.75], [rx + 0.78, ry + 0.78, rz + 4.95], material="snow_fur")
+
+        # Concave top pivot for upward mid_rx bend keeps fur seam hairline-tight
+        asm.add_bone(b_mid, [rx, ry + 1.0, rz + 5.05], parent=b_base, rotation=[mid_rx, 0.0, 0.0])
+        asm.add_cube(b_mid, f"t{tidx}_seg2", [rx - 1.05, ry - 1.05, rz + 5.1], [rx + 1.05, ry + 1.05, rz + 10.6], material="snow_fur")
+
+        # Concave bottom pivot for downward tip_rx curl keeps tip flush
+        asm.add_bone(b_tip, [rx, ry - 0.78, rz + 10.7], parent=b_mid, rotation=[tip_rx, 0.0, 0.0])
+        asm.add_cube(b_tip, f"t{tidx}_seg3", [rx - 0.78, ry - 0.78, rz + 10.75], [rx + 0.78, ry + 0.78, rz + 15.0], material="shrine_vermilion")
+        asm.add_cube(b_tip, f"t{tidx}_point", [rx - 0.45, ry - 0.45, rz + 15.08], [rx + 0.45, ry + 0.45, rz + 16.8], material="cream_belly")
+
+    # 2 Sleek Multi-Tier Sculpted Foxfire Teardrop Wisps
+    asm.add_bone("vfx_foxfire_orbit", [0.0, 13.5, -1.0], parent="root")
+    for side, wx, wy, wz, sgn in (("l", 11.2, 13.0, -4.0, 1.0), ("r", -11.2, 11.8, -0.5, -1.0)):
+        wb = f"wisp_{side}"
+        asm.add_bone(wb, [wx, wy, wz], parent="vfx_foxfire_orbit", rotation=[0.0, 0.0, -10.0 * sgn])
+        asm.add_cube(
+            wb, f"wisp_{side}_drop", [wx - 0.65, wy - 1.9, wz - 0.65], [wx + 0.65, wy - 0.85, wz + 0.65],
+            origin=[wx, wy - 1.4, wz], rotation=[0.0, 45.0, 0.0], material="spirit_fire_gold", detail="vfx_energy",
+        )
+        asm.add_cube(
+            wb, f"wisp_{side}_core", [wx - 1.05, wy - 0.75, wz - 1.05], [wx + 1.05, wy + 1.15, wz + 1.05],
+            origin=[wx, wy + 0.2, wz], rotation=[0.0, 45.0, 0.0], material="blizzard_glow", detail="vfx_energy",
+        )
+        asm.add_cube(
+            wb, f"wisp_{side}_spire", [wx - 0.6, wy + 1.4, wz - 0.6], [wx + 0.6, wy + 3.5, wz + 0.6],
+            origin=[wx, wy + 1.4, wz], rotation=[14.0, 22.0 * sgn, -12.0 * sgn], material="spirit_fire_cyan", detail="vfx_energy",
+        )
+
+    # Smooth organic animations driving head, ears, legs, bell, all 9 tails, and wisps
+    idle_tracks: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 0.7, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
+        "h_head": [("rotation", 0.0, (2, -5, 0), "catmullrom"), ("rotation", 1.0, (-3, 5, 0), "catmullrom"), ("rotation", 2.0, (2, -5, 0), "catmullrom")],
+        "ear_l": [("rotation", 0.0, (0, 0, -3), "catmullrom"), ("rotation", 1.0, (4, 0, 5), "catmullrom"), ("rotation", 2.0, (0, 0, -3), "catmullrom")],
+        "ear_r": [("rotation", 0.0, (0, 0, 3), "catmullrom"), ("rotation", 1.0, (4, 0, -5), "catmullrom"), ("rotation", 2.0, (0, 0, 3), "catmullrom")],
+        "suzu_bell": [("rotation", 0.0, (-4, 0, 4), "catmullrom"), ("rotation", 1.0, (4, 0, -4), "catmullrom"), ("rotation", 2.0, (-4, 0, 4), "catmullrom")],
+        "tail_fan": [("rotation", 0.0, (-4, 0, 0), "catmullrom"), ("rotation", 1.0, (5, 0, 0), "catmullrom"), ("rotation", 2.0, (-4, 0, 0), "catmullrom")],
+        "vfx_foxfire_orbit": [("rotation", 0.0, (0, 0, 0), "linear"), ("rotation", 2.0, (0, 360, 0), "linear")],
+        "wisp_l": [("position", 0.0, (0, -0.5, 0), "catmullrom"), ("position", 1.0, (0, 0.9, 0), "catmullrom"), ("position", 2.0, (0, -0.5, 0), "catmullrom")],
+        "wisp_r": [("position", 0.0, (0, 0.9, 0), "catmullrom"), ("position", 1.0, (0, -0.5, 0), "catmullrom"), ("position", 2.0, (0, 0.9, 0), "catmullrom")],
+    }
+    for tidx in range(9):
+        phase = 1.0 if tidx % 2 == 0 else -1.0
+        idle_tracks[f"tail_{tidx}_base"] = [
+            ("rotation", 0.0, (3.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.0, (-3.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.0, (3.0 * phase, 0.0, 0.0), "catmullrom"),
+        ]
+        idle_tracks[f"tail_{tidx}_mid"] = [
+            ("rotation", 0.0, (-5.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.0, (5.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.0, (-5.0 * phase, 0.0, 0.0), "catmullrom"),
+        ]
+        idle_tracks[f"tail_{tidx}_tip"] = [
+            ("rotation", 0.0, (7.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.0, (-7.0 * phase, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.0, (7.0 * phase, 0.0, 0.0), "catmullrom"),
+        ]
+    asm.add_animation("idle", "loop", 2.0, idle_tracks)
+
+    attack_tracks: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "body": [
+            ("position", 0.0, (0, 0, 0), "catmullrom"),
+            ("position", 0.40, (0, -2.0, 1.5), "catmullrom"),
+            ("position", 0.85, (0, 7.2, -4.8), "catmullrom"),
+            ("position", 1.35, (0, 0.4, -0.8), "catmullrom"),
+            ("position", 1.8, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.40, (14, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (-20, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ],
+        "h_head": [
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.40, (-12, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (14, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ],
+        "jaw": [
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (28, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ],
+        "ear_l": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (16, 0, -10), "catmullrom"), ("rotation", 0.85, (-10, 0, 6), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "ear_r": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (16, 0, 10), "catmullrom"), ("rotation", 0.85, (-10, 0, -6), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "leg_fl_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (24, 0, 0), "catmullrom"), ("rotation", 0.85, (-42, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "leg_fr_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (24, 0, 0), "catmullrom"), ("rotation", 0.85, (-42, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "leg_bl_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (-22, 0, 0), "catmullrom"), ("rotation", 0.85, (38, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "leg_br_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.40, (-22, 0, 0), "catmullrom"), ("rotation", 0.85, (38, 0, 0), "catmullrom"), ("rotation", 1.8, (0, 0, 0), "catmullrom")],
+        "tail_fan": [
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (-22, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ],
+        "vfx_foxfire_orbit": [
+            ("rotation", 0.0, (0, 0, 0), "linear"),
+            ("rotation", 1.8, (0, 720, 0), "linear"),
+            ("scale", 0.0, (0.95, 0.95, 0.95), "catmullrom"),
+            ("scale", 0.85, (1.35, 1.35, 1.35), "catmullrom"),
+            ("scale", 1.8, (0.95, 0.95, 0.95), "catmullrom"),
+        ],
+    }
+    for tidx in range(9):
+        attack_tracks[f"tail_{tidx}_mid"] = [
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (-14, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ]
+        attack_tracks[f"tail_{tidx}_tip"] = [
+            ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+            ("rotation", 0.85, (-12, 0, 0), "catmullrom"),
+            ("rotation", 1.8, (0, 0, 0), "catmullrom"),
+        ]
+    asm.add_animation("attack", "once", 1.8, attack_tracks)
     return asm
 
 
 def _build_runebound_war_stag_mount(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "runebound_war_stag_mount",
-        accent_material="gold",
-        gem_material="cyan_glow",
+        accent_material="royal_gold",
+        gem_material="spirit_fire_cyan",
         palette_override=palette_override,
     )
     asm.add_bone("root", [0, 0, 0])
     asm.add_bone("hitbox", [0, 0, 0], parent="root")
-    asm.add_cube("hitbox", "hitbox_mount", [-12, 0, -12], [12, 34, 12], is_hitbox=True)
-    asm.add_bone("body", [0, 18.0, 4.0], parent="root")
+    asm.add_cube("hitbox", "hitbox_mount", [-12, 0, -12], [12, 36, 12], is_hitbox=True)
+    asm.add_bone("body", [0, 19.0, 2.0], parent="root")
 
-    # Celestial Stag Body + Gold Barding + Saddle + Mount Seat Bone
-    asm.add_cube("body", "chest_body", [-5.8, 15.0, -11.0], [5.8, 25.0, 12.0], material="stag_hide", detail="scales")
-    asm.add_cube("body", "chest_barding", [-6.2, 16.5, -12.0], [6.2, 24.4, -11.05], material="gold", detail="armor_plate")
-    asm.add_cube("body", "chest_rune", [-1.8, 19.2, -12.6], [1.8, 22.8, -12.05], material="cyan_glow", detail="magma_core")
-    asm.add_cube("body", "flank_plate_l", [5.85, 17.5, -7.5], [6.5, 23.6, 6.0], material="stag_silver", detail="armor_trim")
-    asm.add_cube("body", "flank_plate_r", [-6.5, 17.5, -7.5], [-5.85, 23.6, 6.0], material="stag_silver", detail="armor_trim")
-    asm.add_cube("body", "saddle_base", [-6.2, 25.05, -5.0], [6.2, 26.8, 5.5], material="leather", detail="armor_trim")
-    asm.add_cube("body", "saddle_cantle", [-5.8, 26.85, 3.6], [5.8, 29.4, 5.5], material="gold")
-    asm.add_cube("body", "saddle_pommel", [-4.6, 26.85, -5.0], [4.6, 28.6, -3.4], material="gold")
-    asm.add_bone("mount", [0.0, 27.0, 0.0], parent="body")
+    # Sculpted Celestial Cervid Torso: deep chest, tucked waist, muscular haunches
+    asm.add_cube("body", "chest_front", [-5.4, 15.8, -10.8], [5.4, 25.4, -2.6], material="stag_coat_silver")
+    asm.add_cube("body", "waist_mid", [-4.6, 16.6, -2.5], [4.6, 25.0, 5.2], material="stag_coat_silver")
+    asm.add_cube("body", "rump_back", [-5.2, 16.2, 5.3], [5.2, 25.2, 12.2], material="stag_coat_silver")
+    asm.add_cube(
+        "body", "chest_barding", [-5.8, 16.8, -12.6], [5.8, 24.4, -11.55],
+        origin=[0.0, 20.6, -12.0], rotation=[10.0, 0.0, 0.0], material="royal_gold", detail="armor_plate",
+    )
+    asm.add_cube(
+        "body", "chest_rune", [-1.8, 19.2, -13.3], [1.8, 22.6, -12.7],
+        origin=[0.0, 20.6, -12.0], rotation=[10.0, 0.0, 0.0], material="spirit_fire_cyan", detail="magma_core",
+    )
+    asm.add_cube(
+        "body", "flank_plate_l", [5.6, 18.2, -7.2], [6.4, 23.6, 5.8],
+        origin=[5.6, 23.6, -0.7], rotation=[0.0, 0.0, 8.0], material="mithril_silver", detail="armor_trim",
+    )
+    asm.add_cube(
+        "body", "flank_plate_r", [-6.4, 18.2, -7.2], [-5.6, 23.6, 5.8],
+        origin=[-5.6, 23.6, -0.7], rotation=[0.0, 0.0, -8.0], material="mithril_silver", detail="armor_trim",
+    )
+    # Sculpted war saddle + mount seat bone
+    asm.add_cube("body", "saddle_base", [-5.4, 25.45, -4.2], [5.4, 27.1, 4.8], material="leather", detail="armor_trim")
+    asm.add_cube(
+        "body", "saddle_cantle", [-5.0, 27.4, 3.6], [5.0, 30.0, 5.2],
+        origin=[0.0, 27.4, 4.4], rotation=[16.0, 0.0, 0.0], material="royal_gold",
+    )
+    asm.add_cube(
+        "body", "saddle_pommel", [-4.2, 27.4, -4.4], [4.2, 29.2, -3.0],
+        origin=[0.0, 27.4, -3.7], rotation=[-14.0, 0.0, 0.0], material="royal_gold",
+    )
+    asm.add_bone("mount", [0.0, 27.5, 0.4], parent="body")
 
-    # Short Stag Tail
-    asm.add_bone("tail", [0, 22.5, 12.1], parent="body")
-    asm.add_cube("tail", "tail_tuft", [-1.8, 19.5, 12.1], [1.8, 23.8, 15.2], material="ivory")
+    # Angled tufted stag tail
+    asm.add_bone("tail", [0.0, 22.4, 12.5], parent="body", rotation=[32.0, 0.0, 0.0])
+    asm.add_cube("tail", "tail_tuft", [-1.6, 20.6, 13.5], [1.6, 23.2, 17.2], material="snow_fur")
 
-    # 4 Articulated Two-Segment Armored Legs
-    legs = [
-        ("fl_leg", 2.6, 5.8, -9.8, -6.6),
-        ("fr_leg", -5.8, -2.6, -9.8, -6.6),
-        ("bl_leg", 2.6, 5.8, 7.2, 10.4),
-        ("br_leg", -5.8, -2.6, 7.2, 10.4),
+    # 4 Articulated 3-Bone Cervid Legs (thigh -> shin -> hoof)
+    leg_specs = [
+        ("fl", 3.9, -8.2, -10.0, 14.0, -4.0, 3.0),
+        ("fr", -3.9, -8.2, -10.0, 14.0, -4.0, -3.0),
+        ("bl", 3.9, 8.8, 16.0, -24.0, 8.0, 3.0),
+        ("br", -3.9, 8.8, 16.0, -24.0, 8.0, -3.0),
     ]
-    for lname, x0, x1, z0, z1 in legs:
-        cx, cz = 0.5 * (x0 + x1), 0.5 * (z0 + z1)
-        asm.add_bone(lname, [cx, 15.0, cz], parent="body")
-        asm.add_cube(lname, f"{lname}_upper", [x0, 7.6, z0], [x1, 14.95, z1], material="stag_hide")
-        asm.add_bone(f"{lname}_low", [cx, 7.5, cz], parent=lname)
-        asm.add_cube(f"{lname}_low", f"{lname}_shin", [x0 + 0.3, 2.2, z0 + 0.3], [x1 - 0.3, 7.5, z1 - 0.3], material="stag_silver", detail="armor_plate")
-        asm.add_cube(f"{lname}_low", f"{lname}_hoof", [x0 + 0.1, 0.0, z0 - 0.2], [x1 - 0.1, 2.15, z1 + 0.1], material="obsidian")
+    for tag, cx, cz, r_th, r_sh, r_hf, rz_out in leg_specs:
+        th = f"{tag}_thigh"
+        sh = f"{tag}_shin"
+        hf = f"{tag}_hoof"
+        asm.add_bone(th, [cx, 15.8, cz], parent="body", rotation=[r_th, 0.0, rz_out])
+        asm.add_cube(th, f"{tag}_upper", [cx - 1.5, 9.2, cz - 1.65], [cx + 1.5, 15.4, cz + 1.65], material="stag_coat_silver")
 
-    # Proud Arched Neck + Stag Head + Branching Crystal Antlers
-    asm.add_bone("neck", [0, 22.0, -10.0], parent="body")
-    asm.add_cube("neck", "neck_main", [-3.4, 25.05, -13.5], [3.4, 34.5, -7.2], material="stag_hide")
-    asm.add_cube("neck", "neck_mane", [-1.4, 25.2, -7.1], [1.4, 34.2, -5.2], material="ivory")
+        asm.add_bone(sh, [cx, 9.0, cz], parent=th, rotation=[r_sh, 0.0, -rz_out])
+        asm.add_cube(sh, f"{tag}_cannon", [cx - 1.1, 2.7, cz - 1.15], [cx + 1.1, 8.5, cz + 1.15], material="mithril_silver", detail="armor_plate")
 
-    asm.add_bone("h_head", [0, 34.6, -10.8], parent="neck")
-    asm.add_cube("h_head", "head_skull", [-3.6, 34.6, -15.4], [3.6, 40.6, -8.2], material="stag_hide", detail="stag_face")
-    asm.add_cube("h_head", "head_muzzle", [-2.4, 34.8, -20.6], [2.4, 38.4, -15.45], material="stag_hide")
-    asm.add_cube("h_head", "head_chanfron", [-2.2, 38.45, -19.8], [2.2, 40.7, -15.45], material="gold")
-    asm.add_cube("h_head", "ear_l", [3.65, 38.6, -10.8], [6.4, 40.6, -9.2], material="stag_hide")
-    asm.add_cube("h_head", "ear_r", [-6.4, 38.6, -10.8], [-3.65, 40.6, -9.2], material="stag_hide")
+        asm.add_bone(hf, [cx, 2.5, cz], parent=sh, rotation=[r_hf, 0.0, 0.0])
+        asm.add_cube(hf, f"{tag}_hoof_tip", [cx - 1.25, 0.0, cz - 1.55], [cx + 1.25, 2.2, cz + 1.25], material="lacquer_black")
 
-    # Grand Branching Glowing Crystal Antlers (6 clean branches per side)
-    for tag, sgn in (("l", 1), ("r", -1)):
-        x_base = 2.4 if sgn > 0 else -2.4
+    # 2-Segment Proud Arched Neck (concave pivots for smooth unbroken stag neck curve)
+    asm.add_bone("neck_base", [0.0, 25.5, -10.8], parent="body", rotation=[-22.0, 0.0, 0.0])
+    asm.add_cube("neck_base", "neck_lower", [-3.3, 25.7, -11.4], [3.3, 32.0, -6.0], material="stag_coat_silver")
+    asm.add_cube(
+        "neck_base", "mane_low", [-1.3, 26.2, -5.4], [1.3, 31.6, -3.7],
+        origin=[0.0, 28.9, -4.5], rotation=[10.0, 0.0, 0.0], material="snow_fur",
+    )
+
+    asm.add_bone("neck_upper", [0.0, 32.1, -6.2], parent="neck_base", rotation=[12.0, 0.0, 0.0])
+    asm.add_cube("neck_upper", "neck_high", [-2.8, 32.2, -11.0], [2.8, 37.8, -6.4], material="stag_coat_silver")
+    asm.add_cube(
+        "neck_upper", "mane_high", [-1.1, 32.6, -5.8], [1.1, 37.4, -4.3],
+        origin=[0.0, 35.0, -5.0], rotation=[12.0, 0.0, 0.0], material="snow_fur",
+    )
+
+    # Sculpted Noble Stag Head + Attentive Ears + Branching Swept Crystal Antlers
+    asm.add_bone("h_head", [0.0, 38.0, -6.6], parent="neck_upper", rotation=[14.0, 0.0, 0.0])
+    asm.add_cube("h_head", "head_skull", [-3.4, 38.1, -14.2], [3.4, 43.9, -7.4], material="stag_coat_silver", detail="stag_face")
+    asm.add_cube(
+        "h_head", "head_muzzle", [-2.2, 38.6, -19.8], [2.2, 42.0, -14.85],
+        origin=[0.0, 42.0, -14.85], rotation=[-10.0, 0.0, 0.0], material="stag_coat_silver",
+    )
+    asm.add_cube(
+        "h_head", "head_chanfron", [-1.9, 42.2, -19.0], [1.9, 44.0, -14.75],
+        origin=[0.0, 42.2, -14.75], rotation=[-10.0, 0.0, 0.0], material="royal_gold",
+    )
+    asm.add_cube("h_head", "stag_nose", [-1.2, 38.6, -20.7], [1.2, 40.1, -19.9], material="lacquer_black")
+
+    # Angled attentive ears
+    for side, sgn in (("l", 1.0), ("r", -1.0)):
+        eb = f"ear_{side}"
+        ex = 3.6 * sgn
+        asm.add_bone(eb, [ex, 42.6, -9.2], parent="h_head", rotation=[-12.0, 18.0 * sgn, -36.0 * sgn])
+        x0, x1 = (4.05, 5.65) if sgn > 0 else (-5.65, -4.05)
+        asm.add_cube(eb, f"ear_{side}_pinna", [x0, 42.2, -10.0], [x1, 46.0, -8.4], material="stag_coat_silver")
+
+    # Swept Branching Glowing Cyan Crystal Antlers (tightly joined beams & crystal tines)
+    for tag, sgn in (("l", 1.0), ("r", -1.0)):
+        ab = f"antler_{tag}"
+        ax = 2.4 * sgn
+        asm.add_bone(ab, [ax, 44.2, -10.4], parent="h_head", rotation=[18.0, 14.0 * sgn, -24.0 * sgn])
+
         def _xr(a: float, b: float) -> Tuple[float, float]:
             return (a, b) if sgn > 0 else (-b, -a)
-        ax0, ax1 = _xr(1.6, 3.4)
-        asm.add_cube("h_head", f"antler_stem_{tag}", [ax0, 40.7, -12.0], [ax1, 46.8, -10.2], material="gold")
-        bx0, bx1 = _xr(3.5, 8.8)
-        asm.add_cube("h_head", f"antler_beam_{tag}", [bx0, 45.2, -12.0], [bx1, 47.0, -10.2], material="cyan_glow")
-        cx0, cx1 = _xr(7.0, 8.8)
-        asm.add_cube("h_head", f"antler_tine1_{tag}", [cx0, 47.1, -12.0], [cx1, 53.5, -10.2], material="cyan_glow")
-        dx0, dx1 = _xr(8.9, 13.0)
-        asm.add_cube("h_head", f"antler_outer_{tag}", [dx0, 48.2, -11.8], [dx1, 50.0, -10.4], material="cyan_glow")
-        ex0, ex1 = _xr(11.4, 13.0)
-        asm.add_cube("h_head", f"antler_tine2_{tag}", [ex0, 50.1, -11.8], [ex1, 55.6, -10.4], material="cyan_glow")
-        fx0, fx1 = _xr(3.8, 5.4)
-        asm.add_cube("h_head", f"antler_brow_{tag}", [fx0, 46.0, -15.4], [fx1, 48.4, -12.1], material="cyan_glow")
+
+        sx0, sx1 = _xr(1.7, 3.2)
+        asm.add_cube(ab, f"antler_stem_{tag}", [sx0, 44.7, -11.2], [sx1, 50.2, -9.6], material="royal_gold")
+
+        # Forward-swept glowing brow tine flush at stem
+        bx0, bx1 = _xr(2.0, 3.3)
+        asm.add_cube(
+            ab, f"antler_brow_{tag}", [bx0, 48.6, -15.4], [bx1, 50.0, -11.7],
+            origin=[2.65 * sgn, 49.3, -11.7], rotation=[-24.0, 10.0 * sgn, 0.0], material="spirit_fire_cyan",
+        )
+
+        # Swept outward main beam
+        mx0, mx1 = _xr(3.4, 10.6)
+        asm.add_cube(
+            ab, f"antler_beam_{tag}", [mx0, 49.4, -11.1], [mx1, 51.0, -9.7],
+            origin=[3.4 * sgn, 50.2, -10.4], rotation=[0.0, -10.0 * sgn, 22.0 * sgn], material="spirit_fire_cyan",
+        )
+
+        # 3 Angled Glowing Crystal Crown Tines seated closely along main beam
+        t1x0, t1x1 = _xr(4.6, 5.9)
+        asm.add_cube(
+            ab, f"antler_tine1_{tag}", [t1x0, 52.3, -11.0], [t1x1, 58.0, -9.7],
+            origin=[5.25 * sgn, 52.3, -10.35], rotation=[-12.0, 0.0, -12.0 * sgn], material="blizzard_glow",
+        )
+        t2x0, t2x1 = _xr(7.6, 9.0)
+        asm.add_cube(
+            ab, f"antler_tine2_{tag}", [t2x0, 53.6, -10.4], [t2x1, 60.4, -9.1],
+            origin=[8.3 * sgn, 53.6, -9.75], rotation=[12.0, 0.0, -22.0 * sgn], material="blizzard_glow",
+        )
+        t3x0, t3x1 = _xr(10.0, 11.2)
+        asm.add_cube(
+            ab, f"antler_tine3_{tag}", [t3x0, 53.4, -9.8], [t3x1, 59.0, -8.6],
+            origin=[10.6 * sgn, 53.4, -9.2], rotation=[20.0, 0.0, -34.0 * sgn], material="spirit_fire_cyan",
+        )
 
     asm.add_animation(
         "idle", "loop", 2.0,
         {
-            "neck": [("rotation", 0.0, (-4, 0, 0), "catmullrom"), ("rotation", 1.0, (5, 0, 0), "catmullrom"), ("rotation", 2.0, (-4, 0, 0), "catmullrom")],
-            "h_head": [("rotation", 0.0, (2, -6, 0), "catmullrom"), ("rotation", 1.0, (-3, 6, 0), "catmullrom"), ("rotation", 2.0, (2, -6, 0), "catmullrom")],
-            "tail": [("rotation", 0.0, (6, 0, 0), "catmullrom"), ("rotation", 1.0, (16, 0, 0), "catmullrom"), ("rotation", 2.0, (6, 0, 0), "catmullrom")],
+            "body": [("position", 0.0, (0, 0, 0), "catmullrom"), ("position", 1.0, (0, 0.7, 0), "catmullrom"), ("position", 2.0, (0, 0, 0), "catmullrom")],
+            "neck_base": [("rotation", 0.0, (-3, 0, 0), "catmullrom"), ("rotation", 1.0, (4, 0, 0), "catmullrom"), ("rotation", 2.0, (-3, 0, 0), "catmullrom")],
+            "neck_upper": [("rotation", 0.0, (2, 0, 0), "catmullrom"), ("rotation", 1.0, (-3, 0, 0), "catmullrom"), ("rotation", 2.0, (2, 0, 0), "catmullrom")],
+            "h_head": [("rotation", 0.0, (2, -5, 0), "catmullrom"), ("rotation", 1.0, (-3, 5, 0), "catmullrom"), ("rotation", 2.0, (2, -5, 0), "catmullrom")],
+            "ear_l": [("rotation", 0.0, (0, 0, -4), "catmullrom"), ("rotation", 1.0, (0, 0, 6), "catmullrom"), ("rotation", 2.0, (0, 0, -4), "catmullrom")],
+            "ear_r": [("rotation", 0.0, (0, 0, 4), "catmullrom"), ("rotation", 1.0, (0, 0, -6), "catmullrom"), ("rotation", 2.0, (0, 0, 4), "catmullrom")],
+            "tail": [("rotation", 0.0, (-4, 0, 0), "catmullrom"), ("rotation", 1.0, (10, 0, 0), "catmullrom"), ("rotation", 2.0, (-4, 0, 0), "catmullrom")],
         },
     )
     asm.add_animation(
@@ -2221,33 +2904,23 @@ def _build_runebound_war_stag_mount(palette_override: Optional[Mapping[str, str]
         {
             "body": [
                 ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.55, (-34, 0, 0), "catmullrom"),
-                ("rotation", 1.20, (-38, 0, 0), "catmullrom"),
+                ("rotation", 0.55, (-32, 0, 0), "catmullrom"),
+                ("rotation", 1.20, (-36, 0, 0), "catmullrom"),
                 ("rotation", 1.65, (6, 0, 0), "catmullrom"),
                 ("rotation", 2.0, (0, 0, 0), "catmullrom"),
                 ("position", 0.0, (0, 0, 0), "catmullrom"),
-                ("position", 0.85, (0, 5.5, 0), "catmullrom"),
+                ("position", 0.85, (0, 5.2, 0), "catmullrom"),
                 ("position", 2.0, (0, 0, 0), "catmullrom"),
             ],
-            "fl_leg": [
-                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.55, (-58, 0, 0), "catmullrom"),
-                ("rotation", 1.15, (-38, 0, 0), "catmullrom"),
-                ("rotation", 2.0, (0, 0, 0), "catmullrom"),
-            ],
-            "fr_leg": [
-                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.65, (-44, 0, 0), "catmullrom"),
-                ("rotation", 1.25, (-64, 0, 0), "catmullrom"),
-                ("rotation", 2.0, (0, 0, 0), "catmullrom"),
-            ],
-            "fl_leg_low": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.70, (48, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
-            "fr_leg_low": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.90, (52, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
-            "neck": [
-                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
-                ("rotation", 0.85, (18, 0, 0), "catmullrom"),
-                ("rotation", 2.0, (0, 0, 0), "catmullrom"),
-            ],
+            "fl_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.55, (-52, 0, 0), "catmullrom"), ("rotation", 1.15, (-36, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "fr_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.65, (-38, 0, 0), "catmullrom"), ("rotation", 1.25, (-58, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "fl_shin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.70, (44, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "fr_shin": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.90, (48, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "bl_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.85, (24, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "br_thigh": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.85, (24, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "neck_base": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.85, (14, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "neck_upper": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.85, (10, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
+            "h_head": [("rotation", 0.0, (0, 0, 0), "catmullrom"), ("rotation", 0.85, (12, 0, 0), "catmullrom"), ("rotation", 2.0, (0, 0, 0), "catmullrom")],
         },
     )
     return asm
@@ -2256,7 +2929,7 @@ def _build_runebound_war_stag_mount(palette_override: Optional[Mapping[str, str]
 def _build_valkyrie_seraph_wings(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
     asm = StudioAssembler(
         "valkyrie_seraph_wings",
-        accent_material="gold",
+        accent_material="royal_gold",
         gem_material="gold_glow",
         palette_override=palette_override,
         force_square_atlas=True,
@@ -2264,86 +2937,157 @@ def _build_valkyrie_seraph_wings(palette_override: Optional[Mapping[str, str]] =
     asm.add_bone("root", [8, 8, 8])
     asm.add_bone("clasp", [8, 12, 8], parent="root")
 
-    # Central gilded backplate clasp (strictly within [-16, 32])
-    asm.add_cube("clasp", "backplate", [5.6, 8.0, 6.8], [10.4, 15.6, 9.2], material="gold", detail="armor_plate")
-    asm.add_cube("clasp", "clasp_gem", [7.0, 10.6, 6.2], [9.0, 13.4, 6.75], material="cyan_glow", detail="magma_core")
-    asm.add_cube("clasp", "clasp_crest", [7.2, 15.65, 7.2], [8.8, 18.2, 8.8], material="gold")
+    # Central gilded backplate clasp + halo crest (strictly within vanilla [-16, 32])
+    asm.add_cube("clasp", "backplate", [5.7, 8.2, 6.8], [10.3, 15.6, 9.2], material="royal_gold", detail="armor_plate")
+    asm.add_cube("clasp", "clasp_gem", [7.0, 10.6, 6.1], [9.0, 13.4, 6.7], material="spirit_fire_cyan", detail="magma_core")
+    asm.add_cube(
+        "clasp", "clasp_crest", [7.2, 15.9, 7.2], [8.8, 18.8, 8.8],
+        origin=[8.0, 15.9, 8.0], rotation=[22.5, 0.0, 0.0], material="royal_gold",
+    )
 
-    # Symmetric multi-layered feathered wings (3 tiers of stepped pinions per side)
-    for side, sgn in (("left", 1), ("right", -1)):
+    # 3-Bone Articulated Radiant Feathered Seraph Wings (wing_root -> wing_mid -> wing_outer)
+    # Single-axis {-45, -22.5, 0, 22.5, 45} feather fan + 12..36 deg swept-back bone camber
+    for side, sgn in (("left", 1.0), ("right", -1.0)):
         wr = f"{side}_wing_root"
-        wt = f"{side}_wing_tip"
-        piv_x = 10.5 if sgn > 0 else 5.5
-        asm.add_bone(wr, [piv_x, 14.0, 8.0], parent="clasp")
+        wm = f"{side}_wing_mid"
+        wo = f"{side}_wing_outer"
 
         def _xb(a: float, b: float) -> Tuple[float, float]:
             return (8.0 + a, 8.0 + b) if sgn > 0 else (8.0 - b, 8.0 - a)
 
-        x0, x1 = _xb(2.6, 11.2)
-        asm.add_cube(wr, f"{side}_spar_in", [x0, 14.2, 7.1], [x1, 16.6, 8.9], material="gold", detail="armor_trim")
-        # Inner Tier 1 (upper plumage)
-        x0, x1 = _xb(2.8, 6.8)
-        asm.add_cube(wr, f"{side}_feath_1a", [x0, 7.0, 7.3], [x1, 14.1, 8.7], material="white_feather", detail="feather_wing")
-        x0, x1 = _xb(6.9, 11.0)
-        asm.add_cube(wr, f"{side}_feath_1b", [x0, 4.6, 7.3], [x1, 14.1, 8.7], material="white_feather", detail="feather_wing")
-        x0, x1 = _xb(3.6, 6.8)
-        asm.add_cube(wr, f"{side}_feath_1c", [x0, 2.2, 7.5], [x1, 6.9, 8.5], material="gold")
-        x0, x1 = _xb(7.1, 10.8)
-        asm.add_cube(wr, f"{side}_feath_1d", [x0, 0.2, 7.5], [x1, 4.5, 8.5], material="gold_glow")
+        # Tier 1: Wing Root (upper gilded arch + inner splayed white plumage)
+        asm.add_bone(wr, [8.0 + 2.8 * sgn, 14.4, 8.0], parent="clasp", rotation=[0.0, -14.0 * sgn, 12.0 * sgn])
+        x0, x1 = _xb(3.4, 9.4)
+        asm.add_cube(
+            wr, f"{side}_arch_in", [x0, 14.4, 7.1], [x1, 16.2, 8.9],
+            origin=[8.0 + 3.4 * sgn, 15.3, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="royal_gold", detail="armor_trim",
+        )
+        # Inner splayed radiant feathers + delicate golden feather quills
+        x0, x1 = _xb(3.1, 5.7)
+        asm.add_cube(
+            wr, f"{side}_feath_1a", [x0, 6.2, 7.4], [x1, 13.6, 8.6],
+            origin=[8.0 + 4.4 * sgn, 13.6, 8.0], rotation=[0.0, 0.0, 0.0],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(3.6, 5.2)
+        asm.add_cube(wr, f"{side}_tip_1a", [x0, 3.8, 7.6], [x1, 6.1, 8.4], material="gold_glow")
+        x0, x1 = _xb(6.3, 9.1)
+        asm.add_cube(
+            wr, f"{side}_feath_1b", [x0, 4.4, 7.4], [x1, 14.4, 8.6],
+            origin=[8.0 + 7.7 * sgn, 14.4, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(7.3, 8.1)
+        asm.add_cube(
+            wr, f"{side}_quill_1b", [x0, 5.4, 6.85], [x1, 14.2, 7.3],
+            origin=[8.0 + 7.7 * sgn, 14.4, 7.1], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="royal_gold",
+        )
 
-        # Outer Wing Tip Bone
-        tip_piv_x = 19.3 if sgn > 0 else -3.3
-        asm.add_bone(wt, [tip_piv_x, 15.4, 8.0], parent=wr)
-        x0, x1 = _xb(11.3, 19.6)
-        asm.add_cube(wt, f"{side}_spar_out", [x0, 15.0, 7.2], [x1, 17.4, 8.8], material="gold")
-        x0, x1 = _xb(11.3, 15.6)
-        asm.add_cube(wt, f"{side}_pinion_a", [x0, 6.0, 7.4], [x1, 14.9, 8.6], material="white_feather", detail="feather_wing")
-        x0, x1 = _xb(15.7, 19.6)
-        asm.add_cube(wt, f"{side}_pinion_b", [x0, 8.4, 7.4], [x1, 14.9, 8.6], material="white_feather", detail="feather_wing")
-        x0, x1 = _xb(19.7, 23.2)
-        asm.add_cube(wt, f"{side}_pinion_c", [x0, 11.4, 7.5], [x1, 18.6, 8.5], material="white_feather", detail="feather_wing")
-        x0, x1 = _xb(11.6, 15.2)
-        asm.add_cube(wt, f"{side}_tip_gold_a", [x0, 2.8, 7.6], [x1, 5.9, 8.4], material="gold_glow")
-        x0, x1 = _xb(15.9, 19.2)
-        asm.add_cube(wt, f"{side}_tip_gold_b", [x0, 5.2, 7.6], [x1, 8.3, 8.4], material="gold_glow")
-        x0, x1 = _xb(20.0, 22.8)
-        asm.add_cube(wt, f"{side}_tip_gold_c", [x0, 18.7, 7.6], [x1, 22.2, 8.4], material="gold_glow")
+        # Tier 2: Wing Mid (swept mid harness + soaring mid pinions)
+        asm.add_bone(wm, [8.0 + 9.6 * sgn, 16.8, 8.0], parent=wr, rotation=[0.0, -12.0 * sgn, 6.0 * sgn])
+        x0, x1 = _xb(9.8, 16.4)
+        asm.add_cube(
+            wm, f"{side}_arch_mid", [x0, 16.6, 7.2], [x1, 18.3, 8.8],
+            origin=[8.0 + 9.8 * sgn, 17.45, 8.0], rotation=[0.0, 0.0, 0.0],
+            material="royal_gold", detail="armor_trim",
+        )
+        x0, x1 = _xb(9.9, 12.8)
+        asm.add_cube(
+            wm, f"{side}_pinion_2a", [x0, 5.2, 7.4], [x1, 16.3, 8.6],
+            origin=[8.0 + 12.8 * sgn, 16.3, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(13.5, 16.2)
+        asm.add_cube(
+            wm, f"{side}_pinion_2b", [x0, 7.2, 7.4], [x1, 16.3, 8.6],
+            origin=[8.0 + 16.2 * sgn, 16.3, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(10.8, 11.9)
+        asm.add_cube(
+            wm, f"{side}_quill_2a", [x0, 7.0, 6.75], [x1, 16.0, 7.2],
+            origin=[8.0 + 12.8 * sgn, 16.3, 7.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="royal_gold",
+        )
+
+        # Tier 3: Wing Outer (dramatic fanned primary flight feathers & golden tips)
+        asm.add_bone(wo, [8.0 + 16.8 * sgn, 17.4, 8.0], parent=wm, rotation=[0.0, -10.0 * sgn, -6.0 * sgn])
+        x0, x1 = _xb(17.1, 20.0)
+        asm.add_cube(
+            wo, f"{side}_arch_out", [x0, 17.2, 7.3], [x1, 18.8, 8.7],
+            origin=[8.0 + 17.1 * sgn, 18.0, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="royal_gold",
+        )
+        x0, x1 = _xb(17.5, 20.2)
+        asm.add_cube(
+            wo, f"{side}_pinion_3a", [x0, 9.6, 7.45], [x1, 16.9, 8.55],
+            origin=[8.0 + 20.2 * sgn, 16.9, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(20.9, 23.2)
+        asm.add_cube(
+            wo, f"{side}_pinion_3b", [x0, 12.4, 7.5], [x1, 19.6, 8.5],
+            origin=[8.0 + 20.9 * sgn, 18.4, 8.0], rotation=[0.0, 0.0, 45.0 * sgn],
+            material="seraph_feather", detail="feather_wing",
+        )
+        x0, x1 = _xb(21.1, 23.2)
+        asm.add_cube(
+            wo, f"{side}_crest_tip", [x0, 20.9, 7.6], [x1, 24.0, 8.4],
+            origin=[8.0 + 21.1 * sgn, 20.9, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="gold_glow",
+        )
 
     asm.add_animation(
         "idle", "loop", 2.0,
         {
-            "left_wing_root": [("rotation", 0.0, (0, -14, 6), "catmullrom"), ("rotation", 1.0, (0, -24, 14), "catmullrom"), ("rotation", 2.0, (0, -14, 6), "catmullrom")],
-            "right_wing_root": [("rotation", 0.0, (0, 14, -6), "catmullrom"), ("rotation", 1.0, (0, 24, -14), "catmullrom"), ("rotation", 2.0, (0, 14, -6), "catmullrom")],
-            "left_wing_tip": [("rotation", 0.0, (0, -8, 4), "catmullrom"), ("rotation", 1.0, (0, -16, 10), "catmullrom"), ("rotation", 2.0, (0, -8, 4), "catmullrom")],
-            "right_wing_tip": [("rotation", 0.0, (0, 8, -4), "catmullrom"), ("rotation", 1.0, (0, 16, -10), "catmullrom"), ("rotation", 2.0, (0, 8, -4), "catmullrom")],
+            "left_wing_root": [("rotation", 0.0, (0, -4, 4), "catmullrom"), ("rotation", 1.0, (0, -14, 12), "catmullrom"), ("rotation", 2.0, (0, -4, 4), "catmullrom")],
+            "right_wing_root": [("rotation", 0.0, (0, 4, -4), "catmullrom"), ("rotation", 1.0, (0, 14, -12), "catmullrom"), ("rotation", 2.0, (0, 4, -4), "catmullrom")],
+            "left_wing_mid": [("rotation", 0.0, (0, -3, 3), "catmullrom"), ("rotation", 1.0, (0, -10, 8), "catmullrom"), ("rotation", 2.0, (0, -3, 3), "catmullrom")],
+            "right_wing_mid": [("rotation", 0.0, (0, 3, -3), "catmullrom"), ("rotation", 1.0, (0, 10, -8), "catmullrom"), ("rotation", 2.0, (0, 3, -3), "catmullrom")],
+            "left_wing_outer": [("rotation", 0.0, (0, -4, 2), "catmullrom"), ("rotation", 1.0, (0, -12, 8), "catmullrom"), ("rotation", 2.0, (0, -4, 2), "catmullrom")],
+            "right_wing_outer": [("rotation", 0.0, (0, 4, -2), "catmullrom"), ("rotation", 1.0, (0, 12, -8), "catmullrom"), ("rotation", 2.0, (0, 4, -2), "catmullrom")],
         },
     )
     asm.add_animation(
         "attack", "once", 1.6,
         {
             "left_wing_root": [
-                ("rotation", 0.0, (0, -12, 8), "catmullrom"),
-                ("rotation", 0.45, (0, -42, 30), "catmullrom"),
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (0, -28, 24), "catmullrom"),
                 ("rotation", 0.90, (0, 22, -16), "catmullrom"),
-                ("rotation", 1.6, (0, -12, 8), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
             "right_wing_root": [
-                ("rotation", 0.0, (0, 12, -8), "catmullrom"),
-                ("rotation", 0.45, (0, 42, -30), "catmullrom"),
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.45, (0, 28, -24), "catmullrom"),
                 ("rotation", 0.90, (0, -22, 16), "catmullrom"),
-                ("rotation", 1.6, (0, 12, -8), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
-            "left_wing_tip": [
-                ("rotation", 0.0, (0, -6, 6), "catmullrom"),
-                ("rotation", 0.55, (0, -28, 22), "catmullrom"),
-                ("rotation", 1.05, (0, 28, -18), "catmullrom"),
-                ("rotation", 1.6, (0, -6, 6), "catmullrom"),
+            "left_wing_mid": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.55, (0, -18, 16), "catmullrom"),
+                ("rotation", 1.05, (0, 18, -14), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
-            "right_wing_tip": [
-                ("rotation", 0.0, (0, 6, -6), "catmullrom"),
-                ("rotation", 0.55, (0, 28, -22), "catmullrom"),
-                ("rotation", 1.05, (0, -28, 18), "catmullrom"),
-                ("rotation", 1.6, (0, 6, -6), "catmullrom"),
+            "right_wing_mid": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.55, (0, 18, -16), "catmullrom"),
+                ("rotation", 1.05, (0, -18, 14), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "left_wing_outer": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.60, (0, -20, 14), "catmullrom"),
+                ("rotation", 1.10, (0, 22, -16), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
+            ],
+            "right_wing_outer": [
+                ("rotation", 0.0, (0, 0, 0), "catmullrom"),
+                ("rotation", 0.60, (0, 20, -14), "catmullrom"),
+                ("rotation", 1.10, (0, -22, 16), "catmullrom"),
+                ("rotation", 1.6, (0, 0, 0), "catmullrom"),
             ],
         },
     )
@@ -2919,6 +3663,467 @@ def _generate_pixel_rank_badges_pack(out_dir: Path, engine: pp.OklabPaletteEngin
         "rank_height": 9,
         "rank_ascent": 8,
     }
+
+
+# ---------------------------------------------------------------------------
+# Physics-Driven Animation Rig Wiring (omni_anim_engine integration)
+# ---------------------------------------------------------------------------
+
+ASSET_ARCHETYPES: Dict[str, str] = {
+    "abyssal_sovereign_boss": "biped_boss",
+    "infernal_elder_dragon": "dragon",
+    "crystal_colossus_boss": "biped_boss",
+    "soul_reaper_wraith": "wraith",
+    "solaris_greatsword_3d": "weapon",
+    "solaris_battleaxe_3d": "weapon",
+    "solaris_astral_scythe_3d": "weapon",
+    "solaris_runed_pickaxe_3d": "weapon",
+    "arcanist_spell_table": "prop_furniture",
+    "mimic_treasure_chest": "prop_furniture",
+    "royal_dragon_throne": "prop_furniture",
+    "starlight_berry_crop": "prop_furniture",
+    "abyssal_lanternfish_fishing": "aquatic_fish",
+    "nine_tail_kitsune_pet": "kitsune_fox",
+    "runebound_war_stag_mount": "quadruped_mount",
+    "valkyrie_seraph_wings": "wings",
+    "wayfarer_adventurer_backpack": "prop_furniture",
+}
+
+
+def _patch_anim_clip(
+    bb_doc: Dict[str, Any],
+    skel_bones: Mapping[str, Mapping[str, Any]],
+    clip_name: str,
+    tracks_by_bone: Mapping[str, Sequence[Mapping[str, Any]]],
+    duration: Optional[float] = None,
+) -> None:
+    """Replace selected bone tracks inside a named animation clip in bb_doc."""
+    target_anim = None
+    for anim in bb_doc.get("animations") or []:
+        if str(anim.get("name") or "") == clip_name:
+            target_anim = anim
+            break
+    if target_anim is None:
+        return
+    if duration is not None:
+        target_anim["length"] = round(float(duration), 4)
+    animators = target_anim.setdefault("animators", {})
+    for b_name, kf_list in tracks_by_bone.items():
+        if b_name not in skel_bones:
+            continue
+        b_uid = str(skel_bones[b_name]["uuid"])
+        animators[b_uid] = {
+            "name": b_name,
+            "type": "bone",
+            "keyframes": list(kf_list),
+        }
+
+
+def _hide_vfx_in_clips(
+    bb_doc: Dict[str, Any],
+    skel_bones: Mapping[str, Mapping[str, Any]],
+    vfx_bones: Sequence[str],
+    clips: Sequence[str] = ("idle", "walk", "death"),
+) -> None:
+    """Force burst-attack VFX bones to scale (0,0,0) outside attack clips."""
+    for anim in bb_doc.get("animations") or []:
+        cname = str(anim.get("name") or "")
+        if cname not in clips:
+            continue
+        dur = float(anim.get("length") or 2.0)
+        animators = anim.setdefault("animators", {})
+        for v_name in vfx_bones:
+            if v_name not in skel_bones:
+                continue
+            b_uid = str(skel_bones[v_name]["uuid"])
+            animators[b_uid] = {
+                "name": v_name,
+                "type": "bone",
+                "keyframes": [
+                    anim_engine.make_keyframe("scale", 0.0, (0.0, 0.0, 0.0), "linear", f"{cname}:{v_name}:hide:0"),
+                    anim_engine.make_keyframe("scale", dur, (0.0, 0.0, 0.0), "linear", f"{cname}:{v_name}:hide:1"),
+                ],
+            }
+
+
+def _apply_studio_physics_animations(bb_dict: Dict[str, Any], asset_id: str) -> Dict[str, Any]:
+    """Wire omni_anim_engine physics curves, IK foot-planting, and staggered waves onto a studio rig."""
+    archetype = ASSET_ARCHETYPES.get(asset_id)
+    if not archetype:
+        return bb_dict
+
+    bb_out = anim_engine.apply_physics_animation_rig(
+        bb_dict, archetype, clip="all", replace_existing=True
+    )
+    skel = anim_engine._parse_bb_skeleton(bb_out)
+    bones = skel["bones"]
+
+    if asset_id == "nine_tail_kitsune_pet":
+        # 9 staggered undulating tails (3 segments/tail with 38 deg intra-tail phase lag + staggered wave)
+        for cname, dur, base_a, tip_a, freq in (
+            ("idle", 2.0, 9.0, 22.0, 1.0),
+            ("walk", 1.2, 13.0, 28.0, 2.0),
+            ("attack", 1.8, 16.0, 34.0, 1.0),
+        ):
+            tail_tracks: Dict[str, List[Dict[str, Any]]] = {}
+            for tidx in range(9):
+                chain = [f"tail_{tidx}_base", f"tail_{tidx}_mid", f"tail_{tidx}_tip"]
+                w_tr = anim_engine.generate_traveling_wave_chain(
+                    chain,
+                    duration=dur,
+                    freq_cycles=freq,
+                    base_amp_deg=base_a,
+                    tip_amp_deg=tip_a,
+                    phase_lag_deg=38.0,
+                    axis="y",
+                    secondary_axis="x",
+                    secondary_scale=0.45,
+                    samples=13,
+                    initial_phase_deg=-38.0 - tidx * 18.0,
+                    anim_name=cname,
+                )
+                tail_tracks = anim_engine.merge_bone_tracks(tail_tracks, w_tr)
+            _patch_anim_clip(bb_out, bones, cname, tail_tracks)
+
+        # Orbiting foxfire wisps in idle + explosive 3-bone IK pounce with planted paws (min_y >= -0.25)
+        idle_orb = {
+            "vfx_foxfire_orbit": [
+                anim_engine.make_keyframe("rotation", 0.0, (0.0, 0.0, 0.0), "linear", "kit:idle:orb:0"),
+                anim_engine.make_keyframe("rotation", 1.0, (0.0, 180.0, 0.0), "linear", "kit:idle:orb:1"),
+                anim_engine.make_keyframe("rotation", 2.0, (0.0, 360.0, 0.0), "linear", "kit:idle:orb:2"),
+            ],
+        }
+        _patch_anim_clip(bb_out, bones, "idle", idle_orb)
+
+        atk_dur = 1.8
+        pounce_tracks: Dict[str, List[Dict[str, Any]]] = {}
+        body_pos = anim_engine.generate_combat_arc_keyframes(
+            duration=atk_dur,
+            anticipation_frac=0.26,
+            strike_frac=0.13,
+            hitstop_frac=0.14,
+            start_rot=(0.0, 0.0, 0.0),
+            windup_rot=(0.0, 0.45, 1.4),
+            strike_rot=(0.0, 5.8, -3.8),
+            overshoot_deg=0.7,
+            settle_rot=(0.0, 0.0, 0.0),
+            channel="position",
+            bone_name="body",
+            anim_name="attack",
+        )
+        body_rot = anim_engine.generate_combat_arc_keyframes(
+            duration=atk_dur,
+            anticipation_frac=0.26,
+            strike_frac=0.13,
+            hitstop_frac=0.14,
+            start_rot=(0.0, 0.0, 0.0),
+            windup_rot=(9.0, 0.0, 0.0),
+            strike_rot=(-20.0, 0.0, 0.0),
+            overshoot_deg=5.0,
+            settle_rot=(0.0, 0.0, 0.0),
+            channel="rotation",
+            bone_name="body",
+            anim_name="attack",
+        )
+        leg_keys = [
+            ("fl", "leg_fl_thigh", "leg_fl_shin", "leg_fl_paw", 2.7, -3.4, False),
+            ("fr", "leg_fr_thigh", "leg_fr_shin", "leg_fr_paw", -2.7, -3.4, False),
+            ("bl", "leg_bl_thigh", "leg_bl_shin", "leg_bl_paw", 2.7, 4.7, True),
+            ("br", "leg_br_thigh", "leg_br_shin", "leg_br_paw", -2.7, 4.7, True),
+        ]
+        leg_buf: Dict[str, List[Dict[str, Any]]] = {
+            b: [] for _, th, sh, pw, _, _, _ in leg_keys for b in (th, sh, pw)
+        }
+        for s_i, (bp_kf, br_kf) in enumerate(zip(body_pos, body_rot)):
+            t_s = float(bp_kf["time"])
+            u = t_s / atk_dur
+            bp_v = anim_engine._kf_vec3(bp_kf)
+            br_v = anim_engine._kf_vec3(br_kf)
+            b_dy, b_dz = float(bp_v[1]), float(bp_v[2])
+            airborne = max(0.0, min(1.0, (b_dy - 0.8) / 4.8))
+
+            for tag, th, sh, pw, cx, cz, is_hind in leg_keys:
+                # 3-bone analytical IK keeps paws planted during coil/landing (min_y >= -0.25)
+                hip_pt = (cx, 5.75 + b_dy, cz)
+                if airborne > 0.08:
+                    foot_pt = (cx, 1.0 + 2.8 * airborne, cz + (2.0 * airborne if is_hind else -2.2 * airborne))
+                    paw_ang = 18.0 * airborne if is_hind else -16.0 * airborne
+                else:
+                    foot_pt = (cx, 0.0, cz + ((0.5 if is_hind else -0.3) if u < 0.35 else 0.0))
+                    paw_ang = 0.0
+                h_d, k_d, _a_d = anim_engine.solve_three_bone_ik(
+                    hip_pt,
+                    foot_pt,
+                    upper_len=2.55,
+                    mid_len=2.45,
+                    lower_len=1.25,
+                    bend_sign=-1.0 if is_hind else 1.0,
+                    paw_pitch_deg=paw_ang,
+                )
+                clamped_h = max(-34.0, min(34.0, h_d * 0.45))
+                clamped_k = max(-28.0, min(28.0, k_d * 0.40))
+                clamped_a = max(-22.0, min(22.0, -(clamped_h + clamped_k) * 0.65 + paw_ang * 0.4))
+                disp = anim_engine._compute_pelvis_point_displacement(
+                    bones["body"]["origin"],
+                    bp_v,
+                    br_v,
+                    (cx, 0.0, cz),
+                )
+                safe_lift = max(0.0, -float(disp[1]) + abs(clamped_h) * 0.03 + 0.38)
+                leg_buf[th].append(anim_engine.make_keyframe("rotation", t_s, (clamped_h, 0.0, 0.0), "catmullrom", f"kit:atk:{th}:r:{s_i}"))
+                leg_buf[th].append(anim_engine.make_keyframe("position", t_s, (0.0, safe_lift, 0.0), "catmullrom", f"kit:atk:{th}:p:{s_i}"))
+                leg_buf[sh].append(anim_engine.make_keyframe("rotation", t_s, (clamped_k, 0.0, 0.0), "catmullrom", f"kit:atk:{sh}:r:{s_i}"))
+                leg_buf[pw].append(anim_engine.make_keyframe("rotation", t_s, (clamped_a, 0.0, 0.0), "catmullrom", f"kit:atk:{pw}:r:{s_i}"))
+
+        pounce_tracks["body"] = body_pos + body_rot
+        pounce_tracks.update(leg_buf)
+        pounce_tracks["vfx_foxfire_orbit"] = [
+            anim_engine.make_keyframe("rotation", 0.0, (0.0, 0.0, 0.0), "linear", "kit:atk:orb:r0"),
+            anim_engine.make_keyframe("rotation", 0.45, (0.0, 90.0, 0.0), "catmullrom", "kit:atk:orb:r1"),
+            anim_engine.make_keyframe("rotation", 1.05, (0.0, 540.0, 0.0), "catmullrom", "kit:atk:orb:r2"),
+            anim_engine.make_keyframe("rotation", 1.8, (0.0, 720.0, 0.0), "linear", "kit:atk:orb:r3"),
+            anim_engine.make_keyframe("scale", 0.0, (0.95, 0.95, 0.95), "catmullrom", "kit:atk:orb:s0"),
+            anim_engine.make_keyframe("scale", 0.45, (1.05, 1.05, 1.05), "catmullrom", "kit:atk:orb:s1"),
+            anim_engine.make_keyframe("scale", 0.85, (1.32, 1.32, 1.32), "catmullrom", "kit:atk:orb:s2"),
+            anim_engine.make_keyframe("scale", 1.40, (1.05, 1.05, 1.05), "catmullrom", "kit:atk:orb:s3"),
+            anim_engine.make_keyframe("scale", 1.8, (0.95, 0.95, 0.95), "catmullrom", "kit:atk:orb:s4"),
+        ]
+        _patch_anim_clip(bb_out, bones, "attack", pounce_tracks)
+
+    elif asset_id == "infernal_elder_dragon":
+        _hide_vfx_in_clips(bb_out, bones, ("vfx_fire_core", "vfx_fire_mid", "vfx_fire_tip"))
+        # Staggered forward fire-breath jet (no backward 180-deg spin) + jaw roar + sweeping S-wave neck
+        atk_dur = 2.0
+        jaw_kfs = anim_engine.generate_combat_arc_keyframes(
+            duration=atk_dur,
+            anticipation_frac=0.22,
+            strike_frac=0.14,
+            hitstop_frac=0.24,
+            start_rot=(0.0, 0.0, 0.0),
+            windup_rot=(-4.0, 0.0, 0.0),
+            strike_rot=(42.0, 0.0, 0.0),
+            overshoot_deg=5.0,
+            settle_rot=(0.0, 0.0, 0.0),
+            bone_name="jaw",
+            anim_name="attack",
+        )
+        fire_tracks: Dict[str, List[Dict[str, Any]]] = {"jaw": jaw_kfs}
+        for idx, (vname, t_on, t_pk, t_off) in enumerate((
+            ("vfx_fire_core", 0.42, 0.72, 1.48),
+            ("vfx_fire_mid", 0.52, 0.84, 1.58),
+            ("vfx_fire_tip", 0.62, 0.96, 1.68),
+        )):
+            sc = anim_engine.generate_vfx_pulse_keyframes(
+                t_on=t_on, t_peak=t_pk, t_off=t_off, peak_scale=1.24, duration=atk_dur, bone_name=vname, anim_name="attack"
+            )
+            shimmer = anim_engine.generate_traveling_wave_chain(
+                [vname],
+                duration=atk_dur,
+                freq_cycles=2.0,
+                base_amp_deg=5.0,
+                tip_amp_deg=5.0,
+                phase_lag_deg=36.0,
+                axis="z",
+                secondary_axis="x",
+                secondary_scale=0.35,
+                samples=9,
+                initial_phase_deg=-idx * 42.0,
+                anim_name="attack",
+            )[vname]
+            fire_tracks[vname] = sc + shimmer
+        _patch_anim_clip(bb_out, bones, "attack", fire_tracks, duration=atk_dur)
+
+    elif asset_id == "abyssal_sovereign_boss":
+        _hide_vfx_in_clips(bb_out, bones, ("vfx_slash_arc",))
+        # Grounded biped idle stance keeps sabatons planted (idle_foot_lift <= 0.12)
+        idle_legs: Dict[str, List[Dict[str, Any]]] = {}
+        for side in ("l", "r"):
+            th = f"leg_{side}_thigh"
+            sh = f"leg_{side}_shin"
+            idle_legs[th] = anim_engine.generate_traveling_wave_chain(
+                [th], duration=2.0, freq_cycles=1.0, base_amp_deg=0.4, tip_amp_deg=0.4,
+                phase_lag_deg=40.0, axis="x", secondary_axis=None, secondary_scale=0.0,
+                samples=9, initial_phase_deg=-40.0, anim_name="idle",
+            )[th]
+            idle_legs[sh] = anim_engine.generate_traveling_wave_chain(
+                [sh], duration=2.0, freq_cycles=1.0, base_amp_deg=0.4, tip_amp_deg=0.4,
+                phase_lag_deg=40.0, axis="x", secondary_axis=None, secondary_scale=0.0,
+                samples=9, initial_phase_deg=-80.0, anim_name="idle",
+            )[sh]
+        _patch_anim_clip(bb_out, bones, "idle", idle_legs)
+
+        # Attack clip: biped crouch IK + greatsword cleave + sweeping vfx_slash_arc
+        atk_dur = 1.8
+        crouch_curve = [
+            (0.0, 0.0, 0.0),
+            (0.38, -1.2, 0.6),
+            (0.56, -0.4, 0.2),
+            (0.84, 0.5, -1.0),
+            (1.18, 0.2, -0.4),
+            (1.8, 0.0, 0.0),
+        ]
+        biped_ik = anim_engine.generate_biped_stance_ik_tracks(
+            pelvis_y_curve=crouch_curve,
+            leg_chains={
+                "left": {"thigh": "leg_l_thigh", "shin": "leg_l_shin", "hip_pos": (4.3, 17.4, 0.0), "upper_len": 9.2, "lower_len": 9.4},
+                "right": {"thigh": "leg_r_thigh", "shin": "leg_r_shin", "hip_pos": (-4.3, 17.4, 0.0), "upper_len": 9.2, "lower_len": 9.4},
+            },
+            hip_height=17.4,
+            upper_len=9.2,
+            lower_len=9.4,
+            duration=atk_dur,
+            ground_y=0.0,
+            anim_name="attack",
+        )
+        # Keep IK angles gently scaled around rest warrior stance so sabatons stay strictly >= -0.25
+        scaled_ik: Dict[str, List[Dict[str, Any]]] = {}
+        for bname, kfs in biped_ik.items():
+            out_k: List[Dict[str, Any]] = []
+            for idx, kf in enumerate(kfs):
+                v = anim_engine._kf_vec3(kf)
+                s_x = max(-14.0, min(14.0, float(v[0]) * 0.28))
+                out_k.append(anim_engine.make_keyframe("rotation", float(kf["time"]), (s_x, 0.0, 0.0), "catmullrom", f"sov:ik:{bname}:{idx}"))
+                if bname.endswith("_thigh"):
+                    out_k.append(anim_engine.make_keyframe("position", float(kf["time"]), (0.0, max(0.0, abs(s_x) * 0.06), 0.0), "catmullrom", f"sov:ikp:{bname}:{idx}"))
+            scaled_ik[bname] = out_k
+        slash_sc = anim_engine.generate_vfx_pulse_keyframes(
+            t_on=0.50, t_peak=0.76, t_off=1.22, peak_scale=1.18, duration=atk_dur, bone_name="vfx_slash_arc", anim_name="attack"
+        )
+        slash_rot = anim_engine.generate_combat_arc_keyframes(
+            duration=atk_dur, anticipation_frac=0.28, strike_frac=0.14, hitstop_frac=0.14,
+            start_rot=(0.0, -28.0, -20.0), windup_rot=(0.0, -34.0, -26.0),
+            strike_rot=(0.0, 32.0, 22.0), overshoot_deg=8.0, settle_rot=(0.0, 28.0, 18.0),
+            bone_name="vfx_slash_arc", anim_name="attack",
+        )
+        scaled_ik["vfx_slash_arc"] = slash_sc + slash_rot
+        _patch_anim_clip(bb_out, bones, "attack", scaled_ik)
+
+    elif asset_id == "runebound_war_stag_mount":
+        # 4-beat cervid IK gallop in walk clip
+        stag_legs = {
+            "front_left": {"thigh": "fl_thigh", "shin": "fl_shin", "paw": "fl_hoof", "hip_pos": (3.9, 15.8, -8.2), "upper_len": 7.6, "lower_len": 9.2},
+            "front_right": {"thigh": "fr_thigh", "shin": "fr_shin", "paw": "fr_hoof", "hip_pos": (-3.9, 15.8, -8.2), "upper_len": 7.6, "lower_len": 9.2},
+            "back_left": {"thigh": "bl_thigh", "shin": "bl_shin", "paw": "bl_hoof", "hip_pos": (3.9, 15.8, 8.8), "upper_len": 7.6, "lower_len": 9.2},
+            "back_right": {"thigh": "br_thigh", "shin": "br_shin", "paw": "br_hoof", "hip_pos": (-3.9, 15.8, 8.8), "upper_len": 7.6, "lower_len": 9.2},
+        }
+        gallop_tr = anim_engine.generate_quadruped_gait_tracks(
+            stag_legs,
+            duration=1.2,
+            stride_len=4.2,
+            lift_height=3.0,
+            gait="gallop",
+            samples=13,
+            pelvis_bone="body",
+            ground_y=0.0,
+            anim_name="walk",
+        )
+        _patch_anim_clip(bb_out, bones, "walk", gallop_tr)
+
+    elif asset_id == "soul_reaper_wraith":
+        _hide_vfx_in_clips(bb_out, bones, ("vfx_reap_ring",))
+        atk_dur = 1.8
+        ring_sc = anim_engine.generate_vfx_pulse_keyframes(
+            t_on=0.38, t_peak=0.68, t_off=1.42, peak_scale=1.18, duration=atk_dur, bone_name="vfx_reap_ring", anim_name="attack"
+        )
+        ring_rot = anim_engine.generate_combat_arc_keyframes(
+            duration=atk_dur, anticipation_frac=0.24, strike_frac=0.22, hitstop_frac=0.14,
+            start_rot=(0.0, 0.0, 0.0), windup_rot=(0.0, -35.0, 0.0),
+            strike_rot=(0.0, 390.0, 0.0), overshoot_deg=16.0, settle_rot=(0.0, 360.0, 0.0),
+            bone_name="vfx_reap_ring", anim_name="attack",
+        )
+        _patch_anim_clip(bb_out, bones, "attack", {"vfx_reap_ring": ring_sc + ring_rot})
+
+    elif asset_id == "abyssal_lanternfish_fishing":
+        # 4-segment S-curve swimming spine + bobbing 3-bone angler lure
+        for cname, dur, base_a, tip_a, freq in (
+            ("idle", 2.0, 7.0, 26.0, 1.0),
+            ("walk", 1.2, 10.0, 32.0, 2.0),
+        ):
+            swim = anim_engine.generate_traveling_wave_chain(
+                ["body", "tail_mid", "tail_fin", "fin_tip"],
+                duration=dur,
+                freq_cycles=freq,
+                base_amp_deg=base_a,
+                tip_amp_deg=tip_a,
+                phase_lag_deg=44.0,
+                axis="y",
+                secondary_axis="z",
+                secondary_scale=0.18,
+                samples=13,
+                initial_phase_deg=0.0,
+                anim_name=cname,
+            )
+            lure = anim_engine.generate_traveling_wave_chain(
+                ["lure_base", "lure_tip", "lure_bulb"],
+                duration=dur,
+                freq_cycles=freq,
+                base_amp_deg=8.0,
+                tip_amp_deg=20.0,
+                phase_lag_deg=42.0,
+                axis="x",
+                secondary_axis="z",
+                secondary_scale=0.25,
+                samples=13,
+                initial_phase_deg=-44.0,
+                anim_name=cname,
+            )
+            _patch_anim_clip(bb_out, bones, cname, anim_engine.merge_bone_tracks(swim, lure))
+
+        jaw_chomp = anim_engine.generate_combat_arc_keyframes(
+            duration=1.8, anticipation_frac=0.24, strike_frac=0.14, hitstop_frac=0.12,
+            start_rot=(0.0, 0.0, 0.0), windup_rot=(36.0, 0.0, 0.0),
+            strike_rot=(-8.0, 0.0, 0.0), overshoot_deg=6.0, settle_rot=(0.0, 0.0, 0.0),
+            bone_name="jaw", anim_name="attack",
+        )
+        _patch_anim_clip(bb_out, bones, "attack", {"jaw": jaw_chomp})
+
+    elif asset_id == "valkyrie_seraph_wings":
+        # Graceful asymmetric seraph feather-fold wave (prevents outer pinion over-curling)
+        for cname, dur, amp in (("idle", 2.0, 16.0), ("walk", 1.2, 24.0)):
+            w_tr = anim_engine.generate_wing_flap_chain(
+                {
+                    "left": ["left_wing_root", "left_wing_mid", "left_wing_outer"],
+                    "right": ["right_wing_root", "right_wing_mid", "right_wing_outer"],
+                },
+                duration=dur,
+                flap_amp_deg=amp,
+                fold_lag_deg=44.0,
+                sweep_amp_deg=12.0,
+                samples=13,
+                anim_name=cname,
+            )
+            _patch_anim_clip(bb_out, bones, cname, w_tr)
+
+        atk_dur = 1.8
+        atk_w: Dict[str, List[Dict[str, Any]]] = {}
+        for side, sgn in (("left", 1.0), ("right", -1.0)):
+            chain = [f"{side}_wing_root", f"{side}_wing_mid", f"{side}_wing_outer"]
+            lead = anim_engine.generate_combat_arc_keyframes(
+                duration=atk_dur,
+                anticipation_frac=0.26,
+                strike_frac=0.14,
+                hitstop_frac=0.14,
+                start_rot=(0.0, 0.0, 0.0),
+                windup_rot=(8.0, -18.0 * sgn, -20.0 * sgn),
+                strike_rot=(-8.0, 22.0 * sgn, 26.0 * sgn),
+                overshoot_deg=6.0,
+                settle_rot=(0.0, 0.0, 0.0),
+                bone_name=chain[0],
+                anim_name="attack",
+            )
+            sp = anim_engine.simulate_damped_spring_chain(
+                lead, chain[1:], duration=atk_dur, stiffness=44.0, damping=7.4, gain=0.68, anim_name="attack"
+            )
+            atk_w[chain[0]] = lead
+            atk_w.update(sp)
+        _patch_anim_clip(bb_out, bones, "attack", atk_w, duration=atk_dur)
+
+    elif asset_id == "crystal_colossus_boss":
+        vfx_names = [b for b in bones if b.lower().startswith("vfx_")]
+        if vfx_names:
+            _hide_vfx_in_clips(bb_out, bones, vfx_names)
+
+    return bb_out
 
 
 # ---------------------------------------------------------------------------

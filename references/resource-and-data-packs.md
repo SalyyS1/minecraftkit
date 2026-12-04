@@ -117,5 +117,10 @@ When Aseprite is not required or you need corpus-calibrated pixel art, custom Ch
   - Enumerate all archetypes, themes, and UI pack IDs: `{"preset": "list"}`.
   - Generate a 16x16 or 32x32 Oklab split-bevel sprite with realism scoring and crisp upscaled inline preview: `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold", "size": 16, "frames": 4}`.
   - Generate a Family 5 UI/HUD/Font pack (`ornate_forge_chest_gui`, `mmorpg_bossbar_skill_hud`, `pixel_rank_badges_pack`) with real `font/*.json` (370 negative-space glyphs) and inline PNG preview: `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}`.
+- **Judge 2D animated sprites or 3D pack models** (`mc_studio_judge_model`):
+  - Score animated 2D sprite strips across 5 pixel-art axes (`palette_lock`, `silhouette_readability`, `motion_and_loop`, `smear_and_energy_arcs`, `oklab_realism`): `{"mode": "2d", "sheet_path": "/path/to/sprite.png"}`.
+  - Score 3D `.bbmodel` or MC 3D `.json` models across 7 corpus-calibrated axes: `{"mode": "3d", "model_path": "/path/to/model.bbmodel"}`.
+- **3D-pixel voxel sculpting & bilingual prompt-to-3D pack assets** (`mc_studio_voxel_sculpt_3d`, `mc_studio_prompt_to_3d`, `mc_studio_export_bb_plugin`):
+  - Sculpt 3D-pixel items/masks/props from presets or custom tri-view ASCII blueprints (`mc_studio_voxel_sculpt_3d`), compile Vietnamese/English prompts with self-critique (`mc_studio_prompt_to_3d`), or export Blockbench Desktop plugins and GeckoLib 4 / AzureLib bundles (`mc_studio_export_bb_plugin`).
 - **Compile & validate dual-era resource pack ZIP** (`mc_studio_compile_multiversion_pack`):
   - Pass `{"assets_dir": "/path/to/generated_assets", "namespace": "omnisamp"}` to build a ZipSlip-hardened dual-era pack ZIP (Format 46 for 1.21.4 + Format 65+ for 1.21.9-26.3+), run `validate_resource_pack`, compute SHA-256, and emit Nexo, ItemsAdder, and ModelEngine YAML snippets.

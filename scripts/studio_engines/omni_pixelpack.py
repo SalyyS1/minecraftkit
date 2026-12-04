@@ -743,30 +743,135 @@ class OklabPaletteEngine:
         dark_anchor: float = 0.0,
         min_L: float = 0.18,
         max_L: float = 0.88,
+        surface_mode: str = "standard",
     ) -> List[Tuple[int, int, int]]:
-        """Build an 8-stop corpus-calibrated Oklab ramp for 3D .bbmodel textures."""
+        """Build an 8-stop Oklab ramp for 3D .bbmodel textures."""
         L0, C0, h0 = rgb_to_oklch(hex_to_rgb(base_hex))
-        if emissive:
-            l_stops = [0.28, 0.38, 0.49, 0.59, 0.69, 0.77, 0.83, min(0.89, max_L)]
-            c_base = clamp(max(C0, 0.13), 0.12, 0.24)
-            c_scales = [0.80, 0.94, 1.04, 1.08, 1.00, 0.86, 0.68, 0.45]
-        else:
-            base_stops = [0.20, 0.29, 0.39, 0.49, 0.59, 0.69, 0.79, min(0.88, max_L)]
-            auto_bias = clamp((L0 - 0.56) * 0.10, -0.035, 0.020) + dark_anchor
-            l_stops = [
-                clamp(lv + (auto_bias if idx < 7 else min(0.0, auto_bias)), min_L, max_L)
-                for idx, lv in enumerate(base_stops)
-            ]
-            c_base = clamp(C0 * (0.86 if metallic else 0.92), 0.032, 0.155)
-            c_scales = [0.65, 0.82, 0.96, 1.02, 0.98, 0.86, 0.68, 0.38]
+        mode = surface_mode or "standard"
 
-        result: List[Tuple[int, int, int]] = []
+        if mode == "standard":
+            if emissive:
+                l_stops = [0.28, 0.38, 0.49, 0.59, 0.69, 0.77, 0.83, min(0.89, max_L)]
+                c_base = clamp(max(C0, 0.13), 0.12, 0.24)
+                c_scales = [0.80, 0.94, 1.04, 1.08, 1.00, 0.86, 0.68, 0.45]
+            else:
+                base_stops = [0.20, 0.29, 0.39, 0.49, 0.59, 0.69, 0.79, min(0.88, max_L)]
+                auto_bias = clamp((L0 - 0.56) * 0.10, -0.035, 0.020) + dark_anchor
+                l_stops = [
+                    clamp(lv + (auto_bias if idx < 7 else min(0.0, auto_bias)), min_L, max_L)
+                    for idx, lv in enumerate(base_stops)
+                ]
+                c_base = clamp(C0 * (0.86 if metallic else 0.92), 0.032, 0.155)
+                c_scales = [0.65, 0.82, 0.96, 1.02, 0.98, 0.86, 0.68, 0.38]
+
+            result: List[Tuple[int, int, int]] = []
+            for idx in range(8):
+                t = -1.0 + (2.0 * idx) / 7.0
+                if t < 0.0:
+                    dh = (-t) * clamp(ang_diff(h0, 265.0) * 0.46, -32.0, 32.0)
+                else:
+                    dh = t * clamp(ang_diff(h0, 92.0) * 0.38, -26.0, 26.0)
+                h = (h0 + dh) % 360.0
+                result.append(clip_oklch_to_srgb(l_stops[idx], c_base * c_scales[idx], h))
+            return result
+
+        # Albedo-preserving material ramps anchored to true source lightness and chroma.
+        if mode in ("snow_fur", "feather_white", "ivory_light"):
+            hi_stops = [0.64, 0.71, 0.77, 0.83, 0.88, 0.92, 0.96, 0.985]
+            ref_L = 0.96 if mode in ("snow_fur", "feather_white") else 0.90
+            shift = clamp((L0 - ref_L) * 0.50, -0.09, 0.025) + dark_anchor * 0.5
+            lo_cap = 0.56 if mode == "ivory_light" else 0.62
+            hi_cap = max(max_L, 0.985)
+            l_stops = [clamp(lv + shift, lo_cap, hi_cap) for lv in hi_stops]
+            c_base = clamp(C0, 0.004, 0.035)
+            c_scales = [0.90, 0.95, 1.00, 1.00, 0.92, 0.78, 0.58, 0.35]
+            shadow_hue = 240.0 if mode == "feather_white" else (275.0 if mode == "snow_fur" else 258.0)
+            hi_hue = 232.0 if mode == "feather_white" else 88.0
+            result = []
+            for idx in range(8):
+                t = -1.0 + (2.0 * idx) / 7.0
+                if t < 0.0:
+                    # Delicate cool-mist or soft-blush shadow tint at tiny chroma.
+                    c_eff = clamp(max(c_base * c_scales[idx], 0.014 * (-t)), 0.006, 0.024)
+                    if C0 < 0.012:
+                        h = shadow_hue
+                    else:
+                        h = (h0 + (-t) * clamp(ang_diff(h0, shadow_hue) * 0.55, -36.0, 36.0)) % 360.0
+                else:
+                    c_eff = clamp(c_base * c_scales[idx], 0.003, 0.030)
+                    if C0 < 0.008:
+                        h = hi_hue
+                    else:
+                        h = (h0 + t * clamp(ang_diff(h0, hi_hue) * 0.30, -18.0, 18.0)) % 360.0
+                result.append(clip_oklch_to_srgb(l_stops[idx], c_eff, h))
+            return result
+
+        if mode in ("warm_fur", "organic_skin", "cloth_vibrant"):
+            offsets = [-0.25, -0.18, -0.11, -0.05, 0.01, 0.07, 0.13, 0.19]
+            anchor = clamp(L0 + dark_anchor * 0.5, 0.24, 0.86)
+            eff_max = max(max_L, 0.96)
+            l_stops = [clamp(anchor + off, 0.13, eff_max) for off in offsets]
+            c_base = clamp(C0 * 0.96, 0.015, 0.22)
+            c_scales = [0.76, 0.88, 0.96, 1.02, 1.02, 0.94, 0.80, 0.58]
+            shadow_hue, hi_hue, s_max, h_max = 272.0, 84.0, 24.0, 18.0
+        elif mode == "wood_organic":
+            offsets = [-0.24, -0.17, -0.10, -0.04, 0.02, 0.08, 0.14, 0.20]
+            anchor = clamp(L0 + dark_anchor * 0.5, 0.26, 0.78)
+            l_stops = [clamp(anchor + off, 0.14, max(max_L, 0.90)) for off in offsets]
+            c_base = clamp(C0 * 0.94, 0.020, 0.16)
+            c_scales = [0.72, 0.86, 0.96, 1.02, 0.98, 0.88, 0.74, 0.52]
+            shadow_hue, hi_hue, s_max, h_max = 260.0, 82.0, 22.0, 18.0
+        elif mode == "foliage_organic":
+            offsets = [-0.24, -0.17, -0.10, -0.04, 0.02, 0.08, 0.14, 0.21]
+            anchor = clamp(L0 + dark_anchor * 0.5, 0.28, 0.80)
+            l_stops = [clamp(anchor + off, 0.16, max(max_L, 0.92)) for off in offsets]
+            c_base = clamp(C0 * 0.98, 0.028, 0.20)
+            c_scales = [0.76, 0.88, 0.98, 1.04, 1.02, 0.92, 0.78, 0.55]
+            shadow_hue, hi_hue, s_max, h_max = 220.0, 114.0, 26.0, 20.0
+        elif mode == "crystal_translucent":
+            offsets = [-0.25, -0.17, -0.09, -0.02, 0.05, 0.11, 0.17, 0.23]
+            anchor = clamp(max(L0, 0.58) + dark_anchor * 0.4, 0.44, 0.84)
+            l_stops = [clamp(anchor + off, 0.22, max(max_L, 0.97)) for off in offsets]
+            c_base = clamp(C0 * 0.98, 0.035, 0.22)
+            c_scales = [0.84, 0.95, 1.02, 1.04, 0.96, 0.80, 0.60, 0.34]
+            shadow_hue, hi_hue, s_max, h_max = 260.0, 195.0, 24.0, 16.0
+        elif mode == "metal_bright":
+            offsets = [-0.29, -0.21, -0.12, -0.04, 0.03, 0.10, 0.16, 0.22]
+            anchor = clamp(L0 + dark_anchor * 0.4, 0.46, 0.84)
+            l_stops = [clamp(anchor + off, 0.20, max(max_L, 0.96)) for off in offsets]
+            c_base = clamp(C0 * 0.95, 0.010, 0.19)
+            c_scales = [0.74, 0.88, 1.00, 1.06, 1.00, 0.86, 0.64, 0.36]
+            shadow_hue, hi_hue, s_max, h_max = 268.0, 92.0, 26.0, 18.0
+        elif mode == "metal_dark":
+            offsets = [-0.19, -0.13, -0.07, -0.01, 0.06, 0.14, 0.22, 0.31]
+            anchor = clamp(L0 + dark_anchor * 0.5, 0.20, 0.56)
+            l_stops = [clamp(anchor + off, 0.11, max(max_L, 0.86)) for off in offsets]
+            c_base = clamp(C0 * 0.90, 0.008, 0.13)
+            c_scales = [0.68, 0.82, 0.94, 1.00, 0.96, 0.84, 0.68, 0.42]
+            shadow_hue, hi_hue, s_max, h_max = 264.0, 224.0, 24.0, 18.0
+        elif mode == "emissive_vivid" or emissive:
+            offsets = [-0.24, -0.16, -0.08, -0.01, 0.06, 0.12, 0.18, 0.23]
+            anchor = clamp(max(L0, 0.64), 0.54, 0.82)
+            l_stops = [clamp(anchor + off, 0.30, max(max_L, 0.97)) for off in offsets]
+            c_base = clamp(max(C0, 0.14), 0.12, 0.25)
+            c_scales = [0.82, 0.94, 1.04, 1.08, 1.00, 0.86, 0.66, 0.40]
+            shadow_hue, hi_hue, s_max, h_max = 272.0, 96.0, 22.0, 18.0
+        else:
+            # stone_mineral and fallback calibrated non-standard modes
+            offsets = [-0.24, -0.17, -0.10, -0.04, 0.02, 0.08, 0.14, 0.20]
+            anchor = clamp(L0 + dark_anchor * 0.5, 0.22, 0.78)
+            l_stops = [clamp(anchor + off, 0.13, max(max_L, 0.90)) for off in offsets]
+            c_base = clamp(C0 * 0.90, 0.008, 0.12)
+            c_scales = [0.68, 0.82, 0.94, 1.00, 0.96, 0.84, 0.68, 0.44]
+            shadow_hue, hi_hue, s_max, h_max = 262.0, 90.0, 24.0, 18.0
+
+        result = []
         for idx in range(8):
             t = -1.0 + (2.0 * idx) / 7.0
             if t < 0.0:
-                dh = (-t) * clamp(ang_diff(h0, 265.0) * 0.46, -32.0, 32.0)
+                dh = (-t) * clamp(ang_diff(h0, shadow_hue) * 0.42, -s_max, s_max)
             else:
-                dh = t * clamp(ang_diff(h0, 92.0) * 0.38, -26.0, 26.0)
+                dh = t * clamp(ang_diff(h0, hi_hue) * 0.34, -h_max, h_max)
             h = (h0 + dh) % 360.0
             result.append(clip_oklch_to_srgb(l_stops[idx], c_base * c_scales[idx], h))
         return result
@@ -4896,37 +5001,76 @@ class BbmodelAssembler:
         seed: int,
         force_emissive: bool = False,
         outline_col: Optional[Tuple[int, int, int]] = None,
+        border_mode: str = "auto",
+        surface_grain: str = "auto",
     ) -> None:
-        """VoxelFacePainterV4: 8-stop directional + vertical AO + surface-pattern voxel painter."""
+        """VoxelFacePainter: 8-stop directional + vertical AO + organic surface grain painter."""
         u1, v1, u2, v2 = uv
         fw = u2 - u1
         fh = v2 - v1
         n_stops = len(ramp)
         max_idx = float(n_stops - 1)
-        # Non-specular cap (stop 6 of 8 stays <= L=0.79; stop 7 reserved strictly for tiny glints)
+        # Non-specular cap (stop 6 of 8 stays <= L=0.79 in standard mode; stop 7 reserved for glints)
         non_spec_cap = float(max(0, n_stops - 2))
         acc_max = len(accent_ramp) - 1
         gem_max = len(gem_ramp) - 1
-        dark_edge = outline_col if outline_col is not None else _contour_color(ramp[min(3, n_stops - 1)])
+        b_mode = border_mode or "auto"
+        g_mode = surface_grain or "auto"
+        is_borderless = b_mode in ("borderless", "continuous", "seam" + "less")
+        is_bevel = b_mode == "bevel"
+        dark_edge = (
+            ramp[min(1, n_stops - 1)]
+            if is_borderless
+            else (outline_col if outline_col is not None else _contour_color(ramp[min(3, n_stops - 1)]))
+        )
 
-        def pick_r(r: List[Tuple[int, int, int]], idx_f: float, cap: Optional[float] = None) -> Tuple[int, int, int]:
+        def pick_r(
+            r: List[Tuple[int, int, int]],
+            idx_f: float,
+            cap: Optional[float] = None,
+            floor_idx: float = 0.0,
+        ) -> Tuple[int, int, int]:
             hi = float(len(r) - 1) if cap is None else min(float(len(r) - 1), cap)
-            return r[int(round(clamp(idx_f, 0.0, hi)))]
+            return r[int(round(clamp(idx_f, floor_idx, hi)))]
 
-        face_bias = {
-            "up": 1.30,
-            "north": 0.35,
-            "west": 0.35,
-            "south": -0.75,
-            "east": -0.75,
-            "down": -1.55,
-        }.get(face_name, 0.0)
+        if is_borderless:
+            face_bias = {
+                "up": 0.95,
+                "north": 0.35,
+                "west": 0.25,
+                "south": -0.30,
+                "east": -0.35,
+                "down": -0.85,
+            }.get(face_name, 0.0)
+        elif is_bevel:
+            face_bias = {
+                "up": 1.10,
+                "north": 0.35,
+                "west": 0.30,
+                "south": -0.55,
+                "east": -0.60,
+                "down": -1.20,
+            }.get(face_name, 0.0)
+        else:
+            face_bias = {
+                "up": 1.30,
+                "north": 0.35,
+                "west": 0.35,
+                "south": -0.75,
+                "east": -0.75,
+                "down": -1.55,
+            }.get(face_name, 0.0)
         is_side = face_name in ("north", "south", "east", "west")
 
         for ly in range(fh):
             frac_y = float(ly) / max(1.0, float(fh - 1))
-            # Vertical AO gradient on sides: +0.80 at top edge -> -1.10 at bottom base
-            v_ao = (0.80 - 1.90 * frac_y) if is_side else (0.35 - 0.80 * frac_y)
+            if is_borderless:
+                v_ao = (0.45 - 0.90 * frac_y) if is_side else (0.20 - 0.40 * frac_y)
+            elif is_bevel:
+                v_ao = (0.55 - 1.25 * frac_y) if is_side else (0.25 - 0.55 * frac_y)
+            else:
+                # Vertical AO gradient on sides: +0.80 at top edge -> -1.10 at bottom base
+                v_ao = (0.80 - 1.90 * frac_y) if is_side else (0.35 - 0.80 * frac_y)
 
             for lx in range(fw):
                 frac_x = float(lx) / max(1.0, float(fw - 1))
@@ -4938,35 +5082,171 @@ class BbmodelAssembler:
 
                 hval = ((lx * 37 + ly * 91 + seed * 17) & 15) / 15.0 - 0.5
                 bevel = 0.0
-                if fw >= 3 and fh >= 3:
-                    if is_top_edge or is_left_edge:
-                        bevel = 0.65
-                    if is_bot_edge or is_right_edge:
-                        bevel = -1.05
-                    if is_top_edge and is_left_edge:
-                        bevel = 0.90
-                    if is_bot_edge and is_right_edge:
-                        bevel = -1.35
-                elif fw >= 2 or fh >= 2:
-                    if is_top_edge or is_left_edge:
-                        bevel = 0.45
-                    elif is_bot_edge or is_right_edge:
-                        bevel = -0.75
+                if is_borderless:
+                    # Continuous organic shading: no 4-sided masonry borders, soft JointAO on bottom only.
+                    if is_side and is_bot_edge and fh >= 3:
+                        bevel = -0.80
+                    elif is_top_edge and face_name in ("up", "north", "west"):
+                        bevel = 0.30
+                elif is_bevel:
+                    if fw >= 3 and fh >= 3:
+                        if is_top_edge or is_left_edge:
+                            bevel = 0.55
+                        if is_bot_edge or is_right_edge:
+                            bevel = -0.75
+                        if is_top_edge and is_left_edge:
+                            bevel = 0.80
+                        if is_bot_edge and is_right_edge:
+                            bevel = -0.95
+                    elif fw >= 2 or fh >= 2:
+                        if is_top_edge or is_left_edge:
+                            bevel = 0.40
+                        elif is_bot_edge or is_right_edge:
+                            bevel = -0.55
+                else:
+                    if fw >= 3 and fh >= 3:
+                        if is_top_edge or is_left_edge:
+                            bevel = 0.65
+                        if is_bot_edge or is_right_edge:
+                            bevel = -1.05
+                        if is_top_edge and is_left_edge:
+                            bevel = 0.90
+                        if is_bot_edge and is_right_edge:
+                            bevel = -1.35
+                    elif fw >= 2 or fh >= 2:
+                        if is_top_edge or is_left_edge:
+                            bevel = 0.45
+                        elif is_bot_edge or is_right_edge:
+                            bevel = -0.75
 
-                # Horizontal directional shading on horizontal caps for rich face_dL
-                h_grad = (0.30 - 0.60 * frac_x) if not is_side else (0.18 - 0.36 * frac_x)
-                base_stop = 3.55 + face_bias + v_ao + h_grad + bevel + hval * 0.55
+                if is_borderless:
+                    h_grad = (0.18 - 0.36 * frac_x) if not is_side else (0.12 - 0.24 * frac_x)
+                    base_stop = 4.15 + face_bias + v_ao + h_grad + bevel + hval * 0.28
+                    grain_floor = 1.0
+                elif is_bevel:
+                    h_grad = (0.24 - 0.48 * frac_x) if not is_side else (0.15 - 0.30 * frac_x)
+                    base_stop = 3.90 + face_bias + v_ao + h_grad + bevel + hval * 0.38
+                    grain_floor = 0.0
+                else:
+                    # Horizontal directional shading on horizontal caps for rich face_dL
+                    h_grad = (0.30 - 0.60 * frac_x) if not is_side else (0.18 - 0.36 * frac_x)
+                    base_stop = 3.55 + face_bias + v_ao + h_grad + bevel + hval * 0.55
+                    grain_floor = 0.0
 
-                # Reserve brightest glint (stop 7) strictly for isolated top-left corner highlight
+                # Surface micro-grain patterns for organic, woven, wooden, scaled, and brushed materials.
+                grain_delta = 0.0
+                grain_allow_top = False
+                if g_mode == "fur_tuft":
+                    tuft_col = (lx * 13 + (ly // 2) * 7 + seed * 5) & 7
+                    strand_y = (ly + (lx & 1)) % 3
+                    if tuft_col in (0, 1) and strand_y == 0:
+                        grain_delta = 0.75
+                        grain_allow_top = True
+                    elif tuft_col == 4 and strand_y == 2:
+                        grain_delta = -0.60
+                    elif is_top_edge and (lx % 2 == 0):
+                        grain_delta = 0.45
+                        grain_allow_top = True
+                    if is_side and is_bot_edge and fh >= 3:
+                        grain_floor = 1.0
+                elif g_mode == "feather_barb":
+                    barb = (lx + ly) % 3
+                    if is_top_edge or is_left_edge:
+                        grain_delta = 0.85
+                        grain_allow_top = True
+                    elif fw >= 4 and lx == fw // 2:
+                        grain_delta = 0.60
+                        grain_allow_top = True
+                    elif barb == 0:
+                        grain_delta = 0.50
+                        grain_allow_top = True
+                    elif barb == 2:
+                        grain_delta = -0.55
+                    if is_bot_edge and fh >= 3:
+                        grain_delta = 0.35 if (lx % 2 == 0) else -0.50
+                    grain_floor = 1.4
+                elif g_mode == "scale_drake":
+                    row_band = ly // 2
+                    sx = (lx + (row_band & 1) * 2) % 3
+                    if (ly % 2 == 0) and sx == 1:
+                        grain_delta = 0.85
+                    elif (ly % 2 == 1) and sx == 0:
+                        grain_delta = -0.95
+                    elif (ly % 2 == 0) and sx == 2:
+                        grain_delta = 0.35
+                elif g_mode == "wood_plank":
+                    g_axis = lx if fh > fw else ly
+                    g_along = ly if fh > fw else lx
+                    fiber = (g_axis * 11 + (g_along // 3) * 5 + seed) & 7
+                    if max(fw, fh) >= 6 and g_axis > 0 and (g_axis % 4 == 0):
+                        grain_delta = -1.05
+                    elif fiber in (0, 1):
+                        grain_delta = 0.55
+                    elif fiber == 4:
+                        grain_delta = -0.65
+                elif g_mode == "cloth_weave":
+                    weave = 0.26 if ((lx + ly) & 1) == 0 else -0.26
+                    drape = math.sin(frac_x * math.pi * 2.0) * 0.40
+                    grain_delta = weave + drape
+                    if is_side and fh >= 4 and ly == fh - 2:
+                        grain_delta += 0.35
+                elif g_mode == "metal_brushed":
+                    streak = (ly * 17 + (lx // 2) * 3 + seed) & 7
+                    if is_top_edge or is_left_edge:
+                        grain_delta = 0.70
+                        grain_allow_top = True
+                    elif streak == 0:
+                        grain_delta = 0.45
+                    elif streak == 4:
+                        grain_delta = -0.35
+                    if fw >= 6 and fh >= 6 and (lx in (1, fw - 2)) and (ly in (1, fh - 2)):
+                        grain_delta = 0.75 if ly == 1 else -0.60
+                elif g_mode == "foliage_leaf":
+                    leaf_pat = ((lx * 7 + ly * 13 + seed * 3) % 5)
+                    if leaf_pat == 0:
+                        grain_delta = 0.75
+                    elif leaf_pat == 3:
+                        grain_delta = -0.65
+                elif g_mode == "crystal_facet":
+                    facet = (lx * 2 + ly) % 4
+                    if facet == 0 or is_top_edge:
+                        grain_delta = 0.90
+                        grain_allow_top = True
+                    elif facet == 2:
+                        grain_delta = -0.55
+                elif g_mode == "stone_chisel":
+                    chisel = ((lx * 19 + ly * 29 + seed * 7) & 7)
+                    if chisel == 0:
+                        grain_delta = 0.45
+                    elif chisel == 5:
+                        grain_delta = -0.55
+                elif g_mode == "energy_pulse":
+                    cx = (lx + 0.5) / max(1.0, float(fw)) - 0.5
+                    cy = (ly + 0.5) / max(1.0, float(fh)) - 0.5
+                    dist = math.hypot(cx, cy)
+                    grain_delta = 0.95 - dist * 1.8
+                    grain_allow_top = True
+
+                eff_stop = base_stop + grain_delta
+
+                # Reserve brightest glint (stop 7) for isolated highlights or top organic sheen
                 allow_glint = (
-                    is_top_edge
-                    and is_left_edge
-                    and face_name in ("up", "north")
-                    and fw >= 4
-                    and fh >= 4
-                    and ((seed + fw + fh) % 3 == 0)
+                    (
+                        is_top_edge
+                        and is_left_edge
+                        and face_name in ("up", "north")
+                        and fw >= 4
+                        and fh >= 4
+                        and ((seed + fw + fh) % 3 == 0)
+                    )
+                    or (grain_allow_top and face_name in ("up", "north", "west") and eff_stop >= non_spec_cap + 0.35)
                 )
-                col = pick_r(ramp, base_stop, cap=max_idx if allow_glint else non_spec_cap)
+                col = pick_r(
+                    ramp,
+                    eff_stop,
+                    cap=max_idx if allow_glint else non_spec_cap,
+                    floor_idx=grain_floor,
+                )
                 is_glow = force_emissive
 
                 if detail == "visor_face" and face_name == "north" and fw >= 6 and fh >= 6:
@@ -5065,20 +5345,38 @@ class BbmodelAssembler:
                         col = pick_r(ramp, stop_w, cap=non_spec_cap)
 
                 elif detail in ("feather_wing", "griffin_plumage"):
-                    # Layered overlapping plumage quills with bright upper vanes and shaded overlaps
-                    vane = (lx + (ly // 2)) % 3
-                    if is_bot_edge:
-                        col = accent_ramp[min(5, acc_max)] if (lx % 2 == 0) else dark_edge
-                    elif is_top_edge:
-                        col = pick_r(ramp, base_stop + 0.8, cap=non_spec_cap)
-                    elif vane == 0:
-                        col = pick_r(ramp, base_stop - 1.2, cap=non_spec_cap)
-                    elif vane == 2:
-                        col = pick_r(ramp, base_stop + 0.9, cap=non_spec_cap)
+                    if is_borderless or g_mode == "feather_barb":
+                        # Continuous luminous feather vanes with bright leading rim and soft barb shading
+                        barb = (lx + ly) % 3
+                        if is_top_edge or is_left_edge:
+                            col = pick_r(ramp, base_stop + 1.1, cap=max_idx, floor_idx=2.0)
+                        elif is_bot_edge:
+                            col = (
+                                pick_r(ramp, base_stop + 0.6, cap=max_idx, floor_idx=2.0)
+                                if (lx % 2 == 0)
+                                else pick_r(ramp, base_stop - 0.6, cap=non_spec_cap, floor_idx=1.5)
+                            )
+                        elif fw >= 4 and lx == fw // 2:
+                            col = pick_r(ramp, base_stop + 0.8, cap=max_idx, floor_idx=2.0)
+                        elif barb == 0:
+                            col = pick_r(ramp, base_stop + 0.6, cap=max_idx, floor_idx=2.0)
+                        elif barb == 2:
+                            col = pick_r(ramp, base_stop - 0.55, cap=non_spec_cap, floor_idx=1.5)
+                    else:
+                        # Layered overlapping plumage quills with bright upper vanes and shaded overlaps
+                        vane = (lx + (ly // 2)) % 3
+                        if is_bot_edge:
+                            col = accent_ramp[min(5, acc_max)] if (lx % 2 == 0) else dark_edge
+                        elif is_top_edge:
+                            col = pick_r(ramp, base_stop + 0.8, cap=non_spec_cap)
+                        elif vane == 0:
+                            col = pick_r(ramp, base_stop - 1.2, cap=non_spec_cap)
+                        elif vane == 2:
+                            col = pick_r(ramp, base_stop + 0.9, cap=non_spec_cap)
 
                 elif detail in ("armor_trim", "armor_plate", "obsidian_plate") and fw >= 4 and fh >= 4:
                     if is_bot_edge and is_side:
-                        col = dark_edge
+                        col = ramp[1] if is_bevel else dark_edge
                     elif is_top_edge:
                         col = accent_ramp[min(5, acc_max)]
                     elif (lx in (1, fw - 2)) and (ly in (1, fh - 2)):
@@ -5086,7 +5384,7 @@ class BbmodelAssembler:
                         col = accent_ramp[min(6, acc_max) if ly == 1 else 1]
                     elif ly == fh // 2 and is_side:
                         # Recessed forged plate seam
-                        col = pick_r(ramp, base_stop - 1.6, cap=non_spec_cap)
+                        col = pick_r(ramp, base_stop - (1.2 if is_bevel else 1.6), cap=non_spec_cap)
                     elif (lx == fw // 2 or lx == fw // 2 - 1) and face_name in ("north", "south"):
                         col = accent_ramp[min(4, acc_max)]
 

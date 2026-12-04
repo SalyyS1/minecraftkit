@@ -26,6 +26,10 @@ MinecraftKit also vendors pure-Python studio, bytecode audit, world patching, Sp
 | MCP Tool | 1-Call Recipe |
 |---|---|
 | `mc_studio_generate_3d_asset` | `{"asset_id": "abyssal_sovereign_boss", "render_gifs": true}` or `{"action": "list"}` |
+| `mc_studio_prompt_to_3d` | `{"prompt": "Ho ly chin duoi long trang tuyet", "max_rounds": 3, "export_geckolib": false}` |
+| `mc_studio_voxel_sculpt_3d` | `{"action": "generate", "asset_id": "shrine_kitsune_mask_3dpixel"}` or `{"action": "carve_triview", "front_grid": [...], "side_grid": [...], "top_grid": [...], "palette_map": {...}}` |
+| `mc_studio_judge_model` | `{"mode": "3d", "model_path": "model.bbmodel"}` or `{"mode": "2d", "sheet_path": "sprite.png"}` |
+| `mc_studio_export_bb_plugin` | `{"action": "plugin", "out_dir": "dist"}` or `{"action": "both", "bbmodel_path": "model.bbmodel"}` |
 | `mc_studio_render_blockbench_gifs` | `{"model_path": "model.bbmodel", "mode": "both", "clip": "attack"}` |
 | `mc_studio_audit_3d_geometry` | `{"model_path": "model.bbmodel", "texture_path": "tex.png"}` |
 | `mc_studio_generate_2d_or_ui_pack` | `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold"}` or `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}` |
