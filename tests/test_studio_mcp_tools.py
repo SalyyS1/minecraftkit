@@ -195,12 +195,12 @@ class StudioMcpToolsTests(unittest.TestCase):
             tmp_path = Path(tmp)
             assets_root = tmp_path / "studio_assets"
 
-            # 1a. List all 68 flagship studio catalog presets (65 3D + 3 UI packs)
+            # 1a. List all 70 flagship studio catalog presets (67 3D + 3 UI packs)
             listed, imgs, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
             self.assertFalse(is_err)
             self.assertTrue(listed["ok"])
-            self.assertEqual(listed["count"], 68)
-            self.assertEqual(listed["count_3d"], 65)
+            self.assertEqual(listed["count"], 70)
+            self.assertEqual(listed["count_3d"], 67)
             self.assertEqual(listed["count_ui"], 3)
             self.assertEqual(len(imgs), 0)
 
@@ -670,7 +670,7 @@ class StudioMcpToolsTests(unittest.TestCase):
         from studio_engines import load_engine
 
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.9")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "9.6")
 
         # Verify routing across all 6 Creator Style Schools via bilingual prompts
         school_prompts = {
@@ -748,6 +748,8 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertEqual(j64_res["judge_version"], "7.1")
             self.assertIsNotNone(j64_res["human_calibrated_score"])
             self.assertIsNotNone(j64_res["human_calibrated_v72_score"])
+            self.assertIsNotNone(j64_res["human_calibrated_v80_score"])
+            self.assertIsInstance(j64_res["v80_clean_skin_audit"], dict)
             self.assertIsNotNone(j64_res["r8_craft_score"])
             v64 = j64_res["v64_style_commercial"]
             self.assertIsInstance(v64, dict)

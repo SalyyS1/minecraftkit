@@ -1,4 +1,4 @@
-"""Integration tests for MinecraftKit v11.0.0 Studio, Remaker v2, Judge v7.2, and 68-preset Centennial catalog."""
+"""Integration tests for MinecraftKit v11.1.0 Studio, Remaker v3 (clean_dejam), Judge v8.0 Clean-Skin, and 70-preset catalog."""
 
 from __future__ import annotations
 
@@ -291,10 +291,20 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_v11_metadata_and_all_31_engines_importable(self) -> None:
-        self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.0.0")
-        self.assertEqual(len(ENGINE_MODULES), 31)
-        self.assertIn("omni_centennial_masters_v79", ENGINE_MODULES)
+    def test_v11_metadata_and_all_38_engines_importable(self) -> None:
+        self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.1.0")
+        self.assertEqual(len(ENGINE_MODULES), 38)
+        for new_eng in (
+            "omni_centennial_masters_v79",
+            "omni_skin_shader",
+            "omni_anatomy_studio",
+            "omni_anatomy_limbs_v92",
+            "omni_anatomy_torsos_v93",
+            "omni_anatomy_wings_v94",
+            "omni_clean_humanoids_v95",
+            "omni_clean_creatures_v95",
+        ):
+            self.assertIn(new_eng, ENGINE_MODULES)
         self.assertIn("mc_studio_remake_model", studio_bridge.TOOL_NAMES)
         for mod_name in ENGINE_MODULES:
             mod = load_engine(mod_name)
@@ -360,7 +370,29 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertEqual(len(rem_imgs), 1)
             self.assertTrue(base64.b64decode(rem_imgs[0]["data"]).startswith(b"\x89PNG"))
 
-            # 3. Verify CLI subcommand `studio_bridge.py remake`
+            # 3. Verify Remaker v3 clean_dejam mode preserves smooth atlas and exposes Judge v8.0
+            dejam_path = tmp_path / "dejamed_golem.bbmodel"
+            dejam_res, _, is_err = self._call_tool(
+                "mc_studio_remake_model",
+                {
+                    "bbmodel_path": str(broken_path),
+                    "output_path": str(dejam_path),
+                    "mode": "clean_dejam",
+                    "run_judge": True,
+                    "attach_preview": False,
+                },
+            )
+            self.assertFalse(is_err, f"clean_dejam failed: {dejam_res}")
+            self.assertTrue(dejam_res["ok"])
+            self.assertEqual(dejam_res["mode"], "clean_dejam")
+            self.assertTrue(dejam_path.is_file())
+            self.assertEqual(dejam_res["uv_repack_skip_reason"], "clean_dejam_preserves_smooth_atlas")
+            self.assertEqual(int(dejam_res["after_diagnosis"]["coplanar_zfight_pairs"]), 0)
+            self.assertIsInstance(dejam_res["judge_after"]["human_calibrated_v80_score"], (int, float))
+            self.assertIsInstance(dejam_res["judge_after"]["v80_clean_skin_audit"], dict)
+            self.assertIsInstance(dejam_res["delta"]["human_v80_delta"], (int, float))
+
+            # 4. Verify CLI subcommand `studio_bridge.py remake`
             cli_out = tmp_path / "cli_remade.bbmodel"
             proc = subprocess.run(
                 [
@@ -386,9 +418,9 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertTrue(cli_out.is_file())
             self.assertEqual(float(cli_payload["after_diagnosis"]["floating_cube_ratio"]), 0.0)
 
-    def test_prompt_to_3d_bilingual_v79_routing_and_generation(self) -> None:
+    def test_prompt_to_3d_bilingual_v96_routing_and_generation(self) -> None:
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.9")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "9.6")
 
         bilingual_cases = [
             # Wave v7.7 feathered masters
@@ -417,6 +449,11 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             ("ancient waystone obelisk scene", "ancient_waystone_obelisk_scene"),
             ("hieu ung ha guc ky lan sam set", "thunder_kirin_judgment_kfx"),
             ("thunder kirin judgment kill effect", "thunder_kirin_judgment_kfx"),
+            # Wave v9.6b Clean-Skin Anatomy & Smooth-Skin flagships (360 bilingual prompt mappings)
+            ("nu kiem vu tinh van celestial blade dancer heroine", "celestial_blade_dancer_heroine"),
+            ("celestial blade dancer heroine", "celestial_blade_dancer_heroine"),
+            ("soi bac fenrir ngan ha silverfang fenrir guardian", "silverfang_fenrir_guardian"),
+            ("silverfang fenrir guardian", "silverfang_fenrir_guardian"),
         ]
         for prompt_text, expected_preset in bilingual_cases:
             spec = ops.compile_prompt(prompt_text)
@@ -442,16 +479,18 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertEqual(res["semantic_spec"]["base_preset"], "astral_chronos_loot_crate")
             self.assertIsNotNone(res["human_calibrated_score"])
             self.assertIsNotNone(res["human_calibrated_v72_score"])
+            self.assertIsNotNone(res["human_calibrated_v80_score"])
+            self.assertIsInstance(res["v80_clean_skin_audit"], dict)
             self.assertIsNotNone(res["r8_craft_score"])
             self.assertEqual(res["obb_audit"]["bbmodel_zfights"], 0)
             self.assertEqual(len(imgs), 0)
 
-    def test_68_preset_catalog_ecosystem_compiler_judge_v72_and_bb_plugin_v3(self) -> None:
-        # 1. Verify all 68 presets (65 3D + 3 UI) exposed in catalog listing
+    def test_70_preset_catalog_ecosystem_compiler_judge_v80_and_bb_plugin_v3(self) -> None:
+        # 1. Verify all 70 presets (67 3D + 3 UI) exposed in catalog listing
         listed, _, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
         self.assertFalse(is_err)
-        self.assertEqual(listed["count"], 68)
-        self.assertEqual(listed["count_3d"], 65)
+        self.assertEqual(listed["count"], 70)
+        self.assertEqual(listed["count_3d"], 67)
         self.assertEqual(listed["count_ui"], 3)
         ids = {item["asset_id"] for item in listed["assets"]}
         for required_id in (
@@ -468,6 +507,8 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             "celestial_cloud_koi_mount",
             "thunder_kirin_judgment_kfx",
             "ancient_waystone_obelisk_scene",
+            "celestial_blade_dancer_heroine",
+            "silverfang_fenrir_guardian",
             "ornate_forge_chest_gui",
         ):
             self.assertIn(required_id, ids)
@@ -475,12 +516,12 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="mckit-v11-cat-") as tmp:
             tmp_path = Path(tmp)
 
-            # 2. Generate a Wave v7.9 Centennial flagship asset + 10-Plugin Ecosystem YAML/JSON compiler
+            # 2. Generate a Wave v9.6b Clean-Skin flagship asset + 10-Plugin Ecosystem YAML/JSON compiler
             gen_res, _, is_err = self._call_tool(
                 "mc_studio_generate_3d_asset",
                 {
                     "action": "generate",
-                    "asset_id": "seraphic_valkyrie_spear_halberd_3d",
+                    "asset_id": "celestial_blade_dancer_heroine",
                     "out_dir": str(tmp_path / "gen"),
                     "compile_ecosystem_configs": True,
                     "render_gifs": False,
@@ -496,7 +537,7 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertGreaterEqual(int(eco["total_files"]), 30)
             self.assertEqual(len(eco["validation_errors"]), 0)
 
-            # 3. Judge v7.1 + v7.2 + R8 craft scoring via mc_studio_judge_model
+            # 3. Judge v7.1 + v7.2 + v8.0 Clean-Skin + R8 craft scoring via mc_studio_judge_model
             j_res, _, is_err = self._call_tool(
                 "mc_studio_judge_model",
                 {
@@ -511,9 +552,13 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertTrue(j_res["ok"])
             self.assertIsInstance(j_res["human_calibrated_score"], (int, float))
             self.assertIsInstance(j_res["human_calibrated_v72_score"], (int, float))
+            self.assertIsInstance(j_res["human_calibrated_v80_score"], (int, float))
             self.assertIsInstance(j_res["r8_craft_score"], (int, float))
             self.assertIsInstance(j_res["v72_critic_calibrated_audit"], dict)
             self.assertIn("human_calibrated_v72_score", j_res["v72_critic_calibrated_audit"])
+            self.assertIsInstance(j_res["v80_clean_skin_audit"], dict)
+            self.assertEqual(j_res["v80_clean_skin_audit"].get("audit_version"), "8.0")
+            self.assertIn("human_calibrated_v80_score", j_res["v80_clean_skin_audit"])
 
             # 4. Blockbench Desktop Plugin v3.0.0 with all 11 actions
             exp_res, _, is_err = self._call_tool(

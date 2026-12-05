@@ -24,6 +24,7 @@ if str(_THIS_DIR) not in sys.path:
 import omni_anim_craft as oac
 import omni_bb_renderer as obr
 import omni_corpus as oc
+import omni_skin_shader as oss
 
 
 COPLANAR_SAFE_INSET = 0.028
@@ -3064,6 +3065,134 @@ def _evaluate_uv_repack_policy(
 
 
 # ---------------------------------------------------------------------------
+# Stage 4b (Remaker v3): Anti-Cube-Jamming De-Jammer (Flush Abutment / Inflate Shells)
+# ---------------------------------------------------------------------------
+
+
+def dejam_overlapping_bricks(
+    bb: Dict[str, Any],
+    max_penetration: float = 0.25,
+    max_passes: int = 6,
+    _actions: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Eliminate oblique and same-bone solid cube jams via flush axial abutment or concentric inflate shells."""
+    out = copy.deepcopy(bb)
+    bones, cubes = _extract_rig(out)
+    solid_cubes = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+    if len(solid_cubes) < 2:
+        if _actions is not None:
+            _actions.append("Stage 4b dejam_overlapping_bricks: skipped (< 2 solid cubes).")
+        return out
+
+    bone_parent: Dict[str, str] = {uid: b.parent_uuid for uid, b in bones.items()}
+    solid_bones: Set[str] = {c.bone_uuid for c in solid_cubes if c.bone_uuid}
+
+    shells_converted = 0
+    angles_snapped = 0
+    cubes_abutted = 0
+
+    for _pass in range(max_passes):
+        obbs = [c.obb for c in solid_cubes]
+        cand_pairs = oc._broadphase_candidate_pairs(obbs, margin=0.0)
+        fixes_this_pass = 0
+
+        for i, j in cand_pairs:
+            ca = solid_cubes[i]
+            cb = solid_cubes[j]
+            pen = float(oc._sat_penetration_depth(ca.obb, cb.obb))
+            if pen <= max_penetration:
+                continue
+            if oss._is_concentric_inflate_shell_pair(ca.obb, cb.obb):
+                continue
+            if oss._is_narrower_inner_joint_plug(ca.obb, cb.obb, bone_parent, solid_bones):
+                continue
+
+            align = oss._axis_alignment_score(ca.obb.axes, cb.obb.axes)
+            is_oblique = (align < 0.985) or ca.obb.rotated or cb.obb.rotated
+            is_same_bone = bool(ca.bone_uuid and ca.bone_uuid == cb.bone_uuid)
+            if not (is_oblique or is_same_bone):
+                continue
+
+            # Select anchor vs mover: parent bone anchors child; on same bone, larger axis-aligned cube anchors smaller
+            rel_pc = oss._is_parent_child_bone_pair(ca.bone_uuid, cb.bone_uuid, bone_parent, solid_bones)
+            if rel_pc is not None:
+                anchor = ca if ca.bone_uuid == rel_pc[0] else cb
+                mover = cb if anchor is ca else ca
+            elif ca.obb.rotated != cb.obb.rotated:
+                anchor = ca if not ca.obb.rotated else cb
+                mover = cb if anchor is ca else ca
+            elif ca.volume >= cb.volume - 1e-6:
+                anchor, mover = ca, cb
+            else:
+                anchor, mover = cb, ca
+
+            center_dist = float(np.linalg.norm(mover.obb.center - anchor.obb.center))
+            if is_same_bone and center_dist <= 0.65:
+                # Convert near-concentric jammed brick into a clean concentric inflate shell around anchor
+                a_el = anchor.elem_dict
+                m_el = mover.elem_dict
+                a_from = oc._safe_vec3(a_el.get("from"))
+                a_to = oc._safe_vec3(a_el.get("to"))
+                a_inf = _safe_float(a_el.get("inflate"), 0.0)
+                a_rot = oc._safe_vec3(a_el.get("rotation"))
+                a_orig = oc._safe_vec3(a_el.get("origin"))
+                m_el["from"] = _round_vec(np.minimum(a_from, a_to), 4)
+                m_el["to"] = _round_vec(np.maximum(a_from, a_to), 4)
+                m_el["inflate"] = round(a_inf + 0.25, 4)
+                m_el["rotation"] = _round_vec(a_rot, 4)
+                m_el["origin"] = _round_vec(a_orig, 4)
+                _refresh_cube_record(mover)
+                shells_converted += 1
+                fixes_this_pass += 1
+                continue
+
+            # Snap obliquely rotated same-bone brick to nearest cardinal 90-deg axis first
+            if is_same_bone and mover.obb.rotated:
+                m_rot = oc._safe_vec3(mover.elem_dict.get("rotation"))
+                snapped = [round(float(r) / 90.0) * 90.0 for r in m_rot]
+                if any(abs(snapped[k] - float(m_rot[k])) > 1e-4 for k in range(3)):
+                    mover.elem_dict["rotation"] = _round_vec(snapped, 4)
+                    _refresh_cube_record(mover)
+                    angles_snapped += 1
+                    fixes_this_pass += 1
+                    if float(oc._sat_penetration_depth(anchor.obb, mover.obb)) <= max_penetration:
+                        continue
+
+            # Translate mover along anchor's minimum-overlap principal axis to 0.00v flush axial abutment
+            delta_c = mover.obb.center - anchor.obb.center
+            best_axis: Optional[np.ndarray] = None
+            best_shift = float("inf")
+            for k in range(3):
+                u_k = anchor.obb.axes[:, k]
+                proj_c = float(np.dot(delta_c, u_k))
+                r_anchor = float(anchor.obb.half_extents[k])
+                r_mover = float(
+                    np.sum(np.abs(mover.obb.axes.T @ u_k) * mover.obb.half_extents)
+                )
+                overlap_k = (r_anchor + r_mover) - abs(proj_c)
+                if overlap_k > 0.0 and overlap_k < best_shift:
+                    best_shift = overlap_k
+                    sign_k = 1.0 if proj_c >= 0.0 else -1.0
+                    best_axis = sign_k * u_k
+
+            if best_axis is not None and math.isfinite(best_shift):
+                _shift_cube_world(mover, best_axis * (best_shift + 0.002))
+                cubes_abutted += 1
+                fixes_this_pass += 1
+
+        if fixes_this_pass == 0:
+            break
+
+    _resolve_coplanar_zfight_pairs(solid_cubes)
+    if _actions is not None:
+        _actions.append(
+            f"Stage 4b dejam_overlapping_bricks: converted {shells_converted} concentric inflate shells, "
+            f"snapped {angles_snapped} oblique rotations, abutted {cubes_abutted} jammed cubes flush."
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Master Entrypoint & CLI
 # ---------------------------------------------------------------------------
 
@@ -3079,6 +3208,8 @@ def remake_bbmodel(
     normalize_uvs: bool = True,
     soften_planes: bool = False,
     preserve_existing_atlas: Optional[bool] = None,
+    chamfer_slabs: Optional[bool] = None,
+    dejam_bricks: bool = False,
 ) -> Dict[str, Any]:
     """Run the composable .bbmodel remake pipeline and return Before/After diagnostics plus remade model."""
     if isinstance(bb_or_path, (str, Path)):
@@ -3128,23 +3259,43 @@ def remake_bbmodel(
             )
             actions_applied.append("Stage 5b R8 motion craft: applied traveling-wave follow-through and 4-phase combat timing.")
         uv_repack_skip_reason = "animate_only_mode"
+    elif mode_low == "clean_dejam":
+        work = dejam_overlapping_bricks(work, _actions=actions_applied)
+        work = weld_floating_cubes_csg(work, embed_depth=0.02, _actions=actions_applied)
+        work = embed_hinge_joint_sockets(work, _actions=actions_applied)
+        work = dejam_overlapping_bricks(work, _actions=actions_applied)
+        if chamfer_slabs is True:
+            work = chamfer_boxy_slabs(
+                work,
+                max_cube_share=max_cube_share,
+                only_organic=(asset_kind == "auto" and resolved_kind not in ORGANIC_KINDS),
+                _actions=actions_applied,
+            )
+        _, post_cubes = _extract_rig(work)
+        _resolve_coplanar_zfight_pairs(post_cubes)
+        work = refactor_biomechanical_animations(work, asset_kind=resolved_kind, _actions=actions_applied)
+        uv_repack_skip_reason = "clean_dejam_preserves_smooth_atlas"
     elif mode_low == "full_refactor":
         work = weld_floating_cubes_csg(work, embed_depth=embed_depth, _actions=actions_applied)
         work = embed_hinge_joint_sockets(work, _actions=actions_applied)
         work = fix_child_socket_air_gaps(work, embed_depth=embed_depth, _actions=actions_applied)
-        before_chamfer_count = len(work.get("elements") or [])
-        work = chamfer_boxy_slabs(
-            work,
-            max_cube_share=max_cube_share,
-            only_organic=(asset_kind == "auto" and resolved_kind not in ORGANIC_KINDS),
-            _actions=actions_applied,
-        )
-        # If Stage 4 replaced slabs with beveled sub-assemblies, run a quick post-chamfer weld + socket seal
-        # so any limbs or accents previously touching slab corners stay tightly welded.
-        if len(work.get("elements") or []) != before_chamfer_count:
-            work = weld_floating_cubes_csg(work, embed_depth=embed_depth)
-            work = embed_hinge_joint_sockets(work)
-            work = fix_child_socket_air_gaps(work, embed_depth=embed_depth)
+        do_chamfer = True if chamfer_slabs is None else bool(chamfer_slabs)
+        if do_chamfer:
+            before_chamfer_count = len(work.get("elements") or [])
+            work = chamfer_boxy_slabs(
+                work,
+                max_cube_share=max_cube_share,
+                only_organic=(asset_kind == "auto" and resolved_kind not in ORGANIC_KINDS),
+                _actions=actions_applied,
+            )
+            # If Stage 4 replaced slabs with beveled sub-assemblies, run a quick post-chamfer weld + socket seal
+            # so any limbs or accents previously touching slab corners stay tightly welded.
+            if len(work.get("elements") or []) != before_chamfer_count:
+                work = weld_floating_cubes_csg(work, embed_depth=embed_depth)
+                work = embed_hinge_joint_sockets(work)
+                work = fix_child_socket_air_gaps(work, embed_depth=embed_depth)
+        if dejam_bricks:
+            work = dejam_overlapping_bricks(work, _actions=actions_applied)
         _, post_cubes = _extract_rig(work)
         _resolve_coplanar_zfight_pairs(post_cubes)
         work = refactor_biomechanical_animations(work, asset_kind=resolved_kind, _actions=actions_applied)
@@ -3174,7 +3325,9 @@ def remake_bbmodel(
         else:
             uv_repack_skip_reason = "r8_motion_craft_disabled"
     else:
-        raise ValueError(f"Unsupported mode: {mode!r}. Use full_refactor, diagnose_only, weld_only, sculpt_only, or animate_only.")
+        raise ValueError(
+            f"Unsupported mode: {mode!r}. Use full_refactor, clean_dejam, diagnose_only, weld_only, sculpt_only, or animate_only."
+        )
 
     after_diag = diagnose_bbmodel(work)
     r8_craft_after = oac.audit_motion_and_texel_craft(work)
@@ -3214,9 +3367,11 @@ def _build_cli_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--mode",
         default="full_refactor",
-        choices=("full_refactor", "diagnose_only", "weld_only", "sculpt_only", "animate_only"),
+        choices=("full_refactor", "clean_dejam", "diagnose_only", "weld_only", "sculpt_only", "animate_only"),
         help="Remaker pipeline mode.",
     )
+    p.add_argument("--dejam-bricks", action="store_true", help="Run Stage 4b anti-cube-jamming pass.")
+    p.add_argument("--no-chamfer-slabs", action="store_true", help="Disable Stage 4 boxy slab chamfering.")
     p.add_argument("--asset-kind", default="auto", help="Override asset kind (auto, boss, mob, pet, weapon, prop).")
     p.add_argument("--embed-depth", type=float, default=0.55, help="Target CSG weld embed depth in voxels.")
     p.add_argument("--max-cube-share", type=float, default=0.095, help="Max single cube volume share before chamfering.")
@@ -3242,6 +3397,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         normalize_uvs=not args.no_normalize_uvs,
         soften_planes=args.soften_planes,
         preserve_existing_atlas=True if args.preserve_atlas else None,
+        chamfer_slabs=False if args.no_chamfer_slabs else None,
+        dejam_bricks=args.dejam_bricks,
     )
 
     b = result["before_diagnosis"]

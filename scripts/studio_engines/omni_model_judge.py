@@ -40,11 +40,13 @@ if str(_SCRIPT_DIR) not in sys.path:
 import omni_anim_craft as oac
 import omni_bb_renderer as obr
 import omni_corpus as oc
+import omni_skin_shader as oss
 
 
 SCHEMA_VERSION = "6.3"
 JUDGE_VERSION = "7.1"
 JUDGE_V72_VERSION = "7.2"
+JUDGE_V80_VERSION = "8.0"
 
 STYLE_SCHOOL_DIAGNOSTIC_SPECS: Dict[str, Dict[str, Any]] = {
     "cinematic_boss": {
@@ -6941,6 +6943,102 @@ def _compute_v72_critic_calibrated_audit(
     return human_calibrated_v72_score, v72_audit
 
 
+def _compute_v80_clean_skin_audit(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    human_calibrated_v72_score: float,
+) -> Tuple[float, Dict[str, Any]]:
+    """Compute Judge v8.0 anti-cube-jamming and R10 smooth-skin audit on top of v7.2."""
+    if model.is_bbmodel:
+        raw_audit = oss.audit_clean_topology_and_skin(raw_data)
+    else:
+        raw_audit = {
+            "structural_cube_count": len(model.cubes),
+            "solid_cube_count": len(model.cubes),
+            "thin_plane_count": 0,
+            "exterior_cube_jam_pairs": 0,
+            "jam_per_cube": 0.0,
+            "jam_examples": [],
+            "rotated_solid_cube_pct": 0.0,
+            "inflate_shell_pct": 0.0,
+            "skin_adj_dl": 0.0,
+            "skin_border_dl": 0.0,
+            "skin_border_dl_median": 0.0,
+            "dark_border_face_pct": 0.0,
+            "skin_hf_noise_e4": 0.0,
+            "skin_hf_noise_median_e4": 0.0,
+            "median_uv_patch_area": 0.0,
+            "has_head": False,
+            "face_uv_px_min": None,
+            "has_wings": False,
+            "wing_0v_area_ratio": None,
+            "clean_skin_score": 100.0,
+            "gates": {
+                "passes_zero_jam_gate": True,
+                "passes_rotation_budget_gate": True,
+                "passes_smooth_adj_dl_gate": True,
+                "passes_zero_dark_border_gate": True,
+                "passes_low_hf_noise_gate": True,
+                "passes_face_uv_gate": True,
+                "passes_wing_0v_gate": True,
+            },
+        }
+
+    jam_per_cube = float(raw_audit.get("jam_per_cube") or 0.0)
+    rot_pct = float(raw_audit.get("rotated_solid_cube_pct") or 0.0)
+    adj_dl = float(raw_audit.get("skin_adj_dl") or 0.0)
+    bdr_dl = abs(float(raw_audit.get("skin_border_dl") or 0.0))
+    hf_e4 = float(raw_audit.get("skin_hf_noise_e4") or 0.0)
+    has_head = bool(raw_audit.get("has_head"))
+    face_px = raw_audit.get("face_uv_px_min")
+    has_wings = bool(raw_audit.get("has_wings"))
+    wing_ratio = raw_audit.get("wing_0v_area_ratio")
+
+    pen_jam = round(min(12.0, (jam_per_cube - 0.15) * 8.5 + 1.5), 2) if jam_per_cube > 0.15 else 0.0
+    pen_rot = round(min(4.0, (rot_pct - 45.0) * 0.10), 2) if rot_pct > 45.0 else 0.0
+    pen_adj = round(min(8.0, (adj_dl - 0.032) * 140.0 + 1.0), 2) if adj_dl > 0.032 else 0.0
+    pen_bdr = round(min(8.0, (bdr_dl - 0.018) * 140.0 + 1.0), 2) if bdr_dl > 0.018 else 0.0
+    pen_hf = round(min(8.0, (hf_e4 - 22.0) * 0.10 + 1.0), 2) if hf_e4 > 22.0 else 0.0
+    pen_face = (
+        round(min(4.0, (16.0 - float(face_px)) * 0.4), 2)
+        if (has_head and face_px is not None and float(face_px) < 16.0)
+        else 0.0
+    )
+    pen_wing = (
+        round(min(6.0, (0.75 - float(wing_ratio)) * 9.0), 2)
+        if (has_wings and wing_ratio is not None and float(wing_ratio) < 0.75)
+        else 0.0
+    )
+
+    total_v80_penalty = round(
+        pen_jam + pen_rot + pen_adj + pen_bdr + pen_hf + pen_face + pen_wing,
+        2,
+    )
+    human_calibrated_v80_score = round(
+        _clamp(float(human_calibrated_v72_score) - total_v80_penalty, 0.0, 100.0),
+        2,
+    )
+
+    v80_audit: Dict[str, Any] = {
+        "audit_version": JUDGE_V80_VERSION,
+        "human_calibrated_v72_score": round(float(human_calibrated_v72_score), 2),
+        "human_calibrated_v80_score": human_calibrated_v80_score,
+        "human_v80_grade": _grade_from_score(human_calibrated_v80_score),
+        "total_v80_penalty": total_v80_penalty,
+        "penalties": {
+            "cube_jamming": pen_jam,
+            "excessive_rotation": pen_rot,
+            "rough_skin_adj_dl": pen_adj,
+            "dark_cube_borders": pen_bdr,
+            "hf_speckle_noise": pen_hf,
+            "low_face_uv_res": pen_face,
+            "thick_brick_wings": pen_wing,
+        },
+        **raw_audit,
+    }
+    return human_calibrated_v80_score, v80_audit
+
+
 # ---------------------------------------------------------------------------
 # 4. Main 3D Judge API
 # ---------------------------------------------------------------------------
@@ -7159,6 +7257,11 @@ def judge_model(
         v71_diag=v71_diag,
         prescriptions=prescriptions,
     )
+    human_calibrated_v80_score, v80_clean_skin_audit = _compute_v80_clean_skin_audit(
+        raw_data=raw_data,
+        model=model,
+        human_calibrated_v72_score=human_calibrated_v72_score,
+    )
 
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
     prescriptions.sort(key=lambda item: (severity_rank.get(item["severity"], 3), item["axis"], item["code"]))
@@ -7200,6 +7303,7 @@ def judge_model(
         "grade": grade,
         "human_calibrated_score": human_calibrated_score,
         "human_calibrated_v72_score": human_calibrated_v72_score,
+        "human_calibrated_v80_score": human_calibrated_v80_score,
         "archetype": resolved_arch,
         "resolved_backdrop": m_albedo.get("resolved_backdrop"),
         "subscores": subscores_map,
@@ -7216,6 +7320,7 @@ def judge_model(
         "v65_organic_choreography": v65_diag,
         "v71_watertight_kinematics": v71_diag,
         "v72_critic_calibrated_audit": v72_audit,
+        "v80_clean_skin_audit": v80_clean_skin_audit,
         "prescriptions": prescriptions,
         "corpus_comparison": corpus_comparison,
     }
@@ -7321,6 +7426,7 @@ def judge_directory(
     scores = [r["score"] for r in results]
     human_scores = [r["human_calibrated_score"] for r in results]
     human_v72_scores = [r["human_calibrated_v72_score"] for r in results]
+    human_v80_scores = [r["human_calibrated_v80_score"] for r in results]
     axis_names = (
         "albedo_material_fidelity",
         "silhouette_and_proportions",
@@ -7357,6 +7463,10 @@ def judge_directory(
         "median_human_calibrated_v72_score": round(float(np.median(human_v72_scores)), 2) if human_v72_scores else 0.0,
         "min_human_calibrated_v72_score": round(float(min(human_v72_scores)), 2) if human_v72_scores else 0.0,
         "max_human_calibrated_v72_score": round(float(max(human_v72_scores)), 2) if human_v72_scores else 0.0,
+        "mean_human_calibrated_v80_score": round(float(np.mean(human_v80_scores)), 2) if human_v80_scores else 0.0,
+        "median_human_calibrated_v80_score": round(float(np.median(human_v80_scores)), 2) if human_v80_scores else 0.0,
+        "min_human_calibrated_v80_score": round(float(min(human_v80_scores)), 2) if human_v80_scores else 0.0,
+        "max_human_calibrated_v80_score": round(float(max(human_v80_scores)), 2) if human_v80_scores else 0.0,
         "grade_distribution": dict(sorted(grade_dist.items())),
         "axis_means": axis_means,
         "top_prescriptions": dict(rx_counter.most_common(15)),

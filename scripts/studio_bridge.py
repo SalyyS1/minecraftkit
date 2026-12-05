@@ -27,7 +27,7 @@ from typing import Any
 
 from studio_engines import load_engine, resolve_engine_dir
 
-STUDIO_BRIDGE_VERSION = "11.0.0"
+STUDIO_BRIDGE_VERSION = "11.1.0"
 
 ASSETS_3D_ENUM: tuple[str, ...] = (
     "abyssal_sovereign_boss",
@@ -49,6 +49,7 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "valkyrie_celestial_paladin_boss",
     "celestial_nine_tailed_empress_boss",
     "frostbound_wendigo_behemoth_boss",
+    "celestial_blade_dancer_heroine",
     "solaris_greatsword_3d",
     "solaris_battleaxe_3d",
     "solaris_astral_scythe_3d",
@@ -80,6 +81,7 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "dwarven_runeforge_golem_mount",
     "stormwing_griffin_mount",
     "celestial_cloud_koi_mount",
+    "silverfang_fenrir_guardian",
     "celestial_constellation_ascend_kfx",
     "frost_glacier_shatter_kfx",
     "sakura_petal_vortex_kfx",
@@ -211,15 +213,16 @@ JUDGE_ARCHETYPES_ENUM: tuple[str, ...] = (
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "mc_studio_generate_3d_asset",
-        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (68 Presets)",
+        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (70 Presets)",
         "description": (
-            "Generate any of the 68 flagship studio catalog presets (65 corpus-calibrated 3D Minecraft models "
-            "across bosses, dragons, hybrids, 6 Creator Style Schools, Next-Gen watertight masters, R8 alpha-cutout "
-            "feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic weapons, furniture/crates/crops/fishing, "
-            "pets/mounts/cosmetics, 9 Kill Effects, and 6 3D Scenes + 3 Family 5 GUI/HUD/Font packs) as validated .bbmodel, "
-            "optional vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem YAML/JSON configs, "
-            "and pure-Python turntable/action GIFs with an inline PNG contact sheet. Pass action='list' to inspect "
-            "all 68 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
+            "Generate any of the 70 flagship studio catalog presets (67 corpus-calibrated 3D Minecraft models "
+            "across bosses, dragons, hybrids, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships incl. "
+            "celestial_blade_dancer_heroine and silverfang_fenrir_guardian, 6 Creator Style Schools, Next-Gen watertight masters, "
+            "R8 alpha-cutout feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic weapons, "
+            "furniture/crates/crops/fishing, pets/mounts/cosmetics, 9 Kill Effects, and 6 3D Scenes + 3 Family 5 GUI/HUD/Font packs) "
+            "as validated .bbmodel, optional vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem "
+            "YAML/JSON configs, and pure-Python turntable/action GIFs with an inline PNG contact sheet. Pass action='list' to "
+            "inspect all 70 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
         ),
         "inputSchema": {
             "type": "object",
@@ -228,13 +231,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["generate", "list"],
                     "default": "generate",
-                    "description": "Use 'list' to inspect all 68 flagship studio catalog presets, or 'generate' to build one.",
+                    "description": "Use 'list' to inspect all 70 flagship studio catalog presets, or 'generate' to build one.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(STUDIO_CATALOG_ENUM),
                     "default": "solaris_greatsword_3d",
-                    "description": "One of the 68 flagship studio catalog presets (65 3D models incl. Centennial v7.9, KillFX & Scenes + 3 UI packs).",
+                    "description": "One of the 70 flagship studio catalog presets (67 3D models incl. Clean-Skin v9.6b, Centennial v7.9, KillFX & Scenes + 3 UI packs).",
                 },
                 "out_dir": {
                     "type": "string",
@@ -769,12 +772,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_prompt_to_3d",
-        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (350 Mappings, 68 Presets) to Self-Critiqued 3D Blockbench Model",
+        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (360 Mappings, 70 Presets) to Self-Critiqued 3D Blockbench Model",
         "description": (
-            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 7.9, "
-            "350 bilingual prompt mappings across all 68 studio presets including bosses, dragons, R8 alpha-cutout "
+            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 9.6, "
+            "360 bilingual prompt mappings across all 70 studio presets including 8 Clean-Skin v9.6b Anatomy & Smooth-Skin "
+            "flagships such as celestial_blade_dancer_heroine and silverfang_fenrir_guardian, bosses, dragons, R8 alpha-cutout "
             "feathered masters, Centennial v7.9 masters, Next-Gen watertight masters, glossy weapons, 9 Kill Effects, "
-            "6 3D Scenes, and 6 Creator Style Schools) into a Judge v7.2 self-critiqued .bbmodel with 5-state commercial or "
+            "6 3D Scenes, and 6 Creator Style Schools) into a Judge v8.0/v7.2 self-critiqued .bbmodel with 5-state commercial or "
             "7-clip Crop Physics animations, optional Oklch Chroma skin variants, turntable/action GIFs, and "
             "optional GeckoLib 4 / AzureLib export. Guarantees 0 OBB overlaps and 0 Z-fights with inline preview."
         ),
@@ -965,13 +969,14 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_judge_model",
-        "title": "Judge 3D Blockbench Models (Judge v7.2 Critic-Calibrated + R8 Craft) or 2D Animated Sprites (5-Axis)",
+        "title": "Judge 3D Blockbench Models (Judge v8.0 Clean-Skin + v7.2 Critic-Calibrated + R8 Craft) or 2D Animated Sprites (5-Axis)",
         "description": (
-            "Evaluate a 3D .bbmodel / MC 3D .json (mode='3d') with Judge v7.1/v7.2 across 7 corpus-calibrated axes "
-            "plus human_calibrated_score, human_calibrated_v72_score, v72_critic_calibrated_audit (floating/welded, "
-            "UV anisotropy, texel-density CV, Molang hygiene, floor-clipping), v64_style_commercial diagnostics, and "
-            "R8 craft_score (follow-through phase lag, 4-phase combat hitstop, root bounce, MEG4 tick snap), OR an "
-            "animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes."
+            "Evaluate a 3D .bbmodel / MC 3D .json (mode='3d') with Judge v8.0/v7.2/v7.1 across 7 corpus-calibrated axes "
+            "plus human_calibrated_v80_score, v80_clean_skin_audit (brick jam / overlap ratio, smooth skin continuity, "
+            "anatomical proportion & silhouette clarity), human_calibrated_score, human_calibrated_v72_score, "
+            "v72_critic_calibrated_audit (floating/welded, UV anisotropy, texel-density CV, Molang hygiene, floor-clipping), "
+            "v64_style_commercial diagnostics, and R8 craft_score (follow-through phase lag, 4-phase combat hitstop, "
+            "root bounce, MEG4 tick snap), OR an animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes."
         ),
         "inputSchema": {
             "type": "object",
@@ -1082,14 +1087,15 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_remake_model",
-        "title": "Remake / Rebuild / Refactor Any .bbmodel (CSG Weld, Socket Embed, R8 Motion & Texel UV Craft)",
+        "title": "Remake / Rebuild / Refactor Any .bbmodel (Remaker v3: clean_dejam, CSG Weld, Socket Embed, R8 Motion & Texel UV Craft)",
         "description": (
-            "Diagnose or automatically refactor any Blockbench .bbmodel via Remaker v2: CSG floating-cube welding "
-            "(0.0% floating, 100% welded), hinge ball-socket embedding, child-horn air-gap fixing, zero coplanar "
-            "Z-fights, R8 traveling-wave follow-through + 4-phase combat hitstop + root bounce + MEG 4 canonical "
-            "tick-snapping (0 Molang expressions), and flipbook-safe texel-density UV normalization. Scores Before "
-            "vs After with Judge v7.1, Judge v7.2 (human_calibrated_v72_score), and R8 craft_score, plus optional "
-            "Before/After contact preview PNG."
+            "Diagnose or automatically refactor any Blockbench .bbmodel via Remaker v3: clean_dejam mode with "
+            "dejam_overlapping_bricks (preserves smooth Clean-Skin atlas while removing brick-jam intersections), "
+            "CSG floating-cube welding (0.0% floating, 100% welded), hinge ball-socket embedding, child-horn air-gap fixing, "
+            "zero coplanar Z-fights, R8 traveling-wave follow-through + 4-phase combat hitstop + root bounce + MEG 4 canonical "
+            "tick-snapping (0 Molang expressions), and flipbook-safe texel-density UV normalization. Scores Before vs After "
+            "with Judge v7.1, Judge v7.2 (human_calibrated_v72_score), Judge v8.0 (human_calibrated_v80_score, "
+            "v80_clean_skin_audit), and R8 craft_score, plus optional Before/After contact preview PNG."
         ),
         "inputSchema": {
             "type": "object",
@@ -1104,9 +1110,14 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "mode": {
                     "type": "string",
-                    "enum": ["diagnose", "full_refactor", "weld_only"],
+                    "enum": ["diagnose", "full_refactor", "weld_only", "clean_dejam"],
                     "default": "full_refactor",
-                    "description": "Use 'diagnose' (read-only audit), 'weld_only' (CSG weld + sockets), or 'full_refactor' (weld + sockets + chamfer + biomechanics + R8 craft + UV normalization).",
+                    "description": "Use 'diagnose' (read-only audit), 'weld_only' (CSG weld + sockets), 'clean_dejam' (Remaker v3 brick de-jamming + tight socket weld preserving smooth skin atlas), or 'full_refactor' (weld + sockets + chamfer + biomechanics + R8 craft + UV normalization).",
+                },
+                "dejam_bricks": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Run Remaker v3 dejam_overlapping_bricks pass inside full_refactor mode (always enabled in clean_dejam mode).",
                 },
                 "apply_r8_motion_craft": {
                     "type": "boolean",
@@ -1321,10 +1332,12 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
     feathered_ids = set(getattr(obs, "FEATHERED_V77_IDS", ()))
     nextgen_ids = set(getattr(obs, "NEXTGEN_V74_IDS", ()))
     centennial_ids = set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+    clean_skin_ids = set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
     is_csg_watertight = (
         asset_id in feathered_ids
         or asset_id in nextgen_ids
         or asset_id in centennial_ids
+        or asset_id in clean_skin_ids
         or result.get("family") in ("kill_effects", "scenes_dioramas")
         or watertight_remake
     )
@@ -2762,6 +2775,7 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         set(getattr(obs, "FEATHERED_V77_IDS", ()))
         | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
         | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+        | set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
     )
     is_csg_preset = (
         base_preset in csg_ids
@@ -2772,6 +2786,7 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
 
     judge_block = res.get("judge") if isinstance(res.get("judge"), dict) else {}
     v72_block = judge_block.get("v72_critic_calibrated_audit") if isinstance(judge_block.get("v72_critic_calibrated_audit"), dict) else None
+    v80_block = judge_block.get("v80_clean_skin_audit") if isinstance(judge_block.get("v80_clean_skin_audit"), dict) else None
 
     payload: dict[str, Any] = {
         "ok": passed,
@@ -2792,6 +2807,7 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         "grade": res.get("final_grade"),
         "human_calibrated_score": judge_block.get("human_calibrated_score"),
         "human_calibrated_v72_score": judge_block.get("human_calibrated_v72_score"),
+        "human_calibrated_v80_score": judge_block.get("human_calibrated_v80_score"),
         "r8_craft_score": (v72_block or {}).get("r8_craft_score"),
         "round1_score": res.get("round1_score"),
         "score_delta": res.get("score_delta"),
@@ -2800,6 +2816,7 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         "judge": judge_block,
         "v64_style_commercial": judge_block.get("v64_style_commercial"),
         "v72_critic_calibrated_audit": v72_block,
+        "v80_clean_skin_audit": v80_block,
         "commercial_animations": commercial_anims_info,
         "chroma_variants": chroma_results_out,
         "obb_audit": obb_audit,
@@ -3161,6 +3178,7 @@ def _handle_judge_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tupl
 
         v64_block = report.get("v64_style_commercial")
         v72_block = report.get("v72_critic_calibrated_audit")
+        v80_block = report.get("v80_clean_skin_audit")
         r8_craft_report: dict[str, Any] | None = None
         r8_craft_score = (v72_block or {}).get("r8_craft_score") if isinstance(v72_block, dict) else None
         if model_path.suffix.lower() == ".bbmodel":
@@ -3189,12 +3207,14 @@ def _handle_judge_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tupl
             "grade": report.get("grade"),
             "human_calibrated_score": report.get("human_calibrated_score"),
             "human_calibrated_v72_score": report.get("human_calibrated_v72_score"),
+            "human_calibrated_v80_score": report.get("human_calibrated_v80_score"),
             "r8_craft_score": r8_craft_score,
             "subscores": report.get("subscores"),
             "v64_style_commercial": v64_block,
             "v65_organic_choreography": report.get("v65_organic_choreography"),
             "v71_watertight_kinematics": report.get("v71_watertight_kinematics"),
             "v72_critic_calibrated_audit": v72_block,
+            "v80_clean_skin_audit": v80_block,
             "r8_craft": r8_craft_report,
             "prescriptions": report.get("prescriptions"),
             "corpus_comparison": report.get("corpus_comparison"),
@@ -3306,6 +3326,7 @@ def _compose_before_after_png(before_png: Path, after_png: Path, out_png: Path) 
 
 def _compact_judge_summary(report: dict[str, Any]) -> dict[str, Any]:
     v72 = report.get("v72_critic_calibrated_audit") if isinstance(report.get("v72_critic_calibrated_audit"), dict) else {}
+    v80 = report.get("v80_clean_skin_audit") if isinstance(report.get("v80_clean_skin_audit"), dict) else {}
     return {
         "judge_version": str(report.get("judge_version") or "7.1"),
         "score": report.get("score"),
@@ -3313,12 +3334,15 @@ def _compact_judge_summary(report: dict[str, Any]) -> dict[str, Any]:
         "human_calibrated_score": report.get("human_calibrated_score"),
         "human_calibrated_v72_score": report.get("human_calibrated_v72_score"),
         "human_v72_grade": v72.get("human_v72_grade"),
+        "human_calibrated_v80_score": report.get("human_calibrated_v80_score"),
+        "human_v80_grade": v80.get("human_v80_grade"),
         "r8_craft_score": v72.get("r8_craft_score"),
         "molang_count": v72.get("molang_count"),
         "td_cv": v72.get("td_cv"),
         "uv_aniso_p90": v72.get("uv_aniso_p90"),
         "subscores": report.get("subscores"),
         "v72_critic_calibrated_audit": v72,
+        "v80_clean_skin_audit": v80,
     }
 
 
@@ -3335,12 +3359,13 @@ def _handle_remake_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         raise FileNotFoundError(f"Blockbench model file not found: {bb_path}")
 
     mode = (_opt_str(args, "mode", "full_refactor") or "full_refactor").strip().lower()
-    if mode not in ("diagnose", "full_refactor", "weld_only"):
-        raise ValueError("mode must be 'diagnose', 'full_refactor', or 'weld_only'.")
+    if mode not in ("diagnose", "full_refactor", "weld_only", "clean_dejam"):
+        raise ValueError("mode must be 'diagnose', 'full_refactor', 'weld_only', or 'clean_dejam'.")
 
     apply_r8 = _opt_bool(args, "apply_r8_motion_craft", True)
     normalize_uvs = _opt_bool(args, "normalize_uvs", True)
     soften_planes = _opt_bool(args, "soften_planes", False)
+    dejam_bricks = _opt_bool(args, "dejam_bricks", False)
     preserve_atlas_raw = args.get("preserve_existing_atlas")
     if preserve_atlas_raw is not None and not isinstance(preserve_atlas_raw, bool):
         raise ValueError("'preserve_existing_atlas' must be a boolean when provided.")
@@ -3411,6 +3436,7 @@ def _handle_remake_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         normalize_uvs=normalize_uvs,
         soften_planes=soften_planes,
         preserve_existing_atlas=preserve_existing_atlas,
+        dejam_bricks=dejam_bricks,
     )
 
     remade_doc = rem_res.get("remade_bbmodel")
@@ -3463,6 +3489,10 @@ def _handle_remake_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         "human_v72_delta": _diff(
             (judge_before or {}).get("human_calibrated_v72_score"),
             (judge_after or {}).get("human_calibrated_v72_score"),
+        ),
+        "human_v80_delta": _diff(
+            (judge_before or {}).get("human_calibrated_v80_score"),
+            (judge_after or {}).get("human_calibrated_v80_score"),
         ),
         "r8_craft_delta": _diff(r8_before.get("craft_score"), r8_after.get("craft_score")),
         "floating_pct_before": round(float(before_diag.get("floating_cube_ratio", 0.0)) * 100.0, 2),
@@ -3525,7 +3555,7 @@ def call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], lis
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="MinecraftKit v11.0.0 Studio Bridge CLI")
+    parser = argparse.ArgumentParser(description="MinecraftKit v11.1.0 Studio Bridge CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list-tools", help="List all studio bridge MCP tool names.")
@@ -3537,13 +3567,14 @@ def main(argv: list[str] | None = None) -> int:
     p_remake = sub.add_parser("remake", help="Diagnose or remake a Blockbench .bbmodel file via mc_studio_remake_model.")
     p_remake.add_argument("--bbmodel-path", required=True, help="Input .bbmodel path.")
     p_remake.add_argument("--output-path", default=None, help="Output .bbmodel path.")
-    p_remake.add_argument("--mode", choices=["diagnose", "full_refactor", "weld_only"], default="full_refactor")
+    p_remake.add_argument("--mode", choices=["diagnose", "full_refactor", "weld_only", "clean_dejam"], default="full_refactor")
+    p_remake.add_argument("--dejam-bricks", action="store_true", help="Enable Remaker v3 brick de-jamming inside full_refactor.")
     p_remake.add_argument("--no-r8", action="store_true", help="Disable R8 motion & texel craft pass.")
     p_remake.add_argument("--no-normalize-uvs", action="store_true", help="Disable texel-density UV normalization.")
     p_remake.add_argument("--soften-planes", action="store_true", help="Enable alpha-cutout plane softening.")
     p_remake.add_argument("--preserve-atlas", choices=["auto", "true", "false"], default="auto")
     p_remake.add_argument("--render-preview-dir", default=None, help="Optional directory for Before/After PNG preview.")
-    p_remake.add_argument("--no-judge", action="store_true", help="Skip Judge v7.1/v7.2 scoring.")
+    p_remake.add_argument("--no-judge", action="store_true", help="Skip Judge v7.1/v7.2/v8.0 scoring.")
 
     ns = parser.parse_args(argv)
     if ns.command == "list-tools":
@@ -3558,6 +3589,7 @@ def main(argv: list[str] | None = None) -> int:
         remake_args: dict[str, Any] = {
             "bbmodel_path": ns.bbmodel_path,
             "mode": ns.mode,
+            "dejam_bricks": bool(ns.dejam_bricks),
             "apply_r8_motion_craft": not ns.no_r8,
             "normalize_uvs": not ns.no_normalize_uvs,
             "soften_planes": bool(ns.soften_planes),

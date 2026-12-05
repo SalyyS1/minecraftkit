@@ -2818,9 +2818,35 @@ def soften_silhouette_planes(
     frac = min(0.45, max(0.05, target_plane_pct / 100.0))
     needed = max(2, int(math.ceil((frac * cur_vis - cur_zero) / max(0.05, 1.0 - frac))))
 
+    elem_by_uid = {
+        str(el.get("uuid") or ""): el
+        for el in (model.get("elements") or [])
+        if isinstance(el, Mapping) and el.get("uuid")
+    }
+
+    def _bone_has_solid_host(bone_node: BoneNode) -> bool:
+        for uid in bone_node.element_uuids:
+            el = elem_by_uid.get(uid)
+            if not isinstance(el, Mapping) or el.get("visibility") is False:
+                continue
+            fr = el.get("from")
+            to = el.get("to")
+            if not (isinstance(fr, (list, tuple)) and isinstance(to, (list, tuple)) and len(fr) >= 3 and len(to) >= 3):
+                continue
+            dims = [
+                abs(_safe_float(to[0]) - _safe_float(fr[0])),
+                abs(_safe_float(to[1]) - _safe_float(fr[1])),
+                abs(_safe_float(to[2]) - _safe_float(fr[2])),
+            ]
+            if min(dims) > 0.05:
+                return True
+        return False
+
     candidates: List[Tuple[BoneNode, str]] = []
     for bone in bones.values():
         if not bone.element_uuids or _is_hitbox_name(bone.name) or _is_vfx_name(bone.name):
+            continue
+        if not _bone_has_solid_host(bone):
             continue
         low = bone.name.lower()
         if any(k in low for k in ("wing", "spar", "feather")):

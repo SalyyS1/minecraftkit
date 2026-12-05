@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.SalyyS1/minecraftkit",
-  "description": "Flagship v11.0.0 all-in-one Minecraft engineering, 3D Blockbench studio/remake, and autonomous QA MCP server (122 verified tools): 62 studio 3D/UI/KillFX/Scene presets, 320 bilingual VI/EN prompt mappings, mc_studio_remake_model (CSG welding, socket embedding, R8 motion & texel-density UV craft), Judge v7.2 critic-calibrated scoring, Blockbench Desktop Plugin v3.0.0 (11 actions), 10-Plugin Ecosystem YAML/JSON compiler, Aseprite pipeline, Nexo/CraftEngine/ItemsAdder deploy, Fabric/NeoForge mod toolchain, SHA-256-pinned API catalog for 20 server plugins, Paper 26.3 & Folia auditors, headless test bots, hosting/VPS/SFTP/RCON ops, and unified 10-tool SalyyS1 suite doctor.",
-  "version": "11.0.0",
+  "description": "Flagship v11.1.0 all-in-one Minecraft engineering, 3D Blockbench studio/remake, and autonomous QA MCP server (122 verified tools): 70 studio 3D/UI/KillFX/Scene presets (67 3D models incl. 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships + 3 UI packs), 360 bilingual VI/EN prompt mappings (SCHEMA 9.6), mc_studio_remake_model Remaker v3 (clean_dejam, CSG welding, socket embedding, R8 motion & texel-density UV craft), Judge v8.0 Clean-Skin + v7.2 critic-calibrated scoring, Blockbench Desktop Plugin v3.0.0 (11 actions), 10-Plugin Ecosystem YAML/JSON compiler, Aseprite pipeline, Nexo/CraftEngine/ItemsAdder deploy, Fabric/NeoForge mod toolchain, SHA-256-pinned API catalog for 20 server plugins, Paper 26.3 & Folia auditors, headless test bots, hosting/VPS/SFTP/RCON ops, and unified 10-tool SalyyS1 suite doctor.",
+  "version": "11.1.0",
   "repository": {
     "url": "https://github.com/SalyyS1/minecraftkit",
     "source": "github"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "identifier": "minecraftkit",
-      "version": "11.0.0",
+      "version": "11.1.0",
       "transport": {
         "type": "stdio"
       },

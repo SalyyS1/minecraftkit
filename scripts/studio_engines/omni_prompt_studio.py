@@ -38,7 +38,7 @@ import omni_style_schools as oss
 import omni_voxel_sculptor as ovs
 
 
-SCHEMA_VERSION = "7.9"
+SCHEMA_VERSION = "9.6"
 DEFAULT_BENCHMARK_CORPUS = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v55.json"
 )
@@ -65,6 +65,9 @@ BENCHMARK_CORPUS_V77 = Path(
 )
 BENCHMARK_CORPUS_V79 = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v79_350.json"
+)
+BENCHMARK_CORPUS_V96 = Path(
+    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v96_360.json"
 )
 DEFAULT_SHOWCASE_DIR = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
@@ -104,6 +107,13 @@ _VI_STRONG_TOKENS: Tuple[str, ...] = (
     "huou",
     "thu cuoi",
     "kiem khach",
+    "nu kiem vu",
+    "kiem vu",
+    "vu nu kiem",
+    "soi bac",
+    "soi tuyet",
+    "than soi",
+    "thu cuoi soi",
     "tuong quan",
     "dai vuong",
     "hiep si",
@@ -5425,6 +5435,21 @@ _V694_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
         "action_intent": "spawn",
         "judge_archetype": "biped_boss",
     },
+    # Wave v9.6 Clean-Skin New Flagship Masters (2)
+    "celestial_blade_dancer_heroine": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "celestial_indigo",
+        "expected_palette_family": "general",
+        "action_intent": "attack",
+        "judge_archetype": "biped_boss",
+    },
+    "silverfang_fenrir_guardian": {
+        "style_school": "cinematic_boss",
+        "primary_material": "frost_ice",
+        "expected_palette_family": "bright_white",
+        "action_intent": "attack",
+        "judge_archetype": "quadruped_mount",
+    },
 }
 
 _KFX_TRIGGER_PATS = _compile_token_patterns((
@@ -5474,6 +5499,22 @@ _KFX_PHOENIX_REBIRTH_PATS = _compile_token_patterns((
 _KFX_THUNDER_KIRIN_PATS = _compile_token_patterns((
     "thunder kirin", "lightning kirin", "storm kirin", "kirin judgment", "kirin kfx",
     "kirin set", "kirin", "ky lan sam set", "ky lan set", "ky lan loi dien", "ky lan",
+))
+
+# Wave v9.6 Clean-Skin New Flagship Routing Patterns (pure ASCII)
+_V96_BLADE_DANCER_PATS = _compile_token_patterns((
+    "celestial blade dancer heroine", "celestial blade dancer", "blade dancer heroine",
+    "blade dancer", "moon blade dancer", "butterfly dancer", "crescent blade dancer",
+    "twin crescent blade dancer", "crescent blade heroine", "dancer heroine",
+    "nu kiem vu tinh van", "nu kiem vu", "kiem vu tinh van", "kiem vu",
+    "vu nu kiem", "nu vu kiem", "nu than kiem vu", "kiem vu canh buom",
+))
+_V96_FENRIR_GUARDIAN_PATS = _compile_token_patterns((
+    "silverfang fenrir guardian", "silverfang fenrir", "fenrir guardian", "fenrir mount",
+    "silverfang wolf", "silverfang", "fenrir", "frost wolf mount", "frost wolf guardian",
+    "ice wolf mount", "wolf guardian", "wolf mount", "dire wolf mount",
+    "soi bac bang gia", "soi bac", "soi tuyet", "soi bang gia", "soi bang",
+    "thu cuoi soi bac", "thu cuoi soi bang", "thu cuoi soi", "than soi", "cuoi soi",
 ))
 
 # Wave v7.9 Centennial 100-Product R8+R9 Masterpieces Routing Patterns (pure ASCII)
@@ -5629,6 +5670,12 @@ def _resolve_v694_killeffect_or_scene(
         if _matches_any(norm, _KFX_CONSTELLATION_PATS):
             return "celestial_constellation_ascend_kfx"
         return "celestial_constellation_ascend_kfx"
+
+    # Wave v9.6 Clean-Skin New Flagship Masters
+    if _matches_any(norm, _V96_BLADE_DANCER_PATS):
+        return "celestial_blade_dancer_heroine"
+    if _matches_any(norm, _V96_FENRIR_GUARDIAN_PATS):
+        return "silverfang_fenrir_guardian"
 
     # Wave v7.9 Centennial 100-Product R8+R9 Masterpieces
     if _matches_any(norm, _V79_LOOT_CRATE_PATS):
@@ -6954,6 +7001,21 @@ def _build_skeleton_candidate(
 ) -> Tuple[Dict[str, Any], bytes, bytes, Optional[Dict[str, Any]], Dict[str, Any]]:
     """Build an articulated Blockbench .bbmodel candidate with modular compositional kits and physics rig."""
     preset = spec.base_preset
+    if preset in ("celestial_blade_dancer_heroine", "silverfang_fenrir_guardian"):
+        cat_spec = obs.CATALOG[preset]
+        asm = obs._BUILDER_DISPATCH[preset](palette_override)
+        bb_dict, albedo_bytes, emissive_bytes = asm.build_dict()
+        obb_bb = oc.audit_obb_geometry(bb_dict, model_format="bbmodel")
+        render_meta = {
+            "yaw_deg": float(cat_spec.default_yaw),
+            "pitch_deg": float(cat_spec.default_pitch),
+            "action_clip": "walk" if spec.anim_clip_style == "walk" else "attack",
+            "obb_bb": obb_bb,
+            "applied_kits": [],
+            "style_school": obs.ASSET_STYLE_SCHOOL_MAP.get(preset, "ornate_fantasy"),
+        }
+        return bb_dict, albedo_bytes, emissive_bytes, None, render_meta
+
     if preset in oss.STYLE_MASTER_CATALOG:
         mspec = oss.STYLE_MASTER_CATALOG[preset]
         asm = oss.STYLE_MASTER_BUILDERS[preset](palette_override=palette_override)
@@ -7247,6 +7309,7 @@ def generate_with_self_critique(
             set(getattr(obs, "FEATHERED_V77_IDS", ()))
             | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
             | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+            | set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
         )
         is_csg_watertight = (
             spec.base_preset in csg_watertight_ids
@@ -7446,10 +7509,12 @@ def generate_with_self_critique(
             "grade": str(final_judge["grade"]),
             "human_calibrated_score": final_judge.get("human_calibrated_score"),
             "human_calibrated_v72_score": final_judge.get("human_calibrated_v72_score"),
+            "human_calibrated_v80_score": final_judge.get("human_calibrated_v80_score"),
             "archetype": str(final_judge["archetype"]),
             "subscores": final_judge["subscores"],
             "v64_style_commercial": final_judge.get("v64_style_commercial") or {},
             "v72_critic_calibrated_audit": final_judge.get("v72_critic_calibrated_audit") or {},
+            "v80_clean_skin_audit": final_judge.get("v80_clean_skin_audit") or {},
             "prescriptions": [
                 {"code": p["code"], "severity": p["severity"], "summary": p["summary"]}
                 for p in (final_judge.get("prescriptions") or [])
