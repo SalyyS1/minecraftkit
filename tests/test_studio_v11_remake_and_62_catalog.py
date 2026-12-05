@@ -1,4 +1,4 @@
-"""Integration tests for MinecraftKit v11.1.0 Studio, Remaker v3 (clean_dejam), Judge v8.0 Clean-Skin, and 70-preset catalog."""
+"""Integration tests for MinecraftKit v11.2.0 Studio, PixelFX engine, Remaker v3 (clean_dejam), Judge v8.0 Clean-Skin + judge_ui_pack, and 83-preset catalog."""
 
 from __future__ import annotations
 
@@ -291,9 +291,9 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_v11_metadata_and_all_38_engines_importable(self) -> None:
-        self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.1.0")
-        self.assertEqual(len(ENGINE_MODULES), 38)
+    def test_v11_metadata_and_all_55_engines_importable(self) -> None:
+        self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.2.0")
+        self.assertEqual(len(ENGINE_MODULES), 55)
         for new_eng in (
             "omni_centennial_masters_v79",
             "omni_skin_shader",
@@ -303,12 +303,28 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             "omni_anatomy_wings_v94",
             "omni_clean_humanoids_v95",
             "omni_clean_creatures_v95",
+            "omni_pixelfx_engine",
+            "omni_exotic_pixelfx_vfx",
+            "omni_exotic_cinematic_ui",
+            "omni_exotic_cinematic_3d",
+            "omni_exotic_cinematic_2d",
+            "omni_exotic_order_warrior",
+            "omni_exotic_order_mage",
+            "omni_exotic_order_ranger",
+            "omni_exotic_order_rogue",
+            "omni_exotic_order_druid",
+            "omni_exotic_order_mystic",
+            "omni_exotic_icon16_exotic_azure_resonance_vial_16",
         ):
             self.assertIn(new_eng, ENGINE_MODULES)
         self.assertIn("mc_studio_remake_model", studio_bridge.TOOL_NAMES)
         for mod_name in ENGINE_MODULES:
             mod = load_engine(mod_name)
             self.assertIsNotNone(mod)
+        pfx = load_engine("omni_pixelfx_engine")
+        self.assertTrue(callable(getattr(pfx, "judge_pixelfx_effect", None)))
+        omj = load_engine("omni_model_judge")
+        self.assertTrue(callable(getattr(omj, "judge_ui_pack", None)))
 
     def test_mc_studio_remake_model_end_to_end_on_broken_bbmodel(self) -> None:
         with tempfile.TemporaryDirectory(prefix="mckit-v11-remake-") as tmp:
@@ -418,9 +434,9 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertTrue(cli_out.is_file())
             self.assertEqual(float(cli_payload["after_diagnosis"]["floating_cube_ratio"]), 0.0)
 
-    def test_prompt_to_3d_bilingual_v96_routing_and_generation(self) -> None:
+    def test_prompt_to_3d_bilingual_v110_routing_and_generation(self) -> None:
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "9.6")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "11.0")
 
         bilingual_cases = [
             # Wave v7.7 feathered masters
@@ -485,13 +501,13 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertEqual(res["obb_audit"]["bbmodel_zfights"], 0)
             self.assertEqual(len(imgs), 0)
 
-    def test_70_preset_catalog_ecosystem_compiler_judge_v80_and_bb_plugin_v3(self) -> None:
-        # 1. Verify all 70 presets (67 3D + 3 UI) exposed in catalog listing
+    def test_83_preset_catalog_ecosystem_compiler_judge_v80_and_bb_plugin_v3(self) -> None:
+        # 1. Verify all 83 presets (77 3D + 6 UI) exposed in catalog listing
         listed, _, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
         self.assertFalse(is_err)
-        self.assertEqual(listed["count"], 70)
-        self.assertEqual(listed["count_3d"], 67)
-        self.assertEqual(listed["count_ui"], 3)
+        self.assertEqual(listed["count"], 83)
+        self.assertEqual(listed["count_3d"], 77)
+        self.assertEqual(listed["count_ui"], 6)
         ids = {item["asset_id"] for item in listed["assets"]}
         for required_id in (
             "leviathan_sea_serpent_boss",
@@ -509,6 +525,9 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             "ancient_waystone_obelisk_scene",
             "celestial_blade_dancer_heroine",
             "silverfang_fenrir_guardian",
+            "exotic_warrior_solar_greatsword_3d",
+            "exotic_pregame_sanctuary_menu_pack",
+            "primordial_blue_geode_sanctuary_scene",
             "ornate_forge_chest_gui",
         ):
             self.assertIn(required_id, ids)

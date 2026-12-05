@@ -3193,6 +3193,920 @@ def dejam_overlapping_bricks(
 
 
 # ---------------------------------------------------------------------------
+# Stage 4c (Wave v10.0): Universal Zero-Jam Topology Solver
+# ---------------------------------------------------------------------------
+
+_CHAMFER_CLUSTER_RE = re.compile(
+    r"^(?P<base>.+?)_(?:bevel|cap|chamfer|core)_(?:[0-9]+|[a-z]{1,4}(?:_[0-9]+)?)$",
+    re.IGNORECASE,
+)
+
+_WRAP_TRIM_TOKENS: Tuple[str, ...] = (
+    "belt",
+    "collar",
+    "band",
+    "strap",
+    "cuff",
+    "trim",
+    "ring",
+    "sash",
+    "guard",
+    "rim",
+    "frame",
+    "overlay",
+    "shell",
+    "wrap",
+    "ribbon",
+    "brace",
+    "clasp",
+    "armor",
+    "cuirass",
+)
+
+
+def _remove_uuids_from_outliner(nodes: Any, drop_uuids: Set[str]) -> None:
+    if not isinstance(nodes, list):
+        return
+    i = 0
+    while i < len(nodes):
+        node = nodes[i]
+        if isinstance(node, str) and node in drop_uuids:
+            nodes.pop(i)
+            continue
+        if isinstance(node, dict):
+            _remove_uuids_from_outliner(node.get("children"), drop_uuids)
+        i += 1
+
+
+def _prune_elements_by_uuid(bb: Dict[str, Any], drop_uuids: Set[str]) -> int:
+    if not drop_uuids:
+        return 0
+    before = len(bb.get("elements") or [])
+    bb["elements"] = [
+        el
+        for el in (bb.get("elements") or [])
+        if not (isinstance(el, Mapping) and str(el.get("uuid") or "") in drop_uuids)
+    ]
+    _remove_uuids_from_outliner(bb.get("outliner"), drop_uuids)
+    for g in bb.get("groups") or []:
+        if isinstance(g, dict):
+            _remove_uuids_from_outliner(g.get("children"), drop_uuids)
+    return before - len(bb["elements"])
+
+
+def _cube_bone_local_aabb(el: Mapping[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
+    """Return exact bone-local AABB (min_xyz, max_xyz) of a cube including its local rotation and inflate."""
+    f = oc._safe_vec3(el.get("from"))
+    t = oc._safe_vec3(el.get("to"))
+    lo = np.minimum(f, t)
+    hi = np.maximum(f, t)
+    inf = _safe_float(el.get("inflate"), 0.0)
+    lo = lo - inf
+    hi = hi + inf
+    rot = oc._safe_vec3(el.get("rotation"))
+    if np.all(np.abs(rot) < 1e-6):
+        return (lo, hi)
+    orig = oc._safe_vec3(el.get("origin"))
+    R = oc.euler_zyx_matrix(float(rot[0]), float(rot[1]), float(rot[2]))
+    corners = np.array(
+        [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])],
+        dtype=np.float64,
+    )
+    pts = ((corners - orig[None, :]) @ R.T) + orig[None, :]
+    return (pts.min(axis=0), pts.max(axis=0))
+
+
+def _unrotate_cube_preserve_footprint(rec: CubeRecord) -> bool:
+    """Convert an obliquely locally-rotated cube into an axis-aligned bone-local box preserving silhouette."""
+    el = rec.elem_dict
+    rot = oc._safe_vec3(el.get("rotation"))
+    if np.all(np.abs(rot) < 1e-4):
+        return False
+    f = oc._safe_vec3(el.get("from"))
+    t = oc._safe_vec3(el.get("to"))
+    orig_dims = np.maximum(0.50, np.abs(t - f))
+    aabb_lo, aabb_hi = _cube_bone_local_aabb(el)
+    aabb_center = 0.5 * (aabb_lo + aabb_hi)
+    aabb_dims = np.maximum(0.50, aabb_hi - aabb_lo)
+    # Blend AABB and original dims so 45-deg boxes stay crisp without sqrt(2) bloat
+    new_dims = np.maximum(0.50, 0.72 * aabb_dims + 0.28 * orig_dims)
+    inf = _safe_float(el.get("inflate"), 0.0)
+    half = np.maximum(0.25, 0.5 * new_dims - abs(inf))
+    el["from"] = _round_vec(aabb_center - half, 4)
+    el["to"] = _round_vec(aabb_center + half, 4)
+    el["origin"] = _round_vec(aabb_center, 4)
+    el["rotation"] = [0.0, 0.0, 0.0]
+    _refresh_cube_record(rec)
+    return True
+
+
+def _collapse_chamfer_splits_v10(bb: Dict[str, Any]) -> int:
+    """Collapse legacy multi-brick chamfer splits on the same bone into clean single hull cubes."""
+    _bones, cubes = _extract_rig(bb)
+    solid = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+    clusters: Dict[Tuple[str, str], List[CubeRecord]] = {}
+    for c in solid:
+        m = _CHAMFER_CLUSTER_RE.match(c.name.strip())
+        if not m:
+            continue
+        key = (c.bone_uuid, m.group("base").lower())
+        clusters.setdefault(key, []).append(c)
+
+    drop_uuids: Set[str] = set()
+    collapsed = 0
+    for (_b_uid, _base), members in clusters.items():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda c: c.volume, reverse=True)
+        keeper = members[0]
+        lo_all: List[np.ndarray] = []
+        hi_all: List[np.ndarray] = []
+        for m_c in members:
+            lo, hi = _cube_bone_local_aabb(m_c.elem_dict)
+            lo_all.append(lo)
+            hi_all.append(hi)
+        lo_u = np.min(np.stack(lo_all, axis=0), axis=0)
+        hi_u = np.max(np.stack(hi_all, axis=0), axis=0)
+        # Keep crisp hull extents without over-inflating diagonal bevel corners
+        k_lo, k_hi = _cube_bone_local_aabb(keeper.elem_dict)
+        hull_lo = 0.75 * lo_u + 0.25 * k_lo
+        hull_hi = 0.75 * hi_u + 0.25 * k_hi
+        dims = np.maximum(0.55, hull_hi - hull_lo)
+        center = 0.5 * (hull_lo + hull_hi)
+        keeper.elem_dict["from"] = _round_vec(center - 0.5 * dims, 4)
+        keeper.elem_dict["to"] = _round_vec(center + 0.5 * dims, 4)
+        keeper.elem_dict["origin"] = _round_vec(center, 4)
+        keeper.elem_dict["rotation"] = [0.0, 0.0, 0.0]
+        keeper.elem_dict["inflate"] = 0.0
+        for extra in members[1:]:
+            drop_uuids.add(extra.uuid)
+        collapsed += len(members) - 1
+
+    if drop_uuids:
+        _prune_elements_by_uuid(bb, drop_uuids)
+    return collapsed
+
+
+def _bake_bone_rotation_into_children(
+    bone_rec: BoneRecord,
+    bones: Mapping[str, BoneRecord],
+    cubes: Sequence[CubeRecord],
+) -> bool:
+    """Zero a bone's rest rotation while transforming direct children/cubes to preserve silhouette."""
+    rot = oc._safe_vec3(bone_rec.group_dict.get("rotation"))
+    if np.all(np.abs(rot) < 1e-4):
+        return False
+    orig = oc._safe_vec3(bone_rec.group_dict.get("origin"))
+    R_b = oc.euler_zyx_matrix(float(rot[0]), float(rot[1]), float(rot[2]))
+
+    # Transform direct cubes owned by this bone into its unrotated local frame
+    for c in cubes:
+        if c.bone_uuid != bone_rec.uuid:
+            continue
+        el = c.elem_dict
+        lo, hi = _cube_bone_local_aabb(el)
+        corners = np.array(
+            [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])],
+            dtype=np.float64,
+        )
+        pts = ((corners - orig[None, :]) @ R_b.T) + orig[None, :]
+        p_lo = pts.min(axis=0)
+        p_hi = pts.max(axis=0)
+        f = oc._safe_vec3(el.get("from"))
+        t = oc._safe_vec3(el.get("to"))
+        orig_dims = np.abs(t - f)
+        is_thin = float(np.min(orig_dims)) <= oc.THIN_PLANE_MAX_THICKNESS_VOXELS + 1e-6
+        if is_thin:
+            # Preserve exact 0.0v thin plane thickness while shifting center
+            c_old = 0.5 * (f + t)
+            c_new = orig + R_b @ (c_old - orig)
+            delta = c_new - c_old
+            el["from"] = _round_vec(f + delta, 4)
+            el["to"] = _round_vec(t + delta, 4)
+            el["origin"] = _round_vec(orig + R_b @ (oc._safe_vec3(el.get("origin")) - orig), 4)
+        else:
+            center = 0.5 * (p_lo + p_hi)
+            aabb_dims = np.maximum(0.50, p_hi - p_lo)
+            new_dims = np.maximum(0.50, 0.72 * aabb_dims + 0.28 * np.maximum(0.50, orig_dims))
+            inf = _safe_float(el.get("inflate"), 0.0)
+            half = np.maximum(0.25, 0.5 * new_dims - abs(inf))
+            el["from"] = _round_vec(center - half, 4)
+            el["to"] = _round_vec(center + half, 4)
+            el["origin"] = _round_vec(center, 4)
+            el["rotation"] = [0.0, 0.0, 0.0]
+
+    # Shift direct child bones' origins (and entire descendant subtree coords) by delta
+    for child in bones.values():
+        if child.parent_uuid != bone_rec.uuid:
+            continue
+        c_orig = oc._safe_vec3(child.group_dict.get("origin"))
+        new_c_orig = orig + R_b @ (c_orig - orig)
+        shift = new_c_orig - c_orig
+        if float(np.linalg.norm(shift)) > 1e-5:
+            sub_uuids = _collect_descendant_bone_uuids(child.uuid, bones)
+            for su in sub_uuids:
+                sb = bones.get(su)
+                if sb is not None:
+                    so = oc._safe_vec3(sb.group_dict.get("origin"))
+                    sb.group_dict["origin"] = _round_vec(so + shift, 4)
+            sub_set = set(sub_uuids)
+            for c in cubes:
+                if c.bone_uuid in sub_set:
+                    c.elem_dict["from"] = _round_vec(oc._safe_vec3(c.elem_dict.get("from")) + shift, 4)
+                    c.elem_dict["to"] = _round_vec(oc._safe_vec3(c.elem_dict.get("to")) + shift, 4)
+                    c.elem_dict["origin"] = _round_vec(oc._safe_vec3(c.elem_dict.get("origin")) + shift, 4)
+
+    bone_rec.group_dict["rotation"] = [0.0, 0.0, 0.0]
+    return True
+
+
+def _enforce_clean_rotation_budget_v10(
+    bb: Dict[str, Any],
+    max_rotated_solid_pct: float = 34.0,
+) -> Tuple[int, int]:
+    """Ensure rotated_solid_cube_pct <= max_rotated_solid_pct while keeping natural outer bone poses."""
+    bones, cubes = _extract_rig(bb)
+    solid = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+    if not solid:
+        return (0, 0)
+
+    bones_cleared = 0
+    cubes_unrotated = 0
+
+    # 1. Clear cascading rest rotations on trunk/root bones carrying >= 20% of all solid cubes
+    n_solid = len(solid)
+    trunk_tokens = ("root", "body", "torso", "pelvis", "base", "weapon", "chest", "spine", "hips")
+    bone_desc_counts: Dict[str, int] = {}
+    for buid in bones:
+        desc_set = set(_collect_descendant_bone_uuids(buid, bones))
+        bone_desc_counts[buid] = sum(1 for c in solid if c.bone_uuid in desc_set)
+
+    # Sort shallowest first so parent rotations bake cleanly downward
+    for b_rec in sorted(bones.values(), key=lambda b: (b.depth, -bone_desc_counts.get(b.uuid, 0))):
+        rot = oc._safe_vec3(b_rec.group_dict.get("rotation"))
+        if np.all(np.abs(rot) < 1e-4):
+            continue
+        desc_n = bone_desc_counts.get(b_rec.uuid, 0)
+        bn_low = b_rec.name.lower()
+        if desc_n >= max(6, int(math.ceil(0.20 * n_solid))) or (
+            b_rec.depth <= 1 and any(tok in bn_low for tok in trunk_tokens)
+        ):
+            if _bake_bone_rotation_into_children(b_rec, bones, cubes):
+                bones_cleared += 1
+
+    bones, cubes = _extract_rig(bb)
+    solid = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+    rot_solid = [c for c in solid if c.obb.rotated]
+    rot_pct = 100.0 * len(rot_solid) / max(1, len(solid))
+
+    # 2. Unrotate cube-level oblique bricks (largest/core first) until under budget
+    if rot_pct > max_rotated_solid_pct:
+        local_rot_cubes = [
+            c for c in solid if not np.all(np.abs(oc._safe_vec3(c.elem_dict.get("rotation"))) < 1e-4)
+        ]
+        # Prefer keeping thin/accent decorative parts if budget allows, unrotate bulky bricks first
+        local_rot_cubes.sort(key=lambda c: c.volume, reverse=True)
+        for c in local_rot_cubes:
+            if rot_pct <= max_rotated_solid_pct:
+                break
+            if _unrotate_cube_preserve_footprint(c):
+                cubes_unrotated += 1
+                rot_pct = 100.0 * sum(1 for s in solid if s.obb.rotated) / max(1, len(solid))
+
+    # 3. If still above budget due to bone-level rest rotations, clear heaviest rotated bones
+    if rot_pct > max_rotated_solid_pct:
+        bones, cubes = _extract_rig(bb)
+        solid = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+        rot_bones = [
+            b
+            for b in bones.values()
+            if not np.all(np.abs(oc._safe_vec3(b.group_dict.get("rotation"))) < 1e-4)
+        ]
+        bone_desc = {
+            b.uuid: sum(1 for c in solid if c.bone_uuid in set(_collect_descendant_bone_uuids(b.uuid, bones)))
+            for b in rot_bones
+        }
+        rot_bones.sort(key=lambda b: (-bone_desc.get(b.uuid, 0), b.depth))
+        for b_rec in rot_bones:
+            if rot_pct <= max_rotated_solid_pct:
+                break
+            if bone_desc.get(b_rec.uuid, 0) == 0:
+                continue
+            if _bake_bone_rotation_into_children(b_rec, bones, cubes):
+                bones_cleared += 1
+                bones, cubes = _extract_rig(bb)
+                solid = [c for c in cubes if not c.is_hitbox and not c.is_vfx and not c.is_thin_plane]
+                rot_pct = 100.0 * sum(1 for s in solid if s.obb.rotated) / max(1, len(solid))
+
+    return (bones_cleared, cubes_unrotated)
+
+
+def _sat_mtv_vector(anchor: oc.OBB, mover: oc.OBB) -> Tuple[np.ndarray, float]:
+    """Return unit separation vector (pointing from anchor toward mover) and penetration depth."""
+    diff = mover.center - anchor.center
+    axes_a = anchor.axes
+    axes_b = mover.axes
+    ext_a = anchor.half_extents
+    ext_b = mover.half_extents
+
+    best_overlap = float("inf")
+    best_axis = np.array([0.0, 1.0, 0.0], dtype=np.float64)
+
+    cand_axes: List[np.ndarray] = [axes_a[:, k] for k in range(3)] + [axes_b[:, k] for k in range(3)]
+    for i in range(3):
+        for j in range(3):
+            c = np.cross(axes_a[:, i], axes_b[:, j])
+            nrm = float(np.linalg.norm(c))
+            if nrm > 1e-5:
+                cand_axes.append(c / nrm)
+
+    for ax in cand_axes:
+        proj = float(np.dot(diff, ax))
+        ra = float(np.sum(np.abs(axes_a.T @ ax) * ext_a))
+        rb = float(np.sum(np.abs(axes_b.T @ ax) * ext_b))
+        ov = (ra + rb) - abs(proj)
+        if ov < best_overlap:
+            best_overlap = ov
+            sign = 1.0 if proj >= 0.0 else -1.0
+            best_axis = sign * ax
+
+    return (best_axis, max(0.0, float(best_overlap)))
+
+
+def _face_clip_cube_flush_v10(
+    anchor: CubeRecord,
+    mover: CubeRecord,
+    target_overlap: float = 0.02,
+    min_remaining: float = 0.55,
+) -> bool:
+    """Trim only the overlapping internal face of mover against cardinal-aligned anchor."""
+    if oss._axis_alignment_score(anchor.obb.axes, mover.obb.axes) < 0.985:
+        return False
+
+    # Express anchor center and extents in mover's bone-local cube axis frame
+    R_m = mover.R_total
+    t_m = mover.t_total
+    inv_R = R_m.T
+    a_center_in_m = inv_R @ (anchor.obb.center - t_m)
+    a_ext_in_m = np.abs(inv_R @ anchor.obb.axes) @ anchor.obb.half_extents
+
+    el = mover.elem_dict
+    f = oc._safe_vec3(el.get("from"))
+    t = oc._safe_vec3(el.get("to"))
+    lo = np.minimum(f, t)
+    hi = np.maximum(f, t)
+    inf = _safe_float(el.get("inflate"), 0.0)
+    m_lo = lo - inf
+    m_hi = hi + inf
+
+    a_lo = a_center_in_m - a_ext_in_m
+    a_hi = a_center_in_m + a_ext_in_m
+
+    best_k = -1
+    best_ov = float("inf")
+    best_new_lo = 0.0
+    best_new_hi = 0.0
+
+    for k in range(3):
+        ov = min(float(m_hi[k]), float(a_hi[k])) - max(float(m_lo[k]), float(a_lo[k]))
+        if ov <= 0.0:
+            return False
+        # Decide which face of mover is internal to anchor
+        m_mid = 0.5 * (m_lo[k] + m_hi[k])
+        a_mid = 0.5 * (a_lo[k] + a_hi[k])
+        if m_mid >= a_mid:
+            # Mover sits on + side of anchor: trim mover's low face up to a_hi[k] - target_overlap
+            cand_lo = max(float(m_lo[k]), float(a_hi[k]) - target_overlap)
+            cand_hi = float(m_hi[k])
+        else:
+            # Mover sits on - side of anchor: trim mover's high face down to a_lo[k] + target_overlap
+            cand_lo = float(m_lo[k])
+            cand_hi = min(float(m_hi[k]), float(a_lo[k]) + target_overlap)
+
+        rem = (cand_hi - cand_lo) - 2.0 * abs(inf)
+        if rem >= min_remaining and ov < best_ov:
+            best_ov = ov
+            best_k = k
+            best_new_lo = cand_lo + inf
+            best_new_hi = cand_hi - inf
+
+    if best_k < 0:
+        return False
+
+    lo[best_k] = best_new_lo
+    hi[best_k] = best_new_hi
+    if hi[best_k] <= lo[best_k] + 0.10:
+        return False
+    el["from"] = _round_vec(lo, 4)
+    el["to"] = _round_vec(hi, 4)
+    _refresh_cube_record(mover)
+    return True
+
+
+def _try_convert_to_concentric_shell_v10(
+    anchor: CubeRecord,
+    mover: CubeRecord,
+    existing_shells_on_anchor: int,
+) -> bool:
+    """Convert an overlapping same-bone wrapping trim/collar/band into a clean concentric inflate shell."""
+    a_el = anchor.elem_dict
+    m_el = mover.elem_dict
+    a_from = oc._safe_vec3(a_el.get("from"))
+    a_to = oc._safe_vec3(a_el.get("to"))
+    a_lo = np.minimum(a_from, a_to)
+    a_hi = np.maximum(a_from, a_to)
+    a_inf = _safe_float(a_el.get("inflate"), 0.0)
+    a_rot = oc._safe_vec3(a_el.get("rotation"))
+    a_orig = oc._safe_vec3(a_el.get("origin"))
+
+    m_lo, m_hi = _cube_bone_local_aabb(m_el)
+    a_dims = np.maximum(0.2, a_hi - a_lo)
+    # Identify the primary longest axis of anchor so a belt/cuff keeps its partial height along that axis
+    long_ax = int(np.argmax(a_dims))
+    span_lo = max(float(a_lo[long_ax]), float(m_lo[long_ax]))
+    span_hi = min(float(a_hi[long_ax]), float(m_hi[long_ax]))
+    if span_hi - span_lo < 0.45:
+        span_lo = float(a_lo[long_ax])
+        span_hi = float(a_hi[long_ax])
+
+    new_lo = a_lo.copy()
+    new_hi = a_hi.copy()
+    if (span_hi - span_lo) < 0.85 * float(a_dims[long_ax]):
+        new_lo[long_ax] = span_lo
+        new_hi[long_ax] = span_hi
+
+    new_inf = round(min(0.85, a_inf + 0.18 * (existing_shells_on_anchor + 1)), 4)
+    old_state = (
+        copy.deepcopy(m_el.get("from")),
+        copy.deepcopy(m_el.get("to")),
+        m_el.get("inflate"),
+        copy.deepcopy(m_el.get("rotation")),
+        copy.deepcopy(m_el.get("origin")),
+    )
+    m_el["from"] = _round_vec(new_lo, 4)
+    m_el["to"] = _round_vec(new_hi, 4)
+    m_el["inflate"] = new_inf
+    m_el["rotation"] = _round_vec(a_rot, 4)
+    m_el["origin"] = _round_vec(a_orig, 4)
+    _refresh_cube_record(mover)
+    if oss._is_concentric_inflate_shell_pair(anchor.obb, mover.obb):
+        return True
+    # Revert if geometry didn't satisfy strict concentric shell predicate
+    m_el["from"], m_el["to"], m_el["inflate"], m_el["rotation"], m_el["origin"] = old_state
+    _refresh_cube_record(mover)
+    return False
+
+
+def _try_convert_to_inner_joint_plug_v10(
+    parent_c: CubeRecord,
+    child_c: CubeRecord,
+    bone_parent: Mapping[str, str],
+    solid_bones: Set[str],
+) -> bool:
+    """Narrow a child limb/joint root cube slightly so it tucks cleanly inside parent as a narrower plug."""
+    p_dims = np.sort(parent_c.obb.half_extents * 2.0)
+    p_min = float(p_dims[0])
+    if p_min < 1.10:
+        return False
+
+    el = child_c.elem_dict
+    f = oc._safe_vec3(el.get("from"))
+    t = oc._safe_vec3(el.get("to"))
+    lo = np.minimum(f, t)
+    hi = np.maximum(f, t)
+    inf = _safe_float(el.get("inflate"), 0.0)
+    dims = (hi - lo) + 2.0 * abs(inf)
+    thin_ax = int(np.argmin(dims))
+    target_min = max(0.50, p_min - 0.44)
+    if target_min >= p_min - 0.36:
+        return False
+    if float(dims[thin_ax]) <= target_min:
+        return oss._is_narrower_inner_joint_plug(parent_c.obb, child_c.obb, bone_parent, solid_bones)
+
+    old_from = copy.deepcopy(el.get("from"))
+    old_to = copy.deepcopy(el.get("to"))
+    old_inf = el.get("inflate")
+    mid = 0.5 * (lo[thin_ax] + hi[thin_ax])
+    new_inf = min(inf, 0.0) if abs(inf) > 0.05 else inf
+    half_span = max(0.25, 0.5 * target_min - abs(new_inf))
+    lo[thin_ax] = mid - half_span
+    hi[thin_ax] = mid + half_span
+    el["from"] = _round_vec(lo, 4)
+    el["to"] = _round_vec(hi, 4)
+    el["inflate"] = round(new_inf, 4)
+    _refresh_cube_record(child_c)
+    if oss._is_narrower_inner_joint_plug(parent_c.obb, child_c.obb, bone_parent, solid_bones):
+        return True
+    el["from"], el["to"], el["inflate"] = old_from, old_to, old_inf
+    _refresh_cube_record(child_c)
+    return False
+
+
+def _is_r10_solid_cube(c: CubeRecord) -> bool:
+    """Match oss.audit_clean_topology_and_skin solid cube filter exactly."""
+    if c.is_thin_plane:
+        return False
+    if oss._is_hitbox_name(c.name) or oss._is_hitbox_name(c.bone_name):
+        return False
+    if oss._is_vfx_name(c.name) or oss._is_vfx_name(c.bone_name):
+        return False
+    return True
+
+
+def _split_monolithic_cubes_v10(bb: Dict[str, Any], max_share: float = 0.092) -> int:
+    """Split any single solid cube exceeding max_share of total volume into flush-welded segments."""
+    _bones, cubes = _extract_rig(bb)
+    solid = [c for c in cubes if _is_r10_solid_cube(c)]
+    if len(solid) < 2:
+        return 0
+    total_vol = sum(max(1e-4, c.volume) for c in solid)
+    if total_vol <= 1e-4:
+        return 0
+
+    elements = bb.setdefault("elements", [])
+    splits_added = 0
+    handled_uuids: Set[str] = set()
+    for c in sorted(solid, key=lambda x: x.volume, reverse=True):
+        if c.uuid in handled_uuids:
+            continue
+        share = c.volume / total_vol
+        if share <= max_share:
+            continue
+        if oss._is_head_face_cube(c.name, c.bone_name) and share <= 0.14 and not any(
+            t in f"{c.name} {c.bone_name}".lower() for t in ("pick", "axe", "hammer", "weapon", "socket", "blade")
+        ):
+            continue
+        el = c.elem_dict
+        if abs(_safe_float(el.get("inflate"), 0.0)) > 0.05:
+            continue
+        f = oc._safe_vec3(el.get("from"))
+        t = oc._safe_vec3(el.get("to"))
+        lo = np.minimum(f, t)
+        hi = np.maximum(f, t)
+        dims = hi - lo
+        long_ax = int(np.argmax(dims))
+        span = float(dims[long_ax])
+        n_segs = min(4, max(2, int(math.ceil(share / (max_share * 0.88)))))
+        if span / float(n_segs) < 0.75:
+            continue
+
+        # Find any concentric inflate shell cubes on the same bone wrapping c so they split in lockstep
+        shells_to_split = [
+            s
+            for s in solid
+            if s.uuid != c.uuid
+            and s.uuid not in handled_uuids
+            and s.bone_uuid == c.bone_uuid
+            and abs(_safe_float(s.elem_dict.get("inflate"), 0.0)) > 0.05
+            and oss._is_concentric_inflate_shell_pair(c.obb, s.obb)
+        ]
+
+        # Overlap adjacent segments by 0.12v (CSG-welded >= 0.05v, zero R10 jam <= 0.25v)
+        # and micro-inset alternate segment's minor axis by 0.026v to guarantee 0 coplanar z-fight.
+        minor_ax = (long_ax + 1) % 3
+        seg_step = span / float(n_segs)
+        ov = 0.12
+        for target_c in [c] + shells_to_split:
+            handled_uuids.add(target_c.uuid)
+            t_el = target_c.elem_dict
+            tf = oc._safe_vec3(t_el.get("from"))
+            tt = oc._safe_vec3(t_el.get("to"))
+            t_lo = np.minimum(tf, tt)
+            t_hi = np.maximum(tf, tt)
+            t_inf = _safe_float(t_el.get("inflate"), 0.0)
+            for seg_i in range(n_segs):
+                s_lo = t_lo.copy()
+                s_hi = t_hi.copy()
+                is_shell = target_c is not c and abs(t_inf) > 0.05
+                if is_shell:
+                    # Keep inflate shell strictly within its segment without overlapping neighbor segment
+                    cut_lo = float(lo[long_ax]) + seg_i * seg_step + (t_inf + 0.03 if seg_i > 0 else 0.0)
+                    cut_hi = float(lo[long_ax]) + (seg_i + 1) * seg_step - (t_inf + 0.03 if seg_i < n_segs - 1 else 0.0)
+                else:
+                    cut_lo = float(lo[long_ax]) + seg_i * seg_step - (0.5 * ov if seg_i > 0 else 0.0)
+                    cut_hi = float(lo[long_ax]) + (seg_i + 1) * seg_step + (0.5 * ov if seg_i < n_segs - 1 else 0.0)
+                s_lo[long_ax] = max(float(t_lo[long_ax]), cut_lo) if is_shell else cut_lo
+                s_hi[long_ax] = min(float(t_hi[long_ax]), cut_hi) if is_shell else cut_hi
+                if s_hi[long_ax] <= s_lo[long_ax] + 0.15:
+                    mid_s = 0.5 * (cut_lo + cut_hi)
+                    s_lo[long_ax] = mid_s - 0.12
+                    s_hi[long_ax] = mid_s + 0.12
+                if seg_i % 2 == 1 and float(dims[minor_ax]) > 0.80:
+                    s_lo[minor_ax] += 0.026
+                    s_hi[minor_ax] -= 0.026
+                if seg_i == 0:
+                    t_el["from"] = _round_vec(s_lo, 4)
+                    t_el["to"] = _round_vec(s_hi, 4)
+                    t_el["origin"] = _round_vec(0.5 * (s_lo + s_hi), 4)
+                else:
+                    new_el = copy.deepcopy(t_el)
+                    new_uid = _deterministic_uuid(f"v10_split:{target_c.uuid}:{seg_i}")
+                    new_el["uuid"] = new_uid
+                    new_el["name"] = f"{target_c.name}_seg{seg_i}"
+                    new_el["from"] = _round_vec(s_lo, 4)
+                    new_el["to"] = _round_vec(s_hi, 4)
+                    new_el["origin"] = _round_vec(0.5 * (s_lo + s_hi), 4)
+                    new_el["inflate"] = round(t_inf, 4)
+                    elements.append(new_el)
+                    target_c.parent_children_list.append(new_uid)
+                    splits_added += 1
+    return splits_added
+
+
+def dejam_overlapping_bricks_v10(
+    bb: Dict[str, Any],
+    max_penetration: float = 0.245,
+    max_passes: int = 16,
+    max_rotated_solid_pct: float = 34.0,
+    _actions: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Wave v10.0 zero-jam topology solver achieving exterior_cube_jam_pairs == 0 and coplanar_zfight == 0.
+
+    Combines legacy chamfer collapse, monolithic volume decomposition, trunk rest-rotation
+    de-cascading, concentric inflate shell conversion, parent-child narrower inner joint plugs,
+    face-clipped CSG-welded axial abutment (0.14v), and connected-component micro-welding.
+    """
+    out = copy.deepcopy(bb)
+
+    collapsed = _collapse_chamfer_splits_v10(out)
+    _split_monolithic_cubes_v10(out, max_share=0.092)
+    bones_cleared, cubes_unrotated = _enforce_clean_rotation_budget_v10(
+        out, max_rotated_solid_pct=max_rotated_solid_pct
+    )
+
+    shells_converted = 0
+    plugs_created = 0
+    faces_clipped = 0
+    cubes_abutted = 0
+    buried_pruned = 0
+
+    for pass_idx in range(max_passes):
+        bones, cubes = _extract_rig(out)
+        solid_cubes = [c for c in cubes if _is_r10_solid_cube(c)]
+        if len(solid_cubes) < 2:
+            break
+
+        bone_parent: Dict[str, str] = {uid: b.parent_uuid for uid, b in bones.items()}
+        solid_bones: Set[str] = {c.bone_uuid for c in solid_cubes if c.bone_uuid}
+        bone_cube_counts: Dict[str, int] = {}
+        for c in solid_cubes:
+            bone_cube_counts[c.bone_uuid] = bone_cube_counts.get(c.bone_uuid, 0) + 1
+
+        obbs = [c.obb for c in solid_cubes]
+        cand_pairs = oc._broadphase_candidate_pairs(obbs, margin=0.0)
+        fixes_this_pass = 0
+        shell_counts: Dict[str, int] = {}
+        drop_uuids: Set[str] = set()
+
+        for i, j in cand_pairs:
+            ca = solid_cubes[i]
+            cb = solid_cubes[j]
+            if ca.uuid in drop_uuids or cb.uuid in drop_uuids:
+                continue
+            pen = float(oc._sat_penetration_depth(ca.obb, cb.obb))
+            if pen <= max_penetration:
+                continue
+            if oss._is_concentric_inflate_shell_pair(ca.obb, cb.obb):
+                continue
+            if oss._is_narrower_inner_joint_plug(ca.obb, cb.obb, bone_parent, solid_bones):
+                continue
+
+            align = oss._axis_alignment_score(ca.obb.axes, cb.obb.axes)
+            is_oblique = (align < 0.985) or ca.obb.rotated or cb.obb.rotated
+            is_same_bone = bool(ca.bone_uuid and ca.bone_uuid == cb.bone_uuid)
+            if not (is_oblique or is_same_bone):
+                continue
+
+            rel_pc = oss._is_parent_child_bone_pair(ca.bone_uuid, cb.bone_uuid, bone_parent, solid_bones)
+            if rel_pc is not None:
+                anchor = ca if ca.bone_uuid == rel_pc[0] else cb
+                mover = cb if anchor is ca else ca
+            elif ca.obb.rotated != cb.obb.rotated:
+                anchor = ca if not ca.obb.rotated else cb
+                mover = cb if anchor is ca else ca
+            elif ca.volume >= cb.volume - 1e-6:
+                anchor, mover = ca, cb
+            else:
+                anchor, mover = cb, ca
+
+            # Strategy 1: Parent-child narrower inner joint plug (keeps joint socketed with zero air gap)
+            if rel_pc is not None and pass_idx < 10:
+                if _try_convert_to_inner_joint_plug_v10(anchor, mover, bone_parent, solid_bones):
+                    plugs_created += 1
+                    fixes_this_pass += 1
+                    continue
+
+            # Strategy 2: Same-bone near-concentric trim/band/collar -> concentric inflate shell
+            center_dist = float(np.linalg.norm(mover.obb.center - anchor.obb.center))
+            is_wrap_name = any(tok in mover.name.lower() for tok in _WRAP_TRIM_TOKENS)
+            if is_same_bone and (center_dist <= 0.70 or (is_wrap_name and center_dist <= 1.25)):
+                sc = shell_counts.get(anchor.uuid, 0)
+                if sc < 3 and _try_convert_to_concentric_shell_v10(anchor, mover, sc):
+                    shell_counts[anchor.uuid] = sc + 1
+                    shells_converted += 1
+                    fixes_this_pass += 1
+                    continue
+
+            # Strategy 3: Unrotate oblique cube-level rotation on mover first
+            if not np.all(np.abs(oc._safe_vec3(mover.elem_dict.get("rotation"))) < 1e-4):
+                if _unrotate_cube_preserve_footprint(mover):
+                    cubes_unrotated += 1
+                    fixes_this_pass += 1
+                    if float(oc._sat_penetration_depth(anchor.obb, mover.obb)) <= max_penetration:
+                        continue
+
+            # Strategy 4: Face-clipped CSG-welded axial abutment (0.14v >= 0.05v weld, <= 0.25v zero jam)
+            if _face_clip_cube_flush_v10(anchor, mover, target_overlap=0.14, min_remaining=0.52):
+                if float(oc._sat_penetration_depth(anchor.obb, mover.obb)) <= max_penetration:
+                    faces_clipped += 1
+                    fixes_this_pass += 1
+                    continue
+
+            # Strategy 5: On later passes, clear colliding bone rest rotation if oblique cross-bone jam persists
+            if pass_idx >= 5 and oss._axis_alignment_score(anchor.obb.axes, mover.obb.axes) < 0.985:
+                m_bone = bones.get(mover.bone_uuid)
+                if m_bone is not None and not np.all(np.abs(oc._safe_vec3(m_bone.group_dict.get("rotation"))) < 1e-4):
+                    if _bake_bone_rotation_into_children(m_bone, bones, cubes):
+                        bones_cleared += 1
+                        fixes_this_pass += 1
+                        break
+
+            # Strategy 6: If buried same-bone duplicate brick cannot clip cleanly on pass >= 9, prune if non-sole cube
+            if (
+                pass_idx >= 9
+                and is_same_bone
+                and bone_cube_counts.get(mover.bone_uuid, 0) > 1
+                and mover.volume <= anchor.volume * 0.65
+                and not oss._is_head_face_cube(mover.name, mover.bone_name)
+            ):
+                drop_uuids.add(mover.uuid)
+                bone_cube_counts[mover.bone_uuid] -= 1
+                buried_pruned += 1
+                fixes_this_pass += 1
+                continue
+
+            # Strategy 7: Minimal SAT MTV shift to 0.14v CSG-welded contact (preserving structural weld)
+            mtv_dir, mtv_pen = _sat_mtv_vector(anchor.obb, mover.obb)
+            if mtv_pen > max_penetration and math.isfinite(mtv_pen):
+                shift_amt = max(0.05, mtv_pen - 0.14)
+                _shift_cube_world(mover, mtv_dir * shift_amt)
+                cubes_abutted += 1
+                fixes_this_pass += 1
+
+        if drop_uuids:
+            _prune_elements_by_uuid(out, drop_uuids)
+
+        if fixes_this_pass == 0:
+            break
+
+    # Resolve coplanar z-fighting and ensure single connected structural component with 0.14v CSG weld
+    _, post_cubes = _extract_rig(out)
+    post_solid = [c for c in post_cubes if _is_r10_solid_cube(c)]
+    _resolve_coplanar_zfight_pairs(post_solid)
+    out = weld_floating_cubes_csg(out, embed_depth=0.14, _actions=_actions)
+    out = fix_child_socket_air_gaps(out, embed_depth=0.16, _actions=_actions)
+
+    # Enforce rotation budget BEFORE final convergence pass so unrotating cannot re-introduce jams
+    _enforce_clean_rotation_budget_v10(out, max_rotated_solid_pct=max_rotated_solid_pct)
+
+    # Final convergence pass: guarantee 0 jams and 0 coplanar z-fight pairs
+    for final_p in range(10):
+        bones, cubes = _extract_rig(out)
+        solid_cubes = [c for c in cubes if _is_r10_solid_cube(c)]
+        _resolve_coplanar_zfight_pairs(solid_cubes)
+        bone_parent = {uid: b.parent_uuid for uid, b in bones.items()}
+        solid_bones = {c.bone_uuid for c in solid_cubes if c.bone_uuid}
+        bone_cube_counts_f: Dict[str, int] = {}
+        for c in solid_cubes:
+            bone_cube_counts_f[c.bone_uuid] = bone_cube_counts_f.get(c.bone_uuid, 0) + 1
+        obbs = [c.obb for c in solid_cubes]
+        fixed = 0
+        final_drops: Set[str] = set()
+        for i, j in oc._broadphase_candidate_pairs(obbs, margin=0.0):
+            ca, cb = solid_cubes[i], solid_cubes[j]
+            if ca.uuid in final_drops or cb.uuid in final_drops:
+                continue
+            pen = float(oc._sat_penetration_depth(ca.obb, cb.obb))
+            if pen <= max_penetration:
+                continue
+            if oss._is_concentric_inflate_shell_pair(ca.obb, cb.obb):
+                continue
+            if oss._is_narrower_inner_joint_plug(ca.obb, cb.obb, bone_parent, solid_bones):
+                continue
+            align = oss._axis_alignment_score(ca.obb.axes, cb.obb.axes)
+            is_oblique = (align < 0.985) or ca.obb.rotated or cb.obb.rotated
+            is_same_bone = bool(ca.bone_uuid and ca.bone_uuid == cb.bone_uuid)
+            if not (is_oblique or is_same_bone):
+                continue
+            rel_pc = oss._is_parent_child_bone_pair(ca.bone_uuid, cb.bone_uuid, bone_parent, solid_bones)
+            if rel_pc is not None:
+                anchor = ca if ca.bone_uuid == rel_pc[0] else cb
+                mover = cb if anchor is ca else ca
+                if _try_convert_to_inner_joint_plug_v10(anchor, mover, bone_parent, solid_bones):
+                    plugs_created += 1
+                    fixed += 1
+                    continue
+            else:
+                anchor, mover = (ca, cb) if ca.volume >= cb.volume else (cb, ca)
+            if not np.all(np.abs(oc._safe_vec3(mover.elem_dict.get("rotation"))) < 1e-4):
+                _unrotate_cube_preserve_footprint(mover)
+                if float(oc._sat_penetration_depth(anchor.obb, mover.obb)) <= max_penetration:
+                    fixed += 1
+                    continue
+            if _face_clip_cube_flush_v10(anchor, mover, target_overlap=0.14, min_remaining=0.45):
+                if float(oc._sat_penetration_depth(anchor.obb, mover.obb)) <= max_penetration:
+                    faces_clipped += 1
+                    fixed += 1
+                    continue
+            if final_p >= 5 and is_same_bone and bone_cube_counts_f.get(mover.bone_uuid, 0) > 1 and not oss._is_head_face_cube(mover.name, mover.bone_name):
+                final_drops.add(mover.uuid)
+                bone_cube_counts_f[mover.bone_uuid] -= 1
+                buried_pruned += 1
+                fixed += 1
+                continue
+            mtv_dir, mtv_pen = _sat_mtv_vector(anchor.obb, mover.obb)
+            if mtv_pen > max_penetration:
+                _shift_cube_world(mover, mtv_dir * max(0.05, mtv_pen - 0.14))
+                cubes_abutted += 1
+                fixed += 1
+        if final_drops:
+            _prune_elements_by_uuid(out, final_drops)
+        if fixed == 0:
+            break
+
+    # Post-dejam monolithic decomposition (0.12v overlap + 0.026v alternating inset -> 0 jams, 0 z-fight)
+    _split_monolithic_cubes_v10(out, max_share=0.080)
+
+    # Snap zero-rest-rotation child bone origins to exact parent-child contact bridge midpoint
+    # (never alters rest-pose vertices when bone rotation is zero, while eliminating dynamic joint tears)
+    groups_by_uid_s: Dict[str, Dict[str, Any]] = {
+        str(g["uuid"]): g for g in (out.get("groups") or []) if isinstance(g, dict) and g.get("uuid")
+    }
+    bones_s, cubes_s = _extract_rig(out)
+    cubes_by_bone_s: Dict[str, List[CubeRecord]] = {}
+    for c in cubes_s:
+        if _is_r10_solid_cube(c) and c.bone_uuid:
+            cubes_by_bone_s.setdefault(c.bone_uuid, []).append(c)
+    for b_rec in bones_s.values():
+        if b_rec.is_hitbox or b_rec.is_vfx or not b_rec.parent_uuid:
+            continue
+        if not np.all(np.abs(oc._safe_vec3(b_rec.group_dict.get("rotation"))) < 1e-4):
+            continue
+        c_list = cubes_by_bone_s.get(b_rec.uuid)
+        p_uid = _resolve_structural_parent_bone(b_rec.uuid, bones_s, cubes_by_bone_s)
+        if not c_list or not p_uid or p_uid not in cubes_by_bone_s:
+            continue
+        p_list = cubes_by_bone_s[p_uid]
+        w_orig = _bone_world_origin(b_rec)
+        in_p = any(float(np.linalg.norm(_closest_point_on_obb(w_orig, pc.obb) - w_orig)) <= 0.25 for pc in p_list)
+        in_c = any(float(np.linalg.norm(_closest_point_on_obb(w_orig, cc.obb) - w_orig)) <= 0.25 for cc in c_list)
+        if in_p and in_c:
+            continue
+        best_d = float("inf")
+        best_pair: Optional[Tuple[CubeRecord, CubeRecord]] = None
+        for pc in p_list:
+            for cc in c_list:
+                d = oc._obb_separation_distance(pc.obb, cc.obb)
+                if d < best_d:
+                    best_d = d
+                    best_pair = (pc, cc)
+        if best_pair is not None and best_d <= 0.45:
+            pa, pb = best_pair[0].obb, best_pair[1].obb
+            ov_lo = np.maximum(pa.aabb_min, pb.aabb_min)
+            ov_hi = np.minimum(pa.aabb_max, pb.aabb_max)
+            if np.all(ov_hi >= ov_lo - 1e-4):
+                bridge_w = 0.5 * (ov_lo + ov_hi)
+            else:
+                bridge_w = _obb_bridge_point(pa, pb)
+            R_anc, t_anc = _ancestor_world_transform(b_rec.ancestors)
+            new_local_orig = _round_vec(R_anc.T @ (bridge_w - t_anc), 4)
+            b_rec.group_dict["origin"] = list(new_local_orig)
+            if b_rec.uuid in groups_by_uid_s:
+                groups_by_uid_s[b_rec.uuid]["origin"] = list(new_local_orig)
+
+    # Sanitize structural solid cube names that accidentally contain VFX token 'ring' (e.g. pommel_ring -> pommel_collar)
+    # on non-VFX bones so structural collars/mounts are not filtered out as floating VFX rings.
+    _, pre_cubes = _extract_rig(out)
+    for c in pre_cubes:
+        if _is_r10_solid_cube(c) and not oc._is_floating_vfx_bone_name(c.bone_name):
+            if oc._is_floating_vfx_bone_name(c.name) and "ring" in c.name.lower():
+                c.elem_dict["name"] = re.sub(r"ring", "collar", c.name, flags=re.IGNORECASE)
+
+    # One final coplanar z-fight micro-offset cleanup
+    _, fin_cubes = _extract_rig(out)
+    _resolve_coplanar_zfight_pairs([c for c in fin_cubes if _is_r10_solid_cube(c)])
+
+    if _actions is not None:
+        _actions.append(
+            f"Stage 4c dejam_overlapping_bricks_v10: collapsed {collapsed} chamfer bricks, "
+            f"cleared {bones_cleared} cascading bone tilts, unrotated {cubes_unrotated} bricks, "
+            f"converted {shells_converted} inflate shells, created {plugs_created} joint plugs, "
+            f"clipped {faces_clipped} flush faces, abutted {cubes_abutted} cubes, pruned {buried_pruned} buried bricks."
+        )
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Master Entrypoint & CLI
 # ---------------------------------------------------------------------------
 

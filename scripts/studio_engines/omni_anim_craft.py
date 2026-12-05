@@ -1906,18 +1906,51 @@ def _compute_uv_texel_metrics(bbmodel: Mapping[str, Any]) -> Dict[str, Any]:
     res_h = max(1.0, _safe_float(res.get("height"), 64.0))
     textures = bbmodel.get("textures") or []
 
+    # Pre-scan max UV V coordinate per texture to distinguish flipbook strips from tall atlases.
+    tex_max_v: Dict[int, float] = {}
+    for el in bbmodel.get("elements") or []:
+        if not isinstance(el, Mapping) or el.get("visibility") is False:
+            continue
+        faces = el.get("faces")
+        if not isinstance(faces, Mapping):
+            continue
+        for fdata in faces.values():
+            if not isinstance(fdata, Mapping):
+                continue
+            tex_ref = fdata.get("texture")
+            uv = fdata.get("uv")
+            if tex_ref is None or tex_ref == "" or not isinstance(uv, (list, tuple)) or len(uv) < 4:
+                continue
+            t_idx = int(_safe_float(tex_ref, 0.0))
+            mv = max(_safe_float(uv[1]), _safe_float(uv[3]))
+            if mv > tex_max_v.get(t_idx, 0.0):
+                tex_max_v[t_idx] = mv
+
     tex_scales: Dict[int, Tuple[float, float]] = {}
     for idx, tex in enumerate(textures):
         if not isinstance(tex, Mapping):
             continue
         uv_w = max(1.0, _safe_float(tex.get("uv_width"), res_w))
-        uv_h = max(1.0, _safe_float(tex.get("uv_height"), res_h))
+        raw_uv_h = _safe_float(tex.get("uv_height"), 0.0)
+        uv_h = max(1.0, raw_uv_h if raw_uv_h > 0.0 else res_h)
         img_w = _safe_float(tex.get("width"), 0.0)
         img_h = _safe_float(tex.get("height"), 0.0)
         if img_w <= 0.0 or img_h <= 0.0:
             img = _decode_texture_rgba(tex, (int(res_w), int(res_h)))
             img_w, img_h = float(img.width), float(img.height)
-        tex_scales[idx] = (img_w / uv_w, img_h / uv_h)
+        has_mcmeta = any(
+            "mcmeta" in str(k).lower() and v not in (None, False, "", 0, [], {})
+            for k, v in tex.items()
+        )
+        is_flipbook = (
+            has_mcmeta
+            or (raw_uv_h > 0.0 and img_h >= 1.99 * raw_uv_h)
+            or (img_w > 0.0 and img_h >= 2.0 * img_w and tex_max_v.get(idx, 0.0) <= img_w * 1.02)
+        )
+        eff_img_h = img_h
+        if is_flipbook and img_w > 0.0 and img_h > img_w:
+            eff_img_h = raw_uv_h if (raw_uv_h > 0.0 and raw_uv_h < img_h) else img_w
+        tex_scales[idx] = (img_w / uv_w, eff_img_h / uv_h)
 
     tds: List[float] = []
     anisos: List[float] = []

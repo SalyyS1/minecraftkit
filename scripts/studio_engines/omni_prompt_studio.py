@@ -38,7 +38,7 @@ import omni_style_schools as oss
 import omni_voxel_sculptor as ovs
 
 
-SCHEMA_VERSION = "9.6"
+SCHEMA_VERSION = "11.0"
 DEFAULT_BENCHMARK_CORPUS = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v55.json"
 )
@@ -68,6 +68,9 @@ BENCHMARK_CORPUS_V79 = Path(
 )
 BENCHMARK_CORPUS_V96 = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v96_360.json"
+)
+BENCHMARK_CORPUS_V110 = Path(
+    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v110_400.json"
 )
 DEFAULT_SHOWCASE_DIR = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
@@ -114,6 +117,40 @@ _VI_STRONG_TOKENS: Tuple[str, ...] = (
     "soi tuyet",
     "than soi",
     "thu cuoi soi",
+    # Wave v11.0 Exotic: The Returned bilingual lexical cues
+    "thanh dia",
+    "sanh cho",
+    "ho so bien nien",
+    "khung hoi thoai",
+    "hop thoai",
+    "khung chan dung",
+    "luc hoi",
+    "sau he phai",
+    "thanh chi so",
+    "ngoc dia",
+    "benh xa",
+    "tay ao phat sang",
+    "cong thuc tinh",
+    "may ban da",
+    "cong thanh",
+    "tien phong",
+    "phap truong",
+    "thu kho",
+    "song doan dao",
+    "song dao",
+    "doan dao",
+    "sat thu",
+    "truong cung",
+    "xa thu",
+    "vat to",
+    "tam moc",
+    "phap khi",
+    "khe nut",
+    "huyen su",
+    "tien tri",
+    "thuc tinh",
+    "chien binh",
+    "phap su",
     "tuong quan",
     "dai vuong",
     "hiep si",
@@ -661,6 +698,24 @@ _EN_STRONG_TOKENS: Tuple[str, ...] = (
     "cauldron",
     "pauldrons",
     "buns",
+    # Wave v11.0 Exotic: The Returned English domain cues
+    "dialogue",
+    "cutscene",
+    "portrait",
+    "longbow",
+    "warden",
+    "ranger",
+    "arrow",
+    "catapult",
+    "infirmary",
+    "geode",
+    "sanctuary",
+    "vanguard",
+    "archivist",
+    "nightblade",
+    "heartwood",
+    "chronicle",
+    "pregame",
 )
 
 
@@ -5450,6 +5505,113 @@ _V694_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
         "action_intent": "attack",
         "judge_archetype": "quadruped_mount",
     },
+    # Wave v11.0 Exotic: The Returned UI Packs (3)
+    "exotic_pregame_sanctuary_menu_pack": {
+        "pipeline": "ui_pack",
+        "style_school": "ornate_fantasy",
+        "primary_material": "royal_gold",
+        "expected_palette_family": "general",
+        "action_intent": "gui_preview",
+        "judge_archetype": "furniture_chest",
+    },
+    "exotic_cinematic_hud_dialogue_pack": {
+        "pipeline": "ui_pack",
+        "style_school": "cinematic_boss",
+        "primary_material": "azure_silk",
+        "expected_palette_family": "general",
+        "action_intent": "hud_preview",
+        "judge_archetype": "wearable_prop",
+    },
+    "exotic_six_orders_skill_stat_pack": {
+        "pipeline": "ui_pack",
+        "style_school": "ornate_fantasy",
+        "primary_material": "royal_gold",
+        "expected_palette_family": "general",
+        "action_intent": "hud_preview",
+        "judge_archetype": "wearable_prop",
+    },
+    # Wave v11.0 Exotic: The Returned Cutscene 3D Models (4)
+    "primordial_blue_geode_sanctuary_scene": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "azure_silk",
+        "expected_palette_family": "general",
+        "action_intent": "geode_surge",
+        "judge_archetype": "furniture_chest",
+    },
+    "returned_veyra_infirmary_awakening_scene": {
+        "pipeline": "skeleton_3d",
+        "style_school": "cinematic_boss",
+        "primary_material": "azure_silk",
+        "expected_palette_family": "general",
+        "action_intent": "show_glowing_sleeve",
+        "judge_archetype": "furniture_chest",
+    },
+    "ancient_class_awakening_portal_scene": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "obsidian",
+        "expected_palette_family": "general",
+        "action_intent": "class_emerge",
+        "judge_archetype": "furniture_chest",
+    },
+    "scourge_siege_catapult_prop": {
+        "pipeline": "skeleton_3d",
+        "style_school": "cinematic_boss",
+        "primary_material": "dark_steel",
+        "expected_palette_family": "dark_dramatic",
+        "action_intent": "fire_boulder",
+        "judge_archetype": "furniture_chest",
+    },
+    # Wave v11.0 Exotic: The Returned Six Orders 3D Weapons (6)
+    "exotic_warrior_solar_greatsword_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "solar_gold",
+        "expected_palette_family": "warm_vivid",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "exotic_mage_astral_staff_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "celestial_indigo",
+        "expected_palette_family": "general",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "exotic_rogue_nightblade_daggers_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "cinematic_boss",
+        "primary_material": "obsidian",
+        "expected_palette_family": "dark_dramatic",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "exotic_ranger_wind_longbow_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "leaf_green",
+        "expected_palette_family": "general",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "exotic_druid_heartwood_totem_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "leaf_green",
+        "expected_palette_family": "general",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "exotic_mystic_rift_focus_3d": {
+        "pipeline": "skeleton_3d",
+        "style_school": "ornate_fantasy",
+        "primary_material": "azure_silk",
+        "expected_palette_family": "general",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
 }
 
 _KFX_TRIGGER_PATS = _compile_token_patterns((
@@ -5499,6 +5661,95 @@ _KFX_PHOENIX_REBIRTH_PATS = _compile_token_patterns((
 _KFX_THUNDER_KIRIN_PATS = _compile_token_patterns((
     "thunder kirin", "lightning kirin", "storm kirin", "kirin judgment", "kirin kfx",
     "kirin set", "kirin", "ky lan sam set", "ky lan set", "ky lan loi dien", "ky lan",
+))
+
+# Wave v11.0 Exotic: The Returned Routing Patterns (pure ASCII)
+_V110_UI_PREGAME_PATS = _compile_token_patterns((
+    "exotic pregame sanctuary menu pack", "pregame sanctuary menu", "pregame sanctuary",
+    "sanctuary menu pack", "sanctuary menu", "chronicle profile menu", "chronicle profile",
+    "chronicle profiles", "exotic pregame menu", "pregame menu pack", "pregame menu",
+    "menu sanh cho", "giao dien sanh cho", "menu truoc tran", "ho so bien nien",
+    "giao dien ho so bien nien", "bang chon nhan vat exotic", "menu thanh dia",
+    "giao dien thanh dia", "sanh cho exotic",
+))
+_V110_UI_HUD_DIALOGUE_PATS = _compile_token_patterns((
+    "exotic cinematic hud dialogue pack", "cinematic hud dialogue", "dialogue pack",
+    "dialogue frame", "dialog frame", "portrait well", "cutscene dialogue",
+    "story dialogue hud", "npc dialogue ui", "exotic dialogue", "exotic hud",
+    "cinematic dialogue", "khung hoi thoai", "giao dien hoi thoai", "hop thoai cot truyen",
+    "khung chan dung", "hud dien anh", "hud hoi thoai", "giao dien cat canh",
+    "khung thoai npc", "hoi thoai exotic",
+))
+_V110_UI_SIX_ORDERS_PATS = _compile_token_patterns((
+    "exotic six orders skill stat pack", "six orders skill stat", "six orders skill",
+    "six orders stat", "six orders ui", "six orders pack", "order emblems",
+    "order emblem", "stat gauges", "stat gauge", "exotic skill pack", "exotic six orders",
+    "luc hoi ky nang", "sau he phai", "bieu tuong luc hoi", "thanh chi so",
+    "giao dien luc hoi", "bo ky nang sau phai", "bieu tuong he phai",
+    "chi so luc hoi", "ky nang luc hoi",
+))
+_V110_SCENE_GEODE_PATS = _compile_token_patterns((
+    "primordial blue geode sanctuary scene", "primordial blue geode", "blue geode sanctuary",
+    "geode sanctuary", "primordial geode", "geode cavern", "geode shrine",
+    "blue crystal geode", "thanh dia ngoc dia", "ngoc dia nguyen thuy",
+    "thanh dia tinh the xanh", "hang ngoc dia", "tinh the xanh nguyen thuy",
+    "den tho ngoc dia", "tieu canh ngoc dia",
+))
+_V110_SCENE_INFIRMARY_PATS = _compile_token_patterns((
+    "returned veyra infirmary awakening scene", "veyra infirmary", "infirmary awakening",
+    "returned veyra", "infirmary scene", "glowing sleeve", "apothecary infirmary",
+    "awakening infirmary", "bedside awakening", "benh xa veyra", "benh xa thuc tinh",
+    "tieu canh benh xa", "veyra thuc tinh", "phong benh xa", "tay ao phat sang",
+    "giuong benh thuc tinh", "canh benh xa",
+))
+_V110_SCENE_AWAKENING_PORTAL_PATS = _compile_token_patterns((
+    "ancient class awakening portal scene", "ancient class awakening portal",
+    "class awakening portal", "awakening portal", "ancient class awakening",
+    "class emerge", "order awakening portal", "six orders portal", "exotic awakening portal",
+    "cong thuc tinh he phai", "cong thuc tinh nghe", "cong thuc tinh co dai",
+    "cong chon he phai", "cong luc hoi", "cong thuc tinh exotic", "cong thuc tinh",
+))
+_V110_PROP_CATAPULT_PATS = _compile_token_patterns((
+    "scourge siege catapult prop", "scourge siege catapult", "siege catapult",
+    "catapult prop", "scourge catapult", "boulder catapult", "war catapult", "trebuchet",
+    "may ban da cong thanh", "may ban da tai uong", "may ban da", "xe ban da",
+    "may nem da", "may ban da exotic",
+))
+_V110_WEAP_WARRIOR_PATS = _compile_token_patterns((
+    "exotic warrior solar greatsword", "solar vanguard greatsword", "solar vanguard",
+    "vanguard greatsword", "warrior solar greatsword", "exotic warrior",
+    "dai kiem tien phong", "dai kiem mat troi exotic", "kiem chien binh mat troi",
+    "dai kiem chien binh tien phong", "kiem tien phong mat troi", "dai kiem chien binh exotic",
+))
+_V110_WEAP_MAGE_PATS = _compile_token_patterns((
+    "exotic mage astral staff", "astral archivist staff", "astral archivist",
+    "archivist staff", "mage astral staff", "exotic mage", "astrolabe staff",
+    "phap truong tinh van", "phap truong thu kho", "gay phap su tinh van",
+    "truong tinh van exotic", "phap truong thien van", "gay thu kho tinh van",
+))
+_V110_WEAP_ROGUE_PATS = _compile_token_patterns((
+    "exotic rogue nightblade daggers", "nightblade shade twin daggers", "nightblade daggers",
+    "nightblade shade", "shade twin daggers", "twin daggers", "exotic rogue",
+    "rogue nightblade", "song doan dao bong dem", "song dao bong dem", "doan dao sat thu",
+    "song dao sat thu", "dao gam sat thu", "song dao exotic",
+))
+_V110_WEAP_RANGER_PATS = _compile_token_patterns((
+    "exotic ranger wind longbow", "old road warden longbow", "road warden longbow",
+    "warden longbow", "wind longbow", "ranger wind longbow", "ranger longbow",
+    "exotic ranger", "truong cung phong thanh", "truong cung tuan tra",
+    "cung truong gio", "cung xa thu gio", "xa thu truong cung", "truong cung co lo",
+))
+_V110_WEAP_DRUID_PATS = _compile_token_patterns((
+    "exotic druid heartwood totem", "heartwood keeper stag totem", "heartwood totem",
+    "heartwood keeper", "stag totem", "druid totem", "exotic druid", "druid heartwood",
+    "vat to tam moc", "vat to huou rung", "truong vat to druid", "truong tam moc",
+    "vat to rung gia", "vat to exotic",
+))
+_V110_WEAP_MYSTIC_PATS = _compile_token_patterns((
+    "exotic mystic rift focus", "returned seer rift focus", "seer rift focus",
+    "rift focus", "mystic rift focus", "exotic mystic", "mystic focus", "returned seer",
+    "phap khi khe nut", "cau khe nut", "pha le khe nut", "huyen su khe nut",
+    "phap cau huyen su", "phap khi nha tien tri",
 ))
 
 # Wave v9.6 Clean-Skin New Flagship Routing Patterns (pure ASCII)
@@ -5647,8 +5898,17 @@ def _resolve_v694_killeffect_or_scene(
     norm: str,
     explicit_style_school: Optional[str] = None,
 ) -> Optional[str]:
-    """Resolve Wave v6.9.4/v7.0 Kill Effects & Scenes plus Wave v7.4 Next-Gen masterpieces."""
-    if not norm or _matches_any(norm, _V694_UI_EXCLUDE_PATS):
+    """Resolve Wave v6.9.4/v7.0 Kill Effects & Scenes plus Wave v7.4-v11.0 masterpieces."""
+    if not norm:
+        return None
+    # Wave v11.0 Exotic: The Returned UI Packs (3) - evaluated before _V694_UI_EXCLUDE_PATS
+    if _matches_any(norm, _V110_UI_PREGAME_PATS):
+        return "exotic_pregame_sanctuary_menu_pack"
+    if _matches_any(norm, _V110_UI_HUD_DIALOGUE_PATS):
+        return "exotic_cinematic_hud_dialogue_pack"
+    if _matches_any(norm, _V110_UI_SIX_ORDERS_PATS):
+        return "exotic_six_orders_skill_stat_pack"
+    if _matches_any(norm, _V694_UI_EXCLUDE_PATS):
         return None
     if _matches_any(norm, _KFX_TRIGGER_PATS):
         if _matches_any(norm, _KFX_THUNDER_KIRIN_PATS):
@@ -5670,6 +5930,28 @@ def _resolve_v694_killeffect_or_scene(
         if _matches_any(norm, _KFX_CONSTELLATION_PATS):
             return "celestial_constellation_ascend_kfx"
         return "celestial_constellation_ascend_kfx"
+
+    # Wave v11.0 Exotic: The Returned Cutscene 3D Models (4) & Six Orders Weapons (6)
+    if _matches_any(norm, _V110_SCENE_GEODE_PATS):
+        return "primordial_blue_geode_sanctuary_scene"
+    if _matches_any(norm, _V110_SCENE_INFIRMARY_PATS):
+        return "returned_veyra_infirmary_awakening_scene"
+    if _matches_any(norm, _V110_SCENE_AWAKENING_PORTAL_PATS):
+        return "ancient_class_awakening_portal_scene"
+    if _matches_any(norm, _V110_PROP_CATAPULT_PATS):
+        return "scourge_siege_catapult_prop"
+    if _matches_any(norm, _V110_WEAP_WARRIOR_PATS):
+        return "exotic_warrior_solar_greatsword_3d"
+    if _matches_any(norm, _V110_WEAP_MAGE_PATS):
+        return "exotic_mage_astral_staff_3d"
+    if _matches_any(norm, _V110_WEAP_ROGUE_PATS):
+        return "exotic_rogue_nightblade_daggers_3d"
+    if _matches_any(norm, _V110_WEAP_RANGER_PATS):
+        return "exotic_ranger_wind_longbow_3d"
+    if _matches_any(norm, _V110_WEAP_DRUID_PATS):
+        return "exotic_druid_heartwood_totem_3d"
+    if _matches_any(norm, _V110_WEAP_MYSTIC_PATS):
+        return "exotic_mystic_rift_focus_3d"
 
     # Wave v9.6 Clean-Skin New Flagship Masters
     if _matches_any(norm, _V96_BLADE_DANCER_PATS):
@@ -5751,7 +6033,7 @@ def parse_bilingual_prompt(
             raw_prompt=raw,
             normalized_prompt=norm,
             language=lang,
-            pipeline="skeleton_3d",
+            pipeline=str(vspec.get("pipeline", "skeleton_3d")),
             archetype=v694_id,
             judge_archetype=str(vspec["judge_archetype"]),
             base_preset=v694_id,
@@ -7310,6 +7592,7 @@ def generate_with_self_critique(
             | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
             | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
             | set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
+            | set(getattr(obs, "EXOTIC_V110_3D_IDS", ()))
         )
         is_csg_watertight = (
             spec.base_preset in csg_watertight_ids

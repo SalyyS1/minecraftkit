@@ -1100,6 +1100,40 @@ def build_frost_glacier_shatter_kfx(
         radius=16.5, y_bot=0.36, y_top=1.22, thickness=1.25, segments=12,
         material="frost_ice", detail="plain",
     )
+    # Inner frost seal collar and radial ice veins keep the glacier dais within 0.05v
+    # of the victim boots with zero OBB overlap so rest-pose connectivity stays intact.
+    asm.add_cube(
+        "frost_seal_dais", "frost_collar_n", [-4.62, 0.22, -3.95], [4.62, 0.78, -2.90],
+        material="glacier_deep", detail="armor_trim",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_collar_s", [-4.62, 0.22, 1.92], [4.62, 0.78, 2.98],
+        material="glacier_deep", detail="armor_trim",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_collar_w", [-4.68, 0.28, -3.15], [-3.63, 0.84, 2.18],
+        material="glacier_deep", detail="armor_trim",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_collar_e", [3.63, 0.28, -3.15], [4.68, 0.84, 2.18],
+        material="glacier_deep", detail="armor_trim",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_vein_w", [-14.40, 0.38, -0.76], [-4.35, 0.94, 0.76],
+        material="glacier_crystal", detail="plain",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_vein_e", [4.35, 0.38, -0.76], [14.40, 0.94, 0.76],
+        material="glacier_crystal", detail="plain",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_vein_n", [-0.76, 0.42, -14.40], [0.76, 0.98, -3.65],
+        material="frost_ice", detail="plain",
+    )
+    asm.add_cube(
+        "frost_seal_dais", "frost_vein_s", [-0.76, 0.42, 2.68], [0.76, 0.98, 14.40],
+        material="frost_ice", detail="plain",
+    )
 
     # 6 angled crystalline glacier spikes parented on frost_seal_dais (0 overlaps, 0.0% floating!)
     asm.add_bone("glacier_spikes", [0.0, 0.8, 0.0], parent="frost_seal_dais")

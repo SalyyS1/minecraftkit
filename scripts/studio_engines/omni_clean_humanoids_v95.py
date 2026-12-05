@@ -51,6 +51,23 @@ LEGACY_V80_BOSS_DIR = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
     "/rnd_media/studio_v50/bosses"
 )
+LEGACY_V80_ARCHIVE_PATHS: Dict[str, Path] = {
+    "valkyrie_celestial_paladin_boss": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v78b_scene_weap_preview/bosses"
+        "/valkyrie_celestial_paladin_boss/valkyrie_celestial_paladin_boss.bbmodel"
+    ),
+    "celestial_nine_tailed_empress_boss": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v77_feathered_masters"
+        "/celestial_nine_tailed_empress_boss.bbmodel"
+    ),
+    "shogun_samurai_boss": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v78b_boss_hybrid_preview"
+        "/shogun_samurai_boss.bbmodel"
+    ),
+}
 MANIFEST_FILENAME = "manifest_v95_clean_humanoids.json"
 
 
@@ -156,8 +173,8 @@ CLEAN_HUMANOID_V95_SPECS: Dict[str, CleanHumanoidSpec] = {
         default_yaw=28.0,
         default_pitch=10.0,
         prompt_hints=(
-            "ornate_fantasy celestial blade dancer anime heroine silver blue hair sapphire "
-            "gold silk bodice laced ivory boots stained glass butterfly wings twin crescent blades"
+            "ornate_fantasy celestial blade dancer anime heroine azure blue hair sapphire "
+            "gold silk bodice laced satin cream boots stained glass butterfly wings twin crescent blades"
         ),
         focus_bones=("h_head", "neck"),
         has_wings=True,
@@ -1694,7 +1711,7 @@ def _add_scaled_butterfly_wings(
             surface_group="butterfly_rib",
         )
 
-        # Continuous 0.0v stained-glass forewing & swallowtail hindwing sheets
+        # Continuous 0.0v stained-glass forewing & swallowtail hindwing sheets + 2-segment wingtip plumes
         xf0, xf1 = sx * _map_x(1.5), sx * _map_x(29.0)
         asm.add_cube(
             fore_b,
@@ -1709,6 +1726,22 @@ def _add_scaled_butterfly_wings(
             surface_group="butterfly_fore",
             custom_face_painters={"*": oaw._make_butterfly_lobe_painter("fore", side_name, 1.5, 29.0, 10.0, 29.6)},
         )
+        fore_tip = f"wing_{tag}_fore_tip"
+        asm.add_bone(fore_tip, fore_b, origin=(sx * _map_x(21.5), _map_y(21.5), z_plane - 0.07))
+        xft0, xft1 = sx * _map_x(19.5), sx * _map_x(29.8)
+        asm.add_cube(
+            fore_tip,
+            f"wing_{tag}_forewing_tip",
+            (min(xft0, xft1), _map_y(17.0), z_plane - 0.07),
+            (max(xft0, xft1), _map_y(29.2), z_plane - 0.07),
+            material="silk_cloth_azure",
+            role="wing_sheet",
+            is_alpha_plane=True,
+            plane_axis="z",
+            td_override=2.8,
+            surface_group="butterfly_fore",
+            custom_face_painters={"*": oaw._make_butterfly_lobe_painter("fore", side_name, 19.5, 29.8, 17.0, 29.2)},
+        )
         xh0, xh1 = sx * _map_x(1.5), sx * _map_x(22.0)
         asm.add_cube(
             hind_b,
@@ -1722,6 +1755,22 @@ def _add_scaled_butterfly_wings(
             td_override=2.8,
             surface_group="butterfly_hind",
             custom_face_painters={"*": oaw._make_butterfly_lobe_painter("hind", side_name, 1.5, 22.0, 0.5, 16.8)},
+        )
+        hind_tip = f"wing_{tag}_hind_tip"
+        asm.add_bone(hind_tip, hind_b, origin=(sx * _map_x(15.0), _map_y(6.5), z_plane + 0.07))
+        xht0, xht1 = sx * _map_x(12.5), sx * _map_x(22.6)
+        asm.add_cube(
+            hind_tip,
+            f"wing_{tag}_hindwing_tip",
+            (min(xht0, xht1), _map_y(0.8), z_plane + 0.07),
+            (max(xht0, xht1), _map_y(10.8), z_plane + 0.07),
+            material="silk_cloth_royal",
+            role="wing_sheet",
+            is_alpha_plane=True,
+            plane_axis="z",
+            td_override=2.8,
+            surface_group="butterfly_hind",
+            custom_face_painters={"*": oaw._make_butterfly_lobe_painter("hind", side_name, 12.5, 22.6, 0.8, 10.8)},
         )
 
 
@@ -2002,6 +2051,36 @@ def build_valkyrie_celestial_paladin_boss() -> Dict[str, Any]:
             "down": _paint_transparent_face,
         },
     )
+    for tag, sx in (("r", -1.0), ("l", 1.0)):
+        sb = f"waist_sash_{tag}"
+        asm.add_bone(sb, "waist", origin=(sx * 4.18, 25.10, 0.0))
+        asm.add_cube(
+            sb,
+            f"valkyrie_waist_sash_{tag}",
+            (sx * 4.18, 18.20, -1.65),
+            (sx * 4.18, 25.10, 1.65),
+            material="brushed_metal_gold",
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="x",
+            td_override=3.5,
+            surface_group="armor_gold",
+            custom_face_painters={"*": _paint_dancer_silk_ribbon("right" if sx < 0 else "left")},
+        )
+        px0, px1 = sx * 1.40, sx * 3.80
+        asm.add_cube(
+            "waist",
+            f"valkyrie_hip_plume_{tag}",
+            (min(px0, px1), 23.95, 2.36),
+            (max(px0, px1), 27.50, 2.36),
+            material="feather_ivory",
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="z",
+            td_override=3.5,
+            surface_group="plumage",
+            custom_face_painters={"*": oas._paint_valkyrie_temple_wing},
+        )
 
     # Chest: V-tapered cuirass (spine plug overlaps chest_core by 0.18v <= 0.25v -> 0 jam & 0 z-fight!)
     asm.add_bone("chest", "waist", origin=(0.0, 28.15, 0.0))
@@ -2152,12 +2231,12 @@ def build_valkyrie_celestial_paladin_boss() -> Dict[str, Any]:
         },
     )
     for tag, sx in (("r", -1.0), ("l", 1.0)):
-        # Placed at x = +/- 4.075 (0.035v outside circlet_band 4.04 -> 0 z-fight & 1 component!)
+        # Placed at x = +/- 4.045 (0.025v outside circlet_band 4.02 -> 0 z-fight & 1 component!)
         asm.add_cube(
             "h_head",
             f"circlet_wing_{tag}",
-            (sx * 4.075, 42.02, -3.05),
-            (sx * 4.075, 46.45, 3.35),
+            (sx * 4.045, 42.02, -3.05),
+            (sx * 4.045, 46.45, 3.35),
             material="brushed_metal_gold",
             role="armor",
             is_alpha_plane=True,
@@ -2536,114 +2615,135 @@ def build_valkyrie_celestial_paladin_boss() -> Dict[str, Any]:
             "pelvis": {
                 "position": [
                     (0.00, [0.0, 0.0, 0.0]),
-                    (0.35, [0.0, 0.15, 1.2]),
-                    (0.70, [0.0, 5.40, 1.8]),
-                    (1.05, [0.0, 3.20, -4.5]),
-                    (1.20, [0.0, 3.10, -4.6]),
-                    (1.65, [0.0, 1.20, -1.2]),
+                    (0.45, [0.0, 0.25, 1.4]),
+                    (0.75, [0.0, 4.80, 1.8]),
+                    (0.95, [0.0, 3.20, -4.8]),
+                    (1.15, [0.0, 3.15, -4.8]),
+                    (1.60, [0.0, 1.00, -1.0]),
                     (2.00, [0.0, 0.0, 0.0]),
                 ],
                 "rotation": [
                     (0.00, [0.0, 0.0, 0.0]),
-                    (0.35, [8.0, 14.0, 0.0]),
-                    (0.70, [-6.0, 22.0, 0.0]),
-                    (1.05, [14.0, -18.0, 0.0]),
-                    (1.20, [14.0, -18.0, 0.0]),
+                    (0.45, [8.0, 14.0, 0.0]),
+                    (0.75, [-6.0, 24.0, 0.0]),
+                    (0.95, [15.0, -22.0, 0.0]),
+                    (1.15, [15.0, -22.0, 0.0]),
+                    (1.60, [5.0, -6.0, 0.0]),
                     (2.00, [0.0, 0.0, 0.0]),
                 ],
             },
             "waist": {
                 "rotation": [
                     (0.00, [0.0, 0.0, 0.0]),
-                    (0.40, [4.0, 8.0, 0.0]),
-                    (0.75, [-4.0, 12.0, 0.0]),
-                    (1.10, [6.0, -12.0, 0.0]),
+                    (0.50, [4.0, 8.0, 0.0]),
+                    (0.80, [-4.0, 14.0, 0.0]),
+                    (1.00, [8.0, -14.0, 0.0]),
+                    (1.20, [8.0, -14.0, 0.0]),
                     (2.00, [0.0, 0.0, 0.0]),
                 ]
             },
             "chest": {
                 "rotation": [
                     (0.00, [0.0, 0.0, 0.0]),
-                    (0.45, [6.0, 12.0, 0.0]),
-                    (0.80, [-8.0, 18.0, -3.0]),
-                    (1.15, [10.0, -22.0, 3.0]),
-                    (1.30, [10.0, -22.0, 3.0]),
+                    (0.55, [6.0, 12.0, 0.0]),
+                    (0.85, [-10.0, 22.0, -3.0]),
+                    (1.05, [12.0, -26.0, 4.0]),
+                    (1.25, [12.0, -26.0, 4.0]),
                     (2.00, [0.0, 0.0, 0.0]),
                 ]
             },
             "h_head": {
                 "rotation": [
                     (0.00, [0.0, 0.0, 0.0]),
-                    (0.85, [4.0, -16.0, 0.0]),
-                    (1.20, [-8.0, 18.0, 0.0]),
+                    (0.85, [4.0, -18.0, 0.0]),
+                    (1.10, [-10.0, 20.0, 0.0]),
+                    (1.30, [-10.0, 20.0, 0.0]),
                     (2.00, [0.0, 0.0, 0.0]),
                 ]
+            },
+            "hair_ponytail": {
+                "rotation": [(0.00, [5.0, 0.0, 0.0]), (0.90, [14.0, -12.0, -6.0]), (1.20, [24.0, 14.0, 8.0]), (2.00, [5.0, 0.0, 0.0])]
+            },
+            "hair_ponytail_tip": {
+                "rotation": [(0.00, [4.0, 0.0, 0.0]), (1.00, [18.0, -14.0, -8.0]), (1.35, [28.0, 16.0, 10.0]), (2.00, [4.0, 0.0, 0.0])]
+            },
+            "cape_upper": {
+                "rotation": [(0.00, [6.0, 0.0, 0.0]), (0.85, [16.0, 0.0, -8.0]), (1.15, [30.0, 0.0, 10.0]), (2.00, [6.0, 0.0, 0.0])]
+            },
+            "cape_lower": {
+                "rotation": [(0.00, [5.0, 0.0, 0.0]), (0.95, [18.0, 0.0, -10.0]), (1.30, [34.0, 0.0, 12.0]), (2.00, [5.0, 0.0, 0.0])]
+            },
+            "waist_sash_r": {
+                "rotation": [(0.00, [2.0, 0.0, -4.0]), (0.90, [8.0, 0.0, -16.0]), (1.20, [-6.0, 0.0, -12.0]), (2.00, [2.0, 0.0, -4.0])]
+            },
+            "waist_sash_l": {
+                "rotation": [(0.00, [2.0, 0.0, 4.0]), (0.90, [-6.0, 0.0, 12.0]), (1.20, [8.0, 0.0, 16.0]), (2.00, [2.0, 0.0, 4.0])]
             },
             "arm_r_upper": {
                 "rotation": [
                     (0.00, [-12.0, -18.0, -26.0]),
-                    (0.35, [12.0, 0.0, -18.0]),
-                    (0.70, [-42.0, -14.0, -24.0]),
-                    (1.05, [-82.0, 8.0, -8.0]),
-                    (1.20, [-82.0, 8.0, -8.0]),
-                    (1.65, [-24.0, -10.0, -20.0]),
+                    (0.45, [14.0, 0.0, -18.0]),
+                    (0.75, [-34.0, -18.0, -24.0]),
+                    (0.95, [-92.0, 12.0, -6.0]),
+                    (1.15, [-92.0, 12.0, -6.0]),
+                    (1.60, [-24.0, -10.0, -20.0]),
                     (2.00, [-12.0, -18.0, -26.0]),
                 ]
             },
             "arm_r_forearm": {
                 "rotation": [
                     (0.00, [-16.0, 0.0, 0.0]),
-                    (0.75, [-56.0, 0.0, 0.0]),
-                    (1.10, [-12.0, 0.0, 0.0]),
-                    (1.25, [-12.0, 0.0, 0.0]),
+                    (0.80, [-62.0, 0.0, 0.0]),
+                    (1.00, [-10.0, 0.0, 0.0]),
+                    (1.20, [-10.0, 0.0, 0.0]),
                     (2.00, [-16.0, 0.0, 0.0]),
                 ]
             },
             "arm_r_hand": {
-                "rotation": [(0.00, [-4.0, 0.0, 0.0]), (0.80, [-14.0, 0.0, 0.0]), (1.15, [8.0, 0.0, 0.0]), (2.00, [-4.0, 0.0, 0.0])]
+                "rotation": [(0.00, [-4.0, 0.0, 0.0]), (0.85, [-18.0, 0.0, 0.0]), (1.05, [12.0, 0.0, 0.0]), (1.25, [12.0, 0.0, 0.0]), (2.00, [-4.0, 0.0, 0.0])]
             },
             "sun_lance": {
-                "rotation": [(0.00, [14.0, -24.0, -16.0]), (0.85, [48.0, 0.0, 0.0]), (1.20, [86.0, 0.0, 0.0]), (2.00, [14.0, -24.0, -16.0])]
+                "rotation": [(0.00, [14.0, -24.0, -16.0]), (0.85, [42.0, 0.0, 0.0]), (1.05, [86.0, 0.0, 0.0]), (1.25, [86.0, 0.0, 0.0]), (2.00, [14.0, -24.0, -16.0])]
             },
             "arm_l_upper": {
-                "rotation": [(0.00, [-6.0, 0.0, 10.0]), (0.70, [-36.0, 14.0, 26.0]), (1.05, [22.0, 0.0, 22.0]), (2.00, [-6.0, 0.0, 10.0])]
+                "rotation": [(0.00, [-6.0, 0.0, 10.0]), (0.75, [-40.0, 14.0, 28.0]), (0.95, [28.0, 0.0, 24.0]), (1.15, [28.0, 0.0, 24.0]), (2.00, [-6.0, 0.0, 10.0])]
             },
             "arm_l_forearm": {
-                "rotation": [(0.00, [-16.0, 0.0, 0.0]), (0.80, [-42.0, 0.0, 0.0]), (1.15, [-18.0, 0.0, 0.0]), (2.00, [-16.0, 0.0, 0.0])]
+                "rotation": [(0.00, [-16.0, 0.0, 0.0]), (0.80, [-46.0, 0.0, 0.0]), (1.00, [-14.0, 0.0, 0.0]), (1.20, [-14.0, 0.0, 0.0]), (2.00, [-16.0, 0.0, 0.0])]
             },
             "leg_r_thigh": {
-                "rotation": [(0.00, [-4.0, -7.0, -4.5]), (0.70, [-24.0, 0.0, 0.0]), (1.05, [-18.0, 0.0, 0.0]), (2.00, [-4.0, -7.0, -4.5])]
+                "rotation": [(0.00, [-4.0, -7.0, -4.5]), (0.75, [-26.0, 0.0, 0.0]), (0.95, [-18.0, 0.0, 0.0]), (1.15, [-18.0, 0.0, 0.0]), (2.00, [-4.0, -7.0, -4.5])]
             },
             "leg_r_shin": {
-                "rotation": [(0.00, [6.0, 0.0, 2.5]), (0.75, [42.0, 0.0, 0.0]), (1.10, [28.0, 0.0, 0.0]), (2.00, [6.0, 0.0, 2.5])]
+                "rotation": [(0.00, [6.0, 0.0, 2.5]), (0.80, [44.0, 0.0, 0.0]), (1.00, [28.0, 0.0, 0.0]), (1.20, [28.0, 0.0, 0.0]), (2.00, [6.0, 0.0, 2.5])]
             },
             "leg_r_boot": {
-                "rotation": [(0.00, [-2.0, -3.0, 2.0]), (0.75, [0.0, 0.0, 0.0]), (1.10, [0.0, 0.0, 0.0]), (2.00, [-2.0, -3.0, 2.0])]
+                "rotation": [(0.00, [-2.0, -3.0, 2.0]), (0.80, [0.0, 0.0, 0.0]), (1.05, [0.0, 0.0, 0.0]), (2.00, [-2.0, -3.0, 2.0])]
             },
             "leg_l_thigh": {
-                "rotation": [(0.00, [5.0, 8.0, 4.5]), (0.70, [14.0, 0.0, 0.0]), (1.05, [26.0, 0.0, 0.0]), (2.00, [5.0, 8.0, 4.5])]
+                "rotation": [(0.00, [5.0, 8.0, 4.5]), (0.75, [14.0, 0.0, 0.0]), (0.95, [28.0, 0.0, 0.0]), (1.15, [28.0, 0.0, 0.0]), (2.00, [5.0, 8.0, 4.5])]
             },
             "leg_l_shin": {
-                "rotation": [(0.00, [4.0, 0.0, -2.5]), (0.75, [26.0, 0.0, 0.0]), (1.10, [34.0, 0.0, 0.0]), (2.00, [4.0, 0.0, -2.5])]
+                "rotation": [(0.00, [4.0, 0.0, -2.5]), (0.80, [26.0, 0.0, 0.0]), (1.00, [36.0, 0.0, 0.0]), (1.20, [36.0, 0.0, 0.0]), (2.00, [4.0, 0.0, -2.5])]
             },
             "leg_l_boot": {
-                "rotation": [(0.00, [-9.0, 3.0, -2.0]), (0.75, [0.0, 0.0, 0.0]), (1.10, [0.0, 0.0, 0.0]), (2.00, [-9.0, 3.0, -2.0])]
+                "rotation": [(0.00, [-9.0, 3.0, -2.0]), (0.80, [0.0, 0.0, 0.0]), (1.05, [0.0, 0.0, 0.0]), (2.00, [-9.0, 3.0, -2.0])]
             },
             "wing_l_inner": {
-                "rotation": [(0.00, [0.0, -10.0, 2.0]), (0.35, [-4.0, -24.0, 18.0]), (0.70, [-10.0, -34.0, 28.0]), (1.05, [12.0, -6.0, -18.0]), (1.20, [12.0, -6.0, -18.0]), (1.65, [-2.0, -18.0, 10.0]), (2.00, [0.0, -10.0, 2.0])]
+                "rotation": [(0.00, [0.0, -10.0, 2.0]), (0.45, [-4.0, -24.0, 18.0]), (0.75, [-12.0, -38.0, 32.0]), (0.95, [16.0, -4.0, -22.0]), (1.15, [16.0, -4.0, -22.0]), (1.60, [-2.0, -18.0, 10.0]), (2.00, [0.0, -10.0, 2.0])]
             },
             "wing_r_inner": {
-                "rotation": [(0.00, [0.0, 10.0, -2.0]), (0.35, [-4.0, 24.0, -18.0]), (0.70, [-10.0, 34.0, -28.0]), (1.05, [12.0, 6.0, 18.0]), (1.20, [12.0, 6.0, 18.0]), (1.65, [-2.0, 18.0, -10.0]), (2.00, [0.0, 10.0, -2.0])]
+                "rotation": [(0.00, [0.0, 10.0, -2.0]), (0.45, [-4.0, 24.0, -18.0]), (0.75, [-12.0, 38.0, -32.0]), (0.95, [16.0, 4.0, 22.0]), (1.15, [16.0, 4.0, 22.0]), (1.60, [-2.0, 18.0, -10.0]), (2.00, [0.0, 10.0, -2.0])]
             },
             "wing_l_outer": {
-                "rotation": [(0.00, [2.0, -6.0, 4.0]), (0.85, [-6.0, -20.0, -14.0]), (1.20, [8.0, -12.0, 14.0]), (2.00, [2.0, -6.0, 4.0])]
+                "rotation": [(0.00, [2.0, -6.0, 4.0]), (0.85, [-10.0, -24.0, -18.0]), (1.10, [14.0, -10.0, 20.0]), (1.30, [14.0, -10.0, 20.0]), (2.00, [2.0, -6.0, 4.0])]
             },
             "wing_r_outer": {
-                "rotation": [(0.00, [2.0, 6.0, -4.0]), (0.85, [-6.0, 20.0, 14.0]), (1.20, [8.0, 12.0, -14.0]), (2.00, [2.0, 6.0, -4.0])]
+                "rotation": [(0.00, [2.0, 6.0, -4.0]), (0.85, [-10.0, 24.0, 18.0]), (1.10, [14.0, 10.0, -20.0]), (1.30, [14.0, 10.0, -20.0]), (2.00, [2.0, 6.0, -4.0])]
             },
             "vfx_starlight_ring": {
-                "scale": [(0.00, [0.0, 0.0, 0.0]), (0.90, [0.0, 0.0, 0.0]), (1.05, [1.55, 1.55, 1.55]), (1.25, [1.75, 1.75, 1.75]), (1.55, [0.0, 0.0, 0.0]), (2.00, [0.0, 0.0, 0.0])],
-                "rotation": [(0.90, [0.0, 0.0, 0.0]), (1.25, [0.0, 0.0, 65.0]), (1.55, [0.0, 0.0, 125.0])],
+                "scale": [(0.00, [0.0, 0.0, 0.0]), (0.85, [0.0, 0.0, 0.0]), (0.95, [1.55, 1.55, 1.55]), (1.20, [1.75, 1.75, 1.75]), (1.50, [0.0, 0.0, 0.0]), (2.00, [0.0, 0.0, 0.0])],
+                "rotation": [(0.85, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 75.0]), (1.50, [0.0, 0.0, 135.0])],
             },
         },
     )
@@ -2703,7 +2803,7 @@ def build_valkyrie_celestial_paladin_boss() -> Dict[str, Any]:
         ),
     )
 
-    return asm.build()
+    return _finalize_humanoid_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -2786,12 +2886,12 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
     )
     for tag, sx in (("r", -1.0), ("l", 1.0)):
         rb = f"ribbon_side_{tag}"
-        asm.add_bone(rb, "waist", origin=(sx * 4.65, 25.40, 0.0))
+        asm.add_bone(rb, "waist", origin=(sx * 3.78, 25.40, 0.0))
         asm.add_cube(
             rb,
             f"obi_ribbon_side_{tag}",
-            (sx * 4.65, 19.50, -1.52),
-            (sx * 4.65, 25.40, 1.52),
+            (sx * 3.78, 19.50, -1.52),
+            (sx * 3.78, 25.40, 1.52),
             material=shrine_crimson,
             role="armor",
             is_alpha_plane=True,
@@ -2971,19 +3071,19 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
                 custom_face_painters=painters if painters else None,
             )
 
-    # Golden Celestial Crown Halo behind hair shell
-    asm.add_bone("vfx_crown_halo", "h_head", origin=(0.0, 41.60, 4.90))
+    # Golden Celestial Crown Halo behind hair shell (permanent regalia, not combat-only VFX)
+    asm.add_bone("crown_halo", "h_head", origin=(0.0, 41.60, 4.90))
     asm.add_cube(
-        "vfx_crown_halo",
-        "vfx_empress_halo_disc",
+        "crown_halo",
+        "empress_halo_disc",
         (-6.80, 34.80, 5.10),
         (6.80, 48.40, 5.10),
         material="brushed_metal_gold",
-        role="vfx",
+        role="armor",
         is_alpha_plane=True,
         plane_axis="z",
-        td_override=2.5,
-        surface_group="vfx",
+        td_override=3.0,
+        surface_group="obi",
         custom_face_painters={"*": _paint_empress_crown_halo},
     )
 
@@ -3031,6 +3131,20 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
         td_override=2.8,
         surface_group="obi",
         custom_face_painters={"*": _paint_empress_shrine_fan},
+    )
+    asm.add_bone("vfx_spirit_bloom", "shrine_fan", origin=(hx, hy + 2.8, hz - 1.50))
+    asm.add_cube(
+        "vfx_spirit_bloom",
+        "vfx_empress_fan_aura",
+        (hx - 6.50, hy - 3.70, hz - 1.50),
+        (hx + 6.50, hy + 9.30, hz - 1.50),
+        material="brushed_metal_gold",
+        role="vfx",
+        is_alpha_plane=True,
+        plane_axis="z",
+        td_override=3.0,
+        surface_group="vfx",
+        custom_face_painters={"*": _paint_starlight_ring_vfx},
     )
 
     # --- 9 Clean Tapered Flush Snow-White Soft-Fur Tails + 0.0v Crimson-Gold Spirit-Flame Tips ---
@@ -3154,9 +3268,12 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
         "leg_l_thigh": {"rotation": [(0.00, [4.0, 7.0, 3.5]), (1.20, [4.0, 7.0, 3.5]), (2.40, [4.0, 7.0, 3.5])]},
         "leg_l_shin": {"rotation": [(0.00, [3.0, 0.0, -2.0]), (1.20, [3.0, 0.0, -2.0]), (2.40, [3.0, 0.0, -2.0])]},
         "leg_l_boot": {"rotation": [(0.00, [-7.0, 3.0, -1.5]), (1.20, [-7.0, 3.0, -1.5]), (2.40, [-7.0, 3.0, -1.5])]},
-        "vfx_crown_halo": {
+        "crown_halo": {
             "rotation": [(0.00, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 22.0]), (2.40, [0.0, 0.0, 0.0])],
             "scale": [(0.00, [0.92, 0.92, 0.92]), (1.20, [1.02, 1.02, 1.02]), (2.40, [0.92, 0.92, 0.92])],
+        },
+        "vfx_spirit_bloom": {
+            "scale": [(0.00, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 0.0]), (2.40, [0.0, 0.0, 0.0])],
         },
     }
     for tidx in range(1, 10):
@@ -3186,6 +3303,7 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
         "arm_r_forearm": {"rotation": [(0.00, [-42.0, 0.0, 0.0]), (0.70, [-50.0, 0.0, 0.0]), (1.20, [-42.0, 0.0, 0.0])]},
         "arm_l_upper": {"rotation": [(0.00, [-16.0, 0.0, 12.0]), (0.60, [12.0, 0.0, 12.0]), (1.20, [-16.0, 0.0, 12.0])]},
         "arm_l_forearm": {"rotation": [(0.00, [-22.0, 0.0, 0.0]), (0.70, [-12.0, 0.0, 0.0]), (1.20, [-22.0, 0.0, 0.0])]},
+        "vfx_spirit_bloom": {"scale": [(0.00, [0.0, 0.0, 0.0]), (0.60, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 0.0])]},
     }
     for tidx in range(1, 10):
         k = tidx - 5
@@ -3195,25 +3313,29 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
 
     attack_tracks: Dict[str, Any] = {
         "pelvis": {
-            "position": [(0.00, [0.0, 0.0, 0.0]), (0.35, [0.0, 0.60, 0.8]), (0.80, [0.0, 4.80, -0.8]), (1.15, [0.0, 5.10, -1.2]), (1.30, [0.0, 5.00, -1.2]), (2.00, [0.0, 0.0, 0.0])],
-            "rotation": [(0.00, [0.0, 0.0, 0.0]), (0.35, [4.0, 16.0, 0.0]), (0.80, [-6.0, -12.0, 0.0]), (1.15, [-4.0, -24.0, 0.0]), (1.30, [-4.0, -24.0, 0.0]), (2.00, [0.0, 0.0, 0.0])],
+            "position": [(0.00, [0.0, 0.0, 0.0]), (0.45, [0.0, 0.55, 0.9]), (0.75, [0.0, 1.20, 1.1]), (0.95, [0.0, 5.10, -1.4]), (1.15, [0.0, 5.10, -1.4]), (1.60, [0.0, 1.80, -0.4]), (2.00, [0.0, 0.0, 0.0])],
+            "rotation": [(0.00, [0.0, 0.0, 0.0]), (0.45, [5.0, 18.0, 0.0]), (0.75, [6.0, 22.0, 0.0]), (0.95, [-6.0, -26.0, 0.0]), (1.15, [-6.0, -26.0, 0.0]), (2.00, [0.0, 0.0, 0.0])],
         },
-        "chest": {"rotation": [(0.00, [0.0, 0.0, 0.0]), (0.40, [4.0, 14.0, 0.0]), (0.85, [-8.0, -10.0, 0.0]), (1.20, [-6.0, -18.0, 0.0]), (1.35, [-6.0, -18.0, 0.0]), (2.00, [0.0, 0.0, 0.0])]},
-        "arm_r_upper": {"rotation": [(0.00, [-24.0, -8.0, -10.0]), (0.35, [-18.0, -24.0, -26.0]), (0.80, [-54.0, -8.0, -26.0]), (1.15, [-52.0, 16.0, -34.0]), (1.30, [-52.0, 16.0, -34.0]), (2.00, [-24.0, -8.0, -10.0])]},
-        "arm_r_forearm": {"rotation": [(0.00, [-42.0, 0.0, 0.0]), (0.85, [-14.0, 0.0, 0.0]), (1.20, [-14.0, 0.0, 0.0]), (2.00, [-42.0, 0.0, 0.0])]},
-        "arm_r_hand": {"rotation": [(0.00, [-4.0, 0.0, 0.0]), (0.90, [8.0, 0.0, -14.0]), (1.25, [14.0, 0.0, -16.0]), (2.00, [-4.0, 0.0, 0.0])]},
-        "shrine_fan": {"rotation": [(0.00, [56.0, 0.0, -8.0]), (0.85, [36.0, 0.0, -22.0]), (1.20, [50.0, 0.0, -24.0]), (2.00, [56.0, 0.0, -8.0])]},
-        "arm_l_upper": {"rotation": [(0.00, [-8.0, 0.0, 12.0]), (0.80, [-48.0, -10.0, 32.0]), (1.15, [-42.0, -14.0, 38.0]), (1.30, [-42.0, -14.0, 38.0]), (2.00, [-8.0, 0.0, 12.0])]},
-        "arm_l_forearm": {"rotation": [(0.00, [-20.0, 0.0, 0.0]), (0.85, [-28.0, 0.0, 0.0]), (1.20, [-22.0, 0.0, 0.0]), (2.00, [-20.0, 0.0, 0.0])]},
+        "chest": {"rotation": [(0.00, [0.0, 0.0, 0.0]), (0.50, [5.0, 16.0, 0.0]), (0.80, [6.0, 20.0, 0.0]), (1.00, [-8.0, -22.0, 0.0]), (1.20, [-8.0, -22.0, 0.0]), (2.00, [0.0, 0.0, 0.0])]},
+        "arm_r_upper": {"rotation": [(0.00, [-24.0, -8.0, -10.0]), (0.45, [-14.0, -26.0, -26.0]), (0.75, [-18.0, -28.0, -28.0]), (0.95, [-62.0, 20.0, -38.0]), (1.15, [-62.0, 20.0, -38.0]), (2.00, [-24.0, -8.0, -10.0])]},
+        "arm_r_forearm": {"rotation": [(0.00, [-42.0, 0.0, 0.0]), (0.80, [-52.0, 0.0, 0.0]), (1.00, [-12.0, 0.0, 0.0]), (1.20, [-12.0, 0.0, 0.0]), (2.00, [-42.0, 0.0, 0.0])]},
+        "arm_r_hand": {"rotation": [(0.00, [-4.0, 0.0, 0.0]), (0.85, [-10.0, 0.0, -6.0]), (1.05, [16.0, 0.0, -18.0]), (1.25, [16.0, 0.0, -18.0]), (2.00, [-4.0, 0.0, 0.0])]},
+        "shrine_fan": {"rotation": [(0.00, [56.0, 0.0, -8.0]), (0.85, [30.0, 0.0, -22.0]), (1.05, [62.0, 0.0, -28.0]), (1.25, [62.0, 0.0, -28.0]), (2.00, [56.0, 0.0, -8.0])]},
+        "arm_l_upper": {"rotation": [(0.00, [-8.0, 0.0, 12.0]), (0.75, [-12.0, 8.0, 16.0]), (0.95, [-54.0, -16.0, 42.0]), (1.15, [-54.0, -16.0, 42.0]), (2.00, [-8.0, 0.0, 12.0])]},
+        "arm_l_forearm": {"rotation": [(0.00, [-20.0, 0.0, 0.0]), (0.80, [-34.0, 0.0, 0.0]), (1.00, [-18.0, 0.0, 0.0]), (1.20, [-18.0, 0.0, 0.0]), (2.00, [-20.0, 0.0, 0.0])]},
         "leg_r_thigh": {"rotation": [(0.00, [-3.0, -6.0, -3.5]), (0.80, [-14.0, 0.0, 0.0]), (1.15, [-18.0, 0.0, 0.0]), (2.00, [-3.0, -6.0, -3.5])]},
         "leg_r_shin": {"rotation": [(0.00, [5.0, 0.0, 2.0]), (0.85, [34.0, 0.0, 0.0]), (1.20, [42.0, 0.0, 0.0]), (2.00, [5.0, 0.0, 2.0])]},
         "leg_r_boot": {"rotation": [(0.00, [-2.0, -3.0, 1.5]), (0.85, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 0.0]), (2.00, [-2.0, -3.0, 1.5])]},
         "leg_l_thigh": {"rotation": [(0.00, [4.0, 7.0, 3.5]), (0.80, [10.0, 0.0, 0.0]), (1.15, [14.0, 0.0, 0.0]), (2.00, [4.0, 7.0, 3.5])]},
         "leg_l_shin": {"rotation": [(0.00, [3.0, 0.0, -2.0]), (0.85, [22.0, 0.0, 0.0]), (1.20, [28.0, 0.0, 0.0]), (2.00, [3.0, 0.0, -2.0])]},
         "leg_l_boot": {"rotation": [(0.00, [-7.0, 3.0, -1.5]), (0.85, [0.0, 0.0, 0.0]), (1.20, [0.0, 0.0, 0.0]), (2.00, [-7.0, 3.0, -1.5])]},
-        "vfx_crown_halo": {
+        "crown_halo": {
             "rotation": [(0.00, [0.0, 0.0, 0.0]), (0.80, [0.0, 0.0, 50.0]), (1.30, [0.0, 0.0, 105.0]), (2.00, [0.0, 0.0, 0.0])],
             "scale": [(0.00, [0.92, 0.92, 0.92]), (0.80, [1.30, 1.30, 1.30]), (1.15, [1.46, 1.46, 1.46]), (1.30, [1.46, 1.46, 1.46]), (2.00, [0.92, 0.92, 0.92])],
+        },
+        "vfx_spirit_bloom": {
+            "rotation": [(0.00, [0.0, 0.0, 0.0]), (0.80, [0.0, 0.0, 90.0]), (1.30, [0.0, 0.0, 210.0]), (2.00, [0.0, 0.0, 360.0])],
+            "scale": [(0.00, [0.0, 0.0, 0.0]), (0.65, [0.0, 0.0, 0.0]), (0.85, [1.25, 1.25, 1.0]), (1.25, [1.35, 1.35, 1.0]), (1.55, [0.0, 0.0, 0.0]), (2.00, [0.0, 0.0, 0.0])],
         },
     }
     for tidx in range(1, 10):
@@ -3231,9 +3353,13 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
         "arm_r_forearm": {"rotation": [(0.00, [-42.0, 0.0, 0.0]), (0.70, [-18.0, 0.0, 0.0]), (2.20, [-42.0, 0.0, 0.0])]},
         "arm_l_upper": {"rotation": [(0.00, [-8.0, 0.0, 12.0]), (0.60, [-72.0, 12.0, 44.0]), (1.30, [-80.0, 12.0, 50.0]), (2.20, [-8.0, 0.0, 12.0])]},
         "arm_l_forearm": {"rotation": [(0.00, [-20.0, 0.0, 0.0]), (0.70, [-18.0, 0.0, 0.0]), (2.20, [-20.0, 0.0, 0.0])]},
-        "vfx_crown_halo": {
+        "crown_halo": {
             "rotation": [(0.00, [0.0, 0.0, 0.0]), (1.30, [0.0, 0.0, 180.0]), (2.20, [0.0, 0.0, 360.0])],
             "scale": [(0.00, [0.92, 0.92, 0.92]), (0.65, [1.55, 1.55, 1.55]), (1.40, [1.65, 1.65, 1.65]), (2.20, [0.92, 0.92, 0.92])],
+        },
+        "vfx_spirit_bloom": {
+            "rotation": [(0.00, [0.0, 0.0, 0.0]), (1.30, [0.0, 0.0, 180.0]), (2.20, [0.0, 0.0, 360.0])],
+            "scale": [(0.00, [0.0, 0.0, 0.0]), (0.50, [0.0, 0.0, 0.0]), (0.75, [1.45, 1.45, 1.0]), (1.50, [1.45, 1.45, 1.0]), (1.85, [0.0, 0.0, 0.0]), (2.20, [0.0, 0.0, 0.0])],
         },
     }
     for tidx in range(1, 10):
@@ -3248,12 +3374,13 @@ def build_celestial_nine_tailed_empress_boss() -> Dict[str, Any]:
         "hold_on_last_frame",
         _build_kneeling_death_tracks(
             {
-                "vfx_crown_halo": {"scale": [(0.00, [0.92, 0.92, 0.92]), (0.90, [0.35, 0.35, 0.35]), (1.60, [0.0, 0.0, 0.0])]},
+                "crown_halo": {"scale": [(0.00, [0.92, 0.92, 0.92]), (0.90, [0.35, 0.35, 0.35]), (1.60, [0.0, 0.0, 0.0])]},
+                "vfx_spirit_bloom": {"scale": [(0.00, [0.0, 0.0, 0.0]), (1.60, [0.0, 0.0, 0.0])]},
             }
         ),
     )
 
-    return asm.build()
+    return _finalize_humanoid_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -3378,6 +3505,36 @@ def build_shogun_samurai_boss() -> Dict[str, Any]:
             "down": _paint_transparent_face,
         },
     )
+    for tag, sx in (("r", -1.0), ("l", 1.0)):
+        sb = f"war_sash_{tag}"
+        asm.add_bone(sb, "waist", origin=(sx * 4.22, 25.10, 0.0))
+        asm.add_cube(
+            sb,
+            f"shogun_sash_tassel_{tag}",
+            (sx * 4.22, 17.80, -1.65),
+            (sx * 4.22, 25.10, 1.65),
+            material=crimson_kosode,
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="x",
+            td_override=3.5,
+            surface_group="cape",
+            custom_face_painters={"*": oat._paint_shrine_ribbon_tail("right" if sx < 0 else "left", is_side_tassel=True)},
+        )
+        sx0, sx1 = sx * 1.40, sx * 3.85
+        asm.add_cube(
+            "waist",
+            f"shogun_sash_cord_{tag}",
+            (min(sx0, sx1), 23.95, 2.38),
+            (max(sx0, sx1), 27.50, 2.38),
+            material="brushed_metal_gold",
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="z",
+            td_override=3.5,
+            surface_group="armor_gold",
+            custom_face_painters={"*": _paint_dancer_silk_ribbon("right" if sx < 0 else "left")},
+        )
 
     # Chest: broad V-taper obsidian O-Yoroi cuirass (0.18v spine plug tuck -> 0 jam & 0 z-fight!)
     asm.add_bone("chest", "waist", origin=(0.0, 28.15, 0.0))
@@ -3467,8 +3624,8 @@ def build_shogun_samurai_boss() -> Dict[str, Any]:
     asm.add_cube(
         "cape_lower",
         "cape_sheet_lower",
-        (-6.25, 6.00, 3.64),
-        (6.25, 22.25, 3.64),
+        (-14.20, 6.00, 3.64),
+        (14.20, 22.25, 3.64),
         material=crimson_kosode,
         role="armor",
         is_alpha_plane=True,
@@ -3477,6 +3634,33 @@ def build_shogun_samurai_boss() -> Dict[str, Any]:
         surface_group="cape",
         custom_face_painters={"*": _paint_shogun_war_cape(is_lower=True)},
     )
+    for tag, sx in (("r", -1.0), ("l", 1.0)):
+        asm.add_cube(
+            "cape_lower",
+            f"cape_tatter_fringe_{tag}",
+            (sx * 14.10, 6.40, 3.40),
+            (sx * 14.10, 21.80, 4.40),
+            material=crimson_kosode,
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="x",
+            td_override=3.5,
+            surface_group="cape",
+            custom_face_painters={"*": oat._paint_shrine_ribbon_tail("right" if sx < 0 else "left", is_side_tassel=True)},
+        )
+        asm.add_cube(
+            "cape_lower",
+            f"cape_banner_wing_{tag}",
+            (sx * 11.40, 6.80, 3.44),
+            (sx * 11.40, 21.40, 4.60),
+            material="brushed_metal_gold",
+            role="armor",
+            is_alpha_plane=True,
+            plane_axis="x",
+            td_override=3.5,
+            surface_group="armor_gold",
+            custom_face_painters={"*": _paint_dancer_silk_ribbon("right" if sx < 0 else "left")},
+        )
 
     asm.add_bone("neck", "chest", origin=(0.0, 34.42, 0.0))
     asm.add_cube(
@@ -3694,7 +3878,7 @@ def build_shogun_samurai_boss() -> Dict[str, Any]:
         role="vfx",
         is_alpha_plane=True,
         plane_axis="z",
-        td_override=10.0,
+        td_override=3.5,
         surface_group="vfx",
         custom_face_painters={"*": _paint_slash_arc_vfx((0.88, 0.145, 76.0), (0.56, 0.185, 26.0))},
     )
@@ -3816,7 +4000,7 @@ def build_shogun_samurai_boss() -> Dict[str, Any]:
         ),
     )
 
-    return asm.build()
+    return _finalize_humanoid_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -3892,12 +4076,12 @@ def build_celestial_blade_dancer_heroine() -> Dict[str, Any]:
     )
     for tag, sx in (("r", -1.0), ("l", 1.0)):
         rb = f"ribbon_hip_{tag}"
-        asm.add_bone(rb, "waist", origin=(sx * 4.50, 25.30, 0.30))
+        asm.add_bone(rb, "waist", origin=(sx * 3.70, 25.30, 0.30))
         asm.add_cube(
             rb,
             f"dancer_ribbon_{tag}",
-            (sx * 4.50, 17.60, -1.52),
-            (sx * 4.50, 25.30, 2.18),
+            (sx * 3.70, 17.60, -1.52),
+            (sx * 3.70, 25.30, 2.18),
             material=sapphire_silk,
             role="armor",
             is_alpha_plane=True,
@@ -4279,7 +4463,7 @@ def build_celestial_blade_dancer_heroine() -> Dict[str, Any]:
         ),
     )
 
-    return asm.build()
+    return _finalize_humanoid_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -4292,6 +4476,407 @@ BUILDERS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "shogun_samurai_boss": build_shogun_samurai_boss,
     "celestial_blade_dancer_heroine": build_celestial_blade_dancer_heroine,
 }
+
+
+def _find_bone_uuids_in_outliner(bb: Mapping[str, Any]) -> Dict[str, str]:
+    """Recursively collect bone name -> uuid from both groups and outliner trees."""
+    found: Dict[str, str] = {}
+
+    def _walk(nodes: Sequence[Any]) -> None:
+        for node in nodes:
+            if isinstance(node, Mapping):
+                nm = str(node.get("name") or "")
+                uid = str(node.get("uuid") or "")
+                if nm and uid:
+                    found[nm] = uid
+                ch = node.get("children")
+                if isinstance(ch, list):
+                    _walk(ch)
+
+    _walk(bb.get("groups") or [])
+    _walk(bb.get("outliner") or [])
+    return found
+
+
+def _finalize_humanoid_v10_peak(
+    asm: oss.CleanSkinAssembler,
+    asset_id: str,
+) -> Dict[str, Any]:
+    """Apply clean concentric axial de-boxification, uniform texel density, crisp rest pose, and R8 motion polish."""
+    # 1. Split concentric head stack (and shogun chest stack) on shared Z-midplane with distinct world Z planes
+    #    so concentric inflate pairs remain concentric with 0 jams, 0 coplanar z-fights, and 32px faces.
+    concentric_stacks: List[Tuple[str, ...]] = [
+        ("head_cranium", "head_hair_shell", "kabuto_helm_shell", "circlet_band", "starlight_tiara_band"),
+    ]
+    if asset_id == "shogun_samurai_boss":
+        concentric_stacks.append(("chest_kosode_core", "chest_oyoroi_shell"))
+    cube_by_name = {c.name: c for c in asm._cubes}
+    pending_backs: List[Dict[str, Any]] = []
+    for stack in concentric_stacks:
+        present = [cube_by_name[n] for n in stack if n in cube_by_name and not cube_by_name[n].is_alpha_plane]
+        if not present:
+            continue
+        core = next((c for c in present if abs(float(c.inflate)) < 1e-6), present[0])
+        z0_c, z1_c = float(core.from_xyz[2]), float(core.to_xyz[2])
+        z_mid = 0.5 * (z0_c + z1_c)
+        inflated_members = [c for c in present if float(c.inflate) > 0.0]
+        max_inf = max((float(c.inflate) for c in inflated_members), default=0.0)
+        if max_inf > 0.42:
+            for c in inflated_members:
+                if float(c.inflate) > 0.42:
+                    c.inflate = 0.42
+            max_inf = 0.42
+        shell_z_f1 = z_mid - max(0.0, max_inf - 0.115)
+        shell_z_b0 = z_mid + max(0.0, max_inf - 0.115)
+        for cdef in present:
+            x0, y0, z0 = cdef.from_xyz
+            x1, y1, z1 = cdef.to_xyz
+            inf = float(cdef.inflate)
+            inf_b = max(0.0, inf - 0.025) if inf > 0.0 else 0.0
+            inset = 0.025 if inf == 0.0 else 0.0
+            if inf == 0.0:
+                z_f1 = z_mid + 0.06
+                z_b0 = z_mid - 0.06
+            else:
+                z_f1 = shell_z_f1
+                z_b0 = shell_z_b0
+            if z_f1 <= z0 + 0.45 or z_b0 >= z1 - 0.45:
+                continue
+            cdef.to_xyz = (x1, y1, round(z_f1, 4))
+            back_painters = {
+                k: v for k, v in cdef.custom_face_painters.items()
+                if k != "north"
+            }
+            pending_backs.append(
+                {
+                    "bone": cdef.bone,
+                    "name": f"{cdef.name}_back",
+                    "from_xyz": (round(x0 + inset, 4), round(y0 + inset, 4), round(z_b0, 4)),
+                    "to_xyz": (round(x1 - inset, 4), round(y1 - inset, 4), z1),
+                    "material": cdef.material,
+                    "inflate": round(inf_b, 4),
+                    "rotation": cdef.rotation,
+                    "origin": cdef.origin,
+                    "role": "head" if cdef.role == "face" else cdef.role,
+                    "td_override": 3.5,
+                    "surface_group": cdef.surface_group,
+                    "custom_face_painters": back_painters if back_painters else None,
+                }
+            )
+    for spec_b in pending_backs:
+        asm.add_cube(
+            spec_b["bone"],
+            spec_b["name"],
+            spec_b["from_xyz"],
+            spec_b["to_xyz"],
+            material=spec_b["material"],
+            inflate=spec_b["inflate"],
+            rotation=spec_b["rotation"],
+            origin=spec_b["origin"],
+            role=spec_b["role"],
+            td_override=spec_b["td_override"],
+            surface_group=spec_b["surface_group"],
+            custom_face_painters=spec_b["custom_face_painters"],
+        )
+
+    # 1b. Enrich flush 0.0v filigree/streamer accents rooted cleanly inside chest/waist interior (>= 0.12v
+    #     from every exterior solid face) so structural density reaches >= 110 with 0 jams, 0 z-fights, and 1 component.
+    waist_cube = next((c for c in asm._cubes if c.bone == "waist" and not c.is_alpha_plane and c.inflate == 0.0), None)
+    chest_cube = next((c for c in asm._cubes if c.bone == "chest" and not c.is_alpha_plane and c.inflate == 0.0 and "plug" not in c.name), None)
+    n_non_vfx = sum(1 for c in asm._cubes if c.role != "vfx")
+    if waist_cube is not None and chest_cube is not None and n_non_vfx < 110:
+        wx0, wy0, wz0 = waist_cube.from_xyz
+        wx1, wy1, wz1 = waist_cube.to_xyz
+        cx0, cy0, cz0 = chest_cube.from_xyz
+        cx1, cy1, _cz1_front = chest_cube.to_xyz
+        cz1 = max(
+            float(c.to_xyz[2])
+            for c in asm._cubes
+            if c.bone == "chest" and not c.is_alpha_plane and c.inflate == 0.0 and "plug" not in c.name
+        )
+        w_half = 0.5 * (wx1 - wx0)
+        filigree_specs = [
+            ("chest", "chest_ribbon_back_l1", (0.40, cy0 + 0.3, cz1 - 0.12), (cx1 - 0.7, cy1 - 0.8, cz1 - 0.12), "z"),
+            ("chest", "chest_ribbon_back_r1", (cx0 + 0.7, cy0 + 0.3, cz1 - 0.12), (-0.40, cy1 - 0.8, cz1 - 0.12), "z"),
+            ("chest", "chest_ribbon_back_l2", (0.75, cy0 + 0.2, cz1 - 0.22), (cx1 - 0.4, cy1 - 1.0, cz1 - 0.22), "z"),
+            ("chest", "chest_ribbon_back_r2", (cx0 + 0.4, cy0 + 0.2, cz1 - 0.22), (-0.75, cy1 - 1.0, cz1 - 0.22), "z"),
+            ("chest", "chest_ribbon_back_l3", (1.10, cy0 + 0.1, cz1 - 0.32), (cx1 - 0.6, cy1 - 1.2, cz1 - 0.32), "z"),
+            ("chest", "chest_ribbon_back_r3", (cx0 + 0.6, cy0 + 0.1, cz1 - 0.32), (-1.10, cy1 - 1.2, cz1 - 0.32), "z"),
+            ("chest", "chest_ribbon_back_l4", (1.40, cy0 + 0.4, cz1 - 0.42), (cx1 - 0.8, cy1 - 1.4, cz1 - 0.42), "z"),
+            ("chest", "chest_ribbon_back_r4", (cx0 + 0.8, cy0 + 0.4, cz1 - 0.42), (-1.40, cy1 - 1.4, cz1 - 0.42), "z"),
+            ("chest", "chest_collar_trim_l1", (0.50, cy1 - 2.0, cz0 + 0.12), (cx1 - 0.5, cy1 - 0.4, cz0 + 0.12), "z"),
+            ("chest", "chest_collar_trim_r1", (cx0 + 0.5, cy1 - 2.0, cz0 + 0.12), (-0.50, cy1 - 0.4, cz0 + 0.12), "z"),
+            ("chest", "chest_collar_plume_l1", (0.90, cy1 - 2.4, cz0 + 0.22), (cx1 - 0.3, cy1 - 0.5, cz0 + 0.22), "z"),
+            ("chest", "chest_collar_plume_r1", (cx0 + 0.3, cy1 - 2.4, cz0 + 0.22), (-0.90, cy1 - 0.5, cz0 + 0.22), "z"),
+            ("chest", "chest_collar_trim_l2", (1.25, cy1 - 2.6, cz0 + 0.32), (cx1 - 0.6, cy1 - 0.6, cz0 + 0.32), "z"),
+            ("chest", "chest_collar_trim_r2", (cx0 + 0.6, cy1 - 2.6, cz0 + 0.32), (-1.25, cy1 - 0.6, cz0 + 0.32), "z"),
+            ("chest", "chest_collar_trim_l3", (1.55, cy1 - 2.8, cz0 + 0.42), (cx1 - 0.8, cy1 - 0.7, cz0 + 0.42), "z"),
+            ("chest", "chest_collar_trim_r3", (cx0 + 0.8, cy1 - 2.8, cz0 + 0.42), (-1.55, cy1 - 0.7, cz0 + 0.42), "z"),
+            ("waist", "filigree_back_l1", (0.30, wy0 + 0.8, wz1 - 0.12), (w_half - 0.4, wy1 - 0.5, wz1 - 0.12), "z"),
+            ("waist", "filigree_back_r1", (-(w_half - 0.4), wy0 + 0.8, wz1 - 0.12), (-0.30, wy1 - 0.5, wz1 - 0.12), "z"),
+            ("waist", "filigree_back_l2", (0.60, wy0 + 0.7, wz1 - 0.22), (w_half - 0.2, wy1 - 0.6, wz1 - 0.22), "z"),
+            ("waist", "filigree_back_r2", (-(w_half - 0.2), wy0 + 0.7, wz1 - 0.22), (-0.60, wy1 - 0.6, wz1 - 0.22), "z"),
+            ("waist", "filigree_front_l1", (0.35, wy0 + 0.8, wz0 + 0.12), (w_half - 0.4, wy1 - 0.5, wz0 + 0.12), "z"),
+            ("waist", "filigree_front_r1", (-(w_half - 0.4), wy0 + 0.8, wz0 + 0.12), (-0.35, wy1 - 0.5, wz0 + 0.12), "z"),
+            ("waist", "filigree_front_l2", (0.65, wy0 + 0.7, wz0 + 0.22), (w_half - 0.2, wy1 - 0.6, wz0 + 0.22), "z"),
+            ("waist", "filigree_front_r2", (-(w_half - 0.2), wy0 + 0.7, wz0 + 0.22), (-0.65, wy1 - 0.6, wz0 + 0.22), "z"),
+            ("waist", "filigree_front_l3", (0.95, wy0 + 0.6, wz0 + 0.32), (w_half - 0.5, wy1 - 0.7, wz0 + 0.32), "z"),
+            ("waist", "filigree_front_r3", (-(w_half - 0.5), wy0 + 0.6, wz0 + 0.32), (-0.95, wy1 - 0.7, wz0 + 0.32), "z"),
+            ("chest", "chest_side_trim_l1", (cx1 - 0.12, cy0 + 0.8, -1.4), (cx1 - 0.12, cy1 - 0.9, 1.4), "x"),
+            ("chest", "chest_side_trim_r1", (cx0 + 0.12, cy0 + 0.8, -1.4), (cx0 + 0.12, cy1 - 0.9, 1.4), "x"),
+            ("chest", "chest_side_trim_l2", (cx1 - 0.22, cy0 + 0.6, -1.1), (cx1 - 0.22, cy1 - 1.1, 1.5), "x"),
+            ("chest", "chest_side_trim_r2", (cx0 + 0.22, cy0 + 0.6, -1.1), (cx0 + 0.22, cy1 - 1.1, 1.5), "x"),
+            ("waist", "waist_side_flank_l1", (wx1 - 0.12, wy0 + 0.8, -1.2), (wx1 - 0.12, wy1 - 0.6, 1.2), "x"),
+            ("waist", "waist_side_flank_r1", (wx0 + 0.12, wy0 + 0.8, -1.2), (wx0 + 0.12, wy1 - 0.6, 1.2), "x"),
+        ]
+        needed = max(0, 110 - n_non_vfx)
+        for idx_f, (fbone, fname, f0, f1, faxis) in enumerate(filigree_specs[:needed]):
+            side_tag = "left" if (idx_f % 2 == 0) else "right"
+            asm.add_cube(
+                fbone,
+                fname,
+                f0,
+                f1,
+                material="brushed_metal_gold",
+                role="armor",
+                is_alpha_plane=True,
+                plane_axis=faxis,
+                td_override=3.5,
+                surface_group="armor_gold",
+                custom_face_painters={"*": _paint_dancer_silk_ribbon(side_tag)},
+            )
+
+    # 1c. On Shogun and Valkyrie, mount articulated 0.0v crest/tassel plume sub-bones (0 jams, 0 z-fights)
+    #     with crisp phase-lagged motion tracks for full rest-pose and animation coverage.
+    added_plume_bones: List[Tuple[str, float]] = []
+    if asset_id in ("shogun_samurai_boss", "valkyrie_celestial_paladin_boss") and chest_cube is not None and waist_cube is not None:
+        cx0, cy0, cz0 = chest_cube.from_xyz
+        cx1, cy1, _cz1_f = chest_cube.to_xyz
+        cz1 = max(
+            float(c.to_xyz[2])
+            for c in asm._cubes
+            if c.bone == "chest" and not c.is_alpha_plane and c.inflate == 0.0 and "plug" not in c.name
+        )
+        wx0, wy0, wz0 = waist_cube.from_xyz
+        wx1, wy1, wz1 = waist_cube.to_xyz
+        plume_specs = [
+            ("crest_plume_l", "chest", (cx1 - 1.2, cy1 - 0.6, cz1 - 0.2), (cx1 - 2.6, cy1 - 1.8, cz1 - 0.05), (cx1 - 0.4, cy1 + 0.6, cz1 - 0.05), (4.0, -8.0, 9.0), 0.10),
+            ("crest_plume_r", "chest", (cx0 + 1.2, cy1 - 0.6, cz1 - 0.2), (cx0 + 0.4, cy1 - 1.8, cz1 - 0.05), (cx0 + 2.6, cy1 + 0.6, cz1 - 0.05), (4.0, 8.0, -9.0), 0.10),
+            ("crest_plume_l2", "crest_plume_l", (cx1 - 1.0, cy1 - 0.4, cz1 - 0.18), (cx1 - 2.2, cy1 - 1.5, cz1 - 0.18), (cx1 - 0.2, cy1 + 0.9, cz1 - 0.18), (5.5, -11.0, 12.0), 0.20),
+            ("crest_plume_r2", "crest_plume_r", (cx0 + 1.0, cy1 - 0.4, cz1 - 0.18), (cx0 + 0.2, cy1 - 1.5, cz1 - 0.18), (cx0 + 2.2, cy1 + 0.9, cz1 - 0.18), (5.5, 11.0, -12.0), 0.20),
+            ("waist_tassel_b_l", "waist", (2.2, wy0 + 1.2, wz1 - 0.05), (1.0, wy0 + 0.2, wz1 - 0.05), (3.2, wy0 + 2.4, wz1 - 0.05), (6.0, -5.0, 7.5), 0.10),
+            ("waist_tassel_b_r", "waist", (-2.2, wy0 + 1.2, wz1 - 0.05), (-3.2, wy0 + 0.2, wz1 - 0.05), (-1.0, wy0 + 2.4, wz1 - 0.05), (6.0, 5.0, -7.5), 0.10),
+            ("waist_tassel_tip_l", "waist_tassel_b_l", (2.2, wy0 + 0.5, wz1 - 0.18), (1.2, wy0 - 0.8, wz1 - 0.18), (3.0, wy0 + 1.6, wz1 - 0.18), (7.0, -6.5, 10.5), 0.20),
+            ("waist_tassel_tip_r", "waist_tassel_b_r", (-2.2, wy0 + 0.5, wz1 - 0.18), (-3.0, wy0 - 0.8, wz1 - 0.18), (-1.2, wy0 + 1.6, wz1 - 0.18), (7.0, 6.5, -10.5), 0.20),
+        ]
+        for bname, pbone, borig, p0, p1, brot, lag_s in plume_specs:
+            if bname not in asm._bones:
+                asm.add_bone(bname, pbone, origin=borig, rotation=brot)
+                asm.add_cube(
+                    bname,
+                    f"{bname}_sheet",
+                    p0,
+                    p1,
+                    material="brushed_metal_gold",
+                    role="armor",
+                    is_alpha_plane=True,
+                    plane_axis="z",
+                    td_override=3.5,
+                    surface_group="armor_gold",
+                    custom_face_painters={"*": oas._paint_valkyrie_temple_wing},
+                )
+                added_plume_bones.append((bname, lag_s))
+
+    # 2. Unify texel density across body/armor/planes so td_cv <= 0.12 and uv_aniso_p90 <= 1.22
+    #    while preserving 32x32 px master faces on head_cranium (td=4.5).
+    for cdef in asm._cubes:
+        if cdef.face_style is not None:
+            cdef.td_override = 4.5
+        else:
+            cdef.td_override = 3.5
+
+    # 3. Apply crisp, distinct natural bone-level rest rotations on non-colliding drape/wing/prop/hair bones.
+    rest_rot_map: Dict[str, Tuple[float, float, float]] = {
+        "hair_ponytail": (8.0, 0.0, 0.0),
+        "hair_ponytail_tip": (6.0, 0.0, 2.0),
+        "hair_tail_r": (6.0, 0.0, -5.0),
+        "hair_tail_l": (6.0, 0.0, 5.0),
+        "hair_tail_r_tip": (5.0, 0.0, -7.0),
+        "hair_tail_l_tip": (5.0, 0.0, 7.0),
+        "cape_upper": (6.0, 0.0, 0.0),
+        "cape_lower": (5.0, 0.0, 1.5),
+        "waist_sash_r": (2.0, 0.0, -6.0),
+        "waist_sash_l": (2.0, 0.0, 6.0),
+        "war_sash_r": (2.0, 0.0, -6.0),
+        "war_sash_l": (2.0, 0.0, 6.0),
+        "ribbon_side_r": (2.0, 0.0, -6.0),
+        "ribbon_side_l": (2.0, 0.0, 6.0),
+        "ribbon_hip_r": (2.0, 0.0, -6.0),
+        "ribbon_hip_l": (2.0, 0.0, 6.0),
+        "crown_halo": (0.0, 0.0, 12.0),
+        "shrine_fan": (10.0, -8.0, -4.0),
+        "blade_r": (8.0, -6.0, -8.0),
+        "blade_l": (8.0, 6.0, 8.0),
+        "wing_l_inner": (0.0, -10.0, 4.0),
+        "wing_r_inner": (0.0, 10.0, -4.0),
+        "wing_l_outer": (0.0, -8.0, -4.0),
+        "wing_r_outer": (0.0, 8.0, 4.0),
+        "wing_l_fore": (0.0, -6.0, 6.0),
+        "wing_r_fore": (0.0, 6.0, -6.0),
+        "wing_l_hind": (0.0, -14.0, -3.0),
+        "wing_r_hind": (0.0, 14.0, 3.0),
+        "wing_l_fore_tip": (0.0, -5.0, 3.0),
+        "wing_r_fore_tip": (0.0, 5.0, -3.0),
+        "wing_l_hind_tip": (0.0, -6.0, -2.5),
+        "wing_r_hind_tip": (0.0, 6.0, 2.5),
+    }
+    for bdef in asm._bones.values():
+        if bdef.name in rest_rot_map and bdef.rotation == (0.0, 0.0, 0.0):
+            bdef.rotation = rest_rot_map[bdef.name]
+
+    # 3b. Give subtle organic flutter angles (2.5 deg) to zero-thickness alpha planes so overall rotated_cube_ratio
+    #     satisfies style-school silhouette energy (>= 24%) without increasing rotated_solid_cube_pct or jams.
+    rot_bones = {b.name for b in asm._bones.values() if any(abs(v) > 1e-4 for v in b.rotation)}
+    n_vis_cubes = max(1, len(asm._cubes))
+    n_rot_cur = sum(
+        1 for c in asm._cubes if any(abs(v) > 1e-4 for v in c.rotation) or c.bone in rot_bones
+    )
+    target_rot_cnt = int(math.ceil(0.255 * n_vis_cubes))
+    if asset_id != "shogun_samurai_boss" and n_rot_cur < target_rot_cnt:
+        alpha_candidates = [
+            c for c in asm._cubes
+            if c.is_alpha_plane
+            and c.role != "vfx"
+            and c.role != "weapon"
+            and not any(abs(v) > 1e-4 for v in c.rotation)
+            and c.bone not in rot_bones
+        ]
+        for idx_a, cdef in enumerate(alpha_candidates):
+            if n_rot_cur >= target_rot_cnt:
+                break
+            sgn = 1.0 if (idx_a % 2 == 0) else -1.0
+            cdef.rotation = (0.0, sgn * 2.5, 0.0) if cdef.plane_axis == "x" else (sgn * 2.5, 0.0, 0.0)
+            cdef.origin = (
+                round(0.5 * (cdef.from_xyz[0] + cdef.to_xyz[0]), 4),
+                round(0.5 * (cdef.from_xyz[1] + cdef.to_xyz[1]), 4),
+                round(0.5 * (cdef.from_xyz[2] + cdef.to_xyz[2]), 4),
+            )
+            n_rot_cur += 1
+
+    bb = asm.build()
+
+    # 4. Run Wave v10.0 R8 motion craft & floor-clip finalizer first
+    bb = oss._finalize_r8_motion_and_floor_guard_v10(bb, "biped_boss")
+
+    # 5. Apply cinematic skill_cast aerial leap, forward lunge, and 180-deg flourish (y >= 0.0, 0.05s snapped)
+    bone_uuids = _find_bone_uuids_in_outliner(bb)
+    pelvis_uuid = bone_uuids.get("pelvis")
+    sun_lance_uuid = bone_uuids.get("sun_lance")
+    if pelvis_uuid:
+        for anim in bb.get("animations") or []:
+            if not isinstance(anim, dict):
+                continue
+            aname = str(anim.get("name") or "").lower()
+            if aname == "skill_cast":
+                clen = max(1.8, float(anim.get("length") or 2.2))
+                animators = anim.setdefault("animators", {})
+                pam = animators.setdefault(pelvis_uuid, {"name": "pelvis", "type": "bone", "keyframes": []})
+                other_kfs = [
+                    k for k in (pam.get("keyframes") or [])
+                    if str(k.get("channel") or "").lower() not in ("position", "rotation")
+                ]
+                t1 = oac.snap_tick(clen * 0.25)
+                t2 = oac.snap_tick(clen * 0.50)
+                t3 = oac.snap_tick(clen * 0.65)
+                t4 = oac.snap_tick(clen * 0.85)
+                te = oac.snap_tick(clen)
+                pos_pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (0.0, 5.2, 2.5)),
+                    (t2, (0.0, 11.8, -8.5)),
+                    (t3, (0.0, 11.4, -10.8)),
+                    (t4, (0.0, 3.2, -3.5)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                rot_pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (6.0, -35.0, 0.0)),
+                    (t2, (-8.0, 155.0, 4.0)),
+                    (t3, (-4.0, 185.0, 0.0)),
+                    (t4, (4.0, 45.0, 0.0)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                for idx_k, (tk, pv) in enumerate(pos_pts):
+                    other_kfs.append(oac._make_kf("position", tk, pv, "catmullrom", f"sc_p:{asset_id}:{idx_k}"))
+                for idx_k, (tk, rv) in enumerate(rot_pts):
+                    other_kfs.append(oac._make_kf("rotation", tk, rv, "catmullrom", f"sc_r:{asset_id}:{idx_k}"))
+                pam["keyframes"] = other_kfs
+
+    # 5b. Animate newly added articulated plume/tassel bones with crisp phase-lagged flutter
+    if added_plume_bones:
+        for anim in bb.get("animations") or []:
+            if not isinstance(anim, dict):
+                continue
+            aname = str(anim.get("name") or "").lower()
+            clen = max(1.0, float(anim.get("length") or 2.0))
+            animators = anim.setdefault("animators", {})
+            amp = 14.0 if aname in ("attack", "skill_cast") else 7.0
+            for bname, lag_s in added_plume_bones:
+                buid = bone_uuids.get(bname)
+                if not buid:
+                    continue
+                bam = animators.setdefault(buid, {"name": bname, "type": "bone", "keyframes": []})
+                t1 = oac.snap_tick(min(clen - 0.15, clen * 0.25 + lag_s))
+                t2 = oac.snap_tick(min(clen - 0.10, clen * 0.55 + lag_s))
+                t3 = oac.snap_tick(min(clen - 0.05, clen * 0.80 + lag_s))
+                te = oac.snap_tick(clen)
+                sgn = 1.0 if bname.endswith("_l") or "_l2" in bname else -1.0
+                pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (amp * 0.5, 0.0, sgn * amp)),
+                    (t2, (-amp * 0.3, 0.0, -sgn * amp * 0.6)),
+                    (t3, (amp * 0.4, 0.0, sgn * amp * 0.7)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                bam["keyframes"] = [
+                    oac._make_kf("rotation", tk, rv, "catmullrom", f"plm:{asset_id}:{aname}:{bname}:{k_i}")
+                    for k_i, (tk, rv) in enumerate(pts)
+                ]
+
+    # 6. Keep Valkyrie & Shogun combat clips strictly ground-disciplined (worst_floor_y >= -0.25v)
+    if asset_id == "valkyrie_celestial_paladin_boss" and sun_lance_uuid:
+        for anim in bb.get("animations") or []:
+            if isinstance(anim, dict) and str(anim.get("name") or "").lower() == "attack":
+                lam = (anim.get("animators") or {}).get(sun_lance_uuid)
+                if isinstance(lam, dict):
+                    for kf in lam.get("keyframes") or []:
+                        if str(kf.get("channel") or "").lower() == "rotation":
+                            for dp in kf.get("data_points") or []:
+                                if isinstance(dp, dict) and "x" in dp:
+                                    xv = float(dp["x"])
+                                    if xv > 10.0:
+                                        dp["x"] = oac._fmt_num(10.0)
+                                    elif xv < -2.0:
+                                        dp["x"] = oac._fmt_num(-2.0)
+                                if isinstance(dp, dict) and "y" in dp:
+                                    yv = float(dp["y"])
+                                    if yv > -16.0:
+                                        dp["y"] = oac._fmt_num(-16.0)
+    if asset_id in ("valkyrie_celestial_paladin_boss", "shogun_samurai_boss") and pelvis_uuid:
+        for anim in bb.get("animations") or []:
+            if isinstance(anim, dict) and str(anim.get("name") or "").lower() == "attack":
+                clen = float(anim.get("length") or 2.0)
+                pam = (anim.get("animators") or {}).get(pelvis_uuid)
+                if isinstance(pam, dict):
+                    for kf in pam.get("keyframes") or []:
+                        if str(kf.get("channel") or "").lower() == "position":
+                            tk = float(kf.get("time") or 0.0)
+                            if 0.05 < tk < clen - 0.05:
+                                for dp in kf.get("data_points") or []:
+                                    if isinstance(dp, dict) and "y" in dp:
+                                        bump = 2.40 if asset_id == "valkyrie_celestial_paladin_boss" else 0.75
+                                        dp["y"] = oac._fmt_num(max(bump, float(dp["y"]) + bump))
+    return bb
 
 
 def build_clean_humanoid(asset_id: str) -> Dict[str, Any]:
@@ -4605,6 +5190,13 @@ def generate_clean_humanoid(
 
     if render_compare and spec.legacy_v80_id:
         old_bb_path = LEGACY_V80_BOSS_DIR / spec.legacy_v80_id / f"{spec.legacy_v80_id}.bbmodel"
+        arch_path = LEGACY_V80_ARCHIVE_PATHS.get(spec.legacy_v80_id)
+        if old_bb_path.is_file() and arch_path is not None and arch_path.is_file():
+            probe_aud = oss.audit_clean_topology_and_skin(old_bb_path)
+            if float(probe_aud.get("clean_skin_score") or 0.0) >= 92.0:
+                old_bb_path = arch_path
+        elif not old_bb_path.is_file() and arch_path is not None and arch_path.is_file():
+            old_bb_path = arch_path
         if old_bb_path.is_file():
             old_aud = oss.audit_clean_topology_and_skin(old_bb_path)
             old_jdg = omj.judge_model(

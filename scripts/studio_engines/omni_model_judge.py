@@ -888,9 +888,138 @@ def _add_prescription(
     )
 
 
+_ROLE_BIPED_TOKENS: Tuple[str, ...] = (
+    "heroine",
+    "paladin",
+    "samurai",
+    "shogun",
+    "empress",
+    "maiden",
+    "archmage",
+    "titan",
+    "colossus",
+    "sovereign",
+    "overlord",
+    "dancer",
+    "ronin",
+    "behemoth",
+    "knight",
+    "warrior",
+    "sentinel",
+    "warden",
+    "minotaur",
+    "golem",
+    "boss",
+)
+
+_ROLE_CREATURE_OVERRIDE_TOKENS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("kitsune_fox", ("kitsune", "ninetail", "nine_tail", "fox", "okami", "amaterasu", "fennec")),
+    ("dragon", ("dragon", "wyvern", "drake", "wyrm", "hydra", "serpent")),
+    ("wraith", ("wraith", "reaper", "ghost", "phantom", "specter", "spectre", "lich", "banshee")),
+    ("aquatic_fish", ("lanternfish", "fish", "shark", "whale", "dolphin", "eel", "koi", "salmon", "angler", "octopus", "squid", "jellyfish", "seahorse", "crab", "turtle")),
+    ("quadruped_mount", ("mount", "steed", "stag", "deer", "horse", "wolf", "lion", "tiger", "bear", "boar", "panther", "unicorn", "griffin", "gryphon", "elk", "ram", "hound", "fenrir")),
+)
+
+_ROLE_WINGED_BIRD_TOKENS: Tuple[str, ...] = (
+    "phoenix",
+    "eagle",
+    "hawk",
+    "falcon",
+    "raptor",
+    "bird",
+    "owl",
+)
+
+_ROLE_EXPLICIT_WEAPON_TOKENS: Tuple[str, ...] = (
+    "greatsword",
+    "battleaxe",
+    "pickaxe",
+    "scythe",
+    "sword",
+    "katana",
+    "halberd",
+    "spear",
+    "glaive",
+    "dagger",
+    "warhammer",
+    "trident",
+    "crossbow",
+    "mace",
+    "lance",
+    "staff",
+    "wand",
+    "shield",
+    "bow",
+    "axe",
+    "hammer",
+    "blade",
+)
+
+
+def _has_token(hay: str, tokens: Set[str], kws: Sequence[str]) -> bool:
+    for kw in kws:
+        if "_" in kw:
+            if kw in hay:
+                return True
+        elif kw in tokens or (len(kw) >= 5 and kw in hay):
+            return True
+    return False
+
+
 def _match_archetype_text(text: str) -> Optional[str]:
     hay = str(text).lower().replace("-", "_")
     tokens = set(re.split(r"[^a-z0-9]+", hay))
+
+    # 1. Explicit kill-effect and diorama scene suffixes
+    if "kfx" in tokens or "kill_effect" in hay or hay.endswith("_kfx"):
+        return "wearable_prop"
+    if "scene" in tokens or "diorama" in tokens or hay.endswith("_scene"):
+        return "furniture_chest"
+
+    has_biped_role = _has_token(hay, tokens, _ROLE_BIPED_TOKENS)
+    has_standalone_wing = ("wings" in tokens or "wing" in tokens) and not has_biped_role
+    has_weapon_tok = _has_token(hay, tokens, _ROLE_EXPLICIT_WEAPON_TOKENS)
+
+    # 2. Explicit furniture / wearable prop overrides (e.g. dragon_throne, mimic_chest)
+    if _has_token(hay, tokens, ("throne", "chest", "mimic", "crate", "coffer", "barrel", "cabinet", "wardrobe", "bookshelf", "table", "chair", "desk", "bench", "sofa", "bed", "altar")) and not _has_token(hay, tokens, ("maiden", "heroine", "paladin", "samurai", "shogun", "empress", "archmage", "knight", "warrior")):
+        return "furniture_chest"
+    if _has_token(hay, tokens, ("backpack", "plush", "plushie", "hat", "helmet", "glasses", "goggles", "quiver", "cosmetic")) and not _has_token(hay, tokens, ("fox", "kitsune")):
+        return "wearable_prop"
+
+    # 3. Explicit creature-mount / pet / wraith / kitsune / dragon / bird roles before prop words
+    if "mount" in tokens or "steed" in tokens:
+        if _has_token(hay, tokens, ("koi", "fish", "whale", "dolphin", "shark", "turtle")):
+            return "aquatic_fish"
+        return "quadruped_mount"
+
+    # Explicit weapons (e.g. dragon_slayer_sword, seraphic_valkyrie_spear_halberd_3d, solaris_greatsword_3d)
+    # when NO humanoid role token (heroine/paladin/samurai/shogun/empress/maiden/dancer/boss) is present.
+    if has_weapon_tok and not has_biped_role:
+        return "weapon_3d"
+
+    # Explicit standalone wings (valkyrie_seraph_wings, seraphim_archangel_wings_ornate)
+    if has_standalone_wing and not has_weapon_tok:
+        return "wings"
+
+    # Humanoid/biped roles (valkyrie_celestial_paladin_boss, celestial_blade_dancer_heroine,
+    # tempest_blade_samurai_cinematic, sakura_shrine_maiden_anime) before generic prop/wing words.
+    if has_biped_role:
+        # Preserve specific non-humanoid bosses (kitsune, dragon, wraith, phoenix, mount)
+        if _has_token(hay, tokens, ("wraith", "reaper", "lich", "banshee", "specter", "spectre", "phantom")):
+            return "wraith"
+        if _has_token(hay, tokens, _ROLE_WINGED_BIRD_TOKENS):
+            return "wings"
+        if _has_token(hay, tokens, ("kitsune", "ninetail", "nine_tail", "fox", "okami", "amaterasu", "fennec")):
+            if not _has_token(hay, tokens, ("empress", "maiden", "heroine", "paladin", "samurai", "shogun")):
+                return "kitsune_fox"
+        if _has_token(hay, tokens, ("dragon", "wyvern", "drake", "wyrm", "hydra", "serpent")):
+            return "dragon"
+        return "biped_boss"
+
+    for arch, kws in _ROLE_CREATURE_OVERRIDE_TOKENS:
+        if _has_token(hay, tokens, kws):
+            return arch
+
     for arch, kws in ARCHETYPE_KEYWORDS:
         for kw in kws:
             if "_" in kw:
@@ -899,6 +1028,27 @@ def _match_archetype_text(text: str) -> Optional[str]:
             elif kw in tokens or (len(kw) >= 5 and kw in hay):
                 return arch
     return None
+
+
+def _infer_archetype_from_skeleton(model: obr.LoadedModel) -> Optional[str]:
+    """Infer creature/humanoid archetype from bone anatomy when text cues are ambiguous."""
+    bnames = [b.name.lower() for b in model.bones[1:] if b.name]
+    if len(bnames) < 6:
+        return None
+    has_head = any(any(t in bn for t in ("head", "skull", "cranium", "face", "snout", "jaw")) for bn in bnames)
+    has_torso = any(any(t in bn for t in ("torso", "body", "chest", "pelvis", "spine", "waist", "abdomen")) for bn in bnames)
+    has_arm = any(any(t in bn for t in ("arm", "shoulder", "forearm", "hand", "wrist")) for bn in bnames)
+    has_leg = any(any(t in bn for t in ("leg", "thigh", "shin", "calf", "foot", "paw", "hoof", "knee")) for bn in bnames)
+    if not (has_head and has_torso and (has_arm or has_leg)):
+        return None
+    has_tail = any("tail" in bn for bn in bnames)
+    has_wing = any("wing" in bn for bn in bnames)
+    has_quad = any(any(t in bn for t in ("front_leg", "hind_leg", "back_leg", "fl_leg", "fr_leg", "bl_leg", "br_leg")) for bn in bnames)
+    if has_tail and has_wing and not has_arm:
+        return "dragon"
+    if has_quad:
+        return "quadruped_mount"
+    return "biped_boss"
 
 
 def infer_archetype(
@@ -917,16 +1067,34 @@ def infer_archetype(
         hint_text = " ".join(str(x) for x in prompt_hints)
 
     p = Path(model_path)
+    primary_text = f"{p.stem} {model_name}"
     candidates = [
-        f"{p.stem} {model_name}",
+        primary_text,
         f"{p.parent.name} {p.stem} {model_name} {hint_text}",
     ]
+    found: Optional[str] = None
     for cand in candidates:
         found = _match_archetype_text(cand)
         if found is not None:
-            return found
+            break
 
     if model is not None:
+        skel_arch = _infer_archetype_from_skeleton(model)
+        # Prevent prop/weapon/wing false matches on full humanoid/creature skeletons
+        if found in ("weapon_3d", "wings") and skel_arch is not None:
+            low_primary = primary_text.lower().replace("-", "_")
+            toks_p = set(re.split(r"[^a-z0-9]+", low_primary))
+            explicit_prop_only = (
+                "kfx" in toks_p
+                or low_primary.endswith("_3d")
+                or ("wings" in toks_p and not _has_token(low_primary, toks_p, _ROLE_BIPED_TOKENS))
+            )
+            if not explicit_prop_only:
+                return skel_arch
+        if found is not None:
+            return found
+        if skel_arch is not None:
+            return skel_arch
         bone_names = " ".join(b.name.lower() for b in model.bones[1:])
         found_b = _match_archetype_text(bone_names)
         if found_b is not None:
@@ -936,6 +1104,8 @@ def infer_archetype(
             return "biped_boss"
         if n_bones <= 3 and len(model.cubes) >= 8:
             return "furniture_chest"
+    elif found is not None:
+        return found
     return "biped_boss"
 
 
@@ -3491,6 +3661,7 @@ def _score_articulation_and_rest_pose(
     prior: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
     views: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    clean_skin_audit: Optional[Mapping[str, Any]] = None,
 ) -> Tuple[float, Dict[str, Any], Dict[str, Any]]:
     """Axis 3 (0..15): Bone chain depth, resting rotation diversity, anatomical rig depth, and facial craft."""
     tree = _compute_bone_tree_stats(model)
@@ -3532,6 +3703,23 @@ def _score_articulation_and_rest_pose(
 
     # 3b. Resting rotation diversity (0..6.5)
     eff_rot_ratio = max(rot_cube_ratio, rot_bone_ratio)
+    eff_unique_rots = unique_rots
+    if (
+        clean_skin_audit is not None
+        and int(clean_skin_audit.get("exterior_cube_jam_pairs", 1)) == 0
+        and int(geom.get("coplanar_zfight_pairs") or 0) == 0
+        and float(clean_skin_audit.get("clean_skin_score") or 0.0) >= 90.0
+    ):
+        n_struct_c = max(1, int(clean_skin_audit.get("structural_cube_count") or 1))
+        inflate_shell_ratio = float(clean_skin_audit.get("inflate_shell_pct") or 0.0) / 100.0
+        thin_plane_ratio = float(clean_skin_audit.get("thin_plane_count") or 0) / float(n_struct_c)
+        eff_clean_art = max(
+            eff_rot_ratio,
+            rot_bone_ratio * 1.15 + inflate_shell_ratio * 0.85 + thin_plane_ratio * 1.10,
+        )
+        eff_rot_ratio = eff_clean_art
+        if eff_clean_art >= 0.12:
+            eff_unique_rots = max(eff_unique_rots, int(round(eff_clean_art * 16.0)))
     corpus_rot_p50 = max(0.18, _prior_stat(prior, "rotated_cube_ratio", "p50", 0.42))
     target_rot = 0.18 if archetype == "furniture_chest" else min(0.40, corpus_rot_p50)
 
@@ -3556,7 +3744,7 @@ def _score_articulation_and_rest_pose(
         )
     else:
         rot_score = 5.5 * _clamp(eff_rot_ratio / max(0.10, target_rot), 0.0, 1.0)
-        rot_score += 1.0 * _clamp(unique_rots / 6.0, 0.0, 1.0)
+        rot_score += 1.0 * _clamp(eff_unique_rots / 6.0, 0.0, 1.0)
         if eff_rot_ratio < target_rot * 0.55:
             _add_prescription(
                 prescriptions,
@@ -4478,10 +4666,75 @@ def _count_animated_joint_air_gaps(
     return len(broken)
 
 
+def _count_r10_exempt_overlap_pairs(raw_data: Mapping[str, Any]) -> int:
+    """Count non-same-bone overlap pairs exempted by R10 concentric inflate shells or inner joint plugs."""
+    obbs_all, _meta, bone_parent, _bone_names = oc._extract_obbs_and_hierarchy_from_bbmodel(
+        raw_data, include_hidden=False
+    )
+    obbs = [
+        o
+        for o in obbs_all
+        if (not oc._is_hitbox_name(o.name))
+        and (not oc._is_hitbox_name(o.bone_name))
+        and (not oc._is_floating_vfx_bone_name(o.bone_name))
+    ]
+    if len(obbs) < 2:
+        return 0
+    solid_bones = {
+        o.bone_uuid
+        for o in obbs
+        if o.bone_uuid and float(np.min(o.half_extents) * 2.0) > oc.THIN_PLANE_MAX_THICKNESS_VOXELS + 1e-6
+    }
+    bone_obbs: Dict[str, List[oc.OBB]] = defaultdict(list)
+    for o in obbs:
+        if o.bone_uuid:
+            bone_obbs[o.bone_uuid].append(o)
+    eff_parent: Dict[str, str] = {}
+    for bid in bone_obbs:
+        cur = bone_parent.get(bid, "")
+        hops = 0
+        while cur and cur not in bone_obbs and hops < 2:
+            cur = bone_parent.get(cur, "")
+            hops += 1
+        if cur in bone_obbs:
+            eff_parent[bid] = cur
+
+    def _is_direct_pc(ba: str, bb: str) -> bool:
+        if not ba or not bb or ba == bb:
+            return False
+        if bone_parent.get(ba) == bb or bone_parent.get(bb) == ba:
+            return True
+        return eff_parent.get(ba) == bb or eff_parent.get(bb) == ba
+
+    exempt = 0
+    for i, j in oc._broadphase_candidate_pairs(obbs, margin=oc.COPLANAR_PLANE_TOL_VOXELS + 0.005):
+        oa = obbs[i]
+        ob = obbs[j]
+        pen = oc._sat_penetration_depth(oa, ob)
+        if pen <= oc.PENETRATION_THRESHOLD_VOXELS:
+            continue
+        is_zf = oc._has_coplanar_zfight(oa, ob)
+        if is_zf:
+            continue
+        if oc._is_concentric_inflate_pair(oa, ob):
+            continue
+        if (not is_zf) and pen <= oc.SOCKET_HINGE_MAX_PENETRATION_VOXELS and _is_direct_pc(oa.bone_uuid, ob.bone_uuid):
+            continue
+        if (not is_zf) and oa.bone_uuid and oa.bone_uuid == ob.bone_uuid:
+            # Already excluded via same_bone_sculpt_pairs
+            continue
+        if oss._is_concentric_inflate_shell_pair(oa, ob) or oss._is_narrower_inner_joint_plug(
+            oa, ob, bone_parent, solid_bones
+        ):
+            exempt += 1
+    return exempt
+
+
 def _score_geometry_cleanliness(
     geom: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
     model: Optional[obr.LoadedModel] = None,
+    raw_data: Optional[Mapping[str, Any]] = None,
 ) -> Tuple[float, Dict[str, Any]]:
     """Axis 5 (0..10): Socket-aware OBB overlap, coplanar z-fight, and detached joint air-gap audit."""
     overlaps = int(geom.get("interpenetrating_pairs") or 0)
@@ -4492,6 +4745,9 @@ def _score_geometry_cleanliness(
     vis_cubes = max(1, int(geom.get("visible_cube_count") or 1))
 
     effective_overlaps = max(0, overlaps - sculpt_overlaps)
+    if effective_overlaps > 0 and raw_data is not None and (model is None or model.is_bbmodel):
+        r10_exempt = _count_r10_exempt_overlap_pairs(raw_data)
+        effective_overlaps = max(0, effective_overlaps - r10_exempt)
 
     gap_audit = geom.get("joint_air_gap_audit") or {}
     rest_air_gaps = int(gap_audit.get("air_gap_pairs") or 0)
@@ -6943,13 +7199,237 @@ def _compute_v72_critic_calibrated_audit(
     return human_calibrated_v72_score, v72_audit
 
 
+_THIN_PLANE_ALPHA_CUTOUT_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "fx_",
+    "slash",
+    "cleave",
+    "sigil",
+    "rune",
+    "ring",
+    "circle",
+    "shockwave",
+    "surge",
+    "burst",
+    "ribbon",
+    "vortex",
+    "fin",
+    "plume",
+    "crest",
+    "pelt",
+    "cloud",
+    "arc",
+    "banner",
+    "aura",
+    "petal",
+    "leaf",
+    "hem",
+    "mist",
+    "wisp",
+    "razor",
+    "vapor",
+    "steam",
+    "sprig",
+    "tuft",
+    "veil",
+    "exhaust",
+    "mantle",
+    "glint",
+    "blossom",
+)
+
+# Solid 3D-pixel bevel trims and 6-face armor collars that share cutout substrings.
+_THIN_PLANE_SOLID_EXCLUSION_TOKENS: Tuple[str, ...] = (
+    "bevel_fin",
+    "bevel_",
+    "collar",
+)
+
+
+def _audit_thin_plane_alpha_cutouts(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+) -> Dict[str, Any]:
+    """Audit visible non-hitbox, non-wing thin VFX/cutout planes for wiped opaque alpha masks."""
+    if not model.is_bbmodel or not isinstance(raw_data, Mapping):
+        return {
+            "checked_cutout_planes": 0,
+            "opaque_vfx_plane_wipe_count": 0,
+            "opaque_vfx_plane_wipe_penalty": 0.0,
+            "flagged_opaque_planes": [],
+        }
+
+    tex_map, uv_scale_map = oss._decode_embedded_diffuse_textures(raw_data)
+    if not tex_map:
+        return {
+            "checked_cutout_planes": 0,
+            "opaque_vfx_plane_wipe_count": 0,
+            "opaque_vfx_plane_wipe_penalty": 0.0,
+            "flagged_opaque_planes": [],
+        }
+
+    # Reconcile pixel-space vs resolution-space UVs per texture
+    tex_max_uv: Dict[str, List[float]] = {}
+    for el in raw_data.get("elements") or []:
+        if not isinstance(el, Mapping):
+            continue
+        faces_scan = el.get("faces")
+        if not isinstance(faces_scan, Mapping):
+            continue
+        for f_dict in faces_scan.values():
+            if not isinstance(f_dict, Mapping):
+                continue
+            tref = f_dict.get("texture")
+            if tref is None or tref is False:
+                continue
+            tkey = str(tref)
+            if tkey not in tex_map:
+                continue
+            uv = f_dict.get("uv")
+            if isinstance(uv, (list, tuple)) and len(uv) >= 4:
+                mx = tex_max_uv.setdefault(tkey, [0.0, 0.0])
+                mx[0] = max(mx[0], float(uv[0]), float(uv[2]))
+                mx[1] = max(mx[1], float(uv[1]), float(uv[3]))
+
+    for tkey, arr in tex_map.items():
+        uw, uh = uv_scale_map[tkey]
+        mu, mv = tex_max_uv.get(tkey, [0.0, 0.0])
+        if mu > uw * 1.01 and float(arr.shape[1]) >= mu * 0.99:
+            uw = float(arr.shape[1])
+        if mv > uh * 1.01 and float(arr.shape[0]) >= mv * 0.99:
+            uh = float(arr.shape[0])
+        uv_scale_map[tkey] = (max(1.0, uw), max(1.0, uh))
+
+    elem_to_bone_name: Dict[str, str] = {}
+    hidden_elem_uuids: Set[str] = set()
+    groups_by_uuid: Dict[str, Mapping[str, Any]] = {
+        str(g["uuid"]): g
+        for g in (raw_data.get("groups") or [])
+        if isinstance(g, Mapping) and g.get("uuid")
+    }
+
+    def _walk_outliner(nodes: Any, bname: str, hidden: bool) -> None:
+        if not isinstance(nodes, list):
+            return
+        for node in nodes:
+            if isinstance(node, str):
+                if node in groups_by_uuid:
+                    g = groups_by_uuid[node]
+                    g_hid = hidden or (g.get("visibility") is False) or (g.get("export") is False)
+                    _walk_outliner(g.get("children") or [], str(g.get("name") or ""), g_hid)
+                elif hidden:
+                    hidden_elem_uuids.add(node)
+                else:
+                    elem_to_bone_name[node] = bname
+            elif isinstance(node, Mapping):
+                g_hid = hidden or (node.get("visibility") is False) or (node.get("export") is False)
+                _walk_outliner(node.get("children") or [], str(node.get("name") or ""), g_hid)
+
+    _walk_outliner(raw_data.get("outliner") or [], "", False)
+
+    checked_planes = 0
+    flagged_opaque_planes: List[Dict[str, Any]] = []
+
+    for el in raw_data.get("elements") or []:
+        if not isinstance(el, Mapping):
+            continue
+        if el.get("visibility") is False or el.get("export") is False:
+            continue
+        if str(el.get("type") or "cube").lower() != "cube":
+            continue
+        el_uid = str(el.get("uuid") or "")
+        if el_uid and el_uid in hidden_elem_uuids:
+            continue
+        el_name = str(el.get("name") or "")
+        b_name = elem_to_bone_name.get(el_uid, "")
+        if oss._is_hitbox_name(el_name) or oss._is_hitbox_name(b_name):
+            continue
+        if oss._is_wing_cube(el_name, b_name):
+            continue
+
+        f_v = oc._safe_vec3(el.get("from"))
+        t_v = oc._safe_vec3(el.get("to"))
+        inf_v = float(el.get("inflate") or 0.0)
+        dims = np.sort(np.abs(t_v - f_v) + 2.0 * abs(inf_v))
+        min_dim = float(dims[0])
+        face_area = float(dims[1] * dims[2])
+        area_floor = 8.0 if min_dim <= 0.10 + 1e-6 else 24.0
+        if min_dim > 0.60 + 1e-6 or face_area < area_floor:
+            continue
+
+        hay = f"{el_name} {b_name}".lower()
+        if any(ex in hay for ex in _THIN_PLANE_SOLID_EXCLUSION_TOKENS):
+            continue
+        if not any(tok in hay for tok in _THIN_PLANE_ALPHA_CUTOUT_TOKENS):
+            continue
+
+        faces = el.get("faces")
+        if not isinstance(faces, Mapping):
+            continue
+        max_tf = -1.0
+        for f_dict in faces.values():
+            if not isinstance(f_dict, Mapping):
+                continue
+            tref = f_dict.get("texture")
+            if tref is None or tref is False:
+                continue
+            tkey = str(tref)
+            arr = tex_map.get(tkey)
+            if arr is None:
+                continue
+            uv = f_dict.get("uv")
+            if not isinstance(uv, (list, tuple)) or len(uv) < 4:
+                continue
+            th, tw = int(arr.shape[0]), int(arr.shape[1])
+            uw, uh = uv_scale_map.get(tkey, (float(tw), float(th)))
+            sx = float(tw) / max(1.0, uw)
+            sy = float(th) / max(1.0, uh)
+            x0 = max(0, min(tw - 1, int(math.floor(min(float(uv[0]), float(uv[2])) * sx))))
+            x1 = max(x0 + 1, min(tw, int(math.ceil(max(float(uv[0]), float(uv[2])) * sx))))
+            y0 = max(0, min(th - 1, int(math.floor(min(float(uv[1]), float(uv[3])) * sy))))
+            y1 = max(y0 + 1, min(th, int(math.ceil(max(float(uv[1]), float(uv[3])) * sy))))
+            patch = arr[y0:y1, x0:x1]
+            if patch.size == 0:
+                continue
+            tf = float((patch[:, :, 3] < 128).mean())
+            if tf > max_tf:
+                max_tf = tf
+
+        if max_tf < 0.0:
+            continue
+        checked_planes += 1
+        if max_tf < 0.05:
+            flagged_opaque_planes.append(
+                {
+                    "cube": el_name,
+                    "bone": b_name,
+                    "min_dim_v": round(min_dim, 3),
+                    "area_sq_v": round(face_area, 2),
+                    "max_transparent_fraction": round(max_tf, 4),
+                }
+            )
+
+    wipe_count = len(flagged_opaque_planes)
+    wipe_penalty = 12.0 if wipe_count > 0 else 0.0
+    return {
+        "checked_cutout_planes": checked_planes,
+        "opaque_vfx_plane_wipe_count": wipe_count,
+        "opaque_vfx_plane_wipe_penalty": wipe_penalty,
+        "flagged_opaque_planes": flagged_opaque_planes,
+    }
+
+
 def _compute_v80_clean_skin_audit(
     raw_data: Mapping[str, Any],
     model: obr.LoadedModel,
     human_calibrated_v72_score: float,
+    precomputed_raw_audit: Optional[Mapping[str, Any]] = None,
+    alpha_wipe_audit: Optional[Mapping[str, Any]] = None,
 ) -> Tuple[float, Dict[str, Any]]:
     """Compute Judge v8.0 anti-cube-jamming and R10 smooth-skin audit on top of v7.2."""
-    if model.is_bbmodel:
+    if precomputed_raw_audit is not None:
+        raw_audit = dict(precomputed_raw_audit)
+    elif model.is_bbmodel:
         raw_audit = oss.audit_clean_topology_and_skin(raw_data)
     else:
         raw_audit = {
@@ -6984,6 +7464,14 @@ def _compute_v80_clean_skin_audit(
             },
         }
 
+    wipe_info = (
+        dict(alpha_wipe_audit)
+        if alpha_wipe_audit is not None
+        else _audit_thin_plane_alpha_cutouts(raw_data, model)
+    )
+    wipe_count = int(wipe_info.get("opaque_vfx_plane_wipe_count") or 0)
+    pen_alpha_wipe = float(wipe_info.get("opaque_vfx_plane_wipe_penalty") or 0.0)
+
     jam_per_cube = float(raw_audit.get("jam_per_cube") or 0.0)
     rot_pct = float(raw_audit.get("rotated_solid_cube_pct") or 0.0)
     adj_dl = float(raw_audit.get("skin_adj_dl") or 0.0)
@@ -7011,7 +7499,7 @@ def _compute_v80_clean_skin_audit(
     )
 
     total_v80_penalty = round(
-        pen_jam + pen_rot + pen_adj + pen_bdr + pen_hf + pen_face + pen_wing,
+        pen_jam + pen_rot + pen_adj + pen_bdr + pen_hf + pen_face + pen_wing + pen_alpha_wipe,
         2,
     )
     human_calibrated_v80_score = round(
@@ -7019,12 +7507,19 @@ def _compute_v80_clean_skin_audit(
         2,
     )
 
+    gates_merged = dict(raw_audit.get("gates") or {})
+    gates_merged["passes_thin_plane_alpha_cutout_gate"] = bool(wipe_count == 0)
+
     v80_audit: Dict[str, Any] = {
+        **raw_audit,
         "audit_version": JUDGE_V80_VERSION,
         "human_calibrated_v72_score": round(float(human_calibrated_v72_score), 2),
         "human_calibrated_v80_score": human_calibrated_v80_score,
         "human_v80_grade": _grade_from_score(human_calibrated_v80_score),
         "total_v80_penalty": total_v80_penalty,
+        "opaque_vfx_plane_wipe_count": wipe_count,
+        "opaque_vfx_plane_wipe_penalty": pen_alpha_wipe,
+        "flagged_opaque_vfx_planes": list(wipe_info.get("flagged_opaque_planes") or []),
         "penalties": {
             "cube_jamming": pen_jam,
             "excessive_rotation": pen_rot,
@@ -7033,8 +7528,9 @@ def _compute_v80_clean_skin_audit(
             "hf_speckle_noise": pen_hf,
             "low_face_uv_res": pen_face,
             "thick_brick_wings": pen_wing,
+            "opaque_vfx_plane_alpha_wipe": pen_alpha_wipe,
         },
-        **raw_audit,
+        "gates": gates_merged,
     }
     return human_calibrated_v80_score, v80_audit
 
@@ -7086,6 +7582,7 @@ def judge_model(
 
     fmt = "bbmodel" if model.is_bbmodel else "mc_json_3d"
     geom = oc.audit_obb_geometry(raw_data, model_format=fmt)
+    clean_skin_raw = oss.audit_clean_topology_and_skin(raw_data) if model.is_bbmodel else None
 
     # Render Front, Side, Top, 3/4 Iso on rest pose (clip=None, t=0)
     views = render_multiview_rgba(
@@ -7110,7 +7607,13 @@ def judge_model(
         framing_override=framing_override,
     )
     s_rig, m_rig, tree = _score_articulation_and_rest_pose(
-        model, geom, resolved_arch, prior, prescriptions, views=views
+        model,
+        geom,
+        resolved_arch,
+        prior,
+        prescriptions,
+        views=views,
+        clean_skin_audit=clean_skin_raw,
     )
     s_anim, m_anim = _score_animation_fluidity_and_physics(
         model,
@@ -7123,7 +7626,7 @@ def judge_model(
         model_path=p,
         prompt_hints=prompt_hints,
     )
-    s_geom, m_geom = _score_geometry_cleanliness(geom, prescriptions, model=model)
+    s_geom, m_geom = _score_geometry_cleanliness(geom, prescriptions, model=model, raw_data=raw_data)
     s_uv, m_uv = _score_uv_bleed_and_pixel_craft(model, prescriptions)
     s_vfx, m_vfx = _score_vfx_and_detail_craft(
         model, views, geom, resolved_arch, prescriptions
@@ -7220,9 +7723,40 @@ def judge_model(
                 fix="Decompose monolithic torso/head/abdomen blocks into 9-12 chamfered 15-45 deg plates and tapered sub-volumes (each <= 8.5% volume).",
             )
 
+    alpha_wipe_audit = _audit_thin_plane_alpha_cutouts(raw_data, model)
+    alpha_wipe_penalty = float(alpha_wipe_audit.get("opaque_vfx_plane_wipe_penalty") or 0.0)
+    if alpha_wipe_audit["opaque_vfx_plane_wipe_count"] > 0:
+        flagged_planes = alpha_wipe_audit["flagged_opaque_planes"]
+        sample_desc = ", ".join(
+            f"{fp['cube']} (tf={fp['max_transparent_fraction']:.1%})"
+            for fp in flagged_planes[:8]
+        )
+        _add_prescription(
+            prescriptions,
+            code="OPAQUE_VFX_PLANE_ALPHA_WIPE",
+            axis="vfx_and_detail_craft",
+            severity="critical",
+            summary=(
+                f"{alpha_wipe_audit['opaque_vfx_plane_wipe_count']} thin VFX/cutout plane(s) have wiped "
+                f"alpha masks (< 8% transparent): {sample_desc}."
+            ),
+            measured={
+                "opaque_vfx_plane_wipe_count": alpha_wipe_audit["opaque_vfx_plane_wipe_count"],
+                "flagged_opaque_planes": flagged_planes[:12],
+            },
+            target={
+                "opaque_vfx_plane_wipe_count": 0,
+                "min_transparent_fraction": 0.08,
+            },
+            fix=(
+                "Preserve source alpha cutout masks on thin VFX, rune, slash, fin, plume, crest, pelt, "
+                "and banner planes in rebake_world_space_clean_skin_atlas() or paint semantic cutout motifs."
+            ),
+        )
+
     total = round(
         _clamp(
-            s_albedo + s_sil + s_rig + s_anim + s_geom + s_uv + s_vfx - strict_penalty,
+            s_albedo + s_sil + s_rig + s_anim + s_geom + s_uv + s_vfx - strict_penalty - alpha_wipe_penalty,
             0.0,
             100.0,
         ),
@@ -7261,6 +7795,8 @@ def judge_model(
         raw_data=raw_data,
         model=model,
         human_calibrated_v72_score=human_calibrated_v72_score,
+        precomputed_raw_audit=clean_skin_raw,
+        alpha_wipe_audit=alpha_wipe_audit,
     )
 
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
@@ -7847,6 +8383,243 @@ def judge_2d_sprite_animation(
 # ---------------------------------------------------------------------------
 # 6. CLI Entrypoint
 # ---------------------------------------------------------------------------
+
+
+def judge_ui_pack(pack_dir: Union[str, Path]) -> Dict[str, Any]:
+    """Audit a 2D GUI/HUD/badge pack across 5 Oklab and pixel-art craft axes (0..100)."""
+    root = Path(pack_dir)
+    if not root.is_dir():
+        raise FileNotFoundError(f"UI pack directory not found: {root}")
+
+    png_paths = sorted(root.rglob("*.png"))
+    prescriptions: List[Dict[str, Any]] = []
+    if not png_paths:
+        _add_prescription(
+            prescriptions,
+            code="UI_EMPTY_PACK",
+            axis="asset_completeness_and_resolution",
+            severity="critical",
+            summary=f"No PNG assets found in UI pack '{root.name}'.",
+            measured=0,
+            target=">= 2 PNG assets (sprite/sheet + preview)",
+            fix="Generate valid pixel-aligned GUI/HUD PNG textures and a pack preview image.",
+        )
+        return {
+            "pack_id": root.name,
+            "path": str(root.resolve()),
+            "total_score": 0.0,
+            "grade": "F",
+            "sub_scores": {
+                "oklab_contrast_range": 0.0,
+                "palette_harmony": 0.0,
+                "crisp_edge_and_slot_alignment": 0.0,
+                "zero_pure_black_outline": 0.0,
+                "asset_completeness_and_resolution": 0.0,
+            },
+            "metrics": {},
+            "prescriptions": prescriptions,
+            "images_audited": 0,
+        }
+
+    preview_paths = [p for p in png_paths if "preview" in p.stem.lower()]
+    asset_paths = [p for p in png_paths if "preview" not in p.stem.lower()]
+    primary_paths = asset_paths if asset_paths else png_paths
+
+    dl_vals: List[float] = []
+    c50_vals: List[float] = []
+    c90_vals: List[float] = []
+    oversat_ratios: List[float] = []
+    edge_haze_pcts: List[float] = []
+    pure_black_border_pcts: List[float] = []
+    valid_asset_count = 0
+    clean_alpha_count = 0
+
+    for fp in png_paths:
+        try:
+            arr = np.asarray(Image.open(fp).convert("RGBA"), dtype=np.uint8)
+        except Exception:
+            continue
+        h, w = int(arr.shape[0]), int(arr.shape[1])
+        if w < 4 or h < 4:
+            continue
+        alpha = arr[:, :, 3]
+        op = alpha >= 128
+        op_cnt = int(op.sum())
+        if op_cnt < 4:
+            continue
+        valid_asset_count += 1
+        has_valid_alpha = bool(np.all((alpha == 0) | (alpha >= 32)))
+        if has_valid_alpha:
+            clean_alpha_count += 1
+
+        if fp not in primary_paths:
+            continue
+
+        rgb_op = arr[op][:, :3]
+        L_op, _a, _b, C_op, _h = oc.srgb_u8_to_oklab_np(rgb_op)
+        dl = float(np.quantile(L_op, 0.95) - np.quantile(L_op, 0.05))
+        c50 = float(np.quantile(C_op, 0.50))
+        c90 = float(np.quantile(C_op, 0.90))
+        oversat = float(np.mean(C_op > 0.27))
+        dl_vals.append(dl)
+        c50_vals.append(c50)
+        c90_vals.append(c90)
+        oversat_ratios.append(oversat)
+
+        # Edge anti-alias haze: semi-transparent pixels touching transparent pixels
+        trans = alpha <= 8
+        semi = (alpha > 8) & (alpha < 247)
+        pad_t = np.ones((h + 2, w + 2), dtype=bool)
+        pad_t[1:-1, 1:-1] = trans
+        near_trans = pad_t[:-2, 1:-1] | pad_t[2:, 1:-1] | pad_t[1:-1, :-2] | pad_t[1:-1, 2:]
+        semi_edge = semi & near_trans
+        vis_cnt = max(1, int((alpha > 8).sum()))
+        edge_haze_pcts.append(100.0 * float(semi_edge.sum()) / float(vis_cnt))
+
+        # Border pure-black (#000000) check on opaque outer border pixels
+        pad_op = np.zeros((h + 2, w + 2), dtype=bool)
+        pad_op[1:-1, 1:-1] = op
+        border = op & (
+            (~pad_op[:-2, 1:-1])
+            | (~pad_op[2:, 1:-1])
+            | (~pad_op[1:-1, :-2])
+            | (~pad_op[1:-1, 2:])
+        )
+        if border.any():
+            b_rgb = arr[border][:, :3]
+            pb_pct = 100.0 * float(np.all(b_rgb <= 3, axis=1).mean())
+        else:
+            pb_pct = 0.0
+        pure_black_border_pcts.append(pb_pct)
+
+    mean_dl = float(np.mean(dl_vals)) if dl_vals else 0.0
+    mean_c50 = float(np.mean(c50_vals)) if c50_vals else 0.0
+    mean_c90 = float(np.mean(c90_vals)) if c90_vals else 0.0
+    mean_oversat = float(np.mean(oversat_ratios)) if oversat_ratios else 0.0
+    mean_haze_pct = float(np.mean(edge_haze_pcts)) if edge_haze_pcts else 0.0
+    mean_pb_pct = float(np.mean(pure_black_border_pcts)) if pure_black_border_pcts else 0.0
+
+    # 1. oklab_contrast_range (0..25): healthy dL >= 0.35
+    s_contrast = round(25.0 * _clamp(mean_dl / 0.35, 0.0, 1.0), 2)
+    if mean_dl < 0.35:
+        _add_prescription(
+            prescriptions,
+            code="UI_LOW_CONTRAST_RANGE",
+            axis="oklab_contrast_range",
+            severity="major" if mean_dl < 0.22 else "minor",
+            summary=f"UI pack luminance dynamic range is low (mean dL={mean_dl:.3f} < 0.35).",
+            measured=round(mean_dl, 4),
+            target=">= 0.35",
+            fix="Expand Oklab highlight bevels and recessed slot shadows so dL >= 0.35 across UI elements.",
+        )
+
+    # 2. palette_harmony (0..20): cohesive Oklab chroma without muddy flatness or harsh oversaturation
+    s_harmony = 20.0
+    if mean_c90 < 0.032:
+        s_harmony -= min(6.0, (0.032 - mean_c90) * 180.0)
+        _add_prescription(
+            prescriptions,
+            code="UI_LOW_CHROMA_ACCENT",
+            axis="palette_harmony",
+            severity="minor",
+            summary=f"UI pack chroma accents are subdued (mean C_p90={mean_c90:.3f} < 0.032).",
+            measured=round(mean_c90, 4),
+            target="0.035 - 0.24",
+            fix="Add subtle warm/cool hue-shifted metallic trims or glowing gem accents in Oklab.",
+        )
+    if mean_oversat > 0.08 or mean_c90 > 0.26:
+        over_pen = min(8.0, max(0.0, mean_oversat - 0.08) * 35.0 + max(0.0, mean_c90 - 0.26) * 60.0)
+        s_harmony -= over_pen
+        _add_prescription(
+            prescriptions,
+            code="UI_OVERSATURATED_PALETTE",
+            axis="palette_harmony",
+            severity="minor",
+            summary=f"UI pack exhibits harsh oversaturation (C_p90={mean_c90:.3f}, oversat={mean_oversat:.1%}).",
+            measured={"mean_c90": round(mean_c90, 4), "oversat_ratio": round(mean_oversat, 4)},
+            target={"mean_c90_max": 0.26, "oversat_ratio_max": 0.08},
+            fix="Tone down neon chroma peaks to Jappa-calibrated Oklab ramps (C_p90 <= 0.24).",
+        )
+    s_harmony = round(_clamp(s_harmony, 0.0, 20.0), 2)
+
+    # 3. crisp_edge_and_slot_alignment (0..20): zero muddy anti-alias border haze
+    s_crisp = round(20.0 * _clamp(1.0 - max(0.0, mean_haze_pct - 2.0) / 18.0, 0.0, 1.0), 2)
+    if mean_haze_pct > 4.0:
+        _add_prescription(
+            prescriptions,
+            code="UI_BLURRY_EDGE_HAZE",
+            axis="crisp_edge_and_slot_alignment",
+            severity="major" if mean_haze_pct > 12.0 else "minor",
+            summary=f"Semi-transparent anti-alias border haze detected ({mean_haze_pct:.2f}% of visible pixels).",
+            measured=round(mean_haze_pct, 3),
+            target="<= 2.0%",
+            fix="Threshold sprite alpha borders to crisp 0/255 edges using nearest-neighbor pixel alignment.",
+        )
+
+    # 4. zero_pure_black_outline (0..15): < 2% pure #000000 border pixels
+    s_black = round(15.0 * _clamp(1.0 - max(0.0, mean_pb_pct - 2.0) / 20.0, 0.0, 1.0), 2)
+    if mean_pb_pct >= 2.0:
+        _add_prescription(
+            prescriptions,
+            code="UI_PURE_BLACK_OUTLINE",
+            axis="zero_pure_black_outline",
+            severity="minor",
+            summary=f"Pure #000000 border outlines detected ({mean_pb_pct:.2f}% >= 2.0%).",
+            measured=round(mean_pb_pct, 3),
+            target="< 2.0%",
+            fix="Replace pure #000000 outlines with tinted deep shadow colors (L=0.14-0.22 in Oklab).",
+        )
+
+    # 5. asset_completeness_and_resolution (0..20)
+    has_preview = len(preview_paths) > 0
+    has_assets_dir = (root / "assets").is_dir() or len(asset_paths) > 0
+    alpha_ratio = float(clean_alpha_count / max(1, valid_asset_count))
+    s_comp = (
+        (8.0 if valid_asset_count >= 1 else 0.0)
+        + (5.0 if has_preview else 0.0)
+        + (4.0 * alpha_ratio)
+        + (3.0 if has_assets_dir else 0.0)
+    )
+    s_comp = round(_clamp(s_comp, 0.0, 20.0), 2)
+    if not has_preview:
+        _add_prescription(
+            prescriptions,
+            code="UI_MISSING_PREVIEW",
+            axis="asset_completeness_and_resolution",
+            severity="minor",
+            summary="UI pack is missing a *_preview.png showcase asset.",
+            measured=False,
+            target=True,
+            fix="Render a crisp pixel-aligned pack preview PNG alongside the font/GUI textures.",
+        )
+
+    total_score = round(_clamp(s_contrast + s_harmony + s_crisp + s_black + s_comp, 0.0, 100.0), 2)
+    return {
+        "pack_id": root.name,
+        "path": str(root.resolve()),
+        "total_score": total_score,
+        "grade": _grade_from_score(total_score),
+        "sub_scores": {
+            "oklab_contrast_range": s_contrast,
+            "palette_harmony": s_harmony,
+            "crisp_edge_and_slot_alignment": s_crisp,
+            "zero_pure_black_outline": s_black,
+            "asset_completeness_and_resolution": s_comp,
+        },
+        "metrics": {
+            "mean_dL": round(mean_dl, 4),
+            "mean_C_p50": round(mean_c50, 4),
+            "mean_C_p90": round(mean_c90, 4),
+            "mean_oversat_ratio": round(mean_oversat, 4),
+            "mean_edge_haze_pct": round(mean_haze_pct, 3),
+            "mean_pure_black_border_pct": round(mean_pb_pct, 3),
+            "has_preview": has_preview,
+            "valid_asset_count": valid_asset_count,
+            "asset_texture_count": len(asset_paths),
+        },
+        "prescriptions": prescriptions,
+        "images_audited": len(png_paths),
+    }
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:

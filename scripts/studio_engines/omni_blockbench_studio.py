@@ -19,9 +19,11 @@ import io
 import json
 import math
 from pathlib import Path
+import struct
 import sys
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+import zlib
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -305,6 +307,30 @@ CATALOG: Dict[str, AssetSpec] = {
         "seraphic_valkyrie_spear_halberd_3d", "weapons", "Seraphic Valkyrie Spear Halberd 3D", "valkyrie_radiant_diagonal_cleave",
         has_bbmodel=True, has_mc_json=True, has_anim_texture=True, default_yaw=24.0, default_pitch=10.0,
     ),
+    "exotic_warrior_solar_greatsword_3d": AssetSpec(
+        "exotic_warrior_solar_greatsword_3d", "weapons", "Exotic Warrior Solar Greatsword 3D", "solar_skill_surge",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=24.0, default_pitch=14.0,
+    ),
+    "exotic_mage_astral_staff_3d": AssetSpec(
+        "exotic_mage_astral_staff_3d", "weapons", "Exotic Mage Astral Staff 3D", "skill_astral_surge",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=26.0, default_pitch=14.0,
+    ),
+    "exotic_ranger_wind_longbow_3d": AssetSpec(
+        "exotic_ranger_wind_longbow_3d", "weapons", "Exotic Ranger Wind Longbow 3D", "skill_gale_shot",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=24.0, default_pitch=14.0,
+    ),
+    "exotic_rogue_nightblade_daggers_3d": AssetSpec(
+        "exotic_rogue_nightblade_daggers_3d", "weapons", "Exotic Rogue Nightblade Daggers 3D", "attack",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=18.0, default_pitch=12.0,
+    ),
+    "exotic_druid_heartwood_totem_3d": AssetSpec(
+        "exotic_druid_heartwood_totem_3d", "weapons", "Exotic Druid Heartwood Totem 3D", "attack",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=24.0, default_pitch=12.0,
+    ),
+    "exotic_mystic_rift_focus_3d": AssetSpec(
+        "exotic_mystic_rift_focus_3d", "weapons", "Exotic Mystic Rift Focus 3D", "attack",
+        has_bbmodel=True, has_mc_json=False, has_anim_texture=False, default_yaw=24.0, default_pitch=14.0,
+    ),
     # Family 3: Furniture, Props, Multi-Stage Crops & 3D Fishing
     "arcanist_spell_table": AssetSpec(
         "arcanist_spell_table", "furniture_crops_fishing", "Arcanist Spell Table", "book_levitate",
@@ -341,6 +367,10 @@ CATALOG: Dict[str, AssetSpec] = {
     "astral_chronos_loot_crate": AssetSpec(
         "astral_chronos_loot_crate", "furniture_crops_fishing", "Astral Chronos Loot Crate", "astral_key_unlock_spring_relic_reveal",
         has_bbmodel=True, has_mc_json=False, default_yaw=32.0, default_pitch=18.0,
+    ),
+    "scourge_siege_catapult_prop": AssetSpec(
+        "scourge_siege_catapult_prop", "furniture_crops_fishing", "Scourge Siege Catapult Prop", "fire_boulder",
+        has_bbmodel=True, has_mc_json=False, default_yaw=38.0, default_pitch=18.0,
     ),
     # Family 4: Pets, Mounts & Wearable 3D Cosmetics
     "nine_tail_kitsune_pet": AssetSpec(
@@ -416,6 +446,18 @@ CATALOG: Dict[str, AssetSpec] = {
         "pixel_rank_badges_pack", "gui_hud_fonts", "Pixel Rank Badges Pack", "ranks_preview",
         has_bbmodel=False, has_mc_json=False, is_ui_pack=True,
     ),
+    "exotic_pregame_sanctuary_menu_pack": AssetSpec(
+        "exotic_pregame_sanctuary_menu_pack", "gui_hud_fonts", "Exotic Pregame Sanctuary Menu Pack", "sanctuary_menu_preview",
+        has_bbmodel=False, has_mc_json=False, is_ui_pack=True,
+    ),
+    "exotic_cinematic_hud_dialogue_pack": AssetSpec(
+        "exotic_cinematic_hud_dialogue_pack", "gui_hud_fonts", "Exotic Cinematic HUD & Dialogue Pack", "cinematic_hud_preview",
+        has_bbmodel=False, has_mc_json=False, is_ui_pack=True,
+    ),
+    "exotic_six_orders_skill_stat_pack": AssetSpec(
+        "exotic_six_orders_skill_stat_pack", "gui_hud_fonts", "Exotic Six Orders Skill & Stat Pack", "six_orders_preview",
+        has_bbmodel=False, has_mc_json=False, is_ui_pack=True,
+    ),
     # Family 6: 3D Animated Kill Effects (ModelEngine R4.2.0 Dual-Rig)
     "celestial_constellation_ascend_kfx": AssetSpec(
         "celestial_constellation_ascend_kfx", "kill_effects", "Celestial Constellation Ascend KFX", "spawn",
@@ -478,11 +520,23 @@ CATALOG: Dict[str, AssetSpec] = {
         "ancient_waystone_obelisk_scene", "scenes_dioramas", "Ancient Waystone Obelisk Scene", "arcane_waystone_resonance_and_study_beam",
         has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=16.0,
     ),
+    "primordial_blue_geode_sanctuary_scene": AssetSpec(
+        "primordial_blue_geode_sanctuary_scene", "scenes_dioramas", "Primordial Blue Geode Sanctuary Scene", "geode_surge",
+        has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=20.0,
+    ),
+    "returned_veyra_infirmary_awakening_scene": AssetSpec(
+        "returned_veyra_infirmary_awakening_scene", "scenes_dioramas", "Returned Veyra Infirmary Awakening Scene", "show_glowing_sleeve",
+        has_bbmodel=True, has_mc_json=False, default_yaw=28.0, default_pitch=18.0,
+    ),
+    "ancient_class_awakening_portal_scene": AssetSpec(
+        "ancient_class_awakening_portal_scene", "scenes_dioramas", "Ancient Class Awakening Portal Scene", "confirm_surge",
+        has_bbmodel=True, has_mc_json=False, default_yaw=26.0, default_pitch=14.0,
+    ),
 }
 
 
 def list_assets(family: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Return catalog metadata for all 70 flagship studio assets (optionally filtered by family)."""
+    """Return catalog metadata for all 83 flagship studio assets (optionally filtered by family)."""
     out: List[Dict[str, Any]] = []
     for spec in CATALOG.values():
         if family and spec.family != family:
@@ -5894,6 +5948,16 @@ ASSET_ARCHETYPES: Dict[str, str] = {
     "thunder_kirin_judgment_kfx": "biped_boss",
     "celestial_blade_dancer_heroine": "biped_boss",
     "silverfang_fenrir_guardian": "quadruped_mount",
+    "primordial_blue_geode_sanctuary_scene": "prop_furniture",
+    "returned_veyra_infirmary_awakening_scene": "biped_boss",
+    "ancient_class_awakening_portal_scene": "prop_furniture",
+    "scourge_siege_catapult_prop": "prop_furniture",
+    "exotic_warrior_solar_greatsword_3d": "weapon",
+    "exotic_mage_astral_staff_3d": "weapon",
+    "exotic_ranger_wind_longbow_3d": "weapon",
+    "exotic_rogue_nightblade_daggers_3d": "weapon",
+    "exotic_druid_heartwood_totem_3d": "weapon",
+    "exotic_mystic_rift_focus_3d": "weapon",
 }
 
 
@@ -6790,6 +6854,336 @@ def _lazy_clean_creatures_v95() -> Any:
     return importlib.import_module("omni_clean_creatures_v95")
 
 
+def _lazy_skin_shader() -> Any:
+    import importlib
+    return importlib.import_module("omni_skin_shader")
+
+
+def _lazy_model_judge() -> Any:
+    import importlib
+    return importlib.import_module("omni_model_judge")
+
+
+def _lazy_anim_craft() -> Any:
+    import importlib
+    return importlib.import_module("omni_anim_craft")
+
+
+def _lazy_exotic_ui_v110() -> Any:
+    import importlib
+    return importlib.import_module("omni_exotic_cinematic_ui")
+
+
+def _lazy_exotic_3d_v110() -> Any:
+    import importlib
+    return importlib.import_module("omni_exotic_cinematic_3d")
+
+
+def _lazy_exotic_order_weapon(order_name: str) -> Any:
+    import importlib
+    return importlib.import_module(f"omni_exotic_order_{order_name}")
+
+
+def _extract_bbmodel_embedded_pngs(
+    bb_dict: Mapping[str, Any],
+) -> Tuple[Optional[bytes], Optional[bytes]]:
+    """Decode embedded diffuse and emissive PNG textures from a Blockbench dict."""
+    albedo_b: Optional[bytes] = None
+    emissive_b: Optional[bytes] = None
+    for tex in bb_dict.get("textures") or []:
+        if not isinstance(tex, Mapping):
+            continue
+        src = str(tex.get("source") or "")
+        if "base64," not in src:
+            continue
+        try:
+            raw = base64.b64decode(src.split("base64,", 1)[1])
+        except Exception:
+            continue
+        name = str(tex.get("name") or "").lower()
+        if name.endswith("_e.png") or "_emissive" in name:
+            emissive_b = raw
+        elif albedo_b is None:
+            albedo_b = raw
+    return albedo_b, emissive_b
+
+
+def _encode_png_best_filter(base_png: bytes, arr_2d: np.ndarray) -> bytes:
+    """Losslessly re-compress a 1-bpp indexed PNG IDAT using the smallest scanline filter."""
+    if arr_2d.ndim != 2 or not base_png.startswith(pp.PNG_MAGIC):
+        return base_png
+    h, _w = arr_2d.shape
+    sig = base_png[:8]
+    pos = 8
+    chunks: List[Tuple[bytes, bytes]] = []
+    while pos + 12 <= len(base_png):
+        ln = struct.unpack(">I", base_png[pos : pos + 4])[0]
+        ct = base_png[pos + 4 : pos + 8]
+        cd = base_png[pos + 8 : pos + 8 + ln]
+        pos += 12 + ln
+        if ct in (b"IHDR", b"PLTE", b"tRNS", b"IEND"):
+            chunks.append((ct, cd))
+    if not chunks or chunks[-1][0] != b"IEND":
+        return base_png
+
+    left = np.zeros_like(arr_2d)
+    left[:, 1:] = arr_2d[:, :-1]
+    up_prev = np.zeros_like(arr_2d)
+    up_prev[1:, :] = arr_2d[:-1, :]
+    sub = ((arr_2d.astype(np.int16) - left.astype(np.int16)) & 0xFF).astype(np.uint8)
+    up = ((arr_2d.astype(np.int16) - up_prev.astype(np.int16)) & 0xFF).astype(np.uint8)
+    f0 = np.concatenate([np.zeros((h, 1), dtype=np.uint8), arr_2d], axis=1).tobytes()
+    f1 = np.concatenate([np.full((h, 1), 1, dtype=np.uint8), sub], axis=1).tobytes()
+    f2 = np.concatenate([np.full((h, 1), 2, dtype=np.uint8), up], axis=1).tobytes()
+    best_idat = min((zlib.compress(p, 9) for p in (f0, f1, f2)), key=len)
+
+    out = bytearray(sig)
+    for ct, cd in chunks:
+        if ct == b"IEND":
+            out.extend(
+                struct.pack(">I", len(best_idat))
+                + b"IDAT"
+                + best_idat
+                + struct.pack(">I", zlib.crc32(b"IDAT" + best_idat) & 0xFFFFFFFF)
+            )
+        out.extend(
+            struct.pack(">I", len(cd))
+            + ct
+            + cd
+            + struct.pack(">I", zlib.crc32(ct + cd) & 0xFFFFFFFF)
+        )
+    cand = bytes(out)
+    return cand if len(cand) < len(base_png) else base_png
+
+
+def _lossless_optimize_png_bytes(raw_png: bytes) -> bytes:
+    """Losslessly optimize PNG bytes via palette ordering, compact tRNS, and best scanline filter."""
+    if not raw_png or not raw_png.startswith(pp.PNG_MAGIC):
+        return raw_png
+    try:
+        im = Image.open(io.BytesIO(raw_png))
+        im.load()
+    except Exception:
+        return raw_png
+
+    best = raw_png
+    if im.mode == "P":
+        arr = np.asarray(im, dtype=np.uint8)
+        pal_raw = im.getpalette()
+        if pal_raw:
+            n_pal = len(pal_raw) // 3
+            pal = np.array(pal_raw, dtype=np.uint8).reshape(n_pal, 3)
+            trns_raw = im.info.get("transparency", None)
+            alphas = np.full(n_pal, 255, dtype=np.uint8)
+            if isinstance(trns_raw, bytes):
+                t_len = min(len(trns_raw), n_pal)
+                alphas[:t_len] = np.frombuffer(trns_raw, dtype=np.uint8)[:t_len]
+            elif isinstance(trns_raw, int) and 0 <= trns_raw < n_pal:
+                alphas[trns_raw] = 0
+            used = np.unique(arr)
+            if len(used) > 0:
+                used_rgb = pal[used]
+                used_a = alphas[used]
+                luma = 0.299 * used_rgb[:, 0] + 0.587 * used_rgb[:, 1] + 0.114 * used_rgb[:, 2]
+                order = np.lexsort((used_rgb[:, 2], used_rgb[:, 1], used_rgb[:, 0], luma, used_a == 255))
+                new_used = used[order]
+                remap = np.zeros(256, dtype=np.uint8)
+                for new_i, old_i in enumerate(new_used):
+                    remap[int(old_i)] = new_i
+                new_arr = remap[arr]
+                new_pal = pal[new_used]
+                new_a = alphas[new_used]
+                p_im = Image.fromarray(new_arr, mode="P")
+                full_pal = np.zeros((256, 3), dtype=np.uint8)
+                full_pal[: len(new_pal)] = new_pal
+                p_im.putpalette(full_pal.reshape(-1).tolist())
+                non_op = np.where(new_a < 255)[0]
+                b0 = io.BytesIO()
+                if len(non_op) > 0:
+                    trns = bytes(new_a[: int(non_op[-1]) + 1].tolist())
+                    p_im.save(b0, format="PNG", transparency=trns, optimize=True, compress_level=9)
+                else:
+                    p_im.save(b0, format="PNG", optimize=True, compress_level=9)
+                cand_base = b0.getvalue()
+                cand_filt = _encode_png_best_filter(cand_base, new_arr)
+                for cand in (cand_base, cand_filt):
+                    if len(cand) < len(best):
+                        best = cand
+        return best
+
+    rgba = im.convert("RGBA")
+    arr = np.asarray(rgba, dtype=np.uint8).copy()
+    zero_a = arr[:, :, 3] == 0
+    if zero_a.any():
+        arr[zero_a, :3] = 0
+    rgba_clean = Image.fromarray(arr, mode="RGBA")
+    b_rgba = io.BytesIO()
+    rgba_clean.save(b_rgba, format="PNG", optimize=True, compress_level=9)
+    if len(b_rgba.getvalue()) < len(best):
+        best = b_rgba.getvalue()
+    if not (arr[:, :, 3] < 255).any():
+        b_rgb = io.BytesIO()
+        rgba_clean.convert("RGB").save(b_rgb, format="PNG", optimize=True, compress_level=9)
+        if len(b_rgb.getvalue()) < len(best):
+            best = b_rgb.getvalue()
+
+    u32 = np.ascontiguousarray(arr).view(np.uint32).reshape(-1)
+    uniq = np.unique(u32)
+    if 0 < len(uniq) <= 256:
+        uniq_rgba = uniq.view(np.uint8).reshape(-1, 4)
+        luma = 0.299 * uniq_rgba[:, 0] + 0.587 * uniq_rgba[:, 1] + 0.114 * uniq_rgba[:, 2]
+        order = np.lexsort((uniq_rgba[:, 2], uniq_rgba[:, 1], uniq_rgba[:, 0], luma, uniq_rgba[:, 3] == 255))
+        uniq_rgba = uniq_rgba[order]
+        uniq_sorted = uniq[order]
+        lut = {int(v): i for i, v in enumerate(uniq_sorted)}
+        idx = np.fromiter((lut[int(v)] for v in u32), dtype=np.uint8, count=len(u32)).reshape(arr.shape[:2])
+        p_im = Image.fromarray(idx, mode="P")
+        full_pal = np.zeros((256, 3), dtype=np.uint8)
+        full_pal[: len(uniq_rgba)] = uniq_rgba[:, :3]
+        p_im.putpalette(full_pal.reshape(-1).tolist())
+        non_op = np.where(uniq_rgba[:, 3] < 255)[0]
+        b_p = io.BytesIO()
+        if len(non_op) > 0:
+            trns = bytes(uniq_rgba[: int(non_op[-1]) + 1, 3].tolist())
+            p_im.save(b_p, format="PNG", transparency=trns, optimize=True, compress_level=9)
+        else:
+            p_im.save(b_p, format="PNG", optimize=True, compress_level=9)
+        cand_base = b_p.getvalue()
+        cand_filt = _encode_png_best_filter(cand_base, idx)
+        for cand in (cand_base, cand_filt):
+            if len(cand) < len(best):
+                best = cand
+    return best
+
+
+def _optimize_png_bytes_for_pack(raw_png: bytes, colors: int = 256) -> bytes:
+    """Compact RGBA PNG bytes to 8-bit indexed RGBA when smaller, preserving exact zero-alpha."""
+    if not raw_png:
+        return raw_png
+    best = _lossless_optimize_png_bytes(raw_png)
+    if len(best) <= 4096:
+        return best
+    try:
+        im = Image.open(io.BytesIO(raw_png)).convert("RGBA")
+    except Exception:
+        return best
+    arr = np.asarray(im, dtype=np.uint8)
+    buf = io.BytesIO()
+    if int((arr[:, :, 3] > 0).sum()) == 0:
+        q = Image.new("P", im.size, 0)
+        q.putpalette([0, 0, 0] * 256)
+        q.save(buf, format="PNG", transparency=0, optimize=True, compress_level=9)
+    else:
+        q = im.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=0)
+        q.save(buf, format="PNG", optimize=True, compress_level=9)
+    opt = _lossless_optimize_png_bytes(buf.getvalue())
+    return opt if len(opt) < len(best) else best
+
+
+def _round_compact_floats(obj: Any, ndigits: int = 3) -> Any:
+    if isinstance(obj, float):
+        r = round(obj, ndigits)
+        return int(r) if r == int(r) else r
+    if isinstance(obj, list):
+        return [_round_compact_floats(x, ndigits) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _round_compact_floats(v, ndigits) for k, v in obj.items()}
+    return obj
+
+
+def _compact_bbmodel_for_pack(bb_doc: Mapping[str, Any], colors: int = 256) -> Dict[str, Any]:
+    """Return a compact, RFC-4122-valid copy of a bbmodel for ZIP distribution without altering geometry."""
+    doc = json.loads(json.dumps(bb_doc))
+    for tex in doc.get("textures") or []:
+        if not isinstance(tex, dict):
+            continue
+        src = str(tex.get("source") or "")
+        if "base64," in src:
+            try:
+                raw_p = base64.b64decode(src.split("base64,", 1)[1])
+                opt_p = _optimize_png_bytes_for_pack(raw_p, colors=colors)
+                tex["source"] = "data:image/png;base64," + base64.b64encode(opt_p).decode("ascii")
+            except Exception:
+                pass
+
+    uid_map: Dict[str, str] = {}
+
+    def _map_uid(raw_u: str) -> str:
+        if raw_u not in uid_map:
+            uid_map[raw_u] = f"00000000-0000-4000-8000-{len(uid_map) + 1:012x}"
+        return uid_map[raw_u]
+
+    if "elements" in doc and isinstance(doc["elements"], list):
+        doc["elements"] = _round_compact_floats(doc["elements"], 3)
+        for el in doc["elements"]:
+            if isinstance(el, dict) and isinstance(el.get("uuid"), str):
+                el["uuid"] = _map_uid(el["uuid"])
+
+    if "groups" in doc and isinstance(doc["groups"], list):
+        doc["groups"] = _round_compact_floats(doc["groups"], 3)
+        for grp in doc["groups"]:
+            if isinstance(grp, dict) and isinstance(grp.get("uuid"), str):
+                grp["uuid"] = _map_uid(grp["uuid"])
+
+    def _remap_outliner(nodes: Any) -> Any:
+        if not isinstance(nodes, list):
+            return nodes
+        out: List[Any] = []
+        for node in nodes:
+            if isinstance(node, str):
+                out.append(_map_uid(node))
+            elif isinstance(node, dict):
+                nd = _round_compact_floats(node, 3)
+                if isinstance(nd.get("uuid"), str):
+                    nd["uuid"] = _map_uid(nd["uuid"])
+                if "children" in nd:
+                    nd["children"] = _remap_outliner(nd["children"])
+                out.append(nd)
+            else:
+                out.append(node)
+        return out
+
+    if "outliner" in doc:
+        doc["outliner"] = _remap_outliner(doc["outliner"])
+
+    for anim in doc.get("animations") or []:
+        if not isinstance(anim, dict):
+            continue
+        if isinstance(anim.get("uuid"), str):
+            anim["uuid"] = _map_uid(anim["uuid"])
+        if isinstance(anim.get("length"), float):
+            rl = round(anim["length"], 3)
+            anim["length"] = int(rl) if rl == int(rl) else rl
+        raw_animators = anim.get("animators")
+        if isinstance(raw_animators, dict):
+            new_animators: Dict[str, Any] = {}
+            for ak, aval in raw_animators.items():
+                nk = _map_uid(ak) if ak in uid_map else ak
+                if isinstance(aval, dict):
+                    for kf in aval.get("keyframes") or []:
+                        if not isinstance(kf, dict):
+                            continue
+                        kf.pop("uuid", None)
+                        if kf.get("color") == -1:
+                            kf.pop("color", None)
+                        if isinstance(kf.get("time"), float):
+                            rt = round(kf["time"], 3)
+                            kf["time"] = int(rt) if rt == int(rt) else rt
+                        for dp in kf.get("data_points") or []:
+                            if not isinstance(dp, dict):
+                                continue
+                            for ax in ("x", "y", "z"):
+                                if ax in dp:
+                                    try:
+                                        fv = round(float(dp[ax]), 2)
+                                        dp[ax] = str(int(fv)) if fv == int(fv) else str(fv)
+                                    except Exception:
+                                        pass
+                new_animators[nk] = aval
+            anim["animators"] = new_animators
+    return doc
+
+
 class _CleanSkinDictAdapter:
     """StudioAssembler-compatible wrapper around a pre-built Clean-Skin v9.6 bbmodel dict."""
 
@@ -6840,6 +7234,45 @@ def build_clean_skin_v96(asset_id: str) -> Dict[str, Any]:
     if asset_id in CLEAN_SKIN_V96_CREATURE_IDS:
         return _lazy_clean_creatures_v95().build_clean_creature(asset_id)
     raise KeyError(f"Unknown Clean-Skin v9.6 asset_id '{asset_id}'")
+
+
+_EXOTIC_V110_WEAPON_MODULE_MAP: Dict[str, Tuple[str, str]] = {
+    "exotic_warrior_solar_greatsword_3d": ("warrior", "build_exotic_warrior_solar_greatsword_3d"),
+    "exotic_mage_astral_staff_3d": ("mage", "build_exotic_mage_astral_staff_3d"),
+    "exotic_ranger_wind_longbow_3d": ("ranger", "build_exotic_ranger_wind_longbow_3d"),
+    "exotic_rogue_nightblade_daggers_3d": ("rogue", "build_exotic_rogue_nightblade_daggers_3d"),
+    "exotic_druid_heartwood_totem_3d": ("druid", "build_exotic_druid_heartwood_totem_3d"),
+    "exotic_mystic_rift_focus_3d": ("mystic", "build_exotic_mystic_rift_focus_3d"),
+}
+
+_EXOTIC_V110_SCENE_BUILDER_MAP: Dict[str, str] = {
+    "primordial_blue_geode_sanctuary_scene": "build_primordial_blue_geode_sanctuary_scene",
+    "returned_veyra_infirmary_awakening_scene": "build_returned_veyra_infirmary_awakening_scene",
+    "ancient_class_awakening_portal_scene": "build_ancient_class_awakening_portal_scene",
+    "scourge_siege_catapult_prop": "build_scourge_siege_catapult_prop",
+}
+
+
+def build_exotic_v110_bbmodel(asset_id: str) -> Dict[str, Any]:
+    """Build one of the 10 Wave v11.0 Exotic Clean-Skin 3D models directly as a .bbmodel dict."""
+    if asset_id in _EXOTIC_V110_SCENE_BUILDER_MAP:
+        fn = getattr(_lazy_exotic_3d_v110(), _EXOTIC_V110_SCENE_BUILDER_MAP[asset_id])
+        return fn()
+    if asset_id in _EXOTIC_V110_WEAPON_MODULE_MAP:
+        order_name, fn_name = _EXOTIC_V110_WEAPON_MODULE_MAP[asset_id]
+        fn = getattr(_lazy_exotic_order_weapon(order_name), fn_name)
+        return fn()
+    raise KeyError(f"Unknown Exotic v11.0 3D asset_id '{asset_id}'")
+
+
+def _make_exotic_v110_3d_builder(
+    asset_id: str,
+) -> Callable[[Optional[Mapping[str, str]]], Any]:
+    def _builder(palette_override: Optional[Mapping[str, str]] = None) -> Any:
+        del palette_override
+        bb_doc = build_exotic_v110_bbmodel(asset_id)
+        return _CleanSkinDictAdapter(asset_id, bb_doc)
+    return _builder
 
 
 def _make_dragon_phoenix_v7_builder(
@@ -7038,6 +7471,31 @@ CLEAN_SKIN_V96_CREATURE_IDS: Tuple[str, ...] = (
 
 CLEAN_SKIN_V96_IDS: Tuple[str, ...] = CLEAN_SKIN_V96_HUMANOID_IDS + CLEAN_SKIN_V96_CREATURE_IDS
 
+EXOTIC_V110_UI_IDS: Tuple[str, ...] = (
+    "exotic_pregame_sanctuary_menu_pack",
+    "exotic_cinematic_hud_dialogue_pack",
+    "exotic_six_orders_skill_stat_pack",
+)
+
+EXOTIC_V110_SCENE_IDS: Tuple[str, ...] = (
+    "primordial_blue_geode_sanctuary_scene",
+    "returned_veyra_infirmary_awakening_scene",
+    "ancient_class_awakening_portal_scene",
+    "scourge_siege_catapult_prop",
+)
+
+EXOTIC_V110_WEAPON_IDS: Tuple[str, ...] = (
+    "exotic_warrior_solar_greatsword_3d",
+    "exotic_mage_astral_staff_3d",
+    "exotic_ranger_wind_longbow_3d",
+    "exotic_rogue_nightblade_daggers_3d",
+    "exotic_druid_heartwood_totem_3d",
+    "exotic_mystic_rift_focus_3d",
+)
+
+EXOTIC_V110_3D_IDS: Tuple[str, ...] = EXOTIC_V110_SCENE_IDS + EXOTIC_V110_WEAPON_IDS
+EXOTIC_V110_IDS: Tuple[str, ...] = EXOTIC_V110_UI_IDS + EXOTIC_V110_3D_IDS
+
 CHROMA_FLAGSHIP_IDS: Tuple[str, ...] = (
     "obsidian_frost_predator_dragon",
     "tempest_blade_samurai_cinematic",
@@ -7076,7 +7534,7 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "celestial_nine_tailed_empress_boss": "ornate_fantasy",
     "frostbound_wendigo_behemoth_boss": "cinematic_boss",
     "celestial_blade_dancer_heroine": "ornate_fantasy",
-    # Family 2: Weapons (8)
+    # Family 2: Weapons (14)
     "solaris_greatsword_3d": "animated_relic_64x",
     "solaris_battleaxe_3d": "animated_relic_64x",
     "solaris_astral_scythe_3d": "animated_relic_64x",
@@ -7085,7 +7543,13 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "astrum_chronos_scythe_3d": "ornate_fantasy",
     "astral_butterfly_blade_3d": "ornate_fantasy",
     "seraphic_valkyrie_spear_halberd_3d": "ornate_fantasy",
-    # Family 3: Furniture, Crops & Fishing (9)
+    "exotic_warrior_solar_greatsword_3d": "ornate_fantasy",
+    "exotic_mage_astral_staff_3d": "ornate_fantasy",
+    "exotic_ranger_wind_longbow_3d": "ornate_fantasy",
+    "exotic_rogue_nightblade_daggers_3d": "ornate_fantasy",
+    "exotic_druid_heartwood_totem_3d": "ornate_fantasy",
+    "exotic_mystic_rift_focus_3d": "ornate_fantasy",
+    # Family 3: Furniture, Crops & Fishing (10)
     "arcanist_spell_table": "ornate_fantasy",
     "mimic_treasure_chest": "vanilla_plus",
     "royal_dragon_throne": "ornate_fantasy",
@@ -7095,6 +7559,7 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "abyssal_lanternfish_fishing": "vanilla_plus",
     "coral_leviathan_fishing_trophy": "ornate_fantasy",
     "astral_chronos_loot_crate": "ornate_fantasy",
+    "scourge_siege_catapult_prop": "cinematic_boss",
     # Family 4: Pets, Mounts & Cosmetics (14)
     "nine_tail_kitsune_pet": "anime_figurine",
     "runebound_war_stag_mount": "ornate_fantasy",
@@ -7111,10 +7576,13 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "stormwing_griffin_mount": "cinematic_boss",
     "celestial_cloud_koi_mount": "ornate_fantasy",
     "silverfang_fenrir_guardian": "cinematic_boss",
-    # Family 5: UI / HUD / Font Packs (3)
+    # Family 5: UI / HUD / Font Packs (6)
     "ornate_forge_chest_gui": "ornate_fantasy",
     "mmorpg_bossbar_skill_hud": "ornate_fantasy",
     "pixel_rank_badges_pack": "vanilla_plus",
+    "exotic_pregame_sanctuary_menu_pack": "ornate_fantasy",
+    "exotic_cinematic_hud_dialogue_pack": "ornate_fantasy",
+    "exotic_six_orders_skill_stat_pack": "ornate_fantasy",
     # Family 6: 3D Animated Kill Effects (9)
     "celestial_constellation_ascend_kfx": "ornate_fantasy",
     "frost_glacier_shatter_kfx": "ornate_fantasy",
@@ -7125,13 +7593,16 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "void_eclipse_singularity_kfx": "ornate_fantasy",
     "phoenix_rebirth_supernova_kfx": "ornate_fantasy",
     "thunder_kirin_judgment_kfx": "ornate_fantasy",
-    # Family 7: Multi-Actor 3D Scenes & Dioramas (6)
+    # Family 7: Multi-Actor 3D Scenes & Dioramas (9)
     "emberforge_blacksmith_scene": "cinematic_boss",
     "sakura_lantern_tavern_scene": "anime_figurine",
     "celestial_class_select_podium_scene": "ornate_fantasy",
     "arcane_alchemist_sanctum_scene": "ornate_fantasy",
     "sakura_spirit_lantern_scene": "ornate_fantasy",
     "ancient_waystone_obelisk_scene": "ornate_fantasy",
+    "primordial_blue_geode_sanctuary_scene": "ornate_fantasy",
+    "returned_veyra_infirmary_awakening_scene": "cinematic_boss",
+    "ancient_class_awakening_portal_scene": "ornate_fantasy",
     # Voxel 3D-Pixel Models (10)
     "arcane_lantern_staff_3dpixel": "ornate_fantasy",
     "astral_owl_familiar_3dpixel": "chibi_plush",
@@ -7373,6 +7844,16 @@ _BUILDER_DISPATCH: Dict[str, Callable[[Optional[Mapping[str, str]]], StudioAssem
     "arcane_alchemist_sanctum_scene": _build_arcane_alchemist_sanctum_scene,
     "sakura_spirit_lantern_scene": _make_feathered_v77_builder("sakura_spirit_lantern_scene"),
     "ancient_waystone_obelisk_scene": _make_centennial_v79_builder("ancient_waystone_obelisk_scene"),
+    "primordial_blue_geode_sanctuary_scene": _make_exotic_v110_3d_builder("primordial_blue_geode_sanctuary_scene"),
+    "returned_veyra_infirmary_awakening_scene": _make_exotic_v110_3d_builder("returned_veyra_infirmary_awakening_scene"),
+    "ancient_class_awakening_portal_scene": _make_exotic_v110_3d_builder("ancient_class_awakening_portal_scene"),
+    "scourge_siege_catapult_prop": _make_exotic_v110_3d_builder("scourge_siege_catapult_prop"),
+    "exotic_warrior_solar_greatsword_3d": _make_exotic_v110_3d_builder("exotic_warrior_solar_greatsword_3d"),
+    "exotic_mage_astral_staff_3d": _make_exotic_v110_3d_builder("exotic_mage_astral_staff_3d"),
+    "exotic_ranger_wind_longbow_3d": _make_exotic_v110_3d_builder("exotic_ranger_wind_longbow_3d"),
+    "exotic_rogue_nightblade_daggers_3d": _make_exotic_v110_3d_builder("exotic_rogue_nightblade_daggers_3d"),
+    "exotic_druid_heartwood_totem_3d": _make_exotic_v110_3d_builder("exotic_druid_heartwood_totem_3d"),
+    "exotic_mystic_rift_focus_3d": _make_exotic_v110_3d_builder("exotic_mystic_rift_focus_3d"),
 }
 
 _MULTI_STAGE_BUILDERS: Dict[str, Callable[[int, Optional[Mapping[str, str]]], StudioAssembler]] = {
@@ -7455,6 +7936,7 @@ def generate_asset(
     watertight_remake: bool = False,
     remake_mode: str = "full_refactor",
     normalize_uvs: bool = False,
+    v10_clean_skin: bool = True,
 ) -> Dict[str, Any]:
     """Generate, geometry-audit, and optionally render one flagship asset by ID."""
     if asset_id not in CATALOG:
@@ -7473,13 +7955,29 @@ def generate_asset(
             res = _generate_ornate_forge_chest_gui(asset_dir, engine)
         elif asset_id == "mmorpg_bossbar_skill_hud":
             res = _generate_mmorpg_bossbar_skill_hud(asset_dir, engine)
+        elif asset_id == "exotic_pregame_sanctuary_menu_pack":
+            res = {"ok": True, **_lazy_exotic_ui_v110().generate_pregame_sanctuary_pack(asset_dir)}
+        elif asset_id == "exotic_cinematic_hud_dialogue_pack":
+            res = {"ok": True, **_lazy_exotic_ui_v110().generate_cinematic_hud_dialogue_pack(asset_dir)}
+        elif asset_id == "exotic_six_orders_skill_stat_pack":
+            res = {"ok": True, **_lazy_exotic_ui_v110().generate_six_orders_skill_stat_pack(asset_dir)}
         else:
             res = _generate_pixel_rank_badges_pack(asset_dir, engine)
+        ui_judge = _lazy_model_judge().judge_ui_pack(asset_dir)
+        ui_score = round(float(ui_judge["total_score"]), 2)
+        ui_grade = str(ui_judge["grade"])
+        ui_wave = "v11.0_exotic" if asset_id in EXOTIC_V110_UI_IDS else "v11.0_exotic_studio_83"
         return {
             "asset_id": asset_id,
             "family": spec.family,
             "title": spec.title,
             "asset_dir": str(asset_dir),
+            "judge_score": ui_score,
+            "judge_grade": ui_grade,
+            "human_calibrated_v80_score": ui_score,
+            "human_v80_grade": ui_grade,
+            "ui_pack_audit": ui_judge,
+            "wave_tag": ui_wave,
             **res,
         }
 
@@ -7515,6 +8013,7 @@ def generate_asset(
             stage_audits.append(mc_val["obb_audit"])
             if st == 3:
                 remake_info: Optional[Dict[str, Any]] = None
+                crop_clean_skin: Optional[Dict[str, Any]] = None
                 if watertight_remake:
                     bb_dict, remake_info = apply_watertight_remake(
                         bb_dict, spec, mode=remake_mode, normalize_uvs=normalize_uvs
@@ -7522,6 +8021,22 @@ def generate_asset(
                     bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
                     if bb_audit["coplanar_zfight_pairs"] != 0:
                         raise RuntimeError(f"Coplanar z-fight after remake in {asset_id}")
+                if v10_clean_skin:
+                    oss = _lazy_skin_shader()
+                    bb_dict = oss.upgrade_bbmodel_to_v10_clean_skin(
+                        bb_dict,
+                        asset_id=asset_id,
+                        archetype=ASSET_ARCHETYPES.get(asset_id, "auto"),
+                    )
+                    up_alb, up_em = _extract_bbmodel_embedded_pngs(bb_dict)
+                    if up_alb:
+                        albedo_bytes = up_alb
+                    if up_em:
+                        emissive_bytes = up_em
+                    bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
+                    if bb_audit["coplanar_zfight_pairs"] != 0:
+                        raise RuntimeError(f"Coplanar z-fight after v10 clean-skin upgrade in {asset_id}")
+                    crop_clean_skin = oss.audit_clean_topology_and_skin(bb_dict)
                 final_bb_path.write_text(json.dumps(bb_dict, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
                 (asset_dir / f"{asset_id}.png").write_bytes(albedo_bytes)
                 (asset_dir / f"{asset_id}_e.png").write_bytes(emissive_bytes)
@@ -7554,7 +8069,7 @@ def generate_asset(
                 contact_png=contact_png,
             )
 
-        return {
+        crop_out: Dict[str, Any] = {
             "asset_id": asset_id,
             "family": spec.family,
             "title": spec.title,
@@ -7567,6 +8082,77 @@ def generate_asset(
             "render": render_info,
             "ok": True,
         }
+        if crop_clean_skin is not None:
+            crop_out["clean_skin_audit"] = crop_clean_skin
+            crop_out["wave_tag"] = "v10.2_universal_grade_s"
+        return crop_out
+
+    # Wave v11.0 Exotic Clean-Skin Cutscene Scenes, Siege Prop, and 6-Order Weapons
+    if asset_id in EXOTIC_V110_3D_IDS:
+        ex_asm = _BUILDER_DISPATCH[asset_id](palette_override)
+        bb_dict, albedo_bytes, emissive_bytes = ex_asm.build_dict()
+        bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
+        if bb_audit["coplanar_zfight_pairs"] != 0:
+            raise RuntimeError(
+                f"Coplanar z-fight defect in {asset_id}: zfight={bb_audit['coplanar_zfight_pairs']}"
+            )
+        oss = _lazy_skin_shader()
+        ex_clean_skin = oss.audit_clean_topology_and_skin(bb_dict)
+        bb_path = asset_dir / f"{asset_id}.bbmodel"
+        bb_path.write_text(json.dumps(bb_dict, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+        if albedo_bytes:
+            (asset_dir / f"{asset_id}.png").write_bytes(albedo_bytes)
+        if emissive_bytes:
+            (asset_dir / f"{asset_id}_e.png").write_bytes(emissive_bytes)
+        ex_render: Dict[str, Any] = {}
+        if render_gifs:
+            tt_gif = asset_dir / f"{asset_id}_turntable.gif"
+            act_gif = asset_dir / f"{asset_id}_action.gif"
+            contact_png = asset_dir / f"{asset_id}_contact.png"
+            anim_names = [str(a.get("name") or "") for a in (bb_dict.get("animations") or []) if isinstance(a, dict)]
+            tt_clip = "idle" if "idle" in anim_names else (anim_names[0] if anim_names else "idle")
+            act_clip = spec.action_label if spec.action_label in anim_names else (
+                "attack" if "attack" in anim_names else tt_clip
+            )
+            ex_render["turntable"] = bb_renderer.render_turntable_gif(
+                bb_path,
+                tt_gif,
+                clip=tt_clip,
+                frames=gif_frames,
+                fps=18,
+                size=gif_size,
+                pitch_deg=spec.default_pitch,
+                start_yaw_deg=spec.default_yaw,
+                backdrop="auto",
+            )
+            ex_render["action"] = bb_renderer.render_action_gif(
+                bb_path,
+                act_gif,
+                clip=act_clip,
+                frames=gif_frames,
+                fps=20,
+                size=gif_size,
+                yaw_deg=spec.default_yaw,
+                pitch_deg=spec.default_pitch,
+                yaw_pan_deg=16.0,
+                backdrop="auto",
+                contact_png=contact_png,
+            )
+        ex_out: Dict[str, Any] = {
+            "asset_id": asset_id,
+            "family": spec.family,
+            "title": spec.title,
+            "action_label": spec.action_label,
+            "asset_dir": str(asset_dir),
+            "bbmodel_path": str(bb_path),
+            "obb_audit": bb_audit,
+            "clean_skin_audit": ex_clean_skin,
+            "wave_tag": "v11.0_exotic",
+            "ok": True,
+        }
+        if ex_render:
+            ex_out["render"] = ex_render
+        return ex_out
 
     # Wave v9.6 Clean-Skin Flagship Masters (0 cube jams, smooth world-space Oklab skin, macro contact sheet)
     if asset_id in CLEAN_SKIN_V96_IDS:
@@ -7642,14 +8228,60 @@ def generate_asset(
         f_res = _lazy_feathered_v77().generate_feathered_asset(
             asset_id,
             asset_dir,
-            render_gifs=render_gifs,
+            render_gifs=render_gifs and (not v10_clean_skin),
             gif_size=gif_size,
             gif_frames=gif_frames,
             backdrop="auto",
             run_judge=False,
             palette_override=palette_override,
         )
+        bb_path_f = Path(f_res["bbmodel_path"])
         bb_audit = _normalize_audit(dict(f_res["obb_audit"]))
+        f_clean_skin: Optional[Dict[str, Any]] = None
+        f_render = (
+            {"turntable": f_res["render"]["turntable"], "action": f_res["render"]["action"]}
+            if f_res.get("render")
+            else None
+        )
+        if v10_clean_skin:
+            oss = _lazy_skin_shader()
+            up_bb = oss.upgrade_bbmodel_to_v10_clean_skin(
+                bb_path_f,
+                asset_id=asset_id,
+                archetype=ASSET_ARCHETYPES.get(asset_id, "auto"),
+                out_path=bb_path_f,
+            )
+            up_alb, up_em = _extract_bbmodel_embedded_pngs(up_bb)
+            if up_alb:
+                (asset_dir / f"{asset_id}.png").write_bytes(up_alb)
+                if spec.has_anim_texture:
+                    (asset_dir / f"{asset_id}_anim.png").write_bytes(up_alb)
+                    (asset_dir / f"{asset_id}_flipbook.png").write_bytes(up_alb)
+            if up_em:
+                (asset_dir / f"{asset_id}_e.png").write_bytes(up_em)
+                if spec.has_anim_texture:
+                    (asset_dir / f"{asset_id}_anim_e.png").write_bytes(up_em)
+                    (asset_dir / f"{asset_id}_flipbook_e.png").write_bytes(up_em)
+            bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(up_bb, model_format="bbmodel"))
+            f_clean_skin = oss.audit_clean_topology_and_skin(up_bb)
+            if render_gifs:
+                tt_gif = asset_dir / f"{asset_id}_turntable.gif"
+                act_gif = asset_dir / f"{asset_id}_action.gif"
+                contact_png = asset_dir / f"{asset_id}_contact.png"
+                anim_names = [str(a.get("name") or "") for a in (up_bb.get("animations") or []) if isinstance(a, dict)]
+                tt_clip = "idle_gleam" if "idle_gleam" in anim_names else ("idle_preview" if "idle_preview" in anim_names else "idle")
+                act_clip = next((c for c in ("slash_glint_showcase", "spawn", "attack", "skill_breeze", "open") if c in anim_names), tt_clip)
+                f_render = {
+                    "turntable": bb_renderer.render_turntable_gif(
+                        bb_path_f, tt_gif, clip=tt_clip, frames=gif_frames, fps=18, size=gif_size,
+                        pitch_deg=spec.default_pitch, start_yaw_deg=spec.default_yaw, backdrop="auto",
+                    ),
+                    "action": bb_renderer.render_action_gif(
+                        bb_path_f, act_gif, clip=act_clip, frames=gif_frames, fps=20, size=gif_size,
+                        yaw_deg=spec.default_yaw, pitch_deg=spec.default_pitch, yaw_pan_deg=16.0,
+                        backdrop="auto", contact_png=contact_png,
+                    ),
+                }
         if bb_audit["coplanar_zfight_pairs"] != 0:
             raise RuntimeError(
                 f"Coplanar z-fight defect in {asset_id}: zfight={bb_audit['coplanar_zfight_pairs']}"
@@ -7660,11 +8292,14 @@ def generate_asset(
             "title": spec.title,
             "action_label": spec.action_label,
             "asset_dir": str(asset_dir),
-            "bbmodel_path": str(f_res["bbmodel_path"]),
+            "bbmodel_path": str(bb_path_f),
             "obb_audit": bb_audit,
             "craft_audit": f_res.get("craft_audit"),
             "ok": True,
         }
+        if f_clean_skin is not None:
+            out_res["clean_skin_audit"] = f_clean_skin
+            out_res["wave_tag"] = "v10.2_universal_grade_s"
         if f_res.get("mc_json_path"):
             out_res["mc_json_path"] = str(f_res["mc_json_path"])
             mc_v = f_res.get("mc_json_validation") or {}
@@ -7672,11 +8307,8 @@ def generate_asset(
         if f_res.get("mcmeta_path"):
             out_res["anim_png"] = str(f_res["albedo_png_path"])
             out_res["anim_mcmeta"] = str(f_res["mcmeta_path"])
-        if f_res.get("render"):
-            out_res["render"] = {
-                "turntable": f_res["render"]["turntable"],
-                "action": f_res["render"]["action"],
-            }
+        if f_render:
+            out_res["render"] = f_render
         return out_res
 
     # Wave v7.9 Centennial R8+R9 Masters (0.0v alpha-cutout + R9 commercial anatomy)
@@ -7684,14 +8316,60 @@ def generate_asset(
         c_res = _lazy_centennial_v79().generate_centennial_asset(
             asset_id,
             asset_dir,
-            render_gifs=render_gifs,
+            render_gifs=render_gifs and (not v10_clean_skin),
             gif_size=gif_size,
             gif_frames=gif_frames,
             backdrop="auto",
             run_judge=False,
             palette_override=palette_override,
         )
+        bb_path_c = Path(c_res["bbmodel_path"])
         bb_audit = _normalize_audit(dict(c_res["obb_audit"]))
+        c_clean_skin: Optional[Dict[str, Any]] = None
+        c_render = (
+            {"turntable": c_res["render"]["turntable"], "action": c_res["render"]["action"]}
+            if c_res.get("render")
+            else None
+        )
+        if v10_clean_skin:
+            oss = _lazy_skin_shader()
+            up_bb = oss.upgrade_bbmodel_to_v10_clean_skin(
+                bb_path_c,
+                asset_id=asset_id,
+                archetype=ASSET_ARCHETYPES.get(asset_id, "auto"),
+                out_path=bb_path_c,
+            )
+            up_alb, up_em = _extract_bbmodel_embedded_pngs(up_bb)
+            if up_alb:
+                (asset_dir / f"{asset_id}.png").write_bytes(up_alb)
+                if spec.has_anim_texture:
+                    (asset_dir / f"{asset_id}_anim.png").write_bytes(up_alb)
+                    (asset_dir / f"{asset_id}_flipbook.png").write_bytes(up_alb)
+            if up_em:
+                (asset_dir / f"{asset_id}_e.png").write_bytes(up_em)
+                if spec.has_anim_texture:
+                    (asset_dir / f"{asset_id}_anim_e.png").write_bytes(up_em)
+                    (asset_dir / f"{asset_id}_flipbook_e.png").write_bytes(up_em)
+            bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(up_bb, model_format="bbmodel"))
+            c_clean_skin = oss.audit_clean_topology_and_skin(up_bb)
+            if render_gifs:
+                tt_gif = asset_dir / f"{asset_id}_turntable.gif"
+                act_gif = asset_dir / f"{asset_id}_action.gif"
+                contact_png = asset_dir / f"{asset_id}_contact.png"
+                anim_names = [str(a.get("name") or "") for a in (up_bb.get("animations") or []) if isinstance(a, dict)]
+                tt_clip = "idle_gleam" if "idle_gleam" in anim_names else ("idle_preview" if "idle_preview" in anim_names else "idle")
+                act_clip = next((c for c in ("slash_glint_showcase", "spawn", "attack", "skill_resonance") if c in anim_names), tt_clip)
+                c_render = {
+                    "turntable": bb_renderer.render_turntable_gif(
+                        bb_path_c, tt_gif, clip=tt_clip, frames=gif_frames, fps=18, size=gif_size,
+                        pitch_deg=spec.default_pitch, start_yaw_deg=spec.default_yaw, backdrop="auto",
+                    ),
+                    "action": bb_renderer.render_action_gif(
+                        bb_path_c, act_gif, clip=act_clip, frames=gif_frames, fps=20, size=gif_size,
+                        yaw_deg=spec.default_yaw, pitch_deg=spec.default_pitch, yaw_pan_deg=16.0,
+                        backdrop="auto", contact_png=contact_png,
+                    ),
+                }
         if bb_audit["coplanar_zfight_pairs"] != 0:
             raise RuntimeError(
                 f"Coplanar z-fight defect in {asset_id}: zfight={bb_audit['coplanar_zfight_pairs']}"
@@ -7702,11 +8380,14 @@ def generate_asset(
             "title": spec.title,
             "action_label": spec.action_label,
             "asset_dir": str(asset_dir),
-            "bbmodel_path": str(c_res["bbmodel_path"]),
+            "bbmodel_path": str(bb_path_c),
             "obb_audit": bb_audit,
             "craft_audit": c_res.get("craft_audit"),
             "ok": True,
         }
+        if c_clean_skin is not None:
+            out_res["clean_skin_audit"] = c_clean_skin
+            out_res["wave_tag"] = "v10.2_universal_grade_s"
         if c_res.get("mc_json_path"):
             out_res["mc_json_path"] = str(c_res["mc_json_path"])
             mc_v = c_res.get("mc_json_validation") or {}
@@ -7714,11 +8395,8 @@ def generate_asset(
         if c_res.get("mcmeta_path"):
             out_res["anim_png"] = str(c_res["albedo_png_path"])
             out_res["anim_mcmeta"] = str(c_res["mcmeta_path"])
-        if c_res.get("render"):
-            out_res["render"] = {
-                "turntable": c_res["render"]["turntable"],
-                "action": c_res["render"]["action"],
-            }
+        if c_render:
+            out_res["render"] = c_render
         return out_res
 
     # Standard 3D Asset (.bbmodel + optional MC 3D .json + optional animated .png.mcmeta)
@@ -7753,6 +8431,7 @@ def generate_asset(
     flip_a_bytes: Optional[bytes] = None
     flip_e_bytes: Optional[bytes] = None
     flip_mcmeta_bytes: Optional[bytes] = None
+    std_clean_skin: Optional[Dict[str, Any]] = None
     if spec.family == "weapons" and spec.has_anim_texture:
         sheen_rgb = (
             (210, 248, 255)
@@ -7773,10 +8452,48 @@ def generate_asset(
             frames=8,
             frametime=2,
         )
+        if v10_clean_skin:
+            oss = _lazy_skin_shader()
+            bb_dict = oss.upgrade_bbmodel_to_v10_clean_skin(
+                bb_dict,
+                asset_id=asset_id,
+                archetype=ASSET_ARCHETYPES.get(asset_id, "auto"),
+            )
+            up_alb, up_em = _extract_bbmodel_embedded_pngs(bb_dict)
+            if up_alb:
+                flip_a_bytes = up_alb
+            if up_em:
+                flip_e_bytes = up_em
+            bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
+            if bb_audit["coplanar_zfight_pairs"] != 0:
+                raise RuntimeError(
+                    f"Coplanar z-fight after v10 clean-skin upgrade in {asset_id}: "
+                    f"zfight={bb_audit['coplanar_zfight_pairs']}"
+                )
+            std_clean_skin = oss.audit_clean_topology_and_skin(bb_dict)
         (asset_dir / f"{asset_id}.png").write_bytes(flip_a_bytes)
         (asset_dir / f"{asset_id}_e.png").write_bytes(flip_e_bytes)
         (asset_dir / f"{asset_id}.png.mcmeta").write_bytes(flip_mcmeta_bytes)
     else:
+        if v10_clean_skin:
+            oss = _lazy_skin_shader()
+            bb_dict = oss.upgrade_bbmodel_to_v10_clean_skin(
+                bb_dict,
+                asset_id=asset_id,
+                archetype=ASSET_ARCHETYPES.get(asset_id, "auto"),
+            )
+            up_alb, up_em = _extract_bbmodel_embedded_pngs(bb_dict)
+            if up_alb:
+                albedo_bytes = up_alb
+            if up_em:
+                emissive_bytes = up_em
+            bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
+            if bb_audit["coplanar_zfight_pairs"] != 0:
+                raise RuntimeError(
+                    f"Coplanar z-fight after v10 clean-skin upgrade in {asset_id}: "
+                    f"zfight={bb_audit['coplanar_zfight_pairs']}"
+                )
+            std_clean_skin = oss.audit_clean_topology_and_skin(bb_dict)
         (asset_dir / f"{asset_id}.png").write_bytes(albedo_bytes)
         (asset_dir / f"{asset_id}_e.png").write_bytes(emissive_bytes)
 
@@ -7794,6 +8511,9 @@ def generate_asset(
     }
     if remake_summary is not None:
         result["watertight_remake"] = remake_summary
+    if std_clean_skin is not None:
+        result["clean_skin_audit"] = std_clean_skin
+        result["wave_tag"] = "v10.2_universal_grade_s"
 
     if spec.has_mc_json:
         tex_ref = f"{NAMESPACE}:item/{asset_id}"
@@ -7954,11 +8674,14 @@ def compile_all_in_one_pack(
     vanilla16_dir: Optional[Path | str] = None,
     voxel3d_dir: Optional[Path | str] = None,
     anim2d_dir: Optional[Path | str] = None,
+    exotic2d_dir: Optional[Path | str] = None,
+    exotic16_dir: Optional[Path | str] = None,
+    pixelfx_dir: Optional[Path | str] = None,
     bb_plugin_path: Optional[Path | str] = None,
     include_commercial_extras: bool = True,
 ) -> Dict[str, Any]:
-    """Compile all 50 studio assets, 3D-pixel voxels, animated 2D packs, 32 Chroma variants,
-    47 GeckoLib 4 rigs, 46 procedural .ogg Foley sounds, 11 core server plugin YAML configs,
+    """Compile all 83 studio assets, 48 voxel/2D/PixelFX assets (131 total products), 32 Chroma variants,
+    77 GeckoLib 4 rigs, 46 procedural .ogg Foley sounds, 11 core server plugin YAML configs,
     40 multi-plugin ecosystem configs, Blockbench desktop plugin v3.0.0, and README into a
     zero-drift verified ZIP.
     """
@@ -7973,8 +8696,8 @@ def compile_all_in_one_pack(
         pack_name="OmniStudio-AllInOne-Pack",
         version="3.0.0",
         description=(
-            "OmniSMP 102-Asset / 134-Variant Watertight Clean-Skin Studio Mega-Pack "
-            "+ 46 Foley SFX, 67 GeckoLib 4 Rigs, BB Plugin v3.0.0 & 40 Ecosystem Configs (MC 1.21.4-26.3+)"
+            "OmniSMP 131-Asset / 163-Variant Watertight Clean-Skin Studio Mega-Pack "
+            "+ 46 Foley SFX, 77 GeckoLib 4 Rigs, 6 PixelFX VFX, BB Plugin v3.0.0 & 40 Ecosystem Configs (MC 1.21.4-26.3+)"
         ),
         engine=engine,
     )
@@ -8025,23 +8748,25 @@ def compile_all_in_one_pack(
                 and spec.asset_id not in FEATHERED_V77_IDS
                 and spec.asset_id not in CENTENNIAL_V79_IDS
                 and spec.asset_id not in CLEAN_SKIN_V96_IDS
+                and spec.asset_id not in EXOTIC_V110_3D_IDS
             ):
                 comm_bb = comm.ensure_commercial_animations(raw_bb, asset_kind=asset_kind)
             else:
                 comm_bb = raw_bb
             commercial_bb_cache[spec.asset_id] = comm_bb
+            compact_bb = _compact_bbmodel_for_pack(comm_bb, colors=256)
             files_map[f"modelengine/blueprints/{spec.asset_id}.bbmodel"] = (
-                json.dumps(comm_bb, separators=(",", ":"), ensure_ascii=True)
+                json.dumps(compact_bb, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             studio_bb_count += 1
 
             # Export GeckoLib 4 / AzureLib geometry (1.12.0) and animations (1.8.0)
             geo_doc, anim_doc, _ = bbgen.convert_bbmodel_to_geckolib(comm_bb, model_name=spec.asset_id)
             files_map[f"geckolib/geo/{spec.asset_id}.geo.json"] = (
-                json.dumps(geo_doc, separators=(",", ":"), ensure_ascii=True)
+                json.dumps(_round_compact_floats(geo_doc, 3), separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             files_map[f"geckolib/animations/{spec.asset_id}.animation.json"] = (
-                json.dumps(anim_doc, separators=(",", ":"), ensure_ascii=True)
+                json.dumps(_round_compact_floats(anim_doc, 2), separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             geckolib_count += 1
 
@@ -8053,14 +8778,19 @@ def compile_all_in_one_pack(
                 or (spec.asset_id in FEATHERED_V77_IDS and not spec.has_mc_json)
                 or (spec.asset_id in CENTENNIAL_V79_IDS and not spec.has_mc_json)
                 or (spec.asset_id in CLEAN_SKIN_V96_IDS and not spec.has_mc_json)
+                or (spec.asset_id in EXOTIC_V110_3D_IDS and not spec.has_mc_json)
                 or spec.family in ("kill_effects", "scenes_dioramas")
             ):
                 alb_file = adir / f"{spec.asset_id}.png"
                 em_file = adir / f"{spec.asset_id}_e.png"
                 if alb_file.is_file():
-                    files_map[f"assets/{NAMESPACE}/textures/entity/{spec.asset_id}.png"] = alb_file.read_bytes()
+                    files_map[f"assets/{NAMESPACE}/textures/entity/{spec.asset_id}.png"] = (
+                        _optimize_png_bytes_for_pack(alb_file.read_bytes(), colors=256)
+                    )
                 if em_file.is_file():
-                    files_map[f"assets/{NAMESPACE}/textures/entity/{spec.asset_id}_e.png"] = em_file.read_bytes()
+                    files_map[f"assets/{NAMESPACE}/textures/entity/{spec.asset_id}_e.png"] = (
+                        _optimize_png_bytes_for_pack(em_file.read_bytes(), colors=256)
+                    )
 
             has_item_model = bool(
                 spec.has_mc_json
@@ -8278,10 +9008,15 @@ def compile_all_in_one_pack(
             mc_path = v3d_root / f"{vid}.json"
             if not png_path.is_file() or not mc_path.is_file():
                 continue
-            files_map[f"blueprints/voxel_3dpixel/{vid}.bbmodel"] = bb_path.read_bytes()
-            files_map[f"blueprints/voxel_3dpixel/{vid}.png"] = png_path.read_bytes()
-            if em_path.is_file():
-                files_map[f"blueprints/voxel_3dpixel/{vid}_e.png"] = em_path.read_bytes()
+            v_bb_doc = _compact_bbmodel_for_pack(json.loads(bb_path.read_text(encoding="utf-8")), colors=256)
+            v_png_opt = _optimize_png_bytes_for_pack(png_path.read_bytes(), colors=256)
+            files_map[f"blueprints/voxel_3dpixel/{vid}.bbmodel"] = (
+                json.dumps(v_bb_doc, separators=(",", ":"), ensure_ascii=True)
+            ).encode("utf-8")
+            files_map[f"blueprints/voxel_3dpixel/{vid}.png"] = v_png_opt
+            v_em_opt = _optimize_png_bytes_for_pack(em_path.read_bytes(), colors=256) if em_path.is_file() else None
+            if v_em_opt is not None:
+                files_map[f"blueprints/voxel_3dpixel/{vid}_e.png"] = v_em_opt
 
             mc_doc = json.loads(mc_path.read_text(encoding="utf-8"))
             mc_doc["textures"] = {
@@ -8289,14 +9024,14 @@ def compile_all_in_one_pack(
                 "particle": f"{NAMESPACE}:item/voxel3d/{vid}",
             }
             files_map[f"assets/{NAMESPACE}/models/item/voxel3d/{vid}.json"] = (
-                json.dumps(mc_doc, indent=2, ensure_ascii=True) + "\n"
+                json.dumps(mc_doc, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
-            files_map[f"assets/{NAMESPACE}/textures/item/voxel3d/{vid}.png"] = png_path.read_bytes()
-            if em_path.is_file():
-                files_map[f"assets/{NAMESPACE}/textures/item/voxel3d/{vid}_e.png"] = em_path.read_bytes()
+            files_map[f"assets/{NAMESPACE}/textures/item/voxel3d/{vid}.png"] = v_png_opt
+            if v_em_opt is not None:
+                files_map[f"assets/{NAMESPACE}/textures/item/voxel3d/{vid}_e.png"] = v_em_opt
             item_def = {"model": {"type": "minecraft:model", "model": f"{NAMESPACE}:item/voxel3d/{vid}"}}
             files_map[f"assets/{NAMESPACE}/items/voxel3d/{vid}.json"] = (
-                json.dumps(item_def, indent=2, ensure_ascii=True) + "\n"
+                json.dumps(item_def, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             voxel3d_count += 1
             config_catalog_entries.append(
@@ -8315,93 +9050,186 @@ def compile_all_in_one_pack(
                 }
             )
 
-    # 3. Bundle all 10 v64_anim_2d 32x32 animated sprites (.png + .png.mcmeta + model JSON + 1.21.4+ client item JSON)
+    # 3. Bundle all 32x32 animated sprites (10 v64_anim_2d + 4 v110_exotic_2d = 14)
     a2d_root: Optional[Path] = Path(anim2d_dir) if anim2d_dir is not None else None
     if a2d_root is None:
         sibling_a2d = src_root.parent / "training_history" / "v64_anim_2d"
         if sibling_a2d.is_dir():
             a2d_root = sibling_a2d
+    e2d_root: Optional[Path] = Path(exotic2d_dir) if exotic2d_dir is not None else None
+    if e2d_root is None:
+        sibling_e2d = src_root.parent / "training_history" / "v110_exotic_2d"
+        if sibling_e2d.is_dir():
+            e2d_root = sibling_e2d
     sprites32_count = 0
+    seen_sprites32: set[str] = set()
+
+    def _add_sprite32(sid: str, png_path: Path, mcmeta_path: Path) -> None:
+        nonlocal sprites32_count
+        if sid in seen_sprites32 or not png_path.is_file() or not mcmeta_path.is_file():
+            return
+        seen_sprites32.add(sid)
+        files_map[f"assets/{NAMESPACE}/textures/item/sprites32/{sid}.png"] = png_path.read_bytes()
+        files_map[f"assets/{NAMESPACE}/textures/item/sprites32/{sid}.png.mcmeta"] = mcmeta_path.read_bytes()
+        sp_model = {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"{NAMESPACE}:item/sprites32/{sid}"},
+        }
+        files_map[f"assets/{NAMESPACE}/models/item/sprites32/{sid}.json"] = (
+            json.dumps(sp_model, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        sp_item = {"model": {"type": "minecraft:model", "model": f"{NAMESPACE}:item/sprites32/{sid}"}}
+        files_map[f"assets/{NAMESPACE}/items/sprites32/{sid}.json"] = (
+            json.dumps(sp_item, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        sprites32_count += 1
+        config_catalog_entries.append(
+            {
+                "asset_id": sid,
+                "title": sid.replace("_", " ").title(),
+                "asset_kind": "icon_32x32",
+                "family": "sprites32",
+                "style_school": "animated_relic_64x",
+                "model_subdir": "item/sprites32",
+                "has_item_model": True,
+                "variants": [],
+                "item_variants": [],
+            }
+        )
+
     if a2d_root is not None and a2d_root.is_dir():
         for mcmeta_path in sorted(a2d_root.glob("*.png.mcmeta")):
-            png_name = mcmeta_path.name[:-len(".mcmeta")]
-            png_path = a2d_root / png_name
-            if not png_path.is_file():
-                continue
-            sid = png_name[:-len(".png")]
-            files_map[f"assets/{NAMESPACE}/textures/item/sprites32/{sid}.png"] = png_path.read_bytes()
-            files_map[f"assets/{NAMESPACE}/textures/item/sprites32/{sid}.png.mcmeta"] = mcmeta_path.read_bytes()
-            sp_model = {
-                "parent": "minecraft:item/generated",
-                "textures": {"layer0": f"{NAMESPACE}:item/sprites32/{sid}"},
-            }
-            files_map[f"assets/{NAMESPACE}/models/item/sprites32/{sid}.json"] = (
-                json.dumps(sp_model, indent=2, ensure_ascii=True) + "\n"
-            ).encode("utf-8")
-            sp_item = {"model": {"type": "minecraft:model", "model": f"{NAMESPACE}:item/sprites32/{sid}"}}
-            files_map[f"assets/{NAMESPACE}/items/sprites32/{sid}.json"] = (
-                json.dumps(sp_item, indent=2, ensure_ascii=True) + "\n"
-            ).encode("utf-8")
-            sprites32_count += 1
-            config_catalog_entries.append(
-                {
-                    "asset_id": sid,
-                    "title": sid.replace("_", " ").title(),
-                    "asset_kind": "icon_32x32",
-                    "family": "sprites32",
-                    "style_school": "animated_relic_64x",
-                    "model_subdir": "item/sprites32",
-                    "has_item_model": True,
-                    "variants": [],
-                    "item_variants": [],
-                }
-            )
+            png_name = mcmeta_path.name[: -len(".mcmeta")]
+            _add_sprite32(png_name[: -len(".png")], a2d_root / png_name, mcmeta_path)
+    if e2d_root is not None and e2d_root.is_dir():
+        for sub_dir in sorted(p for p in e2d_root.iterdir() if p.is_dir()):
+            sid = sub_dir.name
+            _add_sprite32(sid, sub_dir / f"{sid}.png", sub_dir / f"{sid}.png.mcmeta")
+        for mcmeta_path in sorted(e2d_root.glob("*.png.mcmeta")):
+            png_name = mcmeta_path.name[: -len(".mcmeta")]
+            _add_sprite32(png_name[: -len(".png")], e2d_root / png_name, mcmeta_path)
 
-    # 4. Bundle all 12 v67_vanilla16_2d 16x16 animated RPG/crop icon strips + .mcmeta + models + client items
+    # 4. Bundle all 16x16 animated RPG/crop icon strips (12 v67_vanilla16_2d + 6 v110_exotic_icons16 = 18)
     v16_root: Optional[Path] = Path(vanilla16_dir) if vanilla16_dir is not None else None
     if v16_root is None:
         sibling_v16 = src_root.parent / "training_history" / "v67_vanilla16_2d"
         if sibling_v16.is_dir():
             v16_root = sibling_v16
+    e16_root: Optional[Path] = Path(exotic16_dir) if exotic16_dir is not None else None
+    if e16_root is None:
+        sibling_e16 = src_root.parent / "training_history" / "v110_exotic_icons16"
+        if sibling_e16.is_dir():
+            e16_root = sibling_e16
     icons16_count = 0
+    seen_icons16: set[str] = set()
+
+    def _add_icon16(icon_id: str, png_path: Path, mcmeta_path: Path) -> None:
+        nonlocal icons16_count
+        if icon_id in seen_icons16 or not png_path.is_file() or not mcmeta_path.is_file():
+            return
+        seen_icons16.add(icon_id)
+        files_map[f"assets/{NAMESPACE}/textures/item/icons16/{icon_id}.png"] = png_path.read_bytes()
+        files_map[f"assets/{NAMESPACE}/textures/item/icons16/{icon_id}.png.mcmeta"] = mcmeta_path.read_bytes()
+        icon_model = {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"{NAMESPACE}:item/icons16/{icon_id}"},
+        }
+        files_map[f"assets/{NAMESPACE}/models/item/icons16/{icon_id}.json"] = (
+            json.dumps(icon_model, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        icon_item_def = {
+            "model": {
+                "type": "minecraft:model",
+                "model": f"{NAMESPACE}:item/icons16/{icon_id}",
+            }
+        }
+        files_map[f"assets/{NAMESPACE}/items/icons16/{icon_id}.json"] = (
+            json.dumps(icon_item_def, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        icons16_count += 1
+        config_catalog_entries.append(
+            {
+                "asset_id": icon_id,
+                "title": icon_id.replace("_", " ").title(),
+                "asset_kind": "icon_16x16",
+                "family": "icons16",
+                "style_school": "vanilla_plus",
+                "model_subdir": "item/icons16",
+                "has_item_model": True,
+                "variants": [],
+                "item_variants": [],
+            }
+        )
+
     if v16_root is not None and v16_root.is_dir():
         for strip_path in sorted(v16_root.glob("*_strip.png")):
             mcmeta_path = v16_root / f"{strip_path.name}.mcmeta"
-            if not mcmeta_path.is_file():
-                continue
-            icon_id = strip_path.name[:-len("_strip.png")]
-            files_map[f"assets/{NAMESPACE}/textures/item/icons16/{icon_id}.png"] = strip_path.read_bytes()
-            files_map[f"assets/{NAMESPACE}/textures/item/icons16/{icon_id}.png.mcmeta"] = mcmeta_path.read_bytes()
-            icon_model = {
-                "parent": "minecraft:item/generated",
-                "textures": {"layer0": f"{NAMESPACE}:item/icons16/{icon_id}"},
+            icon_id = strip_path.name[: -len("_strip.png")]
+            _add_icon16(icon_id, strip_path, mcmeta_path)
+    if e16_root is not None and e16_root.is_dir():
+        for sub_dir in sorted(p for p in e16_root.iterdir() if p.is_dir()):
+            icon_id = sub_dir.name
+            _add_icon16(icon_id, sub_dir / f"{icon_id}.png", sub_dir / f"{icon_id}.png.mcmeta")
+        for mcmeta_path in sorted(e16_root.glob("*.png.mcmeta")):
+            png_name = mcmeta_path.name[: -len(".mcmeta")]
+            icon_id = png_name[: -len(".png")]
+            _add_icon16(icon_id, e16_root / png_name, mcmeta_path)
+
+    # 4b. Bundle all 6 v115_exotic_pixelfx 64x64 12-frame animated combat VFX strips (.png + .png.mcmeta + models)
+    pfx_root: Optional[Path] = Path(pixelfx_dir) if pixelfx_dir is not None else None
+    if pfx_root is None:
+        sibling_pfx = src_root.parent / "training_history" / "v115_exotic_pixelfx"
+        if sibling_pfx.is_dir():
+            pfx_root = sibling_pfx
+    pixelfx_vfx_count = 0
+    seen_pixelfx: set[str] = set()
+
+    def _add_pixelfx(vfx_id: str, png_path: Path, mcmeta_path: Path) -> None:
+        nonlocal pixelfx_vfx_count
+        if vfx_id in seen_pixelfx or not png_path.is_file() or not mcmeta_path.is_file():
+            return
+        seen_pixelfx.add(vfx_id)
+        files_map[f"assets/{NAMESPACE}/textures/item/pixelfx/{vfx_id}.png"] = png_path.read_bytes()
+        files_map[f"assets/{NAMESPACE}/textures/item/pixelfx/{vfx_id}.png.mcmeta"] = mcmeta_path.read_bytes()
+        vfx_model = {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"{NAMESPACE}:item/pixelfx/{vfx_id}"},
+        }
+        files_map[f"assets/{NAMESPACE}/models/item/pixelfx/{vfx_id}.json"] = (
+            json.dumps(vfx_model, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        vfx_item_def = {
+            "model": {
+                "type": "minecraft:model",
+                "model": f"{NAMESPACE}:item/pixelfx/{vfx_id}",
             }
-            files_map[f"assets/{NAMESPACE}/models/item/icons16/{icon_id}.json"] = (
-                json.dumps(icon_model, indent=2, ensure_ascii=True) + "\n"
-            ).encode("utf-8")
-            icon_item_def = {
-                "model": {
-                    "type": "minecraft:model",
-                    "model": f"{NAMESPACE}:item/icons16/{icon_id}",
-                }
+        }
+        files_map[f"assets/{NAMESPACE}/items/pixelfx/{vfx_id}.json"] = (
+            json.dumps(vfx_item_def, separators=(",", ":"), ensure_ascii=True)
+        ).encode("utf-8")
+        pixelfx_vfx_count += 1
+        config_catalog_entries.append(
+            {
+                "asset_id": vfx_id,
+                "title": vfx_id.replace("_", " ").title(),
+                "asset_kind": "sprite_2d",
+                "family": "pixelfx_vfx",
+                "style_school": "animated_relic_64x",
+                "model_subdir": "item/pixelfx",
+                "has_item_model": True,
+                "variants": [],
+                "item_variants": [],
             }
-            files_map[f"assets/{NAMESPACE}/items/icons16/{icon_id}.json"] = (
-                json.dumps(icon_item_def, indent=2, ensure_ascii=True) + "\n"
-            ).encode("utf-8")
-            icons16_count += 1
-            config_catalog_entries.append(
-                {
-                    "asset_id": icon_id,
-                    "title": icon_id.replace("_", " ").title(),
-                    "asset_kind": "icon_16x16",
-                    "family": "icons16",
-                    "style_school": "vanilla_plus",
-                    "model_subdir": "item/icons16",
-                    "has_item_model": True,
-                    "variants": [],
-                    "item_variants": [],
-                }
-            )
+        )
+
+    if pfx_root is not None and pfx_root.is_dir():
+        for sub_dir in sorted(p for p in pfx_root.iterdir() if p.is_dir()):
+            vfx_id = sub_dir.name
+            _add_pixelfx(vfx_id, sub_dir / f"{vfx_id}.png", sub_dir / f"{vfx_id}.png.mcmeta")
+        for mcmeta_path in sorted(pfx_root.glob("*.png.mcmeta")):
+            png_name = mcmeta_path.name[: -len(".mcmeta")]
+            vfx_id = png_name[: -len(".png")]
+            _add_pixelfx(vfx_id, pfx_root / png_name, mcmeta_path)
 
     # 5. Generate 32 Oklch Chroma Elemental Skin Variants (4 skins x 8 flagship models) + matching item JSONs
     chroma_variant_count = 0
@@ -8417,36 +9245,47 @@ def compile_all_in_one_pack(
             base_item = packaged_item_models.get(cid) if cid in CHROMA_ITEM_FLAGSHIP_IDS else None
             for vkey, vinfo in variants_map.items():
                 vid = str(vinfo["model_id"])
+                compact_vbb = _compact_bbmodel_for_pack(vinfo["bbmodel"], colors=256)
                 files_map[f"blueprints/chroma_variants/{vid}.bbmodel"] = (
-                    json.dumps(vinfo["bbmodel"], separators=(",", ":"), ensure_ascii=True)
+                    json.dumps(compact_vbb, separators=(",", ":"), ensure_ascii=True)
                 ).encode("utf-8")
                 if vinfo.get("diffuse_png_bytes"):
-                    files_map[f"blueprints/chroma_variants/{vid}.png"] = bytes(vinfo["diffuse_png_bytes"])
+                    files_map[f"blueprints/chroma_variants/{vid}.png"] = _optimize_png_bytes_for_pack(
+                        bytes(vinfo["diffuse_png_bytes"]), colors=256
+                    )
                 if vinfo.get("emissive_png_bytes"):
-                    files_map[f"blueprints/chroma_variants/{vid}_e.png"] = bytes(vinfo["emissive_png_bytes"])
+                    files_map[f"blueprints/chroma_variants/{vid}_e.png"] = _optimize_png_bytes_for_pack(
+                        bytes(vinfo["emissive_png_bytes"]), colors=256
+                    )
                 chroma_variant_count += 1
 
                 # Emit physically baked Chroma item textures, model JSONs, and 1.21.4+ client item JSONs
                 if base_item is not None:
-                    v_alb = _recolor_png_bytes_chroma(base_item["diffuse_bytes"], comm, vkey, is_emissive=False)
+                    v_alb = _optimize_png_bytes_for_pack(
+                        _recolor_png_bytes_chroma(base_item["diffuse_bytes"], comm, vkey, is_emissive=False),
+                        colors=256,
+                    )
                     files_map[f"assets/{NAMESPACE}/textures/item/{vid}.png"] = v_alb
                     if base_item.get("mcmeta_bytes"):
                         files_map[f"assets/{NAMESPACE}/textures/item/{vid}.png.mcmeta"] = bytes(
                             base_item["mcmeta_bytes"]
                         )
                     if base_item.get("emissive_bytes"):
-                        v_em = _recolor_png_bytes_chroma(base_item["emissive_bytes"], comm, vkey, is_emissive=True)
+                        v_em = _optimize_png_bytes_for_pack(
+                            _recolor_png_bytes_chroma(base_item["emissive_bytes"], comm, vkey, is_emissive=True),
+                            colors=256,
+                        )
                         files_map[f"assets/{NAMESPACE}/textures/item/{vid}_e.png"] = v_em
                     v_mc = json.loads(json.dumps(base_item["mc_doc"]))
                     v_mc["textures"] = {
                         k: f"{NAMESPACE}:item/{vid}" for k in (v_mc.get("textures") or {"0": "", "particle": ""})
                     }
                     files_map[f"assets/{NAMESPACE}/models/item/{vid}.json"] = (
-                        json.dumps(v_mc, indent=2, ensure_ascii=True) + "\n"
+                        json.dumps(v_mc, separators=(",", ":"), ensure_ascii=True)
                     ).encode("utf-8")
                     v_item_def = {"model": {"type": "minecraft:model", "model": f"{NAMESPACE}:item/{vid}"}}
                     files_map[f"assets/{NAMESPACE}/items/{vid}.json"] = (
-                        json.dumps(v_item_def, indent=2, ensure_ascii=True) + "\n"
+                        json.dumps(v_item_def, separators=(",", ":"), ensure_ascii=True)
                     ).encode("utf-8")
 
     # 6. Synthesize & bundle 36 custom procedural .ogg Foley sounds + assets/omnistudio/sounds.json
@@ -8521,6 +9360,22 @@ def compile_all_in_one_pack(
         files_map["tools/omni_studio_bb_plugin.js"] = bb_plug.read_bytes()
         has_bb_plugin = True
 
+    # Compact all JSON/mcmeta payloads and losslessly optimize all PNG textures inside the ZIP
+    for fkey in list(files_map.keys()):
+        if fkey.endswith(".png"):
+            if fkey.startswith(f"assets/{NAMESPACE}/textures/item/") and "/pixelfx/" not in fkey:
+                files_map[fkey] = _optimize_png_bytes_for_pack(files_map[fkey], colors=256)
+            else:
+                files_map[fkey] = _lossless_optimize_png_bytes(files_map[fkey])
+        elif fkey.endswith((".json", ".mcmeta")):
+            try:
+                parsed = json.loads(files_map[fkey].decode("utf-8"))
+                if fkey.startswith(f"assets/{NAMESPACE}/models/"):
+                    parsed = _round_compact_floats(parsed, 3)
+                files_map[fkey] = json.dumps(parsed, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+            except Exception:
+                pass
+
     pack_info = pp._write_deterministic_zip(files_map, zip_path, compresslevel=9)
     val = pp.validate_resource_pack(zip_path)
     return {
@@ -8532,6 +9387,8 @@ def compile_all_in_one_pack(
         "voxel_3dpixel_models": voxel3d_count,
         "sprites32_count": sprites32_count,
         "icons16_count": icons16_count,
+        "pixelfx_vfx_count": pixelfx_vfx_count,
+        "total_products": len(config_catalog_entries),
         "chroma_variants": chroma_variant_count,
         "custom_sounds": custom_sound_count,
         "yaml_config_count": yaml_config_count,
@@ -8542,6 +9399,352 @@ def compile_all_in_one_pack(
     }
 
 
+def _grade_from_score(score: float) -> str:
+    if score >= 90.0:
+        return "S"
+    if score >= 82.0:
+        return "A"
+    if score >= 74.0:
+        return "B"
+    if score >= 65.0:
+        return "C"
+    if score >= 50.0:
+        return "D"
+    return "F"
+
+
+def refresh_studio_catalog_and_manifest(
+    studio_root: Path | str,
+    pack_report: Optional[Mapping[str, Any]] = None,
+    schema_version: str = "11.5",
+    wave_tag: str = "v11.0_exotic_studio_83",
+    render_size: int = 192,
+    anim_frames: int = 24,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Audit all 83 on-disk studio assets live without mutating any .bbmodel/.png/.gif files,
+    and write refreshed studio_catalog.json and studio_manifest.json.
+    """
+    t0 = time.perf_counter()
+    root = Path(studio_root)
+    omj = _lazy_model_judge()
+    oac = _lazy_anim_craft()
+
+    existing_man_path = root / "studio_manifest.json"
+    existing_man: Dict[str, Any] = {}
+    if existing_man_path.is_file():
+        try:
+            existing_man = json.loads(existing_man_path.read_text(encoding="utf-8"))
+        except Exception:
+            existing_man = {}
+
+    if pack_report is None:
+        pack_report = existing_man.get("all_in_one_pack") or {}
+    pack_report_dict = dict(pack_report)
+
+    catalog_assets: List[Dict[str, Any]] = []
+    manifest_assets: Dict[str, Dict[str, Any]] = {}
+    family_counts: Dict[str, int] = {}
+
+    judge_scores_all: List[float] = []
+    human_scores_all: List[float] = []
+    v72_scores_all: List[float] = []
+    v80_scores_all: List[float] = []
+    clean_skin_scores_3d: List[float] = []
+    v96_clean_skin_scores: List[float] = []
+    v96_v80_scores: List[float] = []
+    r8_scores_3d: List[float] = []
+    floating_ratios_3d: List[float] = []
+    welded_ratios_3d: List[float] = []
+    joint_gaps_3d: List[float] = []
+
+    total_zfights = 0
+    total_jams = 0
+    total_wipes = 0
+    gif_count = 0
+    gif_total_bytes = 0
+    ui_pack_scores: List[float] = []
+
+    for asset_id, spec in CATALOG.items():
+        adir = root / spec.family / asset_id
+        rel_dir = f"{spec.family}/{asset_id}"
+        family_counts[spec.family] = family_counts.get(spec.family, 0) + 1
+        style_school = ASSET_STYLE_SCHOOL_MAP.get(asset_id, "cinematic_boss")
+
+        if spec.is_ui_pack:
+            ui_audit = omj.judge_ui_pack(adir)
+            u_score = round(float(ui_audit["total_score"]), 2)
+            u_grade = str(ui_audit["grade"])
+            preview_p = adir / f"{asset_id}_preview.png"
+            preview_rel = f"{rel_dir}/{asset_id}_preview.png"
+            ui_wave = "v11.0_exotic" if asset_id in EXOTIC_V110_UI_IDS else wave_tag
+
+            cat_entry: Dict[str, Any] = {
+                "asset_id": asset_id,
+                "family": spec.family,
+                "title": spec.title,
+                "action_label": spec.action_label,
+                "has_bbmodel": False,
+                "has_mc_json": False,
+                "is_multi_stage": False,
+                "is_ui_pack": True,
+                "style_school": style_school,
+                "rel_dir": rel_dir,
+                "preview_png_rel": preview_rel,
+                "judge_score": u_score,
+                "judge_grade": u_grade,
+                "human_calibrated_score": u_score,
+                "human_grade": u_grade,
+                "human_calibrated_v72_score": u_score,
+                "human_v72_grade": u_grade,
+                "human_calibrated_v80_score": u_score,
+                "human_v80_grade": u_grade,
+                "images_audited": int(ui_audit["images_audited"]),
+                "ui_sub_scores": dict(ui_audit["sub_scores"]),
+                "prescription_codes": [str(rx.get("code") or "") for rx in (ui_audit.get("prescriptions") or [])],
+                "wave_tag": ui_wave,
+                "has_macro_contact": False,
+            }
+            man_entry: Dict[str, Any] = {
+                "asset_id": asset_id,
+                "family": spec.family,
+                "title": spec.title,
+                "action_label": spec.action_label,
+                "asset_dir": str(adir),
+                "ok": True,
+                "is_ui_pack": True,
+                "preview_png": str(preview_p),
+                "judge_score": u_score,
+                "judge_grade": u_grade,
+                "human_calibrated_score": u_score,
+                "human_grade": u_grade,
+                "human_calibrated_v72_score": u_score,
+                "human_v72_grade": u_grade,
+                "human_calibrated_v80_score": u_score,
+                "human_v80_grade": u_grade,
+                "images_audited": int(ui_audit["images_audited"]),
+                "wave_tag": ui_wave,
+            }
+            catalog_assets.append(cat_entry)
+            manifest_assets[asset_id] = man_entry
+            judge_scores_all.append(u_score)
+            human_scores_all.append(u_score)
+            v72_scores_all.append(u_score)
+            v80_scores_all.append(u_score)
+            ui_pack_scores.append(u_score)
+            continue
+
+        bb_path = adir / f"{asset_id}.bbmodel"
+        bb_doc = json.loads(bb_path.read_text(encoding="utf-8"))
+        obb = _normalize_audit(omni_corpus.audit_obb_geometry(bb_doc, model_format="bbmodel"))
+        jrep = omj.judge_bbmodel(bb_doc, render_size=render_size, anim_frames=anim_frames)
+        r8 = oac.audit_motion_and_texel_craft(bb_doc)
+        v80_audit = jrep["v80_clean_skin_audit"]
+
+        j_score = round(float(jrep["score"]), 2)
+        j_grade = str(jrep["grade"])
+        h_score = round(float(jrep["human_calibrated_score"]), 2)
+        h_grade = _grade_from_score(h_score)
+        v72_score = round(float(jrep["human_calibrated_v72_score"]), 2)
+        v72_grade = _grade_from_score(v72_score)
+        v80_score = round(float(jrep["human_calibrated_v80_score"]), 2)
+        v80_grade = _grade_from_score(v80_score)
+
+        cs_score = round(float(v80_audit["clean_skin_score"]), 2)
+        jams = int(v80_audit["exterior_cube_jam_pairs"])
+        zfight = int(obb["coplanar_zfight_pairs"])
+        wipes = int(v80_audit.get("opaque_vfx_plane_wipe_count", 0))
+        skin_adj_dl = round(float(v80_audit["skin_adj_dl"]), 4)
+        face_uv_min = v80_audit.get("face_uv_px_min")
+        v71_audit = jrep.get("v71_watertight_kinematics") or {}
+        v72_audit = jrep.get("v72_critic_calibrated_audit") or {}
+        r8_score = round(float(v72_audit.get("r8_craft_score", r8["craft_score"])), 2)
+        welded_ratio = round(float(v71_audit.get("welded_cube_ratio", 1.0)), 4)
+        floating_ratio = round(float(v71_audit.get("floating_cube_ratio", 0.0)), 4)
+        joint_gap = round(float(v71_audit.get("dynamic_joint_gap_max", 0.0)), 4)
+
+        total_zfights += zfight
+        total_jams += jams
+        total_wipes += wipes
+
+        for g_suf in ("_turntable.gif", "_action.gif"):
+            gp = adir / f"{asset_id}{g_suf}"
+            if gp.is_file():
+                gif_count += 1
+                gif_total_bytes += gp.stat().st_size
+
+        macro_p = adir / f"{asset_id}_macro_contact.png"
+        has_macro = macro_p.is_file() and macro_p.stat().st_size > 256
+        if asset_id in CLEAN_SKIN_V96_IDS:
+            asset_wave = "v9.6_clean_skin"
+        elif asset_id in EXOTIC_V110_3D_IDS:
+            asset_wave = "v11.0_exotic"
+        else:
+            asset_wave = wave_tag
+
+        cat_entry = {
+            "asset_id": asset_id,
+            "family": spec.family,
+            "title": spec.title,
+            "action_label": spec.action_label,
+            "has_bbmodel": True,
+            "has_mc_json": bool(spec.has_mc_json),
+            "is_multi_stage": bool(spec.is_multi_stage),
+            "is_ui_pack": False,
+            "style_school": style_school,
+            "rel_dir": rel_dir,
+            "bbmodel_rel": f"{rel_dir}/{asset_id}.bbmodel",
+            "turntable_gif_rel": f"{rel_dir}/{asset_id}_turntable.gif",
+            "action_gif_rel": f"{rel_dir}/{asset_id}_action.gif",
+            "contact_png_rel": f"{rel_dir}/{asset_id}_contact.png",
+            "obb_overlaps": int(obb["interpenetrating_pairs"]),
+            "obb_zfights": zfight,
+            "coplanar_zfight_pairs": zfight,
+            "z_fight_pairs": zfight,
+            "judge_score": j_score,
+            "judge_grade": j_grade,
+            "judge_archetype": str(jrep["archetype"]),
+            "prescription_codes": [str(rx.get("code") or "") for rx in (jrep.get("prescriptions") or [])],
+            "human_calibrated_score": h_score,
+            "human_grade": h_grade,
+            "human_calibrated_v72_score": v72_score,
+            "human_v72_grade": v72_grade,
+            "human_calibrated_v80_score": v80_score,
+            "human_v80_grade": v80_grade,
+            "r8_craft_score": r8_score,
+            "welded_cube_ratio": welded_ratio,
+            "floating_cube_ratio": floating_ratio,
+            "dynamic_joint_gap_max": joint_gap,
+            "clean_skin_score": cs_score,
+            "exterior_cube_jam_pairs": jams,
+            "opaque_vfx_plane_wipe_count": wipes,
+            "skin_adj_dl": skin_adj_dl,
+            "face_uv_px_min": face_uv_min,
+            "wave_tag": asset_wave,
+            "has_macro_contact": has_macro,
+        }
+        if has_macro:
+            cat_entry["macro_contact_png_rel"] = f"{rel_dir}/{asset_id}_macro_contact.png"
+
+        man_entry = {
+            "asset_id": asset_id,
+            "family": spec.family,
+            "title": spec.title,
+            "action_label": spec.action_label,
+            "asset_dir": str(adir),
+            "ok": True,
+            "bbmodel_path": str(bb_path),
+            "obb_audit": {
+                "interpenetrating_pairs": int(obb["interpenetrating_pairs"]),
+                "coplanar_zfight_pairs": zfight,
+            },
+            "judge_score": j_score,
+            "judge_grade": j_grade,
+            "human_calibrated_score": h_score,
+            "human_grade": h_grade,
+            "human_calibrated_v72_score": v72_score,
+            "human_v72_grade": v72_grade,
+            "human_calibrated_v80_score": v80_score,
+            "human_v80_grade": v80_grade,
+            "clean_skin_score": cs_score,
+            "exterior_cube_jam_pairs": jams,
+            "opaque_vfx_plane_wipe_count": wipes,
+            "skin_adj_dl": skin_adj_dl,
+            "face_uv_px_min": face_uv_min,
+            "wave_tag": asset_wave,
+            "has_macro_contact": has_macro,
+            "r8_craft_score": r8_score,
+            "welded_cube_ratio": welded_ratio,
+            "floating_cube_ratio": floating_ratio,
+            "dynamic_joint_gap_max": joint_gap,
+            "coplanar_zfight_pairs": zfight,
+        }
+        catalog_assets.append(cat_entry)
+        manifest_assets[asset_id] = man_entry
+
+        judge_scores_all.append(j_score)
+        human_scores_all.append(h_score)
+        v72_scores_all.append(v72_score)
+        v80_scores_all.append(v80_score)
+        clean_skin_scores_3d.append(cs_score)
+        if asset_id in CLEAN_SKIN_V96_IDS:
+            v96_clean_skin_scores.append(cs_score)
+            v96_v80_scores.append(v80_score)
+        r8_scores_3d.append(r8_score)
+        floating_ratios_3d.append(floating_ratio)
+        welded_ratios_3d.append(welded_ratio)
+        joint_gaps_3d.append(joint_gap)
+
+    total_assets = len(catalog_assets)
+    total_3d_models = sum(1 for a in catalog_assets if a["has_bbmodel"])
+    total_ui_packs = sum(1 for a in catalog_assets if a["is_ui_pack"])
+    grade_s_count = sum(1 for a in catalog_assets if a["judge_grade"] == "S")
+    v80_grade_s_count = sum(1 for a in catalog_assets if a["human_v80_grade"] == "S")
+    ui_grade_s_count = sum(1 for a in catalog_assets if a["is_ui_pack"] and a["judge_grade"] == "S")
+    elapsed_sec = round(time.perf_counter() - t0, 2)
+
+    agg_common: Dict[str, Any] = {
+        "schema_version": schema_version,
+        "wave_tag": wave_tag,
+        "namespace": NAMESPACE,
+        "total_assets": total_assets,
+        "total_3d_models": total_3d_models,
+        "total_ui_packs": total_ui_packs,
+        "clean_skin_v96_count": len(v96_clean_skin_scores),
+        "family_counts": family_counts,
+        "total_overlaps": total_jams,
+        "total_z_fights": total_zfights,
+        "total_exterior_cube_jams": total_jams,
+        "total_opaque_vfx_plane_wipes": total_wipes,
+        "grade_s_count": grade_s_count,
+        "human_v80_grade_s_count": v80_grade_s_count,
+        "ui_packs_grade_s_count": ui_grade_s_count,
+        "mean_judge_score": round(sum(judge_scores_all) / len(judge_scores_all), 2),
+        "min_judge_score": round(min(judge_scores_all), 2),
+        "max_judge_score": round(max(judge_scores_all), 2),
+        "mean_ui_pack_score": round(sum(ui_pack_scores) / len(ui_pack_scores), 2) if ui_pack_scores else 0.0,
+        "mean_human_calibrated_score": round(sum(human_scores_all) / len(human_scores_all), 2),
+        "min_human_calibrated_score": round(min(human_scores_all), 2),
+        "max_human_calibrated_score": round(max(human_scores_all), 2),
+        "mean_human_calibrated_v72_score": round(sum(v72_scores_all) / len(v72_scores_all), 2),
+        "min_human_calibrated_v72_score": round(min(v72_scores_all), 2),
+        "max_human_calibrated_v72_score": round(max(v72_scores_all), 2),
+        "mean_human_calibrated_v80_score": round(sum(v80_scores_all) / len(v80_scores_all), 2),
+        "min_human_calibrated_v80_score": round(min(v80_scores_all), 2),
+        "max_human_calibrated_v80_score": round(max(v80_scores_all), 2),
+        "mean_clean_skin_score": round(sum(clean_skin_scores_3d) / len(clean_skin_scores_3d), 2),
+        "min_clean_skin_score": round(min(clean_skin_scores_3d), 2),
+        "clean_skin_v96_mean_score": round(sum(v96_clean_skin_scores) / len(v96_clean_skin_scores), 2),
+        "clean_skin_v96_mean_v80_score": round(sum(v96_v80_scores) / len(v96_v80_scores), 2),
+        "mean_r8_craft_score": round(sum(r8_scores_3d) / len(r8_scores_3d), 2),
+        "min_r8_craft_score": round(min(r8_scores_3d), 2),
+        "mean_floating_cube_ratio": round(sum(floating_ratios_3d) / len(floating_ratios_3d), 4),
+        "mean_welded_cube_ratio": round(sum(welded_ratios_3d) / len(welded_ratios_3d), 4),
+        "max_dynamic_joint_gap_max": round(max(joint_gaps_3d), 4),
+    }
+
+    catalog_doc: Dict[str, Any] = {
+        **agg_common,
+        "all_in_one_pack": pack_report_dict,
+        "assets": catalog_assets,
+    }
+    manifest_doc: Dict[str, Any] = {
+        **agg_common,
+        "gif_count": gif_count,
+        "gif_total_bytes": gif_total_bytes,
+        "elapsed_seconds": elapsed_sec,
+        "all_in_one_pack": pack_report_dict,
+        "assets": manifest_assets,
+    }
+
+    (root / "studio_catalog.json").write_text(
+        json.dumps(catalog_doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
+    )
+    (root / "studio_manifest.json").write_text(
+        json.dumps(manifest_doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
+    )
+    return catalog_doc, manifest_doc
+
+
 def generate_all_studio_showcase(
     out_dir: Path | str,
     render_gifs: bool = True,
@@ -8549,8 +9752,9 @@ def generate_all_studio_showcase(
     gif_frames: int = 36,
     watertight_remake: bool = False,
     remake_mode: str = "full_refactor",
+    v10_clean_skin: bool = True,
 ) -> Dict[str, Any]:
-    """Generate, OBB-audit, render, and package all 70 flagship assets across all 7 families."""
+    """Generate, OBB-audit, render, and package all 83 flagship assets across all 7 families."""
     t0 = time.perf_counter()
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
@@ -8571,16 +9775,21 @@ def generate_all_studio_showcase(
             gif_frames=gif_frames,
             watertight_remake=watertight_remake,
             remake_mode=remake_mode,
+            v10_clean_skin=v10_clean_skin,
         )
         results[asset_id] = res
         family_counts[spec.family] = family_counts.get(spec.family, 0) + 1
 
         if "obb_audit" in res:
-            if (
+            if v10_clean_skin or watertight_remake:
+                cs_a = res.get("clean_skin_audit") or {}
+                total_overlaps += int(cs_a.get("exterior_cube_jam_pairs", 0))
+            elif (
                 asset_id not in NEXTGEN_V74_IDS
                 and asset_id not in FEATHERED_V77_IDS
                 and asset_id not in CENTENNIAL_V79_IDS
                 and asset_id not in CLEAN_SKIN_V96_IDS
+                and asset_id not in EXOTIC_V110_3D_IDS
                 and spec.family not in ("kill_effects", "scenes_dioramas")
             ):
                 total_overlaps += int(res["obb_audit"]["interpenetrating_pairs"])
@@ -8597,11 +9806,13 @@ def generate_all_studio_showcase(
 
     elapsed_sec = round(time.perf_counter() - t0, 2)
     manifest = {
-        "schema_version": "9.6",
+        "schema_version": "11.0",
+        "wave_tag": "v11.0_exotic_studio_83",
         "namespace": NAMESPACE,
         "total_assets": len(results),
         "family_counts": family_counts,
         "total_3d_models": sum(1 for s in CATALOG.values() if s.has_bbmodel),
+        "total_ui_packs": sum(1 for s in CATALOG.values() if s.is_ui_pack),
         "total_overlaps": total_overlaps,
         "total_z_fights": total_zfights,
         "gif_count": gif_count,

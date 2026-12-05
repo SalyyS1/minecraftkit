@@ -27,7 +27,7 @@ from typing import Any
 
 from studio_engines import load_engine, resolve_engine_dir
 
-STUDIO_BRIDGE_VERSION = "11.1.0"
+STUDIO_BRIDGE_VERSION = "11.2.0"
 
 ASSETS_3D_ENUM: tuple[str, ...] = (
     "abyssal_sovereign_boss",
@@ -58,6 +58,12 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "astrum_chronos_scythe_3d",
     "astral_butterfly_blade_3d",
     "seraphic_valkyrie_spear_halberd_3d",
+    "exotic_warrior_solar_greatsword_3d",
+    "exotic_mage_astral_staff_3d",
+    "exotic_ranger_wind_longbow_3d",
+    "exotic_rogue_nightblade_daggers_3d",
+    "exotic_druid_heartwood_totem_3d",
+    "exotic_mystic_rift_focus_3d",
     "arcanist_spell_table",
     "mimic_treasure_chest",
     "royal_dragon_throne",
@@ -67,6 +73,7 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "lunar_lotus_crop",
     "abyssal_lanternfish_fishing",
     "coral_leviathan_fishing_trophy",
+    "scourge_siege_catapult_prop",
     "nine_tail_kitsune_pet",
     "runebound_war_stag_mount",
     "valkyrie_seraph_wings",
@@ -97,12 +104,18 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "arcane_alchemist_sanctum_scene",
     "sakura_spirit_lantern_scene",
     "ancient_waystone_obelisk_scene",
+    "primordial_blue_geode_sanctuary_scene",
+    "returned_veyra_infirmary_awakening_scene",
+    "ancient_class_awakening_portal_scene",
 )
 
 UI_PACK_ENUM: tuple[str, ...] = (
     "ornate_forge_chest_gui",
     "mmorpg_bossbar_skill_hud",
     "pixel_rank_badges_pack",
+    "exotic_pregame_sanctuary_menu_pack",
+    "exotic_cinematic_hud_dialogue_pack",
+    "exotic_six_orders_skill_stat_pack",
 )
 
 STUDIO_CATALOG_ENUM: tuple[str, ...] = ASSETS_3D_ENUM + UI_PACK_ENUM
@@ -213,16 +226,16 @@ JUDGE_ARCHETYPES_ENUM: tuple[str, ...] = (
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "mc_studio_generate_3d_asset",
-        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (70 Presets)",
+        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (83 Presets)",
         "description": (
-            "Generate any of the 70 flagship studio catalog presets (67 corpus-calibrated 3D Minecraft models "
-            "across bosses, dragons, hybrids, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships incl. "
-            "celestial_blade_dancer_heroine and silverfang_fenrir_guardian, 6 Creator Style Schools, Next-Gen watertight masters, "
-            "R8 alpha-cutout feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic weapons, "
-            "furniture/crates/crops/fishing, pets/mounts/cosmetics, 9 Kill Effects, and 6 3D Scenes + 3 Family 5 GUI/HUD/Font packs) "
+            "Generate any of the 83 flagship studio catalog presets (77 corpus-calibrated 3D Minecraft models "
+            "across 6 Exotic Order weapons, 4 Exotic scenes/catapult, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships incl. "
+            "celestial_blade_dancer_heroine and silverfang_fenrir_guardian, bosses, dragons, hybrids, 6 Creator Style Schools, "
+            "Next-Gen watertight masters, R8 alpha-cutout feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic "
+            "weapons, furniture/crates/crops/fishing, pets/mounts/cosmetics, 9 Kill Effects, and 9 3D Scenes + 6 Family 5 GUI/HUD/Font packs) "
             "as validated .bbmodel, optional vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem "
             "YAML/JSON configs, and pure-Python turntable/action GIFs with an inline PNG contact sheet. Pass action='list' to "
-            "inspect all 70 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
+            "inspect all 83 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
         ),
         "inputSchema": {
             "type": "object",
@@ -231,13 +244,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["generate", "list"],
                     "default": "generate",
-                    "description": "Use 'list' to inspect all 70 flagship studio catalog presets, or 'generate' to build one.",
+                    "description": "Use 'list' to inspect all 83 flagship studio catalog presets, or 'generate' to build one.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(STUDIO_CATALOG_ENUM),
                     "default": "solaris_greatsword_3d",
-                    "description": "One of the 70 flagship studio catalog presets (67 3D models incl. Clean-Skin v9.6b, Centennial v7.9, KillFX & Scenes + 3 UI packs).",
+                    "description": "One of the 83 flagship studio catalog presets (77 3D models incl. Exotic Order weapons/scenes, Clean-Skin v9.6b, Centennial v7.9, KillFX & Scenes + 6 UI packs).",
                 },
                 "out_dir": {
                     "type": "string",
@@ -399,14 +412,16 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_generate_2d_or_ui_pack",
-        "title": "Generate 2D Oklab/Bespoke Animated Sprites (22 Flagship) or Family 5 UI/HUD/Font Packs",
+        "title": "Generate 2D Oklab/Bespoke Animated Sprites (22 Flagship) or 6 Family 5 UI/HUD/Font Packs",
         "description": (
             "Generate procedural 16x16 or 32x32 Oklab split-bevel RPG sprites (mode='sprite'), any of "
             "the 22 bespoke animated sprites (10 flagship 32x32 via mode='bespoke_32' or 'v64_flagship_2d_pack' "
             "+ 12 locked-silhouette 16x16 vanilla RPG/crop icons via mode='vanilla_16' or 'v67_vanilla16_pack'), "
             "OR complete Family 5 UI/HUD/Font packs (mode='ui_pack': ornate_forge_chest_gui, "
-            "mmorpg_bossbar_skill_hud, pixel_rank_badges_pack) with real MC font/*.json negative-space glyphs "
-            "and inline PNG preview. Pass preset='list' to enumerate all archetypes, 22 bespoke sprites, and 3 UI packs."
+            "mmorpg_bossbar_skill_hud, pixel_rank_badges_pack, exotic_pregame_sanctuary_menu_pack, "
+            "exotic_cinematic_hud_dialogue_pack, exotic_six_orders_skill_stat_pack) with real MC font/*.json negative-space glyphs "
+            "and inline PNG preview (alongside vendored omni_pixelfx_engine dual-buffer 120Hz PixelFX engine). "
+            "Pass preset='list' to enumerate all archetypes, 22 bespoke sprites, and 6 UI packs."
         ),
         "inputSchema": {
             "type": "object",
@@ -427,7 +442,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "preset": {
                     "type": "string",
                     "description": (
-                        "Pass 'list' to list all sprite archetypes, 22 bespoke animated sprites, and 3 UI packs; "
+                        "Pass 'list' to list all sprite archetypes, 22 bespoke animated sprites, and 6 UI packs; "
                         "'<archetype>:<theme>'; a bespoke sprite ID; 'v67_vanilla16_2d'; or 'v64_anim_2d'."
                     ),
                 },
@@ -772,15 +787,15 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_prompt_to_3d",
-        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (360 Mappings, 70 Presets) to Self-Critiqued 3D Blockbench Model",
+        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (400 Mappings, 83 Presets) to Self-Critiqued 3D Blockbench Model",
         "description": (
-            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 9.6, "
-            "360 bilingual prompt mappings across all 70 studio presets including 8 Clean-Skin v9.6b Anatomy & Smooth-Skin "
-            "flagships such as celestial_blade_dancer_heroine and silverfang_fenrir_guardian, bosses, dragons, R8 alpha-cutout "
-            "feathered masters, Centennial v7.9 masters, Next-Gen watertight masters, glossy weapons, 9 Kill Effects, "
-            "6 3D Scenes, and 6 Creator Style Schools) into a Judge v8.0/v7.2 self-critiqued .bbmodel with 5-state commercial or "
-            "7-clip Crop Physics animations, optional Oklch Chroma skin variants, turntable/action GIFs, and "
-            "optional GeckoLib 4 / AzureLib export. Guarantees 0 OBB overlaps and 0 Z-fights with inline preview."
+            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 11.0, "
+            "400 bilingual prompt mappings across all 83 studio presets including 6 Exotic Order weapons, 4 Exotic scenes/catapult, "
+            "3 Exotic UI packs, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships such as celestial_blade_dancer_heroine and "
+            "silverfang_fenrir_guardian, bosses, dragons, R8 alpha-cutout feathered masters, Centennial v7.9 masters, Next-Gen "
+            "watertight masters, glossy weapons, 9 Kill Effects, 9 3D Scenes, and 6 Creator Style Schools) into a Judge v8.0/v7.2 "
+            "self-critiqued .bbmodel with 5-state commercial or 7-clip Crop Physics animations, optional Oklch Chroma skin variants, "
+            "turntable/action GIFs, and optional GeckoLib 4 / AzureLib export. Guarantees 0 OBB overlaps and 0 Z-fights with inline preview."
         ),
         "inputSchema": {
             "type": "object",
@@ -969,27 +984,32 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_judge_model",
-        "title": "Judge 3D Blockbench Models (Judge v8.0 Clean-Skin + v7.2 Critic-Calibrated + R8 Craft) or 2D Animated Sprites (5-Axis)",
+        "title": "Judge 3D Blockbench Models (Judge v8.0 Clean-Skin + OPAQUE_VFX_PLANE_ALPHA_WIPE + v7.2 + R8), 2D Sprites, or UI Packs (judge_ui_pack)",
         "description": (
             "Evaluate a 3D .bbmodel / MC 3D .json (mode='3d') with Judge v8.0/v7.2/v7.1 across 7 corpus-calibrated axes "
             "plus human_calibrated_v80_score, v80_clean_skin_audit (brick jam / overlap ratio, smooth skin continuity, "
-            "anatomical proportion & silhouette clarity), human_calibrated_score, human_calibrated_v72_score, "
-            "v72_critic_calibrated_audit (floating/welded, UV anisotropy, texel-density CV, Molang hygiene, floor-clipping), "
-            "v64_style_commercial diagnostics, and R8 craft_score (follow-through phase lag, 4-phase combat hitstop, "
-            "root bounce, MEG4 tick snap), OR an animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes."
+            "anatomical proportion & silhouette clarity), OPAQUE_VFX_PLANE_ALPHA_WIPE thin-plane cutout audit, "
+            "human_calibrated_score, human_calibrated_v72_score, v72_critic_calibrated_audit (floating/welded, UV anisotropy, "
+            "texel-density CV, Molang hygiene, floor-clipping), v64_style_commercial diagnostics, and R8 craft_score, "
+            "OR an animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes, "
+            "OR a 2D GUI/HUD/badge pack directory via judge_ui_pack (mode='ui') across 5 Oklab and pixel-art craft axes."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "mode": {
                     "type": "string",
-                    "enum": ["3d", "2d"],
+                    "enum": ["3d", "2d", "ui"],
                     "default": "3d",
-                    "description": "Evaluation mode: '3d' for .bbmodel/.json or '2d' for sprite strip PNG.",
+                    "description": "Evaluation mode: '3d' for .bbmodel/.json, '2d' for sprite strip PNG, or 'ui' for 2D UI pack directory via judge_ui_pack.",
                 },
                 "model_path": {
                     "type": "string",
                     "description": "Path to .bbmodel or MC 3D .json (for mode='3d').",
+                },
+                "pack_dir": {
+                    "type": "string",
+                    "description": "Path to 2D GUI/HUD/badge pack directory (for mode='ui').",
                 },
                 "sheet_path": {
                     "type": "string",
@@ -1312,6 +1332,23 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
         }
         return payload, images, not passed
 
+    feathered_ids = set(getattr(obs, "FEATHERED_V77_IDS", ()))
+    nextgen_ids = set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+    centennial_ids = set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+    clean_skin_ids = set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
+    exotic_v110_ids = set(getattr(obs, "EXOTIC_V110_3D_IDS", ()))
+    cat_spec = obs.CATALOG.get(asset_id)
+    cat_family = getattr(cat_spec, "family", "") if cat_spec is not None else ""
+    is_csg_watertight = (
+        asset_id in feathered_ids
+        or asset_id in nextgen_ids
+        or asset_id in centennial_ids
+        or asset_id in clean_skin_ids
+        or asset_id in exotic_v110_ids
+        or cat_family in ("kill_effects", "scenes_dioramas")
+        or watertight_remake
+    )
+
     result = obs.generate_asset(
         asset_id=asset_id,
         out_dir=out_dir,
@@ -1320,6 +1357,7 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
         gif_size=gif_size,
         gif_frames=gif_frames,
         watertight_remake=watertight_remake,
+        v10_clean_skin=is_csg_watertight,
     )
 
     ecosystem_summary: dict[str, Any] | None = None
@@ -1329,18 +1367,6 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
         ecosystem_summary = ope.compile_full_ecosystem_bundle(eco_dir, namespace=ecosystem_namespace)
 
     bb_path = Path(result["bbmodel_path"])
-    feathered_ids = set(getattr(obs, "FEATHERED_V77_IDS", ()))
-    nextgen_ids = set(getattr(obs, "NEXTGEN_V74_IDS", ()))
-    centennial_ids = set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
-    clean_skin_ids = set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
-    is_csg_watertight = (
-        asset_id in feathered_ids
-        or asset_id in nextgen_ids
-        or asset_id in centennial_ids
-        or asset_id in clean_skin_ids
-        or result.get("family") in ("kill_effects", "scenes_dioramas")
-        or watertight_remake
-    )
     bb_validation = opp.validate_bbmodel(bb_path, strict_geometry=not is_csg_watertight)
     obb_audit = result.get("obb_audit", {})
     overlaps = int(obb_audit.get("interpenetrating_pairs", 0))
@@ -2776,6 +2802,7 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
         | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
         | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
         | set(getattr(obs, "CLEAN_SKIN_V96_IDS", ()))
+        | set(getattr(obs, "EXOTIC_V110_3D_IDS", ()))
     )
     is_csg_preset = (
         base_preset in csg_ids
@@ -3126,9 +3153,26 @@ def _handle_judge_model(args: dict[str, Any]) -> tuple[dict[str, Any], list[tupl
     omj = load_engine("omni_model_judge")
 
     mode = _opt_str(args, "mode", "3d") or "3d"
-    if mode not in ("3d", "2d"):
-        raise ValueError("mode must be '3d' or '2d'.")
+    if mode not in ("3d", "2d", "ui"):
+        raise ValueError("mode must be '3d', '2d', or 'ui'.")
     attach_preview = _opt_bool(args, "attach_preview", True)
+
+    if mode == "ui":
+        pack_dir_str = _opt_str(args, "pack_dir") or _opt_str(args, "model_path")
+        if not pack_dir_str:
+            raise ValueError("'pack_dir' is required for mode='ui'.")
+        pack_dir = Path(pack_dir_str).expanduser().resolve()
+        if not pack_dir.is_dir():
+            raise FileNotFoundError(f"UI pack directory not found: {pack_dir}")
+        report = omj.judge_ui_pack(pack_dir)
+        payload = {
+            "ok": True,
+            "mode": "ui",
+            "pack_dir": str(pack_dir),
+            **report,
+            "preview_attached": False,
+        }
+        return payload, [], False
 
     if mode == "3d":
         model_path_str = _opt_str(args, "model_path")
@@ -3555,7 +3599,7 @@ def call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], lis
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="MinecraftKit v11.1.0 Studio Bridge CLI")
+    parser = argparse.ArgumentParser(description="MinecraftKit v11.2.0 Studio Bridge CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list-tools", help="List all studio bridge MCP tool names.")

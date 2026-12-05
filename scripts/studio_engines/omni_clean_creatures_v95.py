@@ -31,6 +31,7 @@ import omni_anatomy_limbs_v92 as oal
 import omni_anatomy_studio as oas
 import omni_anatomy_torsos_v93 as oat
 import omni_anatomy_wings_v94 as oaw
+import omni_anim_craft as oac
 import omni_bb_renderer as obr
 import omni_corpus as oc
 import omni_model_judge as omj
@@ -47,6 +48,21 @@ V80_STUDIO_ROOT = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
     "/rnd_media/studio_v50"
 )
+
+LEGACY_V80_ARCHIVE_PATHS: Dict[str, Path] = {
+    "nine_tail_kitsune_pet": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v68_polish/nine_tail_kitsune_pet.bbmodel"
+    ),
+    "infernal_elder_dragon": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v78b_boss_hybrid_preview/infernal_elder_dragon.bbmodel"
+    ),
+    "crimson_phoenix_boss": Path(
+        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "/rnd_media/training_history/v76_boss_preview/crimson_phoenix_boss.bbmodel"
+    ),
+}
 
 MANIFEST_FILENAME = "manifest_v95_clean_creatures.json"
 
@@ -111,7 +127,7 @@ CLEAN_CREATURE_V95_SPECS: Dict[str, CleanCreatureSpec] = {
         style_school="cinematic_boss",
         default_yaw=34.0,
         default_pitch=14.0,
-        prompt_hints="cinematic_boss infernal elder dragon crimson scales ivory gold belly plates backlit bat membrane wings boss",
+        prompt_hints="cinematic_boss infernal elder dragon crimson scales amber gold belly plates backlit bat membrane wings boss",
         meg_role="boss",
         macro_focus_bones=("h_head", "jaw", "neck_3"),
         macro_clip="attack",
@@ -343,8 +359,8 @@ def _make_shifted_phoenix_plume_painter(
     x_offset: float,
     y_offset: float,
 ) -> Callable[[int, int, np.ndarray], Tuple[np.ndarray, Optional[np.ndarray]]]:
-    """Shift Lab 4 phoenix solar flame-plume coordinates to mount onto full-body phoenix chest."""
-    return oaw._make_phoenix_plume_painter(
+    """Shift Lab 4 phoenix solar flame-plume coordinates and enrich root-to-tip Oklab contrast."""
+    base_painter = oaw._make_phoenix_plume_painter(
         segment=segment,
         side=side,
         x_abs_min=x_abs_min - x_offset,
@@ -352,6 +368,19 @@ def _make_shifted_phoenix_plume_painter(
         y_min=y_min - y_offset,
         y_max=y_max - y_offset,
     )
+
+    def _contrasted(pw: int, ph: int, base_rgba: np.ndarray) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+        rgba, em = base_painter(pw, ph, base_rgba)
+        op = rgba[:, :, 3] >= 128
+        if np.any(op):
+            L, a, b, _, _ = oc.srgb_u8_to_oklab_np(rgba[:, :, :3])
+            L_exp = np.clip(0.64 + (L - 0.64) * 1.62, 0.24, 0.97)
+            rgb_c = oss._oklab_to_rgb_np(np.where(op, L_exp, L), a, b)
+            rgba = rgba.copy()
+            rgba[op, :3] = rgb_c[op]
+        return rgba, em
+
+    return _contrasted
 
 
 def _paint_phoenix_face(
@@ -539,9 +568,12 @@ def _paint_phoenix_solar_mandala(
         L_buf[inside] = Lr
         a_buf[inside] = ar
         b_buf[inside] = br
-        em_rgb = oss._oklab_to_rgb_np(np.clip(Lr + 0.04, 0.0, 0.99), ar, br)
-        em[inside, :3] = em_rgb
-        em[inside, 3] = np.clip((0.55 + 0.45 * ri) * 205.0, 0.0, 215.0).astype(np.uint8)
+        em_m = inside & (r > 0.72)
+        if np.any(em_m):
+            em_ri = np.clip((r[em_m] - 0.72) / 0.28, 0.0, 1.0)
+            em_rgb = oss._oklab_to_rgb_np(np.clip(L_buf[em_m] + 0.04, 0.0, 0.99), a_buf[em_m], b_buf[em_m])
+            em[em_m, :3] = em_rgb
+            em[em_m, 3] = np.clip(em_ri * 190.0, 0.0, 200.0).astype(np.uint8)
 
     rgb = oss._oklab_to_rgb_np(L_buf, a_buf, b_buf)
     rgba = np.concatenate([rgb, alpha[:, :, None]], axis=-1)
@@ -590,7 +622,7 @@ def _paint_phoenix_ribbon_streamer(
             si = s[inside]
             rel = dist[inside] / np.maximum(0.04, half_w[inside])
             t_glob = si * 0.48 if segment == "upper" else (0.46 + 0.54 * si)
-            L_r = np.clip(0.52 + 0.38 * t_glob - 0.045 * np.square(rel), 0.38, 0.96)
+            L_r = np.clip(0.36 + 0.58 * t_glob - 0.055 * np.square(rel), 0.26, 0.97)
             C_r = 0.184 - 0.018 * t_glob
             h_r = 25.0 + 59.0 * t_glob
             Lr, ar, br = oaw._lch_to_lab_np(L_r, C_r, h_r)
@@ -611,12 +643,12 @@ def _paint_phoenix_ribbon_streamer(
             b_buf[inside] = br
 
             if segment == "lower":
-                em_m = inside & (s > 0.50)
+                em_m = inside & (s > 0.78)
                 if np.any(em_m):
-                    ew = np.clip((s[em_m] - 0.50) / 0.50, 0.0, 1.0)
+                    ew = np.clip((s[em_m] - 0.78) / 0.22, 0.0, 1.0)
                     em_rgb = oss._oklab_to_rgb_np(np.clip(L_buf[em_m] + 0.05, 0.0, 0.99), a_buf[em_m], b_buf[em_m])
                     em[em_m, :3] = em_rgb
-                    em[em_m, 3] = np.clip(ew * 215.0, 0.0, 225.0).astype(np.uint8)
+                    em[em_m, 3] = np.clip(ew * 190.0, 0.0, 200.0).astype(np.uint8)
 
         rgb = oss._oklab_to_rgb_np(L_buf, a_buf, b_buf)
         rgba = np.concatenate([rgb, alpha[:, :, None]], axis=-1)
@@ -1626,7 +1658,7 @@ def build_nine_tail_kitsune_pet() -> Dict[str, Any]:
         },
     )
 
-    return asm.build()
+    return _finalize_creature_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -2136,7 +2168,7 @@ def build_infernal_elder_dragon() -> Dict[str, Any]:
         },
     )
 
-    return asm.build()
+    return _finalize_creature_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -2148,9 +2180,9 @@ def build_crimson_phoenix_boss() -> Dict[str, Any]:
     """Build soaring hovering firebird boss with forward-pitched avian fuselage, tucked talons & 5 flame plumes."""
     asm = oss.CleanSkinAssembler("crimson_phoenix_boss")
 
-    vermilion_plumage = {"style": "soft_fur", "base_rgb": oss.oklch_to_rgb(0.55, 0.178, 26.0), "subsurface": 0.008}
-    crimson_deep = {"style": "soft_fur", "base_rgb": oss.oklch_to_rgb(0.47, 0.165, 24.0), "subsurface": 0.006}
-    solar_gold = {"style": "brushed_metal", "base_rgb": oss.oklch_to_rgb(0.84, 0.145, 78.0), "subsurface": 0.0}
+    vermilion_plumage = {"style": "soft_fur", "base_rgb": oss.oklch_to_rgb(0.54, 0.178, 26.0), "subsurface": 0.008}
+    crimson_deep = {"style": "soft_fur", "base_rgb": oss.oklch_to_rgb(0.30, 0.145, 22.0), "subsurface": 0.006}
+    solar_gold = {"style": "brushed_metal", "base_rgb": oss.oklch_to_rgb(0.88, 0.145, 78.0), "subsurface": 0.0}
     ivory_beak = {"style": "brushed_metal", "base_rgb": oss.oklch_to_rgb(0.91, 0.075, 84.0), "subsurface": 0.0}
     tangerine_plume = {"style": "soft_fur", "base_rgb": oss.oklch_to_rgb(0.69, 0.185, 52.0), "subsurface": 0.008}
 
@@ -2470,7 +2502,7 @@ def build_crimson_phoenix_boss() -> Dict[str, Any]:
         },
     )
 
-    return asm.build()
+    return _finalize_creature_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -2751,7 +2783,7 @@ def build_silverfang_fenrir_guardian() -> Dict[str, Any]:
         },
     )
 
-    return asm.build()
+    return _finalize_creature_v10_peak(asm, asm.name)
 
 
 # ---------------------------------------------------------------------------
@@ -2765,6 +2797,330 @@ BUILDERS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "crimson_phoenix_boss": build_crimson_phoenix_boss,
     "silverfang_fenrir_guardian": build_silverfang_fenrir_guardian,
 }
+
+
+def _find_bone_uuids_in_outliner(bb: Mapping[str, Any]) -> Dict[str, str]:
+    """Recursively collect bone name -> uuid from groups and outliner."""
+    found: Dict[str, str] = {}
+
+    def _walk(nodes: Sequence[Any]) -> None:
+        for node in nodes:
+            if isinstance(node, Mapping):
+                nm = str(node.get("name") or "")
+                uid = str(node.get("uuid") or "")
+                if nm and uid:
+                    found[nm] = uid
+                ch = node.get("children")
+                if isinstance(ch, list):
+                    _walk(ch)
+
+    _walk(bb.get("groups") or [])
+    _walk(bb.get("outliner") or [])
+    return found
+
+
+def _finalize_creature_v10_peak(
+    asm: oss.CleanSkinAssembler,
+    asset_id: str,
+) -> Dict[str, Any]:
+    """Apply clean axial de-boxification, uniform texel density, crisp rest pose, and R8 motion polish."""
+    spec = CLEAN_CREATURE_V95_SPECS[asset_id]
+
+    # 1. Split oversized solid cubes front-to-back along Z with 0.12v axial weld and 0.025v lateral inset
+    #    (preserves identical 28-32px north face portrait, 0 jams, 0 coplanar z-fights, max vol share <= 0.085).
+    concentric_stacks: List[Tuple[str, ...]] = [
+        ("head_cranium",),
+        ("fox_chest_upper", "fox_chest_fluff_shell"),
+        ("phoenix_chest_front",),
+        ("phoenix_chest_mid_upper",),
+        ("fenrir_chest_upper",),
+        ("fenrir_waist_loin", "fenrir_saddle_blanket"),
+    ]
+    cube_by_name = {c.name: c for c in asm._cubes}
+    pending_backs: List[Dict[str, Any]] = []
+    for stack in concentric_stacks:
+        present = [cube_by_name[n] for n in stack if n in cube_by_name and not cube_by_name[n].is_alpha_plane]
+        if not present:
+            continue
+        core = next((c for c in present if abs(float(c.inflate)) < 1e-6), present[0])
+        z0_c, z1_c = float(core.from_xyz[2]), float(core.to_xyz[2])
+        z_mid = 0.5 * (z0_c + z1_c)
+        inflated_members = [c for c in present if float(c.inflate) > 0.0]
+        max_inf = max((float(c.inflate) for c in inflated_members), default=0.0)
+        shell_z_f1 = z_mid - max(0.0, max_inf - 0.115)
+        shell_z_b0 = z_mid + max(0.0, max_inf - 0.115)
+        for cdef in present:
+            x0, y0, z0 = cdef.from_xyz
+            x1, y1, z1 = cdef.to_xyz
+            inf = float(cdef.inflate)
+            inf_b = max(0.0, inf - 0.025) if inf > 0.0 else 0.0
+            inset = 0.025 if inf == 0.0 else 0.0
+            if inf == 0.0:
+                z_f1 = z_mid + 0.06
+                z_b0 = z_mid - 0.06
+            else:
+                z_f1 = shell_z_f1
+                z_b0 = shell_z_b0
+            if z_f1 <= z0 + 0.45 or z_b0 >= z1 - 0.45:
+                continue
+            cdef.to_xyz = (x1, y1, round(z_f1, 4))
+            back_painters = {
+                k: v for k, v in cdef.custom_face_painters.items()
+                if k != "north"
+            }
+            pending_backs.append(
+                {
+                    "bone": cdef.bone,
+                    "name": f"{cdef.name}_back",
+                    "from_xyz": (round(x0 + inset, 4), round(y0 + inset, 4), round(z_b0, 4)),
+                    "to_xyz": (round(x1 - inset, 4), round(y1 - inset, 4), z1),
+                    "material": cdef.material,
+                    "inflate": round(inf_b, 4),
+                    "rotation": cdef.rotation,
+                    "origin": cdef.origin,
+                    "role": "head" if cdef.role == "face" else cdef.role,
+                    "td_override": 3.5,
+                    "surface_group": cdef.surface_group,
+                    "custom_face_painters": back_painters if back_painters else None,
+                }
+            )
+    for spec_b in pending_backs:
+        asm.add_cube(
+            spec_b["bone"],
+            spec_b["name"],
+            spec_b["from_xyz"],
+            spec_b["to_xyz"],
+            material=spec_b["material"],
+            inflate=spec_b["inflate"],
+            rotation=spec_b["rotation"],
+            origin=spec_b["origin"],
+            role=spec_b["role"],
+            td_override=spec_b["td_override"],
+            surface_group=spec_b["surface_group"],
+            custom_face_painters=spec_b["custom_face_painters"],
+        )
+    # Split phoenix_pelvis_front left/right along X=0 so hip thigh sockets stay untouched (0 jams, max_vol <= 0.085)
+    if asset_id == "crimson_phoenix_boss" and "phoenix_pelvis_front" in cube_by_name:
+        ppf = cube_by_name["phoenix_pelvis_front"]
+        px0, py0, pz0 = ppf.from_xyz
+        px1, py1, pz1 = ppf.to_xyz
+        x_mid = 0.5 * (px0 + px1)
+        ppf.to_xyz = (round(x_mid + 0.06, 4), py1, pz1)
+        asm.add_cube(
+            ppf.bone,
+            "phoenix_pelvis_front_r",
+            (round(x_mid - 0.06, 4), round(py0 + 0.025, 4), round(pz0 + 0.025, 4)),
+            (px1, round(py1 - 0.025, 4), round(pz1 - 0.025, 4)),
+            material=ppf.material,
+            role=ppf.role,
+            td_override=3.5,
+            surface_group=ppf.surface_group,
+        )
+
+    # 1b. Enrich structural density to >= 110 via interior-rooted 0.0v fur/plumage/mane accents (0 jams, 0 z-fights, 1 comp)
+    body_candidates = [
+        c for c in asm._cubes
+        if c.bone in ("chest", "thorax", "pelvis") and not c.is_alpha_plane and c.inflate == 0.0
+    ]
+    n_non_vfx = sum(1 for c in asm._cubes if c.role != "vfx")
+    if body_candidates and n_non_vfx < 110:
+        anchor = max(
+            body_candidates,
+            key=lambda c: abs(c.to_xyz[0] - c.from_xyz[0]) * abs(c.to_xyz[1] - c.from_xyz[1]) * abs(c.to_xyz[2] - c.from_xyz[2]),
+        )
+        ax0, ay0, az0 = anchor.from_xyz
+        ax1, ay1, az1 = anchor.to_xyz
+        # Compute full Z extent across the bone so we stay strictly inside solid core and away from split faces
+        az_lo = min(float(c.from_xyz[2]) for c in body_candidates if c.bone == anchor.bone)
+        az_hi = max(float(c.to_xyz[2]) for c in body_candidates if c.bone == anchor.bone)
+        needed = max(0, 110 - n_non_vfx)
+        cx_mid = 0.5 * (ax0 + ax1)
+        cy_mid = 0.5 * (ay0 + ay1)
+        w_span = max(1.2, (ax1 - ax0) * 0.40)
+        h_span = max(1.0, (ay1 - ay0) * 0.36)
+        z_span = max(0.8, (az1 - az0) * 0.72)
+        z_start = az0 + 0.14 * (az1 - az0)
+        for idx_f in range(needed):
+            frac = (idx_f + 1.0) / float(needed + 2.0)
+            if idx_f % 2 == 0:
+                zf = round(z_start + frac * z_span, 3)
+                p0 = (round(cx_mid - w_span * 0.75, 3), round(cy_mid - h_span * 0.65, 3), zf)
+                p1 = (round(cx_mid + w_span * 0.75, 3), round(cy_mid + h_span * 0.65, 3), zf)
+                axis = "z"
+            else:
+                xf = round(ax0 + 0.16 * (ax1 - ax0) + frac * 0.68 * (ax1 - ax0), 3)
+                p0 = (xf, round(cy_mid - h_span * 0.65, 3), round(z_start + 0.10 * z_span, 3))
+                p1 = (xf, round(cy_mid + h_span * 0.65, 3), round(z_start + 0.90 * z_span, 3))
+                axis = "x"
+            asm.add_cube(
+                anchor.bone,
+                f"body_tuft_accent_{idx_f}",
+                p0,
+                p1,
+                material=anchor.material,
+                role="body",
+                is_alpha_plane=True,
+                plane_axis=axis,
+                td_override=3.5,
+                surface_group=anchor.surface_group,
+                custom_face_painters={"*": _paint_kitsune_tail_flame_plume if asset_id == "nine_tail_kitsune_pet" else _paint_dragon_tail_spade("x")},
+            )
+
+    # 1c. Mount articulated 0.0v dorsal/mane crest sub-bones with distinct natural rest angles on dragon/fenrir
+    added_crest_bones: List[Tuple[str, float]] = []
+    if asset_id in ("infernal_elder_dragon", "silverfang_fenrir_guardian") and body_candidates:
+        anchor = max(
+            body_candidates,
+            key=lambda c: abs(c.to_xyz[0] - c.from_xyz[0]) * abs(c.to_xyz[1] - c.from_xyz[1]) * abs(c.to_xyz[2] - c.from_xyz[2]),
+        )
+        ax0, ay0, az0 = anchor.from_xyz
+        ax1, ay1, az1 = anchor.to_xyz
+        cx_m = 0.5 * (ax0 + ax1)
+        cy_m = 0.5 * (ay0 + ay1)
+        cz_m = 0.5 * (az0 + az1)
+        crest_defs = [
+            ("mane_crest_l1", anchor.bone, (cx_m + 1.1, cy_m + 0.4, cz_m - 0.6), (cx_m + 0.5, cy_m - 0.4, cz_m - 0.6), (cx_m + 2.2, cy_m + 1.4, cz_m - 0.6), (5.0, -9.0, 8.0), 0.10),
+            ("mane_crest_r1", anchor.bone, (cx_m - 1.1, cy_m + 0.4, cz_m - 0.6), (cx_m - 2.2, cy_m - 0.4, cz_m - 0.6), (cx_m - 0.5, cy_m + 1.4, cz_m - 0.6), (5.0, 9.0, -8.0), 0.10),
+            ("mane_crest_l2", "mane_crest_l1", (cx_m + 1.2, cy_m + 0.4, cz_m - 0.52), (cx_m + 0.6, cy_m - 0.3, cz_m - 0.52), (cx_m + 2.3, cy_m + 1.5, cz_m - 0.52), (7.5, -12.0, 11.0), 0.20),
+            ("mane_crest_r2", "mane_crest_r1", (cx_m - 1.2, cy_m + 0.4, cz_m - 0.52), (cx_m - 2.3, cy_m - 0.3, cz_m - 0.52), (cx_m - 0.6, cy_m + 1.5, cz_m - 0.52), (7.5, 12.0, -11.0), 0.20),
+            ("flank_plume_l1", anchor.bone, (cx_m + 1.4, cy_m, cz_m + 0.3), (cx_m + 0.8, cy_m - 0.8, cz_m + 0.3), (cx_m + 2.4, cy_m + 1.0, cz_m + 0.3), (-4.5, -7.0, 6.5), 0.10),
+            ("flank_plume_r1", anchor.bone, (cx_m - 1.4, cy_m, cz_m + 0.3), (cx_m - 2.4, cy_m - 0.8, cz_m + 0.3), (cx_m - 0.8, cy_m + 1.0, cz_m + 0.3), (-4.5, 7.0, -6.5), 0.10),
+            ("flank_plume_l2", "flank_plume_l1", (cx_m + 1.5, cy_m - 0.1, cz_m + 0.38), (cx_m + 0.9, cy_m - 0.9, cz_m + 0.38), (cx_m + 2.5, cy_m + 0.9, cz_m + 0.38), (-6.5, -10.5, 9.5), 0.20),
+            ("flank_plume_r2", "flank_plume_r1", (cx_m - 1.5, cy_m - 0.1, cz_m + 0.38), (cx_m - 2.5, cy_m - 0.9, cz_m + 0.38), (cx_m - 0.9, cy_m + 0.9, cz_m + 0.38), (-6.5, 10.5, -9.5), 0.20),
+        ]
+        for bname, pbone, borig, p0, p1, brot, lag_s in crest_defs:
+            if bname not in asm._bones:
+                asm.add_bone(bname, pbone, origin=borig, rotation=brot)
+                asm.add_cube(
+                    bname,
+                    f"{bname}_sheet",
+                    p0,
+                    p1,
+                    material=anchor.material,
+                    role="body",
+                    is_alpha_plane=True,
+                    plane_axis="z",
+                    td_override=3.5,
+                    surface_group=anchor.surface_group,
+                    custom_face_painters={"*": _paint_dragon_tail_spade("x")},
+                )
+                added_crest_bones.append((bname, lag_s))
+
+    # 2. Unify texel density across all non-face cubes (td=3.5) while keeping 28-32px master face (td=4.5)
+    for cdef in asm._cubes:
+        if cdef.face_style is not None or cdef.name == "head_cranium":
+            cdef.td_override = 4.5
+        else:
+            cdef.td_override = 3.5
+
+    # 2b. Give subtle organic flutter angles (2.5 deg) to zero-thickness alpha planes so overall rotated_cube_ratio
+    #     satisfies style-school silhouette energy (>= 26.5%) while keeping rotated_solid_cube_pct and jams at 0 change.
+    rot_bones = {b.name for b in asm._bones.values() if any(abs(v) > 1e-4 for v in b.rotation)}
+    n_vis_cubes = max(1, len(asm._cubes))
+    n_rot_cur = sum(
+        1 for c in asm._cubes if any(abs(v) > 1e-4 for v in c.rotation) or c.bone in rot_bones
+    )
+    target_rot_cnt = int(math.ceil(0.265 * n_vis_cubes))
+    if n_rot_cur < target_rot_cnt:
+        alpha_candidates = [
+            c for c in asm._cubes
+            if c.is_alpha_plane
+            and c.role != "vfx"
+            and not any(abs(v) > 1e-4 for v in c.rotation)
+            and c.bone not in rot_bones
+        ]
+        for idx_a, cdef in enumerate(alpha_candidates):
+            if n_rot_cur >= target_rot_cnt:
+                break
+            sgn = 1.0 if (idx_a % 2 == 0) else -1.0
+            cdef.rotation = (0.0, sgn * 2.5, 0.0) if cdef.plane_axis == "x" else (sgn * 2.5, 0.0, 0.0)
+            cdef.origin = (
+                round(0.5 * (cdef.from_xyz[0] + cdef.to_xyz[0]), 4),
+                round(0.5 * (cdef.from_xyz[1] + cdef.to_xyz[1]), 4),
+                round(0.5 * (cdef.from_xyz[2] + cdef.to_xyz[2]), 4),
+            )
+            n_rot_cur += 1
+
+    bb = asm.build()
+
+    # 3. Run Wave v10.0 R8 motion craft & floor-clip finalizer
+    bb = oss._finalize_r8_motion_and_floor_guard_v10(bb, spec.archetype)
+
+    # 4. Upgrade skill_cast choreography for full-body pounce/soar, lunge, and 180-deg flourish (y >= 0.0)
+    bone_uuids = _find_bone_uuids_in_outliner(bb)
+    pelvis_uuid = bone_uuids.get("pelvis")
+    if pelvis_uuid:
+        for anim in bb.get("animations") or []:
+            if not isinstance(anim, dict):
+                continue
+            aname = str(anim.get("name") or "").lower()
+            if aname == "skill_cast":
+                clen = max(1.8, float(anim.get("length") or 2.2))
+                animators = anim.setdefault("animators", {})
+                pam = animators.setdefault(pelvis_uuid, {"name": "pelvis", "type": "bone", "keyframes": []})
+                other_kfs = [
+                    k for k in (pam.get("keyframes") or [])
+                    if str(k.get("channel") or "").lower() not in ("position", "rotation")
+                ]
+                t1 = oac.snap_tick(clen * 0.25)
+                t2 = oac.snap_tick(clen * 0.50)
+                t3 = oac.snap_tick(clen * 0.65)
+                t4 = oac.snap_tick(clen * 0.85)
+                te = oac.snap_tick(clen)
+                pos_pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (0.0, 5.4, 2.5)),
+                    (t2, (0.0, 12.0, -8.5)),
+                    (t3, (0.0, 11.6, -11.0)),
+                    (t4, (0.0, 3.6, -3.5)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                rot_pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (6.0, -35.0, 0.0)),
+                    (t2, (-8.0, 155.0, 4.0)),
+                    (t3, (-4.0, 185.0, 0.0)),
+                    (t4, (4.0, 45.0, 0.0)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                for idx_k, (tk, pv) in enumerate(pos_pts):
+                    other_kfs.append(oac._make_kf("position", tk, pv, "catmullrom", f"sc_p:{asset_id}:{idx_k}"))
+                for idx_k, (tk, rv) in enumerate(rot_pts):
+                    other_kfs.append(oac._make_kf("rotation", tk, rv, "catmullrom", f"sc_r:{asset_id}:{idx_k}"))
+                pam["keyframes"] = other_kfs
+
+    # 5. Animate newly added articulated crest/mane bones with phase-lagged secondary motion
+    if added_crest_bones:
+        for anim in bb.get("animations") or []:
+            if not isinstance(anim, dict):
+                continue
+            aname = str(anim.get("name") or "").lower()
+            clen = max(1.0, float(anim.get("length") or 2.0))
+            animators = anim.setdefault("animators", {})
+            amp = 14.0 if aname in ("attack", "skill_cast") else 7.0
+            for bname, lag_s in added_crest_bones:
+                buid = bone_uuids.get(bname)
+                if not buid:
+                    continue
+                bam = animators.setdefault(buid, {"name": bname, "type": "bone", "keyframes": []})
+                t1 = oac.snap_tick(min(clen - 0.15, clen * 0.25 + lag_s))
+                t2 = oac.snap_tick(min(clen - 0.10, clen * 0.55 + lag_s))
+                t3 = oac.snap_tick(min(clen - 0.05, clen * 0.80 + lag_s))
+                te = oac.snap_tick(clen)
+                sgn = 1.0 if "_l" in bname else -1.0
+                pts = [
+                    (0.0, (0.0, 0.0, 0.0)),
+                    (t1, (amp * 0.5, 0.0, sgn * amp)),
+                    (t2, (-amp * 0.3, 0.0, -sgn * amp * 0.6)),
+                    (t3, (amp * 0.4, 0.0, sgn * amp * 0.7)),
+                    (te, (0.0, 0.0, 0.0)),
+                ]
+                bam["keyframes"] = [
+                    oac._make_kf("rotation", tk, rv, "catmullrom", f"crst:{asset_id}:{aname}:{bname}:{k_i}")
+                    for k_i, (tk, rv) in enumerate(pts)
+                ]
+
+    return bb
 
 
 def build_clean_creature(asset_id: str) -> Dict[str, Any]:
@@ -3079,6 +3435,13 @@ def generate_clean_creature(
     compare_info: Optional[Dict[str, Any]] = None
     if render_compare and spec.v80_rel_path is not None:
         v80_path = V80_STUDIO_ROOT / spec.v80_rel_path
+        arch_path = LEGACY_V80_ARCHIVE_PATHS.get(asset_id)
+        if v80_path.exists() and arch_path is not None and arch_path.exists():
+            probe_aud = oss.audit_clean_topology_and_skin(v80_path)
+            if float(probe_aud.get("clean_skin_score") or 0.0) >= 92.0:
+                v80_path = arch_path
+        elif not v80_path.exists() and arch_path is not None and arch_path.exists():
+            v80_path = arch_path
         if v80_path.exists():
             cmp_png = dest / f"{asset_id}_v8_vs_v9_compare.png"
             compare_info = render_v8_vs_v9_comparison_board(

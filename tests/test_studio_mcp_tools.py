@@ -195,13 +195,13 @@ class StudioMcpToolsTests(unittest.TestCase):
             tmp_path = Path(tmp)
             assets_root = tmp_path / "studio_assets"
 
-            # 1a. List all 70 flagship studio catalog presets (67 3D + 3 UI packs)
+            # 1a. List all 83 flagship studio catalog presets (77 3D + 6 UI packs)
             listed, imgs, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
             self.assertFalse(is_err)
             self.assertTrue(listed["ok"])
-            self.assertEqual(listed["count"], 70)
-            self.assertEqual(listed["count_3d"], 67)
-            self.assertEqual(listed["count_ui"], 3)
+            self.assertEqual(listed["count"], 83)
+            self.assertEqual(listed["count_3d"], 77)
+            self.assertEqual(listed["count_ui"], 6)
             self.assertEqual(len(imgs), 0)
 
             # 1b. Generate a corpus-calibrated 3D weapon with GIFs + inline PNG preview
@@ -288,7 +288,7 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertEqual(len(list_2d["bespoke_32_sprites"]), 10)
             self.assertEqual(len(list_2d["vanilla_16_sprites"]), 12)
             self.assertEqual(list_2d["total_bespoke_sprites"], 22)
-            self.assertEqual(len(list_2d["ui_packs"]), 3)
+            self.assertEqual(len(list_2d["ui_packs"]), 6)
 
             # 4b. Generate 2D Oklab sprite with animation + inline PNG preview
             sprite_dir = tmp_path / "sprites"
@@ -670,7 +670,7 @@ class StudioMcpToolsTests(unittest.TestCase):
         from studio_engines import load_engine
 
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "9.6")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "11.0")
 
         # Verify routing across all 6 Creator Style Schools via bilingual prompts
         school_prompts = {
