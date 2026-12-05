@@ -1,4 +1,4 @@
-"""Integration tests for MinecraftKit v11.0.0 Studio, Remaker v2, Judge v7.2, and 62-preset catalog."""
+"""Integration tests for MinecraftKit v11.0.0 Studio, Remaker v2, Judge v7.2, and 68-preset Centennial catalog."""
 
 from __future__ import annotations
 
@@ -291,9 +291,10 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_v11_metadata_and_all_30_engines_importable(self) -> None:
+    def test_v11_metadata_and_all_31_engines_importable(self) -> None:
         self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.0.0")
-        self.assertEqual(len(ENGINE_MODULES), 30)
+        self.assertEqual(len(ENGINE_MODULES), 31)
+        self.assertIn("omni_centennial_masters_v79", ENGINE_MODULES)
         self.assertIn("mc_studio_remake_model", studio_bridge.TOOL_NAMES)
         for mod_name in ENGINE_MODULES:
             mod = load_engine(mod_name)
@@ -385,11 +386,12 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             self.assertTrue(cli_out.is_file())
             self.assertEqual(float(cli_payload["after_diagnosis"]["floating_cube_ratio"]), 0.0)
 
-    def test_prompt_to_3d_bilingual_v77_routing_and_generation(self) -> None:
+    def test_prompt_to_3d_bilingual_v79_routing_and_generation(self) -> None:
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.7")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.9")
 
         bilingual_cases = [
+            # Wave v7.7 feathered masters
             ("boss thuy quai leviathan dai duong bien sau", "leviathan_sea_serpent_boss"),
             ("leviathan sea serpent boss", "leviathan_sea_serpent_boss"),
             ("pet tanuki hoa anh dao de thuong", "spirit_blossom_tanuki_pet"),
@@ -402,6 +404,19 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             ("astral butterfly blade 3d", "astral_butterfly_blade_3d"),
             ("hieu ung ket lieu phuong hoang tai sinh phoenix rebirth", "phoenix_rebirth_supernova_kfx"),
             ("phoenix rebirth supernova kill effect", "phoenix_rebirth_supernova_kfx"),
+            # Wave v7.9 Centennial masters (350 bilingual prompt mappings)
+            ("ruong bau tinh van", "astral_chronos_loot_crate"),
+            ("astral chronos loot crate", "astral_chronos_loot_crate"),
+            ("thuong kich thien than", "seraphic_valkyrie_spear_halberd_3d"),
+            ("seraphic valkyrie spear halberd", "seraphic_valkyrie_spear_halberd_3d"),
+            ("quai vat wendigo bang gia", "frostbound_wendigo_behemoth_boss"),
+            ("frostbound wendigo behemoth boss", "frostbound_wendigo_behemoth_boss"),
+            ("ca chep koi bay tren may", "celestial_cloud_koi_mount"),
+            ("celestial cloud koi mount", "celestial_cloud_koi_mount"),
+            ("cot da dich chuyen co dai", "ancient_waystone_obelisk_scene"),
+            ("ancient waystone obelisk scene", "ancient_waystone_obelisk_scene"),
+            ("hieu ung ha guc ky lan sam set", "thunder_kirin_judgment_kfx"),
+            ("thunder kirin judgment kill effect", "thunder_kirin_judgment_kfx"),
         ]
         for prompt_text, expected_preset in bilingual_cases:
             spec = ops.compile_prompt(prompt_text)
@@ -415,7 +430,7 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             res, imgs, is_err = self._call_tool(
                 "mc_studio_prompt_to_3d",
                 {
-                    "prompt": "pet tanuki hoa anh dao de thuong",
+                    "prompt": "ruong bau tinh van",
                     "out_dir": tmp,
                     "max_rounds": 1,
                     "render_gifs": False,
@@ -424,19 +439,19 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             )
             self.assertFalse(is_err, f"prompt_to_3d failed: {res}")
             self.assertTrue(res["ok"])
-            self.assertEqual(res["semantic_spec"]["base_preset"], "spirit_blossom_tanuki_pet")
+            self.assertEqual(res["semantic_spec"]["base_preset"], "astral_chronos_loot_crate")
             self.assertIsNotNone(res["human_calibrated_score"])
             self.assertIsNotNone(res["human_calibrated_v72_score"])
             self.assertIsNotNone(res["r8_craft_score"])
             self.assertEqual(res["obb_audit"]["bbmodel_zfights"], 0)
             self.assertEqual(len(imgs), 0)
 
-    def test_62_preset_catalog_ecosystem_compiler_judge_v72_and_bb_plugin_v3(self) -> None:
-        # 1. Verify all 62 presets exposed in catalog listing
+    def test_68_preset_catalog_ecosystem_compiler_judge_v72_and_bb_plugin_v3(self) -> None:
+        # 1. Verify all 68 presets (65 3D + 3 UI) exposed in catalog listing
         listed, _, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
         self.assertFalse(is_err)
-        self.assertEqual(listed["count"], 62)
-        self.assertEqual(listed["count_3d"], 59)
+        self.assertEqual(listed["count"], 68)
+        self.assertEqual(listed["count_3d"], 65)
         self.assertEqual(listed["count_ui"], 3)
         ids = {item["asset_id"] for item in listed["assets"]}
         for required_id in (
@@ -447,6 +462,12 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             "void_eclipse_singularity_kfx",
             "phoenix_rebirth_supernova_kfx",
             "sakura_spirit_lantern_scene",
+            "frostbound_wendigo_behemoth_boss",
+            "seraphic_valkyrie_spear_halberd_3d",
+            "astral_chronos_loot_crate",
+            "celestial_cloud_koi_mount",
+            "thunder_kirin_judgment_kfx",
+            "ancient_waystone_obelisk_scene",
             "ornate_forge_chest_gui",
         ):
             self.assertIn(required_id, ids)
@@ -454,12 +475,12 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="mckit-v11-cat-") as tmp:
             tmp_path = Path(tmp)
 
-            # 2. Generate a Wave v7.7 flagship asset + 10-Plugin Ecosystem YAML/JSON compiler
+            # 2. Generate a Wave v7.9 Centennial flagship asset + 10-Plugin Ecosystem YAML/JSON compiler
             gen_res, _, is_err = self._call_tool(
                 "mc_studio_generate_3d_asset",
                 {
                     "action": "generate",
-                    "asset_id": "astral_butterfly_blade_3d",
+                    "asset_id": "seraphic_valkyrie_spear_halberd_3d",
                     "out_dir": str(tmp_path / "gen"),
                     "compile_ecosystem_configs": True,
                     "render_gifs": False,

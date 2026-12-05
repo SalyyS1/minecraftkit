@@ -137,7 +137,7 @@ V694_ASSET_METADATA: Dict[str, Dict[str, Any]] = {
         "style_school": "anime_figurine",
         "meg_role": "multi_actor_scene",
         "judge_archetype": "biped_boss",
-        "default_yaw": 212.0,
+        "default_yaw": 34.0,
         "default_pitch": 19.0,
     },
     "celestial_class_select_podium_scene": {
@@ -2761,11 +2761,11 @@ def build_sakura_lantern_tavern_scene(
     )
 
     asm.add_bone("hitbox", [0.0, 26.0, 0.0], parent=None)
-    asm.add_cube("hitbox", "scene_hitbox", [-22.0, 0.0, -22.0], [22.0, 38.0, 22.0], is_hitbox=True)
-    asm.add_bone("p_seat1", [0.0, 7.5, 11.5], parent=None)
-    asm.add_bone("p_seat2", [12.0, 7.5, 11.5], parent=None)
-    asm.add_bone("b_mug_hitbox", [4.0, 12.0, 1.5], parent=None)
-    asm.add_bone("b_counter_hitbox", [0.0, 10.0, 1.0], parent=None)
+    asm.add_cube("hitbox", "scene_hitbox", [-22.0, 0.0, -22.0], [22.0, 42.0, 22.0], is_hitbox=True)
+    asm.add_bone("p_seat1", [10.6, 7.5, -13.0], parent=None)
+    asm.add_bone("p_seat2", [2.4, 7.5, -13.0], parent=None)
+    asm.add_bone("b_mug_hitbox", [-2.8, 12.0, -1.8], parent=None)
+    asm.add_bone("b_counter_hitbox", [0.0, 10.0, -0.8], parent=None)
 
     asm.add_bone("tavern_stage", [0.0, 0.0, 0.0], parent=None)
     asm.add_bone("tavern_deck", [0.0, 0.0, 0.0], parent="tavern_stage")
@@ -2774,74 +2774,79 @@ def build_sakura_lantern_tavern_scene(
         mat_a="tavern_cedar", mat_b="tavern_cedar", detail="plain",
     )
 
-    # Bar counter & carved roof eaves parented on tavern_deck (non-coplanar halves)
-    asm.add_bone("tavern_counter", [0.0, 1.5, 1.0], parent="tavern_deck")
-    asm.add_cube("tavern_counter", "counter_base_l", [-18.0, 1.15, -2.5], [0.42, 11.2, 4.2], material="dark_oak", detail="armor_trim")
-    asm.add_cube("tavern_counter", "counter_base_r", [-0.42, 1.25, -2.38], [18.0, 11.1, 4.08], material="dark_oak", detail="armor_trim")
-    asm.add_cube("tavern_counter", "counter_top_l", [-19.0, 10.7, -3.2], [0.58, 12.8, 5.0], material="cherry_wood", detail="armor_trim")
-    asm.add_cube("tavern_counter", "counter_top_r", [-0.58, 10.82, -3.08], [19.0, 12.68, 4.88], material="cherry_wood", detail="armor_trim")
-    asm.add_cube("tavern_counter", "pillar_l", [-18.2, 12.2, -2.2], [-15.8, 32.0, 0.2], material="dark_oak", detail="plain")
-    asm.add_cube("tavern_counter", "pillar_r", [15.8, 12.2, -2.2], [18.2, 32.0, 0.2], material="dark_oak", detail="plain")
-    asm.add_cube("tavern_counter", "eave_rafter", [-20.5, 31.3, -3.6], [20.5, 34.4, 2.2], material="tavern_cedar", detail="armor_trim")
-    asm.add_cube("tavern_counter", "eave_ridge", [-21.2, 34.0, -3.0], [21.2, 36.2, 1.6], material="shrine_vermilion", detail="armor_trim")
+    # Bar counter & elevated carved roof eaves rotated 180 deg around Y to face -Z front-3/4 camera
+    asm.add_bone("tavern_counter", [0.0, 1.5, -0.8], parent="tavern_deck")
+    asm.add_cube("tavern_counter", "counter_base_l", [-18.0, 1.15, -4.2], [0.42, 11.2, 2.5], material="dark_oak", detail="armor_trim")
+    asm.add_cube("tavern_counter", "counter_base_r", [-0.42, 1.25, -4.08], [18.0, 11.1, 2.38], material="dark_oak", detail="armor_trim")
+    asm.add_cube("tavern_counter", "counter_top_l", [-19.0, 10.7, -5.0], [0.58, 12.8, 3.2], material="cherry_wood", detail="armor_trim")
+    asm.add_cube("tavern_counter", "counter_top_r", [-0.58, 10.82, -4.88], [19.0, 12.68, 3.08], material="cherry_wood", detail="armor_trim")
+    asm.add_cube("tavern_counter", "pillar_l", [-18.2, 12.2, -0.2], [-15.8, 38.0, 2.2], material="dark_oak", detail="plain")
+    asm.add_cube("tavern_counter", "pillar_r", [15.8, 12.2, -0.2], [18.2, 38.0, 2.2], material="dark_oak", detail="plain")
+    asm.add_cube("tavern_counter", "eave_rafter", [-20.5, 37.3, -2.2], [20.5, 40.2, 3.6], material="tavern_cedar", detail="armor_trim")
+    asm.add_cube("tavern_counter", "eave_ridge", [-21.2, 39.8, -1.6], [21.2, 41.8, 3.0], material="shrine_vermilion", detail="armor_trim")
 
-    # Swaying crimson noren banners + hanging paper lanterns hung cleanly from eave_beam bottom (y=31.30)
-    asm.add_bone("seg_lantern_cord", [0.0, 31.3, 1.2], parent="tavern_counter")
+    # Swaying crimson noren banners + warm lanterns hung cleanly along front -Z eave above chef's head
+    asm.add_bone("seg_lantern_cord", [0.0, 37.3, -1.2], parent="tavern_counter")
     for b_idx, bx in enumerate((-10.5, -3.5, 3.5, 10.5)):
         asm.add_cube(
             "seg_lantern_cord", f"noren_cloth_{b_idx}",
-            [bx - 2.6, 25.0, 0.8], [bx + 2.6, 31.32, 1.5],
-            origin=[bx, 31.30, 1.1], rotation=[6.0, 0.0, 0.0],
+            [bx - 2.6, 32.4, -1.5], [bx + 2.6, 37.32, -0.8],
+            origin=[bx, 37.30, -1.1], rotation=[-6.0, 0.0, 0.0],
             material="shrine_vermilion", detail="armor_trim",
         )
     for l_idx, lx in enumerate((-17.0, 17.0)):
-        asm.add_cube("seg_lantern_cord", f"lantern_cap_t_{l_idx}", [lx - 1.4, 29.8, 1.0], [lx + 1.4, 31.35, 3.8], material="lacquer_black", detail="plain")
-        asm.add_cube("seg_lantern_cord", f"lantern_paper_{l_idx}", [lx - 1.8, 25.4, 0.6], [lx + 1.8, 30.1, 4.2], material="gold_glow", detail="plain")
-        asm.add_cube("seg_lantern_cord", f"lantern_cap_b_{l_idx}", [lx - 1.4, 24.4, 1.0], [lx + 1.4, 25.7, 3.8], material="lacquer_black", detail="plain")
+        asm.add_cube("seg_lantern_cord", f"lantern_cap_t_{l_idx}", [lx - 1.4, 35.8, -3.8], [lx + 1.4, 37.35, -1.0], material="lacquer_black", detail="plain")
+        asm.add_cube("seg_lantern_cord", f"lantern_paper_{l_idx}", [lx - 1.8, 31.4, -4.2], [lx + 1.8, 36.1, -0.6], material="gold_glow", detail="plain")
+        asm.add_cube("seg_lantern_cord", f"lantern_cap_b_{l_idx}", [lx - 1.4, 30.4, -3.8], [lx + 1.4, 31.7, -1.0], material="lacquer_black", detail="plain")
     for s_idx, sx in enumerate((-12.4, -6.2, 0.0, 6.2, 12.4)):
         asm.add_cutout_plane(
             "seg_lantern_cord", f"eave_sakura_sprig_{s_idx}",
-            [sx - 2.3, 29.8, 2.5], [sx + 2.3, 34.2, 2.54],
+            [sx - 2.3, 35.8, -2.54], [sx + 2.3, 40.0, -2.50],
             plane_axis="z", profile="sakura_blossom_sprig",
             material="sakura_pink" if s_idx % 2 == 0 else "sakura_petal",
             emissive_tip=(s_idx == 2),
         )
 
-    # Steaming tea service parented on tavern_counter
-    asm.add_bone("tea_service", [3.3, 12.7, 2.3], parent="tavern_counter")
-    asm.add_cube("tea_service", "counter_cup", [2.2, 12.4, 1.2], [4.4, 15.2, 3.4], material="ivory", detail="plain")
-    asm.add_cube("tea_service", "tea_glow_surface", [2.6, 14.9, 1.6], [4.0, 15.6, 3.0], material="gold_glow", detail="plain")
+    # Steaming tea service + lacquered ramen & sushi bowls centered cleanly on counter facing camera
+    asm.add_bone("tea_service", [-2.8, 12.7, -2.0], parent="tavern_counter")
+    asm.add_cube("tea_service", "counter_cup", [-3.9, 12.4, -3.1], [-1.7, 15.2, -0.9], material="ivory", detail="plain")
+    asm.add_cube("tea_service", "tea_glow_surface", [-3.5, 14.9, -2.7], [-2.1, 15.6, -1.3], material="gold_glow", detail="plain")
     asm.add_cutout_plane(
-        "tea_service", "tea_steam_plume", [2.2, 15.5, 2.3], [4.6, 19.8, 2.34],
+        "tea_service", "tea_steam_plume", [-4.0, 15.5, -2.04], [-1.6, 19.8, -2.00],
         plane_axis="z", profile="vortex_flame_plume", material="sakura_pink", emissive_tip=True,
     )
+    asm.add_cube("tea_service", "ramen_bowl_base", [1.4, 12.4, -3.6], [5.4, 14.5, 0.2], material="lacquer_black", detail="armor_trim")
+    asm.add_cube("tea_service", "ramen_broth_top", [1.9, 14.2, -3.1], [4.9, 14.9, -0.3], material="gold_glow", detail="plain")
+    asm.add_cube("tea_service", "sushi_plate", [-9.0, 12.4, -3.4], [-5.4, 13.3, -0.6], material="dark_oak", detail="plain")
+    asm.add_cube("tea_service", "sushi_roll_a", [-8.4, 13.1, -2.7], [-7.2, 14.3, -1.3], material="ivory", detail="plain")
+    asm.add_cube("tea_service", "sushi_roll_b", [-6.8, 13.1, -2.7], [-5.8, 14.3, -1.3], material="shrine_vermilion", detail="plain")
 
-    # Perched chibi spirit cat sitting cleanly atop left end of bar counter (0.06v sweet-spot contact)
-    asm.add_bone("spirit_cat", [-11.5, 12.8, 1.2], parent="tavern_counter")
-    asm.add_cube("spirit_cat", "cat_body", [-13.3, 12.74, -0.4], [-9.7, 16.6, 2.8], material="cat_cream", detail="plain")
-    asm.add_cube("spirit_cat", "cat_head", [-13.5, 16.0, -0.8], [-9.5, 20.2, 2.6], material="cat_cream", detail="fox_face")
-    asm.add_cube("spirit_cat", "cat_ear_l", [-13.4, 19.7, 0.2], [-12.0, 22.0, 1.6], origin=[-12.7, 20.0, 0.9], rotation=[0.0, 0.0, -14.0], material="shrine_vermilion", detail="plain")
-    asm.add_cube("spirit_cat", "cat_ear_r", [-11.0, 19.7, 0.2], [-9.6, 22.0, 1.6], origin=[-10.3, 20.0, 0.9], rotation=[0.0, 0.0, 14.0], material="shrine_vermilion", detail="plain")
-    asm.add_cube("spirit_cat", "cat_tail", [-12.2, 14.0, 2.2], [-10.8, 19.0, 3.8], origin=[-11.5, 14.2, 2.8], rotation=[24.0, 0.0, 0.0], material="cat_cream", detail="plain")
+    # Perched chibi spirit cat sitting cleanly atop viewer-left end of bar counter facing -Z camera
+    asm.add_bone("spirit_cat", [11.5, 12.8, -1.2], parent="tavern_counter")
+    asm.add_cube("spirit_cat", "cat_body", [9.7, 12.74, -2.8], [13.3, 16.6, 0.4], material="cat_cream", detail="plain")
+    asm.add_cube("spirit_cat", "cat_head", [9.5, 16.0, -3.0], [13.5, 20.2, 0.2], material="cat_cream", detail="fox_face")
+    asm.add_cube("spirit_cat", "cat_ear_l", [9.6, 19.7, -1.6], [11.0, 22.0, -0.2], origin=[10.3, 20.0, -0.9], rotation=[0.0, 0.0, -14.0], material="shrine_vermilion", detail="plain")
+    asm.add_cube("spirit_cat", "cat_ear_r", [12.0, 19.7, -1.6], [13.4, 22.0, -0.2], origin=[12.7, 20.0, -0.9], rotation=[0.0, 0.0, 14.0], material="shrine_vermilion", detail="plain")
+    asm.add_cube("spirit_cat", "cat_tail", [10.8, 14.0, 0.2], [12.2, 19.0, 1.8], origin=[11.5, 14.2, 0.8], rotation=[24.0, 0.0, 0.0], material="cat_cream", detail="plain")
 
-    # Traveler's bar stool parented on tavern_deck at right-front, clear of seated shins & counter
-    asm.add_bone("bar_stool", [10.6, 1.55, 12.4], parent="tavern_deck")
-    asm.add_cube("bar_stool", "stool_seat", [7.0, 6.2, 11.2], [14.2, 7.6, 15.4], material="cherry_wood", detail="plain")
-    asm.add_cube("bar_stool", "stool_leg", [9.5, 1.15, 12.0], [11.7, 6.6, 14.2], material="dark_oak", detail="plain")
+    # Traveler's bar stool offset cleanly to viewer-left front flank so counter & chef stay 100% unobstructed
+    asm.add_bone("bar_stool", [10.6, 1.47, -13.0], parent="tavern_deck")
+    asm.add_cube("bar_stool", "stool_seat", [7.0, 6.2, -16.0], [14.2, 7.6, -11.8], material="cherry_wood", detail="plain")
+    asm.add_cube("bar_stool", "stool_leg", [9.5, 1.15, -14.8], [11.7, 6.6, -12.6], material="dark_oak", detail="plain")
     _add_transient_vfx_burst(asm, "tavern_stage", 18.0, 5.2, "gold_glow")
 
     p1 = _add_scene_actor(
-        asm, "player", (2.8, 1.47, -9.2), yaw_deg=180.0, prefix="innkeeper",
+        asm, "player", (2.4, 1.55, 8.8), yaw_deg=0.0, prefix="innkeeper",
         canonical_slots=True, tunic_mat="shrine_vermilion", pant_mat="snow_fur",
         boot_mat="dark_oak", hair_hat_mat="lacquer_black", trim_mat="royal_gold",
-        hat_style="shrine", back_style="cloak", r_item_style="kettle",
-        l_item_style="tray", accent_glow="gold_glow",
+        hat_style="shrine", back_style="apron_tie", r_item_style="kettle",
+        l_item_style="tray", accent_glow="gold_glow", apron_mat="snow_fur",
     )
     p2 = _add_scene_actor(
-        asm, "player2", (10.6, 1.55, 12.4), yaw_deg=-18.0, prefix="traveler",
+        asm, "player2", (10.6, 1.47, -13.0), yaw_deg=162.0, prefix="traveler",
         canonical_slots=False, tunic_mat="celestial_navy", pant_mat="leather",
         boot_mat="dark_oak", hair_hat_mat="oak_wood", trim_mat="royal_gold",
-        hat_style="cap", back_style="cloak", r_item_style="cup",
+        hat_style="cap", back_style="apron_tie", r_item_style="cup",
         l_item_style="tome", accent_glow="cyan_glow", seated=True,
         height_scale=0.94,
     )
@@ -2871,7 +2876,7 @@ def build_sakura_lantern_tavern_scene(
     act_t.update(_base_scene_actor_tracks(p2, 2.8, 1.0))
     act_t["body"] = [
         ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-        ("position", 1.2, (0.0, 0.4, 0.8), "catmullrom"),
+        ("position", 1.2, (0.0, 0.4, -0.8), "catmullrom"),
         ("position", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
         ("rotation", 1.2, (14.0, 6.0, 0.0), "catmullrom"),
@@ -2921,7 +2926,7 @@ def build_celestial_class_select_podium_scene(
     )
 
     asm.add_bone("hitbox", [0.0, 28.0, 0.0], parent=None)
-    asm.add_cube("hitbox", "scene_hitbox", [-24.0, 0.0, -24.0], [24.0, 48.0, 24.0], is_hitbox=True)
+    asm.add_cube("hitbox", "scene_hitbox", [-24.0, 0.0, -24.0], [24.0, 50.0, 24.0], is_hitbox=True)
     asm.add_bone("p_seat_podium", [0.0, 5.2, 0.0], parent=None)
     asm.add_bone("b_portal_arch", [0.0, 16.0, 14.0], parent=None)
     asm.add_bone("b_astrolabe_core", [0.0, 41.0, 0.0], parent=None)
@@ -2962,44 +2967,44 @@ def build_celestial_class_select_podium_scene(
             material="star_berry", detail="plain",
         )
 
-    # Rotating gilded overhead astrolabe (token 'hover' allows idle visibility without idle VFX leak)
-    asm.add_bone("astrolabe_hover_crown", [0.0, 40.5, 0.0], parent="podium_stage")
-    asm.add_bone("seg_astrolabe_ring", [0.0, 40.5, 0.0], parent="astrolabe_hover_crown")
+    # Rotating gilded overhead astrolabe (elevated cleanly above raised class hover cards)
+    asm.add_bone("astrolabe_hover_crown", [0.0, 46.0, 0.0], parent="podium_stage")
+    asm.add_bone("seg_astrolabe_ring", [0.0, 46.0, 0.0], parent="astrolabe_hover_crown")
     _add_ring_segments(
         asm, "astrolabe_hover_crown", "astrolabe_outer",
-        radius=14.0, y_bot=39.6, y_top=41.2, thickness=1.1, segments=12,
+        radius=14.0, y_bot=45.1, y_top=46.7, thickness=1.1, segments=12,
         material="royal_gold", detail="armor_trim",
     )
     _add_ring_segments(
         asm, "astrolabe_hover_crown", "astrolabe_inner",
-        radius=9.4, y_bot=41.6, y_top=42.8, thickness=0.9, segments=10,
+        radius=9.4, y_bot=47.1, y_top=48.3, thickness=0.9, segments=10,
         material="star_berry", detail="plain",
     )
 
-    # 3 floating glowing class-emblem holo-cards (VFX token 'hover' marks levitating holo-cards)
-    asm.add_bone("class_hover_cards", [0.0, 29.0, 0.0], parent="podium_stage")
+    # 3 floating glowing class-emblem holo-cards elevated cleanly above hero's crown
+    asm.add_bone("class_hover_cards", [0.0, 37.0, 0.0], parent="podium_stage")
     for cname, ang, card_mat, glyph_mat in (
         ("sword", 20.0, "crimson_cloth", "fire_mid"),
         ("staff", 160.0, "celestial_indigo", "star_berry"),
         ("bow", 90.0, "jade_scale", "emerald_glow"),
     ):
         rad = math.radians(ang)
-        cx = 10.8 * math.cos(rad)
-        cz = 10.8 * math.sin(rad)
+        cx = 12.2 * math.cos(rad)
+        cz = 12.2 * math.sin(rad)
         asm.add_cube(
             "class_hover_cards", f"holo_frame_{cname}",
-            [cx - 2.3, 25.8, cz - 0.5], [cx + 2.3, 33.0, cz + 0.5],
-            origin=[cx, 29.4, cz], rotation=[0.0, -ang + 90.0, 0.0],
+            [cx - 2.3, 35.6, cz - 0.5], [cx + 2.3, 41.4, cz + 0.5],
+            origin=[cx, 38.5, cz], rotation=[0.0, -ang + 90.0, 0.0],
             material=card_mat, detail="armor_trim",
         )
         asm.add_cutout_plane(
             "class_hover_cards", f"holo_emblem_{cname}",
-            [cx - 1.6, 26.8, cz - 0.85], [cx + 1.6, 32.0, cz - 0.81],
+            [cx - 1.6, 36.4, cz - 0.85], [cx + 1.6, 40.6, cz - 0.81],
             plane_axis="z", profile="star_glint", material=glyph_mat,
-            origin=[cx, 29.4, cz], rotation=[0.0, -ang + 90.0, 0.0],
+            origin=[cx, 38.5, cz], rotation=[0.0, -ang + 90.0, 0.0],
             emissive_tip=True,
         )
-    _add_transient_vfx_burst(asm, "podium_stage", 34.0, 8.0, "star_berry")
+    _add_transient_vfx_burst(asm, "podium_stage", 40.5, 8.0, "star_berry")
 
     # Primary Actor (player): Hero Champion standing proud at center of tiered dais
     p1 = _add_scene_actor(
@@ -3009,9 +3014,9 @@ def build_celestial_class_select_podium_scene(
         hat_style="crown", back_style="cloak", r_item_style="sword",
         l_item_style="orb", accent_glow="star_berry",
     )
-    # Second Actor (player2): Council Herald standing on SW dais terrace cleanly outside gilt ring & holo cards
+    # Second Actor (player2): Council Herald standing on open SE dais flank clear of both pillars & hero sword
     p2 = _add_scene_actor(
-        asm, "player2", (-14.2, 2.51, 9.6), yaw_deg=-42.0, prefix="herald",
+        asm, "player2", (14.2, 2.55, 8.8), yaw_deg=26.0, prefix="herald",
         canonical_slots=False, tunic_mat="marble_dais", pant_mat="celestial_navy",
         boot_mat="obsidian", hair_hat_mat="obsidian", trim_mat="royal_gold",
         hat_style="cap", back_style="cloak", r_item_style="ladle",
@@ -3063,7 +3068,7 @@ def build_celestial_class_select_podium_scene(
         ("rotation", 0.0, (0.0, 0.0, 0.0), "linear"),
         ("rotation", 2.8, (0.0, -240.0, 0.0), "linear"),
         ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-        ("position", 1.4, (0.0, 2.6, 0.0), "catmullrom"),
+        ("position", 1.4, (0.0, 1.8, 0.0), "catmullrom"),
         ("position", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
     ]
     act_t["vfx_spark_burst"] = [

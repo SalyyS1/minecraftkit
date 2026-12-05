@@ -195,12 +195,12 @@ class StudioMcpToolsTests(unittest.TestCase):
             tmp_path = Path(tmp)
             assets_root = tmp_path / "studio_assets"
 
-            # 1a. List all 62 flagship studio catalog presets (59 3D + 3 UI packs)
+            # 1a. List all 68 flagship studio catalog presets (65 3D + 3 UI packs)
             listed, imgs, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
             self.assertFalse(is_err)
             self.assertTrue(listed["ok"])
-            self.assertEqual(listed["count"], 62)
-            self.assertEqual(listed["count_3d"], 59)
+            self.assertEqual(listed["count"], 68)
+            self.assertEqual(listed["count_3d"], 65)
             self.assertEqual(listed["count_ui"], 3)
             self.assertEqual(len(imgs), 0)
 
@@ -670,7 +670,7 @@ class StudioMcpToolsTests(unittest.TestCase):
         from studio_engines import load_engine
 
         ops = load_engine("omni_prompt_studio")
-        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.7")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.9")
 
         # Verify routing across all 6 Creator Style Schools via bilingual prompts
         school_prompts = {

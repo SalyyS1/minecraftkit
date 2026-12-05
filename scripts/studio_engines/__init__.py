@@ -28,6 +28,7 @@ ENGINE_MODULES: tuple[str, ...] = (
     "omni_boss_organic_v7",
     "omni_nextgen_v74",
     "omni_feathered_masters_v77",
+    "omni_centennial_masters_v79",
     "omni_killeffects_scenes",
     "omni_weapon_polish",
     "omni_plugin_ecosystem",

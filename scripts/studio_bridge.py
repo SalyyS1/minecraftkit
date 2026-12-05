@@ -48,6 +48,7 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "leviathan_sea_serpent_boss",
     "valkyrie_celestial_paladin_boss",
     "celestial_nine_tailed_empress_boss",
+    "frostbound_wendigo_behemoth_boss",
     "solaris_greatsword_3d",
     "solaris_battleaxe_3d",
     "solaris_astral_scythe_3d",
@@ -55,10 +56,12 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "solaris_sunblade_katana_relic",
     "astrum_chronos_scythe_3d",
     "astral_butterfly_blade_3d",
+    "seraphic_valkyrie_spear_halberd_3d",
     "arcanist_spell_table",
     "mimic_treasure_chest",
     "royal_dragon_throne",
     "celestial_runestone_portal",
+    "astral_chronos_loot_crate",
     "starlight_berry_crop",
     "lunar_lotus_crop",
     "abyssal_lanternfish_fishing",
@@ -76,6 +79,7 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "spirit_blossom_tanuki_pet",
     "dwarven_runeforge_golem_mount",
     "stormwing_griffin_mount",
+    "celestial_cloud_koi_mount",
     "celestial_constellation_ascend_kfx",
     "frost_glacier_shatter_kfx",
     "sakura_petal_vortex_kfx",
@@ -84,11 +88,13 @@ ASSETS_3D_ENUM: tuple[str, ...] = (
     "jade_dragon_spirit_kfx",
     "void_eclipse_singularity_kfx",
     "phoenix_rebirth_supernova_kfx",
+    "thunder_kirin_judgment_kfx",
     "emberforge_blacksmith_scene",
     "sakura_lantern_tavern_scene",
     "celestial_class_select_podium_scene",
     "arcane_alchemist_sanctum_scene",
     "sakura_spirit_lantern_scene",
+    "ancient_waystone_obelisk_scene",
 )
 
 UI_PACK_ENUM: tuple[str, ...] = (
@@ -205,15 +211,15 @@ JUDGE_ARCHETYPES_ENUM: tuple[str, ...] = (
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "mc_studio_generate_3d_asset",
-        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (62 Presets)",
+        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (68 Presets)",
         "description": (
-            "Generate any of the 62 flagship studio catalog presets (59 corpus-calibrated 3D Minecraft models "
+            "Generate any of the 68 flagship studio catalog presets (65 corpus-calibrated 3D Minecraft models "
             "across bosses, dragons, hybrids, 6 Creator Style Schools, Next-Gen watertight masters, R8 alpha-cutout "
-            "feathered masters, glossy Solaris/Astral weapons, furniture/crops/fishing, pets/mounts/cosmetics, "
-            "8 Kill Effects, and 5 3D Scenes + 3 Family 5 GUI/HUD/Font packs) as validated .bbmodel, optional "
-            "vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem YAML/JSON configs, "
+            "feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic weapons, furniture/crates/crops/fishing, "
+            "pets/mounts/cosmetics, 9 Kill Effects, and 6 3D Scenes + 3 Family 5 GUI/HUD/Font packs) as validated .bbmodel, "
+            "optional vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem YAML/JSON configs, "
             "and pure-Python turntable/action GIFs with an inline PNG contact sheet. Pass action='list' to inspect "
-            "all 62 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
+            "all 68 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
         ),
         "inputSchema": {
             "type": "object",
@@ -222,13 +228,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["generate", "list"],
                     "default": "generate",
-                    "description": "Use 'list' to inspect all 62 flagship studio catalog presets, or 'generate' to build one.",
+                    "description": "Use 'list' to inspect all 68 flagship studio catalog presets, or 'generate' to build one.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(STUDIO_CATALOG_ENUM),
                     "default": "solaris_greatsword_3d",
-                    "description": "One of the 62 flagship studio catalog presets (59 3D models incl. KillFX & Scenes + 3 UI packs).",
+                    "description": "One of the 68 flagship studio catalog presets (65 3D models incl. Centennial v7.9, KillFX & Scenes + 3 UI packs).",
                 },
                 "out_dir": {
                     "type": "string",
@@ -763,12 +769,12 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_prompt_to_3d",
-        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (320 Mappings, 62 Presets) to Self-Critiqued 3D Blockbench Model",
+        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (350 Mappings, 68 Presets) to Self-Critiqued 3D Blockbench Model",
         "description": (
-            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 7.7, "
-            "320 bilingual prompt mappings across all 62 studio presets including bosses, dragons, R8 alpha-cutout "
-            "feathered masters, Next-Gen watertight masters, glossy weapons, 8 Kill Effects, 5 3D Scenes, and "
-            "6 Creator Style Schools) into a Judge v7.2 self-critiqued .bbmodel with 5-state commercial or "
+            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 7.9, "
+            "350 bilingual prompt mappings across all 68 studio presets including bosses, dragons, R8 alpha-cutout "
+            "feathered masters, Centennial v7.9 masters, Next-Gen watertight masters, glossy weapons, 9 Kill Effects, "
+            "6 3D Scenes, and 6 Creator Style Schools) into a Judge v7.2 self-critiqued .bbmodel with 5-state commercial or "
             "7-clip Crop Physics animations, optional Oklch Chroma skin variants, turntable/action GIFs, and "
             "optional GeckoLib 4 / AzureLib export. Guarantees 0 OBB overlaps and 0 Z-fights with inline preview."
         ),
@@ -1314,9 +1320,11 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
     bb_path = Path(result["bbmodel_path"])
     feathered_ids = set(getattr(obs, "FEATHERED_V77_IDS", ()))
     nextgen_ids = set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+    centennial_ids = set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
     is_csg_watertight = (
         asset_id in feathered_ids
         or asset_id in nextgen_ids
+        or asset_id in centennial_ids
         or result.get("family") in ("kill_effects", "scenes_dioramas")
         or watertight_remake
     )
@@ -2750,7 +2758,11 @@ def _handle_prompt_to_3d(args: dict[str, Any]) -> tuple[dict[str, Any], list[tup
     z_fights = int(obb_audit.get("bbmodel_zfights", 0))
     obs = load_engine("omni_blockbench_studio")
     base_preset = str(spec_dict.get("base_preset") or "")
-    csg_ids = set(getattr(obs, "FEATHERED_V77_IDS", ())) | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+    csg_ids = (
+        set(getattr(obs, "FEATHERED_V77_IDS", ()))
+        | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+        | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+    )
     is_csg_preset = (
         base_preset in csg_ids
         or base_preset.endswith("_kfx")

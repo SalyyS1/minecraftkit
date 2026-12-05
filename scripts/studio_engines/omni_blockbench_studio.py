@@ -264,6 +264,10 @@ CATALOG: Dict[str, AssetSpec] = {
         "celestial_nine_tailed_empress_boss", "bosses", "Celestial Nine-Tailed Empress Boss", "orbital_spirit_lantern_fan_bloom",
         has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=14.0,
     ),
+    "frostbound_wendigo_behemoth_boss": AssetSpec(
+        "frostbound_wendigo_behemoth_boss", "bosses", "Frostbound Wendigo Behemoth Boss", "rear_up_blizzard_roar_and_claw_swipe",
+        has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=14.0,
+    ),
     # Family 2: Animated 3D Weapons & Tools
     "solaris_greatsword_3d": AssetSpec(
         "solaris_greatsword_3d", "weapons", "Solaris Greatsword 3D", "spin_pulse",
@@ -292,6 +296,10 @@ CATALOG: Dict[str, AssetSpec] = {
     "astral_butterfly_blade_3d": AssetSpec(
         "astral_butterfly_blade_3d", "weapons", "Astral Butterfly Blade 3D", "starlight_butterfly_cleave",
         has_bbmodel=True, has_mc_json=True, has_anim_texture=True, default_yaw=26.0, default_pitch=10.0,
+    ),
+    "seraphic_valkyrie_spear_halberd_3d": AssetSpec(
+        "seraphic_valkyrie_spear_halberd_3d", "weapons", "Seraphic Valkyrie Spear Halberd 3D", "valkyrie_radiant_diagonal_cleave",
+        has_bbmodel=True, has_mc_json=True, has_anim_texture=True, default_yaw=24.0, default_pitch=10.0,
     ),
     # Family 3: Furniture, Props, Multi-Stage Crops & 3D Fishing
     "arcanist_spell_table": AssetSpec(
@@ -325,6 +333,10 @@ CATALOG: Dict[str, AssetSpec] = {
     "coral_leviathan_fishing_trophy": AssetSpec(
         "coral_leviathan_fishing_trophy", "furniture_crops_fishing", "Coral Leviathan Fishing Trophy", "bioluminescent_coral_veil_surge",
         has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=15.0,
+    ),
+    "astral_chronos_loot_crate": AssetSpec(
+        "astral_chronos_loot_crate", "furniture_crops_fishing", "Astral Chronos Loot Crate", "astral_key_unlock_spring_relic_reveal",
+        has_bbmodel=True, has_mc_json=False, default_yaw=32.0, default_pitch=18.0,
     ),
     # Family 4: Pets, Mounts & Wearable 3D Cosmetics
     "nine_tail_kitsune_pet": AssetSpec(
@@ -379,6 +391,10 @@ CATALOG: Dict[str, AssetSpec] = {
         "stormwing_griffin_mount", "pets_mounts_cosmetics", "Stormwing Griffin Mount", "diving_talon_swoop_wing_gust_roar",
         has_bbmodel=True, has_mc_json=False, default_yaw=36.0, default_pitch=15.0,
     ),
+    "celestial_cloud_koi_mount": AssetSpec(
+        "celestial_cloud_koi_mount", "pets_mounts_cosmetics", "Celestial Cloud Koi Mount", "celestial_sky_koi_sinusoidal_surge",
+        has_bbmodel=True, has_mc_json=False, default_yaw=38.0, default_pitch=16.0,
+    ),
     # Family 5: Custom GUI, HUD & Negative-Space Fonts
     "ornate_forge_chest_gui": AssetSpec(
         "ornate_forge_chest_gui", "gui_hud_fonts", "Ornate Forge Chest GUI", "gui_preview",
@@ -425,6 +441,10 @@ CATALOG: Dict[str, AssetSpec] = {
         "phoenix_rebirth_supernova_kfx", "kill_effects", "Phoenix Rebirth Supernova Kill Effect", "phoenix_solar_rebirth_supernova",
         has_bbmodel=True, has_mc_json=False, default_yaw=32.0, default_pitch=16.0,
     ),
+    "thunder_kirin_judgment_kfx": AssetSpec(
+        "thunder_kirin_judgment_kfx", "kill_effects", "Thunder Kirin Judgment Kill Effect", "storm_judgment_lightning_kirin_ascension",
+        has_bbmodel=True, has_mc_json=False, default_yaw=32.0, default_pitch=16.0,
+    ),
     # Family 7: Multi-Actor 3D Animated RPG Scenes & Dioramas
     "emberforge_blacksmith_scene": AssetSpec(
         "emberforge_blacksmith_scene", "scenes_dioramas", "Emberforge Blacksmith Scene", "action_beat",
@@ -432,7 +452,7 @@ CATALOG: Dict[str, AssetSpec] = {
     ),
     "sakura_lantern_tavern_scene": AssetSpec(
         "sakura_lantern_tavern_scene", "scenes_dioramas", "Sakura Lantern Tavern Scene", "action_beat",
-        has_bbmodel=True, has_mc_json=False, default_yaw=212.0, default_pitch=19.0,
+        has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=19.0,
     ),
     "celestial_class_select_podium_scene": AssetSpec(
         "celestial_class_select_podium_scene", "scenes_dioramas", "Celestial Class-Select Podium Scene", "action_beat",
@@ -446,11 +466,15 @@ CATALOG: Dict[str, AssetSpec] = {
         "sakura_spirit_lantern_scene", "scenes_dioramas", "Sakura Spirit Lantern Scene", "sakura_shrine_breeze_bloom",
         has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=16.0,
     ),
+    "ancient_waystone_obelisk_scene": AssetSpec(
+        "ancient_waystone_obelisk_scene", "scenes_dioramas", "Ancient Waystone Obelisk Scene", "arcane_waystone_resonance_and_study_beam",
+        has_bbmodel=True, has_mc_json=False, default_yaw=34.0, default_pitch=16.0,
+    ),
 }
 
 
 def list_assets(family: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Return catalog metadata for all 62 flagship studio assets (optionally filtered by family)."""
+    """Return catalog metadata for all 68 flagship studio assets (optionally filtered by family)."""
     out: List[Dict[str, Any]] = []
     for spec in CATALOG.values():
         if family and spec.family != family:
@@ -5854,6 +5878,12 @@ ASSET_ARCHETYPES: Dict[str, str] = {
     "sakura_spirit_lantern_scene": "prop_furniture",
     "phoenix_rebirth_supernova_kfx": "biped_boss",
     "coral_leviathan_fishing_trophy": "aquatic_fish",
+    "astral_chronos_loot_crate": "prop_furniture",
+    "seraphic_valkyrie_spear_halberd_3d": "weapon",
+    "frostbound_wendigo_behemoth_boss": "biped_boss",
+    "celestial_cloud_koi_mount": "aquatic_fish",
+    "ancient_waystone_obelisk_scene": "prop_furniture",
+    "thunder_kirin_judgment_kfx": "biped_boss",
 }
 
 
@@ -6727,6 +6757,19 @@ def _make_feathered_v77_builder(
     return _builder
 
 
+def _lazy_centennial_v79() -> Any:
+    import importlib
+    return importlib.import_module("omni_centennial_masters_v79")
+
+
+def _make_centennial_v79_builder(
+    asset_id: str,
+) -> Callable[[Optional[Mapping[str, str]]], StudioAssembler]:
+    def _builder(palette_override: Optional[Mapping[str, str]] = None) -> StudioAssembler:
+        return _lazy_centennial_v79().BUILDERS[asset_id](palette_override)
+    return _builder
+
+
 def _make_dragon_phoenix_v7_builder(
     asset_id: str,
 ) -> Callable[[Optional[Mapping[str, str]]], StudioAssembler]:
@@ -6898,6 +6941,15 @@ FEATHERED_V77_IDS: Tuple[str, ...] = (
     "coral_leviathan_fishing_trophy",
 )
 
+CENTENNIAL_V79_IDS: Tuple[str, ...] = (
+    "astral_chronos_loot_crate",
+    "seraphic_valkyrie_spear_halberd_3d",
+    "frostbound_wendigo_behemoth_boss",
+    "celestial_cloud_koi_mount",
+    "ancient_waystone_obelisk_scene",
+    "thunder_kirin_judgment_kfx",
+)
+
 CHROMA_FLAGSHIP_IDS: Tuple[str, ...] = (
     "obsidian_frost_predator_dragon",
     "tempest_blade_samurai_cinematic",
@@ -6934,7 +6986,8 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "leviathan_sea_serpent_boss": "cinematic_boss",
     "valkyrie_celestial_paladin_boss": "cinematic_boss",
     "celestial_nine_tailed_empress_boss": "ornate_fantasy",
-    # Family 2: Weapons (7)
+    "frostbound_wendigo_behemoth_boss": "cinematic_boss",
+    # Family 2: Weapons (8)
     "solaris_greatsword_3d": "animated_relic_64x",
     "solaris_battleaxe_3d": "animated_relic_64x",
     "solaris_astral_scythe_3d": "animated_relic_64x",
@@ -6942,7 +6995,8 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "solaris_sunblade_katana_relic": "animated_relic_64x",
     "astrum_chronos_scythe_3d": "ornate_fantasy",
     "astral_butterfly_blade_3d": "ornate_fantasy",
-    # Family 3: Furniture, Crops & Fishing (8)
+    "seraphic_valkyrie_spear_halberd_3d": "ornate_fantasy",
+    # Family 3: Furniture, Crops & Fishing (9)
     "arcanist_spell_table": "ornate_fantasy",
     "mimic_treasure_chest": "vanilla_plus",
     "royal_dragon_throne": "ornate_fantasy",
@@ -6951,7 +7005,8 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "lunar_lotus_crop": "vanilla_plus",
     "abyssal_lanternfish_fishing": "vanilla_plus",
     "coral_leviathan_fishing_trophy": "ornate_fantasy",
-    # Family 4: Pets, Mounts & Cosmetics (13)
+    "astral_chronos_loot_crate": "ornate_fantasy",
+    # Family 4: Pets, Mounts & Cosmetics (14)
     "nine_tail_kitsune_pet": "anime_figurine",
     "runebound_war_stag_mount": "ornate_fantasy",
     "valkyrie_seraph_wings": "ornate_fantasy",
@@ -6965,11 +7020,12 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "spirit_blossom_tanuki_pet": "chibi_plush",
     "dwarven_runeforge_golem_mount": "cinematic_boss",
     "stormwing_griffin_mount": "cinematic_boss",
+    "celestial_cloud_koi_mount": "ornate_fantasy",
     # Family 5: UI / HUD / Font Packs (3)
     "ornate_forge_chest_gui": "ornate_fantasy",
     "mmorpg_bossbar_skill_hud": "ornate_fantasy",
     "pixel_rank_badges_pack": "vanilla_plus",
-    # Family 6: 3D Animated Kill Effects (8)
+    # Family 6: 3D Animated Kill Effects (9)
     "celestial_constellation_ascend_kfx": "ornate_fantasy",
     "frost_glacier_shatter_kfx": "ornate_fantasy",
     "sakura_petal_vortex_kfx": "anime_figurine",
@@ -6978,12 +7034,14 @@ ASSET_STYLE_SCHOOL_MAP: Dict[str, str] = {
     "jade_dragon_spirit_kfx": "ornate_fantasy",
     "void_eclipse_singularity_kfx": "ornate_fantasy",
     "phoenix_rebirth_supernova_kfx": "ornate_fantasy",
-    # Family 7: Multi-Actor 3D Scenes & Dioramas (5)
+    "thunder_kirin_judgment_kfx": "ornate_fantasy",
+    # Family 7: Multi-Actor 3D Scenes & Dioramas (6)
     "emberforge_blacksmith_scene": "cinematic_boss",
     "sakura_lantern_tavern_scene": "anime_figurine",
     "celestial_class_select_podium_scene": "ornate_fantasy",
     "arcane_alchemist_sanctum_scene": "ornate_fantasy",
     "sakura_spirit_lantern_scene": "ornate_fantasy",
+    "ancient_waystone_obelisk_scene": "ornate_fantasy",
     # Voxel 3D-Pixel Models (10)
     "arcane_lantern_staff_3dpixel": "ornate_fantasy",
     "astral_owl_familiar_3dpixel": "chibi_plush",
@@ -7178,6 +7236,7 @@ _BUILDER_DISPATCH: Dict[str, Callable[[Optional[Mapping[str, str]]], StudioAssem
     "leviathan_sea_serpent_boss": _make_nextgen_v74_builder("leviathan_sea_serpent_boss"),
     "valkyrie_celestial_paladin_boss": _make_nextgen_v74_builder("valkyrie_celestial_paladin_boss"),
     "celestial_nine_tailed_empress_boss": _make_feathered_v77_builder("celestial_nine_tailed_empress_boss"),
+    "frostbound_wendigo_behemoth_boss": _make_centennial_v79_builder("frostbound_wendigo_behemoth_boss"),
     "solaris_greatsword_3d": _build_solaris_greatsword_3d,
     "solaris_battleaxe_3d": _build_solaris_battleaxe_3d,
     "solaris_astral_scythe_3d": _build_solaris_astral_scythe_3d,
@@ -7185,12 +7244,14 @@ _BUILDER_DISPATCH: Dict[str, Callable[[Optional[Mapping[str, str]]], StudioAssem
     "solaris_sunblade_katana_relic": _build_solaris_sunblade_katana_relic,
     "astrum_chronos_scythe_3d": _make_nextgen_v74_builder("astrum_chronos_scythe_3d"),
     "astral_butterfly_blade_3d": _make_feathered_v77_builder("astral_butterfly_blade_3d"),
+    "seraphic_valkyrie_spear_halberd_3d": _make_centennial_v79_builder("seraphic_valkyrie_spear_halberd_3d"),
     "arcanist_spell_table": _build_arcanist_spell_table,
     "mimic_treasure_chest": _build_mimic_treasure_chest,
     "royal_dragon_throne": _build_royal_dragon_throne,
     "celestial_runestone_portal": _build_celestial_runestone_portal,
     "abyssal_lanternfish_fishing": _build_abyssal_lanternfish,
     "coral_leviathan_fishing_trophy": _make_feathered_v77_builder("coral_leviathan_fishing_trophy"),
+    "astral_chronos_loot_crate": _make_centennial_v79_builder("astral_chronos_loot_crate"),
     "nine_tail_kitsune_pet": _build_nine_tail_kitsune_pet,
     "runebound_war_stag_mount": _build_runebound_war_stag_mount,
     "valkyrie_seraph_wings": _build_valkyrie_seraph_wings,
@@ -7204,6 +7265,7 @@ _BUILDER_DISPATCH: Dict[str, Callable[[Optional[Mapping[str, str]]], StudioAssem
     "spirit_blossom_tanuki_pet": _make_nextgen_v74_builder("spirit_blossom_tanuki_pet"),
     "dwarven_runeforge_golem_mount": _make_nextgen_v74_builder("dwarven_runeforge_golem_mount"),
     "stormwing_griffin_mount": _make_feathered_v77_builder("stormwing_griffin_mount"),
+    "celestial_cloud_koi_mount": _make_centennial_v79_builder("celestial_cloud_koi_mount"),
     "celestial_constellation_ascend_kfx": _build_celestial_constellation_ascend_kfx,
     "frost_glacier_shatter_kfx": _build_frost_glacier_shatter_kfx,
     "sakura_petal_vortex_kfx": _build_sakura_petal_vortex_kfx,
@@ -7212,11 +7274,13 @@ _BUILDER_DISPATCH: Dict[str, Callable[[Optional[Mapping[str, str]]], StudioAssem
     "jade_dragon_spirit_kfx": _build_jade_dragon_spirit_kfx,
     "void_eclipse_singularity_kfx": _make_nextgen_v74_builder("void_eclipse_singularity_kfx"),
     "phoenix_rebirth_supernova_kfx": _make_feathered_v77_builder("phoenix_rebirth_supernova_kfx"),
+    "thunder_kirin_judgment_kfx": _make_centennial_v79_builder("thunder_kirin_judgment_kfx"),
     "emberforge_blacksmith_scene": _build_emberforge_blacksmith_scene,
     "sakura_lantern_tavern_scene": _build_sakura_lantern_tavern_scene,
     "celestial_class_select_podium_scene": _build_celestial_class_select_podium_scene,
     "arcane_alchemist_sanctum_scene": _build_arcane_alchemist_sanctum_scene,
     "sakura_spirit_lantern_scene": _make_feathered_v77_builder("sakura_spirit_lantern_scene"),
+    "ancient_waystone_obelisk_scene": _make_centennial_v79_builder("ancient_waystone_obelisk_scene"),
 }
 
 _MULTI_STAGE_BUILDERS: Dict[str, Callable[[int, Optional[Mapping[str, str]]], StudioAssembler]] = {
@@ -7232,6 +7296,7 @@ _DISPLAY_MAP: Dict[str, Dict[str, Dict[str, List[float]]]] = {
     "solaris_sunblade_katana_relic": WEAPON_DISPLAY_TRANSFORMS,
     "astrum_chronos_scythe_3d": WEAPON_DISPLAY_TRANSFORMS,
     "astral_butterfly_blade_3d": WEAPON_DISPLAY_TRANSFORMS,
+    "seraphic_valkyrie_spear_halberd_3d": WEAPON_DISPLAY_TRANSFORMS,
     "arcanist_spell_table": FURNITURE_DISPLAY_TRANSFORMS,
     "mimic_treasure_chest": FURNITURE_DISPLAY_TRANSFORMS,
     "royal_dragon_throne": FURNITURE_DISPLAY_TRANSFORMS,
@@ -7260,6 +7325,7 @@ def apply_watertight_remake(
     mode: str = "full_refactor",
     embed_depth: float = 0.55,
     max_cube_share: float = 0.095,
+    normalize_uvs: bool = False,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """Run omni_model_remaker watertight CSG post-pass while preserving signature clip names."""
     mr = _lazy_model_remaker()
@@ -7270,6 +7336,7 @@ def apply_watertight_remake(
         asset_kind=kind,
         embed_depth=embed_depth,
         max_cube_share=max_cube_share,
+        normalize_uvs=normalize_uvs,
     )
     remade = res["remade_bbmodel"]
     summary = {
@@ -7295,6 +7362,7 @@ def generate_asset(
     gif_frames: int = 36,
     watertight_remake: bool = False,
     remake_mode: str = "full_refactor",
+    normalize_uvs: bool = False,
 ) -> Dict[str, Any]:
     """Generate, geometry-audit, and optionally render one flagship asset by ID."""
     if asset_id not in CATALOG:
@@ -7356,7 +7424,9 @@ def generate_asset(
             if st == 3:
                 remake_info: Optional[Dict[str, Any]] = None
                 if watertight_remake:
-                    bb_dict, remake_info = apply_watertight_remake(bb_dict, spec, mode=remake_mode)
+                    bb_dict, remake_info = apply_watertight_remake(
+                        bb_dict, spec, mode=remake_mode, normalize_uvs=normalize_uvs
+                    )
                     bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
                     if bb_audit["coplanar_zfight_pairs"] != 0:
                         raise RuntimeError(f"Coplanar z-fight after remake in {asset_id}")
@@ -7448,6 +7518,48 @@ def generate_asset(
             }
         return out_res
 
+    # Wave v7.9 Centennial R8+R9 Masters (0.0v alpha-cutout + R9 commercial anatomy)
+    if asset_id in CENTENNIAL_V79_IDS:
+        c_res = _lazy_centennial_v79().generate_centennial_asset(
+            asset_id,
+            asset_dir,
+            render_gifs=render_gifs,
+            gif_size=gif_size,
+            gif_frames=gif_frames,
+            backdrop="auto",
+            run_judge=False,
+            palette_override=palette_override,
+        )
+        bb_audit = _normalize_audit(dict(c_res["obb_audit"]))
+        if bb_audit["coplanar_zfight_pairs"] != 0:
+            raise RuntimeError(
+                f"Coplanar z-fight defect in {asset_id}: zfight={bb_audit['coplanar_zfight_pairs']}"
+            )
+        out_res = {
+            "asset_id": asset_id,
+            "family": spec.family,
+            "title": spec.title,
+            "action_label": spec.action_label,
+            "asset_dir": str(asset_dir),
+            "bbmodel_path": str(c_res["bbmodel_path"]),
+            "obb_audit": bb_audit,
+            "craft_audit": c_res.get("craft_audit"),
+            "ok": True,
+        }
+        if c_res.get("mc_json_path"):
+            out_res["mc_json_path"] = str(c_res["mc_json_path"])
+            mc_v = c_res.get("mc_json_validation") or {}
+            out_res["mc_obb_audit"] = {"coplanar_zfight_pairs": int(mc_v.get("coplanar_zfight_pairs", 0))}
+        if c_res.get("mcmeta_path"):
+            out_res["anim_png"] = str(c_res["albedo_png_path"])
+            out_res["anim_mcmeta"] = str(c_res["mcmeta_path"])
+        if c_res.get("render"):
+            out_res["render"] = {
+                "turntable": c_res["render"]["turntable"],
+                "action": c_res["render"]["action"],
+            }
+        return out_res
+
     # Standard 3D Asset (.bbmodel + optional MC 3D .json + optional animated .png.mcmeta)
     asm = _BUILDER_DISPATCH[asset_id](palette_override)
     bb_dict, albedo_bytes, emissive_bytes = asm.build_dict()
@@ -7466,7 +7578,9 @@ def generate_asset(
 
     remake_summary: Optional[Dict[str, Any]] = None
     if watertight_remake:
-        bb_dict, remake_summary = apply_watertight_remake(bb_dict, spec, mode=remake_mode)
+        bb_dict, remake_summary = apply_watertight_remake(
+            bb_dict, spec, mode=remake_mode, normalize_uvs=normalize_uvs
+        )
         bb_audit = _normalize_audit(omni_corpus.audit_obb_geometry(bb_dict, model_format="bbmodel"))
         if bb_audit["coplanar_zfight_pairs"] != 0:
             raise RuntimeError(
@@ -7698,8 +7812,8 @@ def compile_all_in_one_pack(
         pack_name="OmniStudio-AllInOne-Pack",
         version="3.0.0",
         description=(
-            "OmniSMP 94-Asset / 126-Variant Watertight Studio Mega-Pack "
-            "+ 46 Foley SFX, 59 GeckoLib 4 Rigs, BB Plugin v3.0.0 & 40 Ecosystem Configs (MC 1.21.4-26.3+)"
+            "OmniSMP 100-Asset / 132-Variant Watertight Studio Mega-Pack "
+            "+ 46 Foley SFX, 65 GeckoLib 4 Rigs, BB Plugin v3.0.0 & 40 Ecosystem Configs (MC 1.21.4-26.3+)"
         ),
         engine=engine,
     )
@@ -7748,32 +7862,34 @@ def compile_all_in_one_pack(
                 and spec.asset_id not in curated_v693_ids
                 and spec.asset_id not in NEXTGEN_V74_IDS
                 and spec.asset_id not in FEATHERED_V77_IDS
+                and spec.asset_id not in CENTENNIAL_V79_IDS
             ):
                 comm_bb = comm.ensure_commercial_animations(raw_bb, asset_kind=asset_kind)
             else:
                 comm_bb = raw_bb
             commercial_bb_cache[spec.asset_id] = comm_bb
             files_map[f"modelengine/blueprints/{spec.asset_id}.bbmodel"] = (
-                json.dumps(comm_bb, indent=2, ensure_ascii=True) + "\n"
+                json.dumps(comm_bb, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             studio_bb_count += 1
 
             # Export GeckoLib 4 / AzureLib geometry (1.12.0) and animations (1.8.0)
             geo_doc, anim_doc, _ = bbgen.convert_bbmodel_to_geckolib(comm_bb, model_name=spec.asset_id)
             files_map[f"geckolib/geo/{spec.asset_id}.geo.json"] = (
-                json.dumps(geo_doc, indent=2, ensure_ascii=True) + "\n"
+                json.dumps(geo_doc, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             files_map[f"geckolib/animations/{spec.asset_id}.animation.json"] = (
-                json.dumps(anim_doc, indent=2, ensure_ascii=True) + "\n"
+                json.dumps(anim_doc, separators=(",", ":"), ensure_ascii=True)
             ).encode("utf-8")
             geckolib_count += 1
 
-            # Entity diffuse/emissive atlases for hybrid, style-school, Next-Gen v7.4, Feathered v7.7, KillFX, and Scene rigs
+            # Entity diffuse/emissive atlases for hybrid, style-school, Next-Gen v7.4, Feathered v7.7, Centennial v7.9, KillFX, and Scene rigs
             if (
                 spec.asset_id.endswith("_hybrid")
                 or (spec.asset_id in STYLE_SCHOOL_V69_IDS and not spec.has_mc_json)
                 or (spec.asset_id in NEXTGEN_V74_IDS and not spec.has_mc_json)
                 or (spec.asset_id in FEATHERED_V77_IDS and not spec.has_mc_json)
+                or (spec.asset_id in CENTENNIAL_V79_IDS and not spec.has_mc_json)
                 or spec.family in ("kill_effects", "scenes_dioramas")
             ):
                 alb_file = adir / f"{spec.asset_id}.png"
@@ -8139,7 +8255,7 @@ def compile_all_in_one_pack(
             for vkey, vinfo in variants_map.items():
                 vid = str(vinfo["model_id"])
                 files_map[f"blueprints/chroma_variants/{vid}.bbmodel"] = (
-                    json.dumps(vinfo["bbmodel"], indent=2, ensure_ascii=True) + "\n"
+                    json.dumps(vinfo["bbmodel"], separators=(",", ":"), ensure_ascii=True)
                 ).encode("utf-8")
                 if vinfo.get("diffuse_png_bytes"):
                     files_map[f"blueprints/chroma_variants/{vid}.png"] = bytes(vinfo["diffuse_png_bytes"])
@@ -8242,7 +8358,7 @@ def compile_all_in_one_pack(
         files_map["tools/omni_studio_bb_plugin.js"] = bb_plug.read_bytes()
         has_bb_plugin = True
 
-    pack_info = pp._write_deterministic_zip(files_map, zip_path)
+    pack_info = pp._write_deterministic_zip(files_map, zip_path, compresslevel=9)
     val = pp.validate_resource_pack(zip_path)
     return {
         "ok": val.ok,
@@ -8271,7 +8387,7 @@ def generate_all_studio_showcase(
     watertight_remake: bool = False,
     remake_mode: str = "full_refactor",
 ) -> Dict[str, Any]:
-    """Generate, OBB-audit, render, and package all 62 flagship assets across all 7 families."""
+    """Generate, OBB-audit, render, and package all 68 flagship assets across all 7 families."""
     t0 = time.perf_counter()
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
@@ -8300,6 +8416,7 @@ def generate_all_studio_showcase(
             if (
                 asset_id not in NEXTGEN_V74_IDS
                 and asset_id not in FEATHERED_V77_IDS
+                and asset_id not in CENTENNIAL_V79_IDS
                 and spec.family not in ("kill_effects", "scenes_dioramas")
             ):
                 total_overlaps += int(res["obb_audit"]["interpenetrating_pairs"])
@@ -8316,7 +8433,7 @@ def generate_all_studio_showcase(
 
     elapsed_sec = round(time.perf_counter() - t0, 2)
     manifest = {
-        "schema_version": "7.7",
+        "schema_version": "7.9",
         "namespace": NAMESPACE,
         "total_assets": len(results),
         "family_counts": family_counts,

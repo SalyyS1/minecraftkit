@@ -1237,40 +1237,58 @@ def build_abyssal_sovereign_boss(
     asm.add_cube("greatsword", "gs_guard_r", [-14.7, 10.1, -4.75], [-13.6, 11.2, -3.15], origin=[-14.15, 10.65, -3.95], rotation=[0.0, 24.0, 0.0], material="royal_gold")
     asm.add_cube("greatsword", "gs_blade_base", [-11.8, 10.1, -13.2], [-8.4, 11.1, -3.55], material="dark_steel", detail="rune_metal")
     asm.add_cube("greatsword", "gs_blade_rune", [-10.8, 9.85, -21.2], [-9.4, 11.35, -13.4], material="amethyst_glow", detail="magma_core")
-    asm.add_cube("greatsword", "gs_blade_mid", [-11.4, 10.15, -24.6], [-8.8, 11.05, -21.4], material="abyssal_plate")
+    asm.add_cube("greatsword", "gs_blade_mid", [-11.35, 10.15, -23.6], [-8.85, 11.05, -21.4], material="abyssal_plate")
+    asm.add_cube("greatsword", "gs_blade_taper", [-10.95, 10.22, -26.0], [-9.25, 10.98, -23.7], material="dark_steel")
+    asm.add_cube("greatsword", "gs_blade_apex", [-10.55, 10.30, -28.2], [-9.65, 10.90, -26.1], material="abyssal_plate")
+    asm.add_cube("greatsword", "gs_blade_point", [-10.28, 10.40, -29.8], [-9.92, 10.80, -28.3], material="royal_gold")
     asm.add_cutout_plane(
         "greatsword", "gs_blade_edge_l",
-        [-8.2, 10.6, -26.2], [-6.8, 10.6, -5.2],
+        [-8.2, 10.6, -23.8], [-6.8, 10.6, -5.2],
         plane_axis="y", profile="blade_razor_edge", material="abyssal_plate",
         emissive_tip=True, thickness=0.05,
     )
     asm.add_cutout_plane(
         "greatsword", "gs_blade_edge_r",
-        [-13.4, 10.6, -26.2], [-12.0, 10.6, -5.2],
+        [-13.4, 10.6, -23.8], [-12.0, 10.6, -5.2],
         plane_axis="y", profile="blade_razor_edge", material="abyssal_plate",
         flip_u=True, emissive_tip=True, thickness=0.05,
     )
-    asm.add_bone("ef_sword_tip", [-10.1, 10.6, -26.4], parent="greatsword")
+    asm.add_bone("ef_sword_tip", [-10.1, 10.6, -30.0], parent="greatsword")
 
-    # Signature VFX: Radial Violet-Obsidian Ground Fissure + 4 Erupting Angled Void Obelisks
-    # (Sleek dark-obsidian + emissive_tip=True so rest-pose emissive stays crisp < 14%!)
+    # Signature VFX: Radial Violet-Obsidian Ground Fissure + 4 Tapered Multi-Tier Void Spires
     _add_vfx_radial_ring(
         asm, "vfx_fissure_ring", "root", [0.0, 0.7, 0.0],
         radius=15.5, y_plane=0.7, material="obsidian",
         profile="slash_crescent_ribbon", n_petals=4, span_scale=0.30, emissive_tip=True,
     )
     ob_specs = [
-        ("vfx_obelisk_1", -14.5, -14.5, 14.0, -18.0),
-        ("vfx_obelisk_2", 14.5, -14.5, 14.0, 18.0),
-        ("vfx_obelisk_3", -17.5, 6.5, -16.0, -20.0),
-        ("vfx_obelisk_4", 17.5, 6.5, -16.0, 20.0),
+        ("vfx_obelisk_1", -15.5, -14.5, -14.0, 20.0),
+        ("vfx_obelisk_2", 15.5, -14.5, -14.0, -20.0),
+        ("vfx_obelisk_3", -17.5, 6.5, 14.0, 22.0),
+        ("vfx_obelisk_4", 17.5, 6.5, 14.0, -22.0),
     ]
     for ob_name, ox, oz, tx, tz in ob_specs:
-        _add_vfx_spire_chevron(
-            asm, ob_name, "root", cx=ox, y0=0.4, cz=oz,
-            width=3.2, height=12.5, material="obsidian",
-            profile="vortex_flame_plume", tilt_x=tx, tilt_z=tz, emissive_tip=True,
-        )
+        asm.add_bone(ob_name, [ox, 0.4, oz], parent="root", rotation=[tx, 0.0, tz])
+        for tier_idx, (ty0, ty1, tw, tmat, em_tip) in enumerate((
+            (0.4, 6.8, 1.35, "obsidian", False),
+            (6.95, 12.6, 0.85, "abyssal_plate", True),
+            (12.75, 16.4, 0.45, "amethyst_glow", True),
+        )):
+            sep = round(tw * 0.45 + 0.24, 3)
+            asm.add_cutout_plane(
+                ob_name, f"{ob_name}_t{tier_idx}_a",
+                [ox - tw, ty0, oz - sep], [ox + tw, ty1, oz - sep],
+                plane_axis="z", profile="vortex_flame_plume", material=tmat,
+                origin=[ox, ty0, oz - sep], rotation=[0.0, 20.0, 0.0],
+                emissive_tip=em_tip, thickness=0.05,
+            )
+            asm.add_cutout_plane(
+                ob_name, f"{ob_name}_t{tier_idx}_b",
+                [ox - tw, ty0, oz + sep], [ox + tw, ty1, oz + sep],
+                plane_axis="z", profile="vortex_flame_plume", material=tmat,
+                origin=[ox, ty0, oz + sep], rotation=[0.0, -20.0, 0.0],
+                flip_u=True, emissive_tip=em_tip, thickness=0.05,
+            )
 
     vfx_bones = ["vfx_fissure_ring", "vfx_obelisk_1", "vfx_obelisk_2", "vfx_obelisk_3", "vfx_obelisk_4"]
 
@@ -1283,9 +1301,9 @@ def build_abyssal_sovereign_boss(
     atk: AnimTracks = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("position", 0.85, (0.0, 12.0, -3.0), "catmullrom"),
-            ("position", 1.25, (0.0, -2.4, 6.5), "linear"),
-            ("position", 2.15, (0.0, -2.4, 6.5), "catmullrom"),
+            ("position", 0.85, (0.0, 11.0, -3.0), "catmullrom"),
+            ("position", 1.25, (0.0, -1.2, 6.5), "linear"),
+            ("position", 2.15, (0.0, -1.2, 6.5), "catmullrom"),
             ("position", 2.65, (0.0, 1.5, 2.0), "catmullrom"),
             ("position", 3.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
@@ -1376,25 +1394,28 @@ def build_abyssal_sovereign_boss(
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.85, (-108.0, -22.0, -34.0), "catmullrom"),
-            ("rotation", 1.25, (-44.0, 12.0, -24.0), "linear"),
-            ("rotation", 2.15, (-42.0, 12.0, -22.0), "catmullrom"),
-            ("rotation", 2.65, (-28.0, 8.0, -36.0), "catmullrom"),
+            ("rotation", 0.62, (-76.0, -10.0, -34.0), "catmullrom"),
+            ("rotation", 1.15, (-108.0, -8.0, -38.0), "catmullrom"),
+            ("rotation", 1.62, (-46.0, 14.0, -24.0), "linear"),
+            ("rotation", 2.30, (-44.0, 14.0, -22.0), "catmullrom"),
+            ("rotation", 2.70, (-24.0, 8.0, -28.0), "catmullrom"),
             ("rotation", 3.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.96, (-24.0, 0.0, -10.0), "catmullrom"),
-            ("rotation", 1.36, (18.0, 0.0, -6.0), "linear"),
-            ("rotation", 2.26, (16.0, 0.0, -6.0), "catmullrom"),
+            ("rotation", 0.70, (-14.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 1.20, (-14.0, 0.0, 12.0), "catmullrom"),
+            ("rotation", 1.68, (14.0, 0.0, -6.0), "linear"),
+            ("rotation", 2.34, (12.0, 0.0, -6.0), "catmullrom"),
             ("rotation", 3.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "greatsword": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.92, (-18.0, -14.0, -10.0), "catmullrom"),
-            ("rotation", 1.32, (-118.0, -20.0, -12.0), "linear"),
-            ("rotation", 2.22, (-114.0, -20.0, -12.0), "catmullrom"),
-            ("rotation", 2.7, (12.0, -8.0, -6.0), "catmullrom"),
+            ("rotation", 0.68, (14.0, 16.0, 24.0), "catmullrom"),
+            ("rotation", 1.18, (22.0, 22.0, 34.0), "catmullrom"),
+            ("rotation", 1.68, (86.0, -16.0, -8.0), "linear"),
+            ("rotation", 2.34, (82.0, -16.0, -8.0), "catmullrom"),
+            ("rotation", 2.74, (20.0, -6.0, -4.0), "catmullrom"),
             ("rotation", 3.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "cape_top": [
@@ -1436,34 +1457,34 @@ def build_abyssal_sovereign_boss(
     }
     asm.add_animation("attack", "once", 3.0, atk)
 
-    # 4. skill_cast = Abyssal Void Dominion (2.8s)
+    # 4. skill_cast = Abyssal Void Dominion (2.8s - regal levitating invocation, zero helicopter spin)
     cast: AnimTracks = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("position", 0.7, (0.0, 10.0, 0.0), "catmullrom"),
-            ("position", 1.8, (0.0, 11.5, 0.0), "catmullrom"),
+            ("position", 0.7, (0.0, 8.5, 0.0), "catmullrom"),
+            ("position", 1.8, (0.0, 9.5, 0.0), "catmullrom"),
             ("position", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (-10.0, 180.0, 0.0), "catmullrom"),
-            ("rotation", 1.85, (-12.0, 360.0, 0.0), "linear"),
-            ("rotation", 2.8, (0.0, 360.0, 0.0), "catmullrom"),
+            ("rotation", 0.9, (-10.0, -24.0, 0.0), "catmullrom"),
+            ("rotation", 1.85, (-12.0, 24.0, 0.0), "catmullrom"),
+            ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "torso": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.85, (-18.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.9, (-20.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.85, (-16.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.9, (-18.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.85, (-18.0, 0.0, 82.0), "catmullrom"),
-            ("rotation", 1.9, (-22.0, 0.0, 88.0), "catmullrom"),
+            ("rotation", 0.85, (-108.0, 0.0, 34.0), "catmullrom"),
+            ("rotation", 1.9, (-104.0, 0.0, 38.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.85, (-18.0, 0.0, -82.0), "catmullrom"),
-            ("rotation", 1.9, (-22.0, 0.0, -88.0), "catmullrom"),
+            ("rotation", 0.85, (-108.0, 0.0, -34.0), "catmullrom"),
+            ("rotation", 1.9, (-104.0, 0.0, -38.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "vfx_fissure_ring": _pulse_vfx_track(0.65, 0.95, 2.05, 2.55, 2.8, peak_scale=(1.45, 1.0, 1.45), rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, -360.0, 0.0)),
@@ -1626,17 +1647,19 @@ def build_soul_reaper_wraith(
     asm.add_cube("h_head", "hood_crown_rear", [-2.7, 38.6, -1.6], [2.7, 40.3, 3.0], origin=[0.0, 39.45, 0.7], rotation=[18.0, 0.0, 0.0], material="dark_cloak")
     asm.add_cube("h_head", "hood_tail_tip", [-1.9, 36.2, 3.6], [1.9, 39.0, 5.8], origin=[0.0, 37.6, 4.7], rotation=[34.0, 0.0, 0.0], material="wraith_shroud")
 
-    # Skeletal Articulated Arms + Tattered Sleeve Drapes
+    # Skeletal Articulated Arms + Tattered Sleeve Drapes (clean clearance from mantle wisps)
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         up = f"arm_{tag}_upper"
         fo = f"arm_{tag}_fore"
-        asm.add_bone(up, [7.6 * sgn, 29.0, 0.0], parent="body", rotation=[12.0, 0.0, 16.0 * sgn])
+        up_rot = [10.0, 0.0, -16.0] if sgn < 0 else [12.0, 0.0, 16.0]
+        fo_rot = [-18.0, 0.0, 6.0] if sgn < 0 else [-20.0, 0.0, -8.0]
+        asm.add_bone(up, [7.6 * sgn, 29.0, 0.0], parent="body", rotation=up_rot)
         jx0, jx1 = _xw(sgn, 5.2, 7.25)
         asm.add_cube(up, f"wraith_sh_joint_{tag}", [jx0, 27.6, -1.1], [jx1, 29.6, 1.1], material="mithril_silver")
         ux0, ux1 = _xw(sgn, 8.2, 9.9)
         asm.add_cube(up, f"humerus_{tag}", [ux0, 21.4, -1.05], [ux1, 28.4, 1.05], origin=[9.05 * sgn, 24.9, 0.0], rotation=[0.0, 0.0, 12.0 * sgn], material="bone")
 
-        asm.add_bone(fo, [9.05 * sgn, 21.6, 0.0], parent=up, rotation=[-20.0, 0.0, -8.0 * sgn])
+        asm.add_bone(fo, [9.05 * sgn, 21.6, 0.0], parent=up, rotation=fo_rot)
         fx0, fx1 = _xw(sgn, 8.0, 10.1)
         asm.add_cube(fo, f"forearm_bone_{tag}", [fx0, 16.8, -1.15], [fx1, 22.1, 1.15], material="bone")
         asm.add_cube(fo, f"bracer_base_{tag}", [fx0, 14.8, -1.15], [fx1, 16.4, 1.15], material="dark_steel")
@@ -1648,20 +1671,21 @@ def build_soul_reaper_wraith(
             thickness=0.05,
         )
 
-    # Crescent Soul-Scythe in right hand: 4 tightly welded overlapping crescent blade segments
-    asm.add_bone("soul_scythe", [-9.05, 15.6, -1.3], parent="arm_r_fore", rotation=[56.0, -16.0, -18.0])
-    asm.add_cube("soul_scythe", "scythe_shaft_low", [-9.65, 15.0, -3.5], [-8.45, 16.2, 11.5], material="horn_dark")
-    asm.add_cube("soul_scythe", "scythe_shaft_high", [-9.7, 14.95, -18.2], [-8.4, 16.25, -3.7], material="dark_steel")
-    asm.add_cube("soul_scythe", "scythe_collar_base", [-9.75, 14.9, -20.2], [-8.35, 16.3, -18.4], material="dark_steel")
-    asm.add_inflate_trim("soul_scythe", "scythe_collar", [-9.75, 14.9, -20.2], [-8.35, 16.3, -18.4], inflate=0.22, material="mithril_silver")
-    asm.add_cube("soul_scythe", "scythe_collar_gem", [-10.0, 14.8, -22.2], [-8.1, 16.4, -20.4], origin=[-9.05, 15.6, -21.3], rotation=[0.0, 0.0, 45.0], material="teal_glow")
+    # Crescent Soul-Scythe offset cleanly outward (+3.5v) in right hand (vertical reaper stance, zero ribcage clip)
+    asm.add_bone("soul_scythe", [-12.55, 15.6, -1.3], parent="arm_r_fore", rotation=[76.0, 18.0, -12.0])
+    asm.add_cube("soul_scythe", "scythe_hand_brace", [-11.88, 15.1, -1.8], [-9.35, 16.1, -0.8], material="dark_steel")
+    asm.add_cube("soul_scythe", "scythe_shaft_low", [-13.15, 15.0, -3.5], [-11.95, 16.2, 11.5], material="horn_dark")
+    asm.add_cube("soul_scythe", "scythe_shaft_high", [-13.20, 14.95, -18.2], [-11.90, 16.25, -3.7], material="dark_steel")
+    asm.add_cube("soul_scythe", "scythe_collar_base", [-13.25, 14.9, -20.2], [-11.85, 16.3, -18.4], material="dark_steel")
+    asm.add_inflate_trim("soul_scythe", "scythe_collar", [-13.25, 14.9, -20.2], [-11.85, 16.3, -18.4], inflate=0.22, material="mithril_silver")
+    asm.add_cube("soul_scythe", "scythe_collar_gem", [-13.50, 14.8, -22.2], [-11.60, 16.4, -20.4], origin=[-12.55, 15.6, -21.3], rotation=[0.0, 0.0, 45.0], material="teal_glow")
 
-    # 4 welded overlapping crescent spine + razor edge segments chained by parent-child socket bones
+    # 4 welded overlapping crescent spine + razor edge segments sweeping outward (-X) clear of ribcage
     scythe_segs = (
-        ("scythe_seg_1", "soul_scythe", -8.9, -9.2, -4.6, 1.05, 1.55, -8.0, "mithril_silver", "teal_glow"),
-        ("scythe_seg_2", "scythe_seg_1", -5.2, -5.6, -0.8, 0.92, 1.45, -18.0, "mithril_silver", "teal_glow"),
-        ("scythe_seg_3", "scythe_seg_2", -1.4, -1.8, 2.8, 0.78, 1.25, -22.0, "dark_steel", "teal_glow"),
-        ("scythe_seg_4", "scythe_seg_3", 2.2, 1.8, 5.8, 0.62, 0.95, -24.0, "teal_glow", "mithril_silver"),
+        ("scythe_seg_1", "soul_scythe", -12.70, -16.95, -12.35, 1.05, 1.55, 8.0, "mithril_silver", "teal_glow"),
+        ("scythe_seg_2", "scythe_seg_1", -16.35, -20.75, -15.95, 0.92, 1.45, 18.0, "mithril_silver", "teal_glow"),
+        ("scythe_seg_3", "scythe_seg_2", -20.15, -24.35, -19.75, 0.78, 1.25, 22.0, "dark_steel", "teal_glow"),
+        ("scythe_seg_4", "scythe_seg_3", -23.75, -27.35, -23.35, 0.62, 0.95, 24.0, "teal_glow", "mithril_silver"),
     )
     for idx_s, (bname, pbone, px, x0, x1, h_y, d_z, ry_deg, spine_mat, edge_mat) in enumerate(scythe_segs):
         asm.add_bone(bname, [px, 15.6, -21.3], parent=pbone, rotation=[0.0, ry_deg, 0.0])
@@ -1672,8 +1696,8 @@ def build_soul_reaper_wraith(
             material=spine_mat,
         )
         eb = f"{bname}_edge"
-        ex0 = round(x0 + (1.65 if idx_s == 0 else 1.15), 3)
-        ex1 = round(x1 - (0.35 if idx_s == 3 else 1.15), 3)
+        ex0 = round(x0 + (0.35 if idx_s == 3 else 1.15), 3)
+        ex1 = round(x1 - (1.65 if idx_s == 0 else 1.15), 3)
         asm.add_bone(eb, [round(0.5 * (ex0 + ex1), 3), 15.6, -20.5], parent=bname)
         asm.add_cube(
             eb, f"{bname}_bevel",
@@ -1681,15 +1705,25 @@ def build_soul_reaper_wraith(
             [ex1, round(15.6 + h_y * 0.28, 3), round(-21.3 + d_z * 0.95 + 0.75, 3)],
             material=edge_mat,
         )
-    asm.add_bone("ef_scythe_tip", [5.6, 15.6, -20.6], parent="scythe_seg_4")
+    asm.add_bone("ef_scythe_tip", [-27.15, 15.6, -20.6], parent="scythe_seg_4")
 
-    # Signature VFX: Swirling Dark-Cyan Floor Shadow Pool + 720-deg Cyclone Tornado Ribbons
-    # (Dark-cloak base + emissive_tip=True keeps rest-pose emissive crisp < 16%!)
-    _add_vfx_radial_ring(
-        asm, "vfx_shadow_pool", "root", [0.0, 0.6, 0.0],
-        radius=13.5, y_plane=0.6, material="dark_cloak",
-        profile="solar_halo_arc", n_petals=4, span_scale=0.30, emissive_tip=True,
-    )
+    # Signature VFX: Rising Vertical Spectral Soul-Flame Wisps + 720-deg Cyclone Tornado Ribbons
+    asm.add_bone("vfx_shadow_pool", [0.0, 1.0, 0.0], parent="root")
+    for wi in range(6):
+        ang = wi * 60.0 + 15.0
+        rad = math.radians(ang)
+        wr = 12.6 + (1.2 if wi % 2 == 0 else -0.6)
+        wx = round(math.sin(rad) * wr, 3)
+        wz = round(math.cos(rad) * wr, 3)
+        wh = 5.4 if wi % 2 == 0 else 4.8
+        asm.add_cutout_plane(
+            "vfx_shadow_pool", f"vfx_soul_wisp_{wi + 1}",
+            [wx - 2.2, 1.2, wz], [wx + 2.2, 1.2 + wh, wz],
+            plane_axis="z", profile="vortex_flame_plume",
+            material="wraith_shroud" if wi % 2 == 0 else "teal_glow",
+            origin=[wx, 1.2, wz], rotation=[14.0, ang, 0.0],
+            flip_u=(wi % 2 == 1), emissive_tip=True, thickness=0.05,
+        )
     _add_vfx_radial_ring(
         asm, "vfx_soul_cyclone_a", "root", [0.0, 15.0, 0.0],
         radius=15.0, y_plane=15.0, material="wraith_shroud",
@@ -1883,23 +1917,23 @@ def build_soul_reaper_wraith(
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (-126.0, -20.0, -16.0), "catmullrom"),
-            ("rotation", 1.18, (-28.0, 36.0, 14.0), "linear"),
-            ("rotation", 1.92, (-56.0, -38.0, -24.0), "catmullrom"),
-            ("rotation", 2.55, (-34.0, 8.0, -12.0), "catmullrom"),
+            ("rotation", 0.65, (-90.0, -28.0, -44.0), "catmullrom"),
+            ("rotation", 1.18, (-28.0, 24.0, -22.0), "linear"),
+            ("rotation", 1.92, (-56.0, -38.0, -34.0), "catmullrom"),
+            ("rotation", 2.55, (-34.0, 8.0, -18.0), "catmullrom"),
             ("rotation", 3.2, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.74, (-28.0, 0.0, -10.0), "catmullrom"),
-            ("rotation", 1.28, (14.0, 16.0, 10.0), "linear"),
+            ("rotation", 0.74, (-16.0, 0.0, -16.0), "catmullrom"),
+            ("rotation", 1.28, (14.0, 12.0, -8.0), "linear"),
             ("rotation", 2.02, (-18.0, -14.0, -12.0), "catmullrom"),
             ("rotation", 3.2, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "soul_scythe": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.68, (18.0, -14.0, -16.0), "catmullrom"),
-            ("rotation", 1.22, (-58.0, 20.0, 28.0), "linear"),
+            ("rotation", 0.68, (10.0, -18.0, 28.0), "catmullrom"),
+            ("rotation", 1.22, (-46.0, 14.0, 16.0), "linear"),
             ("rotation", 1.98, (-32.0, -26.0, -22.0), "catmullrom"),
             ("rotation", 2.60, (-12.0, 8.0, 6.0), "catmullrom"),
             ("rotation", 3.2, (0.0, 0.0, 0.0), "catmullrom"),
@@ -2178,9 +2212,9 @@ def build_clockwork_titan_boss(
         asm.add_cube(exb, f"stack_pipe_{tag}", [sx0, 30.6, 2.7], [sx1, 38.0, 4.5], material="bronze_dark")
         asm.add_cube(exb, f"stack_cap_{tag}", [sx0 - 0.25, 38.25, 2.45], [sx1 + 0.25, 39.4, 4.75], material="brass")
         _add_vfx_spire_chevron(
-            asm, f"vfx_exhaust_{tag}", exb, cx=3.9 * sgn, y0=39.9, cz=3.6,
-            width=2.6, height=9.5, material="crimson_cloth", profile="vortex_flame_plume",
-            tilt_x=18.0, tilt_z=-16.0 * sgn, emissive_tip=True,
+            asm, f"vfx_exhaust_{tag}", exb, cx=3.9 * sgn, y0=39.46, cz=3.6,
+            width=2.4, height=9.2, material="crimson_cloth", profile="vortex_flame_plume",
+            tilt_x=0.0, tilt_z=0.0, emissive_tip=True,
         )
 
     # Sculpted Brass Automaton Helm with Glowing Molten Visor (steampunk silhouette, no knight crest wings)
@@ -2277,87 +2311,86 @@ def build_clockwork_titan_boss(
     # 2. walk (1.4s)
     asm.add_animation("walk", "loop", 1.4, _biped_walk_tracks(vfx_bones, has_cape=False))
 
-    # 3. attack = SIG-08: grounded steam-vented alternating piston-punch + furnace blast-door vent combo (3.4s)
+    # 3. attack = SIG-08: grounded steam-vented piston-hook (f15) + overhead furnace windup (f22) + twin-fist slam (f29) (3.4s)
     atk: AnimTracks = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("position", 0.55, (0.0, -1.5, -1.2), "catmullrom"),
-            ("position", 0.95, (0.0, -1.0, 3.8), "linear"),
-            ("position", 1.45, (0.0, -1.6, 9.6), "linear"),
-            ("position", 1.95, (0.0, -1.8, 5.2), "catmullrom"),
-            ("position", 2.65, (0.0, -1.4, 3.2), "catmullrom"),
-            ("position", 3.18, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.64, (0.0, -1.0, 2.2), "catmullrom"),
+            ("position", 1.30, (0.0, -1.1, -5.5), "linear"),
+            ("position", 1.98, (0.0, 2.2, -3.2), "catmullrom"),
+            ("position", 2.62, (0.0, -1.3, -8.2), "linear"),
+            ("position", 3.16, (0.0, -0.3, -2.0), "catmullrom"),
             ("position", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.55, (6.0, -24.0, 0.0), "catmullrom"),
-            ("rotation", 0.95, (8.0, 28.0, 0.0), "linear"),
-            ("rotation", 1.45, (10.0, -32.0, 0.0), "linear"),
-            ("rotation", 1.95, (-4.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.65, (-4.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 3.18, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.64, (8.0, 14.0, 0.0), "catmullrom"),
+            ("rotation", 1.30, (12.0, -18.0, 0.0), "linear"),
+            ("rotation", 1.98, (-10.0, -8.0, 0.0), "catmullrom"),
+            ("rotation", 2.62, (16.0, 0.0, 0.0), "linear"),
+            ("rotation", 3.16, (2.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "torso": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.62, (8.0, -24.0, 4.0), "catmullrom"),
-            ("rotation", 1.03, (12.0, 34.0, -6.0), "linear"),
-            ("rotation", 1.53, (14.0, -36.0, 6.0), "linear"),
-            ("rotation", 2.04, (-10.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.72, (-8.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 3.22, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.66, (10.0, 16.0, 4.0), "catmullrom"),
+            ("rotation", 1.30, (16.0, -22.0, -8.0), "linear"),
+            ("rotation", 1.98, (-16.0, -10.0, 0.0), "catmullrom"),
+            ("rotation", 2.62, (20.0, 0.0, 0.0), "linear"),
+            ("rotation", 3.18, (4.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "neck": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.72, (-4.0, 12.0, 0.0), "catmullrom"),
-            ("rotation", 1.12, (-6.0, -18.0, 0.0), "catmullrom"),
-            ("rotation", 1.62, (-6.0, 18.0, 0.0), "catmullrom"),
-            ("rotation", 2.14, (6.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.34, (-8.0, -16.0, 0.0), "catmullrom"),
+            ("rotation", 2.02, (8.0, -4.0, 0.0), "catmullrom"),
+            ("rotation", 2.66, (-10.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "h_head": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.82, (-6.0, 18.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (-8.0, -22.0, 0.0), "catmullrom"),
-            ("rotation", 1.72, (-8.0, 22.0, 0.0), "catmullrom"),
-            ("rotation", 2.24, (8.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.78, (-6.0, 16.0, 0.0), "catmullrom"),
+            ("rotation", 1.36, (-10.0, -20.0, 0.0), "catmullrom"),
+            ("rotation", 2.06, (10.0, -6.0, 0.0), "catmullrom"),
+            ("rotation", 2.68, (-12.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.26, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "pauldron_l": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.12, (0.0, 0.0, -18.0), "catmullrom"),
-            ("rotation", 2.14, (0.0, 0.0, -12.0), "catmullrom"),
+            ("rotation", 1.30, (0.0, 0.0, 14.0), "catmullrom"),
+            ("rotation", 1.98, (0.0, 0.0, -24.0), "catmullrom"),
+            ("rotation", 2.64, (0.0, 0.0, 16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "pauldron_r": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.62, (0.0, 0.0, 18.0), "catmullrom"),
-            ("rotation", 2.14, (0.0, 0.0, 12.0), "catmullrom"),
+            ("rotation", 1.30, (0.0, 0.0, -20.0), "catmullrom"),
+            ("rotation", 1.98, (0.0, 0.0, 24.0), "catmullrom"),
+            ("rotation", 2.64, (0.0, 0.0, -16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "furnace_door_l": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.42, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.82, (0.0, 84.0, 0.0), "linear"),
-            ("rotation", 2.78, (0.0, 84.0, 0.0), "catmullrom"),
+            ("rotation", 1.48, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.88, (0.0, 86.0, 0.0), "linear"),
+            ("rotation", 2.78, (0.0, 86.0, 0.0), "catmullrom"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "furnace_door_r": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.42, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.82, (0.0, -84.0, 0.0), "linear"),
-            ("rotation", 2.78, (0.0, -84.0, 0.0), "catmullrom"),
+            ("rotation", 1.48, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.88, (0.0, -86.0, 0.0), "linear"),
+            ("rotation", 2.78, (0.0, -86.0, 0.0), "catmullrom"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "furnace_core": [
             ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
-            ("scale", 1.74, (1.42, 1.42, 1.42), "linear"),
+            ("scale", 1.84, (1.42, 1.42, 1.42), "linear"),
             ("scale", 2.76, (1.38, 1.38, 1.38), "catmullrom"),
             ("scale", 3.22, (1.0, 1.0, 1.0), "catmullrom"),
             ("scale", 3.4, (1.0, 1.0, 1.0), "catmullrom"),
@@ -2397,79 +2430,79 @@ def build_clockwork_titan_boss(
         "leg_l_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.64, (-22.0, 0.0, 12.0), "catmullrom"),
-            ("rotation", 1.54, (-26.0, 0.0, 14.0), "catmullrom"),
-            ("rotation", 2.74, (-22.0, 0.0, 12.0), "catmullrom"),
+            ("rotation", 1.30, (-34.0, 0.0, 14.0), "linear"),
+            ("rotation", 1.98, (-12.0, 0.0, 12.0), "catmullrom"),
+            ("rotation", 2.62, (-42.0, 0.0, 16.0), "linear"),
             ("rotation", 3.22, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.74, (30.0, 0.0, -8.0), "catmullrom"),
-            ("rotation", 1.64, (34.0, 0.0, -10.0), "catmullrom"),
-            ("rotation", 2.84, (30.0, 0.0, -8.0), "catmullrom"),
+            ("rotation", 0.72, (30.0, 0.0, -8.0), "catmullrom"),
+            ("rotation", 1.36, (44.0, 0.0, -10.0), "linear"),
+            ("rotation", 2.04, (18.0, 0.0, -8.0), "catmullrom"),
+            ("rotation", 2.68, (54.0, 0.0, -10.0), "linear"),
             ("rotation", 3.26, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.64, (-22.0, 0.0, -12.0), "catmullrom"),
-            ("rotation", 1.54, (-26.0, 0.0, -14.0), "catmullrom"),
-            ("rotation", 2.74, (-22.0, 0.0, -12.0), "catmullrom"),
+            ("rotation", 0.64, (-24.0, 0.0, -12.0), "catmullrom"),
+            ("rotation", 1.30, (16.0, 0.0, -12.0), "linear"),
+            ("rotation", 1.98, (-14.0, 0.0, -12.0), "catmullrom"),
+            ("rotation", 2.62, (-40.0, 0.0, -16.0), "linear"),
             ("rotation", 3.22, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.74, (30.0, 0.0, 8.0), "catmullrom"),
-            ("rotation", 1.64, (34.0, 0.0, 10.0), "catmullrom"),
-            ("rotation", 2.84, (30.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 0.72, (32.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 1.36, (28.0, 0.0, 8.0), "linear"),
+            ("rotation", 2.04, (20.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 2.68, (52.0, 0.0, 10.0), "linear"),
             ("rotation", 3.26, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.68, (32.0, -12.0, 18.0), "catmullrom"),
-            ("rotation", 1.08, (-88.0, 18.0, 14.0), "linear"),
-            ("rotation", 1.60, (24.0, -8.0, 18.0), "catmullrom"),
-            ("rotation", 2.12, (-18.0, 14.0, 24.0), "catmullrom"),
-            ("rotation", 2.78, (-16.0, 12.0, 22.0), "catmullrom"),
+            ("rotation", 0.64, (-58.0, 14.0, 18.0), "catmullrom"),
+            ("rotation", 1.30, (38.0, -14.0, 24.0), "linear"),
+            ("rotation", 1.98, (-134.0, 10.0, 26.0), "catmullrom"),
+            ("rotation", 2.62, (-64.0, -12.0, 16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.78, (-52.0, 0.0, 8.0), "catmullrom"),
-            ("rotation", 1.18, (-12.0, 0.0, 6.0), "linear"),
-            ("rotation", 1.70, (-44.0, 0.0, 8.0), "catmullrom"),
-            ("rotation", 2.22, (-46.0, 0.0, 10.0), "catmullrom"),
-            ("rotation", 2.86, (-42.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 0.70, (-48.0, 0.0, 8.0), "catmullrom"),
+            ("rotation", 1.34, (-62.0, 0.0, 10.0), "linear"),
+            ("rotation", 2.02, (-22.0, 0.0, 10.0), "catmullrom"),
+            ("rotation", 2.66, (-14.0, 0.0, 6.0), "linear"),
             ("rotation", 3.28, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.68, (-28.0, 8.0, -14.0), "catmullrom"),
-            ("rotation", 1.08, (38.0, 12.0, -18.0), "catmullrom"),
-            ("rotation", 1.60, (-94.0, -18.0, -14.0), "linear"),
-            ("rotation", 2.12, (-18.0, -14.0, -24.0), "catmullrom"),
-            ("rotation", 2.78, (-16.0, -12.0, -22.0), "catmullrom"),
+            ("rotation", 0.64, (42.0, 14.0, -22.0), "catmullrom"),
+            ("rotation", 1.30, (-104.0, -18.0, -10.0), "linear"),
+            ("rotation", 1.98, (-134.0, -10.0, -26.0), "catmullrom"),
+            ("rotation", 2.62, (-64.0, 12.0, -16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.78, (-38.0, 0.0, -8.0), "catmullrom"),
-            ("rotation", 1.18, (-56.0, 0.0, -8.0), "catmullrom"),
-            ("rotation", 1.70, (-12.0, 0.0, -6.0), "linear"),
-            ("rotation", 2.22, (-46.0, 0.0, -10.0), "catmullrom"),
-            ("rotation", 2.86, (-42.0, 0.0, -8.0), "catmullrom"),
+            ("rotation", 0.70, (-62.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 1.34, (-6.0, 0.0, -4.0), "linear"),
+            ("rotation", 2.02, (-22.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 2.66, (-14.0, 0.0, -6.0), "linear"),
             ("rotation", 3.28, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
-        "vfx_exhaust_l": _pulse_vfx_track(0.55, 0.92, 2.65, 3.12, 3.4, peak_scale=(1.35, 1.65, 1.35)),
-        "vfx_exhaust_r": _pulse_vfx_track(0.55, 0.92, 2.65, 3.12, 3.4, peak_scale=(1.35, 1.65, 1.35)),
-        "vfx_steam_ring": _pulse_vfx_track(1.62, 1.88, 2.68, 3.12, 3.4, peak_scale=(1.42, 1.15, 1.42), rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, -360.0, 0.0)),
-        "vfx_furnace_blast": _pulse_vfx_track(1.68, 1.92, 2.68, 3.10, 3.4, peak_scale=(1.4, 1.55, 1.4)),
+        "vfx_exhaust_l": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.35, 1.65, 1.35), pos_start=(0.0, -2.8, 0.0), pos_peak=(0.0, -2.8, 0.0)),
+        "vfx_exhaust_r": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.35, 1.65, 1.35), pos_start=(0.0, -2.8, 0.0), pos_peak=(0.0, -2.8, 0.0)),
+        "vfx_steam_ring": _pulse_vfx_track(2.25, 2.52, 2.95, 3.22, 3.4, peak_scale=(1.42, 1.15, 1.42), rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, -360.0, 0.0), pos_start=(0.0, -10.0, -6.0), pos_peak=(0.0, -10.0, -8.0)),
+        "vfx_furnace_blast": _pulse_vfx_track(1.68, 1.94, 2.72, 3.12, 3.4, peak_scale=(1.35, 1.50, 1.35)),
     }
     asm.add_animation("attack", "once", 3.4, atk)
 
@@ -2506,8 +2539,8 @@ def build_clockwork_titan_boss(
             ("rotation", 2.2, (0.0, 0.0, -720.0), "linear"),
             ("rotation", 2.8, (0.0, 0.0, -760.0), "catmullrom"),
         ],
-        "vfx_exhaust_l": _pulse_vfx_track(0.6, 1.0, 2.0, 2.5, 2.8, peak_scale=(1.2, 1.45, 1.2)),
-        "vfx_exhaust_r": _pulse_vfx_track(0.6, 1.0, 2.0, 2.5, 2.8, peak_scale=(1.2, 1.45, 1.2)),
+        "vfx_exhaust_l": _pulse_vfx_track(0.6, 1.0, 2.0, 2.5, 2.8, peak_scale=(1.2, 1.45, 1.2), pos_start=(0.0, -1.6, 0.0), pos_peak=(0.0, -1.6, 0.0)),
+        "vfx_exhaust_r": _pulse_vfx_track(0.6, 1.0, 2.0, 2.5, 2.8, peak_scale=(1.2, 1.45, 1.2), pos_start=(0.0, -1.6, 0.0), pos_peak=(0.0, -1.6, 0.0)),
         "vfx_furnace_blast": _pulse_vfx_track(0.8, 1.1, 2.1, 2.55, 2.8, peak_scale=(1.45, 1.65, 1.45)),
         "vfx_steam_ring": _hide_vfx_tracks(["vfx_steam_ring"], 2.8)["vfx_steam_ring"],
     }
@@ -2791,34 +2824,40 @@ def build_crystal_colossus_boss(
             material="frost_ice" if is_left else "arachnid_plum",
         )
 
-    # 4 Solid 3D Faceted Hexagonal Crystal Prisms (replaces flat blue domino cards, 0 OBB overlap!)
-    asm.add_bone("vfx_orbit_ring", [0.0, 26.0, 0.0], parent="root")
+    # 4 Slanted Faceted Spire Shards anchored tight near dorsal crystal vents (0 OBB overlap)
+    asm.add_bone("vfx_orbit_ring", [0.0, 23.0, 0.0], parent="root")
     for oi in range(4):
         ang = oi * 90.0 + 45.0
         rad = math.radians(ang)
-        ox = round(math.sin(rad) * 14.2, 3)
-        oz = round(math.cos(rad) * 14.2, 3)
+        ox = round(math.sin(rad) * 12.0, 3)
+        oz = round(math.cos(rad) * 12.0, 3)
         c_bone = f"vfx_orbit_crystal_{oi + 1}"
-        oy = 26.5 + (1.2 if oi % 2 == 0 else -0.8)
-        tz_tilt = 14.0 if oi % 2 == 0 else -14.0
+        oy = 23.4 + (0.9 if oi % 2 == 0 else -0.7)
+        tz_tilt = 28.0 if oi % 2 == 0 else -28.0
         c_mat = "cyan_glow" if oi % 2 == 0 else "amethyst_glow"
         tip_mat = "fin_blue" if oi % 2 == 0 else "arachnid_plum"
-        asm.add_bone(c_bone, [ox, oy, oz], parent="vfx_orbit_ring", rotation=[12.0, ang, tz_tilt])
+        asm.add_bone(c_bone, [ox, oy, oz], parent="vfx_orbit_ring", rotation=[32.0, ang, tz_tilt])
         asm.add_cube(
             c_bone, f"vfx_prism_base_{oi + 1}",
-            [ox - 0.95, oy - 2.35, oz - 0.95], [ox + 0.95, oy - 0.82, oz + 0.95],
-            origin=[ox, oy - 1.60, oz], rotation=[0.0, 0.0, 0.0], material="basalt_carved",
+            [ox - 0.85, oy - 2.60, oz - 0.85], [ox + 0.85, oy - 0.80, oz + 0.85],
+            origin=[ox, oy - 1.70, oz], rotation=[0.0, 45.0, 0.0], material="basalt_carved",
         )
         asm.add_cube(
             c_bone, f"vfx_prism_core_{oi + 1}",
-            [ox - 1.05, oy - 0.78, oz - 1.05], [ox + 1.05, oy + 1.62, oz + 1.05],
-            origin=[ox, oy + 0.42, oz], rotation=[0.0, 45.0, 0.0], material=c_mat,
+            [ox - 0.72, oy - 0.72, oz - 0.72], [ox + 0.72, oy + 1.55, oz + 0.72],
+            origin=[ox, oy + 0.42, oz], rotation=[0.0, 22.5, 0.0], material=c_mat,
         )
         asm.add_cube(
             c_bone, f"vfx_prism_tip_{oi + 1}",
-            [ox - 0.48, oy + 1.66, oz - 0.48], [ox + 0.48, oy + 3.45, oz + 0.48],
-            origin=[ox, oy + 2.55, oz], rotation=[0.0, 22.5, 0.0],
+            [ox - 0.42, oy + 1.63, oz - 0.42], [ox + 0.42, oy + 3.65, oz + 0.42],
+            origin=[ox, oy + 2.64, oz], rotation=[0.0, 45.0, 0.0],
             material=tip_mat,
+        )
+        asm.add_cube(
+            c_bone, f"vfx_prism_needle_{oi + 1}",
+            [ox - 0.20, oy + 3.72, oz - 0.20], [ox + 0.20, oy + 4.95, oz + 0.20],
+            origin=[ox, oy + 4.34, oz], rotation=[0.0, 22.5, 0.0],
+            material=c_mat,
         )
 
     # 5 Sequential Forward Erupting Amethyst-Cyan Floor Crystal Spires (compact rest, 1.8x eruption!)
@@ -2976,9 +3015,9 @@ def build_crystal_colossus_boss(
         ],
         "vfx_orbit_ring": _pulse_vfx_track(
             0.35, 0.85, 2.55, 3.05, 3.4,
-            peak_scale=(1.25, 1.25, 1.25),
-            rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, 720.0, 0.0),
-            pos_start=(0.0, 0.0, 0.0), pos_peak=(0.0, 10.0, 2.0),
+            peak_scale=(1.15, 1.18, 1.15),
+            rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, 540.0, 0.0),
+            pos_start=(0.0, 0.0, 0.0), pos_peak=(0.0, 3.8, 1.0),
         ),
         "vfx_orbit_crystal_1": _pulse_vfx_track(0.35, 0.85, 2.55, 3.05, 3.4, peak_scale=(1.25, 1.3, 1.25)),
         "vfx_orbit_crystal_2": _pulse_vfx_track(0.35, 0.85, 2.55, 3.05, 3.4, peak_scale=(1.25, 1.3, 1.25)),
@@ -3572,7 +3611,9 @@ def build_shogun_samurai_boss(
         )
         up = f"arm_{tag}_upper"
         fo = f"arm_{tag}_fore"
-        asm.add_bone(up, [8.6 * sgn, 26.8, 0.0], parent="torso", rotation=[10.0, 0.0, 14.0 * sgn])
+        up_rot = [14.0, 0.0, -14.0] if sgn < 0 else [10.0, 0.0, 14.0]
+        fo_rot = [-16.0, 0.0, 4.0] if sgn < 0 else [-18.0, 0.0, -6.0]
+        asm.add_bone(up, [8.6 * sgn, 26.8, 0.0], parent="torso", rotation=up_rot)
         jx0, jx1 = _xw(sgn, 2.2, 7.6)
         asm.add_cube(up, f"kote_joint_{tag}", [jx0, 25.0, -1.35], [jx1, 27.2, 1.35], material="obsidian")
         ux0, ux1 = _xw(sgn, 8.9, 11.4)
@@ -3581,7 +3622,7 @@ def build_shogun_samurai_boss(
             origin=[10.15 * sgn, 23.0, 0.0], rotation=[0.0, 0.0, 12.0 * sgn],
             material="shogun_lacquer", detail="armor_plate",
         )
-        asm.add_bone(fo, [10.1 * sgn, 19.8, 0.0], parent=up, rotation=[-18.0, 0.0, -6.0 * sgn])
+        asm.add_bone(fo, [10.1 * sgn, 19.8, 0.0], parent=up, rotation=fo_rot)
         fx0, fx1 = _xw(sgn, 8.6, 11.6)
         asm.add_cube(fo, f"kote_fore_{tag}", [fx0, 14.6, -1.8], [fx1, 20.5, 1.8], material="shogun_lacquer", detail="armor_plate")
         asm.add_cube(fo, f"kote_cuff_base_{tag}", [fx0, 12.7, -1.8], [fx1, 14.3, 1.8], material="shogun_lacquer")
@@ -3589,8 +3630,8 @@ def build_shogun_samurai_boss(
         gx0, gx1 = _xw(sgn, 8.9, 11.3)
         asm.add_cube(fo, f"kote_hand_{tag}", [gx0, 9.8, -1.55], [gx1, 12.1, 1.55], material="obsidian")
 
-    # Curved Samurai Katana poised HEROICALLY UPWARD & FORWARD (+44 deg pitch, never clips floor!)
-    asm.add_bone("katana", [-10.1, 10.8, -1.6], parent="arm_r_fore", rotation=[44.0, -12.0, -18.0])
+    # Curved Samurai Katana in crisp diagonal right-hand guard stance clear of thighs
+    asm.add_bone("katana", [-10.1, 10.8, -1.6], parent="arm_r_fore", rotation=[68.0, 28.0, 14.0])
     asm.add_cube("katana", "katana_tsuka", [-10.6, 10.25, -1.8], [-9.6, 11.35, 4.4], material="shogun_cloth")
     asm.add_cube("katana", "katana_tsuba", [-11.6, 9.8, -3.0], [-8.6, 11.8, -2.05], origin=[-10.1, 10.8, -2.5], rotation=[0.0, 0.0, 45.0], material="shogun_gold")
     asm.add_cube("katana", "katana_blade_a", [-10.5, 10.35, -13.8], [-9.7, 11.25, -3.2], material="mithril_silver")
@@ -3647,144 +3688,161 @@ def build_shogun_samurai_boss(
     # 2. walk (1.4s)
     asm.add_animation("walk", "loop", 1.4, _biped_walk_tracks(vfx_bones, pauldron_names=("sode_l", "sode_r")))
 
-    # 3. attack = SIG-07: phantom_iaido_blink_sheathe (2.8s)
+    # 3. attack = SIG-07: front-3/4 phantom Iaido dash & X-slash (2.8s, pelvis yaw strictly within -35..+45 deg)
     atk: AnimTracks = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("position", 0.8, (0.0, -1.5, -4.0), "catmullrom"),
-            ("position", 1.12, (0.0, 3.0, 18.5), "linear"),
-            ("position", 2.05, (0.0, 0.0, 18.5), "catmullrom"),
+            ("position", 0.58, (0.0, -1.8, 2.5), "catmullrom"),
+            ("position", 1.09, (0.0, 2.0, -7.5), "linear"),
+            ("position", 1.63, (0.0, 0.6, -8.5), "catmullrom"),
+            ("position", 2.18, (0.0, 0.0, -5.8), "catmullrom"),
             ("position", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (26.0, -42.0, 0.0), "catmullrom"),
-            ("rotation", 1.12, (14.0, 165.0, 0.0), "linear"),
-            ("rotation", 2.05, (6.0, 180.0, 0.0), "catmullrom"),
+            ("rotation", 0.58, (18.0, -22.0, 0.0), "catmullrom"),
+            ("rotation", 1.09, (12.0, -18.0, 0.0), "linear"),
+            ("rotation", 1.63, (10.0, -26.0, 0.0), "catmullrom"),
+            ("rotation", 2.18, (4.0, -10.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "torso": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (24.0, -28.0, 0.0), "catmullrom"),
-            ("rotation", 1.12, (12.0, 32.0, 0.0), "linear"),
-            ("rotation", 2.05, (4.0, 12.0, 0.0), "catmullrom"),
+            ("rotation", 0.60, (18.0, -18.0, 0.0), "catmullrom"),
+            ("rotation", 1.09, (12.0, -14.0, 0.0), "linear"),
+            ("rotation", 1.63, (10.0, -20.0, 0.0), "catmullrom"),
+            ("rotation", 2.18, (4.0, -8.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "neck": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (-12.0, 16.0, 0.0), "catmullrom"),
-            ("rotation", 1.2, (-6.0, -14.0, 0.0), "linear"),
+            ("rotation", 0.66, (-10.0, 14.0, 0.0), "catmullrom"),
+            ("rotation", 1.15, (-6.0, -14.0, 0.0), "linear"),
+            ("rotation", 1.70, (-6.0, 12.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "h_head": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.94, (-22.0, 32.0, 0.0), "catmullrom"),
-            ("rotation", 1.26, (-10.0, -28.0, 0.0), "linear"),
-            ("rotation", 2.12, (-4.0, -16.0, 0.0), "catmullrom"),
+            ("rotation", 0.72, (-14.0, 24.0, 0.0), "catmullrom"),
+            ("rotation", 1.20, (-10.0, -24.0, 0.0), "linear"),
+            ("rotation", 1.74, (-8.0, 20.0, 0.0), "catmullrom"),
+            ("rotation", 2.24, (-4.0, -12.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sode_l": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (0.0, 0.0, -16.0), "catmullrom"),
-            ("rotation", 1.22, (0.0, 0.0, 18.0), "linear"),
+            ("rotation", 0.68, (0.0, 0.0, -16.0), "catmullrom"),
+            ("rotation", 1.16, (0.0, 0.0, 18.0), "linear"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sode_r": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (0.0, 0.0, 16.0), "catmullrom"),
-            ("rotation", 1.22, (0.0, 0.0, -24.0), "linear"),
+            ("rotation", 0.68, (0.0, 0.0, 16.0), "catmullrom"),
+            ("rotation", 1.16, (0.0, 0.0, -24.0), "linear"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "saya_mount": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (-14.0, -12.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (16.0, 10.0, 0.0), "linear"),
+            ("rotation", 0.66, (-14.0, -12.0, 0.0), "catmullrom"),
+            ("rotation", 1.16, (16.0, 10.0, 0.0), "linear"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (-46.0, 0.0, 14.0), "catmullrom"),
-            ("rotation", 1.12, (24.0, 0.0, 8.0), "linear"),
-            ("rotation", 2.05, (-10.0, 0.0, 6.0), "catmullrom"),
+            ("rotation", 0.58, (-44.0, 0.0, 14.0), "catmullrom"),
+            ("rotation", 1.09, (22.0, 0.0, 8.0), "linear"),
+            ("rotation", 1.63, (-34.0, 0.0, 12.0), "catmullrom"),
+            ("rotation", 2.18, (-12.0, 0.0, 8.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (58.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (20.0, 0.0, 0.0), "linear"),
+            ("rotation", 0.66, (56.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.16, (22.0, 0.0, 0.0), "linear"),
+            ("rotation", 1.72, (46.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (26.0, 0.0, -14.0), "catmullrom"),
-            ("rotation", 1.12, (-44.0, 0.0, -10.0), "linear"),
-            ("rotation", 2.05, (8.0, 0.0, -6.0), "catmullrom"),
+            ("rotation", 0.58, (24.0, 0.0, -14.0), "catmullrom"),
+            ("rotation", 1.09, (-42.0, 0.0, -10.0), "linear"),
+            ("rotation", 1.63, (18.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 2.18, (8.0, 0.0, -6.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (46.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (52.0, 0.0, 0.0), "linear"),
+            ("rotation", 0.66, (44.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.16, (52.0, 0.0, 0.0), "linear"),
+            ("rotation", 1.72, (28.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (-28.0, 38.0, 14.0), "catmullrom"),
-            ("rotation", 1.15, (24.0, -14.0, 32.0), "linear"),
-            ("rotation", 2.05, (8.0, 12.0, 16.0), "catmullrom"),
+            ("rotation", 0.58, (-28.0, 34.0, 14.0), "catmullrom"),
+            ("rotation", 1.09, (22.0, -14.0, 28.0), "linear"),
+            ("rotation", 1.63, (-18.0, 18.0, 22.0), "catmullrom"),
+            ("rotation", 2.18, (8.0, 10.0, 16.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.92, (-26.0, 14.0, 0.0), "catmullrom"),
-            ("rotation", 1.26, (12.0, -10.0, 0.0), "linear"),
+            ("rotation", 0.68, (-26.0, 14.0, 0.0), "catmullrom"),
+            ("rotation", 1.18, (10.0, -10.0, 0.0), "linear"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.8, (32.0, 28.0, -28.0), "catmullrom"),
-            ("rotation", 1.12, (-48.0, -56.0, -58.0), "linear"),
-            ("rotation", 2.05, (14.0, -24.0, -34.0), "catmullrom"),
-            ("rotation", 2.4, (24.0, 16.0, -24.0), "catmullrom"),
+            ("rotation", 0.58, (32.0, 16.0, -26.0), "catmullrom"),
+            ("rotation", 1.09, (-66.0, 12.0, -28.0), "linear"),
+            ("rotation", 1.63, (-60.0, -34.0, -40.0), "catmullrom"),
+            ("rotation", 2.18, (-26.0, -18.0, -26.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.9, (-30.0, 18.0, -10.0), "catmullrom"),
-            ("rotation", 1.22, (16.0, -24.0, -18.0), "linear"),
-            ("rotation", 2.15, (10.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 0.66, (-24.0, 12.0, -8.0), "catmullrom"),
+            ("rotation", 1.16, (10.0, 8.0, -8.0), "linear"),
+            ("rotation", 1.70, (14.0, -18.0, -12.0), "catmullrom"),
+            ("rotation", 2.24, (6.0, 0.0, -6.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "katana": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (-28.0, 18.0, -24.0), "catmullrom"),
-            ("rotation", 1.2, (-46.0, -42.0, -36.0), "linear"),
-            ("rotation", 2.1, (-22.0, 0.0, 28.0), "catmullrom"),
-            ("rotation", 2.42, (24.0, 0.0, -22.0), "linear"),
+            ("rotation", 0.64, (-14.0, 10.0, -12.0), "catmullrom"),
+            ("rotation", 1.14, (34.0, 8.0, -22.0), "linear"),
+            ("rotation", 1.68, (36.0, -30.0, 18.0), "catmullrom"),
+            ("rotation", 2.22, (12.0, -8.0, -6.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "cape_top": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (10.0, 8.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (16.0, 0.0, 0.0), "linear"),
-            ("rotation", 2.12, (10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.68, (14.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.18, (22.0, 0.0, 0.0), "linear"),
+            ("rotation", 1.74, (18.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.28, (10.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "cape_mid": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.34, (12.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.24, (8.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.80, (12.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.32, (18.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.88, (14.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.40, (8.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "cape_hem": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.46, (8.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.38, (6.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.92, (10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.44, (14.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.02, (10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.50, (6.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 2.8, (0.0, 0.0, 0.0), "catmullrom"),
         ],
-        "vfx_blink_trail": _pulse_vfx_track(0.84, 1.08, 1.45, 1.82, 2.8, peak_scale=(1.3, 1.2, 1.5)),
+        "vfx_blink_trail": _pulse_vfx_track(0.76, 1.02, 1.42, 1.78, 2.8, peak_scale=(1.25, 1.15, 1.4)),
         "vfx_iaido_cross": _pulse_vfx_track(
-            1.48, 1.72, 2.28, 2.62, 2.8,
-            peak_scale=(1.45, 1.45, 1.2),
-            rot_start=(0.0, 0.0, -18.0), rot_end=(0.0, 0.0, 18.0),
+            1.14, 1.38, 2.22, 2.58, 2.8,
+            peak_scale=(1.42, 1.42, 1.2),
+            rot_start=(0.0, 0.0, -16.0), rot_end=(0.0, 0.0, 16.0),
+            pos_start=(0.0, 0.0, 6.0), pos_peak=(0.0, 0.0, 3.0),
         ),
     }
     asm.add_animation("attack", "once", 2.8, atk)
@@ -3893,10 +3951,10 @@ def build_oni_shogun_overlord_hybrid(
         asm.add_cube(ft_b, f"waraji_boot_{tag}", [fx0, 0.0, -3.1], [fx1, 2.9, 2.5], material="shogun_lacquer")
         asm.add_cube(ft_b, f"boot_toecap_{tag}", [fx0 + 0.3, 0.35, -4.55], [fx1 - 0.3, 1.85, -3.7], origin=[hx, 1.1, -4.1], rotation=[16.0, 0.0, 0.0], material="shogun_gold")
 
-    # De-Boxified Chamfered Crimson-Lacquer Warlord Torso (11 angled sub-plates, max cube <= 7%, 0/0 OBB!)
+    # De-Boxified Chamfered Dark-Iron/Crimson/Gold Warlord Torso (clean contrast for Oni mask!)
     asm.add_bone("torso", [0.0, 17.0, 0.0], parent="pelvis", rotation=[4.0, 0.0, 0.0])
-    asm.add_cube("torso", "oni_spine_low", [-2.55, 16.6, -1.75], [2.55, 21.8, 1.75], material="shogun_iron", detail="shogun_lacquer")
-    asm.add_cube("torso", "oni_spine_high", [-2.65, 22.1, -1.8], [2.65, 28.4, 1.8], material="shogun_lacquer", detail="shogun_lacquer")
+    asm.add_cube("torso", "oni_spine_low", [-2.55, 16.6, -1.75], [2.55, 21.8, 1.75], material="shogun_iron")
+    asm.add_cube("torso", "oni_spine_high", [-2.65, 22.1, -1.8], [2.65, 28.4, 1.8], material="shogun_iron")
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         px0, px1 = _xw(sgn, 1.85, 6.45)
         asm.add_cube(
@@ -3904,7 +3962,7 @@ def build_oni_shogun_overlord_hybrid(
             [px0, 22.6, -4.8], [px1, 27.3, -3.15],
             origin=[4.15 * sgn, 24.95, -3.95],
             rotation=[-14.0, 18.0 * sgn, -12.0 * sgn],
-            material="shogun_lacquer", detail="shogun_lacquer",
+            material="shogun_iron",
         )
         rx0, rx1 = _xw(sgn, 3.65, 5.95)
         asm.add_cube(
@@ -3912,7 +3970,7 @@ def build_oni_shogun_overlord_hybrid(
             [rx0, 18.6, -2.4], [rx1, 21.9, 2.2],
             origin=[4.8 * sgn, 20.25, -0.1],
             rotation=[0.0, 14.0 * sgn, -18.0 * sgn],
-            material="shogun_crimson",
+            material="shogun_iron",
         )
         lx0, lx1 = _xw(sgn, 3.85, 6.75)
         asm.add_cube(
@@ -3920,7 +3978,7 @@ def build_oni_shogun_overlord_hybrid(
             [lx0, 27.9, -2.5], [lx1, 29.6, 2.3],
             origin=[5.3 * sgn, 28.75, -0.1],
             rotation=[12.0, -12.0 * sgn, 16.0 * sgn],
-            material="shogun_gold",
+            material="shogun_lacquer",
         )
         bx0, bx1 = _xw(sgn, 1.9, 6.25)
         asm.add_cube(
@@ -3928,7 +3986,7 @@ def build_oni_shogun_overlord_hybrid(
             [bx0, 22.5, 3.05], [bx1, 27.6, 4.4],
             origin=[4.05 * sgn, 25.05, 3.7],
             rotation=[16.0, -16.0 * sgn, 12.0 * sgn],
-            material="shogun_lacquer", detail="shogun_lacquer",
+            material="shogun_iron",
         )
         asm.add_cutout_plane(
             "torso", f"agemaki_tassel_{tag}",
@@ -3940,11 +3998,11 @@ def build_oni_shogun_overlord_hybrid(
     asm.add_cube("torso", "oni_ember_core", [-0.95, 24.1, -5.55], [0.95, 25.7, -5.15], origin=[0.0, 24.9, -5.35], rotation=[0.0, 0.0, 45.0], material="shogun_flame_glow")
     asm.add_bone("ef_chest_core", [0.0, 24.9, -5.7], parent="torso")
 
-    # Tall Waving Back Sashimono War Banner (socketed cleanly to banner_crossbar -> 0 air gap!)
+    # Tall Waving Back Sashimono War Banner (thickened >= 1.25 vox bronze-gold pole -> clearly anchored!)
     asm.add_bone("sashimono_pole", [0.0, 25.5, 4.3], parent="torso", rotation=[14.0, 0.0, 0.0])
-    asm.add_cube("sashimono_pole", "banner_socket", [-1.3, 24.0, 3.5], [1.3, 27.4, 6.2], material="shogun_gold")
-    asm.add_cube("sashimono_pole", "banner_vertical_pole", [-0.45, 27.55, 5.55], [0.45, 41.15, 6.3], material="shogun_lacquer")
-    asm.add_cube("sashimono_pole", "banner_crossbar", [-3.9, 41.25, 5.55], [3.9, 41.95, 6.3], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_socket", [-1.35, 24.0, 3.5], [1.35, 27.4, 6.4], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_vertical_pole", [-0.65, 27.48, 5.25], [0.65, 41.18, 6.50], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_crossbar", [-3.9, 41.25, 5.25], [3.9, 42.05, 6.50], material="shogun_gold")
     asm.add_bone("sashimono_flag_top", [0.0, 41.3, 6.25], parent="sashimono_pole", rotation=[-12.0, 0.0, 0.0])
     asm.add_cube("sashimono_flag_top", "banner_top_rod", [-3.5, 40.95, 6.0], [3.5, 41.65, 6.55], material="shogun_gold")
     asm.add_cutout_plane(
@@ -4138,175 +4196,180 @@ def build_oni_shogun_overlord_hybrid(
         _biped_walk_tracks(vfx_bones, pauldron_names=("sode_pauldron_l", "sode_pauldron_r"), has_cape=False),
     )
 
-    # 3. attack = SIG-06b: demon_whirlwind_sky_cleave (3.1s)
-    # Arms flared cleanly outward to guarantee 0/24 WEAPON_SELF_CLIP frames!
+    # 3. attack = SIG-06b: grounded/low-leap front dual-katana X-cleave (3.1s, pelvis y <= 3.6, arms z <= 44 deg)
     atk: AnimTracks = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("position", 0.65, (0.0, -0.5, -3.0), "catmullrom"),
-            ("position", 1.35, (0.0, 14.5, 4.0), "linear"),
-            ("position", 2.02, (0.0, 13.5, 6.0), "catmullrom"),
-            ("position", 2.18, (0.0, -0.4, 14.0), "linear"),
-            ("position", 2.65, (0.0, -0.2, 11.0), "catmullrom"),
+            ("position", 0.60, (0.0, -1.6, 2.4), "catmullrom"),
+            ("position", 1.21, (0.0, 3.2, -4.6), "catmullrom"),
+            ("position", 1.56, (0.0, 2.8, -5.2), "catmullrom"),
+            ("position", 1.78, (0.0, -1.2, -10.4), "linear"),
+            ("position", 2.41, (0.0, -0.6, -7.2), "catmullrom"),
             ("position", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (18.0, -85.0, -12.0), "catmullrom"),
-            ("rotation", 1.25, (16.0, 135.0, 10.0), "linear"),
-            ("rotation", 2.02, (16.0, 360.0, 8.0), "linear"),
-            ("rotation", 2.18, (24.0, 360.0, 0.0), "linear"),
-            ("rotation", 3.1, (0.0, 360.0, 0.0), "catmullrom"),
+            ("rotation", 0.60, (12.0, -20.0, -4.0), "catmullrom"),
+            ("rotation", 1.21, (-8.0, -18.0, 4.0), "catmullrom"),
+            ("rotation", 1.56, (-6.0, -22.0, 4.0), "catmullrom"),
+            ("rotation", 1.78, (18.0, -12.0, 0.0), "linear"),
+            ("rotation", 2.41, (10.0, -24.0, 0.0), "catmullrom"),
+            ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "torso": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (18.0, -32.0, 0.0), "catmullrom"),
-            ("rotation", 1.35, (14.0, 24.0, 0.0), "linear"),
-            ("rotation", 2.2, (28.0, 0.0, 0.0), "linear"),
+            ("rotation", 0.60, (14.0, -16.0, 0.0), "catmullrom"),
+            ("rotation", 1.21, (-12.0, -14.0, 0.0), "catmullrom"),
+            ("rotation", 1.56, (-14.0, -16.0, 0.0), "catmullrom"),
+            ("rotation", 1.78, (22.0, -8.0, 0.0), "linear"),
+            ("rotation", 2.41, (10.0, -14.0, 0.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "neck": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.45, (-12.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.28, (14.0, 0.0, 0.0), "linear"),
+            ("rotation", 1.28, (-8.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.90, (10.0, 0.0, 0.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "h_head": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.54, (-20.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.36, (18.0, 0.0, 0.0), "linear"),
+            ("rotation", 1.32, (-12.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.94, (14.0, 0.0, 0.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sode_pauldron_l": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.44, (0.0, 0.0, -24.0), "linear"),
-            ("rotation", 2.28, (0.0, 0.0, 14.0), "linear"),
+            ("rotation", 1.26, (0.0, 0.0, -22.0), "linear"),
+            ("rotation", 1.88, (0.0, 0.0, 14.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sode_pauldron_r": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.44, (0.0, 0.0, 24.0), "linear"),
-            ("rotation", 2.28, (0.0, 0.0, -14.0), "linear"),
+            ("rotation", 1.26, (0.0, 0.0, 22.0), "linear"),
+            ("rotation", 1.88, (0.0, 0.0, -14.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (-44.0, 0.0, 14.0), "catmullrom"),
-            ("rotation", 1.4, (24.0, 0.0, 12.0), "linear"),
-            ("rotation", 2.2, (-46.0, 0.0, 16.0), "linear"),
+            ("rotation", 0.60, (-40.0, 0.0, 14.0), "catmullrom"),
+            ("rotation", 1.21, (-26.0, 0.0, 12.0), "linear"),
+            ("rotation", 1.81, (-44.0, 0.0, 14.0), "linear"),
+            ("rotation", 2.41, (-20.0, 0.0, 10.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.76, (56.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.5, (38.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.3, (58.0, 0.0, 0.0), "linear"),
+            ("rotation", 0.68, (52.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.28, (36.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.88, (54.0, 0.0, 0.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_l_foot": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (-12.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.4, (-12.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.78, (-10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.00, (-12.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_thigh": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (-38.0, 0.0, -14.0), "catmullrom"),
-            ("rotation", 1.4, (20.0, 0.0, -12.0), "linear"),
-            ("rotation", 2.2, (28.0, 0.0, -14.0), "linear"),
+            ("rotation", 0.60, (-34.0, 0.0, -14.0), "catmullrom"),
+            ("rotation", 1.21, (22.0, 0.0, -12.0), "linear"),
+            ("rotation", 1.81, (26.0, 0.0, -14.0), "linear"),
+            ("rotation", 2.41, (14.0, 0.0, -10.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_shin": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.76, (50.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.3, (52.0, 0.0, 0.0), "linear"),
+            ("rotation", 0.68, (46.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.88, (46.0, 0.0, 0.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "leg_r_foot": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.88, (-10.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 2.4, (-10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.78, (-10.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 2.00, (-10.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (-18.0, 12.0, 42.0), "catmullrom"),
-            ("rotation", 1.35, (-12.0, 0.0, 82.0), "linear"),
-            ("rotation", 2.02, (-96.0, 0.0, 68.0), "catmullrom"),
-            ("rotation", 2.14, (-28.0, -18.0, 46.0), "linear"),
-            ("rotation", 2.68, (-36.0, -14.0, 48.0), "catmullrom"),
+            ("rotation", 0.60, (-20.0, 18.0, 40.0), "catmullrom"),
+            ("rotation", 1.21, (-54.0, 24.0, 44.0), "catmullrom"),
+            ("rotation", 1.56, (-58.0, 26.0, 44.0), "catmullrom"),
+            ("rotation", 1.78, (-38.0, -16.0, 34.0), "linear"),
+            ("rotation", 2.41, (-30.0, 16.0, 40.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.78, (-16.0, 0.0, 14.0), "catmullrom"),
-            ("rotation", 2.32, (16.0, 0.0, 18.0), "linear"),
+            ("rotation", 0.68, (-16.0, 0.0, 14.0), "catmullrom"),
+            ("rotation", 1.84, (14.0, 0.0, 16.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_hand": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.5, (14.0, 0.0, 16.0), "catmullrom"),
-            ("rotation", 2.42, (24.0, 0.0, 20.0), "linear"),
+            ("rotation", 1.28, (14.0, 0.0, 16.0), "catmullrom"),
+            ("rotation", 1.88, (22.0, 0.0, 18.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_upper": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.65, (-18.0, -12.0, -42.0), "catmullrom"),
-            ("rotation", 1.35, (-12.0, 0.0, -82.0), "linear"),
-            ("rotation", 2.02, (-96.0, 0.0, -68.0), "catmullrom"),
-            ("rotation", 2.14, (-28.0, 18.0, -46.0), "linear"),
-            ("rotation", 2.68, (-36.0, 14.0, -48.0), "catmullrom"),
+            ("rotation", 0.60, (-20.0, -18.0, -40.0), "catmullrom"),
+            ("rotation", 1.21, (-54.0, -24.0, -44.0), "catmullrom"),
+            ("rotation", 1.56, (-58.0, -26.0, -44.0), "catmullrom"),
+            ("rotation", 1.78, (-38.0, 16.0, -34.0), "linear"),
+            ("rotation", 2.41, (-30.0, -16.0, -40.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.78, (-16.0, 0.0, -14.0), "catmullrom"),
-            ("rotation", 2.32, (16.0, 0.0, -18.0), "linear"),
+            ("rotation", 0.68, (-16.0, 0.0, -14.0), "catmullrom"),
+            ("rotation", 1.84, (14.0, 0.0, -16.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_hand": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.5, (14.0, 0.0, -16.0), "catmullrom"),
-            ("rotation", 2.42, (24.0, 0.0, -20.0), "linear"),
+            ("rotation", 1.28, (14.0, 0.0, -16.0), "catmullrom"),
+            ("rotation", 1.88, (22.0, 0.0, -18.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "katana_l": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.48, (18.0, 0.0, -16.0), "linear"),
-            ("rotation", 2.38, (32.0, 0.0, -22.0), "linear"),
+            ("rotation", 1.26, (-10.0, 14.0, -28.0), "catmullrom"),
+            ("rotation", 1.82, (32.0, 0.0, -24.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "katana_r": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.48, (18.0, 0.0, 16.0), "linear"),
-            ("rotation", 2.38, (32.0, 0.0, 22.0), "linear"),
+            ("rotation", 1.26, (-10.0, -14.0, 28.0), "catmullrom"),
+            ("rotation", 1.82, (32.0, 0.0, 24.0), "linear"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sashimono_pole": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.38, (14.0, 0.0, 8.0), "linear"),
-            ("rotation", 2.25, (18.0, 0.0, -6.0), "catmullrom"),
+            ("rotation", 1.26, (12.0, 0.0, 6.0), "linear"),
+            ("rotation", 1.92, (16.0, 0.0, -6.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sashimono_flag_top": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.5, (44.0, 0.0, 12.0), "linear"),
-            ("rotation", 2.36, (62.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 1.36, (32.0, 0.0, 10.0), "linear"),
+            ("rotation", 2.02, (48.0, 0.0, -8.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "sashimono_flag_bot": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 1.64, (54.0, 0.0, 16.0), "catmullrom"),
-            ("rotation", 2.48, (72.0, 0.0, -14.0), "catmullrom"),
+            ("rotation", 1.48, (42.0, 0.0, 14.0), "catmullrom"),
+            ("rotation", 2.16, (58.0, 0.0, -12.0), "catmullrom"),
             ("rotation", 3.1, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "vfx_cross_slash": _pulse_vfx_track(
-            2.05, 2.24, 2.68, 2.95, 3.1,
-            peak_scale=(1.35, 1.35, 1.25),
-            pos_start=(0.0, 2.0, 0.0), pos_peak=(0.0, -2.0, 10.0),
+            1.52, 1.76, 2.48, 2.86, 3.1,
+            peak_scale=(1.38, 1.38, 1.25),
+            pos_start=(0.0, 1.0, -6.0), pos_peak=(0.0, -1.5, -10.5),
         ),
         "vfx_flame_ring": _pulse_vfx_track(
-            1.1, 2.22, 2.72, 3.0, 3.1,
-            peak_scale=(1.45, 1.15, 1.45),
+            1.56, 1.82, 2.58, 2.94, 3.1,
+            peak_scale=(1.42, 1.15, 1.42),
             rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, 360.0, 0.0),
+            pos_start=(0.0, 0.0, -4.0), pos_peak=(0.0, 0.0, -8.5),
         ),
     }
     asm.add_animation("attack", "once", 3.1, atk)

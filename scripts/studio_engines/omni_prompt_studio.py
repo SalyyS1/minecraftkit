@@ -38,7 +38,7 @@ import omni_style_schools as oss
 import omni_voxel_sculptor as ovs
 
 
-SCHEMA_VERSION = "7.7"
+SCHEMA_VERSION = "7.9"
 DEFAULT_BENCHMARK_CORPUS = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v55.json"
 )
@@ -59,6 +59,12 @@ BENCHMARK_CORPUS_V70 = Path(
 )
 BENCHMARK_CORPUS_V74 = Path(
     "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v74_300.json"
+)
+BENCHMARK_CORPUS_V77 = Path(
+    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v77_320.json"
+)
+BENCHMARK_CORPUS_V79 = Path(
+    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v79_350.json"
 )
 DEFAULT_SHOWCASE_DIR = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
@@ -5376,6 +5382,49 @@ _V694_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
         "action_intent": "attack",
         "judge_archetype": "aquatic_fish",
     },
+    # Wave v7.9 Centennial 100-Product R8+R9 Masterpieces (6)
+    "astral_chronos_loot_crate": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "gold",
+        "expected_palette_family": "general",
+        "action_intent": "open",
+        "judge_archetype": "furniture_chest",
+    },
+    "seraphic_valkyrie_spear_halberd_3d": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "gold",
+        "expected_palette_family": "general",
+        "action_intent": "slash_glint_showcase",
+        "judge_archetype": "weapon_3d",
+    },
+    "frostbound_wendigo_behemoth_boss": {
+        "style_school": "cinematic_boss",
+        "primary_material": "frost_ice",
+        "expected_palette_family": "dark_dramatic",
+        "action_intent": "attack",
+        "judge_archetype": "biped_boss",
+    },
+    "celestial_cloud_koi_mount": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "shrine_vermilion",
+        "expected_palette_family": "general",
+        "action_intent": "attack",
+        "judge_archetype": "aquatic_fish",
+    },
+    "ancient_waystone_obelisk_scene": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "mossy_stone",
+        "expected_palette_family": "general",
+        "action_intent": "skill_resonance",
+        "judge_archetype": "furniture_chest",
+    },
+    "thunder_kirin_judgment_kfx": {
+        "style_school": "ornate_fantasy",
+        "primary_material": "azure_silk",
+        "expected_palette_family": "general",
+        "action_intent": "spawn",
+        "judge_archetype": "biped_boss",
+    },
 }
 
 _KFX_TRIGGER_PATS = _compile_token_patterns((
@@ -5421,6 +5470,49 @@ _KFX_VOID_ECLIPSE_PATS = _compile_token_patterns((
 _KFX_PHOENIX_REBIRTH_PATS = _compile_token_patterns((
     "phoenix rebirth", "phoenix supernova", "firebird supernova", "rebirth supernova",
     "phuong hoang tai sinh", "tai sinh phuong hoang", "phuong hoang lua", "phoenix kfx",
+))
+_KFX_THUNDER_KIRIN_PATS = _compile_token_patterns((
+    "thunder kirin", "lightning kirin", "storm kirin", "kirin judgment", "kirin kfx",
+    "kirin set", "kirin", "ky lan sam set", "ky lan set", "ky lan loi dien", "ky lan",
+))
+
+# Wave v7.9 Centennial 100-Product R8+R9 Masterpieces Routing Patterns (pure ASCII)
+_V79_LOOT_CRATE_PATS = _compile_token_patterns((
+    "astral chronos loot crate", "chronos loot crate", "astral loot crate", "loot crate",
+    "mythic key chest", "key chest", "gacha crate", "gacha chest", "chronos crate",
+    "ruong bau tinh van", "hom gacha chronos", "hom gacha", "ruong gacha",
+    "ruong tinh van", "ruong chronos", "hom bau tinh van", "ruong kho bau tinh van",
+))
+_V79_VALKYRIE_HALBERD_PATS = _compile_token_patterns((
+    "seraphic valkyrie spear halberd", "valkyrie spear halberd", "valkyrie halberd",
+    "spear halberd", "winged polearm", "seraphic halberd", "seraphic spear",
+    "thuong kich thien than", "halberd canh thien than", "thuong kich valkyrie",
+    "kich thien than", "halberd thien than", "thuong kich", "halberd",
+))
+_V79_VALKYRIE_HALBERD_EXCLUDE_PATS = _compile_token_patterns((
+    "paladin", "valkyrie boss", "hiep si valkyrie", "nu than chien tranh",
+))
+_V79_WENDIGO_BOSS_PATS = _compile_token_patterns((
+    "frostbound wendigo behemoth", "frostbound wendigo", "wendigo behemoth", "wendigo boss",
+    "wendigo", "eldritch antler boss", "antlered ice boss", "ice stag skull boss",
+    "quai vat wendigo bang gia", "quai vat wendigo", "boss wendigo", "boss huou quy bang",
+    "boss huou quy", "huou quy bang gia", "huou quy bang", "huou quy",
+))
+_V79_CLOUD_KOI_MOUNT_PATS = _compile_token_patterns((
+    "celestial cloud koi mount", "celestial cloud koi", "cloud koi mount", "sky koi mount",
+    "flying koi mount", "celestial koi mount", "cloud koi", "sky koi", "koi mount",
+    "ca chep koi bay tren may", "ca chep koi bay", "ca koi bay tren may", "ca koi bay",
+    "thu cuoi ca koi thien gioi", "thu cuoi ca koi", "ca koi thien gioi", "ca chep thien gioi",
+))
+_V79_WAYSTONE_OBELISK_SCENE_PATS = _compile_token_patterns((
+    "ancient waystone obelisk scene", "ancient waystone obelisk", "waystone obelisk scene",
+    "waystone obelisk", "rune obelisk scholar diorama", "rune obelisk diorama", "rune obelisk",
+    "obelisk scene", "obelisk diorama", "scholar diorama", "waystone diorama",
+    "cot da dich chuyen co dai", "cot da dich chuyen", "thap co ngu waystone",
+    "thap co ngu", "cot da co ngu", "bia da co dai", "cot da waystone",
+))
+_V79_WAYSTONE_EXCLUDE_PATS = _compile_token_patterns((
+    "runestone portal", "celestial runestone",
 ))
 
 # Wave v7.7 R8 Alpha-Cutout Feathered Masterpieces Routing Patterns (pure ASCII)
@@ -5518,6 +5610,8 @@ def _resolve_v694_killeffect_or_scene(
     if not norm or _matches_any(norm, _V694_UI_EXCLUDE_PATS):
         return None
     if _matches_any(norm, _KFX_TRIGGER_PATS):
+        if _matches_any(norm, _KFX_THUNDER_KIRIN_PATS):
+            return "thunder_kirin_judgment_kfx"
         if _matches_any(norm, _KFX_PHOENIX_REBIRTH_PATS):
             return "phoenix_rebirth_supernova_kfx"
         if _matches_any(norm, _KFX_VOID_ECLIPSE_PATS):
@@ -5535,6 +5629,20 @@ def _resolve_v694_killeffect_or_scene(
         if _matches_any(norm, _KFX_CONSTELLATION_PATS):
             return "celestial_constellation_ascend_kfx"
         return "celestial_constellation_ascend_kfx"
+
+    # Wave v7.9 Centennial 100-Product R8+R9 Masterpieces
+    if _matches_any(norm, _V79_LOOT_CRATE_PATS):
+        return "astral_chronos_loot_crate"
+    if _matches_any(norm, _V79_VALKYRIE_HALBERD_PATS) and not _matches_any(norm, _V79_VALKYRIE_HALBERD_EXCLUDE_PATS):
+        return "seraphic_valkyrie_spear_halberd_3d"
+    if _matches_any(norm, _V79_WENDIGO_BOSS_PATS):
+        return "frostbound_wendigo_behemoth_boss"
+    if _matches_any(norm, _V79_CLOUD_KOI_MOUNT_PATS):
+        return "celestial_cloud_koi_mount"
+    if _matches_any(norm, _V79_WAYSTONE_OBELISK_SCENE_PATS) and not _matches_any(norm, _V79_WAYSTONE_EXCLUDE_PATS):
+        return "ancient_waystone_obelisk_scene"
+    if _matches_any(norm, _KFX_THUNDER_KIRIN_PATS):
+        return "thunder_kirin_judgment_kfx"
 
     # Wave v7.7 R8 Alpha-Cutout Feathered Masterpieces
     if _matches_any(norm, _V77_EMPRESS_PATS):
@@ -6868,6 +6976,51 @@ def _build_skeleton_candidate(
         }
         return bb_dict, albedo_bytes, emissive_bytes, mc_doc, render_meta
 
+    if preset in obs.CENTENNIAL_V79_IDS or preset in obs.FEATHERED_V77_IDS:
+        import tempfile
+
+        cat_spec = obs.CATALOG[preset]
+        with tempfile.TemporaryDirectory(prefix=f"mckit-prompt-{preset}-") as tmp_dir:
+            if preset in obs.CENTENNIAL_V79_IDS:
+                gen_res = obs._lazy_centennial_v79().generate_centennial_asset(
+                    preset,
+                    Path(tmp_dir),
+                    render_gifs=False,
+                    run_judge=False,
+                    palette_override=palette_override or None,
+                )
+            else:
+                gen_res = obs._lazy_feathered_v77().generate_feathered_asset(
+                    preset,
+                    Path(tmp_dir),
+                    render_gifs=False,
+                    run_judge=False,
+                    palette_override=palette_override or None,
+                )
+            bb_dict = json.loads(Path(gen_res["bbmodel_path"]).read_text(encoding="utf-8"))
+            albedo_bytes = Path(gen_res["albedo_png_path"]).read_bytes()
+            emissive_path = gen_res.get("emissive_png_path")
+            emissive_bytes = (
+                Path(emissive_path).read_bytes()
+                if emissive_path and Path(emissive_path).is_file()
+                else b""
+            )
+            mc_doc = None
+            mc_path_str = gen_res.get("mc_json_path")
+            if mc_path_str and Path(mc_path_str).is_file():
+                mc_doc = json.loads(Path(mc_path_str).read_text(encoding="utf-8"))
+            obb_bb = oc.audit_obb_geometry(bb_dict, model_format="bbmodel")
+        render_meta = {
+            "yaw_deg": float(cat_spec.default_yaw),
+            "pitch_deg": float(cat_spec.default_pitch),
+            "action_clip": spec.action_intent or "attack",
+            "obb_bb": obb_bb,
+            "applied_kits": [],
+            "style_school": spec.style_school,
+            "has_flipbook_mcmeta": bool(cat_spec.has_anim_texture),
+        }
+        return bb_dict, albedo_bytes, emissive_bytes, mc_doc, render_meta
+
     if preset in _MARKETPLACE_V66_PRESETS and preset not in _STUDIO_BUILDER_MAP:
         asm, mp_meta = _lazy_load_marketplace_v66_builder(preset, palette_override=palette_override)
         default_yaw = mp_meta["yaw_deg"]
@@ -6882,6 +7035,8 @@ def _build_skeleton_candidate(
         cat_family = cat_spec.family
         if preset == "starlight_berry_crop":
             asm = obs._build_starlight_berry_stage(3, palette_override=palette_override)
+        elif preset in obs.CENTENNIAL_V79_IDS:
+            asm = obs._BUILDER_DISPATCH[preset](palette_override)
         elif preset in obs.FEATHERED_V77_IDS:
             asm = obs._lazy_feathered_v77().build_feathered_asset(preset, palette_override=palette_override)
         elif preset in _STUDIO_BUILDER_MAP:
@@ -7088,7 +7243,11 @@ def generate_with_self_critique(
         ]
         high_sev = [p for p in prescriptions if p["severity"] in ("high", "critical")]
 
-        csg_watertight_ids = set(getattr(obs, "FEATHERED_V77_IDS", ())) | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+        csg_watertight_ids = (
+            set(getattr(obs, "FEATHERED_V77_IDS", ()))
+            | set(getattr(obs, "NEXTGEN_V74_IDS", ()))
+            | set(getattr(obs, "CENTENNIAL_V79_IDS", ()))
+        )
         is_csg_watertight = (
             spec.base_preset in csg_watertight_ids
             or spec.base_preset.endswith("_kfx")

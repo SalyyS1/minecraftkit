@@ -1907,62 +1907,62 @@ def build_kitsune_miko_guardian_hybrid(
             ("rotation", 1.4, (12.0 * sgn, 0.0, 0.0), "catmullrom"),
         ]
 
-    # Attack animation: synchronized naginata-arm forward sweep through twin cyan spirit-slash arc!
+    # Attack animation: front-3/4 naginata sweep aligned cleanly with twin cyan spirit-slash arc (pelvis yaw <= 30 deg)
     attack_tracks: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
         "pelvis": [
             ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("position", 0.38, (0.0, -0.9, 0.6), "catmullrom"),
-            ("position", 0.80, (0.0, -0.5, -1.2), "catmullrom"),
-            ("position", 1.32, (0.0, -0.3, -0.5), "catmullrom"),
+            ("position", 0.80, (0.0, -0.5, -1.6), "catmullrom"),
+            ("position", 1.24, (0.0, -0.3, -1.0), "catmullrom"),
             ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.38, (4.0, 20.0, 0.0), "catmullrom"),
-            ("rotation", 0.80, (8.0, -24.0, 0.0), "catmullrom"),
-            ("rotation", 1.24, (5.0, -28.0, 0.0), "catmullrom"),
+            ("rotation", 0.38, (4.0, 8.0, 0.0), "catmullrom"),
+            ("rotation", 0.80, (8.0, -18.0, 0.0), "catmullrom"),
+            ("rotation", 1.24, (5.0, -24.0, 0.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "torso": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.38, (-6.0, 24.0, 5.0), "catmullrom"),
-            ("rotation", 0.80, (10.0, -28.0, -6.0), "catmullrom"),
-            ("rotation", 1.24, (7.0, -32.0, -4.0), "catmullrom"),
+            ("rotation", 0.38, (-6.0, 10.0, 4.0), "catmullrom"),
+            ("rotation", 0.80, (10.0, -22.0, -5.0), "catmullrom"),
+            ("rotation", 1.24, (7.0, -26.0, -4.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "h_head": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.40, (3.0, -18.0, 0.0), "catmullrom"),
-            ("rotation", 0.82, (-4.0, 22.0, 0.0), "catmullrom"),
-            ("rotation", 1.26, (-3.0, 24.0, 0.0), "catmullrom"),
+            ("rotation", 0.40, (2.0, -16.0, 0.0), "catmullrom"),
+            ("rotation", 0.82, (-4.0, 18.0, 0.0), "catmullrom"),
+            ("rotation", 1.26, (-3.0, 20.0, 0.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_upper": [
-            # Windup wide outward-high, then drive weapon arm forward & across front right along slash arc!
+            # Windup wide on right, then sweep weapon arm forward-across front directly through cyan slash arc
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.38, (18.0, 14.0, -32.0), "catmullrom"),
-            ("rotation", 0.78, (-66.0, -26.0, 24.0), "catmullrom"),
-            ("rotation", 1.20, (-56.0, -36.0, 32.0), "catmullrom"),
+            ("rotation", 0.38, (-22.0, -20.0, -26.0), "catmullrom"),
+            ("rotation", 0.78, (-78.0, 44.0, -14.0), "catmullrom"),
+            ("rotation", 1.20, (-68.0, 56.0, -20.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_r_fore": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.40, (12.0, 0.0, -10.0), "catmullrom"),
-            ("rotation", 0.80, (-18.0, -14.0, 14.0), "catmullrom"),
-            ("rotation", 1.22, (-12.0, -18.0, 16.0), "catmullrom"),
+            ("rotation", 0.40, (10.0, -8.0, -10.0), "catmullrom"),
+            ("rotation", 0.80, (-16.0, 20.0, -8.0), "catmullrom"),
+            ("rotation", 1.22, (-12.0, 24.0, -10.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "naginata_weapon": [
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.38, (-12.0, 0.0, 12.0), "catmullrom"),
-            ("rotation", 0.78, (56.0, -22.0, -76.0), "catmullrom"),
-            ("rotation", 1.20, (48.0, -26.0, -84.0), "catmullrom"),
+            ("rotation", 0.38, (-10.0, -8.0, 12.0), "catmullrom"),
+            ("rotation", 0.78, (54.0, 28.0, -68.0), "catmullrom"),
+            ("rotation", 1.20, (48.0, 34.0, -76.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_upper": [
             # Empty left arm pulls back cleanly for balance so weapon arm owns the forward strike zone
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-            ("rotation", 0.38, (-24.0, -16.0, 20.0), "catmullrom"),
-            ("rotation", 0.80, (28.0, 24.0, 24.0), "catmullrom"),
-            ("rotation", 1.24, (22.0, 18.0, 18.0), "catmullrom"),
+            ("rotation", 0.38, (-24.0, -12.0, 20.0), "catmullrom"),
+            ("rotation", 0.80, (28.0, 24.0, 26.0), "catmullrom"),
+            ("rotation", 1.24, (22.0, 18.0, 20.0), "catmullrom"),
             ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
         ],
         "arm_l_fore": [
@@ -1987,10 +1987,10 @@ def build_kitsune_miko_guardian_hybrid(
             ("scale", 1.18, (1.32, 1.26, 1.32), "catmullrom"),
             ("scale", 1.44, (0.0, 0.0, 0.0), "linear"),
             ("scale", 2.0, (0.0, 0.0, 0.0), "linear"),
-            ("rotation", 0.56, (0.0, 32.0, 0.0), "catmullrom"),
-            ("rotation", 0.84, (0.0, -18.0, 0.0), "catmullrom"),
-            ("rotation", 1.22, (0.0, -56.0, 0.0), "catmullrom"),
-            ("rotation", 1.44, (0.0, -78.0, 0.0), "linear"),
+            ("rotation", 0.56, (0.0, 16.0, 0.0), "catmullrom"),
+            ("rotation", 0.80, (0.0, -8.0, 0.0), "catmullrom"),
+            ("rotation", 1.20, (0.0, -34.0, 0.0), "catmullrom"),
+            ("rotation", 1.44, (0.0, -52.0, 0.0), "linear"),
         ],
     }
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
@@ -2138,10 +2138,10 @@ def build_oni_shogun_overlord_hybrid(
         asm.add_cube(ft_b, f"waraji_boot_{tag}", [fx0, 0.0, -3.2], [fx1, 2.9, 2.5], material="shogun_lacquer")
         asm.add_cube(ft_b, f"boot_toecap_{tag}", [fx0 + 0.3, 0.15, -4.05], [fx1 - 0.3, 1.9, -3.28], material="shogun_gold")
 
-    # Broad Obsidian-Black Lacquered O-Yoroi Torso Cuirass + Narrow Gold Shoulder Collar Trim!
+    # Broad Dark-Iron O-Yoroi Torso Cuirass with crisp crimson/gold focal contrast
     asm.add_bone("torso", [0.0, 16.8, 0.0], parent="pelvis", rotation=[4.0, 0.0, 0.0])
-    asm.add_cube("torso", "do_abdomen", [-4.9, 16.5, -3.1], [4.9, 19.8, 3.1], material="shogun_iron", detail="shogun_lacquer")
-    asm.add_cube("torso", "do_cuirass", [-6.6, 20.1, -4.1], [6.6, 27.3, 4.1], material="shogun_lacquer", detail="shogun_lacquer")
+    asm.add_cube("torso", "do_abdomen", [-4.9, 16.5, -3.1], [4.9, 19.8, 3.1], material="shogun_iron")
+    asm.add_cube("torso", "do_cuirass", [-6.6, 20.1, -4.1], [6.6, 27.3, 4.1], material="shogun_iron")
     asm.add_cube("torso", "do_collar_base", [-6.6, 27.6, -4.1], [6.6, 28.8, 4.1], material="shogun_lacquer")
     asm.add_inflate_trim(
         "torso", "do_cuirass_gold_rim", [-6.6, 27.6, -4.1], [6.6, 28.8, 4.1],
@@ -2150,11 +2150,11 @@ def build_oni_shogun_overlord_hybrid(
     asm.add_cube("torso", "chest_oni_crest", [-2.2, 22.8, -4.75], [2.2, 26.6, -4.18], material="shogun_crimson")
     asm.add_cube("torso", "chest_ember_core", [-1.1, 23.8, -5.15], [1.1, 25.6, -4.8], material="shogun_flame_glow")
 
-    # Tall Back Sashimono War-Banner (+X tilts pole top cleanly BACKWARD +Z away from helmet!)
+    # Tall Back Sashimono War-Banner (thickened >= 1.25 vox bronze-gold pole -> clearly anchored!)
     asm.add_bone("sashimono_pole", [0.0, 25.5, 4.4], parent="torso", rotation=[14.0, 0.0, 0.0])
-    asm.add_cube("sashimono_pole", "banner_socket", [-1.4, 24.0, 3.8], [1.4, 27.4, 6.3], material="shogun_gold")
-    asm.add_cube("sashimono_pole", "banner_vertical_pole", [-0.45, 27.48, 5.65], [0.45, 41.15, 6.4], material="shogun_lacquer")
-    asm.add_cube("sashimono_pole", "banner_crossbar", [-3.9, 41.22, 5.65], [3.9, 41.95, 6.4], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_socket", [-1.4, 24.0, 3.8], [1.4, 27.4, 6.45], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_vertical_pole", [-0.65, 27.48, 5.25], [0.65, 41.18, 6.50], material="shogun_gold")
+    asm.add_cube("sashimono_pole", "banner_crossbar", [-3.9, 41.22, 5.25], [3.9, 42.02, 6.50], material="shogun_gold")
     asm.add_bone("sashimono_flag_top", [0.0, 41.1, 6.45], parent="sashimono_pole", rotation=[-12.0, 0.0, 0.0])
     asm.add_cutout_plane(
         "sashimono_flag_top", "sashimono_cloth_top",

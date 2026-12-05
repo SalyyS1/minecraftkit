@@ -658,12 +658,16 @@ def build_solaris_greatsword_3d(
             material="mithril_silver", detail="blade_edge",
         )
 
-    # Razor-sharp diamond spear-point core + glowing steel-gold needle apex
+    # Razor-sharp diamond spear-point core blending cleanly into honed forged-steel/mithril needle apex
     asm.add_cube("blade_assembly", "blade_tip_core", [7.62, 28.36, 7.66], [8.38, 29.58, 8.34], material="mithril_silver", detail="blade_edge")
     asm.add_cube("blade_assembly", "blade_tip_upper", [7.88, 29.52, 7.72], [8.12, 30.62, 8.28], material="mithril_silver", detail="blade_edge")
     asm.add_cube(
-        "blade_assembly", "blade_tip_apex", [7.74, 30.56, 7.76], [8.26, 31.95, 8.24],
-        origin=[8.0, 31.26, 8.0], rotation=[0.0, 45.0, 0.0], material="gold_glow",
+        "blade_assembly", "blade_tip_mid", [7.76, 30.58, 7.76], [8.24, 31.34, 8.24],
+        origin=[8.0, 30.96, 8.0], rotation=[0.0, 45.0, 0.0], material="steel", detail="blade_edge",
+    )
+    asm.add_cube(
+        "blade_assembly", "blade_tip_apex", [7.86, 31.30, 7.86], [8.14, 31.95, 8.14],
+        origin=[8.0, 31.62, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_silver", detail="blade_edge",
     )
 
     # 5. Clean metallic specular via 8-frame .mcmeta diagonal sheen (zero detached floating cubes)
@@ -732,94 +736,110 @@ def build_solaris_battleaxe_3d(
         "axe_head", "hub_furnace_b", [7.12, 23.62, 9.20], [8.88, 25.38, 9.86],
         origin=[8.0, 24.50, 9.53], rotation=[0.0, 0.0, 45.0], material="magma_glow", detail="magma_core",
     )
-    asm.add_cube("axe_head", "crown_collar", [6.76, 27.14, 7.06], [9.24, 28.46, 8.94], material="royal_gold")
+    asm.add_cube("axe_head", "crown_collar", [6.76, 27.14, 7.06], [9.24, 28.26, 8.94], material="royal_gold")
     asm.add_cube(
-        "axe_head", "crown_spire_mid", [7.30, 28.40, 7.30], [8.70, 30.36, 8.70],
-        origin=[8.0, 29.38, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_silver",
+        "axe_head", "crown_spire_lo", [7.22, 28.20, 7.22], [8.78, 29.56, 8.78],
+        origin=[8.0, 28.88, 8.0], rotation=[0.0, 45.0, 0.0], material="steel", detail="blade_edge",
     )
     asm.add_cube(
-        "axe_head", "crown_spire_tip", [7.62, 30.30, 7.62], [8.38, 31.90, 8.38],
-        origin=[8.0, 31.10, 8.0], rotation=[0.0, 45.0, 0.0], material="gold_glow",
+        "axe_head", "crown_spire_mid", [7.46, 29.50, 7.46], [8.54, 30.86, 8.54],
+        origin=[8.0, 30.18, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_silver", detail="blade_edge",
+    )
+    asm.add_cube(
+        "axe_head", "crown_spire_tip", [7.72, 30.80, 7.72], [8.28, 31.92, 8.28],
+        origin=[8.0, 31.36, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_silver", detail="blade_edge",
     )
 
-    # 3. Unified Solid Sweeping Double-Bit Crescent Axe Heads (ZERO splayed slat gaps!)
+    # 3. Unified Solid Sweeping Double-Bit Crescent Axe Heads (sharp tapered crescent flares, zero hammer corners!)
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         def _xb(a: float, b: float) -> Tuple[float, float]:
             return (8.0 + a, 8.0 + b) if sgn > 0 else (8.0 - b, 8.0 - a)
 
-        # Gilded inner cheek neck welded solidly into hub_core (x offset 1.74..4.46)
+        # Sleek gilded inner cheek neck welded solidly into hub_core (x offset 1.74..4.46)
         x0, x1 = _xb(1.74, 4.46)
         asm.add_cube(
-            "axe_head", f"cheek_{tag}", [x0, 22.64, 7.06], [x1, 26.36, 8.94],
+            "axe_head", f"cheek_{tag}", [x0, 22.84, 7.06], [x1, 26.16, 8.94],
             material="royal_gold", detail="armor_trim",
         )
         # Upper & lower sweeping cheek shoulder arches (pivoted on inner-join corner -> exact 0.06v weld!)
-        x2, x3 = _xb(2.10, 4.46)
+        x2, x3 = _xb(2.26, 4.46)
         asm.add_cube(
-            "axe_head", f"cheek_arch_up_{tag}", [x2, 26.30, 7.26], [x3, 27.72, 8.74],
-            origin=[8.0 + 2.10 * sgn, 26.30, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            "axe_head", f"cheek_arch_up_{tag}", [x2, 26.10, 7.26], [x3, 27.16, 8.74],
+            origin=[8.0 + 2.26 * sgn, 26.10, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
             material="gold",
         )
         asm.add_cube(
-            "axe_head", f"cheek_arch_lo_{tag}", [x2, 21.28, 7.26], [x3, 22.70, 8.74],
-            origin=[8.0 + 2.10 * sgn, 22.70, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            "axe_head", f"cheek_arch_lo_{tag}", [x2, 21.84, 7.26], [x3, 22.90, 8.74],
+            origin=[8.0 + 2.26 * sgn, 22.90, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
             material="gold",
         )
-        # Unified solid forged-steel crescent blade body (split cleanly at midline for sculpted bevel depth, zero gaps!)
-        x4, x5 = _xb(4.40, 7.48)
+        # Compact central forged-steel blade core so upper/lower lobes flare dramatically outward into crescent horns
+        x4, x5 = _xb(4.40, 7.34)
         asm.add_cube(
-            "axe_head", f"blade_body_lo_{tag}", [x4, 21.10, 7.40], [x5, 24.54, 8.60],
+            "axe_head", f"blade_body_lo_{tag}", [x4, 21.94, 7.40], [x5, 24.54, 8.60],
             material="steel", detail="blade_edge",
         )
         asm.add_cube(
-            "axe_head", f"blade_body_hi_{tag}", [x4, 24.48, 7.34], [x5, 27.90, 8.66],
+            "axe_head", f"blade_body_hi_{tag}", [x4, 24.48, 7.34], [x5, 27.06, 8.66],
             material="steel", detail="blade_edge",
         )
-        # Upper & lower sweeping crescent beard lobes curving smoothly INWARD (-22.5/+22.5) for true crescent moon silhouette!
-        x6, x7 = _xb(4.40, 7.60)
+        # Sweeping upper & lower crescent blade wings pivoting on inner corner -> lift up & flare cleanly
+        x6, x7 = _xb(4.46, 7.34)
         asm.add_cube(
-            "axe_head", f"blade_horn_up_{tag}", [x6, 27.84, 7.46], [x7, 29.74, 8.54],
-            origin=[8.0 + 7.60 * sgn, 27.84, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            "axe_head", f"blade_horn_up_{tag}", [x6, 27.02, 7.46], [x7, 29.02, 8.54],
+            origin=[8.0 + 4.46 * sgn, 27.02, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
             material="steel", detail="blade_edge",
         )
         asm.add_cube(
-            "axe_head", f"blade_horn_lo_{tag}", [x6, 19.26, 7.46], [x7, 21.16, 8.54],
-            origin=[8.0 + 7.60 * sgn, 21.16, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            "axe_head", f"blade_horn_lo_{tag}", [x6, 19.98, 7.46], [x7, 21.98, 8.54],
+            origin=[8.0 + 4.46 * sgn, 21.98, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
             material="steel", detail="blade_edge",
         )
-        # Continuous curved gleaming mithril-gold razor edge sweeping unbroken around the crescent arc
-        x8, x9 = _xb(7.42, 8.92)
+        # Continuous curved gleaming mithril razor belly + tapered upper/lower sweeping crescent bevels
+        x8, x9 = _xb(7.28, 8.84)
         asm.add_cube(
-            "axe_head", f"edge_mid_{tag}", [x8, 21.30, 7.64], [x9, 27.70, 8.36],
+            "axe_head", f"edge_mid_{tag}", [x8, 21.74, 7.64], [x9, 27.26, 8.36],
             material="mithril_silver", detail="blade_edge",
         )
-        x10, x11 = _xb(7.54, 8.92)
+        # Share exact pivot (4.46, 27.02/21.98) & rotation (+/-22.5) with blade_horn -> 0.04v tight weld!
+        x10, x11 = _xb(7.30, 8.68)
         asm.add_cube(
-            "axe_head", f"edge_up_{tag}", [x10, 28.14, 7.72], [x11, 30.36, 8.28],
-            origin=[8.0 + 7.60 * sgn, 27.84, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            "axe_head", f"edge_up_{tag}", [x10, 26.18, 7.72], [x11, 29.46, 8.28],
+            origin=[8.0 + 4.46 * sgn, 27.02, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
             material="mithril_silver", detail="blade_edge",
         )
         asm.add_cube(
-            "axe_head", f"edge_lo_{tag}", [x10, 18.64, 7.72], [x11, 20.86, 8.28],
-            origin=[8.0 + 7.60 * sgn, 21.16, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            "axe_head", f"edge_lo_{tag}", [x10, 19.54, 7.72], [x11, 22.82, 8.28],
+            origin=[8.0 + 4.46 * sgn, 21.98, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
             material="mithril_silver", detail="blade_edge",
         )
-        # Tapered inner crescent horn tips curving back toward the haft for iconic fantasy war-axe profile
-        x12a, x12b = _xb(5.20, 7.50)
+        # Tapered razor crescent wing tips on the same rotated crescent frame -> sweeping sharp double-bit flares!
+        x12a, x12b = _xb(5.60, 8.54)
         asm.add_cube(
-            "axe_head", f"horn_tip_up_{tag}", [x12a, 29.68, 7.78], [x12b, 30.52, 8.22],
-            origin=[8.0 + 7.60 * sgn, 27.84, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
-            material="gold_glow",
+            "axe_head", f"horn_tip_up_{tag}", [x12a, 29.42, 7.78], [x12b, 30.36, 8.22],
+            origin=[8.0 + 4.46 * sgn, 27.02, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="mithril_silver", detail="blade_edge",
         )
         asm.add_cube(
-            "axe_head", f"horn_tip_lo_{tag}", [x12a, 18.48, 7.78], [x12b, 19.32, 8.22],
-            origin=[8.0 + 7.60 * sgn, 21.16, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
-            material="gold_glow",
+            "axe_head", f"horn_tip_lo_{tag}", [x12a, 18.64, 7.78], [x12b, 19.58, 8.22],
+            origin=[8.0 + 4.46 * sgn, 21.98, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            material="mithril_silver", detail="blade_edge",
         )
-        # Thin glowing solar cutting-edge lip along outer belly
-        x12, x13 = _xb(8.86, 9.48)
+        x12c, x12d = _xb(6.70, 8.26)
         asm.add_cube(
-            "axe_head", f"edge_glow_{tag}", [x12, 22.20, 7.80], [x13, 26.80, 8.20],
+            "axe_head", f"horn_point_up_{tag}", [x12c, 30.32, 7.82], [x12d, 31.08, 8.18],
+            origin=[8.0 + 4.46 * sgn, 27.02, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            material="mithril_silver", detail="blade_edge",
+        )
+        asm.add_cube(
+            "axe_head", f"horn_point_lo_{tag}", [x12c, 17.92, 7.82], [x12d, 18.68, 8.18],
+            origin=[8.0 + 4.46 * sgn, 21.98, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            material="mithril_silver", detail="blade_edge",
+        )
+        # Subtle glowing solar cutting-edge highlight along central curved belly
+        x12, x13 = _xb(8.78, 9.24)
+        asm.add_cube(
+            "axe_head", f"edge_glow_{tag}", [x12, 22.70, 7.80], [x13, 26.30, 8.20],
             material="gold_glow",
         )
         # Flush solar-crimson diamond rune inlay on front & back of cheek

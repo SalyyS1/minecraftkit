@@ -1416,15 +1416,37 @@ def build_valkyrie_celestial_paladin_boss(
         kf_rot(0.0, 0.0, 0.0, 0.0),
         kf_rot(0.28, 12.0, 0.0, 0.0),
         kf_rot(0.78, -14.0, -12.0, 0.0),
-        kf_rot(1.06, 22.0, 14.0, 0.0),
-        kf_rot(1.38, 22.0, 16.0, 0.0),
+        kf_rot(1.06, 16.0, 8.0, 0.0),
+        kf_rot(1.38, 16.0, 8.0, 0.0),
+        kf_rot(1.74, 12.0, 6.0, 0.0),
         kf_rot(2.2, 0.0, 0.0, 0.0),
     ]
-    atk_t["torso"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.86, -12.0, -18.0, 0.0), kf_rot(1.46, 20.0, 22.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
-    atk_t["head"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.94, 14.0, 12.0, 0.0), kf_rot(1.54, -14.0, -10.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
-    atk_t["arm_r"] = [kf_rot(0.0, -12.0, 0.0, 8.0), kf_rot(0.78, -135.0, -16.0, 18.0), kf_rot(1.06, -108.0, -10.0, 12.0), kf_rot(1.38, -68.0, 14.0, 6.0), kf_rot(2.2, -12.0, 0.0, 8.0)]
-    atk_t["forearm_r"] = [kf_rot(0.0, -16.0, 0.0, 0.0), kf_rot(0.88, -24.0, 0.0, 0.0), kf_rot(1.46, -24.0, 0.0, 0.0), kf_rot(2.2, -16.0, 0.0, 0.0)]
-    atk_t["sun_lance"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.96, 24.0, 0.0, 0.0), kf_rot(1.52, -12.0, 0.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
+    atk_t["torso"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.86, -12.0, -14.0, 0.0), kf_rot(1.38, 14.0, 10.0, 0.0), kf_rot(1.74, 10.0, 8.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
+    atk_t["head"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.94, 14.0, 10.0, 0.0), kf_rot(1.54, -12.0, -8.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
+    atk_t["arm_r"] = [
+        kf_rot(0.0, -12.0, 0.0, -8.0),
+        kf_rot(0.40, -34.0, 12.0, -52.0),
+        kf_rot(0.82, -122.0, 10.0, -30.0),
+        kf_rot(1.28, -32.0, -8.0, -34.0),
+        kf_rot(1.72, -24.0, -6.0, -30.0),
+        kf_rot(2.2, -12.0, 0.0, -8.0),
+    ]
+    atk_t["forearm_r"] = [
+        kf_rot(0.0, -16.0, 0.0, 0.0),
+        kf_rot(0.42, -16.0, 0.0, 0.0),
+        kf_rot(0.88, -18.0, 0.0, 0.0),
+        kf_rot(1.32, -12.0, 0.0, 0.0),
+        kf_rot(1.74, -10.0, 0.0, 0.0),
+        kf_rot(2.2, -16.0, 0.0, 0.0),
+    ]
+    atk_t["sun_lance"] = [
+        kf_rot(0.0, 0.0, 0.0, 0.0),
+        kf_rot(0.42, 16.0, 14.0, 0.0),
+        kf_rot(0.90, 18.0, 8.0, 0.0),
+        kf_rot(1.32, -18.0, -8.0, 0.0),
+        kf_rot(1.74, -10.0, -6.0, 0.0),
+        kf_rot(2.2, 0.0, 0.0, 0.0),
+    ]
     atk_t["arm_l"] = [kf_rot(0.0, -10.0, 0.0, -8.0), kf_rot(0.78, -44.0, 18.0, -34.0), kf_rot(1.38, 20.0, -12.0, -14.0), kf_rot(2.2, -10.0, 0.0, -8.0)]
     atk_t["forearm_l"] = [kf_rot(0.0, -10.0, 0.0, 0.0), kf_rot(0.88, -28.0, 0.0, 0.0), kf_rot(1.48, -12.0, 0.0, 0.0), kf_rot(2.2, -10.0, 0.0, 0.0)]
     atk_t["buckler_l"] = [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.98, 0.0, 16.0, 0.0), kf_rot(1.58, 0.0, -10.0, 0.0), kf_rot(2.2, 0.0, 0.0, 0.0)]
@@ -2026,25 +2048,26 @@ def build_astrum_chronos_scythe_3d(
         material="chronos_gold", detail="armor_trim",
     )
 
-    # 2. Balanced Faceted Polearm Shaft (aspect-clean ~3.4v sections -> zero UV stretch & max_cube <= 7%!)
-    asm.add_cube("weapon", "shaft_seg_1", [7.15, 3.0, 7.15], [8.85, 6.6, 8.85], material="chronos_wrap", detail="grip_wrap")
-    asm.add_cube("weapon", "collar_1", [6.65, 5.9, 6.65], [9.35, 7.6, 9.35], origin=[8.0, 6.75, 8.0], rotation=[0.0, 45.0, 0.0], material="chronos_brass")
-    asm.add_cube("weapon", "shaft_seg_2", [7.2, 6.9, 7.2], [8.8, 10.6, 8.8], material="chronos_indigo")
-    asm.add_cube("weapon", "collar_2", [6.6, 9.9, 6.6], [9.4, 11.6, 9.4], origin=[8.0, 10.75, 8.0], rotation=[0.0, 22.5, 0.0], material="chronos_gold")
-    asm.add_cube("weapon", "shaft_seg_3", [7.15, 10.9, 7.15], [8.85, 14.6, 8.85], material="chronos_wrap", detail="grip_wrap")
-    asm.add_cube("weapon", "collar_3", [6.65, 13.9, 6.65], [9.35, 15.6, 9.35], origin=[8.0, 14.75, 8.0], rotation=[0.0, 45.0, 0.0], material="chronos_brass")
-    asm.add_cube("weapon", "shaft_seg_4", [7.2, 14.9, 7.2], [8.8, 18.6, 8.8], material="chronos_indigo")
-    asm.add_cube("weapon", "collar_4", [6.55, 17.9, 6.55], [9.45, 19.6, 9.45], origin=[8.0, 18.75, 8.0], rotation=[0.0, 45.0, 0.0], material="chronos_gold")
-    asm.add_cube("weapon", "shaft_seg_5", [7.15, 18.9, 7.15], [8.85, 22.4, 8.85], material="chronos_wrap", detail="grip_wrap")
-    asm.add_cube("weapon", "collar_5", [6.65, 21.7, 6.65], [9.35, 23.3, 9.35], origin=[8.0, 22.5, 8.0], rotation=[0.0, 22.5, 0.0], material="chronos_brass")
-    asm.add_cube("weapon", "shaft_seg_6", [7.2, 22.5, 7.2], [8.8, 24.8, 8.8], material="chronos_indigo")
+    # 2. Sleek Faceted Celestial Polearm Shaft (aspect-clean ~3.7v sections, 2 refined gold collars, zero zebra striping)
+    asm.add_cube("weapon", "shaft_seg_1", [7.26, 3.0, 7.26], [8.74, 6.8, 8.74], material="chronos_wrap", detail="grip_wrap")
+    asm.add_cube("weapon", "collar_1", [6.96, 6.4, 6.96], [9.04, 7.6, 9.04], origin=[8.0, 7.0, 8.0], rotation=[0.0, 45.0, 0.0], material="chronos_gold")
+    asm.add_cube("weapon", "shaft_seg_2", [7.32, 7.2, 7.32], [8.68, 11.0, 8.68], material="chronos_indigo")
+    asm.add_cube("weapon", "shaft_seg_3", [7.26, 10.6, 7.26], [8.74, 14.5, 8.74], material="chronos_wrap", detail="grip_wrap")
+    asm.add_cube("weapon", "shaft_seg_4", [7.32, 14.1, 7.32], [8.68, 18.0, 8.68], material="chronos_indigo")
+    asm.add_cube("weapon", "shaft_seg_5", [7.26, 17.6, 7.26], [8.74, 21.6, 8.74], material="chronos_wrap", detail="grip_wrap")
+    asm.add_cube("weapon", "collar_5", [6.92, 21.2, 6.92], [9.08, 22.6, 9.08], origin=[8.0, 21.9, 8.0], rotation=[0.0, 45.0, 0.0], material="chronos_gold")
+    asm.add_cube("weapon", "shaft_seg_6", [7.30, 22.2, 7.30], [8.70, 24.8, 8.70], material="chronos_indigo")
 
     # 3. Ornate Chronos Socket Hub + Back Counter-Spur + Crown Spire (split sub-plates -> small cube share!)
     asm.add_cube("scythe_head", "hub_housing_lo", [6.2, 22.6, 6.75], [10.2, 25.0, 9.25], material="chronos_indigo", detail="armor_plate")
     asm.add_cube("scythe_head", "hub_housing_hi", [6.4, 24.4, 6.85], [10.6, 26.8, 9.15], material="chronos_indigo", detail="armor_plate")
     asm.add_cube(
-        "scythe_head", "hub_bezel_plate", [6.6, 23.0, 6.35], [9.8, 26.2, 9.65],
-        origin=[8.2, 24.6, 8.0], rotation=[0.0, 0.0, 45.0], material="chronos_brass", detail="armor_trim",
+        "scythe_head", "hub_bezel_plate_f", [6.6, 23.0, 6.35], [9.8, 26.2, 7.25],
+        origin=[8.2, 24.6, 6.8], rotation=[0.0, 0.0, 45.0], material="chronos_brass", detail="armor_trim",
+    )
+    asm.add_cube(
+        "scythe_head", "hub_bezel_plate_b", [6.6, 23.0, 8.75], [9.8, 26.2, 9.65],
+        origin=[8.2, 24.6, 9.2], rotation=[0.0, 0.0, 45.0], material="chronos_brass", detail="armor_trim",
     )
     asm.add_cube(
         "scythe_head", "hub_crown_base", [6.9, 26.1, 6.9], [9.3, 28.5, 9.1],
@@ -2093,22 +2116,30 @@ def build_astrum_chronos_scythe_3d(
             material="chronos_gold",
         )
 
-    # 5. Sweeping 100% CSG-Welded Crescent Starlight-Steel Razor Blade (zero z-fight, distinct Z thicknesses!)
+    # 5. Extended Sweeping Lunar-Crescent Starlight-Steel Razor Blade (+35% reach, sleek taper, 0 z-fight, 1 component)
     blade_segments = [
-        ("blade_neck_a", 9.4, 25.0, 14.2, 27.5, 0.76, 10.4, 26.0, 22.5, "chronos_brass", "armor_trim"),
-        ("blade_spine_1", 12.6, 25.8, 17.6, 28.3, 0.66, 15.1, 27.05, 0.0, "chronos_indigo", "armor_plate"),
-        ("blade_steel_1", 12.2, 24.0, 17.4, 26.7, 0.50, 14.8, 25.35, 0.0, "chronos_steel", "blade_edge"),
-        ("blade_edge_1", 12.6, 23.0, 17.0, 25.0, 0.36, 14.8, 24.0, 0.0, "chronos_edge", "blade_rune"),
-        ("blade_spine_2", 16.4, 24.4, 21.2, 27.3, 0.62, 18.8, 25.85, -22.5, "chronos_indigo", "armor_plate"),
-        ("blade_steel_2", 16.0, 22.6, 20.8, 25.5, 0.46, 18.4, 24.05, -22.5, "chronos_steel", "blade_edge"),
-        ("blade_edge_2", 16.2, 21.4, 20.4, 23.6, 0.32, 18.3, 22.5, -22.5, "chronos_edge", "blade_rune"),
-        ("blade_spine_3", 19.2, 20.6, 23.6, 24.4, 0.56, 21.4, 22.5, -45.0, "chronos_gold", "armor_trim"),
-        ("blade_steel_3", 18.6, 19.2, 23.0, 22.6, 0.42, 20.8, 20.9, -45.0, "chronos_steel", "blade_edge"),
-        ("blade_edge_3", 18.4, 18.0, 22.4, 20.6, 0.24, 20.4, 19.3, -45.0, "chronos_edge", "blade_rune"),
-        ("blade_tip_upper", 20.5, 16.2, 23.9, 20.1, 0.38, 22.2, 18.15, -22.5, "chronos_steel", "blade_edge"),
-        ("blade_tip_point", 20.0, 13.4, 23.0, 17.5, 0.16, 21.5, 15.45, -45.0, "cyan_glow", "magma_core"),
-        ("blade_fuller_a", 13.4, 25.2, 17.0, 26.6, 0.84, 15.2, 25.9, 0.0, "chronos_gold", "armor_trim"),
-        ("blade_fuller_b", 17.0, 23.6, 20.2, 25.0, 0.80, 18.6, 24.3, -22.5, "chronos_gold", "armor_trim"),
+        # Stage 1 (+22.5 deg rising arc out of socket hub)
+        ("blade_neck_a", 9.5, 24.8, 14.4, 27.1, 0.70, 9.8, 26.8, 22.5, "chronos_brass", "armor_trim"),
+        ("blade_steel_1", 10.0, 23.6, 14.5, 26.0, 0.54, 9.8, 26.8, 22.5, "chronos_steel", "blade_edge"),
+        ("blade_edge_1", 10.5, 22.9, 14.3, 25.0, 0.40, 9.8, 26.8, 22.5, "chronos_edge", "blade_rune"),
+        # Stage 2 (0 deg high crown crest, deeply welded into Stage 1 & Stage 3)
+        ("blade_spine_2", 14.0, 26.7, 19.1, 28.9, 0.64, 16.55, 27.8, 0.0, "chronos_indigo", "armor_plate"),
+        ("blade_fuller_a", 14.8, 27.1, 18.4, 28.6, 0.80, 16.6, 27.85, 0.0, "chronos_gold", "armor_trim"),
+        ("blade_steel_2", 14.2, 25.5, 19.0, 27.9, 0.50, 16.6, 26.7, 0.0, "chronos_steel", "blade_edge"),
+        ("blade_edge_2", 14.5, 24.8, 18.8, 26.9, 0.36, 16.65, 25.85, 0.0, "chronos_edge", "blade_rune"),
+        # Stage 3 (-22.5 deg outer crescent sweep, staggered x0 -> zero coplanar faces, deeply welded)
+        ("blade_spine_3", 18.2, 26.6, 23.4, 28.9, 0.60, 18.4, 25.4, -22.5, "chronos_indigo", "armor_plate"),
+        ("blade_fuller_b", 19.1, 27.0, 22.7, 28.6, 0.74, 18.4, 25.4, -22.5, "chronos_gold", "armor_trim"),
+        ("blade_steel_3", 18.4, 25.4, 23.3, 27.9, 0.46, 18.4, 25.4, -22.5, "chronos_steel", "blade_edge"),
+        ("blade_edge_3", 18.6, 24.7, 23.0, 26.9, 0.32, 18.4, 25.4, -22.5, "chronos_edge", "blade_rune"),
+        # Stage 4 (-45 deg steep reaper drop, staggered x0 -> zero coplanar faces, deeply welded)
+        ("blade_spine_4", 22.7, 24.4, 27.5, 26.7, 0.52, 23.0, 23.6, -45.0, "chronos_gold", "armor_trim"),
+        ("blade_steel_4", 22.9, 23.4, 27.4, 25.9, 0.38, 23.0, 23.6, -45.0, "chronos_steel", "blade_edge"),
+        ("blade_edge_4", 23.1, 22.7, 27.0, 24.9, 0.28, 23.0, 23.6, -45.0, "chronos_edge", "blade_rune"),
+        # Stage 5 (sleek razor crystal needle point curving inward, solidly welded to Stage 4)
+        ("blade_tip_upper", 25.7, 17.6, 27.9, 22.2, 0.42, 26.8, 19.9, 0.0, "chronos_steel", "blade_edge"),
+        ("blade_tip_mid", 25.6, 14.4, 27.6, 18.4, 0.32, 25.6, 18.4, -22.5, "chronos_edge", "blade_rune"),
+        ("blade_tip_point", 24.8, 11.9, 26.6, 15.6, 0.22, 25.5, 15.6, -45.0, "cyan_glow", "magma_core"),
     ]
     for cname, x0, y0, x1, y1, zh, ox, oy, rz, mat, det in blade_segments:
         asm.add_cube(
@@ -2120,9 +2151,9 @@ def build_astrum_chronos_scythe_3d(
 
     # 6. 5 Twinkling 4-Point Star-Sparkle Glint Cards
     glint_anchors = [
-        (22.6, 15.2, 8.0, 0.0),
-        (21.2, 22.2, 8.0, 45.0),
-        (15.2, 25.8, 6.2, -22.5),
+        (25.2, 12.2, 8.0, 0.0),
+        (27.2, 22.8, 8.0, 45.0),
+        (17.4, 28.2, 6.2, -22.5),
         (8.0, 31.3, 8.0, 22.5),
         (8.0, 24.4, 5.2, -45.0),
     ]
@@ -2153,11 +2184,11 @@ def build_astrum_chronos_scythe_3d(
 
     slash_map: AnimTracks = {
         "weapon": [
-            kf_pos(0.0, 0.0, 0.0, 0.0), kf_pos(0.36, 0.0, 2.2, 1.4),
-            kf_pos(0.64, 0.0, 0.4, -2.6), kf_pos(1.15, 0.0, 1.1, -0.8), kf_pos(1.8, 0.0, 0.0, 0.0),
-            kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.36, 18.0, -48.0, -34.0),
-            kf_rot(0.64, -22.0, 68.0, 46.0), kf_rot(0.95, -16.0, 72.0, 40.0),
-            kf_rot(1.40, 6.0, 14.0, 8.0), kf_rot(1.8, 0.0, 0.0, 0.0),
+            kf_pos(0.0, 0.0, 0.0, 0.0), kf_pos(0.34, -1.0, 2.2, 1.0),
+            kf_pos(0.58, 1.2, 0.6, -1.8), kf_pos(1.02, 0.8, 1.2, -0.8), kf_pos(1.8, 0.0, 0.0, 0.0),
+            kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.34, 14.0, -14.0, -38.0),
+            kf_rot(0.58, -18.0, 20.0, 56.0), kf_rot(0.96, -12.0, 16.0, 36.0),
+            kf_rot(1.40, 4.0, 6.0, 8.0), kf_rot(1.8, 0.0, 0.0, 0.0),
         ],
         "scythe_head": [kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(0.72, 0.0, 4.0, 0.0), kf_rot(1.8, 0.0, 0.0, 0.0)],
         "astrolabe_gear": [
