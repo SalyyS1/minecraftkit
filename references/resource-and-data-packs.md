@@ -113,14 +113,14 @@ To draw or edit pixel art headlessly in Aseprite and export it as vanilla pack a
 
 When Aseprite is not required or you need corpus-calibrated pixel art, custom Chest GUIs/HUDs/fonts, or a verified multi-version pack ZIP in 1 call:
 
-- **2D Oklab RPG sprites or Family 5 UI/HUD/Font packs** (`mc_studio_generate_2d_or_ui_pack`):
-  - Enumerate all archetypes, themes, and UI pack IDs: `{"preset": "list"}`.
-  - Generate a 16x16 or 32x32 Oklab split-bevel sprite with realism scoring and crisp upscaled inline preview: `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold", "size": 16, "frames": 4}`.
+- **2D Oklab RPG sprites, 22 bespoke animated sprites, or Family 5 UI/HUD/Font packs** (`mc_studio_generate_2d_or_ui_pack`):
+  - Enumerate all archetypes, themes, 22 bespoke animated sprites (10 32x32 + 12 16x16 vanilla RPG/crop icons), and 3 UI pack IDs: `{"preset": "list"}`.
+  - Generate procedural 16x16/32x32 sprites (`{"mode": "sprite", "archetype": "sword", "theme": "solar_gold", "size": 16, "frames": 4}`), individual bespoke icons (`{"mode": "vanilla_16", "sprite_id": "pyro_fireball_skill_16"}` or `{"mode": "bespoke_32", "sprite_id": "solaris_katana_glint_2d"}`), or full animated packs (`{"preset": "v67_vanilla16_2d"}` / `{"preset": "v64_anim_2d"}`).
   - Generate a Family 5 UI/HUD/Font pack (`ornate_forge_chest_gui`, `mmorpg_bossbar_skill_hud`, `pixel_rank_badges_pack`) with real `font/*.json` (370 negative-space glyphs) and inline PNG preview: `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}`.
-- **Judge 2D animated sprites or 3D pack models** (`mc_studio_judge_model`):
+- **Judge 2D animated sprites or 3D pack models (Judge v6.4)** (`mc_studio_judge_model`):
   - Score animated 2D sprite strips across 5 pixel-art axes (`palette_lock`, `silhouette_readability`, `motion_and_loop`, `smear_and_energy_arcs`, `oklab_realism`): `{"mode": "2d", "sheet_path": "/path/to/sprite.png"}`.
-  - Score 3D `.bbmodel` or MC 3D `.json` models across 7 corpus-calibrated axes: `{"mode": "3d", "model_path": "/path/to/model.bbmodel"}`.
+  - Score 3D `.bbmodel` or MC 3D `.json` models across 7 corpus-calibrated axes + `v64_style_commercial` diagnostics: `{"mode": "3d", "model_path": "/path/to/model.bbmodel", "target_style_school": "auto", "strict_commercial": true}`.
 - **3D-pixel voxel sculpting & bilingual prompt-to-3D pack assets** (`mc_studio_voxel_sculpt_3d`, `mc_studio_prompt_to_3d`, `mc_studio_export_bb_plugin`):
-  - Sculpt 3D-pixel items/masks/props from presets or custom tri-view ASCII blueprints (`mc_studio_voxel_sculpt_3d`), compile Vietnamese/English prompts with self-critique (`mc_studio_prompt_to_3d`), or export Blockbench Desktop plugins and GeckoLib 4 / AzureLib bundles (`mc_studio_export_bb_plugin`).
-- **Compile & validate dual-era resource pack ZIP** (`mc_studio_compile_multiversion_pack`):
-  - Pass `{"assets_dir": "/path/to/generated_assets", "namespace": "omnisamp"}` to build a ZipSlip-hardened dual-era pack ZIP (Format 46 for 1.21.4 + Format 65+ for 1.21.9-26.3+), run `validate_resource_pack`, compute SHA-256, and emit Nexo, ItemsAdder, and ModelEngine YAML snippets.
+  - Sculpt 3D-pixel items/masks/props from presets or custom tri-view ASCII blueprints (`mc_studio_voxel_sculpt_3d`), compile VI/Telex/Slang/Vinglish/EN prompts across 6 Style Schools (`mc_studio_prompt_to_3d`), or export Blockbench Desktop plugin v2.5.0 (10 actions) and GeckoLib 4 / AzureLib bundles (`mc_studio_export_bb_plugin`).
+- **Compile & validate dual-era resource pack ZIP + 11 enterprise server configs + 36 `.ogg` Foley sounds** (`mc_studio_compile_multiversion_pack`):
+  - Pass `{"assets_dir": "/path/to/generated_assets", "namespace": "omnisamp", "bundle_server_configs": true, "synthesize_sounds": true}` to build a ZipSlip-hardened dual-era pack ZIP (Format 46 for 1.21.4 + Format 65+ for 1.21.9-26.3+), bundle 11 enterprise YAML server configs (`MythicMobs`, `ModelEngine v4`, `MCPets`, `Nexo`, `ItemsAdder`, `CraftEngine`, `CustomCrops`, `BetterHUD`, `TAB`, `HMCCosmetics`), synthesize 36 procedural `.ogg` Foley sounds + `sounds.json`, run `validate_resource_pack`, and compute SHA-256.

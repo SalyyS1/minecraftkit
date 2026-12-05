@@ -90,21 +90,21 @@ Test static format validation, exporter reproducibility, exact runtime load, res
 
 Use the built-in pure-Python studio tools (zero Blender dependency) for 1-call generation, bilingual prompt-to-3D compilation, 3D-pixel voxel sculpting, rendering, 7-axis judging, GeckoLib/Blockbench export, and geometry auditing:
 
-- **Compile any Vietnamese or English prompt to a self-critiqued 3D model** (`mc_studio_prompt_to_3d`):
-  - Pass `{"prompt": "Ho ly chin duoi long trang tuyet", "max_rounds": 3, "target_score": 88.0, "render_gifs": true, "export_geckolib": false}` (supports natural Vietnamese or English descriptions).
-  - Runs closed-loop self-critique via `omni_model_judge`, guarantees 0 OBB overlaps and 0 coplanar Z-fights, writes `.bbmodel` + optional MC `.json` + turntable/action GIFs + optional GeckoLib 4 / AzureLib bundle, and embeds the contact PNG inline.
+- **Compile any Vietnamese, Telex, Slang, Vinglish, or English prompt to a self-critiqued 3D model** (`mc_studio_prompt_to_3d`):
+  - Pass `{"prompt": "be cao tuyet chibi bong bong de thuong", "style_school": "auto", "ensure_commercial_anims": true, "chroma_variants": ["crimson", "frost"], "max_rounds": 3, "target_score": 88.0, "render_gifs": true, "export_geckolib": false}` (supports SCHEMA_VERSION 6.9 VI/Telex/Slang/Vinglish/EN prompts across all 6 Creator Style Schools: `cinematic_boss`, `vanilla_plus`, `ornate_fantasy`, `chibi_plush`, `anime_figurine`, `animated_relic_64x`).
+  - Runs closed-loop Judge v6.4 self-critique, ensures full 5-state boss/pet/mount or 7-clip Crop Physics animations, optionally synthesizes Oklch Chroma skin variants, guarantees 0 OBB overlaps and 0 coplanar Z-fights, writes `.bbmodel` + optional MC `.json` + turntable/action GIFs + optional GeckoLib 4 / AzureLib bundle, and embeds the contact PNG inline.
 - **Sculpt 3D-pixel voxel models or carve custom tri-view blueprints** (`mc_studio_voxel_sculpt_3d`):
   - List all 6 presets (`shrine_kitsune_mask_3dpixel`, `snow_bunny_plushie_3dpixel`, `jade_dragon_totem_3dpixel`, `celestial_moon_blade_3dpixel`, `royal_crown_halo_3dpixel`, `arcane_lantern_staff_3dpixel`): `{"action": "list"}`.
   - Generate any preset with optional `palette_override`: `{"action": "generate", "asset_id": "shrine_kitsune_mask_3dpixel", "render_gifs": true}`.
   - Carve custom 2D Front (XY), Side (ZY), and Top (XZ) ASCII pixel grids via 3D Visual Hull -> Greedy Rectangular Cuboids (0/0 OBB guarantee): `{"action": "carve_triview", "name": "jade_idol", "front_grid": [...], "side_grid": [...], "top_grid": [...], "palette_map": {"X": "#FFFFFF", "G": "gold_filigree"}}`.
-- **Judge 3D models (7 axes) or animated 2D sprite sheets (5 axes)** (`mc_studio_judge_model`):
-  - 3D mode: `{"mode": "3d", "model_path": "/path/to/model.bbmodel", "archetype": "weapon_3d"}` returns 0..100 score, letter grade, 7 corpus-calibrated subscores (albedo, silhouette, articulation, animation physics, geometry, UV craft, VFX), concrete fix prescriptions, and an inline 2x2 multiview contact PNG. Works standalone via built-in fallback priors.
+- **Judge 3D models (Judge v6.4 7-axis + style/commercial) or animated 2D sprite sheets (5 axes)** (`mc_studio_judge_model`):
+  - 3D mode: `{"mode": "3d", "model_path": "/path/to/model.bbmodel", "target_style_school": "chibi_plush", "strict_commercial": true}` returns 0..100 score, letter grade, 7 corpus-calibrated subscores, `v64_style_commercial` diagnostics (style match, palette discipline, warm-cool Oklab shift, commercial animation coverage), concrete fix prescriptions, and an inline 2x2 multiview contact PNG.
   - 2D mode: `{"mode": "2d", "sheet_path": "/path/to/sprite.png", "mcmeta_path": "/path/to/sprite.png.mcmeta"}` returns 0..100 score across 5 pixel-art axes plus an upscaled inline preview.
-- **Export Blockbench Desktop plugin & GeckoLib 4 / AzureLib bundles** (`mc_studio_export_bb_plugin`):
-  - Export the installable Blockbench Desktop plugin (`omni_studio_bb_plugin.js`): `{"action": "plugin", "out_dir": "/path/to/out"}`.
+- **Export Blockbench Desktop plugin v2.5.0 (10 actions) & GeckoLib 4 / AzureLib bundles** (`mc_studio_export_bb_plugin`):
+  - Export the installable Blockbench Desktop plugin v2.5.0 (`omni_studio_bb_plugin.js`, 10 interactive actions): `{"action": "plugin", "out_dir": "/path/to/out"}`.
   - Convert any `.bbmodel` into a validated GeckoLib 4 / AzureLib bundle (`.geo.json`, `.animation.json`, diffuse + emissive textures): `{"action": "geckolib", "bbmodel_path": "/path/to/model.bbmodel"}` (or `action="both"`).
-- **List or generate 17 corpus-calibrated 3D presets** (`mc_studio_generate_3d_asset`):
-  - List all presets: `{"action": "list"}` across `bosses` (`abyssal_sovereign_boss`, `infernal_elder_dragon`, `crystal_colossus_boss`, `soul_reaper_wraith`), `weapons` (`solaris_greatsword_3d`, `solaris_battleaxe_3d`, `solaris_astral_scythe_3d`, `solaris_runed_pickaxe_3d`), `furniture_crops_fishing` (`arcanist_spell_table`, `mimic_treasure_chest`, `royal_dragon_throne`, `starlight_berry_crop`, `abyssal_lanternfish_fishing`), and `pets_mounts_cosmetics` (`nine_tail_kitsune_pet`, `runebound_war_stag_mount`, `valkyrie_seraph_wings`, `wayfarer_adventurer_backpack`).
+- **List or generate all 40 flagship studio catalog presets (37 3D models + 3 UI packs)** (`mc_studio_generate_3d_asset`):
+  - List all 40 presets: `{"action": "list"}` across bosses, hybrid bosses, 6 Creator Style Schools, weapons/relics, furniture/crops/fishing, pets/mounts/cosmetics, and Family 5 UI/HUD/Font packs.
   - Generate with auto-validation and inline preview: `{"asset_id": "solaris_greatsword_3d", "render_gifs": true, "gif_size": 384}`. Enforces 0 OBB overlaps and 0 coplanar Z-fights automatically.
 - **Render turntable, action, or multi-stage GIFs** (`mc_studio_render_blockbench_gifs`):
   - Single `.bbmodel` or MC 3D `.json`: `{"model_path": "/path/to/model.bbmodel", "mode": "both", "clip": "attack", "frames": 24, "size": 384}`.

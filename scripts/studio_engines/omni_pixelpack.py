@@ -4718,6 +4718,11 @@ class CubePart:
     color_idx: int = 0
     uuid_str: str = ""
     inflate: float = 0.0
+    cutout_profile: str = ""
+    cutout_axis: str = ""
+    cutout_flip_u: bool = False
+    cutout_flip_v: bool = False
+    cutout_emissive_tip: bool = False
 
 
 @dataclass
@@ -4843,6 +4848,8 @@ def choose_compact_atlas_resolution(
         (128, 128),
         (256, 128),
         (256, 256),
+        (512, 256),
+        (512, 512),
     ),
 ) -> Tuple[int, int]:
     """Select the smallest power-of-two UV atlas resolution that fits all face rects."""
@@ -4874,6 +4881,515 @@ def _contour_color(rgb: Tuple[int, int, int]) -> Tuple[int, int, int]:
     C_out = C * 0.82
     h_out = (h + clamp(ang_diff(h, 268.0) * 0.30, -22.0, 22.0)) % 360.0
     return clip_oklch_to_srgb(L_out, C_out, h_out)
+
+
+CUTOUT_PROFILES: frozenset[str] = frozenset(
+    {
+        "feather_primary",
+        "feather_covert",
+        "dragon_wing_web",
+        "fur_cheek_ruff",
+        "tail_flame_tuft",
+        "tattered_shroud",
+        "blade_razor_edge",
+        "crescent_scythe_edge",
+        "kabuto_crescent",
+        "sakura_blossom_sprig",
+        "dorsal_fin_crest",
+        "chitin_web_fringe",
+        "slash_crescent_ribbon",
+        "vortex_flame_plume",
+        "venom_stream_ribbon",
+        "solar_halo_arc",
+    }
+)
+
+
+def paint_expressive_eye_catchlight(
+    set_px: Callable[[int, int, Tuple[int, int, int], bool], None],
+    fw: int,
+    fh: int,
+    eye_y: int,
+    left_x: int,
+    right_x: int,
+    gem_ramp: Sequence[Tuple[int, int, int]],
+    socket_col: Tuple[int, int, int] = (20, 18, 28),
+    eye_width: int = 2,
+    glow_iris: bool = True,
+) -> None:
+    """Paint recessed eye sockets, vivid irises, and crisp 1px pure white catchlights."""
+    g_hi = gem_ramp[-1]
+    g_mid = gem_ramp[max(0, len(gem_ramp) - 3)]
+    g_deep = gem_ramp[max(0, len(gem_ramp) - 5)]
+    catchlight = (255, 255, 255)
+
+    for base_x, is_left in ((left_x, True), (right_x, False)):
+        # Dark recessed upper lash/brow shadow above eye
+        if eye_y - 1 >= 0:
+            for dx in range(eye_width):
+                set_px(base_x + dx, eye_y - 1, socket_col, False)
+        if eye_width >= 2:
+            # 2px wide eye: dark socket pupil + vivid iris + crisp 1px white upper catchlight
+            inner_x = base_x + 1 if is_left else base_x
+            outer_x = base_x if is_left else base_x + 1
+            set_px(outer_x, eye_y, g_mid, glow_iris)
+            set_px(inner_x, eye_y, g_hi, glow_iris)
+            if eye_y + 1 < fh:
+                set_px(outer_x, eye_y + 1, g_deep, glow_iris)
+                set_px(inner_x, eye_y + 1, g_mid, glow_iris)
+                # Place 1px pure white specular catchlight in top-inner corner of iris
+                set_px(inner_x, eye_y, catchlight, False)
+            else:
+                set_px(outer_x, eye_y, catchlight, False)
+        else:
+            set_px(base_x, eye_y, g_hi, glow_iris)
+            if eye_y + 1 < fh:
+                set_px(base_x, eye_y + 1, g_mid, glow_iris)
+                set_px(base_x, eye_y, catchlight, False)
+
+
+def paint_cutout_plane_mask(
+    atlas: np.ndarray,
+    emissive_atlas: np.ndarray,
+    uv: Tuple[int, int, int, int],
+    profile: str,
+    ramp: Sequence[Tuple[int, int, int]],
+    accent_ramp: Sequence[Tuple[int, int, int]],
+    gem_ramp: Sequence[Tuple[int, int, int]],
+    seed: int = 0,
+    force_emissive: bool = False,
+    flip_u: bool = False,
+    flip_v: bool = False,
+    emissive_tip: bool = False,
+) -> None:
+    """Paint an RGBA alpha-cutout silhouette (alpha=0 outside, Oklab-shaded alpha=255 inside)."""
+    u1, v1, u2, v2 = uv
+    fw = max(1, u2 - u1)
+    fh = max(1, v2 - v1)
+    n_r = len(ramp)
+    acc_max = len(accent_ramp) - 1
+    gem_max = len(gem_ramp) - 1
+    prof = str(profile or "").strip().lower()
+
+    def pick_r(r: Sequence[Tuple[int, int, int]], idx_f: float, lo: float = 0.0) -> Tuple[int, int, int]:
+        return r[int(round(clamp(idx_f, lo, float(len(r) - 1))))]
+
+    # Clear entire UV patch to fully transparent first
+    atlas[v1:v2, u1:u2, :] = 0
+    emissive_atlas[v1:v2, u1:u2, :] = 0
+
+    opaque_count = 0
+    for ly in range(fh):
+        v_raw = (ly + 0.5) / float(fh)
+        v = (1.0 - v_raw) if flip_v else v_raw
+        for lx in range(fw):
+            u_raw = (lx + 0.5) / float(fw)
+            u = (1.0 - u_raw) if flip_u else u_raw
+            hval = ((lx * 37 + ly * 91 + seed * 17) & 15) / 15.0 - 0.5
+
+            inside = False
+            col = ramp[min(4, n_r - 1)]
+            is_glow = force_emissive
+
+            if prof == "feather_primary":
+                # Lush overlapping barbed primary flight feather plumage with gilded rachis
+                if fw >= 5:
+                    # Multi-quill fan filling full panel width with serrated feather tips
+                    n_q = max(2, min(4, fw // 3))
+                    q_u = (u * n_q) % 1.0
+                    q_idx = int(min(n_q - 1, u * n_q))
+                    q_len = 0.96 - 0.08 * (q_idx / max(1, n_q - 1))
+                    cx = 0.50 + 0.06 * math.sin(v * math.pi)
+                    taper = max(0.0, 1.0 - 0.65 * max(0.0, (v - 0.45) / 0.55) ** 1.45)
+                    hw = 0.48 * taper
+                    if fh >= 6 and (ly % 3 == 2) and v > 0.42 and v < 0.88:
+                        hw *= 0.88
+                    dist_c = abs(q_u - cx)
+                    if (v < 0.36 or dist_c <= max(hw, 0.50 / float(max(2, fw // n_q)))) and v <= q_len:
+                        inside = True
+                        rachis_w = max(0.09, 0.50 / float(max(2, fw // n_q)))
+                        if dist_c <= rachis_w and v < q_len - 0.10:
+                            col = accent_ramp[min(6, acc_max)]
+                        elif v >= q_len - 0.16 and emissive_tip:
+                            col = gem_ramp[min(gem_max, max(0, gem_max - 1))]
+                            is_glow = True
+                        else:
+                            barb = ((lx + ly) % 3) - 1
+                            side_bias = 0.55 if q_u < cx else -0.40
+                            stop = 5.2 - 1.35 * v + side_bias + barb * 0.45 + hval * 0.30
+                            col = pick_r(ramp, stop, lo=1.5)
+                else:
+                    cx = 0.50 + 0.08 * math.sin(v * math.pi * 0.90)
+                    taper = max(0.0, 1.0 - 0.68 * max(0.0, (v - 0.30) / 0.70) ** 1.50)
+                    hw = 0.49 * taper
+                    dist_c = abs(u - cx)
+                    if dist_c <= max(hw, 0.55 / float(fw)) and v <= 0.98:
+                        inside = True
+                        rachis_w = max(0.09, 0.60 / float(fw))
+                        if dist_c <= rachis_w and v < 0.86:
+                            col = accent_ramp[min(6, acc_max)]
+                        elif v >= 0.80 and emissive_tip:
+                            col = gem_ramp[min(gem_max, max(0, gem_max - 1))]
+                            is_glow = True
+                        else:
+                            barb = ((lx + ly) % 3) - 1
+                            side_bias = 0.60 if u < cx else -0.45
+                            stop = 5.2 - 1.35 * v + side_bias + barb * 0.45 + hval * 0.30
+                            col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "feather_covert":
+                # Plush scalloped multi-feather overlapping covert plumage fan
+                scallop = 0.14 * abs(math.sin(u * math.pi * 3.0))
+                hem_v = 0.84 + scallop
+                if v <= min(0.98, hem_v) and 0.02 <= u <= 0.98:
+                    inside = True
+                    q_u = (u * 3.0) % 1.0
+                    if abs(q_u - 0.5) <= max(0.08, 0.50 / float(max(2, fw // 3))) and v < 0.78:
+                        col = accent_ramp[min(5, acc_max)]
+                    elif v >= hem_v - 0.12 and emissive_tip:
+                        col = gem_ramp[min(gem_max, max(0, gem_max - 1))]
+                        is_glow = True
+                    else:
+                        barb = 0.45 if ((lx + ly) % 2 == 0) else -0.35
+                        stop = 5.4 - 1.5 * v + barb + hval * 0.25
+                        col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "dragon_wing_web":
+                # Continuous arched scalloped bat/dragon wing membrane spanning wing phalanges
+                scallop_v = 0.96 - 0.27 * (math.sin(math.pi * u) ** 1.30)
+                if v <= scallop_v:
+                    inside = True
+                    edge_dist = scallop_v - v
+                    # Curved internal wing veins radiating from leading edge
+                    vein_phase = abs(((u * 3.0) - v * 0.35) % 1.0 - 0.5)
+                    is_vein = (vein_phase < 0.075) or (v < 0.11) or (u < 0.09) or (u > 0.91)
+                    if edge_dist < 0.11 and emissive_tip:
+                        col = gem_ramp[max(0, gem_max - 2)]
+                        is_glow = True
+                    elif edge_dist < 0.09:
+                        col = ramp[min(1, n_r - 1)]
+                    elif is_vein:
+                        col = ramp[min(2, n_r - 1)]
+                    else:
+                        # Rich backlit translucent membrane gradient
+                        stop = 4.9 - 2.1 * (v / max(0.2, scallop_v)) + 0.55 * math.sin(math.pi * u) + hval * 0.40
+                        col = pick_r(ramp, stop, lo=1.0)
+
+            elif prof == "fur_cheek_ruff":
+                # Jagged 3-tuft organic snowy/vermilion fur cluster (attached at u=0, spiking toward u=1)
+                # 3 overlapping triangular fur spikes across v
+                tuft_env = 0.0
+                for tc, tw, tlen in ((0.22, 0.24, 0.94), (0.50, 0.28, 0.98), (0.78, 0.24, 0.88)):
+                    dv = abs(v - tc) / max(0.05, tw)
+                    if dv <= 1.0:
+                        tuft_env = max(tuft_env, tlen * (1.0 - 0.82 * (dv ** 1.25)))
+                if u <= max(0.18, tuft_env):
+                    inside = True
+                    tip_frac = u / max(0.20, tuft_env)
+                    strand = 0.45 if ((ly + (lx & 1)) % 2 == 0) else -0.35
+                    if tip_frac > 0.80 and emissive_tip:
+                        col = accent_ramp[min(6, acc_max)]
+                    else:
+                        stop = 3.6 + 2.6 * tip_frac + strand + hval * 0.30
+                        col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "tail_flame_tuft":
+                # Sweeping teardrop flame-plume wisp tapering from base (v=0) to sharp flame tip (v=1)
+                cx = 0.50 + 0.14 * math.sin(v * math.pi * 1.5)
+                swell = math.sin(min(1.0, v * 1.15) * math.pi)
+                lick = 0.12 * math.sin(v * math.pi * 5.0 + seed) * (1.0 - v)
+                hw = 0.46 * (0.45 + 0.55 * swell) * (1.0 - 0.85 * (v ** 1.4)) + max(0.0, lick)
+                if abs(u - cx) <= max(hw, 0.55 / float(fw)) and v <= 0.98:
+                    inside = True
+                    if v >= 0.65 and emissive_tip:
+                        col = gem_ramp[min(gem_max, int(round(gem_max - 2 + 2 * (v - 0.65) / 0.35)))]
+                        is_glow = True
+                    elif v >= 0.55:
+                        col = accent_ramp[min(acc_max, int(round(3 + 3 * (v - 0.55) / 0.45)))]
+                    else:
+                        stop = 4.2 + 1.8 * v + (0.45 if abs(u - cx) < hw * 0.45 else -0.45) + hval * 0.35
+                        col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "tattered_shroud":
+                # Flowing ragged cape/cloak hem solid at top (v < 0.38), splitting into 3-4 jagged tatters
+                wave = (
+                    0.56
+                    + 0.24 * math.sin(u * math.pi * 3.5 + 0.5)
+                    + 0.18 * math.cos(u * math.pi * 7.0 + seed * 0.7)
+                )
+                hem_v = clamp(wave, 0.36, 0.98)
+                # Cut narrow vertical notches between streamers below v=0.52
+                notch = (v > 0.52) and (abs((u * 3.0) % 1.0 - 0.5) > 0.42)
+                if v <= hem_v and not notch:
+                    inside = True
+                    weave = 0.30 if ((lx + ly) & 1) == 0 else -0.30
+                    if (hem_v - v) < 0.11 and emissive_tip:
+                        col = gem_ramp[max(0, gem_max - 2)]
+                        is_glow = True
+                    elif (hem_v - v) < 0.10:
+                        col = accent_ramp[min(4, acc_max)]
+                    else:
+                        stop = 4.4 - 1.8 * v + weave + hval * 0.30
+                        col = pick_r(ramp, stop, lo=1.0)
+
+            elif prof == "blade_razor_edge":
+                # Curved razor-sharp katana/greatsword bevel edge (auto-adapts horizontal vs vertical blades)
+                if fw > fh * 1.4:
+                    # Horizontal blade along u (held katana/spade): spine at v=0, razor cutting edge at v=1
+                    tip_env = max(0.0, (u - 0.78) / 0.22)
+                    edge_v = 0.96 * (1.0 - 0.75 * (tip_env ** 1.4))
+                    spine_v = 0.04 + 0.14 * (tip_env ** 1.3)
+                    if spine_v <= v <= edge_v and u <= 0.98:
+                        inside = True
+                        rel_v = (v - spine_v) / max(0.08, edge_v - spine_v)
+                        if rel_v >= 0.72:
+                            col = ramp[min(n_r - 1, 7)]
+                        elif rel_v <= 0.22:
+                            col = ramp[min(n_r - 1, 1)]
+                        elif emissive_tip and (lx % 5 == 2) and 0.35 <= rel_v <= 0.55:
+                            col = gem_ramp[max(0, gem_max - 1)]
+                            is_glow = True
+                        else:
+                            stop = 3.4 + 2.8 * rel_v + hval * 0.22
+                            col = pick_r(ramp, stop, lo=1.0)
+                else:
+                    # Vertical blade along v: spine at u=0, razor cutting edge sweeps to kissaki point at v=0
+                    edge_u = 0.94 * (1.0 - 0.75 * max(0.0, (0.28 - v) / 0.28) ** 1.4)
+                    spine_u = 0.08 + 0.18 * max(0.0, (0.22 - v) / 0.22) ** 1.3
+                    if spine_u <= u <= edge_u and v >= 0.02:
+                        inside = True
+                        rel_u = (u - spine_u) / max(0.08, edge_u - spine_u)
+                        if rel_u >= 0.76:
+                            col = ramp[min(n_r - 1, 7)]
+                        elif rel_u <= 0.22:
+                            col = ramp[min(n_r - 1, 1)]
+                        elif emissive_tip and (ly % 4 == 1) and 0.30 <= rel_u <= 0.50:
+                            col = gem_ramp[max(0, gem_max - 1)]
+                            is_glow = True
+                        else:
+                            stop = 3.2 + 2.8 * rel_u + hval * 0.25
+                            col = pick_r(ramp, stop, lo=1.0)
+
+            elif prof == "crescent_scythe_edge":
+                # Sweeping curved reaper scythe crescent blade (attached at u=0, v=0.15; sweeps to hook tip u=0.95, v=0.92)
+                outer_v = 0.06 + 0.78 * (u ** 1.85)
+                inner_v = 0.44 + 0.52 * (u ** 1.35)
+                if outer_v <= v <= inner_v and u <= 0.96:
+                    inside = True
+                    rel = (v - outer_v) / max(0.08, inner_v - outer_v)
+                    if rel >= 0.78:
+                        # Razor concave cutting edge
+                        col = gem_ramp[max(0, gem_max - 1)] if emissive_tip else ramp[min(n_r - 1, 7)]
+                        is_glow = bool(emissive_tip)
+                    elif rel <= 0.22:
+                        # Reinforced dark spine
+                        col = accent_ramp[min(5, acc_max)] if (lx % 3 == 0) else ramp[1]
+                    else:
+                        stop = 3.4 + 3.0 * rel + hval * 0.30
+                        col = pick_r(ramp, stop, lo=1.0)
+
+            elif prof == "kabuto_crescent":
+                # Sweeping golden crescent-moon crest horn curving upward and inward
+                cx = 0.22 + 0.58 * math.sin(v * math.pi * 0.72)
+                hw = 0.34 * (1.0 - 0.78 * ((1.0 - v) ** 1.45))
+                if abs(u - cx) <= max(hw, 0.55 / float(fw)):
+                    inside = True
+                    edge_bias = 1.1 if u < cx else -0.6
+                    stop = 4.6 + 1.4 * (1.0 - v) + edge_bias + hval * 0.25
+                    col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "sakura_blossom_sprig":
+                # 5-petal sakura blossom cluster + delicate twig buds
+                # Two blossoms in the patch for rich silhouette density
+                hit_petal = False
+                hit_center = False
+                for bcx, bcy, brad in ((0.42, 0.42, 0.36), (0.72, 0.68, 0.26)):
+                    dx = u - bcx
+                    dy = v - bcy
+                    r = math.hypot(dx, dy)
+                    ang = math.atan2(dy, dx)
+                    petal_r = brad * (0.68 + 0.32 * abs(math.cos(2.5 * ang)))
+                    if r <= brad * 0.28:
+                        hit_center = True
+                        break
+                    if r <= petal_r:
+                        hit_petal = True
+                # Diagonal twig stem connecting lower-left to blossoms
+                stem_d = abs((v - 0.85) + 0.72 * (u - 0.15))
+                if hit_center:
+                    inside = True
+                    col = accent_ramp[min(6, acc_max)]
+                    is_glow = bool(emissive_tip)
+                elif hit_petal:
+                    inside = True
+                    stop = 5.4 - 1.2 * v + hval * 0.35
+                    col = pick_r(ramp, stop, lo=2.0)
+                elif stem_d < 0.08 and 0.08 <= u <= 0.78:
+                    inside = True
+                    col = accent_ramp[min(2, acc_max)]
+
+            elif prof == "dorsal_fin_crest":
+                # Swept serrated dragon/serpent dorsal fin & flame-mane spikes (base at v=1)
+                # 3 swept spikes leaning toward +u
+                h_env = 0.22
+                for sc, sw, sh in ((0.24, 0.22, 0.86), (0.54, 0.24, 0.96), (0.82, 0.22, 0.78)):
+                    du = (u - sc) / max(0.05, sw)
+                    if -1.0 <= du <= 0.85:
+                        tri = 1.0 - abs(du - 0.15) / 1.05
+                        h_env = max(h_env, sh * max(0.0, tri))
+                if (1.0 - v) <= h_env:
+                    inside = True
+                    rel_h = (1.0 - v) / max(0.15, h_env)
+                    if rel_h >= 0.74 and emissive_tip:
+                        col = gem_ramp[max(0, gem_max - 1)]
+                        is_glow = True
+                    elif (lx % 3 == 0) and rel_h < 0.70:
+                        col = accent_ramp[min(5, acc_max)]
+                    else:
+                        stop = 3.8 + 2.4 * rel_h + hval * 0.35
+                        col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "chitin_web_fringe":
+                # Jagged arachnid chitin barbs with catenary silk web arcs
+                barb_h = 0.24 + 0.68 * abs(math.sin(u * math.pi * 2.5))
+                web_v = 0.58 - 0.16 * math.sin(u * math.pi * 3.0)
+                if v <= barb_h or (v <= web_v and ((lx + ly) % 2 == 0)):
+                    inside = True
+                    if v > barb_h * 0.72 and emissive_tip:
+                        col = gem_ramp[max(0, gem_max - 1)]
+                        is_glow = True
+                    else:
+                        stop = 3.4 + 2.2 * (1.0 - v) + hval * 0.30
+                        col = pick_r(ramp, stop, lo=1.0)
+
+            elif prof == "slash_crescent_ribbon":
+                # Curved crescent energy-wave blade trail with hot leading core and jagged plasma wisps
+                arc_x = 2.0 * u - 1.0
+                env = max(0.0, math.sin(math.pi * clamp(u, 0.0, 1.0)))
+                outer_v = 0.08 + 0.44 * (arc_x * arc_x)
+                wisp = 0.12 * math.sin(u * math.pi * 9.0 + seed * 0.9) * env
+                ribbon_w = (0.40 * (env ** 1.12)) + max(0.0, wisp)
+                inner_v = outer_v + ribbon_w
+                if outer_v <= v <= min(0.98, inner_v) and env > 0.06:
+                    rel = (v - outer_v) / max(0.06, ribbon_w)
+                    # Break trailing plasma edge into dynamic speed-wisp streaks
+                    streak_cut = (rel > 0.72) and (((lx * 3 + ly * 5 + seed) % 4) == 0)
+                    if not streak_cut:
+                        inside = True
+                        is_glow = True
+                        if rel < 0.22:
+                            col = (255, 252, 238)
+                        elif rel < 0.52:
+                            col = pick_r(ramp, 6.2 - 1.4 * rel + hval * 0.25, lo=3.0)
+                        elif rel < 0.78:
+                            col = gem_ramp[max(0, gem_max - 1)] if emissive_tip else pick_r(ramp, 4.5, lo=2.0)
+                        else:
+                            col = accent_ramp[min(5, acc_max)] if ((lx + ly) & 1) == 0 else gem_ramp[max(0, gem_max - 2)]
+
+            elif prof == "vortex_flame_plume":
+                # Tapered roaring fire/frost cone silhouette with helical core and serrated trailing tongues
+                if fw >= fh:
+                    t_ax, s_ax = u, v
+                else:
+                    t_ax, s_ax = v, u
+                swirl_c = 0.50 + 0.09 * math.sin(t_ax * math.pi * 3.0 + seed * 0.6) * (0.25 + 0.75 * t_ax)
+                flare = 0.24 + 0.25 * math.sin(min(1.0, t_ax * 1.15) * math.pi * 0.88)
+                taper = 1.0 - 0.84 * (max(0.0, t_ax - 0.28) / 0.72) ** 1.35
+                serrate = 0.10 * math.sin(t_ax * math.pi * 10.0 + seed) * (0.3 + 0.7 * t_ax)
+                hw = max(0.0, flare * taper + max(0.0, serrate))
+                dist = abs(s_ax - swirl_c)
+                if dist <= max(hw, 0.45 / float(max(2, min(fw, fh)))) and 0.02 <= t_ax <= 0.97:
+                    rel_r = dist / max(0.06, hw)
+                    helix = math.sin(t_ax * 16.0 + s_ax * 7.0 + seed)
+                    tip_break = (t_ax > 0.78) and (rel_r > 0.65) and (helix < -0.20)
+                    if not tip_break:
+                        inside = True
+                        is_glow = True
+                        if rel_r < 0.32 and t_ax < 0.72:
+                            col = (255, 252, 232) if t_ax < 0.45 else ramp[min(n_r - 1, 7)]
+                        elif helix > 0.25 or rel_r < 0.62:
+                            col = pick_r(ramp, 6.4 - 2.0 * t_ax + hval * 0.35, lo=2.5)
+                        else:
+                            col = gem_ramp[max(0, gem_max - 1)] if emissive_tip else pick_r(ramp, 3.2, lo=1.5)
+
+            elif prof == "venom_stream_ribbon":
+                # Splattering curved toxic venom arc with detached airborne droplet wisps
+                if fw >= fh:
+                    t_ax, s_ax = u, v
+                else:
+                    t_ax, s_ax = v, u
+                curve_c = 0.50 + 0.15 * math.sin(t_ax * math.pi * 2.2 + seed * 0.5)
+                head_swell = 0.22 * math.exp(-((t_ax - 0.22) / 0.20) ** 2)
+                stream_r = (0.14 * (1.0 - 0.68 * t_ax)) + head_swell
+                dist_stream = abs(s_ax - curve_c)
+                hit_drop = False
+                for dt, ds, dr in (
+                    (0.18, 0.22, 0.08),
+                    (0.38, 0.80, 0.075),
+                    (0.62, 0.19, 0.07),
+                    (0.80, 0.76, 0.065),
+                    (0.90, 0.44, 0.06),
+                ):
+                    if math.hypot(t_ax - dt, s_ax - ds) <= dr:
+                        hit_drop = True
+                        break
+                if (dist_stream <= stream_r and 0.03 <= t_ax <= 0.96) or hit_drop:
+                    inside = True
+                    is_glow = True
+                    if hit_drop:
+                        col = gem_ramp[gem_max]
+                    elif dist_stream < stream_r * 0.42:
+                        col = (248, 224, 255)
+                    elif dist_stream < stream_r * 0.76:
+                        col = pick_r(ramp, 6.0 - 1.5 * t_ax + hval * 0.3, lo=3.0)
+                    else:
+                        col = gem_ramp[max(0, gem_max - 2)]
+
+            elif prof == "solar_halo_arc":
+                # Curved feathered solar flame ring segment with radiant inner rim and corona plumes
+                arc_x = 2.0 * u - 1.0
+                env = max(0.0, math.sin(math.pi * clamp(u, 0.0, 1.0)))
+                cy = 0.36 + 0.44 * (arc_x * arc_x)
+                in_w = 0.13 * (env ** 0.75)
+                plume_lick = 0.14 * abs(math.sin(u * math.pi * 6.0 + seed * 0.8))
+                out_w = (0.18 + plume_lick) * (env ** 0.65)
+                if (cy - out_w) <= v <= (cy + in_w) and env > 0.06:
+                    inside = True
+                    is_glow = True
+                    dv = v - cy
+                    if abs(dv) <= in_w * 0.55:
+                        col = (255, 250, 222)
+                    elif dv > 0.0:
+                        col = pick_r(ramp, 6.2 + hval * 0.3, lo=3.5)
+                    else:
+                        rel_out = (-dv) / max(0.05, out_w)
+                        if rel_out > 0.70 and emissive_tip:
+                            col = gem_ramp[max(0, gem_max - 2)]
+                        else:
+                            col = pick_r(ramp, 5.8 - 2.6 * rel_out + hval * 0.3, lo=2.0)
+            else:
+                inside = True
+                col = pick_r(ramp, 4.2 + hval * 0.4, lo=1.0)
+
+            if inside:
+                opaque_count += 1
+                atlas[v1 + ly, u1 + lx, 0] = col[0]
+                atlas[v1 + ly, u1 + lx, 1] = col[1]
+                atlas[v1 + ly, u1 + lx, 2] = col[2]
+                atlas[v1 + ly, u1 + lx, 3] = 255
+                if is_glow:
+                    emissive_atlas[v1 + ly, u1 + lx, 0] = col[0]
+                    emissive_atlas[v1 + ly, u1 + lx, 1] = col[1]
+                    emissive_atlas[v1 + ly, u1 + lx, 2] = col[2]
+                    emissive_atlas[v1 + ly, u1 + lx, 3] = 255
+
+    # Guarantee at least center pixels are opaque on tiny 1x1/2x2 cutout patches
+    if opaque_count == 0:
+        cy = v1 + fh // 2
+        cx = u1 + fw // 2
+        c0 = ramp[min(4, n_r - 1)]
+        atlas[cy, cx, :3] = c0
+        atlas[cy, cx, 3] = 255
 
 
 class BbmodelAssembler:
@@ -4944,6 +5460,11 @@ class BbmodelAssembler:
         is_hitbox: bool = False,
         color_idx: int = 0,
         inflate: float = 0.0,
+        cutout_profile: str = "",
+        cutout_axis: str = "",
+        cutout_flip_u: bool = False,
+        cutout_flip_v: bool = False,
+        cutout_emissive_tip: bool = False,
     ) -> str:
         if bone_name not in self.bones:
             raise KeyError(f"Bone '{bone_name}' not found")
@@ -4983,6 +5504,11 @@ class BbmodelAssembler:
             color_idx=color_idx,
             uuid_str=cube_uuid,
             inflate=float(inflate),
+            cutout_profile=str(cutout_profile or ""),
+            cutout_axis=str(cutout_axis or ""),
+            cutout_flip_u=bool(cutout_flip_u),
+            cutout_flip_v=bool(cutout_flip_v),
+            cutout_emissive_tip=bool(cutout_emissive_tip),
         )
         self.cubes.append(cube)
         self.bones[bone_name].cubes.append(cube_uuid)
@@ -5251,34 +5777,45 @@ class BbmodelAssembler:
 
                 if detail == "visor_face" and face_name == "north" and fw >= 6 and fh >= 6:
                     eye_y = fh // 2
-                    if ly == eye_y and (lx in (1, 2, fw - 3, fw - 2)):
-                        col = gem_ramp[gem_max if lx in (1, fw - 3) else max(0, gem_max - 2)]
+                    if ly == eye_y and lx in (1, fw - 3):
+                        col = (255, 255, 255)
+                        is_glow = False
+                    elif ly == eye_y and lx in (2, fw - 2):
+                        col = gem_ramp[gem_max]
                         is_glow = True
-                    elif ly in (eye_y - 1, eye_y + 1) and (lx in (1, 2, fw - 3, fw - 2)):
-                        col = ramp[0]
+                    elif ly == eye_y + 1 and (lx in (1, 2, fw - 3, fw - 2)):
+                        col = gem_ramp[max(0, gem_max - 2)]
+                        is_glow = True
+                    elif ly == eye_y - 1 and (lx in (1, 2, fw - 3, fw - 2)):
+                        col = (16, 16, 24)
                     elif is_top_edge:
                         col = accent_ramp[min(5, acc_max)]
                     elif is_bot_edge:
                         col = dark_edge
 
                 elif detail == "dragon_head":
-                    # Luminous upper-midtone skull scales (stops 5..6, < 0.86) for strong horn-to-head contrast
-                    col = pick_r(ramp, base_stop + 2.25, cap=non_spec_cap)
+                    # Rich armored dark-crimson/obsidian skull scales without peach washout
+                    col = pick_r(ramp, base_stop + 0.35, cap=non_spec_cap)
                     if is_side and fw >= 4 and fh >= 4 and is_bot_edge:
                         col = dark_edge
                     if face_name == "north" and fw >= 5 and fh >= 4:
                         eye_y = max(1, fh // 2 - 1)
-                        eye_cols = (0, 1, fw - 2, fw - 1)
-                        if ly == eye_y and lx in eye_cols:
-                            col = gem_ramp[gem_max if lx in (1, fw - 2) else max(0, gem_max - 2)]
+                        eye_cols = (1, 2, fw - 3, fw - 2) if fw >= 7 else (0, 1, fw - 2, fw - 1)
+                        if ly == eye_y and lx in (eye_cols[1], eye_cols[2]):
+                            col = (255, 255, 255)
+                            is_glow = False
+                        elif ly == eye_y and lx in (eye_cols[0], eye_cols[3]):
+                            col = gem_ramp[gem_max]
                             is_glow = True
-                        elif ly in (eye_y - 1, eye_y + 1) and lx in eye_cols:
-                            col = dark_edge
+                        elif ly == eye_y + 1 and lx in eye_cols:
+                            col = gem_ramp[max(0, gem_max - 2)]
+                            is_glow = True
+                        elif ly == eye_y - 1 and lx in eye_cols:
+                            col = (20, 14, 24)
                         elif ly == 0 and lx == fw // 2:
-                            col = gem_ramp[max(0, gem_max - 1)]
-                            is_glow = True
+                            col = accent_ramp[min(5, acc_max)]
                         elif is_top_edge:
-                            col = accent_ramp[min(6, acc_max)]
+                            col = dark_edge
 
                 elif detail == "griffin_head":
                     if is_side and fw >= 4 and fh >= 4 and is_bot_edge:

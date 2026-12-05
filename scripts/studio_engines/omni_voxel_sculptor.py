@@ -33,12 +33,25 @@ import omni_blockbench_studio as obs
 import omni_corpus as oc
 import omni_model_judge as omj
 import omni_pixelpack as pp
+import omni_weapon_polish as owp
 
 
 NAMESPACE = "omnisamp"
 DEFAULT_STAGE_DIR = Path(
     "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
     "/rnd_media/training_history/v54_voxel3d"
+)
+V64_STAGE_DIR = Path(
+    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "/rnd_media/training_history/v64_voxel_bevel"
+)
+V54_ASSET_IDS: Tuple[str, ...] = (
+    "shrine_kitsune_mask_3dpixel",
+    "snow_bunny_plushie_3dpixel",
+    "jade_dragon_totem_3dpixel",
+    "celestial_moon_blade_3dpixel",
+    "royal_crown_halo_3dpixel",
+    "arcane_lantern_staff_3dpixel",
 )
 
 # Extra voxel-sculptor materials merged on top of obs.STUDIO_MATERIAL_DEFS.
@@ -52,15 +65,30 @@ VOXEL_MATERIAL_DEFS: Dict[str, Tuple[str, bool, bool, str, str, str]] = {
     "jade_deep": ("#0E8664", False, False, "crystal_translucent", "borderless", "crystal_facet"),
     "jade_bright": ("#2CD49E", False, False, "crystal_translucent", "borderless", "crystal_facet"),
     "moon_silver": ("#DCE8FA", True, False, "metal_bright", "borderless", "metal_brushed"),
+    "blade_edge_bright": ("#EEF5FF", True, False, "metal_bright", "borderless", "metal_brushed"),
+    "blade_bevel_mid": ("#B2C6E6", True, False, "metal_bright", "borderless", "metal_brushed"),
     "celestial_navy": ("#1F2A56", True, False, "metal_dark", "borderless", "metal_brushed"),
-    "sapphire_glow": ("#4AB8FF", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "sapphire_glow": ("#38A2F5", False, True, "emissive_vivid", "borderless", "crystal_facet"),
     "dark_walnut": ("#523420", False, False, "wood_organic", "borderless", "wood_plank"),
-    "ruby_gem": ("#E82A4C", False, True, "emissive_vivid", "borderless", "crystal_facet"),
-    "emerald_gem": ("#22DE8C", False, True, "emissive_vivid", "borderless", "crystal_facet"),
-    "obsidian_ink": ("#202330", False, False, "metal_dark", "borderless", "stone_chisel"),
-    "gold_filigree": ("#F6C544", True, False, "metal_bright", "borderless", "metal_brushed"),
-    "brass_forged": ("#CA9640", True, False, "metal_bright", "borderless", "metal_brushed"),
-    "crimson_silk": ("#D82E3A", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "ruby_gem": ("#DC2042", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "emerald_gem": ("#14C97A", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "obsidian_ink": ("#1B1E2A", False, False, "metal_dark", "borderless", "stone_chisel"),
+    "lacquer_black": ("#1C1F2B", True, False, "metal_dark", "borderless", "metal_brushed"),
+    "lacquer_crimson": ("#C42028", True, False, "cloth_vibrant", "borderless", "metal_brushed"),
+    "ivory_horn": ("#EFE5CF", False, False, "ivory_light", "borderless", "stone_chisel"),
+    "gold_filigree": ("#F2BD3A", True, False, "metal_bright", "borderless", "metal_brushed"),
+    "brass_forged": ("#C48F3A", True, False, "metal_bright", "borderless", "metal_brushed"),
+    "crimson_silk": ("#D62C38", False, False, "cloth_vibrant", "borderless", "cloth_weave"),
+    "ceramic_indigo": ("#2C3B5E", True, False, "stone_mineral", "borderless", "metal_brushed"),
+    "ceramic_cream": ("#EBE4D6", False, False, "ivory_light", "borderless", "stone_chisel"),
+    "sakura_blossom": ("#F9A8D0", False, False, "cloth_vibrant", "borderless", "fur_tuft"),
+    "sakura_deep": ("#E16B9F", False, False, "cloth_vibrant", "borderless", "fur_tuft"),
+    "abyssal_coral": ("#D94B5A", False, False, "stone_mineral", "borderless", "crystal_facet"),
+    "deep_teal": ("#125F6E", True, False, "metal_dark", "borderless", "metal_brushed"),
+    "ocean_nacre": ("#32D6D6", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "owl_indigo": ("#2D376B", False, False, "cloth_vibrant", "borderless", "fur_tuft"),
+    "owl_gold_eye": ("#F0AF24", False, True, "emissive_vivid", "borderless", "crystal_facet"),
+    "starlight_gold": ("#E5AC2A", False, True, "emissive_vivid", "borderless", "crystal_facet"),
 }
 
 # Corpus-calibrated display transforms for masks, crowns, plushies, totems, and weapons.
@@ -150,6 +178,39 @@ class VoxelCanvas:
         self.grid = np.zeros((self.width, self.height, self.depth), dtype=np.int16)
         self._mat_to_id: Dict[str, int] = {}
         self._id_to_mat: List[Optional[str]] = [None]
+        self._texel_highlights: Dict[Tuple[int, int, int, str, int, int], Tuple[int, int, int]] = {}
+
+    def add_texel_highlight(
+        self,
+        x: int,
+        y: int,
+        z: int,
+        face_name: str,
+        sub_x: int,
+        sub_y: int,
+        rgb: Tuple[int, int, int] = (255, 255, 255),
+    ) -> None:
+        """Attach an exact 1px sub-voxel specular catchlight or fine accent on a voxel face."""
+        if self.in_bounds(x, y, z):
+            self._texel_highlights[(int(x), int(y), int(z), str(face_name), int(sub_x), int(sub_y))] = (
+                int(rgb[0]),
+                int(rgb[1]),
+                int(rgb[2]),
+            )
+
+    def get_texel_highlight(
+        self,
+        x: int,
+        y: int,
+        z: int,
+        face_name: str,
+        sub_x: int,
+        sub_y: int,
+    ) -> Optional[Tuple[int, int, int]]:
+        return self._texel_highlights.get((int(x), int(y), int(z), str(face_name), int(sub_x), int(sub_y)))
+
+    def texel_highlights(self) -> Dict[Tuple[int, int, int, str, int, int], Tuple[int, int, int]]:
+        return dict(self._texel_highlights)
 
     def _intern(self, material: Optional[str]) -> int:
         if material is None:
@@ -192,6 +253,7 @@ class VoxelCanvas:
         out.grid = self.grid.copy()
         out._mat_to_id = dict(self._mat_to_id)
         out._id_to_mat = list(self._id_to_mat)
+        out._texel_highlights = dict(self._texel_highlights)
         return out
 
     def voxel_count(self) -> int:
@@ -515,6 +577,10 @@ class VoxelCanvas:
     def subtract_mask(self, reserved_mask: np.ndarray) -> None:
         """Clear any voxel already claimed by another bone to guarantee 0 rest-pose overlap."""
         self.grid[reserved_mask] = 0
+        if self._texel_highlights:
+            self._texel_highlights = {
+                k: v for k, v in self._texel_highlights.items() if not bool(reserved_mask[k[0], k[1], k[2]])
+            }
 
     def to_triview_projections(
         self,
@@ -654,6 +720,122 @@ def carve_from_triview_blueprints(
                     chosen = "stone"
                 canvas.set(x, y, z, chosen)
     return canvas
+
+
+def _distance_to_boundary_2d(mask_xy: np.ndarray) -> np.ndarray:
+    """Compute exact 2D Euclidean distance from each True pixel to the nearest False boundary pixel."""
+    w, h = mask_xy.shape
+    dist = np.zeros((w, h), dtype=np.float64)
+    occ = np.argwhere(mask_xy)
+    if occ.size == 0:
+        return dist
+    padded = np.pad(mask_xy, 1, mode="constant", constant_values=False)
+    # Boundary empty cells immediately adjacent (8-connected) to occupied mask
+    empty_adj = (~padded) & (
+        np.roll(padded, 1, axis=0)
+        | np.roll(padded, -1, axis=0)
+        | np.roll(padded, 1, axis=1)
+        | np.roll(padded, -1, axis=1)
+        | np.roll(np.roll(padded, 1, axis=0), 1, axis=1)
+        | np.roll(np.roll(padded, 1, axis=0), -1, axis=1)
+        | np.roll(np.roll(padded, -1, axis=0), 1, axis=1)
+        | np.roll(np.roll(padded, -1, axis=0), -1, axis=1)
+    )
+    b_pts = np.argwhere(empty_adj).astype(np.float64) - 1.0
+    if b_pts.size == 0:
+        dist[mask_xy] = float(min(w, h))
+        return dist
+    occ_f = occ.astype(np.float64)
+    # Pairwise Euclidean distance from occupied pixels to nearest boundary exterior cell
+    dx = occ_f[:, 0:1] - b_pts[None, :, 0]
+    dy = occ_f[:, 1:2] - b_pts[None, :, 1]
+    min_d = np.sqrt(np.min(dx * dx + dy * dy, axis=1))
+    dist[occ[:, 0], occ[:, 1]] = min_d
+    return dist
+
+
+def carve_beveled_blade(
+    canvas: VoxelCanvas,
+    blade_mask_xy: np.ndarray,
+    spine_mask_xy: Optional[np.ndarray] = None,
+    *,
+    z_center: Optional[int] = None,
+    edge_material: str = "blade_edge_bright",
+    bevel_material: str = "moon_silver",
+    spine_material: str = "celestial_navy",
+    bevel_threshold: float = 1.25,
+    spine_threshold: float = 2.15,
+) -> Dict[str, int]:
+    """Sculpt a 3-layer beveled blade cross-section (3v spine -> 2v mid bevel -> 1v razor edge).
+
+    Maps each occupied (x, y) pixel in blade_mask_xy according to its distance from the
+    cutting edge into three discrete Z-thickness bands centered on z_center:
+      - Layer 1 (1v cutting edge): z = z_center
+      - Layer 2 (2v mid bevel):    z in {z_center - 1, z_center} or {z_center, z_center + 1},
+                                   chosen symmetrically across the local spine centerline so the
+                                   side profile (yaw=90deg) exhibits a balanced beveled cross-section.
+      - Layer 3 (3v fuller spine): z in {z_center - 1, z_center, z_center + 1}
+
+    Returns counts {"layer_1v": int, "layer_2v": int, "layer_3v": int}.
+    """
+    mask = np.asarray(blade_mask_xy, dtype=bool)
+    if mask.shape != (canvas.width, canvas.height):
+        raise ValueError(
+            f"blade_mask_xy shape {mask.shape} != canvas XY {(canvas.width, canvas.height)}"
+        )
+    zc = canvas.depth // 2 if z_center is None else int(z_center)
+    if zc < 1 or zc + 1 >= canvas.depth:
+        raise ValueError(
+            f"z_center={zc} requires canvas.depth >= 3 with 1 voxel margin on both sides (depth={canvas.depth})"
+        )
+
+    dist = _distance_to_boundary_2d(mask)
+    spine_override = (
+        np.asarray(spine_mask_xy, dtype=bool)
+        if spine_mask_xy is not None
+        else np.zeros_like(mask, dtype=bool)
+    )
+    if spine_override.shape != mask.shape:
+        raise ValueError("spine_mask_xy shape must match blade_mask_xy")
+
+    counts = {"layer_1v": 0, "layer_2v": 0, "layer_3v": 0}
+    w, h = mask.shape
+
+    for y in range(h):
+        xs = np.flatnonzero(mask[:, y])
+        if xs.size == 0:
+            continue
+        # Local spine center X on this row (deepest interior pixels or explicit spine mask)
+        sp_xs = np.flatnonzero(mask[:, y] & spine_override[:, y])
+        if sp_xs.size > 0:
+            row_cx = float(sp_xs.mean())
+        else:
+            row_d = dist[xs, y]
+            peak_xs = xs[row_d >= float(row_d.max()) - 0.15]
+            row_cx = float(peak_xs.mean())
+
+        for x in xs:
+            ix = int(x)
+            d_val = float(dist[ix, y])
+            is_spine = bool(spine_override[ix, y]) or (d_val >= spine_threshold)
+            if is_spine:
+                canvas.set(ix, y, zc - 1, spine_material)
+                canvas.set(ix, y, zc, spine_material)
+                canvas.set(ix, y, zc + 1, spine_material)
+                counts["layer_3v"] += 1
+            elif d_val >= bevel_threshold:
+                if float(ix) <= row_cx:
+                    canvas.set(ix, y, zc - 1, bevel_material)
+                    canvas.set(ix, y, zc, bevel_material)
+                else:
+                    canvas.set(ix, y, zc, bevel_material)
+                    canvas.set(ix, y, zc + 1, bevel_material)
+                counts["layer_2v"] += 1
+            else:
+                canvas.set(ix, y, zc, edge_material)
+                counts["layer_1v"] += 1
+
+    return counts
 
 
 # ---------------------------------------------------------------------------
@@ -805,6 +987,7 @@ class VoxelStudioAssembler(obs.StudioAssembler):
         gem_material: str = "sapphire_glow",
         texels_per_voxel: int = 2,
         uv_gutter_px: int = 1,
+        voxel_scale: float = 0.75,
         force_square_atlas: bool = True,
     ) -> None:
         super().__init__(
@@ -820,6 +1003,7 @@ class VoxelStudioAssembler(obs.StudioAssembler):
         )
         self.texels_per_voxel = max(1, int(texels_per_voxel))
         self.uv_gutter_px = max(1, int(uv_gutter_px))
+        self.voxel_scale = max(0.05, float(voxel_scale))
         self._voxel_meta_by_uuid: Dict[str, _VoxelCubeMeta] = {}
 
     def _build_studio_ramps(
@@ -932,6 +1116,34 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                     occ_weight += 1.0 if (s1 == 0 or s2 == 0) else 0.45
         return min(1.0, occ_weight / 3.8)
 
+    @staticmethod
+    def _tone_map_emissive_rgb(
+        col: Tuple[int, int, int],
+        core_col: Tuple[int, int, int],
+    ) -> Tuple[int, int, int]:
+        """Preserve jewel chroma on emissive pixels so gems never clip to flat white blobs."""
+        r, g, b = int(col[0]), int(col[1]), int(col[2])
+        mx = max(r, g, b)
+        mn = min(r, g, b)
+        # If highlight approaches white-out, pull back toward the saturated mid-core stop
+        if mx >= 232 and mn >= 165:
+            cr, cg, cb = int(core_col[0]), int(core_col[1]), int(core_col[2])
+            r = int(round(0.45 * r + 0.55 * cr))
+            g = int(round(0.45 * g + 0.55 * cg))
+            b = int(round(0.45 * b + 0.55 * cb))
+        # Soft-shoulder luminance clamp keeping vibrant hue separation
+        mx2 = max(r, g, b)
+        if mx2 > 236:
+            sc = 236.0 / float(mx2)
+            r = int(round(r * sc))
+            g = int(round(g * sc))
+            b = int(round(b * sc))
+        return (
+            int(pp.clamp(r, 0, 255)),
+            int(pp.clamp(g, 0, 255)),
+            int(pp.clamp(b, 0, 255)),
+        )
+
     def _paint_continuous_voxel_face(
         self,
         atlas: np.ndarray,
@@ -965,21 +1177,21 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                 "south": -0.25,
                 "down": -0.75,
             }.get(face_name, 0.0)
-            base_anchor = 4.65
-            ao_strength = 1.65
-            floor_idx = 1.2
+            base_anchor = 4.95
+            ao_strength = 1.50
+            floor_idx = 1.6
         elif force_emissive:
             face_bias = {
-                "up": 0.55,
-                "north": 0.35,
-                "west": 0.20,
-                "east": 0.15,
-                "south": 0.05,
-                "down": -0.15,
+                "up": 0.40,
+                "north": 0.28,
+                "west": 0.16,
+                "east": 0.10,
+                "south": 0.0,
+                "down": -0.25,
             }.get(face_name, 0.0)
-            base_anchor = 5.10
-            ao_strength = 0.85
-            floor_idx = 2.0
+            base_anchor = 4.05
+            ao_strength = 0.95
+            floor_idx = 1.8
         else:
             face_bias = {
                 "up": 1.05,
@@ -994,7 +1206,9 @@ class VoxelStudioAssembler(obs.StudioAssembler):
             floor_idx = 0.0
 
         n_stops = len(ramp)
-        max_idx = float(n_stops - 1)
+        # Keep emissive stops capped below pure-white top stop so facets remain rich and saturated
+        max_idx = float(n_stops - 2) if (force_emissive and n_stops >= 4) else float(n_stops - 1)
+        core_em_col = ramp[min(4, n_stops - 1)]
 
         for ly in range(fh):
             v_vox = ly // tpv
@@ -1003,6 +1217,12 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                 u_vox = lx // tpv
                 sub_x = lx % tpv
                 vx, vy, vz, normal = self._voxel_coord_for_face_texel(cuboid, face_name, u_vox, v_vox)
+                hl_rgb = g_canvas.get_texel_highlight(vx, vy, vz, face_name, sub_x, sub_y)
+                if hl_rgb is not None:
+                    atlas[v1 + ly, u1 + lx, :3] = hl_rgb
+                    atlas[v1 + ly, u1 + lx, 3] = 255
+                    continue
+
                 ao = self._compute_voxel_ao(g_canvas, vx, vy, vz, normal)
 
                 # Continuous global height and key-light gradients (no per-box resets!)
@@ -1034,10 +1254,17 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                 idx_f = base_anchor + face_bias + global_grad + rim_boost + grain - ao * ao_strength
                 stop_idx = int(round(pp.clamp(idx_f, floor_idx, max_idx)))
                 col = ramp[stop_idx]
+                if force_emissive:
+                    col = self._tone_map_emissive_rgb(col, core_em_col)
                 atlas[v1 + ly, u1 + lx, :3] = col
                 atlas[v1 + ly, u1 + lx, 3] = 255
                 if force_emissive:
-                    emissive_atlas[v1 + ly, u1 + lx, :3] = col
+                    em_col = (
+                        int(round(col[0] * 0.90)),
+                        int(round(col[1] * 0.90)),
+                        int(round(col[2] * 0.90)),
+                    )
+                    emissive_atlas[v1 + ly, u1 + lx, :3] = em_col
                     emissive_atlas[v1 + ly, u1 + lx, 3] = 255
 
     @staticmethod
@@ -1096,9 +1323,10 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                 dy = meta.cuboid.vy * tpv
                 dz = meta.cuboid.vz * tpv
             else:
-                dx = max(1, int(round(abs(cube.to_xyz[0] - cube.from_xyz[0]))))
-                dy = max(1, int(round(abs(cube.to_xyz[1] - cube.from_xyz[1]))))
-                dz = max(1, int(round(abs(cube.to_xyz[2] - cube.from_xyz[2]))))
+                ppu = float(self.texels_per_voxel) / max(0.05, float(self.voxel_scale))
+                dx = max(1, int(round(abs(cube.to_xyz[0] - cube.from_xyz[0]) * ppu)))
+                dy = max(1, int(round(abs(cube.to_xyz[1] - cube.from_xyz[1]) * ppu)))
+                dz = max(1, int(round(abs(cube.to_xyz[2] - cube.from_xyz[2]) * ppu)))
 
             face_dims = {
                 "north": (dx, dy),
@@ -1108,9 +1336,21 @@ class VoxelStudioAssembler(obs.StudioAssembler):
                 "up": (dx, dz),
                 "down": (dx, dz),
             }
-            for f_idx, fname in enumerate(face_order):
-                fw, fh = face_dims[fname]
-                face_jobs.append((fh, fw, idx, f_idx, cube, fname, meta))
+            if str(cube.cutout_profile or "").strip().lower() == "star_glint":
+                c_ax = str(cube.cutout_axis or "z").lower()
+                active_faces = ("east", "west") if c_ax == "x" else (("up", "down") if c_ax == "y" else ("north", "south"))
+                for fname in face_order:
+                    if fname not in active_faces:
+                        cube_faces[cube.uuid_str][fname] = {"uv": [0, 0, 1, 1], "texture": None}
+                for f_idx, fname in enumerate(face_order):
+                    if fname not in active_faces:
+                        continue
+                    fw, fh = face_dims[fname]
+                    face_jobs.append((max(6, fh), max(6, fw), idx, f_idx, cube, fname, meta))
+            else:
+                for f_idx, fname in enumerate(face_order):
+                    fw, fh = face_dims[fname]
+                    face_jobs.append((fh, fw, idx, f_idx, cube, fname, meta))
 
         face_jobs.sort(key=lambda item: (-max(item[0], item[1]), -item[0], -item[1], item[2], item[3]))
 
@@ -1154,7 +1394,15 @@ class VoxelStudioAssembler(obs.StudioAssembler):
             b_mode, g_mode = surface_meta.get(mat_key, ("borderless", "auto"))
             force_em = (mat_key in emissive_set) or (cube.detail == "vfx_energy")
 
-            if meta is not None:
+            if str(cube.cutout_profile or "").strip().lower() == "star_glint":
+                glint_rgb = getattr(self, "_sparkle_glint_rgb", (255, 246, 196))
+                owp.paint_star_sparkle_card(
+                    atlas,
+                    emissive_atlas,
+                    uv,
+                    palette_rgb=glint_rgb,
+                )
+            elif meta is not None:
                 self._paint_continuous_voxel_face(
                     atlas=atlas,
                     emissive_atlas=emissive_atlas,
@@ -1224,6 +1472,9 @@ def merge_bone_canvases(bone_parts: Sequence[BoneVoxelPart]) -> VoxelCanvas:
             mat = c.material_for_id(int(c.grid[x, y, z]))
             if mat is not None:
                 merged.set(int(x), int(y), int(z), mat)
+        for hk, hrgb in c.texel_highlights().items():
+            if merged.is_occupied(hk[0], hk[1], hk[2]):
+                merged.add_texel_highlight(hk[0], hk[1], hk[2], hk[3], hk[4], hk[5], hrgb)
     return merged
 
 
@@ -1285,6 +1536,7 @@ def sculpt_articulated_voxel_model(
         palette_override=palette_override,
         texels_per_voxel=texels_per_voxel,
         uv_gutter_px=uv_gutter_px,
+        voxel_scale=voxel_scale,
         force_square_atlas=True,
     )
     asm.add_bone("root", [0.0, 0.0, 0.0], parent=None, color_idx=0)
@@ -1568,10 +1820,10 @@ def render_triview_blueprint_png(
 
 
 def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Traditional Japanese white-porcelain and vermilion Kitsune mask with swaying tassels."""
-    w, h, d = 20, 22, 12
+    """Traditional Japanese porcelain-and-vermilion Kitsune mask with dark-lacquer rear shell, straps, and anchored tassels."""
+    w, h, d = 22, 22, 14
 
-    # 1. Sculpt primary porcelain mask shell via Tri-View Orthographic Blueprint + hollowing!
+    # 1. Sculpt primary porcelain mask shell via Tri-View Orthographic Blueprint (20x22x12) centered in 22x22x14
     front_rows = [
         "..XX............XX..",
         ".XXXX..........XXXX.",
@@ -1639,106 +1891,169 @@ def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str,
         "V": "shrine_vermilion",
         "W": "porcelain_white",
     }
-    mask_canvas = carve_from_triview_blueprints(
+    raw_shell = carve_from_triview_blueprints(
         parse_pixel_blueprint(front_rows, legend),
         parse_pixel_blueprint(side_rows, legend),
         parse_pixel_blueprint(top_rows, legend),
     )
 
-    # Refine wearable mask convexity: hollow out the rear interior so it is a true shell!
-    mask_canvas.carve_ellipsoid(10.0, 9.5, 9.8, 6.2, 6.2, 5.2)
-    # Taper and refine the pointed fox ears cleanly toward the top-back
+    mask_canvas = VoxelCanvas(w, h, d)
+    for x in range(raw_shell.width):
+        for y in range(raw_shell.height):
+            for z in range(raw_shell.depth):
+                mat = raw_shell.get(x, y, z)
+                if mat is not None:
+                    mask_canvas.set(x + 1, y, z, mat)
+
+    # Refine wearable mask convexity: hollow out the rear interior into a smooth concave shell
+    mask_canvas.carve_ellipsoid(11.0, 9.5, 9.9, 6.4, 6.2, 5.2)
+    # Taper pointed fox ears cleanly toward the top-back
     mask_canvas.fill_sdf(
         lambda x, y, z: y >= 16.0 and (z < 4.0 or z > 8.2),
         None,
     )
-    # Taper the pointed fox snout gently forward (-Z) around y=5..9, x=7..13
-    mask_canvas.fill_ellipsoid(10.0, 7.2, 2.2, 3.0, 2.4, 2.1, "porcelain_white")
-    mask_canvas.fill_ellipsoid(10.0, 6.8, 1.0, 1.8, 1.4, 1.1, "porcelain_white")
+    # Taper pointed fox snout gently forward (-Z)
+    mask_canvas.fill_ellipsoid(11.0, 7.2, 2.2, 3.0, 2.4, 2.1, "porcelain_white")
+    mask_canvas.fill_ellipsoid(11.0, 6.8, 1.0, 1.8, 1.4, 1.1, "porcelain_white")
     mask_canvas.mirror_x("low")
+
+    # Finish concave inner back bowl with 100% continuous glossy dark-lacquer lining.
+    # Every voxel facing into the carved rear cavity (and strictly behind a front shell voxel)
+    # is painted lacquer_black so zero stray white porcelain voxels poke through the rear bowl.
+    def _is_rear_liner_voxel(ix: int, iy: int, iz: int) -> bool:
+        if iz <= 1 or not mask_canvas.is_occupied(ix, iy, iz - 1):
+            return False
+        fx, fy, fz = ix + 0.5, iy + 0.5, iz + 0.5
+        if not (2.5 <= fy <= 16.0 and abs(fx - 11.0) <= 6.8 and fz >= 3.5):
+            return False
+        if iz + 1 >= d or not mask_canvas.is_occupied(ix, iy, iz + 1):
+            return True
+        for nx, ny, nz in (
+            (ix - 1, iy, iz),
+            (ix + 1, iy, iz),
+            (ix, iy - 1, iz),
+            (ix, iy + 1, iz),
+        ):
+            if not mask_canvas.is_occupied(nx, ny, nz):
+                nfx, nfy, nfz = nx + 0.5, ny + 0.5, nz + 0.5
+                d_carve = (
+                    ((nfx - 11.0) / 6.7) ** 2
+                    + ((nfy - 9.5) / 6.5) ** 2
+                    + ((nfz - 9.9) / 5.5) ** 2
+                )
+                if d_carve <= 1.08 and nfz >= 4.0:
+                    return True
+        return False
+
+    for x, y, z in np.argwhere(mask_canvas.exterior_mask()):
+        ix, iy, iz = int(x), int(y), int(z)
+        if _is_rear_liner_voxel(ix, iy, iz):
+            mask_canvas.set(ix, iy, iz, "lacquer_black")
+
+    # Braided crimson silk head-straps wrapping cleanly around the rear with a knotted back tie
+    mask_canvas.fill_curve_tube(
+        [(2.6, 10.2, 7.5), (3.5, 10.2, 10.5), (7.0, 10.2, 12.6), (11.0, 10.2, 13.0)],
+        radius=0.68,
+        radius_end=0.68,
+        material="crimson_silk",
+    )
+    mask_canvas.fill_curve_tube(
+        [(19.4, 10.2, 7.5), (18.5, 10.2, 10.5), (15.0, 10.2, 12.6), (11.0, 10.2, 13.0)],
+        radius=0.68,
+        radius_end=0.68,
+        material="crimson_silk",
+    )
+    # Gold clasp knot at center back of head-strap + twin small knot tails
+    mask_canvas.fill_box(10, 9, 12, 12, 11, 14, "gold_filigree")
+    mask_canvas.fill_box(9, 8, 12, 10, 10, 14, "crimson_silk")
+    mask_canvas.fill_box(12, 8, 12, 13, 10, 14, "crimson_silk")
+
+    # Sculpted gold cheek anchor rings physically attached to mask sides for zero-gap tassel joints
+    mask_canvas.fill_box(1, 8, 5, 3, 10, 8, "gold_filigree")
+    mask_canvas.fill_box(19, 8, 5, 21, 10, 8, "gold_filigree")
+    mask_canvas.set(2, 9, 6, "brass_forged")
+    mask_canvas.set(19, 9, 6, "brass_forged")
 
     # Sculpt crisp slanted fox eye holes with glowing spirit glint and vermilion eye flicks
     def _eye_slit(x: float, y: float, z: float) -> bool:
-        dx = abs(x - 10.0)
-        # Slanted upward outward: y rises with dx
+        dx = abs(x - 11.0)
         y_center = 10.8 + (dx - 3.6) * 0.42
-        return 2.2 <= dx <= 6.2 and abs(y - y_center) <= 0.85
+        return 2.2 <= dx <= 6.2 and abs(y - y_center) <= 0.85 and z <= 5.5
 
     mask_canvas.paint_surface(_eye_slit, "obsidian_ink", face_filter="front")
 
-    # Subtle glowing gold/crimson spirit eye iris centers inside the slits
     def _eye_glint(x: float, y: float, z: float) -> bool:
-        dx = abs(x - 10.0)
+        dx = abs(x - 11.0)
         y_center = 10.8 + (dx - 3.6) * 0.42
-        return 3.4 <= dx <= 4.8 and abs(y - y_center) <= 0.55
+        return 3.4 <= dx <= 4.8 and abs(y - y_center) <= 0.55 and z <= 5.5
 
     mask_canvas.paint_surface(_eye_glint, "crimson_glow", face_filter="front")
 
-    # Vermilion eye-corner eyeliner flicks
     def _eye_flick(x: float, y: float, z: float) -> bool:
-        dx = abs(x - 10.0)
-        return (6.0 <= dx <= 7.8 and 11.4 <= y <= 13.0) or (1.5 <= dx <= 2.4 and 9.8 <= y <= 10.8)
+        dx = abs(x - 11.0)
+        return z <= 6.0 and (
+            (6.0 <= dx <= 7.8 and 11.4 <= y <= 13.0) or (1.5 <= dx <= 2.4 and 9.8 <= y <= 10.8)
+        )
 
     mask_canvas.paint_surface(_eye_flick, "shrine_vermilion", face_filter="front")
 
-    # Traditional shrine forehead diamond/flame emblem
     def _forehead_emblem(x: float, y: float, z: float) -> bool:
-        dx = abs(x - 10.0)
+        dx = abs(x - 11.0)
         dy = abs(y - 14.3)
-        return (dx * 1.15 + dy * 0.95) <= 2.0
+        return z <= 5.5 and (dx * 1.15 + dy * 0.95) <= 2.0
 
     mask_canvas.paint_surface(_forehead_emblem, "shrine_vermilion", face_filter="front")
     mask_canvas.paint_surface(
-        lambda x, y, z: abs(x - 10.0) <= 0.7 and abs(y - 14.3) <= 0.7,
-        "gold_glow",
+        lambda x, y, z: abs(x - 11.0) <= 0.7 and abs(y - 14.3) <= 0.7 and z <= 5.5,
+        "starlight_gold",
         face_filter="front",
     )
 
-    # Graceful vermilion cheek swirl markings (classic kitsune mask calligraphy)
     def _cheek_swirl(x: float, y: float, z: float) -> bool:
-        dx = abs(x - 10.0)
+        dx = abs(x - 11.0)
         curve1 = 4.6 <= dx <= 7.6 and abs(y - (8.2 + 0.35 * (dx - 5.0))) <= 0.55
         curve2 = 3.6 <= dx <= 6.4 and abs(y - (6.6 + 0.30 * (dx - 4.0))) <= 0.50
-        return curve1 or curve2
+        return z <= 6.0 and (curve1 or curve2)
 
     mask_canvas.paint_surface(_cheek_swirl, "shrine_vermilion", face_filter="front")
-
-    # Pointed ear vermilion tips + ear inner grooves
     mask_canvas.paint_surface(
-        lambda x, y, z: y >= 19.6 and abs(x - 10.0) >= 5.2,
+        lambda x, y, z: y >= 19.6 and abs(x - 11.0) >= 5.2,
         "shrine_vermilion",
     )
-    # Dark porcelain nose tip at front of snout
     mask_canvas.paint_surface(
-        lambda x, y, z: abs(x - 10.0) <= 1.1 and 6.2 <= y <= 7.4 and z <= 2.2,
+        lambda x, y, z: abs(x - 11.0) <= 1.1 and 6.2 <= y <= 7.4 and z <= 2.2,
         "obsidian_ink",
         face_filter="front",
     )
-    # Subtle crimson smile line under snout
     mask_canvas.paint_surface(
-        lambda x, y, z: 0.6 <= abs(x - 10.0) <= 2.6 and 4.4 <= y <= 5.2 and z <= 3.6,
+        lambda x, y, z: 0.6 <= abs(x - 11.0) <= 2.6 and 4.4 <= y <= 5.2 and z <= 3.6,
         "shrine_vermilion",
         face_filter="front",
     )
 
-    # 2. Separate articulated crimson & gold silk tassels hanging cleanly from mask sides
+    # 2. Physically anchored tapered crimson & gold silk tassels hanging directly from cheek rings (0 gap)
     tassel_l = VoxelCanvas(w, h, d)
     tassel_r = VoxelCanvas(w, h, d)
-    # Left tassel (x=0..2, y=0..7, z=5..7) cleanly separated from mask cheeks for tilted rest pose
-    tassel_l.fill_box(0, 6, 5, 2, 8, 7, "gold_filigree")
-    tassel_l.fill_box(0, 5, 5, 2, 6, 7, "brass_forged")
-    tassel_l.fill_box(0, 1, 5, 2, 5, 7, "crimson_silk")
-    tassel_l.fill_box(0, 0, 5, 1, 1, 7, "shrine_vermilion")
-    # Right tassel (x=18..20, y=0..7, z=5..7)
-    tassel_r.fill_box(18, 6, 5, 20, 8, 7, "gold_filigree")
-    tassel_r.fill_box(18, 5, 5, 20, 6, 7, "brass_forged")
-    tassel_r.fill_box(18, 1, 5, 20, 5, 7, "crimson_silk")
-    tassel_r.fill_box(19, 0, 5, 20, 1, 7, "shrine_vermilion")
+    # Left tassel tapers 2x2 -> 1x2 -> 1x1 directly underneath left gold cheek ring
+    tassel_l.fill_box(1, 6, 5, 3, 8, 7, "gold_filigree")
+    tassel_l.fill_box(1, 5, 5, 3, 6, 7, "brass_forged")
+    tassel_l.fill_box(1, 2, 5, 3, 5, 7, "crimson_silk")
+    tassel_l.fill_box(1, 1, 5, 2, 2, 7, "crimson_silk")
+    tassel_l.fill_box(1, 0, 6, 2, 1, 7, "shrine_vermilion")
+    tassel_l.subtract_mask(mask_canvas.occupied_mask())
+
+    # Right tassel tapers 2x2 -> 1x2 -> 1x1 directly underneath right gold cheek ring
+    tassel_r.fill_box(19, 6, 5, 21, 8, 7, "gold_filigree")
+    tassel_r.fill_box(19, 5, 5, 21, 6, 7, "brass_forged")
+    tassel_r.fill_box(19, 2, 5, 21, 5, 7, "crimson_silk")
+    tassel_r.fill_box(20, 1, 5, 21, 2, 7, "crimson_silk")
+    tassel_r.fill_box(20, 0, 6, 21, 1, 7, "shrine_vermilion")
+    tassel_r.subtract_mask(mask_canvas.occupied_mask())
 
     parts = [
-        BoneVoxelPart("mask_shell", mask_canvas, pivot_voxel=(10.0, 10.0, 6.0), parent="root", color_idx=0, rotation=(-3.0, 0.0, 0.0)),
-        BoneVoxelPart("tassel_l", tassel_l, pivot_voxel=(1.0, 8.0, 6.0), parent="mask_shell", color_idx=1, rotation=(4.0, 0.0, -7.0)),
-        BoneVoxelPart("tassel_r", tassel_r, pivot_voxel=(19.0, 8.0, 6.0), parent="mask_shell", color_idx=1, rotation=(4.0, 0.0, 7.0)),
+        BoneVoxelPart("mask_shell", mask_canvas, pivot_voxel=(11.0, 10.0, 6.5), parent="root", color_idx=0, rotation=(-3.0, 0.0, 0.0)),
+        BoneVoxelPart("tassel_l", tassel_l, pivot_voxel=(2.0, 8.0, 6.0), parent="mask_shell", color_idx=1, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("tassel_r", tassel_r, pivot_voxel=(20.0, 8.0, 6.0), parent="mask_shell", color_idx=1, rotation=(0.0, 0.0, 0.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -1750,7 +2065,7 @@ def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str,
         gem_material="crimson_glow",
     )
 
-    # Idle: serene shrine mask hover + gentle silk tassel sway with phase offset
+    # Idle: serene shrine mask hover + phase-lagged silk tassel sway anchored cleanly at cheek rings
     asm.add_animation(
         "idle",
         "loop",
@@ -1766,21 +2081,21 @@ def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str,
                 ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "tassel_l": [
-                ("rotation", 0.0, (3.0, 0.0, -4.0), "catmullrom"),
-                ("rotation", 0.65, (-6.0, 0.0, 8.0), "catmullrom"),
-                ("rotation", 1.35, (7.0, 0.0, -9.0), "catmullrom"),
-                ("rotation", 2.0, (3.0, 0.0, -4.0), "catmullrom"),
+                ("rotation", 0.0, (2.0, 0.0, -3.5), "catmullrom"),
+                ("rotation", 0.72, (-6.5, 0.0, 8.5), "catmullrom"),
+                ("rotation", 1.48, (7.0, 0.0, -9.0), "catmullrom"),
+                ("rotation", 2.0, (2.0, 0.0, -3.5), "catmullrom"),
             ],
             "tassel_r": [
-                ("rotation", 0.0, (-3.0, 0.0, 4.0), "catmullrom"),
-                ("rotation", 0.65, (6.0, 0.0, 9.0), "catmullrom"),
-                ("rotation", 1.35, (-7.0, 0.0, -8.0), "catmullrom"),
-                ("rotation", 2.0, (-3.0, 0.0, 4.0), "catmullrom"),
+                ("rotation", 0.0, (-2.5, 0.0, 4.0), "catmullrom"),
+                ("rotation", 0.80, (6.5, 0.0, 9.0), "catmullrom"),
+                ("rotation", 1.56, (-7.0, 0.0, -8.0), "catmullrom"),
+                ("rotation", 2.0, (-2.5, 0.0, 4.0), "catmullrom"),
             ],
         },
     )
 
-    # Action: mystic fox-spirit bow and sweeping tassel flutter
+    # Action: mystic fox-spirit bow and sweeping phase-lagged tassel flutter
     asm.add_animation(
         "action",
         "loop",
@@ -1800,16 +2115,16 @@ def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str,
             ],
             "tassel_l": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.5, (14.0, 0.0, 22.0), "catmullrom"),
-                ("rotation", 1.0, (-16.0, 0.0, -18.0), "catmullrom"),
-                ("rotation", 1.45, (8.0, 0.0, 10.0), "catmullrom"),
+                ("rotation", 0.55, (14.0, 0.0, 22.0), "catmullrom"),
+                ("rotation", 1.08, (-16.0, 0.0, -18.0), "catmullrom"),
+                ("rotation", 1.50, (8.0, 0.0, 10.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "tassel_r": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.5, (-14.0, 0.0, 18.0), "catmullrom"),
-                ("rotation", 1.0, (16.0, 0.0, -22.0), "catmullrom"),
-                ("rotation", 1.45, (-8.0, 0.0, 10.0), "catmullrom"),
+                ("rotation", 0.60, (-14.0, 0.0, 18.0), "catmullrom"),
+                ("rotation", 1.12, (16.0, 0.0, -22.0), "catmullrom"),
+                ("rotation", 1.52, (-8.0, 0.0, 10.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
         },
@@ -1828,57 +2143,86 @@ def build_shrine_kitsune_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str,
     return asm, stats, meta
 
 
+def _apply_eye_catchlight_front(
+    canvas: VoxelCanvas,
+    x_range: Tuple[int, int],
+    y_range: Tuple[int, int],
+    catchlight_rgb: Tuple[int, int, int] = (255, 255, 255),
+    secondary_rgb: Optional[Tuple[int, int, int]] = (205, 226, 252),
+) -> int:
+    """Stamp a crisp 1px white specular catchlight on the upper-left front texel of an eye cluster."""
+    eye_voxels: List[Tuple[int, int, int]] = []
+    for x in range(x_range[0], x_range[1] + 1):
+        for y in range(y_range[0], y_range[1] + 1):
+            for z in range(canvas.depth):
+                if canvas.is_occupied(x, y, z):
+                    if canvas.get(x, y, z) == "obsidian_ink":
+                        eye_voxels.append((x, y, z))
+                    break
+    if not eye_voxels:
+        return 0
+    # When looking at the north (-Z) face from front, viewer-left is larger X and viewer-top is larger Y.
+    top_y = max(v[1] for v in eye_voxels)
+    bot_y = min(v[1] for v in eye_voxels)
+    top_row = [v for v in eye_voxels if v[1] == top_y]
+    ul = max(top_row, key=lambda v: v[0])
+    # sub_x=0 is viewer-left edge of north face; sub_y=0 is viewer-top edge
+    canvas.add_texel_highlight(ul[0], ul[1], ul[2], "north", 0, 0, catchlight_rgb)
+    placed = 1
+    if secondary_rgb is not None:
+        bot_row = [v for v in eye_voxels if v[1] == bot_y]
+        lr = min(bot_row, key=lambda v: v[0])
+        if lr != ul:
+            canvas.add_texel_highlight(lr[0], lr[1], lr[2], "north", 1, 1, secondary_rgb)
+            placed += 1
+    return placed
+
+
 def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Adorable chibi snowy-white bunny plushie with floppy articulated ears holding a carrot."""
+    """Adorable chibi snowy-white bunny plushie with 1px eye catchlights and articulated head, ears, and carrot."""
     w, h, d = 18, 22, 16
 
     # 1. Plump seated snowy plush body + hind paws + cotton pom-pom tail
     body = VoxelCanvas(w, h, d)
     body.fill_ellipsoid(9.0, 4.4, 8.2, 4.6, 4.2, 4.2, "snow_plush")
-    # Soft cream belly patch
     body.paint_surface(
         lambda x, y, z: abs(x - 9.0) <= 2.4 and 1.6 <= y <= 6.2 and z <= 5.6,
         "cream_belly",
         face_filter="front",
     )
-    # Cute seated hind paws sticking forward-outward with clean pink paw pads on front soles only
     body.fill_ellipsoid(5.5, 1.5, 4.8, 1.9, 1.4, 2.2, "snow_plush", mirror_x=True)
     body.paint_surface(
         lambda x, y, z: abs(abs(x - 9.0) - 3.5) <= 1.05 and 0.6 <= y <= 2.2 and z <= 3.6,
         "blush_pink",
         face_filter="front",
     )
-    # Fluffy round cotton tail at back (+Z)
     body.fill_ellipsoid(9.0, 3.0, 13.0, 2.1, 2.0, 1.9, "snow_plush")
-    # Flatten bottom slightly so plushie sits solidly on floor y=0
     body.carve_box(0, 8, 0, w, h, d)
 
-    # 2. Big chibi rounded bunny head (y=8..16, disjoint above body!)
+    # 2. Big chibi rounded bunny head (y=8..16, touching body cleanly at y=8)
     head = VoxelCanvas(w, h, d)
     head.fill_ellipsoid(9.0, 12.0, 7.6, 5.2, 4.1, 4.5, "snow_plush")
-    # Chubby soft cheeks widening lower face
     head.fill_ellipsoid(6.0, 10.6, 6.2, 2.6, 2.1, 2.4, "snow_plush", mirror_x=True)
     head.carve_box(0, 0, 0, w, 8, d)
     head.carve_box(0, 16, 0, w, h, d)
 
-    # Adorable glossy dark eyes (2px tall) with crisp tiny sparkle pixel, blush cheeks, tiny pink nose
+    # Glossy dark 2x2 eyes with crisp 1px pure-white specular catchlights, rosy cheeks, tiny pink nose
     head.paint_surface(
-        lambda x, y, z: 1.9 <= abs(x - 9.0) <= 3.5 and 11.2 <= y <= 13.2 and z <= 5.2,
+        lambda x, y, z: 1.9 <= abs(x - 9.0) <= 3.6 and 11.1 <= y <= 13.1 and z <= 5.2,
         "obsidian_ink",
         face_filter="front",
     )
+    # Stamp crisp 1px white specular catchlight inside both left and right dark glossy eyes
+    _apply_eye_catchlight_front(head, (5, 7), (11, 13))
+    _apply_eye_catchlight_front(head, (10, 12), (11, 13))
+
     head.paint_surface(
-        lambda x, y, z: 2.0 <= abs(x - 9.0) <= 2.7 and 12.6 <= y <= 13.2 and z <= 4.6,
-        "sapphire_glow",
-        face_filter="front",
-    )
-    head.paint_surface(
-        lambda x, y, z: 3.3 <= abs(x - 9.0) <= 4.9 and 9.7 <= y <= 11.1 and z <= 5.6,
+        lambda x, y, z: 3.4 <= abs(x - 9.0) <= 5.0 and 9.6 <= y <= 11.0 and z <= 5.6,
         "blush_pink",
         face_filter="front",
     )
     head.paint_surface(
-        lambda x, y, z: abs(x - 9.0) <= 0.9 and 10.6 <= y <= 11.5 and z <= 4.2,
+        lambda x, y, z: abs(x - 9.0) <= 0.9 and 10.5 <= y <= 11.4 and z <= 4.2,
         "blush_pink",
         face_filter="front",
     )
@@ -1886,7 +2230,7 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
     # 3. Articulated perked left ear (x < 9, y=16..22) and cute floppy right ear (x > 9, y=14..21)
     ear_l = VoxelCanvas(w, h, d)
     ear_l.fill_curve_tube(
-        [(6.0, 16.8, 7.6), (5.0, 19.2, 7.4), (4.3, 21.1, 6.8)],
+        [(6.0, 16.4, 7.6), (5.0, 19.2, 7.4), (4.3, 21.1, 6.8)],
         radius=1.55,
         radius_end=1.1,
         material="snow_plush",
@@ -1900,9 +2244,8 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
     )
 
     ear_r = VoxelCanvas(w, h, d)
-    # Floppy curved ear arching up then folding gracefully outward-forward
     ear_r.fill_curve_tube(
-        [(12.0, 16.8, 7.6), (13.4, 18.8, 7.2), (14.9, 18.0, 6.2), (15.7, 15.8, 5.5)],
+        [(12.0, 16.4, 7.6), (13.4, 18.8, 7.2), (14.9, 18.0, 6.2), (15.7, 15.8, 5.5)],
         radius=1.55,
         radius_end=1.1,
         material="snow_plush",
@@ -1915,7 +2258,7 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
         face_filter="front",
     )
 
-    # 4. Little snowy arms hugging a bright sculpted orange carrot with lush green leaves in front!
+    # 4. Little snowy arms hugging a bright sculpted orange carrot with lush green leaves
     arm_carrot = VoxelCanvas(w, h, d)
     arm_carrot.fill_curve_tube(
         [(7.0, 3.0, 2.2), (9.1, 4.5, 2.1), (11.2, 6.0, 2.0)],
@@ -1948,10 +2291,10 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
 
     parts = [
         BoneVoxelPart("body", body, pivot_voxel=(9.0, 0.0, 8.0), parent="root", color_idx=0),
-        BoneVoxelPart("h_head", head, pivot_voxel=(9.0, 8.0, 7.6), parent="body", color_idx=1, rotation=(0.0, 4.0, 0.0)),
-        BoneVoxelPart("ear_l", ear_l, pivot_voxel=(5.8, 16.0, 7.6), parent="h_head", color_idx=2, rotation=(0.0, -10.0, 0.0)),
-        BoneVoxelPart("ear_r", ear_r, pivot_voxel=(12.2, 16.0, 7.6), parent="h_head", color_idx=2, rotation=(0.0, 0.0, 0.0)),
-        BoneVoxelPart("arm_carrot", arm_carrot, pivot_voxel=(9.0, 4.6, 2.2), parent="body", color_idx=3, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("h_head", head, pivot_voxel=(9.0, 8.0, 7.6), parent="body", color_idx=1, rotation=(0.0, 4.0, 3.0)),
+        BoneVoxelPart("ear_l", ear_l, pivot_voxel=(6.0, 16.0, 7.6), parent="h_head", color_idx=2, rotation=(2.0, -8.0, -4.0)),
+        BoneVoxelPart("ear_r", ear_r, pivot_voxel=(12.0, 16.0, 7.6), parent="h_head", color_idx=2, rotation=(4.0, 5.0, 6.0)),
+        BoneVoxelPart("arm_carrot", arm_carrot, pivot_voxel=(9.0, 4.6, 3.2), parent="body", color_idx=3, rotation=(-3.0, 0.0, 2.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -1963,44 +2306,53 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
         gem_material="blizzard_glow",
     )
 
-    # Idle: cozy breathing + head tilt + ear twitch + carrot cuddle
+    # Idle: breathing + curious phase-lagged head tilt + asymmetric ear twitch + carrot nibble bob
     asm.add_animation(
         "idle",
         "loop",
-        2.0,
+        2.4,
         {
             "body": [
                 ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
-                ("scale", 1.0, (1.02, 0.97, 1.02), "catmullrom"),
-                ("scale", 2.0, (1.0, 1.0, 1.0), "catmullrom"),
+                ("scale", 1.2, (1.02, 0.97, 1.02), "catmullrom"),
+                ("scale", 2.4, (1.0, 1.0, 1.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.6, (1.0, 1.5, 1.2), "catmullrom"),
+                ("rotation", 1.8, (-1.0, -1.5, -1.2), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "h_head": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.65, (3.0, 5.0, 5.5), "catmullrom"),
-                ("rotation", 1.4, (-2.0, -4.0, -4.5), "catmullrom"),
-                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.80, (3.5, 6.0, 7.5), "catmullrom"),
+                ("rotation", 1.65, (-2.5, -5.0, -6.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "ear_l": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.5, (6.0, 0.0, -9.0), "catmullrom"),
-                ("rotation", 1.1, (-4.0, 0.0, 6.0), "catmullrom"),
-                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.42, (8.0, 0.0, -12.0), "catmullrom"),
+                ("rotation", 0.72, (-3.0, 0.0, 5.0), "catmullrom"),
+                ("rotation", 1.05, (9.5, 0.0, -14.0), "catmullrom"),
+                ("rotation", 1.65, (-4.5, 0.0, 7.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "ear_r": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.7, (8.0, 0.0, 10.0), "catmullrom"),
-                ("rotation", 1.4, (-5.0, 0.0, -6.0), "catmullrom"),
-                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.98, (11.0, 0.0, 13.0), "catmullrom"),
+                ("rotation", 1.82, (-6.5, 0.0, -8.5), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "arm_carrot": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 1.0, (-4.5, 0.0, 3.0), "catmullrom"),
-                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.50, (-7.5, 0.0, 4.0), "catmullrom"),
+                ("rotation", 0.95, (2.5, 0.0, -2.5), "catmullrom"),
+                ("rotation", 1.45, (-8.5, 0.0, 4.5), "catmullrom"),
+                ("rotation", 1.95, (2.0, 0.0, -2.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
             ],
         },
     )
 
-    # Action: joyful bunny hop with rapid alternating ear wiggle and carrot wave
+    # Action: joyful bunny hop with rapid alternating ear wiggle and carrot nibble wave
     asm.add_animation(
         "action",
         "loop",
@@ -2020,9 +2372,9 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
             ],
             "h_head": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.4, (-8.0, 7.0, 6.0), "catmullrom"),
-                ("rotation", 0.85, (6.0, -8.0, -6.0), "catmullrom"),
-                ("rotation", 1.25, (-4.0, 4.0, 3.0), "catmullrom"),
+                ("rotation", 0.42, (-8.0, 7.0, 6.0), "catmullrom"),
+                ("rotation", 0.88, (6.0, -8.0, -6.0), "catmullrom"),
+                ("rotation", 1.28, (-4.0, 4.0, 3.0), "catmullrom"),
                 ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "ear_l": [
@@ -2034,9 +2386,9 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
             ],
             "ear_r": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.4, (-16.0, 0.0, 20.0), "catmullrom"),
-                ("rotation", 0.8, (18.0, 0.0, -16.0), "catmullrom"),
-                ("rotation", 1.2, (-10.0, 0.0, 12.0), "catmullrom"),
+                ("rotation", 0.45, (-16.0, 0.0, 20.0), "catmullrom"),
+                ("rotation", 0.85, (18.0, 0.0, -16.0), "catmullrom"),
+                ("rotation", 1.25, (-10.0, 0.0, 12.0), "catmullrom"),
                 ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "arm_carrot": [
@@ -2062,39 +2414,32 @@ def build_snow_bunny_plushie_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, 
 
 
 def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Carved emerald-jade and royal-gold eastern dragon fountain totem with levitating spirit orb."""
+    """Carved emerald-jade and royal-gold eastern dragon fountain totem with levitating spirit jewel and orbiting halo."""
     w, h, d = 18, 26, 18
 
     # 1. Tiered carved octagonal jade pedestal with glowing cyan fountain basin
     pedestal = VoxelCanvas(w, h, d)
-    # Tier 1 octagonal base (y=0..3)
     pedestal.fill_sdf(
         lambda x, y, z: 0.0 <= y < 3.0 and abs(x - 9.0) <= 7.8 and abs(z - 9.0) <= 7.8 and (abs(x - 9.0) + abs(z - 9.0)) <= 12.2,
         "jade_deep",
     )
-    # Tier 2 gold trim molding (y=3..4)
     pedestal.fill_sdf(
         lambda x, y, z: 3.0 <= y < 4.0 and abs(x - 9.0) <= 6.8 and abs(z - 9.0) <= 6.8 and (abs(x - 9.0) + abs(z - 9.0)) <= 10.5,
         "gold_filigree",
     )
-    # Tier 3 basin rim (y=4..6)
     pedestal.fill_sdf(
         lambda x, y, z: 4.0 <= y < 6.0 and abs(x - 9.0) <= 6.2 and abs(z - 9.0) <= 6.2 and (abs(x - 9.0) + abs(z - 9.0)) <= 9.6,
         "jade_bright",
     )
-    # Carve recessed water pool inside basin and fill glowing cyan water surface at y=4..5
     pedestal.carve_box(5, 5, 4, 13, 6, 11)
     pedestal.fill_box(5, 4, 4, 13, 5, 11, "cyan_glow")
-    # Royal gold corner accents on base
     for gx in (2, 15):
         for gz in (2, 15):
             pedestal.set(gx, 2, gz, "gold_filigree")
 
     # 2. Sinuous carved eastern dragon totem pillar rising from rear-center of basin (y=6..19)
     pillar = VoxelCanvas(w, h, d)
-    # Carved jade stele back-spine
     pillar.fill_cylinder(9.0, 11.2, 6, 18, 3.0, 2.4, "jade_deep", r_top_scale=0.82)
-    # Sinuous S-curved eastern dragon body coiling around the stele
     pillar.fill_curve_tube(
         [
             (6.0, 7.2, 10.5),
@@ -2108,13 +2453,9 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
         radius_end=1.85,
         material="jade_bright",
     )
-    # Sculpted eastern dragon head crest facing forward (-Z) at y=16..20, z=3..8
     pillar.fill_ellipsoid(9.0, 17.6, 5.2, 2.5, 1.9, 2.8, "jade_bright")
-    # Snout + open jaw pouring glowing water jet down into basin!
     pillar.fill_box(8, 16, 2, 10, 18, 4, "jade_deep")
-    # Glowing cyan fountain cascade streaming down from dragon mouth into pool (z=3..4, y=6..16)
     pillar.fill_box(8, 6, 4, 10, 16, 5, "cyan_glow")
-    # Golden antlers and swept whiskers on the dragon head
     pillar.fill_curve_tube(
         [(7.2, 19.2, 6.8), (5.5, 21.4, 8.2), (4.6, 22.8, 9.5)],
         radius=0.65,
@@ -2127,31 +2468,29 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
         radius_end=0.55,
         material="gold_filigree",
     )
-    # Dragon glowing eyes
     pillar.set(7, 18, 4, "spirit_fire_cyan")
     pillar.set(10, 18, 4, "spirit_fire_cyan")
-    # Gold spine ridge accents along back
     for y_r in range(8, 18, 2):
         pillar.set(9, y_r, 13, "gold_filigree")
     pillar.carve_box(0, 0, 0, w, 6, d)
 
-    # 3. Levitating spirit orb floating cleanly above dragon crown (y=22..26) with jewel contrast
-    spirit_orb = VoxelCanvas(w, h, d)
-    spirit_orb.fill_ellipsoid(9.0, 23.4, 8.2, 1.65, 1.65, 1.65, "azure_silk")
-    spirit_orb.fill_box(8, 22, 7, 10, 24, 9, "spirit_fire_cyan")
-    spirit_orb.set(9, 24, 8, "gold_filigree")
+    # 3. Levitating spirit jewel floating cleanly above dragon crown (y=22..26)
+    spirit_jewel = VoxelCanvas(w, h, d)
+    spirit_jewel.fill_ellipsoid(9.0, 23.4, 8.2, 1.65, 1.65, 1.65, "azure_silk")
+    spirit_jewel.fill_box(8, 22, 7, 10, 24, 9, "spirit_fire_cyan")
+    spirit_jewel.set(9, 24, 8, "gold_filigree")
 
-    # 4. Separate counter-rotating gold meridian halo ring around spirit orb (strictly disjoint)
-    orb_ring = VoxelCanvas(w, h, d)
-    orb_ring.fill_torus(9.0, 23.4, 8.2, major_r=3.3, minor_r=0.58, material="gold_filigree", axis="y")
-    orb_ring.subtract_mask(pillar.occupied_mask())
-    orb_ring.subtract_mask(spirit_orb.occupied_mask())
+    # 4. Separate counter-rotating golden meridian ring around spirit jewel (strictly disjoint)
+    float_meridian = VoxelCanvas(w, h, d)
+    float_meridian.fill_torus(9.0, 23.4, 8.2, major_r=3.3, minor_r=0.58, material="gold_filigree", axis="y")
+    float_meridian.subtract_mask(pillar.occupied_mask())
+    float_meridian.subtract_mask(spirit_jewel.occupied_mask())
 
     parts = [
         BoneVoxelPart("pedestal_base", pedestal, pivot_voxel=(9.0, 0.0, 9.0), parent="root", color_idx=0),
         BoneVoxelPart("dragon_pillar", pillar, pivot_voxel=(9.0, 6.0, 9.0), parent="pedestal_base", color_idx=1),
-        BoneVoxelPart("spirit_orb", spirit_orb, pivot_voxel=(9.0, 23.4, 8.2), parent="dragon_pillar", color_idx=2, rotation=(0.0, 15.0, 0.0)),
-        BoneVoxelPart("orb_ring", orb_ring, pivot_voxel=(9.0, 23.4, 8.2), parent="spirit_orb", color_idx=3, rotation=(14.0, 0.0, -10.0)),
+        BoneVoxelPart("spirit_jewel", spirit_jewel, pivot_voxel=(9.0, 23.4, 8.2), parent="dragon_pillar", color_idx=2, rotation=(6.0, 15.0, -4.0)),
+        BoneVoxelPart("float_meridian", float_meridian, pivot_voxel=(9.0, 23.4, 8.2), parent="dragon_pillar", color_idx=3, rotation=(14.0, -12.0, -10.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -2168,23 +2507,36 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
         "loop",
         2.4,
         {
-            "spirit_orb": [
+            "dragon_pillar": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 1.2, (1.2, 2.0, 0.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "spirit_jewel": [
                 ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
                 ("position", 0.6, (0.0, 0.45, 0.0), "catmullrom"),
                 ("position", 1.2, (0.0, 1.35, 0.0), "catmullrom"),
                 ("position", 1.8, (0.0, 0.45, 0.0), "catmullrom"),
                 ("position", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+                ("scale", 0.9, (1.08, 1.08, 1.08), "catmullrom"),
+                ("scale", 1.8, (0.95, 0.95, 0.95), "catmullrom"),
+                ("scale", 2.4, (1.0, 1.0, 1.0), "catmullrom"),
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.6, (0.0, 60.0, 0.0), "catmullrom"),
-                ("rotation", 1.2, (0.0, 210.0, 0.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, 315.0, 0.0), "catmullrom"),
+                ("rotation", 0.6, (4.0, 60.0, -4.0), "catmullrom"),
+                ("rotation", 1.2, (-4.0, 210.0, 4.0), "catmullrom"),
+                ("rotation", 1.8, (3.0, 315.0, -3.0), "catmullrom"),
                 ("rotation", 2.4, (0.0, 360.0, 0.0), "catmullrom"),
             ],
-            "orb_ring": [
+            "float_meridian": [
+                ("position", 0.0, (0.0, 0.25, 0.0), "catmullrom"),
+                ("position", 0.85, (0.0, 1.15, 0.0), "catmullrom"),
+                ("position", 1.70, (0.0, -0.15, 0.0), "catmullrom"),
+                ("position", 2.4, (0.0, 0.25, 0.0), "catmullrom"),
                 ("rotation", 0.0, (12.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.6, (-4.0, -75.0, 12.0), "catmullrom"),
-                ("rotation", 1.2, (-14.0, -210.0, 16.0), "catmullrom"),
-                ("rotation", 1.8, (6.0, -310.0, -8.0), "catmullrom"),
+                ("rotation", 0.72, (-6.0, -90.0, 14.0), "catmullrom"),
+                ("rotation", 1.45, (-14.0, -230.0, 18.0), "catmullrom"),
+                ("rotation", 1.98, (8.0, -320.0, -10.0), "catmullrom"),
                 ("rotation", 2.4, (12.0, -360.0, 0.0), "catmullrom"),
             ],
         },
@@ -2202,7 +2554,7 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
                 ("rotation", 1.5, (1.5, 2.5, 0.0), "catmullrom"),
                 ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
             ],
-            "spirit_orb": [
+            "spirit_jewel": [
                 ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
                 ("position", 0.35, (0.0, -0.3, 0.0), "catmullrom"),
                 ("position", 0.85, (0.0, 3.0, 0.0), "catmullrom"),
@@ -2219,11 +2571,15 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
                 ("rotation", 1.5, (0.0, 650.0, 0.0), "catmullrom"),
                 ("rotation", 2.0, (0.0, 720.0, 0.0), "catmullrom"),
             ],
-            "orb_ring": [
+            "float_meridian": [
+                ("position", 0.0, (0.0, 0.2, 0.0), "catmullrom"),
+                ("position", 0.55, (0.0, 1.8, 0.0), "catmullrom"),
+                ("position", 1.15, (0.0, 2.4, 0.0), "catmullrom"),
+                ("position", 2.0, (0.0, 0.2, 0.0), "catmullrom"),
                 ("rotation", 0.0, (18.0, 0.0, -10.0), "catmullrom"),
-                ("rotation", 0.4, (8.0, -65.0, 6.0), "catmullrom"),
-                ("rotation", 1.0, (-24.0, -430.0, 20.0), "catmullrom"),
-                ("rotation", 1.55, (10.0, -640.0, -12.0), "catmullrom"),
+                ("rotation", 0.45, (8.0, -80.0, 6.0), "catmullrom"),
+                ("rotation", 1.05, (-24.0, -450.0, 20.0), "catmullrom"),
+                ("rotation", 1.60, (10.0, -650.0, -12.0), "catmullrom"),
                 ("rotation", 2.0, (18.0, -720.0, -10.0), "catmullrom"),
             ],
         },
@@ -2243,104 +2599,110 @@ def build_jade_dragon_totem_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, A
 
 
 def build_celestial_moon_blade_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Ornate curved crescent moon blade sculpted in 3D-pixel space with star guard and sapphire runes."""
-    w, h, d = 18, 30, 6
+    """3-layer beveled curved crescent moon blade (3v spine -> 2v mid bevel -> 1v razor edge) with floating star charm."""
+    w, h, d = 20, 32, 7
+    zc = 3
 
-    # 1. Sculpt hilt + star crossguard (y=0..11)
+    # 1. Sculpt 3D hilt and multi-tier golden star crossguard (y=0..12)
     hilt = VoxelCanvas(w, h, d)
-    # Crescent gold pommel + selective sapphire jewel (y=0..3)
-    hilt.fill_ellipsoid(9.0, 1.6, 3.0, 2.2, 1.4, 1.5, "gold_filigree")
-    hilt.set(8, 1, 2, "sapphire_glow")
-    hilt.set(9, 1, 2, "sapphire_glow")
-    hilt.set(8, 1, 3, "sapphire_glow")
-    hilt.set(9, 1, 3, "sapphire_glow")
-    # Indigo-wrapped grip with gold spiral bands (y=3..9)
-    hilt.fill_box(8, 3, 2, 10, 9, 4, "celestial_navy")
-    hilt.fill_box(8, 5, 2, 10, 6, 4, "gold_filigree")
-    hilt.fill_box(8, 7, 2, 10, 8, 4, "gold_filigree")
-    # Ornate multi-pointed golden star crossguard (y=9..12)
-    hilt.fill_box(4, 9, 2, 14, 11, 4, "gold_filigree")
-    hilt.fill_box(6, 8, 2, 12, 12, 4, "gold_filigree")
-    # Swept guard tips curving upward
-    hilt.fill_box(3, 10, 2, 5, 12, 4, "gold_filigree")
-    hilt.fill_box(13, 10, 2, 15, 12, 4, "gold_filigree")
-    # Crisp selective sapphire jewel inset at crossguard center
-    hilt.fill_box(8, 9, 2, 10, 11, 4, "sapphire_glow")
+    # Sculpted crescent gold pommel (3v thick) + tone-mapped sapphire jewel (y=0..3)
+    hilt.fill_ellipsoid(10.0, 1.6, 3.5, 2.4, 1.4, 1.55, "gold_filigree")
+    hilt.fill_box(9, 1, 2, 11, 2, 5, "sapphire_glow")
+    # Indigo-wrapped grip (3v core tapered to 2v) with gold spiral ferrule bands (y=3..9)
+    hilt.fill_box(9, 3, 2, 11, 9, 5, "celestial_navy")
+    hilt.fill_box(9, 5, 2, 11, 6, 5, "gold_filigree")
+    hilt.fill_box(9, 7, 2, 11, 8, 5, "gold_filigree")
+    # Ornate multi-tiered golden star crossguard (5v central boss -> 3v wings -> 1v swept tips)
+    hilt.fill_box(8, 8, 1, 12, 12, 6, "gold_filigree")
+    hilt.fill_box(5, 9, 2, 15, 12, 5, "gold_filigree")
+    # Swept 1v/2v guard tips curving upward
+    hilt.fill_box(3, 10, 3, 5, 12, 4, "gold_filigree")
+    hilt.fill_box(4, 10, 2, 6, 12, 5, "gold_filigree", only_empty=True)
+    hilt.fill_box(15, 10, 3, 17, 12, 4, "gold_filigree")
+    hilt.fill_box(14, 10, 2, 16, 12, 5, "gold_filigree", only_empty=True)
+    # Crisp selective sapphire jewel inset on front and back surfaces only (keeps solid 3v+ gold crossguard core!)
+    hilt.fill_box(9, 9, 1, 11, 11, 2, "sapphire_glow")
+    hilt.fill_box(9, 9, 5, 11, 11, 6, "sapphire_glow")
 
-    # 2. Sweeping curved crescent moon blade (y=12..30) sculpted via smooth 3D curve + bevel!
-    blade = VoxelCanvas(w, h, d)
+    # 2. Genuine 3-Layer Beveled Crescent Moon Blade (y=12..31) via carve_beveled_blade!
+    # Step A: paint crisp 2D XY crescent silhouette onto a helper slice
+    sil_canvas = VoxelCanvas(w, h, 1)
     outer_pts = [
-        (9.0, 12.2, 3.0),
-        (12.6, 14.3, 3.0),
-        (15.0, 17.6, 3.0),
-        (15.6, 21.2, 3.0),
-        (14.1, 25.0, 3.0),
-        (10.8, 27.9, 3.0),
-        (7.0, 29.1, 3.0),
+        (10.0, 12.2, 0.5),
+        (13.6, 14.4, 0.5),
+        (16.1, 17.8, 0.5),
+        (16.9, 21.8, 0.5),
+        (15.6, 25.8, 0.5),
+        (12.2, 28.9, 0.5),
+        (7.8, 30.2, 0.5),
     ]
-    blade.fill_curve_tube(outer_pts, radius=2.55, radius_end=0.85, material="moon_silver", z_scale=0.58)
-
-    # Secondary lower inner horn completing the lunar silhouette above the guard
-    blade.fill_curve_tube(
-        [(8.4, 12.2, 3.0), (5.6, 13.6, 3.0), (4.2, 15.8, 3.0)],
-        radius=1.50,
-        radius_end=0.70,
+    sil_canvas.fill_curve_tube(outer_pts, radius=3.05, radius_end=1.05, material="moon_silver", z_scale=1.0)
+    # Secondary lower lunar horn balancing the crescent above the crossguard
+    sil_canvas.fill_curve_tube(
+        [(9.2, 12.2, 0.5), (6.0, 13.7, 0.5), (4.4, 16.0, 0.5)],
+        radius=1.85,
+        radius_end=0.80,
         material="moon_silver",
-        z_scale=0.55,
+        z_scale=1.0,
+    )
+    # Carve dramatic inner lunar hollow for unmistakable crescent silhouette
+    sil_canvas.carve_ellipsoid(8.0, 22.0, 0.5, 4.7, 5.7, 2.0)
+    sil_canvas.carve_box(0, 0, 0, w, 12, 1)
+
+    blade_mask_xy = sil_canvas.grid[:, :, 0] > 0
+
+    # Define the curved fuller spine ridge running along the thick crescent core
+    spine_canvas = VoxelCanvas(w, h, 1)
+    spine_pts = [
+        (10.2, 12.6, 0.5),
+        (13.0, 15.0, 0.5),
+        (14.8, 18.4, 0.5),
+        (15.3, 21.8, 0.5),
+        (14.3, 25.2, 0.5),
+        (12.0, 27.6, 0.5),
+    ]
+    spine_canvas.fill_curve_tube(spine_pts, radius=1.05, radius_end=0.72, material="celestial_navy", z_scale=1.0)
+    spine_mask_xy = (spine_canvas.grid[:, :, 0] > 0) & blade_mask_xy
+
+    blade = VoxelCanvas(w, h, d)
+    bevel_counts = carve_beveled_blade(
+        blade,
+        blade_mask_xy,
+        spine_mask_xy=spine_mask_xy,
+        z_center=zc,
+        edge_material="blade_edge_bright",
+        bevel_material="moon_silver",
+        spine_material="celestial_navy",
+        bevel_threshold=1.18,
+        spine_threshold=2.10,
     )
 
-    # Carve razor-sharp inner crescent hollow so the moon curve is unmistakable!
-    blade.carve_ellipsoid(7.8, 21.5, 3.0, 4.7, 5.7, 4.0)
-
-    # Keep blade crisp and thin in Z
-    blade.carve_box(0, 0, 0, w, h, 1)
-    blade.carve_box(0, 0, 5, w, h, d)
-    blade.carve_box(0, 0, 0, w, 12, d)
-
-    # Inlay dark celestial navy fuller ridge along the core of the crescent spine
-    inner_fuller = [
-        (10.4, 13.5, 3.0),
-        (13.0, 16.0, 3.0),
-        (14.0, 19.6, 3.0),
-        (13.4, 23.4, 3.0),
-        (11.0, 26.5, 3.0),
-    ]
-    for fx, fy, _fz in inner_fuller:
+    # Selective tone-mapped glowing sapphire arcane runes inlaid along the 3v fuller spine
+    for rx, ry in ((13.5, 16.6), (15.1, 21.2), (13.8, 25.4)):
         blade.paint_surface(
-            lambda x, y, z, cx=fx, cy=fy: ((x - cx) ** 2 + (y - cy) ** 2) <= 1.55,
-            "celestial_navy",
-        )
-
-    # Selective glowing celestial sapphire rune accents along the crescent spine (balanced 8-12% emissive!)
-    rune_pts = [
-        (12.8, 16.5),
-        (13.8, 20.4),
-        (12.6, 24.4),
-    ]
-    for rx, ry in rune_pts:
-        blade.paint_surface(
-            lambda x, y, z, cx=rx, cy=ry: abs(x - cx) <= 0.65 and abs(y - cy) <= 0.65,
+            lambda x, y, z, cx=rx, cy=ry: abs(x - cx) <= 0.65 and abs(y - cy) <= 0.65 and z in (2.5, 4.5),
             "sapphire_glow",
         )
 
-    # Gold crescent collar joining blade root to star guard
+    # Sculpted golden lunar collar joining blade root cleanly to hilt crossguard at y=12
     blade.paint_surface(
-        lambda x, y, z: y <= 13.5 and 6.5 <= x <= 11.5,
+        lambda x, y, z: y <= 13.4 and 7.2 <= x <= 12.8,
         "gold_filigree",
     )
+    blade.subtract_mask(hilt.occupied_mask())
 
-    # 3. Floating 4-point solid gold astral star charm with glowing sapphire heart inside the moon hollow!
-    star_charm = VoxelCanvas(w, h, d)
-    sx, sy, sz = 7, 21, 3
-    star_charm.fill_box(sx, sy - 2, sz - 1, sx + 1, sy + 3, sz + 1, "gold_filigree")
-    star_charm.fill_box(sx - 2, sy, sz - 1, sx + 3, sy + 1, sz + 1, "gold_filigree")
-    star_charm.fill_box(sx, sy, sz - 1, sx + 1, sy + 1, sz + 1, "sapphire_glow")
-    star_charm.subtract_mask(blade.occupied_mask())
+    # 3. Floating beveled 4-point golden astral star charm with sapphire heart inside moon hollow
+    float_star = VoxelCanvas(w, h, d)
+    sx, sy = 7, 22
+    float_star.fill_box(sx, sy - 2, zc, sx + 1, sy + 3, zc + 1, "gold_filigree")
+    float_star.fill_box(sx - 2, sy, zc, sx + 3, sy + 1, zc + 1, "gold_filigree")
+    float_star.fill_box(sx, sy, zc - 1, sx + 1, sy + 1, zc + 2, "sapphire_glow")
+    float_star.subtract_mask(blade.occupied_mask())
 
     parts = [
-        BoneVoxelPart("hilt_root", hilt, pivot_voxel=(9.0, 7.0, 3.0), parent="root", color_idx=0),
-        BoneVoxelPart("crescent_blade", blade, pivot_voxel=(9.0, 12.0, 3.0), parent="hilt_root", color_idx=1),
-        BoneVoxelPart("star_charm", star_charm, pivot_voxel=(7.5, 21.5, 3.0), parent="crescent_blade", color_idx=2, rotation=(0.0, 12.0, 15.0)),
+        BoneVoxelPart("hilt_root", hilt, pivot_voxel=(10.0, 7.0, 3.5), parent="root", color_idx=0, rotation=(0.0, 0.0, -3.5)),
+        BoneVoxelPart("crescent_blade", blade, pivot_voxel=(10.0, 12.0, 3.5), parent="hilt_root", color_idx=1),
+        BoneVoxelPart("float_star_charm", float_star, pivot_voxel=(7.5, 22.5, 3.5), parent="crescent_blade", color_idx=2, rotation=(6.0, 14.0, 18.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -2351,65 +2713,75 @@ def build_celestial_moon_blade_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str
         accent_material="gold_filigree",
         gem_material="sapphire_glow",
     )
+    stats["bevel_layers"] = bevel_counts
 
-    asm.add_animation(
-        "idle",
-        "loop",
-        2.2,
-        {
-            "hilt_root": [
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 0.55, (0.0, 0.35, 0.0), "catmullrom"),
-                ("position", 1.1, (0.0, 0.95, 0.0), "catmullrom"),
-                ("position", 1.65, (0.0, 0.35, 0.0), "catmullrom"),
-                ("position", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.6, (0.0, 4.0, 2.5), "catmullrom"),
-                ("rotation", 1.4, (0.0, -4.0, -2.5), "catmullrom"),
-                ("rotation", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-            "star_charm": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.55, (0.0, 65.0, 45.0), "catmullrom"),
-                ("rotation", 1.1, (0.0, 220.0, 210.0), "catmullrom"),
-                ("rotation", 1.65, (0.0, 315.0, 320.0), "catmullrom"),
-                ("rotation", 2.2, (0.0, 360.0, 360.0), "catmullrom"),
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 1.1, (0.0, 0.55, 0.0), "catmullrom"),
-                ("position", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-        },
+    _, sparkle_tracks = owp.add_twinkle_sparkle_glints(
+        asm,
+        parent_bone="crescent_blade",
+        anchor_points=[
+            (7.8, 18.8, 0.0, 0.0),
+            (-5.6, 17.6, 0.0, 45.0),
+            (7.6, 12.2, 0.0, -45.0),
+            (-6.2, 8.8, 0.0, 22.5),
+            (0.8, 23.8, -1.2, 0.0),
+        ],
+        palette_rgb=(210, 238, 255),
+        card_size=1.8,
+        material="sapphire_glow",
     )
 
-    asm.add_animation(
-        "action",
-        "loop",
-        1.8,
-        {
-            "hilt_root": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.35, (-16.0, 40.0, -14.0), "catmullrom"),
-                ("rotation", 0.85, (14.0, 210.0, 22.0), "catmullrom"),
-                ("rotation", 1.35, (-6.0, 325.0, -8.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, 360.0, 0.0), "catmullrom"),
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 0.35, (0.0, -0.35, 0.0), "catmullrom"),
-                ("position", 0.85, (0.0, 2.0, 0.0), "catmullrom"),
-                ("position", 1.35, (0.0, 0.7, 0.0), "catmullrom"),
-                ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-            "star_charm": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.4, (0.0, -90.0, 90.0), "catmullrom"),
-                ("rotation", 0.9, (0.0, -450.0, 450.0), "catmullrom"),
-                ("rotation", 1.4, (0.0, -650.0, 650.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, -720.0, 720.0), "catmullrom"),
-                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
-                ("scale", 0.85, (1.28, 1.28, 1.28), "catmullrom"),
-                ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
-            ],
-        },
-    )
+    idle_tracks_mb: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "hilt_root": [
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.5, (0.0, 0.35, 0.0), "catmullrom"),
+            ("position", 1.0, (0.0, 0.95, 0.0), "catmullrom"),
+            ("position", 1.5, (0.0, 0.35, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.55, (0.0, 4.0, 2.5), "catmullrom"),
+            ("rotation", 1.35, (0.0, -4.0, -2.5), "catmullrom"),
+            ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "float_star_charm": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.5, (0.0, 65.0, 45.0), "catmullrom"),
+            ("rotation", 1.0, (0.0, 220.0, 210.0), "catmullrom"),
+            ("rotation", 1.5, (0.0, 315.0, 320.0), "catmullrom"),
+            ("rotation", 2.0, (0.0, 360.0, 360.0), "catmullrom"),
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 1.0, (0.0, 0.55, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+    }
+    idle_tracks_mb.update(sparkle_tracks.get("idle_gleam", {}))
+    asm.add_animation("idle_gleam", "loop", 2.0, idle_tracks_mb)
+
+    slash_tracks_mb: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "hilt_root": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.35, (-16.0, 40.0, -14.0), "catmullrom"),
+            ("rotation", 0.85, (14.0, 210.0, 22.0), "catmullrom"),
+            ("rotation", 1.35, (-6.0, 325.0, -8.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 360.0, 0.0), "catmullrom"),
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.35, (0.0, -0.35, 0.0), "catmullrom"),
+            ("position", 0.85, (0.0, 2.0, 0.0), "catmullrom"),
+            ("position", 1.35, (0.0, 0.7, 0.0), "catmullrom"),
+            ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "float_star_charm": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.4, (0.0, -90.0, 90.0), "catmullrom"),
+            ("rotation", 0.9, (0.0, -450.0, 450.0), "catmullrom"),
+            ("rotation", 1.4, (0.0, -650.0, 650.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, -720.0, 720.0), "catmullrom"),
+            ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+            ("scale", 0.85, (1.28, 1.28, 1.28), "catmullrom"),
+            ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
+        ],
+    }
+    slash_tracks_mb.update(sparkle_tracks.get("slash_glint_showcase", {}))
+    asm.add_animation("slash_glint_showcase", "loop", 1.8, slash_tracks_mb)
 
     meta = {
         "title": "Celestial Moon Blade",
@@ -2425,34 +2797,29 @@ def build_celestial_moon_blade_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str
 
 
 def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Filigree royal-gold crown with fleur-de-lis spires, ruby/emerald inlay, and rotating halo."""
-    w, h, d = 18, 20, 18
+    """Filigree royal-gold crown with tone-mapped jewels, solid faceted golden halo, and fleur-de-lis ruby crest."""
+    w, h, d = 19, 23, 19
+    cx, cz = 9.5, 9.5
 
-    # 1. Sculpt filigree royal gold crown circlet with velvet cushion and 8 pointed spires (y=0..12)
+    # 1. Sculpt filigree royal gold crown circlet with velvet cushion and 8 pointed spires (y=2..12)
     crown = VoxelCanvas(w, h, d)
-    # Hollow cylindrical gold band (y=0..5)
-    crown.fill_cylinder(9.0, 9.0, 0, 5, 7.2, 7.2, "gold_filigree", r_top_scale=1.05, hollow_thickness=1.8)
-    # Recessed brass filigree molding on row y=1 and y=3
+    crown.fill_cylinder(cx, cz, 0, 5, 7.2, 7.2, "gold_filigree", r_top_scale=1.05, hollow_thickness=1.8)
     crown.paint_surface(lambda x, y, z: 1.0 <= y < 2.0 or 3.0 <= y < 4.0, "brass_forged")
-    # Royal crimson velvet inner dome peeking gently above the band (y=2..7)
-    crown.fill_ellipsoid(9.0, 4.2, 9.0, 5.1, 3.0, 5.1, "velvet", only_empty=True)
+    crown.fill_ellipsoid(cx, 4.2, cz, 5.1, 3.0, 5.1, "velvet", only_empty=True)
     crown.carve_box(0, 0, 0, w, 2, d)
 
-    # 8 sculpted pointed fleur-de-lis crown spires around the perimeter (front -Z is tallest!)
     for idx in range(8):
-        ang = idx * (math.pi / 4.0) - math.pi / 2.0  # idx=0 at front (-Z)
+        ang = idx * (math.pi / 4.0) - math.pi / 2.0
         is_cardinal = (idx % 2 == 0)
         is_front = (idx == 0)
         spire_h = 12 if is_front else (10 if is_cardinal else 8)
         r_ring = 6.7
-        sx = 9.0 + math.cos(ang) * r_ring
-        sz = 9.0 + math.sin(ang) * r_ring
-        # Tapered spire column
+        sx = cx + math.cos(ang) * r_ring
+        sz = cz + math.sin(ang) * r_ring
         for y in range(5, spire_h):
             t = float(y - 5) / max(1.0, float(spire_h - 5))
             rad = 1.25 * (1.0 - 0.55 * t)
             crown.fill_ellipsoid(sx, y + 0.5, sz, rad, 0.7, rad, "gold_filigree")
-        # Fleur-de-lis side petals near spire midpoint
         if is_cardinal:
             tx = -math.sin(ang)
             tz = math.cos(ang)
@@ -2460,34 +2827,76 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
                 px = sx + sgn * tx * 1.4
                 pz = sz + sgn * tz * 1.4
                 crown.fill_ellipsoid(px, 7.2, pz, 0.8, 0.9, 0.8, "gold_filigree")
-        # Crisp metallic finial orb at spire tip (with ruby gem on the grand front spire)
         crown.set(int(round(sx - 0.5)), spire_h, int(round(sz - 0.5)), "ruby_gem" if is_front else "gold_filigree")
 
-        # Inlaid ruby (front/back) and emerald (sides/diagonals) jewels on the circlet band
         gem_mat = "ruby_gem" if idx in (0, 4) else ("emerald_gem" if idx in (2, 6) else "sapphire_glow")
-        gx = int(round(9.0 + math.cos(ang) * 7.2 - 0.5))
-        gz = int(round(9.0 + math.sin(ang) * 7.2 - 0.5))
+        gx = int(round(cx + math.cos(ang) * 7.2 - 0.5))
+        gz = int(round(cz + math.sin(ang) * 7.2 - 0.5))
         crown.set(gx, 2, gz, gem_mat)
         if is_front:
             crown.set(gx, 3, gz, "ruby_gem")
             crown.set(gx, 7, gz, "ruby_gem")
 
-    # 2. Floating rotating golden celestial halo ring (y=15..18, cleanly above tallest spire!)
-    halo = VoxelCanvas(w, h, d)
-    halo.fill_torus(9.0, 16.5, 9.0, major_r=5.4, minor_r=0.72, material="gold_filigree", axis="y")
-    # 4 crisp cardinal crest finials on halo
-    for hx, hz in ((9, 3), (9, 14), (3, 9), (14, 9)):
-        halo.set(hx, 17, hz, "gold_filigree")
+    # 2. Solid, continuous, faceted octagonal golden halo ring (y=15..16, zero dashed gaps)
+    float_diadem = VoxelCanvas(w, h, d)
+    for step in range(360):
+        ang = (step / 360.0) * 2.0 * math.pi
+        ca, sa = math.cos(ang), math.sin(ang)
+        oct_norm = max(abs(ca), abs(sa), 0.70710678 * (abs(ca) + abs(sa)))
+        r_facet = 6.35 / max(0.75, oct_norm)
+        rx = cx + ca * r_facet
+        rz = cz + sa * r_facet
+        float_diadem.fill_ellipsoid(rx, 15.5, rz, 1.02, 0.88, 1.02, "gold_filigree")
+    # Clean horizontal brass lower bevel band (preserves high greedy-cuboid compression)
+    for x in range(w):
+        for z in range(d):
+            if float_diadem.is_occupied(x, 15, z) and float_diadem.is_occupied(x, 16, z):
+                float_diadem.set(x, 15, z, "brass_forged")
+    # 4 cardinal starlight crest accents on the upper halo rim
+    for hx, hz in ((9, 3), (9, 15), (3, 9), (15, 9)):
+        float_diadem.set(hx, 16, hz, "starlight_gold")
+    float_diadem.subtract_mask(crown.occupied_mask())
 
-    # 3. 4 orbiting royal ruby/sapphire celestial diamond motes outside the halo ring (strictly disjoint)
-    sparks = VoxelCanvas(w, h, d)
-    for idx_s, (sx, sy, sz) in enumerate(((2, 17, 2), (15, 16, 2), (2, 16, 15), (15, 17, 15))):
-        sparks.set(sx, sy, sz, "ruby_gem" if idx_s % 2 == 0 else "emerald_gem")
+    # 3. Regal pointed 3D fleur-de-lis royal crest flanking a crisp tone-mapped ruby core (y=14..21)
+    hover_spire_jewel = VoxelCanvas(w, h, d)
+    # Heraldic cinched golden cross-bar base (y=15) + lower finial
+    hover_spire_jewel.set(9, 14, 9, "brass_forged")
+    hover_spire_jewel.fill_box(7, 15, 9, 12, 16, 10, "gold_filigree")
+    hover_spire_jewel.fill_box(9, 15, 7, 10, 16, 12, "gold_filigree")
+    hover_spire_jewel.fill_box(8, 15, 8, 11, 16, 11, "brass_forged")
+
+    # Crisp faceted tone-mapped ruby core (y=16..18) prominently centered in the fleur-de-lis crest
+    hover_spire_jewel.fill_box(8, 16, 8, 11, 18, 11, "ruby_gem")
+    # Golden vertical corner bezels framing the ruby jewel
+    for px_c, pz_c in ((8, 8), (10, 8), (8, 10), (10, 10)):
+        hover_spire_jewel.set(px_c, 16, pz_c, "gold_filigree")
+
+    # Pointed central fleur-de-lis spearhead rising cleanly above the ruby core (y=18..21)
+    hover_spire_jewel.fill_box(8, 18, 9, 11, 20, 10, "gold_filigree")
+    hover_spire_jewel.fill_box(9, 18, 8, 10, 20, 11, "gold_filigree")
+    hover_spire_jewel.fill_box(9, 20, 9, 10, 22, 10, "gold_filigree")
+    hover_spire_jewel.set(9, 21, 9, "starlight_gold")
+
+    # Sweeping symmetric flanking fleur-de-lis petals along both X and Z axes (solid gold runs)
+    for sx_p in (-1, 1):
+        hover_spire_jewel.fill_box(9 + sx_p * 3, 16, 9, 10 + sx_p * 3, 19, 10, "gold_filigree")
+        hover_spire_jewel.set(9 + sx_p * 2, 19, 9, "gold_filigree")
+        hover_spire_jewel.fill_box(9 + sx_p * 4, 16, 9, 10 + sx_p * 4, 18, 10, "brass_forged")
+    for sz_p in (-1, 1):
+        hover_spire_jewel.fill_box(9, 16, 9 + sz_p * 3, 10, 19, 10 + sz_p * 3, "gold_filigree")
+        hover_spire_jewel.set(9, 19, 9 + sz_p * 2, "gold_filigree")
+        hover_spire_jewel.fill_box(9, 16, 9 + sz_p * 4, 10, 18, 10 + sz_p * 4, "brass_forged")
+
+    # 4 outer orbiting faceted ruby and emerald gem motes well outside the solid halo
+    for idx_s, (sx, sy, sz) in enumerate(((1, 17, 1), (17, 16, 1), (1, 16, 17), (17, 17, 17))):
+        hover_spire_jewel.set(sx, sy, sz, "ruby_gem" if idx_s % 2 == 0 else "emerald_gem")
+    hover_spire_jewel.subtract_mask(float_diadem.occupied_mask())
+    hover_spire_jewel.subtract_mask(crown.occupied_mask())
 
     parts = [
-        BoneVoxelPart("crown_circlet", crown, pivot_voxel=(9.0, 0.0, 9.0), parent="root", color_idx=0),
-        BoneVoxelPart("floating_halo", halo, pivot_voxel=(9.0, 16.5, 9.0), parent="crown_circlet", color_idx=1, rotation=(8.0, 0.0, -5.0)),
-        BoneVoxelPart("halo_sparks", sparks, pivot_voxel=(9.0, 16.5, 9.0), parent="floating_halo", color_idx=2, rotation=(0.0, 22.0, 0.0)),
+        BoneVoxelPart("crown_circlet", crown, pivot_voxel=(cx, 0.0, cz), parent="root", color_idx=0),
+        BoneVoxelPart("float_diadem", float_diadem, pivot_voxel=(cx, 15.5, cz), parent="crown_circlet", color_idx=1, rotation=(8.0, 12.0, -5.0)),
+        BoneVoxelPart("hover_spire_jewel", hover_spire_jewel, pivot_voxel=(cx, 17.5, cz), parent="crown_circlet", color_idx=2, rotation=(-5.0, 24.0, 6.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -2504,7 +2913,12 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
         "loop",
         2.4,
         {
-            "floating_halo": [
+            "crown_circlet": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 1.2, (1.5, 2.5, -1.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "float_diadem": [
                 ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
                 ("position", 0.6, (0.0, 0.35, 0.0), "catmullrom"),
                 ("position", 1.2, (0.0, 0.9, 0.0), "catmullrom"),
@@ -2516,11 +2930,19 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
                 ("rotation", 1.8, (2.0, 315.0, -3.0), "catmullrom"),
                 ("rotation", 2.4, (4.0, 360.0, 0.0), "catmullrom"),
             ],
-            "halo_sparks": [
+            "hover_spire_jewel": [
+                ("position", 0.0, (0.0, 0.25, 0.0), "catmullrom"),
+                ("position", 0.85, (0.0, 1.35, 0.0), "catmullrom"),
+                ("position", 1.75, (0.0, -0.20, 0.0), "catmullrom"),
+                ("position", 2.4, (0.0, 0.25, 0.0), "catmullrom"),
+                ("scale", 0.0, (0.96, 0.96, 0.96), "catmullrom"),
+                ("scale", 0.85, (1.14, 1.18, 1.14), "catmullrom"),
+                ("scale", 1.75, (0.94, 0.94, 0.94), "catmullrom"),
+                ("scale", 2.4, (0.96, 0.96, 0.96), "catmullrom"),
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.6, (0.0, -110.0, 0.0), "catmullrom"),
-                ("rotation", 1.2, (0.0, -420.0, 0.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, -640.0, 0.0), "catmullrom"),
+                ("rotation", 0.72, (6.0, -135.0, -6.0), "catmullrom"),
+                ("rotation", 1.44, (-6.0, -460.0, 6.0), "catmullrom"),
+                ("rotation", 1.98, (4.0, -650.0, -4.0), "catmullrom"),
                 ("rotation", 2.4, (0.0, -720.0, 0.0), "catmullrom"),
             ],
         },
@@ -2543,7 +2965,7 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
                 ("rotation", 1.35, (-2.0, -6.0, 3.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
-            "floating_halo": [
+            "float_diadem": [
                 ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
                 ("position", 0.35, (0.0, -0.2, 0.0), "catmullrom"),
                 ("position", 0.9, (0.0, 2.3, 0.0), "catmullrom"),
@@ -2555,16 +2977,20 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
                 ("rotation", 1.4, (6.0, 645.0, -6.0), "catmullrom"),
                 ("rotation", 1.8, (10.0, 720.0, 0.0), "catmullrom"),
             ],
-            "halo_sparks": [
+            "hover_spire_jewel": [
+                ("position", 0.0, (0.0, 0.2, 0.0), "catmullrom"),
+                ("position", 0.55, (0.0, 2.6, 0.0), "catmullrom"),
+                ("position", 1.20, (0.0, 1.4, 0.0), "catmullrom"),
+                ("position", 1.8, (0.0, 0.2, 0.0), "catmullrom"),
                 ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
                 ("scale", 0.4, (0.92, 0.92, 0.92), "catmullrom"),
-                ("scale", 0.9, (1.28, 1.28, 1.28), "catmullrom"),
+                ("scale", 0.9, (1.28, 1.32, 1.28), "catmullrom"),
                 ("scale", 1.4, (1.1, 1.1, 1.1), "catmullrom"),
                 ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.4, (0.0, -140.0, 0.0), "catmullrom"),
-                ("rotation", 0.9, (0.0, -660.0, 0.0), "catmullrom"),
-                ("rotation", 1.4, (0.0, -960.0, 0.0), "catmullrom"),
+                ("rotation", 0.45, (0.0, -160.0, 0.0), "catmullrom"),
+                ("rotation", 0.95, (0.0, -680.0, 0.0), "catmullrom"),
+                ("rotation", 1.45, (0.0, -960.0, 0.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, -1080.0, 0.0), "catmullrom"),
             ],
         },
@@ -2584,66 +3010,88 @@ def build_royal_crown_halo_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, An
 
 
 def build_arcane_lantern_staff_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
-    """Curved dark-walnut and brass mage staff with hollow lantern cage and swinging amethyst flame."""
-    w, h, d = 14, 32, 10
+    """Curved dark-walnut and brass mage staff with 3-layer beveled crest, swinging lantern cage, and flickering core."""
+    w, h, d = 16, 32, 11
+    zc = 5
 
-    # 1. Curved dark-wood mage staff with forged brass ferrules and arching shepherd's crook
+    # 1. Curved dark-wood mage staff with forged brass ferrules and beveled arcane crescent crook
     shaft = VoxelCanvas(w, h, d)
-    # Brass pommel spike at bottom (y=0..3)
-    shaft.fill_curve_tube([(5.5, 0.8, 5.0), (5.5, 3.2, 5.0)], radius=0.8, radius_end=1.15, material="brass_forged")
-    # Gently S-curved organic wooden staff shaft rising into a wide arching lantern crook
+    # Sculpted 3v brass pommel finial at bottom (y=0..3)
+    shaft.fill_curve_tube([(6.0, 0.8, 5.5), (6.0, 3.2, 5.5)], radius=0.85, radius_end=1.35, material="brass_forged")
     staff_curve = [
-        (5.5, 3.2, 5.0),
-        (5.1, 9.0, 5.0),
-        (5.6, 15.0, 5.0),
-        (4.8, 21.0, 5.0),
-        (3.8, 25.5, 5.0),
-        (5.2, 29.2, 5.0),
-        (8.4, 30.6, 5.0),
-        (10.8, 29.4, 5.0),
-        (10.4, 27.6, 5.0),
+        (6.0, 3.2, 5.5),
+        (5.6, 9.0, 5.5),
+        (6.1, 15.0, 5.5),
+        (5.2, 21.0, 5.5),
+        (4.1, 25.5, 5.5),
+        (5.6, 29.2, 5.5),
+        (8.9, 30.6, 5.5),
+        (11.3, 29.4, 5.5),
+        (11.0, 27.6, 5.5),
     ]
-    shaft.fill_curve_tube(staff_curve, radius=1.05, radius_end=0.82, material="dark_walnut")
+    shaft.fill_curve_tube(staff_curve, radius=1.12, radius_end=0.85, material="dark_walnut")
 
-    # Ornate forged brass ferrule collars and scroll tip
-    for fy in (7, 14, 20, 26):
-        shaft.paint_surface(lambda x, y, z, cy=fy: abs(y - cy) <= 0.65 and x <= 7.0, "brass_forged")
-    shaft.paint_surface(lambda x, y, z: x >= 8.5 and y >= 27.0, "brass_forged")
-    # Tiny decorative gold filigree curl on the outer crook crest
-    shaft.fill_box(3, 27, 4, 5, 29, 6, "gold_filigree")
-    shaft.set(8, 31, 5, "gold_filigree")
+    # 3-layer beveled arcane crescent crest flange mounted along outer crook spine (3v -> 2v -> 1v)
+    crest_sil = VoxelCanvas(w, h, 1)
+    crest_sil.fill_curve_tube(
+        [(3.2, 23.0, 0.5), (2.2, 26.8, 0.5), (4.6, 30.2, 0.5), (8.2, 31.2, 0.5)],
+        radius=1.85,
+        radius_end=0.90,
+        material="gold_filigree",
+        z_scale=1.0,
+    )
+    crest_mask = crest_sil.grid[:, :, 0] > 0
+    crest_canvas = VoxelCanvas(w, h, d)
+    carve_beveled_blade(
+        crest_canvas,
+        crest_mask,
+        z_center=zc,
+        edge_material="gold_filigree",
+        bevel_material="brass_forged",
+        spine_material="dark_walnut",
+        bevel_threshold=1.15,
+        spine_threshold=1.85,
+    )
+    # Merge beveled crest onto shaft (preserving shaft wooden core where overlapping)
+    for x in range(w):
+        for y in range(h):
+            for z in range(d):
+                cm = crest_canvas.get(x, y, z)
+                if cm is not None and not shaft.is_occupied(x, y, z):
+                    shaft.set(x, y, z, cm)
 
-    # 2. Articulated hollow brass lantern cage hanging cleanly from the crook hook (y=17..26, x=7..13)
+    # Ornate forged brass ferrule collars (3v thick) and solid 3x3x3 lantern crook boss
+    for fy in (7, 14, 20):
+        shaft.fill_box(4, fy, 4, 8, fy + 1, 7, "brass_forged")
+    shaft.fill_box(4, 27, 4, 7, 30, 7, "brass_forged")
+    shaft.paint_surface(lambda x, y, z: x >= 9.0 and y >= 27.0, "brass_forged")
+    shaft.set(9, 31, zc, "gold_filigree")
+
+    # 2. Articulated hollow brass lantern cage hanging cleanly from the crook hook (y=17..26, x=8..14)
     cage = VoxelCanvas(w, h, d)
-    # Chain link connecting crook tip at (10, 26..27, 5)
-    cage.fill_box(10, 25, 4, 11, 27, 6, "brass_forged")
-    # Octagonal stepped brass lantern roof canopy (y=23..25)
-    cage.fill_box(9, 24, 3, 12, 25, 7, "brass_forged")
-    cage.fill_box(8, 23, 2, 13, 24, 8, "brass_forged")
-    # 4 slender vertical brass corner cage bars (y=18..23) leaving interior completely hollow!
-    for bx in (8, 12):
-        for bz in (2, 7):
+    cage.fill_box(10, 25, 4, 12, 27, 7, "brass_forged")
+    cage.fill_box(9, 24, 3, 13, 25, 8, "brass_forged")
+    cage.fill_box(8, 23, 2, 14, 24, 9, "brass_forged")
+    for bx in (8, 13):
+        for bz in (2, 8):
             cage.fill_box(bx, 18, bz, bx + 1, 23, bz + 1, "brass_forged")
-    # Ornate lantern base bowl + hanging gold finial drop (y=16..18)
-    cage.fill_box(8, 17, 2, 13, 18, 8, "brass_forged")
-    cage.fill_box(9, 16, 3, 12, 17, 7, "gold_filigree")
-    cage.set(10, 15, 4, "gold_filigree")
-    cage.set(10, 15, 5, "gold_filigree")
+    cage.fill_box(8, 17, 2, 14, 18, 9, "brass_forged")
+    cage.fill_box(9, 16, 3, 13, 17, 8, "gold_filigree")
+    cage.fill_box(10, 15, 5, 12, 16, 6, "gold_filigree")
     cage.subtract_mask(shaft.occupied_mask())
 
-    # 3. Glowing amethyst crystal flame suspended inside the hollow lantern cage (1-voxel air clearance!)
-    flame = VoxelCanvas(w, h, d)
-    flame.fill_ellipsoid(10.5, 20.3, 5.0, 1.35, 2.0, 1.35, "amethyst_glow")
-    flame.set(10, 20, 4, "fire_core")
-    flame.set(10, 20, 5, "fire_core")
-    flame.set(10, 22, 4, "amethyst_glow")
-    flame.subtract_mask(cage.occupied_mask())
-    flame.subtract_mask(shaft.occupied_mask())
+    # 3. Tone-mapped glowing amethyst crystal lantern core suspended inside hollow cage (1-voxel air clearance)
+    lantern_core = VoxelCanvas(w, h, d)
+    lantern_core.fill_ellipsoid(11.0, 20.4, 5.5, 1.35, 2.0, 1.35, "amethyst_glow")
+    lantern_core.fill_box(10, 20, 5, 12, 21, 6, "starlight_gold")
+    lantern_core.set(11, 22, 5, "amethyst_glow")
+    lantern_core.subtract_mask(cage.occupied_mask())
+    lantern_core.subtract_mask(shaft.occupied_mask())
 
     parts = [
-        BoneVoxelPart("staff_shaft", shaft, pivot_voxel=(5.5, 12.0, 5.0), parent="root", color_idx=0),
-        BoneVoxelPart("lantern_cage", cage, pivot_voxel=(10.5, 26.8, 5.0), parent="staff_shaft", color_idx=1, rotation=(3.0, 0.0, -4.0)),
-        BoneVoxelPart("crystal_flame", flame, pivot_voxel=(10.5, 20.5, 5.0), parent="lantern_cage", color_idx=2, rotation=(0.0, 22.0, 0.0)),
+        BoneVoxelPart("staff_shaft", shaft, pivot_voxel=(6.0, 12.0, 5.5), parent="root", color_idx=0),
+        BoneVoxelPart("lantern_cage", cage, pivot_voxel=(11.0, 26.8, 5.5), parent="staff_shaft", color_idx=1, rotation=(3.0, 0.0, -4.0)),
+        BoneVoxelPart("lantern_core", lantern_core, pivot_voxel=(11.0, 20.5, 5.5), parent="lantern_cage", color_idx=2, rotation=(4.0, 22.0, -4.0)),
     ]
 
     asm, stats = sculpt_articulated_voxel_model(
@@ -2655,75 +3103,88 @@ def build_arcane_lantern_staff_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str
         gem_material="amethyst_glow",
     )
 
-    # Idle: subtle arcane hover + gentle physical pendulum swing on lantern + crystal flame bob
-    asm.add_animation(
-        "idle",
-        "loop",
-        2.2,
-        {
-            "staff_shaft": [
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 1.1, (0.0, 0.6, 0.0), "catmullrom"),
-                ("position", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 1.1, (1.5, 0.0, -2.5), "catmullrom"),
-                ("rotation", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-            "lantern_cage": [
-                ("rotation", 0.0, (3.0, 0.0, -6.0), "catmullrom"),
-                ("rotation", 0.55, (-4.0, 0.0, 9.0), "catmullrom"),
-                ("rotation", 1.1, (4.0, 0.0, -8.0), "catmullrom"),
-                ("rotation", 1.65, (-3.0, 0.0, 7.0), "catmullrom"),
-                ("rotation", 2.2, (3.0, 0.0, -6.0), "catmullrom"),
-            ],
-            "crystal_flame": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.55, (0.0, 70.0, 0.0), "catmullrom"),
-                ("rotation", 1.1, (0.0, 215.0, 0.0), "catmullrom"),
-                ("rotation", 1.65, (0.0, 315.0, 0.0), "catmullrom"),
-                ("rotation", 2.2, (0.0, 360.0, 0.0), "catmullrom"),
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 1.1, (0.0, 0.35, 0.0), "catmullrom"),
-                ("position", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-        },
+    _, sparkle_tracks_st = owp.add_twinkle_sparkle_glints(
+        asm,
+        parent_bone="staff_shaft",
+        anchor_points=[
+            (5.6, 21.0, 0.0, 0.0),
+            (-6.2, 20.6, 0.0, 45.0),
+            (5.8, 14.8, -2.0, -45.0),
+            (-5.6, 13.8, 1.8, 22.5),
+            (-0.4, 24.4, 0.0, 0.0),
+        ],
+        palette_rgb=(244, 212, 255),
+        card_size=1.8,
+        material="amethyst_glow",
     )
 
-    # Action: arcane spell-channel sweep with dramatic pendulum swing + amethyst flare
-    asm.add_animation(
-        "action",
-        "loop",
-        1.8,
-        {
-            "staff_shaft": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.45, (-12.0, 10.0, 14.0), "catmullrom"),
-                ("rotation", 0.9, (10.0, -10.0, -16.0), "catmullrom"),
-                ("rotation", 1.35, (-4.0, 5.0, 6.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("position", 0.65, (0.0, 1.5, 0.0), "catmullrom"),
-                ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-            "lantern_cage": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.5, (14.0, 0.0, -28.0), "catmullrom"),
-                ("rotation", 1.0, (-16.0, 0.0, 30.0), "catmullrom"),
-                ("rotation", 1.45, (8.0, 0.0, -14.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
-            ],
-            "crystal_flame": [
-                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.45, (0.0, 95.0, 0.0), "catmullrom"),
-                ("rotation", 0.9, (0.0, 440.0, 0.0), "catmullrom"),
-                ("rotation", 1.35, (0.0, 640.0, 0.0), "catmullrom"),
-                ("rotation", 1.8, (0.0, 720.0, 0.0), "catmullrom"),
-                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
-                ("scale", 0.75, (1.22, 1.32, 1.22), "catmullrom"),
-                ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
-            ],
-        },
-    )
+    idle_tracks_st: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "staff_shaft": [
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 1.0, (0.0, 0.6, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 1.0, (1.5, 0.0, -2.5), "catmullrom"),
+            ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "lantern_cage": [
+            ("rotation", 0.0, (3.0, 0.0, -6.0), "catmullrom"),
+            ("rotation", 0.56, (-4.5, 0.0, 9.5), "catmullrom"),
+            ("rotation", 1.12, (4.5, 0.0, -8.5), "catmullrom"),
+            ("rotation", 1.60, (-3.0, 0.0, 7.0), "catmullrom"),
+            ("rotation", 2.0, (3.0, 0.0, -6.0), "catmullrom"),
+        ],
+        "lantern_core": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.5, (0.0, 70.0, 0.0), "catmullrom"),
+            ("rotation", 1.0, (0.0, 215.0, 0.0), "catmullrom"),
+            ("rotation", 1.5, (0.0, 315.0, 0.0), "catmullrom"),
+            ("rotation", 2.0, (0.0, 360.0, 0.0), "catmullrom"),
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.72, (0.0, 0.40, 0.0), "catmullrom"),
+            ("position", 1.44, (0.0, -0.20, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("scale", 0.0, (0.96, 0.96, 0.96), "catmullrom"),
+            ("scale", 0.5, (1.08, 1.14, 1.08), "catmullrom"),
+            ("scale", 1.0, (0.94, 0.92, 0.94), "catmullrom"),
+            ("scale", 1.5, (1.10, 1.16, 1.10), "catmullrom"),
+            ("scale", 2.0, (0.96, 0.96, 0.96), "catmullrom"),
+        ],
+    }
+    idle_tracks_st.update(sparkle_tracks_st.get("idle_gleam", {}))
+    asm.add_animation("idle_gleam", "loop", 2.0, idle_tracks_st)
+
+    slash_tracks_st: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "staff_shaft": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.45, (-12.0, 10.0, 14.0), "catmullrom"),
+            ("rotation", 0.9, (10.0, -10.0, -16.0), "catmullrom"),
+            ("rotation", 1.35, (-4.0, 5.0, 6.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.65, (0.0, 1.5, 0.0), "catmullrom"),
+            ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "lantern_cage": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.5, (14.0, 0.0, -28.0), "catmullrom"),
+            ("rotation", 1.0, (-16.0, 0.0, 30.0), "catmullrom"),
+            ("rotation", 1.45, (8.0, 0.0, -14.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "lantern_core": [
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.45, (0.0, 95.0, 0.0), "catmullrom"),
+            ("rotation", 0.9, (0.0, 440.0, 0.0), "catmullrom"),
+            ("rotation", 1.35, (0.0, 640.0, 0.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 720.0, 0.0), "catmullrom"),
+            ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+            ("scale", 0.75, (1.22, 1.32, 1.22), "catmullrom"),
+            ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
+        ],
+    }
+    slash_tracks_st.update(sparkle_tracks_st.get("slash_glint_showcase", {}))
+    asm.add_animation("slash_glint_showcase", "loop", 1.8, slash_tracks_st)
 
     meta = {
         "title": "Arcane Lantern Staff",
@@ -2738,6 +3199,915 @@ def build_arcane_lantern_staff_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str
     return asm, stats, meta
 
 
+def build_oni_war_mask_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
+    """Fierce crimson-lacquer and royal-gold Japanese Hannya/Oni samurai war mask with curved ivory horns, golden fangs, dark-lacquer back, and swaying side cords."""
+    w, h, d = 22, 24, 14
+
+    # 1. Primary crimson-lacquer Oni war mask shell (y=2..18, z=2..10)
+    mask = VoxelCanvas(w, h, d)
+    # Broad samurai mask cranium and cheeks
+    mask.fill_ellipsoid(11.0, 10.5, 6.2, 7.6, 6.8, 4.4, "lacquer_crimson")
+    # Armored angular jawline and chin guard
+    mask.fill_box(6, 3, 2, 16, 7, 8, "lacquer_crimson")
+    mask.fill_box(8, 2, 2, 14, 4, 7, "gold_filigree")
+    # Hollow out concave rear interior so the mask is genuinely wearable
+    mask.carve_ellipsoid(11.0, 10.2, 10.2, 6.4, 6.4, 5.4)
+    # Sculpt dramatic furrowed scowling brow ridge overhanging the eye sockets
+    mask.fill_curve_tube(
+        [(5.0, 14.5, 3.0), (8.2, 13.4, 2.0), (11.0, 12.6, 1.8), (13.8, 13.4, 2.0), (17.0, 14.5, 3.0)],
+        radius=1.25,
+        radius_end=1.25,
+        material="lacquer_crimson",
+        z_scale=0.9,
+    )
+    # Gold brow crest filigree trim
+    mask.paint_surface(
+        lambda x, y, z: 4.5 <= x <= 17.5 and 13.2 <= y <= 15.2 and z <= 2.6,
+        "gold_filigree",
+        face_filter="front",
+    )
+    # Flared Oni nose bridge and nostrils
+    mask.fill_ellipsoid(11.0, 9.6, 1.9, 1.7, 1.6, 1.4, "lacquer_crimson")
+    # Prominent cheekbones
+    mask.fill_ellipsoid(6.0, 8.8, 2.8, 2.0, 1.6, 1.5, "lacquer_crimson", mirror_x=True)
+
+    # Recessed dark eye sockets with fierce glowing amber-gold demon eyes
+    def _oni_socket(x: float, y: float, z: float) -> bool:
+        dx = abs(x - 11.0)
+        y_c = 11.5 + (dx - 3.6) * 0.32
+        return 2.0 <= dx <= 5.8 and abs(y - y_c) <= 1.05 and z <= 4.5
+
+    mask.paint_surface(_oni_socket, "obsidian_ink", face_filter="front")
+    mask.paint_surface(
+        lambda x, y, z: 2.8 <= abs(x - 11.0) <= 4.8 and abs(y - (11.5 + (abs(x - 11.0) - 3.6) * 0.32)) <= 0.55 and z <= 4.5,
+        "owl_gold_eye",
+        face_filter="front",
+    )
+
+    # Fierce grimacing dark mouth cavity with sculpted protruding curved golden fangs and ivory teeth
+    mask.fill_box(7, 5, 1, 15, 8, 3, "obsidian_ink")
+    mask.fill_box(9, 6, 1, 13, 7, 2, "ivory_horn")
+    # Twin curved lower golden fangs rising upward + twin upper golden canines
+    mask.fill_curve_tube([(7.4, 5.2, 1.6), (7.1, 7.2, 1.0), (7.4, 8.6, 0.8)], radius=0.72, radius_end=0.52, material="gold_filigree")
+    mask.fill_curve_tube([(14.6, 5.2, 1.6), (14.9, 7.2, 1.0), (14.6, 8.6, 0.8)], radius=0.72, radius_end=0.52, material="gold_filigree")
+    mask.set(8, 7, 1, "gold_filigree")
+    mask.set(13, 7, 1, "gold_filigree")
+
+    # Sculpted curved ivory Hannya/Oni horns sweeping upward and forward from forehead temples (y=16..23)
+    mask.fill_curve_tube(
+        [(7.2, 16.0, 4.4), (5.6, 18.6, 3.8), (4.6, 21.2, 2.8), (5.5, 23.0, 1.8)],
+        radius=1.65,
+        radius_end=0.62,
+        material="ivory_horn",
+    )
+    mask.fill_curve_tube(
+        [(14.8, 16.0, 4.4), (16.4, 18.6, 3.8), (17.4, 21.2, 2.8), (16.5, 23.0, 1.8)],
+        radius=1.65,
+        radius_end=0.62,
+        material="ivory_horn",
+    )
+    # Royal-gold horn base ferrule rings
+    mask.paint_surface(
+        lambda x, y, z: 15.6 <= y <= 17.2 and 5.0 <= abs(x - 11.0) <= 8.5,
+        "gold_filigree",
+    )
+    # Central gold forehead diamond war crest
+    mask.fill_box(10, 14, 1, 12, 17, 3, "gold_filigree")
+    mask.set(10, 15, 1, "ruby_gem")
+    mask.set(11, 15, 1, "ruby_gem")
+    # Royal-gold war filigree cheek striations
+    mask.paint_surface(
+        lambda x, y, z: 5.0 <= abs(x - 11.0) <= 7.8 and abs(y - 8.4) <= 0.55 and z <= 5.5,
+        "gold_filigree",
+        face_filter="front",
+    )
+    mask.mirror_x("low")
+
+    # Finish concave inner shell completely in glossy dark lacquer (lacquer_black)
+    mask.paint_surface(
+        lambda x, y, z: y <= 16.5 and z >= 4.5,
+        "lacquer_black",
+        face_filter="back",
+    )
+    mask.paint_surface(
+        lambda x, y, z: y <= 15.5 and z >= 6.0 and abs(x - 11.0) <= 7.2,
+        "lacquer_black",
+    )
+
+    # Braided crimson silk rear head straps with golden back clasp
+    mask.fill_curve_tube(
+        [(3.2, 10.6, 7.6), (4.2, 10.6, 10.8), (7.5, 10.6, 12.6), (11.0, 10.6, 13.0)],
+        radius=0.82,
+        radius_end=0.82,
+        material="crimson_silk",
+    )
+    mask.fill_curve_tube(
+        [(18.8, 10.6, 7.6), (17.8, 10.6, 10.8), (14.5, 10.6, 12.6), (11.0, 10.6, 13.0)],
+        radius=0.82,
+        radius_end=0.82,
+        material="crimson_silk",
+    )
+    mask.fill_box(10, 9, 12, 12, 12, 14, "gold_filigree")
+
+    # Gold cheek anchor rings directly mounted to mask sides for zero-gap vertical side cords
+    mask.fill_box(2, 8, 5, 4, 10, 7, "gold_filigree")
+    mask.fill_box(18, 8, 5, 20, 10, 7, "gold_filigree")
+
+    # 2. Physically anchored vertically draped crimson-and-gold samurai side cords (cord_l, cord_r)
+    cord_l = VoxelCanvas(w, h, d)
+    cord_l.fill_box(2, 6, 5, 4, 8, 7, "gold_filigree")
+    cord_l.fill_box(2, 3, 5, 4, 6, 7, "crimson_silk")
+    cord_l.fill_box(2, 2, 5, 3, 3, 7, "gold_filigree")
+    cord_l.fill_box(2, 0, 5, 3, 2, 7, "lacquer_crimson")
+    cord_l.subtract_mask(mask.occupied_mask())
+
+    cord_r = VoxelCanvas(w, h, d)
+    cord_r.fill_box(18, 6, 5, 20, 8, 7, "gold_filigree")
+    cord_r.fill_box(18, 3, 5, 20, 6, 7, "crimson_silk")
+    cord_r.fill_box(19, 2, 5, 20, 3, 7, "gold_filigree")
+    cord_r.fill_box(19, 0, 5, 20, 2, 7, "lacquer_crimson")
+    cord_r.subtract_mask(mask.occupied_mask())
+
+    parts = [
+        BoneVoxelPart("oni_mask_shell", mask, pivot_voxel=(11.0, 10.5, 6.5), parent="root", color_idx=0, rotation=(-4.0, 0.0, 0.0)),
+        BoneVoxelPart("cord_l", cord_l, pivot_voxel=(3.0, 8.0, 6.0), parent="oni_mask_shell", color_idx=1, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("cord_r", cord_r, pivot_voxel=(19.0, 8.0, 6.0), parent="oni_mask_shell", color_idx=1, rotation=(0.0, 0.0, 0.0)),
+    ]
+
+    asm, stats = sculpt_articulated_voxel_model(
+        "oni_war_mask_3dpixel",
+        parts,
+        voxel_scale=0.75,
+        texels_per_voxel=2,
+        accent_material="gold_filigree",
+        gem_material="owl_gold_eye",
+    )
+
+    asm.add_animation(
+        "idle",
+        "loop",
+        2.2,
+        {
+            "oni_mask_shell": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 1.1, (0.0, 0.70, 0.0), "catmullrom"),
+                ("position", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.55, (3.0, 4.5, 2.0), "catmullrom"),
+                ("rotation", 1.65, (-2.5, -4.5, -2.0), "catmullrom"),
+                ("rotation", 2.2, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "cord_l": [
+                ("rotation", 0.0, (2.5, 0.0, 0.5), "catmullrom"),
+                ("rotation", 0.78, (-6.5, 0.0, 2.5), "catmullrom"),
+                ("rotation", 1.56, (7.0, 0.0, -1.5), "catmullrom"),
+                ("rotation", 2.2, (2.5, 0.0, 0.5), "catmullrom"),
+            ],
+            "cord_r": [
+                ("rotation", 0.0, (-2.5, 0.0, -0.5), "catmullrom"),
+                ("rotation", 0.86, (6.5, 0.0, -2.5), "catmullrom"),
+                ("rotation", 1.64, (-7.0, 0.0, 1.5), "catmullrom"),
+                ("rotation", 2.2, (-2.5, 0.0, -0.5), "catmullrom"),
+            ],
+        },
+    )
+
+    asm.add_animation(
+        "action",
+        "loop",
+        1.8,
+        {
+            "oni_mask_shell": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 0.4, (0.0, 1.3, -0.7), "catmullrom"),
+                ("position", 0.9, (0.0, 1.8, 0.2), "catmullrom"),
+                ("position", 1.4, (0.0, 0.5, 0.0), "catmullrom"),
+                ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.4, (-12.0, 12.0, 5.0), "catmullrom"),
+                ("rotation", 0.9, (9.0, -14.0, -6.0), "catmullrom"),
+                ("rotation", 1.4, (-4.0, 6.0, 2.0), "catmullrom"),
+                ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "cord_l": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.52, (12.0, 0.0, 6.0), "catmullrom"),
+                ("rotation", 1.05, (-14.0, 0.0, -4.0), "catmullrom"),
+                ("rotation", 1.48, (7.0, 0.0, 3.0), "catmullrom"),
+                ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "cord_r": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.56, (-12.0, 0.0, -6.0), "catmullrom"),
+                ("rotation", 1.10, (14.0, 0.0, 4.0), "catmullrom"),
+                ("rotation", 1.50, (-7.0, 0.0, -3.0), "catmullrom"),
+                ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+        },
+    )
+
+    meta = {
+        "title": "Oni War Mask",
+        "archetype": "wearable_prop",
+        "action_label": "war_lunge",
+        "display_transforms": HEAD_MASK_DISPLAY_TRANSFORMS,
+        "ground_y": False,
+        "yaw_deg": 26.0,
+        "pitch_deg": 12.0,
+        "expected_palette": None,
+        "backdrop": "dark_slate",
+    }
+    return asm, stats, meta
+
+
+def build_sakura_bonsai_shrine_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
+    """Ornate ceramic bonsai shrine pot with gnarled cherry-wood trunk, layered sakura blossoms, swaying paper charms, and drifting petals."""
+    w, h, d = 22, 24, 20
+    vscale = 0.75
+
+    # 1. Ornate glazed indigo-and-gold ceramic bonsai pot with moss pillow mound (y=0..6)
+    pot = VoxelCanvas(w, h, d)
+    # 4 corner ceramic feet (y=0..1)
+    for fx in (5, 15):
+        for fz in (5, 13):
+            pot.fill_box(fx, 0, fz, fx + 2, 1, fz + 2, "ceramic_indigo")
+    # Flared octagonal-stepped glazed ceramic basin (y=1..5)
+    pot.fill_box(5, 1, 5, 17, 2, 15, "ceramic_indigo")
+    pot.fill_box(4, 2, 4, 18, 4, 16, "ceramic_indigo")
+    # Gold waist inlay stripe around pot perimeter
+    pot.paint_surface(lambda x, y, z: 2.0 <= y < 3.0, "gold_filigree")
+    # Rolled ceramic cream upper lip (y=4..5)
+    pot.fill_box(3, 4, 3, 19, 5, 17, "ceramic_cream")
+    pot.carve_box(5, 4, 5, 17, 5, 15)
+    # Rich dark soil + sculpted green moss mound inside pot (y=4..6)
+    pot.fill_box(5, 4, 5, 17, 5, 15, "soil")
+    pot.fill_ellipsoid(11.0, 5.2, 10.0, 5.2, 1.35, 4.4, "moss_foliage")
+    pot.carve_box(0, 0, 0, w, 4, d)
+    # Re-apply pot walls y=0..4 cleanly
+    for fx in (5, 15):
+        for fz in (5, 13):
+            pot.fill_box(fx, 0, fz, fx + 2, 1, fz + 2, "ceramic_indigo")
+    pot.fill_box(5, 1, 5, 17, 2, 15, "ceramic_indigo")
+    pot.fill_box(4, 2, 4, 18, 4, 16, "ceramic_indigo")
+    pot.paint_surface(lambda x, y, z: 2.0 <= y < 3.0 and (x < 5.0 or x > 17.0 or z < 5.0 or z > 15.0), "gold_filigree")
+    # Miniature stone shrine lantern accent resting on right moss bank
+    pot.fill_box(14, 5, 7, 16, 8, 9, "stone")
+    pot.set(14, 7, 7, "starlight_gold")
+    pot.set(15, 7, 7, "starlight_gold")
+    pot.fill_box(13, 8, 6, 17, 9, 10, "lacquer_crimson")
+
+    # 2. Twisted gnarled cherry_wood bonsai trunk & multi-tier blooming sakura_pink canopy (y=5..22)
+    tree = VoxelCanvas(w, h, d)
+    # Graceful S-curved gnarled trunk rising from left-center moss
+    tree.fill_curve_tube(
+        [(9.5, 5.4, 10.2), (8.2, 8.2, 10.8), (11.2, 11.4, 9.6), (12.8, 14.2, 9.0), (10.5, 17.2, 9.8)],
+        radius=1.75,
+        radius_end=1.05,
+        material="cherry_wood",
+    )
+    # Exposed surface roots gripping the moss
+    tree.fill_curve_tube([(9.5, 6.0, 10.2), (7.2, 5.5, 8.2)], radius=0.95, radius_end=0.65, material="cherry_wood")
+    tree.fill_curve_tube([(9.5, 6.0, 10.2), (11.8, 5.5, 11.8)], radius=0.95, radius_end=0.65, material="cherry_wood")
+    # Left sweeping bonsai bough (holds talisman_1!)
+    tree.fill_curve_tube(
+        [(9.2, 11.2, 10.0), (6.5, 12.6, 8.6), (4.6, 13.0, 7.6)],
+        radius=1.05,
+        radius_end=0.72,
+        material="cherry_wood",
+    )
+    # Right sweeping bonsai bough (holds talisman_2!)
+    tree.fill_curve_tube(
+        [(12.2, 13.6, 9.2), (15.0, 14.5, 8.6), (17.2, 14.4, 8.2)],
+        radius=1.00,
+        radius_end=0.70,
+        material="cherry_wood",
+    )
+    # Dark bark accents in trunk folds
+    tree.paint_surface(lambda x, y, z: 6.0 <= y <= 14.0 and int(x + y) % 4 == 0, "dark_walnut")
+
+    # Layered cloud-like sakura blossom canopy pads (3 distinct tiers with shaded undersides)
+    canopy_pads = [
+        (10.8, 19.6, 9.8, 5.4, 2.7, 4.6),   # Crown summit blossom cloud
+        (5.4, 15.2, 8.6, 4.2, 2.3, 3.8),    # Left sweeping blossom cloud
+        (16.2, 16.4, 9.2, 4.0, 2.2, 3.6),   # Right sweeping blossom cloud
+        (10.5, 16.5, 12.8, 3.8, 2.1, 3.2),  # Rear depth blossom cloud
+    ]
+    for cx, cy, cz, rx, ry, rz in canopy_pads:
+        tree.fill_ellipsoid(cx, cy, cz, rx, ry, rz, "sakura_blossom", only_empty=True)
+        # Shaded rose-pink underside on lower half of each blossom cloud only (preserve gnarled cherry_wood trunk!)
+        tree.paint_surface(
+            lambda x, y, z, pcy=cy, pcx=cx, pcz=cz, prx=rx, pry=ry, prz=rz: (
+                (pcy - pry - 0.5) <= y <= (pcy - 0.6)
+                and ((x - pcx) / prx) ** 2 + ((z - pcz) / prz) ** 2 <= 1.05
+                and tree.get(int(x), int(y), int(z)) == "sakura_blossom"
+            ),
+            "sakura_deep",
+        )
+    # Delicate glowing golden shrine-firefly motes nestled selectively in the blossoms
+    for gx, gy, gz in ((10, 19, 6), (6, 15, 5), (15, 16, 6)):
+        if tree.is_occupied(gx, gy, gz):
+            tree.set(gx, gy, gz, "starlight_gold")
+    tree.subtract_mask(pot.occupied_mask())
+
+    # 3. Swaying hanging paper shrine charms (talisman_1, talisman_2) attached directly to lower boughs (0 gap!)
+    tal_1 = VoxelCanvas(w, h, d)
+    tal_1.fill_box(4, 11, 7, 5, 13, 8, "crimson_silk")
+    tal_1.fill_box(4, 8, 7, 5, 11, 8, "ceramic_cream")
+    tal_1.set(4, 9, 7, "shrine_vermilion")
+    tal_1.subtract_mask(tree.occupied_mask())
+    tal_1.subtract_mask(pot.occupied_mask())
+
+    tal_2 = VoxelCanvas(w, h, d)
+    tal_2.fill_box(17, 12, 8, 18, 14, 9, "crimson_silk")
+    tal_2.fill_box(17, 9, 8, 18, 12, 9, "ceramic_cream")
+    tal_2.set(17, 10, 8, "shrine_vermilion")
+    tal_2.subtract_mask(tree.occupied_mask())
+    tal_2.subtract_mask(pot.occupied_mask())
+
+    # 4. Drifting pink sakura petal bone (voxel cluster + 10 delicate zero-thickness cutout petals)
+    petal_canvas = VoxelCanvas(w, h, d)
+    petal_canvas.set(2, 11, 5, "sakura_blossom")
+    petal_canvas.set(19, 13, 6, "sakura_pink")
+    petal_canvas.set(12, 11, 3, "sakura_blossom")
+    petal_canvas.subtract_mask(tree.occupied_mask())
+    petal_canvas.subtract_mask(pot.occupied_mask())
+
+    parts = [
+        BoneVoxelPart("bonsai_pot", pot, pivot_voxel=(11.0, 0.0, 10.0), parent="root", color_idx=0),
+        BoneVoxelPart("bonsai_tree", tree, pivot_voxel=(10.0, 5.5, 10.0), parent="bonsai_pot", color_idx=1),
+        BoneVoxelPart("talisman_1", tal_1, pivot_voxel=(4.5, 12.6, 7.5), parent="bonsai_tree", color_idx=2, rotation=(4.0, 0.0, -5.0)),
+        BoneVoxelPart("talisman_2", tal_2, pivot_voxel=(17.5, 13.6, 8.5), parent="bonsai_tree", color_idx=2, rotation=(-4.0, 0.0, 6.0)),
+        BoneVoxelPart("drifting_petal", petal_canvas, pivot_voxel=(11.0, 14.0, 9.0), parent="bonsai_tree", color_idx=3, rotation=(5.0, 15.0, -6.0)),
+    ]
+
+    asm, stats = sculpt_articulated_voxel_model(
+        "sakura_bonsai_shrine_3dpixel",
+        parts,
+        voxel_scale=vscale,
+        texels_per_voxel=2,
+        accent_material="gold_filigree",
+        gem_material="starlight_gold",
+    )
+
+    # Add 10 delicate zero-thickness (0.0v) fluttering sakura petal planes on drifting_petal (strictly disjoint)
+    x_off = -0.5 * w * vscale
+    z_off = -0.5 * d * vscale
+    thin_petals = [
+        (1.0, 15.5, 4.0, 1.0, 0.75, "sakura_blossom"),
+        (2.0, 9.5, 3.0, 0.75, 0.75, "sakura_pink"),
+        (19.5, 17.5, 5.0, 1.0, 0.75, "sakura_blossom"),
+        (20.0, 10.5, 4.5, 0.75, 0.75, "sakura_pink"),
+        (8.0, 22.8, 5.0, 1.0, 0.75, "sakura_blossom"),
+        (14.0, 22.6, 5.5, 1.0, 0.75, "sakura_pink"),
+        (6.0, 8.2, 2.2, 0.75, 0.75, "sakura_blossom"),
+        (15.5, 11.2, 2.6, 0.75, 0.75, "sakura_pink"),
+        (3.0, 18.5, 15.0, 1.0, 0.75, "sakura_blossom"),
+        (18.5, 18.0, 15.5, 1.0, 0.75, "sakura_pink"),
+    ]
+    for p_idx, (vx, vy, vz, pw, ph, pmat) in enumerate(thin_petals):
+        bx = round(x_off + vx * vscale, 4)
+        by = round(vy * vscale, 4)
+        bz = round(z_off + vz * vscale, 4)
+        asm.add_cube(
+            "drifting_petal",
+            f"sakura_thin_petal_{p_idx:02d}",
+            [bx, by, bz],
+            [round(bx + pw, 4), round(by + ph, 4), round(bz + 0.12, 4)],
+            material=pmat,
+            color_idx=3,
+        )
+
+    asm.add_animation(
+        "idle",
+        "loop",
+        2.6,
+        {
+            "bonsai_tree": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 1.3, (1.2, 1.8, -1.5), "catmullrom"),
+                ("rotation", 2.6, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "talisman_1": [
+                ("rotation", 0.0, (3.0, 0.0, -6.0), "catmullrom"),
+                ("rotation", 0.75, (-5.0, 0.0, 11.0), "catmullrom"),
+                ("rotation", 1.55, (6.0, 0.0, -9.0), "catmullrom"),
+                ("rotation", 2.6, (3.0, 0.0, -6.0), "catmullrom"),
+            ],
+            "talisman_2": [
+                ("rotation", 0.0, (-3.0, 0.0, 5.0), "catmullrom"),
+                ("rotation", 0.90, (6.0, 0.0, -10.0), "catmullrom"),
+                ("rotation", 1.78, (-5.5, 0.0, 11.5), "catmullrom"),
+                ("rotation", 2.6, (-3.0, 0.0, 5.0), "catmullrom"),
+            ],
+            "drifting_petal": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 0.85, (0.55, -0.75, 0.35), "catmullrom"),
+                ("position", 1.75, (-0.45, -1.25, -0.35), "catmullrom"),
+                ("position", 2.6, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 1.3, (6.0, 180.0, -6.0), "catmullrom"),
+                ("rotation", 2.6, (0.0, 360.0, 0.0), "catmullrom"),
+            ],
+        },
+    )
+
+    asm.add_animation(
+        "action",
+        "loop",
+        2.0,
+        {
+            "bonsai_tree": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.5, (2.5, 4.0, -4.0), "catmullrom"),
+                ("rotation", 1.1, (-2.0, -3.5, 3.5), "catmullrom"),
+                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "talisman_1": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.55, (10.0, 0.0, 22.0), "catmullrom"),
+                ("rotation", 1.15, (-12.0, 0.0, -18.0), "catmullrom"),
+                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "talisman_2": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.62, (-10.0, 0.0, -20.0), "catmullrom"),
+                ("rotation", 1.25, (12.0, 0.0, 22.0), "catmullrom"),
+                ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "drifting_petal": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 0.5, (0.85, 0.90, 0.45), "catmullrom"),
+                ("position", 1.2, (-0.75, -0.95, -0.45), "catmullrom"),
+                ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 1.0, (12.0, 360.0, -10.0), "catmullrom"),
+                ("rotation", 2.0, (0.0, 720.0, 0.0), "catmullrom"),
+            ],
+        },
+    )
+
+    meta = {
+        "title": "Sakura Bonsai Shrine",
+        "archetype": "furniture_chest",
+        "action_label": "petal_breeze",
+        "display_transforms": obs.FURNITURE_DISPLAY_TRANSFORMS,
+        "ground_y": True,
+        "yaw_deg": 32.0,
+        "pitch_deg": 18.0,
+        "expected_palette": None,
+        "backdrop": "dark_slate",
+    }
+    return asm, stats, meta
+
+
+def build_leviathan_coral_trident_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
+    """3-layer beveled abyssal coral and mithril-silver 3-prong trident with glowing ocean nacre core and orbiting tide rings."""
+    w, h, d = 22, 34, 15
+    zc = 7
+
+    # 1. Abyssal sea-forged shaft & sculpted coral guard cradle (y=0..20)
+    shaft = VoxelCanvas(w, h, d)
+    # Tapered mithril-and-gold spear butt spike (y=0..4)
+    shaft.fill_box(10, 0, zc, 12, 2, zc + 1, "mithril_silver")
+    shaft.fill_box(10, 2, zc - 1, 12, 4, zc + 2, "gold_filigree")
+    # Deep-teal armored polearm shaft (y=4..17) with coral & gold bands
+    shaft.fill_box(10, 4, zc - 1, 12, 17, zc + 2, "deep_teal")
+    for gy in (7, 11, 15):
+        shaft.fill_box(10, gy, zc - 1, 12, gy + 1, zc + 2, "gold_filigree")
+    shaft.fill_box(10, 9, zc - 1, 12, 10, zc + 2, "abyssal_coral")
+    shaft.fill_box(10, 13, zc - 1, 12, 14, zc + 2, "abyssal_coral")
+
+    # Sculpted 3x3x3+ solid abyssal coral & gold sea-serpent crossguard cradling the sea-gem socket (y=17..21)
+    shaft.fill_box(8, 17, zc - 1, 14, 20, zc + 2, "abyssal_coral")
+    shaft.fill_box(9, 17, zc - 2, 13, 19, zc + 3, "gold_filigree", only_empty=True)
+    shaft.fill_box(6, 19, zc - 1, 16, 21, zc + 2, "abyssal_coral")
+    # Leave recessed nacre cradle hollow right at (9..13, 20..22)
+    shaft.carve_box(9, 20, zc - 2, 13, 22, zc + 3)
+
+    # 2. Genuine 3-Layer Beveled 3-Prong Abyssal Coral & Mithril Trident Head (y=20..34)
+    sil = VoxelCanvas(w, h, 1)
+    # Connecting coral arch joining all three prongs cleanly above the cradle
+    sil.fill_box(5, 20, 0, 17, 23, 1, "abyssal_coral")
+    sil.carve_box(9, 20, 0, 13, 23, 1)
+    # Commanding central spear prong with barbed harpoon shoulders (x=9..13, y=23..34)
+    sil.fill_box(9, 23, 0, 13, 31, 1, "mithril_silver")
+    sil.fill_box(8, 25, 0, 14, 28, 1, "mithril_silver")
+    sil.fill_box(10, 31, 0, 12, 34, 1, "mithril_silver")
+    # Sweeping left curved outer tine (x=3..8, y=21..31)
+    sil.fill_curve_tube(
+        [(6.5, 21.2, 0.5), (4.8, 24.5, 0.5), (4.4, 27.8, 0.5), (5.6, 30.8, 0.5)],
+        radius=1.85,
+        radius_end=0.85,
+        material="mithril_silver",
+        z_scale=1.0,
+    )
+    # Sweeping right curved outer tine (x=14..19, y=21..31)
+    sil.fill_curve_tube(
+        [(15.5, 21.2, 0.5), (17.2, 24.5, 0.5), (17.6, 27.8, 0.5), (16.4, 30.8, 0.5)],
+        radius=1.85,
+        radius_end=0.85,
+        material="mithril_silver",
+        z_scale=1.0,
+    )
+    trident_mask_xy = sil.grid[:, :, 0] > 0
+
+    # Define central fuller spine ridge along all three prongs
+    sp_sil = VoxelCanvas(w, h, 1)
+    sp_sil.fill_box(10, 23, 0, 12, 30, 1, "abyssal_coral")
+    sp_sil.fill_curve_tube([(6.5, 21.2, 0.5), (4.9, 25.0, 0.5), (4.9, 27.5, 0.5)], radius=0.75, radius_end=0.55, material="abyssal_coral")
+    sp_sil.fill_curve_tube([(15.5, 21.2, 0.5), (17.1, 25.0, 0.5), (17.1, 27.5, 0.5)], radius=0.75, radius_end=0.55, material="abyssal_coral")
+    spine_mask_xy = (sp_sil.grid[:, :, 0] > 0) & trident_mask_xy
+
+    head = VoxelCanvas(w, h, d)
+    bevel_counts = carve_beveled_blade(
+        head,
+        trident_mask_xy,
+        spine_mask_xy=spine_mask_xy,
+        z_center=zc,
+        edge_material="blade_edge_bright",
+        bevel_material="mithril_silver",
+        spine_material="abyssal_coral",
+        bevel_threshold=1.18,
+        spine_threshold=2.05,
+    )
+    # Gold collar accents at outer prong roots
+    head.paint_surface(lambda x, y, z: 20.0 <= y <= 22.2 and (4.0 <= x <= 8.0 or 14.0 <= x <= 18.0), "gold_filigree")
+    # Selective glowing ocean-nacre rune pips along central spear spine
+    head.set(10, 27, zc - 1, "ocean_nacre")
+    head.set(11, 27, zc + 1, "ocean_nacre")
+    head.subtract_mask(shaft.occupied_mask())
+
+    # 3. Levitating deep-ocean nacre core nestled cleanly inside trident cradle (y=20..23)
+    nacre_core = VoxelCanvas(w, h, d)
+    nacre_core.fill_box(10, 20, zc - 1, 12, 22, zc + 2, "ocean_nacre")
+    nacre_core.set(10, 22, zc, "gold_filigree")
+    nacre_core.set(11, 22, zc, "gold_filigree")
+    nacre_core.subtract_mask(shaft.occupied_mask())
+    nacre_core.subtract_mask(head.occupied_mask())
+
+    # 4. Orbiting deep-sea water-wisp crest rings encircling upper trident prongs with wide clearance
+    tide_halo = VoxelCanvas(w, h, d)
+    tide_halo.fill_torus(11.0, 25.5, 7.5, major_r=9.2, minor_r=0.55, material="frost_ice", axis="y")
+    tide_halo.paint_surface(lambda x, y, z: abs(x - 11.0) >= 8.0 or abs(z - 7.5) >= 8.0, "ocean_nacre")
+    tide_halo.subtract_mask(head.occupied_mask())
+    tide_halo.subtract_mask(shaft.occupied_mask())
+    tide_halo.subtract_mask(nacre_core.occupied_mask())
+
+    parts = [
+        BoneVoxelPart("trident_shaft", shaft, pivot_voxel=(11.0, 12.0, 7.5), parent="root", color_idx=0, rotation=(0.0, 0.0, -3.0)),
+        BoneVoxelPart("trident_head", head, pivot_voxel=(11.0, 20.0, 7.5), parent="trident_shaft", color_idx=1),
+        BoneVoxelPart("float_nacre_core", nacre_core, pivot_voxel=(11.0, 21.0, 7.5), parent="trident_head", color_idx=2, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("hover_tide_crest", tide_halo, pivot_voxel=(11.0, 25.5, 7.5), parent="trident_head", color_idx=3, rotation=(0.0, 0.0, 0.0)),
+    ]
+
+    asm, stats = sculpt_articulated_voxel_model(
+        "leviathan_coral_trident_3dpixel",
+        parts,
+        voxel_scale=0.72,
+        texels_per_voxel=2,
+        accent_material="gold_filigree",
+        gem_material="ocean_nacre",
+    )
+    stats["bevel_layers"] = bevel_counts
+
+    _, sparkle_tracks_tr = owp.add_twinkle_sparkle_glints(
+        asm,
+        parent_bone="trident_head",
+        anchor_points=[
+            (5.8, 23.6, 0.0, 0.0),
+            (-5.8, 23.6, 0.0, 45.0),
+            (0.0, 26.2, -1.6, -45.0),
+            (6.6, 14.2, -2.6, 22.5),
+            (-6.6, 14.2, 2.6, -22.5),
+        ],
+        palette_rgb=(190, 250, 255),
+        card_size=1.8,
+        material="ocean_nacre",
+    )
+
+    idle_tracks_tr: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "trident_shaft": [
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.5, (0.0, 0.40, 0.0), "catmullrom"),
+            ("position", 1.0, (0.0, 1.05, 0.0), "catmullrom"),
+            ("position", 1.5, (0.0, 0.40, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.65, (2.0, 4.5, -2.5), "catmullrom"),
+            ("rotation", 1.40, (-2.0, -4.5, 2.5), "catmullrom"),
+            ("rotation", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+        ],
+        "float_nacre_core": [
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.75, (0.0, 0.55, 0.0), "catmullrom"),
+            ("position", 1.50, (0.0, -0.25, 0.0), "catmullrom"),
+            ("position", 2.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.55, (6.0, 75.0, -6.0), "catmullrom"),
+            ("rotation", 1.10, (-6.0, 215.0, 6.0), "catmullrom"),
+            ("rotation", 1.60, (4.0, 315.0, -4.0), "catmullrom"),
+            ("rotation", 2.0, (0.0, 360.0, 0.0), "catmullrom"),
+        ],
+        "hover_tide_crest": [
+            ("rotation", 0.0, (10.0, 0.0, -8.0), "catmullrom"),
+            ("rotation", 0.60, (-8.0, -110.0, 12.0), "catmullrom"),
+            ("rotation", 1.30, (-14.0, -250.0, 10.0), "catmullrom"),
+            ("rotation", 2.0, (10.0, -360.0, -8.0), "catmullrom"),
+        ],
+    }
+    idle_tracks_tr.update(sparkle_tracks_tr.get("idle_gleam", {}))
+    asm.add_animation("idle_gleam", "loop", 2.0, idle_tracks_tr)
+
+    slash_tracks_tr: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {
+        "trident_shaft": [
+            ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("position", 0.35, (0.0, -0.5, 0.3), "catmullrom"),
+            ("position", 0.85, (0.0, 2.4, -0.6), "catmullrom"),
+            ("position", 1.35, (0.0, 0.8, 0.0), "catmullrom"),
+            ("position", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.4, (-14.0, 35.0, -10.0), "catmullrom"),
+            ("rotation", 0.9, (12.0, 200.0, 14.0), "catmullrom"),
+            ("rotation", 1.4, (-5.0, 325.0, -5.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 360.0, 0.0), "catmullrom"),
+        ],
+        "float_nacre_core": [
+            ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+            ("scale", 0.45, (0.94, 0.94, 0.94), "catmullrom"),
+            ("scale", 0.90, (1.30, 1.30, 1.30), "catmullrom"),
+            ("scale", 1.35, (1.10, 1.10, 1.10), "catmullrom"),
+            ("scale", 1.8, (1.0, 1.0, 1.0), "catmullrom"),
+            ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+            ("rotation", 0.45, (0.0, 95.0, 0.0), "catmullrom"),
+            ("rotation", 0.95, (0.0, 440.0, 0.0), "catmullrom"),
+            ("rotation", 1.40, (0.0, 640.0, 0.0), "catmullrom"),
+            ("rotation", 1.8, (0.0, 720.0, 0.0), "catmullrom"),
+        ],
+        "hover_tide_crest": [
+            ("rotation", 0.0, (16.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 0.45, (4.0, -120.0, 6.0), "catmullrom"),
+            ("rotation", 0.95, (-18.0, -450.0, 16.0), "catmullrom"),
+            ("rotation", 1.40, (6.0, -640.0, -8.0), "catmullrom"),
+            ("rotation", 1.8, (16.0, -720.0, -10.0), "catmullrom"),
+        ],
+    }
+    slash_tracks_tr.update(sparkle_tracks_tr.get("slash_glint_showcase", {}))
+    asm.add_animation("slash_glint_showcase", "loop", 1.8, slash_tracks_tr)
+
+    meta = {
+        "title": "Leviathan Coral Trident",
+        "archetype": "weapon_3d",
+        "action_label": "tidal_surge",
+        "display_transforms": obs.WEAPON_DISPLAY_TRANSFORMS,
+        "ground_y": True,
+        "yaw_deg": 24.0,
+        "pitch_deg": 12.0,
+        "expected_palette": None,
+    }
+    return asm, stats, meta
+
+
+def build_astral_owl_familiar_3dpixel() -> Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]:
+    """Sculpted snow-and-indigo arcane owl companion with big golden eyes, 1px white catchlights, tilted head, flapping wing tufts, and floating starlight rune halo."""
+    w, h, d = 20, 24, 18
+
+    # 1. Plump snow-and-indigo owl torso + golden taloned feet + tail plumage (y=0..9)
+    body = VoxelCanvas(w, h, d)
+    # Golden perched owl feet grounded solidly at y=0..2
+    body.fill_box(6, 0, 6, 9, 2, 10, "gold_filigree")
+    body.fill_box(11, 0, 6, 14, 2, 10, "gold_filigree")
+    # Plump oval owl body (snow chest front, deep astral indigo back)
+    body.fill_ellipsoid(10.0, 5.4, 9.0, 4.4, 4.2, 4.2, "owl_indigo")
+    body.paint_surface(
+        lambda x, y, z: abs(x - 10.0) <= 3.3 and 2.0 <= y <= 8.8 and z <= 8.4,
+        "snow_plush",
+        face_filter="front",
+    )
+    # Soft cream belly feather speckles
+    body.paint_surface(
+        lambda x, y, z: abs(x - 10.0) <= 2.4 and 2.8 <= y <= 6.2 and z <= 6.4 and ((int(x) + int(y)) % 2 == 0),
+        "cream_belly",
+        face_filter="front",
+    )
+    # Royal-gold astral collar medallion with sapphire star gem on chest
+    body.fill_box(8, 7, 4, 12, 9, 6, "gold_filigree")
+    body.set(9, 8, 4, "sapphire_glow")
+    body.set(10, 8, 4, "sapphire_glow")
+    # Tapered indigo tail feathers projecting gently behind (+Z)
+    body.fill_curve_tube(
+        [(10.0, 3.6, 12.6), (10.0, 2.4, 15.2)],
+        radius=2.1,
+        radius_end=1.35,
+        material="owl_indigo",
+        z_scale=0.85,
+    )
+    body.paint_surface(lambda x, y, z: z >= 14.8, "gold_filigree")
+    body.carve_box(0, 9, 0, w, h, d)
+
+    # 2. Expressive rounded owl head with tufted ear plumes, snow facial disc & big golden eyes (y=9..19)
+    head = VoxelCanvas(w, h, d)
+    head.fill_ellipsoid(10.0, 13.4, 8.6, 5.0, 4.3, 4.6, "owl_indigo")
+    # Heart-shaped snowy facial disc on front
+    head.paint_surface(
+        lambda x, y, z: abs(x - 10.0) <= 4.3 and 10.4 <= y <= 15.8 and z <= 7.2,
+        "snow_plush",
+        face_filter="front",
+    )
+    # Tufted horned-owl ear plumes sweeping gracefully up-outward (y=16..19)
+    head.fill_curve_tube([(6.5, 16.4, 8.2), (5.0, 18.2, 8.4), (4.2, 19.2, 8.8)], radius=1.25, radius_end=0.72, material="owl_indigo")
+    head.fill_curve_tube([(13.5, 16.4, 8.2), (15.0, 18.2, 8.4), (15.8, 19.2, 8.8)], radius=1.25, radius_end=0.72, material="owl_indigo")
+    head.paint_surface(lambda x, y, z: y >= 18.6, "gold_filigree")
+    head.carve_box(0, 0, 0, w, 9, d)
+
+    # Big expressive 3x3 golden eyes with dark glossy pupil and crisp 1px pure-white specular catchlights!
+    # Outer golden iris rings (x in 6..8 and 11..13, y in 12..14)
+    head.paint_surface(
+        lambda x, y, z: 1.4 <= abs(x - 10.0) <= 4.1 and 12.0 <= y <= 14.9 and z <= 5.6,
+        "owl_gold_eye",
+        face_filter="front",
+    )
+    # Deep glossy dark pupil centers inside the golden iris
+    head.paint_surface(
+        lambda x, y, z: 2.0 <= abs(x - 10.0) <= 3.3 and 12.5 <= y <= 14.3 and z <= 5.6,
+        "obsidian_ink",
+        face_filter="front",
+    )
+    # Stamp crisp 1px white specular catchlight inside both left and right dark owl pupils!
+    _apply_eye_catchlight_front(head, (6, 8), (12, 14), catchlight_rgb=(255, 255, 255), secondary_rgb=(255, 236, 175))
+    _apply_eye_catchlight_front(head, (11, 13), (12, 14), catchlight_rgb=(255, 255, 255), secondary_rgb=(255, 236, 175))
+
+    # Sculpted golden curved owl beak protruding cleanly between lower eyes
+    head.fill_box(9, 11, 3, 11, 13, 5, "gold_filigree")
+    head.fill_box(9, 10, 3, 11, 11, 4, "brass_forged")
+
+    # 3. Articulated flapping wing tufts (wing_l, wing_r) touching torso flanks cleanly (0 gap!)
+    wing_l = VoxelCanvas(w, h, d)
+    wing_l.fill_curve_tube(
+        [(5.5, 7.6, 8.8), (3.4, 6.2, 9.2), (2.2, 4.4, 9.8)],
+        radius=1.85,
+        radius_end=1.15,
+        material="owl_indigo",
+        z_scale=1.15,
+    )
+    wing_l.paint_surface(lambda x, y, z: y >= 7.2, "snow_plush")
+    wing_l.paint_surface(lambda x, y, z: y <= 4.6, "gold_filigree")
+    wing_l.subtract_mask(body.occupied_mask())
+    wing_l.subtract_mask(head.occupied_mask())
+
+    wing_r = VoxelCanvas(w, h, d)
+    wing_r.fill_curve_tube(
+        [(14.5, 7.6, 8.8), (16.6, 6.2, 9.2), (17.8, 4.4, 9.8)],
+        radius=1.85,
+        radius_end=1.15,
+        material="owl_indigo",
+        z_scale=1.15,
+    )
+    wing_r.paint_surface(lambda x, y, z: y >= 7.2, "snow_plush")
+    wing_r.paint_surface(lambda x, y, z: y <= 4.6, "gold_filigree")
+    wing_r.subtract_mask(body.occupied_mask())
+    wing_r.subtract_mask(head.occupied_mask())
+
+    # 4. Floating starlight rune halo crest levitating cleanly above owl crown & ear plumes (y=21..23)
+    star_halo = VoxelCanvas(w, h, d)
+    star_halo.fill_torus(10.0, 22.2, 8.8, major_r=4.6, minor_r=0.55, material="gold_filigree", axis="y")
+    for hx, hz in ((10, 4), (10, 13), (5, 8), (14, 8)):
+        star_halo.set(hx, 22, hz, "sapphire_glow")
+    star_halo.subtract_mask(head.occupied_mask())
+
+    parts = [
+        BoneVoxelPart("body", body, pivot_voxel=(10.0, 0.0, 9.0), parent="root", color_idx=0, rotation=(0.0, 5.0, 0.0)),
+        BoneVoxelPart("h_head", head, pivot_voxel=(10.0, 9.0, 8.6), parent="body", color_idx=1, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("wing_l", wing_l, pivot_voxel=(5.6, 7.6, 8.8), parent="body", color_idx=2, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("wing_r", wing_r, pivot_voxel=(14.4, 7.6, 8.8), parent="body", color_idx=2, rotation=(0.0, 0.0, 0.0)),
+        BoneVoxelPart("float_starlight_crest", star_halo, pivot_voxel=(10.0, 22.2, 8.8), parent="h_head", color_idx=3, rotation=(6.0, 15.0, -5.0)),
+    ]
+
+    asm, stats = sculpt_articulated_voxel_model(
+        "astral_owl_familiar_3dpixel",
+        parts,
+        voxel_scale=0.75,
+        texels_per_voxel=2,
+        accent_material="gold_filigree",
+        gem_material="sapphire_glow",
+    )
+
+    asm.add_animation(
+        "idle",
+        "loop",
+        2.4,
+        {
+            "body": [
+                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+                ("scale", 1.2, (1.02, 0.97, 1.02), "catmullrom"),
+                ("scale", 2.4, (1.0, 1.0, 1.0), "catmullrom"),
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 0.6, (0.0, 0.35, 0.0), "catmullrom"),
+                ("position", 1.2, (0.0, 0.10, 0.0), "catmullrom"),
+                ("position", 1.8, (0.0, 0.30, 0.0), "catmullrom"),
+                ("position", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.8, (1.5, 2.0, -1.5), "catmullrom"),
+                ("rotation", 1.7, (-1.5, -2.0, 1.5), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "h_head": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.72, (3.0, 9.0, 11.0), "catmullrom"),
+                ("rotation", 1.56, (-2.0, -8.0, -9.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "wing_l": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.55, (0.0, 0.0, -14.0), "catmullrom"),
+                ("rotation", 1.15, (0.0, 0.0, 4.0), "catmullrom"),
+                ("rotation", 1.75, (0.0, 0.0, -10.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "wing_r": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.80, (0.0, 0.0, 14.0), "catmullrom"),
+                ("rotation", 1.45, (0.0, 0.0, -4.0), "catmullrom"),
+                ("rotation", 2.00, (0.0, 0.0, 10.0), "catmullrom"),
+                ("rotation", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "float_starlight_crest": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 1.2, (0.0, 0.75, 0.0), "catmullrom"),
+                ("position", 2.4, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (4.0, 0.0, -4.0), "catmullrom"),
+                ("rotation", 1.2, (-4.0, 180.0, 4.0), "catmullrom"),
+                ("rotation", 2.4, (4.0, 360.0, -4.0), "catmullrom"),
+            ],
+        },
+    )
+
+    asm.add_animation(
+        "action",
+        "loop",
+        1.6,
+        {
+            "body": [
+                ("position", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("position", 0.3, (0.0, -0.35, 0.0), "catmullrom"),
+                ("position", 0.75, (0.0, 3.0, 0.0), "catmullrom"),
+                ("position", 1.25, (0.0, 0.45, 0.0), "catmullrom"),
+                ("position", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.4, (-6.0, 8.0, 4.0), "catmullrom"),
+                ("rotation", 0.9, (5.0, -8.0, -4.0), "catmullrom"),
+                ("rotation", 1.3, (-2.0, 3.0, 2.0), "catmullrom"),
+                ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+                ("scale", 0.3, (1.07, 0.90, 1.07), "catmullrom"),
+                ("scale", 0.75, (0.94, 1.08, 0.94), "catmullrom"),
+                ("scale", 1.25, (1.04, 0.95, 1.04), "catmullrom"),
+                ("scale", 1.6, (1.0, 1.0, 1.0), "catmullrom"),
+            ],
+            "h_head": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.45, (-6.0, 14.0, 8.0), "catmullrom"),
+                ("rotation", 1.0, (4.0, -14.0, -8.0), "catmullrom"),
+                ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "wing_l": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.35, (0.0, 0.0, -32.0), "catmullrom"),
+                ("rotation", 0.75, (0.0, 0.0, 16.0), "catmullrom"),
+                ("rotation", 1.15, (0.0, 0.0, -26.0), "catmullrom"),
+                ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "wing_r": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.35, (0.0, 0.0, 32.0), "catmullrom"),
+                ("rotation", 0.75, (0.0, 0.0, -16.0), "catmullrom"),
+                ("rotation", 1.15, (0.0, 0.0, 26.0), "catmullrom"),
+                ("rotation", 1.6, (0.0, 0.0, 0.0), "catmullrom"),
+            ],
+            "float_starlight_crest": [
+                ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
+                ("rotation", 0.8, (0.0, 360.0, 0.0), "catmullrom"),
+                ("rotation", 1.6, (0.0, 720.0, 0.0), "catmullrom"),
+                ("scale", 0.0, (1.0, 1.0, 1.0), "catmullrom"),
+                ("scale", 0.8, (1.18, 1.18, 1.18), "catmullrom"),
+                ("scale", 1.6, (1.0, 1.0, 1.0), "catmullrom"),
+            ],
+        },
+    )
+
+    meta = {
+        "title": "Astral Owl Familiar",
+        "archetype": "wearable_prop",
+        "action_label": "wing_flutter_hop",
+        "display_transforms": PLUSHIE_FIXED_DISPLAY_TRANSFORMS,
+        "ground_y": True,
+        "yaw_deg": 28.0,
+        "pitch_deg": 15.0,
+        "expected_palette": None,
+        "backdrop": "dark_slate",
+    }
+    return asm, stats, meta
+
+
 VOXEL_BUILDERS: Dict[str, Callable[[], Tuple[VoxelStudioAssembler, Dict[str, Any], Dict[str, Any]]]] = {
     "shrine_kitsune_mask_3dpixel": build_shrine_kitsune_mask_3dpixel,
     "snow_bunny_plushie_3dpixel": build_snow_bunny_plushie_3dpixel,
@@ -2745,7 +4115,12 @@ VOXEL_BUILDERS: Dict[str, Callable[[], Tuple[VoxelStudioAssembler, Dict[str, Any
     "celestial_moon_blade_3dpixel": build_celestial_moon_blade_3dpixel,
     "royal_crown_halo_3dpixel": build_royal_crown_halo_3dpixel,
     "arcane_lantern_staff_3dpixel": build_arcane_lantern_staff_3dpixel,
+    "oni_war_mask_3dpixel": build_oni_war_mask_3dpixel,
+    "sakura_bonsai_shrine_3dpixel": build_sakura_bonsai_shrine_3dpixel,
+    "leviathan_coral_trident_3dpixel": build_leviathan_coral_trident_3dpixel,
+    "astral_owl_familiar_3dpixel": build_astral_owl_familiar_3dpixel,
 }
+VOXEL_CATALOG = VOXEL_BUILDERS
 
 
 # ---------------------------------------------------------------------------
@@ -2772,10 +4147,29 @@ def generate_voxel_asset(
     asm, stats, meta = VOXEL_BUILDERS[asset_id]()
     global_canvas: VoxelCanvas = stats.pop("global_canvas")
 
-    # 1. Export .bbmodel (with embedded albedo + _e.png emissive)
+    # 1. Export .bbmodel (with embedded albedo + _e.png emissive; 8-frame glossy sheen flipbook for weapons!)
     bb_path = out_root / f"{asset_id}.bbmodel"
     asm.export(bb_path, export_textures=True)
     bb_doc = json.loads(bb_path.read_text(encoding="utf-8"))
+    if meta.get("archetype") == "weapon_3d":
+        base_a = (out_root / f"{asset_id}.png").read_bytes()
+        base_e = (out_root / f"{asset_id}_e.png").read_bytes()
+        sheen_rgb = owp.WEAPON_SHEEN_COLORS.get(asset_id, (255, 250, 224))
+        flip_a, flip_e, flip_meta = owp.build_glossy_sheen_flipbook(
+            base_a,
+            base_e,
+            frames=8,
+            sheen_rgb=sheen_rgb,
+            frametime=2,
+        )
+        bb_doc = owp.embed_flipbook_into_bbmodel(bb_doc, flip_a, flip_e, frames=8, frametime=2)
+        bb_path.write_text(json.dumps(bb_doc, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+        (out_root / f"{asset_id}.png").write_bytes(flip_a)
+        (out_root / f"{asset_id}_e.png").write_bytes(flip_e)
+        (out_root / f"{asset_id}.png.mcmeta").write_bytes(flip_meta)
+        (out_root / f"{asset_id}_flipbook.png").write_bytes(flip_a)
+        (out_root / f"{asset_id}_flipbook_e.png").write_bytes(flip_e)
+        (out_root / f"{asset_id}_flipbook.png.mcmeta").write_bytes(flip_meta)
     obb_bb = oc.audit_obb_geometry(bb_doc, model_format="bbmodel")
     if int(obb_bb.get("interpenetrating_pairs", 0)) != 0 or int(obb_bb.get("coplanar_zfight_pairs", 0)) != 0:
         raise AssertionError(
@@ -2810,6 +4204,7 @@ def generate_voxel_asset(
     contact_path = out_root / f"{asset_id}_contact.png"
     render_info: Dict[str, Any] = {}
     if render_media:
+        render_backdrop = str(meta.get("backdrop", "auto"))
         tt_res = obr.render_turntable_gif(
             bb_path,
             turntable_path,
@@ -2820,6 +4215,7 @@ def generate_voxel_asset(
             pitch_deg=float(meta.get("pitch_deg", 16.0)),
             start_yaw_deg=float(meta.get("yaw_deg", 32.0)),
             contact_png=contact_path,
+            backdrop=render_backdrop,
         )
         act_res = obr.render_action_gif(
             bb_path,
@@ -2831,6 +4227,7 @@ def generate_voxel_asset(
             yaw_deg=float(meta.get("yaw_deg", 32.0)),
             pitch_deg=float(meta.get("pitch_deg", 16.0)),
             yaw_pan_deg=18.0,
+            backdrop=render_backdrop,
         )
         render_info = {
             "turntable_gif": str(turntable_path),
@@ -2839,6 +4236,7 @@ def generate_voxel_asset(
             "action_bytes": act_res["gif_bytes"],
             "contact_png": str(contact_path),
             "render_size": render_size,
+            "backdrop": tt_res.get("backdrop", "auto"),
         }
 
     # 5. Evaluate with omni_model_judge
@@ -2889,13 +4287,14 @@ def generate_voxel_asset(
 
 
 def generate_all_voxel_showcase(
-    out_dir: Union[str, Path] = DEFAULT_STAGE_DIR,
+    out_dir: Union[str, Path] = V64_STAGE_DIR,
     assets: Optional[Sequence[str]] = None,
     render_media: bool = True,
     render_size: int = 480,
     run_judge: bool = True,
+    manifest_name: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Generate all 6 3D-Pixel sculpted showcase models and write manifest_v54.json."""
+    """Generate all 3D-Pixel sculpted showcase models and write the versioned JSON manifest."""
     out_root = Path(out_dir)
     out_root.mkdir(parents=True, exist_ok=True)
     selected = list(assets) if assets else list(VOXEL_BUILDERS.keys())
@@ -2918,8 +4317,13 @@ def generate_all_voxel_showcase(
     total_cuboids = sum(int(r["decomposition"]["greedy_cuboids"]) for r in results)
     scores = [float(r["judge"]["score"]) for r in results if r.get("judge")]
 
+    is_v54_dir = out_root.name == "v54_voxel3d"
+    version_tag = "v54_voxel3d" if is_v54_dir else "v64_voxel_bevel"
+    resolved_manifest = manifest_name or ("manifest_v54.json" if is_v54_dir else "manifest_v64_voxel.json")
+
     manifest: Dict[str, Any] = {
-        "version": "v54_voxel3d",
+        "version": version_tag,
+        "judge_schema_version": omj.SCHEMA_VERSION,
         "out_dir": str(out_root),
         "asset_count": len(results),
         "summary": {
@@ -2938,7 +4342,7 @@ def generate_all_voxel_showcase(
         },
         "assets": results,
     }
-    manifest_path = out_root / "manifest_v54.json"
+    manifest_path = out_root / resolved_manifest
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
     return manifest
 
@@ -2951,14 +4355,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=DEFAULT_STAGE_DIR,
-        help="Output directory for generated .bbmodel, .json, blueprints, GIFs, and manifest_v54.json.",
+        default=V64_STAGE_DIR,
+        help="Output directory for generated .bbmodel, .json, blueprints, GIFs, and manifest JSON.",
+    )
+    parser.add_argument(
+        "--manifest-name",
+        type=str,
+        default=None,
+        help="Optional override for manifest filename (default: manifest_v64_voxel.json).",
     )
     parser.add_argument(
         "--assets",
         nargs="*",
         default=None,
-        help="Optional subset of asset IDs to generate (defaults to all 6 showstopper assets).",
+        help="Optional subset of asset IDs to generate (defaults to all 10 showstopper assets).",
     )
     parser.add_argument(
         "--render-size",
@@ -2989,13 +4399,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         render_media=not args.no_render,
         render_size=args.render_size,
         run_judge=not args.no_judge,
+        manifest_name=args.manifest_name,
     )
     if args.json:
         print(json.dumps(manifest, indent=2, ensure_ascii=True))
     else:
         summ = manifest["summary"]
         print(
-            f"[v54_voxel3d] Generated {manifest['asset_count']} assets -> {manifest['out_dir']} | "
+            f"[{manifest['version']}] Generated {manifest['asset_count']} assets -> {manifest['out_dir']} | "
             f"voxels={summ['total_raw_voxels']} -> cuboids={summ['total_greedy_cuboids']} "
             f"({summ['overall_compression_ratio']}x) | mean_judge={summ['mean_judge_score']}"
         )

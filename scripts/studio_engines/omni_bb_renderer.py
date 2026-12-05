@@ -61,11 +61,15 @@ class TextureAsset:
     emissive_rgba: Optional[np.ndarray] = None
     name: str = ""
 
-    def frame_offset(self, time_sec: float) -> int:
+    def frame_offset(self, time_sec: float, frame_idx: Optional[int] = None) -> int:
         if self.frame_count <= 1:
             return 0
-        ticks = max(0.0, time_sec * 20.0)
-        step = int(ticks // max(1, self.frametime_ticks))
+        ft = max(1, int(self.frametime_ticks))
+        if frame_idx is not None:
+            step = max(0, int(frame_idx)) // ft
+        else:
+            ticks = max(0.0, float(time_sec) * 20.0)
+            step = int(ticks // ft)
         if self.frame_order:
             idx = self.frame_order[step % len(self.frame_order)] % self.frame_count
         else:
@@ -80,6 +84,7 @@ class FaceSpec:
     rotation: int
     texture_idx: int
     double_sided: bool = False
+    alpha_cutout: bool = False
 
 
 @dataclass
@@ -121,6 +126,7 @@ class BoneAnimatorData:
     bone_uuid: str
     bone_name: str
     channels: Dict[str, List[KeyframeSample]] = field(default_factory=dict)
+    rotation_global: bool = False
 
 
 @dataclass
@@ -143,6 +149,27 @@ class LoadedModel:
     cubes: List[CubePart]
     animations: Dict[str, AnimationClip]
     default_clip: Optional[str]
+    format_version: Tuple[int, int] = (4, 10)
+
+
+def _parse_format_version(raw: Any) -> Tuple[int, int]:
+    """Parse Blockbench meta.format_version string or sequence into (major, minor)."""
+    if isinstance(raw, (list, tuple)) and len(raw) >= 2:
+        try:
+            return (int(raw[0]), int(raw[1]))
+        except (TypeError, ValueError):
+            return (4, 10)
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        major = int(raw)
+        minor = int(round((float(raw) - major) * 10.0))
+        return (major, max(0, minor))
+    if isinstance(raw, str):
+        parts = [p for p in re.split(r"[^0-9]+", raw.strip()) if p]
+        if len(parts) >= 2:
+            return (int(parts[0]), int(parts[1]))
+        if len(parts) == 1:
+            return (int(parts[0]), 0)
+    return (4, 10)
 
 
 def _safe_molang_eval(expr: Any, anim_time: float) -> float:
@@ -389,16 +416,95 @@ def _decode_texture_rgba(
     uv_w = float(tex_entry.get("uv_width") or res_w or tw)
     uv_h = float(tex_entry.get("uv_height") or res_h or th)
 
+    expected_fh = int(round(tw * (uv_h / max(1e-6, uv_w)))) if (uv_w > 0 and uv_h > 0) else tw
     frame_h = th
     frame_count = 1
-    if th > tw and th % tw == 0:
-        frame_h = tw
-        frame_count = th // tw
-    elif uv_h > 0 and th > int(round(uv_h)) and th % int(round(uv_h)) == 0:
-        frame_h = int(round(uv_h))
-        frame_count = th // frame_h
+    meta_frames = tex_entry.get("mcmeta_frames") or tex_entry.get("frame_count")
+    if isinstance(meta_frames, (int, float)) and int(meta_frames) >= 2 and th % int(meta_frames) == 0:
+        frame_count = int(meta_frames)
+        frame_h = th // frame_count
+    elif expected_fh > 0 and th > expected_fh and th % expected_fh == 0:
+        frame_h = expected_fh
+        frame_count = th // expected_fh
 
-    frametime = int(tex_entry.get("frame_time") or 2)
+    frame_order: Optional[List[int]] = None
+    frametime = int(tex_entry.get("frame_time") or tex_entry.get("frametime") or 2)
+
+    # Auto-detect companion *_flipbook.png / *.png.mcmeta strips on disk when embedded texture is 1-frame
+    if frame_count == 1 and name:
+        stem = Path(name).stem
+        flip_candidates = [
+            model_dir / f"{stem}_flipbook.png",
+            model_dir / f"{stem[:-2]}_flipbook_e.png" if stem.endswith("_e") else model_dir / f"{stem}_flipbook.png",
+        ]
+        for flip_cand in flip_candidates:
+            if flip_cand.is_file():
+                flip_arr = np.asarray(Image.open(flip_cand).convert("RGBA"), dtype=np.uint8)
+                f_th, f_tw = flip_arr.shape[:2]
+                if f_tw == tw and f_th >= th * 2 and f_th % th == 0:
+                    arr = flip_arr
+                    frame_h = th
+                    frame_count = f_th // th
+                    th = f_th
+                    mc_cand = Path(f"{flip_cand}.mcmeta")
+                    if mc_cand.is_file():
+                        try:
+                            mc_data = json.loads(mc_cand.read_text(encoding="utf-8"))
+                            mc_anim = mc_data.get("animation") or {}
+                            if isinstance(mc_anim, dict):
+                                frametime = max(1, int(mc_anim.get("frametime") or frametime))
+                                raw_f = mc_anim.get("frames")
+                                if isinstance(raw_f, list) and raw_f:
+                                    parsed_f = [
+                                        int(it["index"]) if isinstance(it, dict) and "index" in it else int(it)
+                                        for it in raw_f
+                                        if isinstance(it, int) or (isinstance(it, dict) and "index" in it)
+                                    ]
+                                    if parsed_f:
+                                        frame_order = parsed_f
+                        except Exception:
+                            pass
+                    break
+
+    if name:
+        direct_mcmeta = model_dir / f"{Path(name).name}.mcmeta"
+        if direct_mcmeta.is_file():
+            try:
+                mc_data = json.loads(direct_mcmeta.read_text(encoding="utf-8"))
+                mc_anim = mc_data.get("animation") or {}
+                if isinstance(mc_anim, dict):
+                    frametime = max(1, int(mc_anim.get("frametime") or frametime))
+                    if "height" in mc_anim and int(mc_anim["height"]) > 0 and th >= int(mc_anim["height"]) * 2:
+                        frame_h = int(mc_anim["height"])
+                        frame_count = max(1, th // frame_h)
+                    raw_f = mc_anim.get("frames")
+                    if isinstance(raw_f, list) and raw_f and frame_order is None:
+                        parsed_f = [
+                            int(it["index"]) if isinstance(it, dict) and "index" in it else int(it)
+                            for it in raw_f
+                            if isinstance(it, int) or (isinstance(it, dict) and "index" in it)
+                        ]
+                        if parsed_f:
+                            frame_order = parsed_f
+            except Exception:
+                pass
+
+    raw_order = tex_entry.get("frame_order")
+    if isinstance(raw_order, list) and raw_order:
+        parsed_order = [int(v) for v in raw_order if isinstance(v, (int, float))]
+        if parsed_order:
+            frame_order = parsed_order
+    elif isinstance(raw_order, str) and raw_order.strip():
+        parts = [tok for tok in re.split(r"[\s,]+", raw_order.strip()) if tok]
+        parsed_order = []
+        for tok in parts:
+            try:
+                parsed_order.append(int(tok))
+            except ValueError:
+                pass
+        if parsed_order:
+            frame_order = parsed_order
+
     return TextureAsset(
         rgba=arr,
         width=tw,
@@ -408,6 +514,7 @@ def _decode_texture_rgba(
         frame_height=frame_h,
         frame_count=frame_count,
         frametime_ticks=max(1, frametime),
+        frame_order=frame_order,
         is_emissive=is_em,
         name=name,
     )
@@ -433,11 +540,16 @@ def _pair_emissive_textures(textures: List[TextureAsset], model_dir: Path) -> No
                 tex.emissive_rgba = only_em.rgba
                 continue
         if tex.name:
-            cand = model_dir / f"{Path(tex.name).stem}_e.png"
-            if cand.is_file():
-                em_arr = np.asarray(Image.open(cand).convert("RGBA"), dtype=np.uint8)
-                if em_arr.shape[:2] == tex.rgba.shape[:2]:
-                    tex.emissive_rgba = em_arr
+            stem = Path(tex.name).stem
+            for cand in (
+                model_dir / f"{stem}_flipbook_e.png",
+                model_dir / f"{stem}_e.png",
+            ):
+                if cand.is_file():
+                    em_arr = np.asarray(Image.open(cand).convert("RGBA"), dtype=np.uint8)
+                    if em_arr.shape[:2] == tex.rgba.shape[:2]:
+                        tex.emissive_rgba = em_arr
+                        break
 
 
 def _should_skip_bone(name: str) -> bool:
@@ -557,6 +669,36 @@ def _load_bbmodel(path: Path) -> LoadedModel:
 
     _walk_outliner(data.get("outliner") or [], 0, False)
 
+    # Pre-scan UV extents per texture to reconcile external .bbmodel per-texture uv_width/uv_height
+    tex_max_uv: Dict[int, List[float]] = {i: [0.0, 0.0] for i in range(len(textures))}
+    for el in data.get("elements") or []:
+        if not isinstance(el, dict):
+            continue
+        faces_raw_scan = el.get("faces")
+        if not isinstance(faces_raw_scan, dict):
+            continue
+        for f_name in FACE_ORDER:
+            f_dict = faces_raw_scan.get(f_name)
+            if not isinstance(f_dict, dict):
+                continue
+            tex_ref = f_dict.get("texture")
+            if tex_ref is None or tex_ref is False:
+                continue
+            t_idx = tex_id_map.get(str(tex_ref), 0)
+            if t_idx < 0 or t_idx >= len(textures):
+                continue
+            uv_raw = f_dict.get("uv")
+            if isinstance(uv_raw, (list, tuple)) and len(uv_raw) >= 4:
+                tex_max_uv[t_idx][0] = max(tex_max_uv[t_idx][0], float(uv_raw[0]), float(uv_raw[2]))
+                tex_max_uv[t_idx][1] = max(tex_max_uv[t_idx][1], float(uv_raw[1]), float(uv_raw[3]))
+
+    for t_idx, tex_asset in enumerate(textures):
+        mu, mv = tex_max_uv.get(t_idx, [0.0, 0.0])
+        if mu > tex_asset.uv_width * 1.01 and float(tex_asset.width) >= mu * 0.99:
+            tex_asset.uv_width = float(tex_asset.width)
+        if mv > tex_asset.uv_height * 1.01 and float(tex_asset.frame_height) >= mv * 0.99:
+            tex_asset.uv_height = float(tex_asset.frame_height)
+
     cubes: List[CubePart] = []
     for idx, el in enumerate(data.get("elements") or []):
         if not isinstance(el, dict):
@@ -589,7 +731,7 @@ def _load_bbmodel(path: Path) -> LoadedModel:
         dx = abs(to_xyz[0] - from_xyz[0]) + 2.0 * abs(inflate)
         dy = abs(to_xyz[1] - from_xyz[1]) + 2.0 * abs(inflate)
         dz = abs(to_xyz[2] - from_xyz[2]) + 2.0 * abs(inflate)
-        is_flat = (dx < 1e-4) or (dy < 1e-4) or (dz < 1e-4)
+        is_flat = (dx <= 0.10 + 1e-6) or (dy <= 0.10 + 1e-6) or (dz <= 0.10 + 1e-6)
 
         parsed_faces: List[FaceSpec] = []
         valid_face_names = set()
@@ -615,6 +757,8 @@ def _load_bbmodel(path: Path) -> LoadedModel:
                 float(uv_raw[2]) / uw,
                 float(uv_raw[3]) / uh,
             )
+            if is_flat and (abs(uv_norm[2] - uv_norm[0]) < 1e-6 or abs(uv_norm[3] - uv_norm[1]) < 1e-6):
+                continue
             f_rot = int(f_dict.get("rotation") or 0)
             valid_face_names.add(f_name)
             parsed_faces.append(
@@ -624,6 +768,7 @@ def _load_bbmodel(path: Path) -> LoadedModel:
                     rotation=f_rot,
                     texture_idx=tex_idx,
                     double_sided=False,
+                    alpha_cutout=is_flat,
                 )
             )
 
@@ -700,7 +845,10 @@ def _load_bbmodel(path: Path) -> LoadedModel:
             for ch_list in channels.values():
                 ch_list.sort(key=lambda s: s.time)
             am_obj = BoneAnimatorData(
-                bone_uuid=str(a_uid), bone_name=b_name, channels=channels
+                bone_uuid=str(a_uid),
+                bone_name=b_name,
+                channels=channels,
+                rotation_global=bool(am.get("rotation_global", False)),
             )
             by_uuid[str(a_uid)] = am_obj
             if b_name:
@@ -714,8 +862,27 @@ def _load_bbmodel(path: Path) -> LoadedModel:
             animators_by_name=by_name,
         )
         animations[a_name] = clip_obj
-        if default_clip is None or a_name.lower() == "idle":
-            default_clip = a_name
+
+    if animations:
+        best_rank = 99
+        for cand_name in animations:
+            low = cand_name.lower()
+            if low == "idle":
+                rank = 0
+            elif "idle" in low or "wait" in low or "stand" in low or "breath" in low:
+                rank = 1
+            elif "walk" in low or "fly" in low or "swim" in low:
+                rank = 2
+            elif not any(k in low for k in ("death", "die", "spawn", "attack", "slash", "beam")):
+                rank = 3
+            else:
+                rank = 4
+            if rank < best_rank:
+                best_rank = rank
+                default_clip = cand_name
+
+    meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+    fmt_ver = _parse_format_version(meta.get("format_version"))
 
     return LoadedModel(
         name=str(data.get("name") or path.stem),
@@ -727,6 +894,7 @@ def _load_bbmodel(path: Path) -> LoadedModel:
         cubes=cubes,
         animations=animations,
         default_clip=default_clip,
+        format_version=fmt_ver,
     )
 
 
@@ -975,7 +1143,7 @@ def _load_mc_json(path: Path) -> LoadedModel:
         dx = abs(to_xyz[0] - from_xyz[0])
         dy = abs(to_xyz[1] - from_xyz[1])
         dz = abs(to_xyz[2] - from_xyz[2])
-        is_flat = (dx < 1e-4) or (dy < 1e-4) or (dz < 1e-4)
+        is_flat = (dx <= 0.10 + 1e-6) or (dy <= 0.10 + 1e-6) or (dz <= 0.10 + 1e-6)
 
         parsed_faces: List[FaceSpec] = []
         valid_names = set()
@@ -1008,6 +1176,7 @@ def _load_mc_json(path: Path) -> LoadedModel:
                     rotation=int(f_dict.get("rotation") or 0),
                     texture_idx=t_idx,
                     double_sided=False,
+                    alpha_cutout=is_flat,
                 )
             )
         if not parsed_faces:
@@ -1174,6 +1343,7 @@ def evaluate_bone_matrices(
         anim_rot = zero_vec
         anim_pos = zero_vec
         anim_scale = one_vec
+        am: Optional[BoneAnimatorData] = None
 
         if clip is not None:
             am = clip.animators_by_uuid.get(bone.uuid)
@@ -1202,17 +1372,34 @@ def evaluate_bone_matrices(
             world_mats[i] = np.eye(4, dtype=np.float64)
             continue
 
-        # Blockbench animation X pitches positive forward/down (inverted vs Three.js +X),
-        # while Y yaw and Z roll follow right-handed ZYX Euler order.
-        rx = bone.rotation[0] - float(anim_rot[0])
-        ry = bone.rotation[1] + float(anim_rot[1])
-        rz = bone.rotation[2] + float(anim_rot[2])
+        # Blockbench BoneAnimator.displayRotation / displayPosition sign conventions:
+        # format_version < (5, 0) uses additive ZYX Euler (-rx, -ry, +rz) and (-px, +py, +pz);
+        # format_version >= (5, 0) normalizes keyframes on load to (+rx, +ry, +rz) and (+px, +py, +pz).
+        if model.format_version < (5, 0):
+            rx = bone.rotation[0] - float(anim_rot[0])
+            ry = bone.rotation[1] - float(anim_rot[1])
+            rz = bone.rotation[2] + float(anim_rot[2])
+            pos_vec = (-float(anim_pos[0]), float(anim_pos[1]), float(anim_pos[2]))
+        else:
+            rx = bone.rotation[0] + float(anim_rot[0])
+            ry = bone.rotation[1] + float(anim_rot[1])
+            rz = bone.rotation[2] + float(anim_rot[2])
+            pos_vec = (float(anim_pos[0]), float(anim_pos[1]), float(anim_pos[2]))
         rot3 = euler_zyx_matrix(rx, ry, rz)
+        if am is not None and am.rotation_global and parent_idx > 0:
+            p_rot = world_mats[parent_idx][:3, :3]
+            col_norms = np.linalg.norm(p_rot, axis=0)
+            col_norms = np.where(col_norms > 1e-9, col_norms, 1.0)
+            r_parent_unit = p_rot / col_norms[None, :]
+            if float(np.linalg.det(r_parent_unit)) < 0.0:
+                r_parent_unit = r_parent_unit.copy()
+                r_parent_unit[:, 0] *= -1.0
+            rot3 = r_parent_unit.T @ rot3
         local_mat = _make_trs_around_origin(
             bone.origin,
             rot3,
             (float(anim_scale[0]), float(anim_scale[1]), float(anim_scale[2])),
-            (float(anim_pos[0]), float(anim_pos[1]), float(anim_pos[2])),
+            pos_vec,
         )
         if parent_idx >= 0:
             world_mats[i] = world_mats[parent_idx] @ local_mat
@@ -1232,6 +1419,7 @@ class CompiledMesh:
     quad_tex_idx: np.ndarray
     quad_double_sided: np.ndarray
     num_quads: int
+    quad_alpha_cutout: np.ndarray = field(default_factory=lambda: np.zeros((0,), dtype=bool))
 
 
 def _face_corners_ccw(
@@ -1268,6 +1456,7 @@ def compile_model_mesh(model: LoadedModel) -> CompiledMesh:
     uvs_list: List[List[Tuple[float, float]]] = []
     tex_list: List[int] = []
     ds_list: List[bool] = []
+    cutout_list: List[bool] = []
 
     for cube in model.cubes:
         inf = cube.inflate
@@ -1306,6 +1495,7 @@ def compile_model_mesh(model: LoadedModel) -> CompiledMesh:
             uvs_list.append(uv_quad)
             tex_list.append(face.texture_idx)
             ds_list.append(face.double_sided)
+            cutout_list.append(face.alpha_cutout)
 
     if not verts_list:
         return CompiledMesh(
@@ -1315,6 +1505,7 @@ def compile_model_mesh(model: LoadedModel) -> CompiledMesh:
             quad_tex_idx=np.zeros((0,), dtype=np.int32),
             quad_double_sided=np.zeros((0,), dtype=bool),
             num_quads=0,
+            quad_alpha_cutout=np.zeros((0,), dtype=bool),
         )
 
     return CompiledMesh(
@@ -1324,6 +1515,7 @@ def compile_model_mesh(model: LoadedModel) -> CompiledMesh:
         quad_tex_idx=np.array(tex_list, dtype=np.int32),
         quad_double_sided=np.array(ds_list, dtype=bool),
         num_quads=len(verts_list),
+        quad_alpha_cutout=np.array(cutout_list, dtype=bool),
     )
 
 
@@ -1367,6 +1559,33 @@ def _build_camera_basis(
     return cam_pos, right, up, forward
 
 
+_VFX_FRAMING_PREFIXES: Tuple[str, ...] = ("vfx_", "fx_", "ef_")
+_VFX_FRAMING_STRUCTURAL_EXEMPT: Tuple[str, ...] = ("spine", "crest", "antler", "branch")
+_VFX_FRAMING_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "slash",
+    "breath",
+    "blizzard",
+    "venom_bolt",
+    "shockwave",
+    "projectile",
+    "iaido_arc",
+    "solar_ring",
+    "reap_ring",
+    "beam",
+)
+
+
+def _is_vfx_framing_bone(bone_name: str) -> bool:
+    """Return True when bone belongs to temporary combat/aura VFX excluded from hero bounds."""
+    low = bone_name.strip().lower()
+    if any(ex in low for ex in _VFX_FRAMING_STRUCTURAL_EXEMPT):
+        return False
+    if low.startswith(_VFX_FRAMING_PREFIXES):
+        return True
+    return any(tok in low for tok in _VFX_FRAMING_TOKENS)
+
+
 @dataclass
 class FramingSpec:
     target: np.ndarray
@@ -1387,9 +1606,20 @@ def compute_auto_framing(
     pitch_deg: float,
     fov_deg: float = 34.0,
     fill_ratio: float = 0.80,
+    percentile: float = 85.0,
 ) -> FramingSpec:
-    """Compute exact zero-clip camera framing across all animation poses and yaws."""
-    all_pts_list: List[np.ndarray] = []
+    """Compute 85th-percentile hero-centered camera framing across poses and yaws."""
+    struct_quad_mask = (
+        np.array(
+            [not _is_vfx_framing_bone(model.bones[int(bi)].name) for bi in mesh.quad_bone_idx],
+            dtype=bool,
+        )
+        if mesh.num_quads > 0
+        else np.zeros((0,), dtype=bool)
+    )
+
+    struct_frames: List[np.ndarray] = []
+    full_frames: List[np.ndarray] = []
     floor_y_rest = 0.0
     rest_bmin = np.array([-8.0, 0.0, -8.0], dtype=np.float64)
     rest_bmax = np.array([8.0, 16.0, 8.0], dtype=np.float64)
@@ -1399,46 +1629,86 @@ def compute_auto_framing(
         w_verts, q_active = skin_mesh_vertices(mesh, w_mats, a_mask)
         if not np.any(q_active):
             continue
-        pts = w_verts[q_active].reshape(-1, 3)
-        all_pts_list.append(pts)
+        pts_all = w_verts[q_active].reshape(-1, 3)
+        q_struct = q_active & struct_quad_mask
+        pts_struct = w_verts[q_struct].reshape(-1, 3) if np.any(q_struct) else pts_all
+        struct_frames.append(pts_struct)
+        full_frames.append(pts_all)
         if s_idx == 0:
-            rest_bmin = pts.min(axis=0)
-            rest_bmax = pts.max(axis=0)
+            rest_bmin = pts_struct.min(axis=0)
+            rest_bmax = pts_struct.max(axis=0)
             floor_y_rest = float(rest_bmin[1])
 
-    if not all_pts_list:
-        all_pts = np.array(
+    if not struct_frames:
+        fallback_pts = np.array(
             [[-8.0, 0.0, -8.0], [8.0, 16.0, 8.0]], dtype=np.float64
         )
-    else:
-        all_pts = np.concatenate(all_pts_list, axis=0)
+        struct_frames = [fallback_pts]
+        full_frames = [fallback_pts]
 
-    bmin = all_pts.min(axis=0)
-    bmax = all_pts.max(axis=0)
-    center = 0.5 * (bmin + bmax)
-    ext = np.maximum(bmax - bmin, 1.0)
+    # Center camera on median per-frame structural hero center, adding modest top headroom for tall VFX plumes.
+    frame_centers = np.array(
+        [0.5 * (pts.min(axis=0) + pts.max(axis=0)) for pts in struct_frames],
+        dtype=np.float64,
+    )
+    center = np.median(frame_centers, axis=0)
     rest_ext = np.maximum(rest_bmax - rest_bmin, 1.0)
 
-    # Keep only convex-extreme vertices per axis to accelerate yaw sweep
-    if all_pts.shape[0] > 512:
-        stride = max(1, all_pts.shape[0] // 512)
-        eval_pts = all_pts[::stride]
-    else:
-        eval_pts = all_pts
+    struct_top_p85 = float(np.percentile([float(pts[:, 1].max()) for pts in struct_frames], 85.0))
+    full_top_p95 = float(np.percentile([float(pts[:, 1].max()) for pts in full_frames], 95.0))
+    extra_top_y = max(0.0, full_top_p95 - struct_top_p85)
+    has_tall_plume = extra_top_y > max(1.8, float(rest_ext[1]) * 0.08)
+    if has_tall_plume:
+        center = center.copy()
+        center[1] += min(extra_top_y * 0.42, float(rest_ext[1]) * 0.16)
 
     tan_half = math.tan(math.radians(fov_deg * 0.5))
-    max_req_dist = float(np.linalg.norm(ext)) * 1.1
-    rel_pts = eval_pts - center[None, :]
-    for yaw in yaw_samples:
-        _, right, up, forward = _build_camera_basis(center, yaw, pitch_deg, 100.0)
-        cx = np.abs(rel_pts @ right)
-        cy = np.abs(rel_pts @ up)
-        cz = rel_pts @ forward
-        req_x = (cx / max(0.1, fill_ratio * tan_half)) - cz
-        req_y = (cy / max(0.1, fill_ratio * tan_half)) - cz
-        req = float(max(req_x.max(), req_y.max()))
-        if req > max_req_dist:
-            max_req_dist = req
+    min_floor_dist = float(np.linalg.norm(rest_ext)) * 0.55
+    pct = max(50.0, min(100.0, float(percentile)))
+
+    def _frame_required_dist(pts: np.ndarray, target_fill: float, top_headroom: float = 0.0) -> float:
+        if pts.shape[0] > 384:
+            stride = max(1, pts.shape[0] // 384)
+            eval_pts = pts[::stride]
+        else:
+            eval_pts = pts
+        rel = eval_pts - center[None, :]
+        denom_x = max(0.1, target_fill * tan_half)
+        denom_y = max(0.1, max(0.55, target_fill - top_headroom) * tan_half)
+        per_yaw: List[float] = []
+        for yaw in yaw_samples:
+            _, right, up, forward = _build_camera_basis(center, yaw, pitch_deg, 100.0)
+            cx = np.abs(rel @ right)
+            cy_raw = rel @ up
+            cy = np.where(cy_raw > 0.0, cy_raw * (1.0 + top_headroom), np.abs(cy_raw))
+            cz = rel @ forward
+            req_x = (cx / denom_x) - cz
+            req_y = (cy / denom_y) - cz
+            per_yaw.append(max(min_floor_dist, float(max(req_x.max(), req_y.max()))))
+        if not per_yaw:
+            return min_floor_dist
+        if len(per_yaw) >= 4 and pct < 100.0:
+            return float(np.percentile(per_yaw, pct))
+        return float(max(per_yaw))
+
+    struct_dists = [_frame_required_dist(pts, fill_ratio, top_headroom=0.0) for pts in struct_frames]
+    if has_tall_plume:
+        vfx_fill = min(0.90, fill_ratio + 0.08)
+        full_dists = [_frame_required_dist(pts, vfx_fill, top_headroom=0.12) for pts in full_frames]
+    else:
+        vfx_fill = min(0.94, fill_ratio + 0.14)
+        full_dists = [_frame_required_dist(pts, vfx_fill, top_headroom=0.0) for pts in full_frames]
+
+    if pct >= 100.0:
+        chosen_dist = max(max(struct_dists), max(full_dists))
+    else:
+        st_p = float(np.percentile(struct_dists, pct))
+        if has_tall_plume:
+            full_p = float(np.percentile(full_dists, 95.0))
+            chosen_dist = min(max(st_p, full_p), st_p * 1.28)
+        else:
+            full_p = float(np.percentile(full_dists, pct))
+            chosen_dist = min(max(st_p, full_p), st_p * 1.12)
 
     horiz_span = max(float(rest_ext[0]), float(rest_ext[2]), 6.0)
     shadow_rx = max(float(rest_ext[0]) * 0.52, horiz_span * 0.34)
@@ -1447,7 +1717,7 @@ def compute_auto_framing(
 
     return FramingSpec(
         target=center,
-        distance=max_req_dist * 1.05,
+        distance=chosen_dist * 1.03,
         fov_deg=fov_deg,
         floor_y=floor_y_rest,
         shadow_rx=shadow_rx,
@@ -1456,11 +1726,106 @@ def compute_auto_framing(
     )
 
 
+def _srgb_u8_oklab_lightness(rgb_u8: np.ndarray) -> np.ndarray:
+    """Fast vectorized Oklab perceptual lightness L from uint8 sRGB (..., 3)."""
+    rgb = rgb_u8.astype(np.float64) * (1.0 / 255.0)
+    lin = np.where(rgb <= 0.04045, rgb * (1.0 / 12.92), np.power((rgb + 0.055) * (1.0 / 1.055), 2.4))
+    r = lin[..., 0]
+    g = lin[..., 1]
+    b = lin[..., 2]
+    l_c = np.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m_c = np.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s_c = np.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return 0.2104542553 * l_c + 0.7936177850 * m_c - 0.0040720468 * s_c
+
+
+def analyze_studio_backdrop_metrics(model: LoadedModel) -> Dict[str, Any]:
+    """Compute Oklab luminance quantiles, emissive coverage, and adaptive studio backdrop."""
+    albedo_samples: List[np.ndarray] = []
+    opaque_non_em = 0
+    opaque_em = 0
+    bright_translucent = 0
+
+    for tex in model.textures:
+        arr = tex.rgba[: tex.frame_height, : tex.width]
+        alpha = arr[:, :, 3]
+        op = alpha >= 128
+        op_cnt = int(op.sum())
+        if tex.is_emissive:
+            opaque_em += op_cnt
+            continue
+        if op_cnt > 0:
+            opaque_non_em += op_cnt
+            rgb = arr[op][:, :3]
+            if rgb.shape[0] > 4096:
+                stride = max(1, rgb.shape[0] // 4096)
+                rgb = rgb[::stride]
+            albedo_samples.append(rgb)
+        semi = (alpha >= 24) & (alpha < 224)
+        if np.any(semi):
+            semi_L = _srgb_u8_oklab_lightness(arr[semi][:, :3])
+            bright_translucent += int((semi_L >= 0.72).sum())
+        if tex.emissive_rgba is not None:
+            em_arr = tex.emissive_rgba[: tex.frame_height, : tex.width]
+            em_op = em_arr[:, :, 3] >= 24
+            em_cnt = int(em_op.sum())
+            if em_cnt > 0:
+                em_L = _srgb_u8_oklab_lightness(em_arr[em_op][:, :3])
+                opaque_em += int((em_L >= 0.45).sum())
+
+    l_p50 = 0.5
+    l_p90 = 0.5
+    l_p95 = 0.5
+    if albedo_samples:
+        merged = np.concatenate(albedo_samples, axis=0)
+        l_vals = _srgb_u8_oklab_lightness(merged)
+        l_p50, l_p90, l_p95 = [float(v) for v in np.quantile(l_vals, [0.50, 0.90, 0.95])]
+
+    denom = max(1, opaque_non_em)
+    em_ratio = float(opaque_em / denom)
+    bright_trans_ratio = float(bright_translucent / denom)
+
+    # Switch to dark_slate whenever median albedo is bright, top highlights/rims are pale white,
+    # bright emissive accents exist, or pale translucent halos are present.
+    needs_dark_slate = bool(
+        l_p50 >= 0.70
+        or l_p90 >= 0.88
+        or l_p95 >= 0.88
+        or em_ratio >= 0.06
+        or bright_trans_ratio >= 0.005
+    )
+    resolved = "dark_slate" if needs_dark_slate else "light"
+    return {
+        "L_p50": round(l_p50, 4),
+        "L_p90": round(l_p90, 4),
+        "L_p95": round(l_p95, 4),
+        "emissive_ratio": round(em_ratio, 4),
+        "bright_translucent_ratio": round(bright_trans_ratio, 4),
+        "needs_dark_slate": needs_dark_slate,
+        "resolved_backdrop": resolved,
+    }
+
+
+def resolve_studio_backdrop(
+    model: LoadedModel, backdrop: str = "auto"
+) -> str:
+    """Resolve 'auto' | 'light' | 'dark_slate' studio backdrop from model albedo lightness and emissives."""
+    mode = str(backdrop or "auto").strip().lower()
+    if mode in ("light", "dark_slate"):
+        return mode
+    return str(analyze_studio_backdrop_metrics(model)["resolved_backdrop"])
+
+
 class StudioRasterizer:
     """Fast vectorized NumPy nearest-neighbor UV Z-buffer rasterizer."""
 
-    def __init__(self, size: int) -> None:
+    def __init__(self, size: int, backdrop: str = "light") -> None:
         self.size = int(size)
+        self.backdrop = (
+            str(backdrop).strip().lower()
+            if str(backdrop).strip().lower() in ("light", "dark_slate")
+            else "light"
+        )
         self.px_1d = np.arange(self.size, dtype=np.float32) + np.float32(0.5)
         self.py_1d = np.arange(self.size, dtype=np.float32) + np.float32(0.5)
 
@@ -1470,13 +1835,26 @@ class StudioRasterizer:
         self.f_ndc_x = (f_px / float(self.floor_size)) * 2.0 - 1.0
         self.f_ndc_y = 1.0 - (f_px / float(self.floor_size)) * 2.0
 
-        t_y = np.linspace(0.0, 1.0, self.floor_size, dtype=np.float32)[:, None, None]
-        top_rgb = np.array([250.0, 251.0, 253.0], dtype=np.float32)[None, None, :]
-        bot_rgb = np.array([239.0, 241.0, 246.0], dtype=np.float32)[None, None, :]
-        grad = top_rgb * (1.0 - t_y) + bot_rgb * t_y
-        self.floor_backdrop = np.broadcast_to(
-            grad, (self.floor_size, self.floor_size, 3)
-        ).copy()
+        if self.backdrop == "dark_slate":
+            # Refined museum studio radial gradient: #232836 center -> #151822 corners
+            gx = np.linspace(-1.0, 1.0, self.floor_size, dtype=np.float32)[None, :]
+            gy = np.linspace(-0.85, 1.15, self.floor_size, dtype=np.float32)[:, None]
+            rad = np.clip(np.sqrt(gx * gx * 0.85 + gy * gy) / 1.32, 0.0, 1.0)
+            rad_smooth = rad * rad * (3.0 - 2.0 * rad)
+            inner_rgb = np.array([35.0, 40.0, 54.0], dtype=np.float32)[None, None, :]
+            outer_rgb = np.array([21.0, 24.0, 34.0], dtype=np.float32)[None, None, :]
+            self.floor_backdrop = (
+                inner_rgb * (1.0 - rad_smooth[:, :, None])
+                + outer_rgb * rad_smooth[:, :, None]
+            ).astype(np.float32)
+        else:
+            t_y = np.linspace(0.0, 1.0, self.floor_size, dtype=np.float32)[:, None, None]
+            top_rgb = np.array([250.0, 251.0, 253.0], dtype=np.float32)[None, None, :]
+            bot_rgb = np.array([239.0, 241.0, 246.0], dtype=np.float32)[None, None, :]
+            grad = top_rgb * (1.0 - t_y) + bot_rgb * t_y
+            self.floor_backdrop = np.broadcast_to(
+                grad, (self.floor_size, self.floor_size, 3)
+            ).copy()
 
         key = np.array([0.42, 0.74, -0.52], dtype=np.float64)
         self.key_cam = key / np.linalg.norm(key)
@@ -1530,9 +1908,6 @@ class StudioRasterizer:
                         srx = np.float32(max(2.0, framing.shadow_rx))
                         srz = np.float32(max(2.0, framing.shadow_rz))
                         d2 = (rx_c / srx) ** 2 + (rz_c / srz) ** 2
-                        shadow = np.float32(0.16) * np.exp(
-                            np.float32(-1.45) * d2
-                        ) + np.float32(0.09) * np.exp(np.float32(-4.8) * d2)
 
                         step = np.float32(framing.grid_step)
                         fade_r = np.float32(max(framing.shadow_rx, framing.shadow_rz) * 2.8)
@@ -1549,15 +1924,42 @@ class StudioRasterizer:
                         )
                         line_w = step * np.float32(0.026)
                         on_line = (gx < line_w) | (gz < line_w)
-                        grid_dark = np.where(
-                            on_line, np.float32(0.045) * radial_fade, np.float32(0.0)
-                        )
-                        darken = np.where(
-                            mask,
-                            np.clip(shadow + grid_dark, 0.0, 0.30),
-                            np.float32(0.0),
-                        )
-                        buf[y_start:, :, :] *= np.float32(1.0) - darken[:, :, None]
+
+                        if self.backdrop == "dark_slate":
+                            # Subtle #323A4D perspective floor grid + deep soft contact shadow
+                            grid_rgb = np.array([50.0, 58.0, 77.0], dtype=np.float32)[None, None, :]
+                            grid_alpha = np.where(
+                                mask & on_line,
+                                np.clip(np.float32(0.68) * radial_fade, 0.0, 0.68),
+                                np.float32(0.0),
+                            )
+                            sub_buf = buf[y_start:, :, :]
+                            sub_buf = (
+                                sub_buf * (np.float32(1.0) - grid_alpha[:, :, None])
+                                + grid_rgb * grid_alpha[:, :, None]
+                            )
+                            shadow = np.float32(0.32) * np.exp(
+                                np.float32(-1.45) * d2
+                            ) + np.float32(0.24) * np.exp(np.float32(-4.8) * d2)
+                            darken = np.where(
+                                mask,
+                                np.clip(shadow, 0.0, 0.52),
+                                np.float32(0.0),
+                            )
+                            buf[y_start:, :, :] = sub_buf * (np.float32(1.0) - darken[:, :, None])
+                        else:
+                            shadow = np.float32(0.16) * np.exp(
+                                np.float32(-1.45) * d2
+                            ) + np.float32(0.09) * np.exp(np.float32(-4.8) * d2)
+                            grid_dark = np.where(
+                                on_line, np.float32(0.045) * radial_fade, np.float32(0.0)
+                            )
+                            darken = np.where(
+                                mask,
+                                np.clip(shadow + grid_dark, 0.0, 0.30),
+                                np.float32(0.0),
+                            )
+                            buf[y_start:, :, :] *= np.float32(1.0) - darken[:, :, None]
 
         if self.floor_size == self.size:
             return buf
@@ -1575,6 +1977,7 @@ class StudioRasterizer:
         yaw_deg: float,
         pitch_deg: float,
         framing: FramingSpec,
+        frame_idx: Optional[int] = None,
     ) -> np.ndarray:
         size = self.size
         cam_pos, right, up, forward = _build_camera_basis(
@@ -1594,6 +1997,11 @@ class StudioRasterizer:
         uvs = mesh.quad_uvs[active_ids]
         tex_ids = mesh.quad_tex_idx[active_ids]
         ds_flags = mesh.quad_double_sided[active_ids]
+        cutout_flags = (
+            mesh.quad_alpha_cutout[active_ids]
+            if mesh.quad_alpha_cutout.size == mesh.num_quads
+            else np.zeros(active_ids.shape[0], dtype=bool)
+        )
 
         # Transform world vertices to camera space (cx=right, cy=up, cz=depth>0)
         rel = wv - cam_pos[None, None, :]
@@ -1613,6 +2021,7 @@ class StudioRasterizer:
         uvs = uvs[in_front]
         tex_ids = tex_ids[in_front]
         ds_flags = ds_flags[in_front]
+        cutout_flags = cutout_flags[in_front]
 
         # World and camera face normals from CCW quad corners (v0, v1, v2)
         e1_w = wv[:, 1, :] - wv[:, 0, :]
@@ -1630,6 +2039,7 @@ class StudioRasterizer:
         uvs = uvs[non_deg]
         tex_ids = tex_ids[non_deg]
         ds_flags = ds_flags[non_deg]
+        cutout_flags = cutout_flags[non_deg]
         n_w = n_w[non_deg] / n_len[non_deg, None]
 
         # Camera-space normal: z < 0 faces camera
@@ -1648,6 +2058,7 @@ class StudioRasterizer:
         cz = cz[keep]
         uvs = uvs[keep]
         tex_ids = tex_ids[keep]
+        cutout_flags = cutout_flags[keep]
         n_w = n_w[keep]
         n_c = n_c[keep]
         flipped = (~front_facing[keep]) & ds_flags[keep]
@@ -1667,6 +2078,12 @@ class StudioRasterizer:
             0.68,
             1.05,
         ).astype(np.float32)
+        rim_add = (
+            np.clip(rim, 0.0, 1.0).astype(np.float32)[:, None]
+            * np.array([14.0, 16.0, 20.0], dtype=np.float32)[None, :]
+            if self.backdrop == "dark_slate"
+            else None
+        )
 
         # Perspective projection to screen pixels
         f_scale = (size * 0.5) / math.tan(math.radians(framing.fov_deg * 0.5))
@@ -1675,7 +2092,7 @@ class StudioRasterizer:
         sy = (size * 0.5 - cy * inv_z * f_scale).astype(np.float32)
 
         # Precompute per-texture animated frame offsets
-        tex_offsets = [tex.frame_offset(time_sec) for tex in model.textures]
+        tex_offsets = [tex.frame_offset(time_sec, frame_idx=frame_idx) for tex in model.textures]
 
         inv_z_buf = np.zeros((size, size), dtype=np.float32)
         emissive_buf = np.zeros((size, size, 3), dtype=np.float32)
@@ -1695,6 +2112,8 @@ class StudioRasterizer:
             fh = tex.frame_height
             f_off = tex_offsets[int(tex_ids[qi])]
             shade = shades[qi]
+            is_cutout = bool(cutout_flags[qi])
+            q_rim = rim_add[qi] if rim_add is not None else None
 
             qx = sx[qi]
             qy = sy[qi]
@@ -1771,7 +2190,7 @@ class StudioRasterizer:
                 ty = f_off + np.clip(np.floor(v_v * fh).astype(np.int32), 0, fh - 1)
 
                 samp = tex_rgba[ty, tx]
-                opaque = samp[:, 3] >= 24
+                opaque = (samp[:, 3] > 128) if is_cutout else (samp[:, 3] >= 24)
                 if not np.any(opaque):
                     continue
 
@@ -1792,6 +2211,8 @@ class StudioRasterizer:
                     has_emissive_pixels = True
                 else:
                     shaded = base_rgb * shade
+                    if q_rim is not None:
+                        shaded = shaded + q_rim
                     if em_rgba is not None:
                         em_s = em_rgba[ty, tx]
                         em_mask = em_s[:, 3] >= 24
@@ -1804,20 +2225,43 @@ class StudioRasterizer:
 
         if has_emissive_pixels:
             half_sz = max(64, size // 2)
-            em_img = Image.fromarray(
-                np.clip(emissive_buf, 0, 255).astype(np.uint8), mode="RGB"
-            ).resize((half_sz, half_sz), Image.Resampling.BILINEAR)
+            em_u8 = np.clip(emissive_buf, 0, 255).astype(np.uint8)
+            em_img = Image.fromarray(em_u8, mode="RGB").resize(
+                (half_sz, half_sz), Image.Resampling.BILINEAR
+            )
             g_tight = em_img.filter(ImageFilter.GaussianBlur(radius=1.4)).resize(
                 (size, size), Image.Resampling.BILINEAR
             )
             g_wide = em_img.filter(ImageFilter.GaussianBlur(radius=3.2)).resize(
                 (size, size), Image.Resampling.BILINEAR
             )
-            color_buf = (
-                color_buf
-                + np.asarray(g_tight, dtype=np.float32) * np.float32(0.48)
-                + np.asarray(g_wide, dtype=np.float32) * np.float32(0.32)
+            is_dark = self.backdrop == "dark_slate"
+            bloom = (
+                np.asarray(g_tight, dtype=np.float32) * np.float32(0.42 if is_dark else 0.36)
+                + np.asarray(g_wide, dtype=np.float32) * np.float32(0.26 if is_dark else 0.22)
             )
+            # Crisp 1px additive specular halo on bright sheen/star-glint emissive pixels
+            bright_em = np.where(emissive_buf.max(axis=2, keepdims=True) >= np.float32(205.0), emissive_buf, np.float32(0.0))
+            if bool(np.any(bright_em > np.float32(1.0))):
+                sp_img = Image.fromarray(
+                    np.clip(bright_em, 0, 255).astype(np.uint8), mode="RGB"
+                ).filter(ImageFilter.GaussianBlur(radius=1.0))
+                bloom = bloom + np.asarray(sp_img, dtype=np.float32) * np.float32(0.46 if is_dark else 0.34)
+            # Saturation-preserving soft-shoulder tone-mapping on bloomed pixels
+            bloom_active = (bloom.max(axis=2, keepdims=True) > np.float32(1.0)) | (
+                emissive_buf.max(axis=2, keepdims=True) > np.float32(1.0)
+            )
+            combined = color_buf + bloom
+            max_ch = np.maximum(combined.max(axis=2, keepdims=True), np.float32(1e-5))
+            knee = np.float32(220.0)
+            excess = np.maximum(max_ch - knee, np.float32(0.0))
+            shoulder = np.where(
+                max_ch > knee,
+                knee + np.float32(34.0) * excess / (excess + np.float32(90.0)),
+                max_ch,
+            )
+            tone_mapped = combined * (shoulder / max_ch)
+            color_buf = np.where(bloom_active, tone_mapped, color_buf)
 
         return np.clip(color_buf, 0.0, 255.0).astype(np.uint8)
 
@@ -1892,36 +2336,104 @@ def _encode_gif(frames_rgb: Sequence[np.ndarray], out_gif: Union[str, Path], fps
 
 
 def _resolve_clip(model: LoadedModel, clip_name: Optional[str]) -> Optional[AnimationClip]:
+    if clip_name is None:
+        return None
+    clean = str(clip_name).strip()
+    if clean.lower() in ("", "none", "rest", "rest_pose"):
+        return None
     if not model.animations:
         return None
-    if clip_name:
-        if clip_name in model.animations:
-            return model.animations[clip_name]
-        low = clip_name.lower()
-        for k, v in model.animations.items():
-            if k.lower() == low:
-                return v
+    if clean in model.animations:
+        return model.animations[clean]
+    low = clean.lower()
+    for k, v in model.animations.items():
+        if k.lower() == low:
+            return v
+    if low == "idle":
+        for kw in ("idle", "wait", "stand", "breath"):
+            for k, v in model.animations.items():
+                if kw in k.lower():
+                    return v
+    if low in ("attack", "action"):
+        for kw in (
+            "slash_glint",
+            "attack",
+            "action",
+            "divine_flare",
+            "activate",
+            "inspect",
+            "walk_sway",
+            "skill_cast",
+            "harvest_burst",
+            "portal_surge",
+            "glide",
+        ):
+            for k, v in model.animations.items():
+                if kw in k.lower():
+                    return v
     if model.default_clip and model.default_clip in model.animations:
         return model.animations[model.default_clip]
     return next(iter(model.animations.values()))
 
 
-def render_turntable_gif(
+def render_studio_png(
     model_path: Union[str, Path],
-    out_gif: Union[str, Path],
+    out_png: Union[str, Path],
+    clip: Optional[str] = None,
+    time_sec: float = 0.0,
+    yaw_deg: float = 35.0,
+    pitch_deg: float = 18.0,
+    size: int = 512,
+    backdrop: str = "auto",
+) -> Dict[str, Any]:
+    """Render a single studio-lit PNG frame with contrast-adaptive backdrop selection."""
+    t_start = time.perf_counter()
+    model = load_model(model_path)
+    mesh = compile_model_mesh(model)
+    anim_clip = _resolve_clip(model, clip)
+    resolved_bg = resolve_studio_backdrop(model, backdrop)
+
+    framing = compute_auto_framing(
+        model,
+        mesh,
+        anim_clip,
+        sample_times=[float(time_sec)],
+        yaw_samples=[float(yaw_deg)],
+        pitch_deg=pitch_deg,
+    )
+    rasterizer = StudioRasterizer(size, backdrop=resolved_bg)
+    frame = rasterizer.render_frame(
+        model, mesh, anim_clip, float(time_sec), float(yaw_deg), float(pitch_deg), framing
+    )
+    out_p = Path(out_png)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(frame, mode="RGB").save(out_p, format="PNG")
+    total_ms = (time.perf_counter() - t_start) * 1000.0
+    return {
+        "model": model.name,
+        "out_png": str(out_p),
+        "clip": anim_clip.name if anim_clip else None,
+        "backdrop": resolved_bg,
+        "size": int(size),
+        "total_ms": round(total_ms, 2),
+    }
+
+
+def render_turntable_frames(
+    model_path: Union[str, Path],
     clip: Optional[str] = "idle",
     frames: int = 36,
     fps: int = 18,
     size: int = 480,
     pitch_deg: float = 18.0,
     start_yaw_deg: float = 35.0,
-    contact_png: Optional[Union[str, Path]] = None,
-) -> Dict[str, Any]:
-    """Render a smooth 360-degree studio turntable GIF for a .bbmodel or .json model."""
-    t_start = time.perf_counter()
+    backdrop: str = "auto",
+) -> Tuple[List[np.ndarray], List[str], Dict[str, Any]]:
+    """Render raw RGB turntable frames with native .mcmeta vertical flipbook stepping."""
     model = load_model(model_path)
     mesh = compile_model_mesh(model)
     anim_clip = _resolve_clip(model, clip)
+    resolved_bg = resolve_studio_backdrop(model, backdrop)
 
     n_frames = max(1, int(frames))
     total_dur = (
@@ -1942,42 +2454,32 @@ def render_turntable_gif(
         pitch_deg=pitch_deg,
     )
 
-    rasterizer = StudioRasterizer(size)
+    rasterizer = StudioRasterizer(size, backdrop=resolved_bg)
     t_render0 = time.perf_counter()
     frames_rgb: List[np.ndarray] = []
     labels: List[str] = []
     for i in range(n_frames):
         frame = rasterizer.render_frame(
-            model, mesh, anim_clip, times[i], yaws[i], pitch_deg, framing
+            model, mesh, anim_clip, times[i], yaws[i], pitch_deg, framing, frame_idx=i
         )
         frames_rgb.append(frame)
         labels.append(f"f{i + 1:02d} yaw={yaws[i] % 360.0:.0f}deg t={times[i]:.2f}s")
     render_ms = (time.perf_counter() - t_render0) * 1000.0
-
-    gif_bytes = _encode_gif(frames_rgb, out_gif, fps)
-    contact_out = (
-        _save_contact_sheet(frames_rgb, contact_png, labels) if contact_png else None
-    )
-    total_ms = (time.perf_counter() - t_start) * 1000.0
-
-    return {
+    meta = {
         "model": model.name,
-        "out_gif": str(out_gif),
         "clip": anim_clip.name if anim_clip else None,
+        "backdrop": resolved_bg,
         "frames": n_frames,
         "fps": int(fps),
         "size": int(size),
         "render_ms": round(render_ms, 2),
         "ms_per_frame": round(render_ms / n_frames, 2),
-        "total_ms": round(total_ms, 2),
-        "gif_bytes": gif_bytes,
-        "contact_png": contact_out,
     }
+    return frames_rgb, labels, meta
 
 
-def render_action_gif(
+def render_action_frames(
     model_path: Union[str, Path],
-    out_gif: Union[str, Path],
     clip: Optional[str] = "attack",
     frames: int = 36,
     fps: int = 20,
@@ -1985,13 +2487,13 @@ def render_action_gif(
     yaw_deg: float = 38.0,
     pitch_deg: float = 16.0,
     yaw_pan_deg: float = 18.0,
-    contact_png: Optional[Union[str, Path]] = None,
-) -> Dict[str, Any]:
-    """Render a 3/4 dynamic-pan combat/skill action GIF evaluating real keyframes."""
-    t_start = time.perf_counter()
+    backdrop: str = "auto",
+) -> Tuple[List[np.ndarray], List[str], Dict[str, Any]]:
+    """Render raw RGB dynamic-pan action frames with native .mcmeta flipbook stepping."""
     model = load_model(model_path)
     mesh = compile_model_mesh(model)
     anim_clip = _resolve_clip(model, clip)
+    resolved_bg = resolve_studio_backdrop(model, backdrop)
 
     n_frames = max(1, int(frames))
     clip_len = (
@@ -2015,18 +2517,54 @@ def render_action_gif(
         pitch_deg=pitch_deg,
     )
 
-    rasterizer = StudioRasterizer(size)
+    rasterizer = StudioRasterizer(size, backdrop=resolved_bg)
     t_render0 = time.perf_counter()
     frames_rgb: List[np.ndarray] = []
     labels: List[str] = []
     for i in range(n_frames):
         frame = rasterizer.render_frame(
-            model, mesh, anim_clip, times[i], yaws[i], pitch_deg, framing
+            model, mesh, anim_clip, times[i], yaws[i], pitch_deg, framing, frame_idx=i
         )
         frames_rgb.append(frame)
         labels.append(f"f{i + 1:02d} t={times[i]:.2f}s yaw={yaws[i]:.0f}deg")
     render_ms = (time.perf_counter() - t_render0) * 1000.0
+    meta = {
+        "model": model.name,
+        "clip": anim_clip.name if anim_clip else None,
+        "backdrop": resolved_bg,
+        "frames": n_frames,
+        "fps": int(fps),
+        "size": int(size),
+        "render_ms": round(render_ms, 2),
+        "ms_per_frame": round(render_ms / n_frames, 2),
+    }
+    return frames_rgb, labels, meta
 
+
+def render_turntable_gif(
+    model_path: Union[str, Path],
+    out_gif: Union[str, Path],
+    clip: Optional[str] = "idle",
+    frames: int = 36,
+    fps: int = 18,
+    size: int = 480,
+    pitch_deg: float = 18.0,
+    start_yaw_deg: float = 35.0,
+    contact_png: Optional[Union[str, Path]] = None,
+    backdrop: str = "auto",
+) -> Dict[str, Any]:
+    """Render a smooth 360-degree studio turntable GIF for a .bbmodel or .json model."""
+    t_start = time.perf_counter()
+    frames_rgb, labels, meta = render_turntable_frames(
+        model_path,
+        clip=clip,
+        frames=frames,
+        fps=fps,
+        size=size,
+        pitch_deg=pitch_deg,
+        start_yaw_deg=start_yaw_deg,
+        backdrop=backdrop,
+    )
     gif_bytes = _encode_gif(frames_rgb, out_gif, fps)
     contact_out = (
         _save_contact_sheet(frames_rgb, contact_png, labels) if contact_png else None
@@ -2034,14 +2572,49 @@ def render_action_gif(
     total_ms = (time.perf_counter() - t_start) * 1000.0
 
     return {
-        "model": model.name,
+        **meta,
         "out_gif": str(out_gif),
-        "clip": anim_clip.name if anim_clip else None,
-        "frames": n_frames,
-        "fps": int(fps),
-        "size": int(size),
-        "render_ms": round(render_ms, 2),
-        "ms_per_frame": round(render_ms / n_frames, 2),
+        "total_ms": round(total_ms, 2),
+        "gif_bytes": gif_bytes,
+        "contact_png": contact_out,
+    }
+
+
+def render_action_gif(
+    model_path: Union[str, Path],
+    out_gif: Union[str, Path],
+    clip: Optional[str] = "attack",
+    frames: int = 36,
+    fps: int = 20,
+    size: int = 480,
+    yaw_deg: float = 38.0,
+    pitch_deg: float = 16.0,
+    yaw_pan_deg: float = 18.0,
+    contact_png: Optional[Union[str, Path]] = None,
+    backdrop: str = "auto",
+) -> Dict[str, Any]:
+    """Render a 3/4 dynamic-pan combat/skill action GIF evaluating real keyframes."""
+    t_start = time.perf_counter()
+    frames_rgb, labels, meta = render_action_frames(
+        model_path,
+        clip=clip,
+        frames=frames,
+        fps=fps,
+        size=size,
+        yaw_deg=yaw_deg,
+        pitch_deg=pitch_deg,
+        yaw_pan_deg=yaw_pan_deg,
+        backdrop=backdrop,
+    )
+    gif_bytes = _encode_gif(frames_rgb, out_gif, fps)
+    contact_out = (
+        _save_contact_sheet(frames_rgb, contact_png, labels) if contact_png else None
+    )
+    total_ms = (time.perf_counter() - t_start) * 1000.0
+
+    return {
+        **meta,
+        "out_gif": str(out_gif),
         "total_ms": round(total_ms, 2),
         "gif_bytes": gif_bytes,
         "contact_png": contact_out,
@@ -2058,6 +2631,7 @@ def render_multi_stage_gif(
     pitch_deg: float = 20.0,
     start_yaw_deg: float = 35.0,
     contact_png: Optional[Union[str, Path]] = None,
+    backdrop: str = "auto",
 ) -> Dict[str, Any]:
     """Render a multi-stage growth/progression GIF with unified framing across stages."""
     if not model_paths:
@@ -2065,6 +2639,7 @@ def render_multi_stage_gif(
     t_start = time.perf_counter()
     loaded = [load_model(p) for p in model_paths]
     meshes = [compile_model_mesh(m) for m in loaded]
+    resolved_bg = resolve_studio_backdrop(loaded[-1], backdrop)
 
     # Compute unified AABB across all stages so growth scale is consistent
     bmin = np.array([1e9, 1e9, 1e9], dtype=np.float64)
@@ -2123,7 +2698,7 @@ def render_multi_stage_gif(
 
     n_per = max(1, int(frames_per_stage))
     total_frames = n_per * len(loaded)
-    rasterizer = StudioRasterizer(size)
+    rasterizer = StudioRasterizer(size, backdrop=resolved_bg)
     t_render0 = time.perf_counter()
     frames_rgb: List[np.ndarray] = []
     labels: List[str] = []
@@ -2155,6 +2730,7 @@ def render_multi_stage_gif(
     return {
         "stages": len(loaded),
         "out_gif": str(out_gif),
+        "backdrop": resolved_bg,
         "frames": total_frames,
         "fps": int(fps),
         "size": int(size),
@@ -2176,18 +2752,19 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p_turn = sub.add_parser("turntable", help="Render 360-degree studio turntable GIF.")
     p_turn.add_argument("model_path", help="Path to .bbmodel or Minecraft 3D .json")
     p_turn.add_argument("out_gif", help="Output .gif path")
-    p_turn.add_argument("--clip", default="idle", help="Animation clip name")
+    p_turn.add_argument("--clip", default="idle", help="Animation clip name (or 'none' for rest pose)")
     p_turn.add_argument("--frames", type=int, default=36)
     p_turn.add_argument("--fps", type=int, default=18)
     p_turn.add_argument("--size", type=int, default=480)
     p_turn.add_argument("--pitch", type=float, default=18.0)
     p_turn.add_argument("--start-yaw", type=float, default=35.0)
     p_turn.add_argument("--contact-png", default=None)
+    p_turn.add_argument("--backdrop", default="auto", choices=("auto", "light", "dark_slate"))
 
     p_act = sub.add_parser("action", help="Render 3/4 dynamic-pan action clip GIF.")
     p_act.add_argument("model_path", help="Path to .bbmodel or Minecraft 3D .json")
     p_act.add_argument("out_gif", help="Output .gif path")
-    p_act.add_argument("--clip", default="attack", help="Animation clip name")
+    p_act.add_argument("--clip", default="attack", help="Animation clip name (or 'none' for rest pose)")
     p_act.add_argument("--frames", type=int, default=36)
     p_act.add_argument("--fps", type=int, default=20)
     p_act.add_argument("--size", type=int, default=480)
@@ -2195,6 +2772,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p_act.add_argument("--pitch", type=float, default=16.0)
     p_act.add_argument("--yaw-pan", type=float, default=18.0)
     p_act.add_argument("--contact-png", default=None)
+    p_act.add_argument("--backdrop", default="auto", choices=("auto", "light", "dark_slate"))
 
     p_stg = sub.add_parser("stages", help="Render multi-stage growth/progression GIF.")
     p_stg.add_argument("out_gif", help="Output .gif path")
@@ -2206,6 +2784,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p_stg.add_argument("--pitch", type=float, default=20.0)
     p_stg.add_argument("--start-yaw", type=float, default=35.0)
     p_stg.add_argument("--contact-png", default=None)
+    p_stg.add_argument("--backdrop", default="auto", choices=("auto", "light", "dark_slate"))
 
     return parser
 
@@ -2224,6 +2803,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             pitch_deg=args.pitch,
             start_yaw_deg=args.start_yaw,
             contact_png=args.contact_png,
+            backdrop=args.backdrop,
         )
     elif args.command == "action":
         res = render_action_gif(
@@ -2237,6 +2817,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             pitch_deg=args.pitch,
             yaw_pan_deg=args.yaw_pan,
             contact_png=args.contact_png,
+            backdrop=args.backdrop,
         )
     else:
         res = render_multi_stage_gif(
@@ -2249,6 +2830,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             pitch_deg=args.pitch,
             start_yaw_deg=args.start_yaw,
             contact_png=args.contact_png,
+            backdrop=args.backdrop,
         )
     print(json.dumps(res, indent=2))
     return 0

@@ -1806,18 +1806,29 @@ def _compile_single_physics_clip(
                 assigned.add(b)
             side_map[f"right_{idx}"] = chain
         if is_attack:
-            # Explosive wing flare during attack with damped outer-wing follow-through
+            # Clamp dragon/winged attack fold to preserve >= 35 deg outward V-dihedral (zero goalpost arch!)
+            is_dragon_rig = archetype == "dragon"
             for side_key, chain in side_map.items():
                 sign = -1.0 if "right" in side_key else 1.0
+                if is_dragon_rig:
+                    w_windup = (4.0, -8.0 * sign, 14.0 * sign)
+                    w_strike = (-4.0, 10.0 * sign, -10.0 * sign)
+                    w_over = 4.0
+                    w_gain = 0.42
+                else:
+                    w_windup = (10.0, -12.0 * sign, -22.0 * sign)
+                    w_strike = (-8.0, 14.0 * sign, 24.0 * sign)
+                    w_over = 6.0
+                    w_gain = 0.58
                 lead_kfs = generate_combat_arc_keyframes(
                     duration=dur,
                     anticipation_frac=0.26,
                     strike_frac=0.13,
                     hitstop_frac=0.12,
                     start_rot=(0.0, 0.0, 0.0),
-                    windup_rot=(12.0, -14.0 * sign, -32.0 * sign),
-                    strike_rot=(-10.0, 18.0 * sign, 48.0 * sign),
-                    overshoot_deg=10.0,
+                    windup_rot=w_windup,
+                    strike_rot=w_strike,
+                    overshoot_deg=w_over,
                     settle_rot=(0.0, 0.0, 0.0),
                     bone_name=chain[0],
                     anim_name=clip_name,
@@ -1825,7 +1836,7 @@ def _compile_single_physics_clip(
                 all_tracks = merge_bone_tracks(all_tracks, {chain[0]: lead_kfs})
                 if len(chain) > 1:
                     sp = simulate_damped_spring_chain(
-                        lead_kfs, chain[1:], duration=dur, stiffness=40.0, damping=6.5, gain=1.18, anim_name=clip_name
+                        lead_kfs, chain[1:], duration=dur, stiffness=44.0, damping=7.4, gain=w_gain, anim_name=clip_name
                     )
                     all_tracks = merge_bone_tracks(all_tracks, sp)
         else:
@@ -1846,15 +1857,26 @@ def _compile_single_physics_clip(
         for b in chain:
             assigned.add(b)
         if is_attack:
+            if archetype == "dragon":
+                # Keep dragon breath-sweep neck lifted cleanly above floor plane (zero FLOOR_CLIPPING!)
+                h_windup = (-14.0, -10.0, 3.0)
+                h_strike = (6.0, 14.0, -3.0)
+                h_over = 3.0
+                h_gain = 0.40
+            else:
+                h_windup = (-16.0, -12.0, 4.0)
+                h_strike = (16.0, 14.0, -4.0)
+                h_over = 5.5
+                h_gain = 0.85
             lead_kfs = generate_combat_arc_keyframes(
                 duration=dur,
                 anticipation_frac=0.28,
                 strike_frac=0.13,
                 hitstop_frac=0.12,
                 start_rot=(0.0, 0.0, 0.0),
-                windup_rot=(-18.0, -12.0, 4.0),
-                strike_rot=(24.0, 14.0, -4.0),
-                overshoot_deg=7.5,
+                windup_rot=h_windup,
+                strike_rot=h_strike,
+                overshoot_deg=h_over,
                 settle_rot=(0.0, 0.0, 0.0),
                 bone_name=chain[0],
                 anim_name=clip_name,
@@ -1862,7 +1884,7 @@ def _compile_single_physics_clip(
             all_tracks = merge_bone_tracks(all_tracks, {chain[0]: lead_kfs})
             if len(chain) > 1:
                 spring_tracks = simulate_damped_spring_chain(
-                    lead_kfs, chain[1:], duration=dur, stiffness=42.0, damping=6.8, gain=1.14, anim_name=clip_name
+                    lead_kfs, chain[1:], duration=dur, stiffness=42.0, damping=7.2, gain=h_gain, anim_name=clip_name
                 )
                 all_tracks = merge_bone_tracks(all_tracks, spring_tracks)
         else:
@@ -2129,6 +2151,209 @@ def apply_physics_animation_rig(
             if cname not in existing_names:
                 existing_anims.append(new_by_name[cname])
         out["animations"] = existing_anims
+
+    return apply_secondary_spring_pass(out, clip_names=tuple(clip_names))
+
+
+def apply_secondary_spring_pass(
+    bb_data: Mapping[str, Any],
+    clip_names: Sequence[str] = ("idle", "walk", "attack"),
+    ear_twitch_deg: float = 11.0,
+    bell_sway_deg: float = 14.0,
+    cape_gain: float = 1.18,
+    breath_scale: float = 0.028,
+) -> Dict[str, Any]:
+    """Drive lively secondary spring-damper motion on ears, bells, capes, and ribcage breathing."""
+    out = copy.deepcopy(dict(bb_data))
+    skel = _parse_bb_skeleton(out)
+    bones: Dict[str, Dict[str, Any]] = skel["bones"]
+    children_map: Dict[str, List[str]] = skel["children_map"]
+    if not bones:
+        return out
+
+    vfx_tokens = ("vfx", "ef_", "fx_", "slash", "beam", "breath", "ring", "aura", "orb", "wisp")
+    ear_bones = [
+        b for b in bones
+        if ("ear_" in b.lower() or b.lower().endswith("_ear") or b.lower() in ("ear_l", "ear_r"))
+        and not any(t in b.lower() for t in vfx_tokens)
+    ]
+    pendulum_bones = [
+        b for b in bones
+        if any(tok in b.lower() for tok in ("bell", "tassel", "lantern", "saya"))
+        and not any(t in b.lower() for t in vfx_tokens)
+    ]
+    breath_bones = [
+        b for b in bones
+        if any(tok in b.lower() for tok in ("ribcage", "chest_emblem", "solar_crest", "shogun_mon", "dorsal_crest", "imperial_mane", "venom_glands", "chest_core"))
+        and not any(t in b.lower() for t in vfx_tokens)
+    ]
+    cape_roots = [
+        b for b in bones
+        if any(tok in b.lower() for tok in ("cape_top", "cloak_back_1", "cape_1", "cloak_1"))
+        and not any(t in b.lower() for t in vfx_tokens)
+    ]
+
+    target_clips = {str(c).lower().strip() for c in clip_names}
+    for anim in out.get("animations") or []:
+        cname = str(anim.get("name") or "").lower().strip()
+        if cname not in target_clips:
+            continue
+        dur = max(0.2, float(anim.get("length") or 2.0))
+        animators: Dict[str, Any] = anim.setdefault("animators", {})
+        is_attack = any(k in cname for k in ("attack", "slash", "pounce", "strike", "breath"))
+
+        def _get_rot_kfs(bname: str) -> List[Dict[str, Any]]:
+            binfo = bones.get(bname)
+            if not binfo:
+                return []
+            am = animators.get(binfo["uuid"])
+            if not isinstance(am, dict):
+                return []
+            return [
+                kf for kf in (am.get("keyframes") or [])
+                if str(kf.get("channel") or "").lower() == "rotation"
+            ]
+
+        def _merge_into_animator(bname: str, new_kfs: Sequence[Mapping[str, Any]]) -> None:
+            binfo = bones.get(bname)
+            if not binfo or not new_kfs:
+                return
+            b_uid = str(binfo["uuid"])
+            existing = list((animators.get(b_uid) or {}).get("keyframes") or [])
+            merged = merge_bone_tracks({bname: existing}, {bname: list(new_kfs)})
+            animators[b_uid] = {
+                "name": bname,
+                "type": "bone",
+                "keyframes": merged[bname],
+            }
+
+        # 1. Independent lively ear twitches + spring follow-through from head
+        for e_idx, eb in enumerate(sorted(ear_bones)):
+            sgn = 1.0 if (eb.lower().endswith("_l") or "left" in eb.lower() or e_idx % 2 == 0) else -1.0
+            parent_name = str(bones[eb].get("parent") or "")
+            driver_kfs = _get_rot_kfs(parent_name)
+            n_samp = 13
+            kfs: List[Dict[str, Any]] = []
+            # Asymmetric double-flick twitch envelope in idle/walk, crisp recoil in attack
+            flick_center = 0.34 if sgn > 0 else 0.68
+            for s_i in range(n_samp):
+                u = s_i / float(n_samp - 1)
+                t_s = u * dur
+                sway_x = 3.2 * math.sin(2.0 * math.pi * u - 0.85 - e_idx * 0.6)
+                sway_z = 4.2 * sgn * math.cos(2.0 * math.pi * u - 0.95)
+                du = (u - flick_center) / 0.11
+                flick = math.exp(-du * du) * (ear_twitch_deg * (1.35 if is_attack else 1.0))
+                if is_attack and driver_kfs:
+                    # Add parent-lagged spring recoil
+                    lag_u = max(0.0, u - 0.08)
+                    d_vec = _eval_bone_track_vec(driver_kfs, "rotation", lag_u * dur, dur, False)
+                    sway_x += float(d_vec[0]) * 0.38
+                    sway_z += float(d_vec[2]) * 0.35
+                kfs.append(
+                    make_keyframe(
+                        "rotation",
+                        t_s,
+                        (sway_x + flick * 0.55, 2.5 * sgn * math.sin(2.0 * math.pi * u), sway_z - sgn * flick),
+                        interpolation="catmullrom",
+                        uuid_seed=f"sec_spring:{cname}:{eb}:{s_i}",
+                    )
+                )
+            _merge_into_animator(eb, kfs)
+
+        # 2. Dangling bells, tassels, lanterns, and scabbards (damped pendulum spring)
+        for p_idx, pb in enumerate(sorted(pendulum_bones)):
+            parent_name = str(bones[pb].get("parent") or "")
+            driver_kfs = _get_rot_kfs(parent_name) or _get_rot_kfs("body")
+            if driver_kfs and is_attack:
+                sp = simulate_damped_spring_chain(
+                    driver_kfs, [pb], duration=dur, stiffness=32.0, damping=5.2, gain=1.22,
+                    samples=13, anim_name=f"sec_{cname}",
+                )
+                if pb in sp:
+                    _merge_into_animator(pb, sp[pb])
+                    continue
+            n_samp = 13
+            p_kfs: List[Dict[str, Any]] = []
+            freq = 1.0 if cname == "idle" else 2.0
+            amp = bell_sway_deg * (0.75 if cname == "idle" else 1.25)
+            for s_i in range(n_samp):
+                u = s_i / float(n_samp - 1)
+                t_s = u * dur
+                ang = 2.0 * math.pi * freq * u - 1.15 - p_idx * 0.45
+                rx = amp * 0.78 * math.sin(ang)
+                rz = amp * 0.62 * math.cos(ang - 0.55)
+                p_kfs.append(
+                    make_keyframe(
+                        "rotation",
+                        t_s,
+                        (rx, 0.0, rz),
+                        interpolation="catmullrom",
+                        uuid_seed=f"sec_pend:{cname}:{pb}:{s_i}",
+                    )
+                )
+            _merge_into_animator(pb, p_kfs)
+
+        # 3. Multi-strip capes and cloaks (damped spring-damper follow-through)
+        body_rot_kfs = _get_rot_kfs("body")
+        for c_idx, c_root in enumerate(sorted(cape_roots)):
+            chain = _extract_linear_chain(c_root, children_map, set())
+            if not chain:
+                continue
+            if is_attack and body_rot_kfs:
+                sp = simulate_damped_spring_chain(
+                    body_rot_kfs, chain, duration=dur, stiffness=34.0, damping=5.8,
+                    gain=float(cape_gain), samples=13, anim_name=f"sec_{cname}",
+                )
+                for cb, ckfs in sp.items():
+                    _merge_into_animator(cb, ckfs)
+            else:
+                wave = generate_traveling_wave_chain(
+                    chain,
+                    duration=dur,
+                    freq_cycles=1.0 if cname == "idle" else 2.0,
+                    base_amp_deg=8.0 if cname == "idle" else 16.0,
+                    tip_amp_deg=22.0 if cname == "idle" else 34.0,
+                    phase_lag_deg=46.0,
+                    axis="x",
+                    secondary_axis="z",
+                    secondary_scale=0.35,
+                    samples=13,
+                    initial_phase_deg=-52.0 - c_idx * 22.0,
+                    anim_name=f"sec_{cname}",
+                )
+                for cb, ckfs in wave.items():
+                    _merge_into_animator(cb, ckfs)
+
+        # 4. Subtle ribcage & chest-emblem breathing expansion (phase-lagged behind pelvis bob)
+        for b_idx, bb in enumerate(sorted(breath_bones)):
+            n_samp = 9
+            b_kfs: List[Dict[str, Any]] = []
+            for s_i in range(n_samp):
+                u = s_i / float(n_samp - 1)
+                t_s = u * dur
+                pulse = 0.5 - 0.5 * math.cos(2.0 * math.pi * u - 0.55 - b_idx * 0.2)
+                sx = 1.0 + breath_scale * pulse
+                sy = 1.0 + breath_scale * 0.60 * pulse
+                sz = 1.0 + breath_scale * pulse
+                b_kfs.append(
+                    make_keyframe(
+                        "scale",
+                        t_s,
+                        (sx, sy, sz),
+                        interpolation="catmullrom",
+                        uuid_seed=f"sec_breath:{cname}:{bb}:sc:{s_i}",
+                    )
+                )
+                b_kfs.append(
+                    make_keyframe(
+                        "rotation",
+                        t_s,
+                        (2.2 * math.sin(2.0 * math.pi * u - 0.75), 0.0, 0.0),
+                        interpolation="catmullrom",
+                        uuid_seed=f"sec_breath:{cname}:{bb}:rot:{s_i}",
+                    )
+                )
+            _merge_into_animator(bb, b_kfs)
 
     return out
 

@@ -17,7 +17,7 @@ omni_corpus for exact 15-axis SAT OBB geometry auditing and Oklab colorimetry.
 from __future__ import annotations
 
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 import io
 import json
@@ -37,11 +37,77 @@ _SCRIPT_DIR = Path(__file__).resolve().parent
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
+import omni_anim_craft as oac
 import omni_bb_renderer as obr
 import omni_corpus as oc
 
 
-SCHEMA_VERSION = "5.1"
+SCHEMA_VERSION = "6.3"
+JUDGE_VERSION = "7.1"
+JUDGE_V72_VERSION = "7.2"
+
+STYLE_SCHOOL_DIAGNOSTIC_SPECS: Dict[str, Dict[str, Any]] = {
+    "cinematic_boss": {
+        "min_rotated_cubes_pct": 25.0,
+        "min_dL": 0.34,
+        "min_cubes": 30,
+        "max_L_p50": 0.74,
+    },
+    "colossus_boss": {
+        "min_rotated_cubes_pct": 25.0,
+        "min_dL": 0.34,
+        "min_cubes": 30,
+        "max_L_p50": 0.74,
+    },
+    "vanilla_plus": {
+        "max_rotated_cubes_pct": 55.0,
+        "max_unique_colors": 128,
+        "min_temp_shift_b": -0.015,
+        "min_L_p50": 0.30,
+    },
+    "vanilla_jappa": {
+        "max_rotated_cubes_pct": 55.0,
+        "max_unique_colors": 128,
+        "min_temp_shift_b": -0.015,
+        "min_L_p50": 0.30,
+    },
+    "ornate_fantasy": {
+        "min_rotated_cubes_pct": 22.0,
+        "min_dL": 0.32,
+        "min_cubes": 24,
+    },
+    "chibi_plush": {
+        "min_L_p50": 0.44,
+        "min_aspect_wh": 0.55,
+        "max_aspect_wh": 1.65,
+        "max_unique_colors": 220,
+    },
+    "chibi_kawaii": {
+        "min_L_p50": 0.44,
+        "min_aspect_wh": 0.55,
+        "max_aspect_wh": 1.65,
+        "max_unique_colors": 220,
+    },
+    "anime_figurine": {
+        "min_rotated_cubes_pct": 25.0,
+        "min_dL": 0.32,
+        "min_cubes": 28,
+    },
+    "anime_cel": {
+        "min_rotated_cubes_pct": 25.0,
+        "min_dL": 0.32,
+        "min_cubes": 28,
+    },
+    "sylph_spirit": {
+        "min_L_p50": 0.50,
+        "min_rotated_cubes_pct": 22.0,
+        "min_dL": 0.28,
+    },
+    "voxel_bevel_3d": {
+        "min_cubes": 24,
+        "min_dL": 0.30,
+    },
+}
 
 DEFAULT_CATALOG_PATH = Path(
     "/root/omnisamp/rnd_lab/training_corpus/analysis_full/models_catalog.json"
@@ -137,7 +203,22 @@ ARCHETYPE_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ),
     (
         "wings",
-        ("wing", "wings", "seraph", "valkyrie", "elytra", "angel_wing", "demon_wing"),
+        (
+            "wing",
+            "wings",
+            "seraph",
+            "valkyrie",
+            "elytra",
+            "angel_wing",
+            "demon_wing",
+            "eagle",
+            "hawk",
+            "falcon",
+            "raptor",
+            "bird",
+            "owl",
+            "phoenix",
+        ),
     ),
     (
         "weapon_3d",
@@ -421,6 +502,132 @@ _VFX_BONE_TOKENS: Tuple[str, ...] = (
     "magic",
     "breath",
     "energy",
+    "wisp",
+    "orb",
+)
+
+_VFX_LEAK_BONE_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "ef_",
+    "fx_",
+    "slash",
+    "beam",
+    "breath",
+    "ring",
+    "aura",
+    "orb",
+    "wisp",
+    "flame",
+    "fire",
+    "shockwave",
+    "projectile",
+    "spark",
+    "particle",
+)
+
+_THIN_PLANE_ARCHETYPES: frozenset[str] = frozenset(
+    {"wings", "dragon", "kitsune_fox", "wraith", "weapon_3d"}
+)
+
+_THIN_PLANE_HINT_TOKENS: Tuple[str, ...] = (
+    "phoenix",
+    "serpent",
+    "seraph",
+    "valkyrie",
+    "eagle",
+    "raptor",
+    "bird",
+    "pegasus",
+    "griffin",
+    "katana",
+    "scythe",
+    "feather",
+    "wing",
+    "sakura",
+    "blossom",
+    "petal",
+)
+
+_INFLATE_TRIM_ARCHETYPES: frozenset[str] = frozenset(
+    {"biped_boss", "quadruped_mount"}
+)
+
+_INFLATE_TRIM_HINT_TOKENS: Tuple[str, ...] = (
+    "samurai",
+    "shogun",
+    "knight",
+    "paladin",
+    "armor",
+    "armored",
+    "sovereign",
+    "general",
+)
+
+_FACE_CRAFT_ARCHETYPES: frozenset[str] = frozenset(
+    {"kitsune_fox", "dragon", "biped_boss", "quadruped_mount", "wraith"}
+)
+
+_PROP_SECONDARY_TOKENS: Tuple[str, ...] = (
+    "plush",
+    "plushie",
+    "mask",
+    "crown",
+    "hat",
+    "halo",
+    "backpack",
+    "totem",
+    "cosmetic",
+)
+
+_SEMANTIC_MOTIF_RULES: Tuple[Dict[str, Any], ...] = (
+    {
+        "motif": "samurai",
+        "triggers": ("samurai", "shogun", "ronin", "kiem_khach"),
+        "required_any": (
+            "kabuto",
+            "maedate",
+            "menpo",
+            "katana",
+            "sode",
+            "kusazuri",
+            "haori",
+            "tasset",
+            "wakizashi",
+            "nodachi",
+            "tanto",
+        ),
+        "min_matches": 2,
+        "fix": "Sculpt genuine Samurai anatomy: kabuto helmet, crescent maedate crest, menpo mask, sode/kusazuri armor plates, and a curved katana.",
+    },
+    {
+        "motif": "sakura",
+        "triggers": ("sakura", "hoa_anh_dao", "cherry_blossom"),
+        "required_any": ("sakura", "blossom", "petal", "flower", "branch", "floral"),
+        "min_matches": 1,
+        "fix": "Sculpt branching wooden antlers with sakura blossom/petal clusters rather than recoloring crystal antlers pink.",
+    },
+    {
+        "motif": "phoenix",
+        "triggers": ("phoenix", "phuong_hoang"),
+        "required_any": ("crest", "tail_ribbon", "plume", "feather", "beak", "wing"),
+        "min_matches": 2,
+        "fix": "Sculpt avian phoenix head crest, beak, layered feather wings, and flowing tail ribbons.",
+    },
+    {
+        "motif": "serpent_dragon",
+        "triggers": ("serpent_dragon", "eastern_dragon", "wyrm", "rong_phuong_dong"),
+        "required_any": ("spine", "whisker", "mane", "coil", "serpent", "fang"),
+        "min_matches": 2,
+        "fix": "Sculpt elongated sinuous spine segments, flowing whiskers, dorsal mane, and fangs.",
+    },
+    {
+        "motif": "arachnid",
+        "triggers": ("arachnid", "spider", "nhen"),
+        "required_any": ("abdomen", "thorax", "fang", "mandible", "chelicera", "pedipalp"),
+        "min_matches": 1,
+        "min_leg_bones": 6,
+        "fix": "Sculpt an arachnid abdomen/thorax with 8 articulated leg chains and fangs.",
+    },
 )
 
 _MULTIVIEW_CAMERAS: Tuple[Tuple[str, float, float], ...] = (
@@ -749,7 +956,7 @@ def infer_expected_palette(
             "max_grey_mud_ratio": float(expected_palette.get("max_grey_mud_ratio", 0.80)),
         }
 
-    parts = [str(Path(model_path).stem), str(model_name), str(archetype)]
+    parts = [str(Path(model_path).stem), str(model_name)]
     if isinstance(expected_palette, str):
         parts.append(expected_palette)
     if isinstance(prompt_hints, str):
@@ -769,7 +976,8 @@ def infer_expected_palette(
             "min_C_p50": 0.0,
             "max_grey_mud_ratio": 0.32,
         }
-    if any(tok in hay for tok in _DARK_PALETTE_TOKENS):
+    hay_with_arch = f"{hay} {str(archetype).lower()}"
+    if any(tok in hay_with_arch for tok in _DARK_PALETTE_TOKENS):
         return {
             "family": "dark_dramatic",
             "min_L_p50": 0.22,
@@ -778,7 +986,7 @@ def infer_expected_palette(
             "min_C_p50": 0.015,
             "max_grey_mud_ratio": 0.85,
         }
-    if any(tok in hay for tok in _WARM_VIVID_TOKENS):
+    if any(tok in hay_with_arch for tok in _WARM_VIVID_TOKENS):
         return {
             "family": "warm_vivid",
             "min_L_p50": 0.42,
@@ -1144,6 +1352,7 @@ def _render_view_with_mask(
     fg_mask = np.zeros((size, size), dtype=bool)
     em_mask_buf = np.zeros((size, size), dtype=bool)
     em_rgb_buf = np.zeros((size, size, 3), dtype=np.uint8)
+    bone_id_buf = np.full((size, size), -1, dtype=np.int16)
 
     if mesh.num_quads == 0:
         return {
@@ -1152,6 +1361,7 @@ def _render_view_with_mask(
             "fg_mask": fg_mask,
             "emissive_mask": em_mask_buf,
             "emissive_rgb": em_rgb_buf,
+            "bone_id_buf": bone_id_buf,
         }
 
     w_mats, a_mask = obr.evaluate_bone_matrices(model, clip, time_sec)
@@ -1163,6 +1373,7 @@ def _render_view_with_mask(
             "fg_mask": fg_mask,
             "emissive_mask": em_mask_buf,
             "emissive_rgb": em_rgb_buf,
+            "bone_id_buf": bone_id_buf,
         }
 
     active_ids = np.nonzero(q_active)[0]
@@ -1170,6 +1381,12 @@ def _render_view_with_mask(
     uvs = mesh.quad_uvs[active_ids]
     tex_ids = mesh.quad_tex_idx[active_ids]
     ds_flags = mesh.quad_double_sided[active_ids]
+    q_bones = mesh.quad_bone_idx[active_ids]
+    cutout_flags = (
+        mesh.quad_alpha_cutout[active_ids]
+        if hasattr(mesh, "quad_alpha_cutout") and mesh.quad_alpha_cutout.size == mesh.num_quads
+        else np.zeros(active_ids.shape[0], dtype=bool)
+    )
 
     rel = wv - cam_pos[None, None, :]
     cx = rel @ right
@@ -1184,6 +1401,7 @@ def _render_view_with_mask(
             "fg_mask": fg_mask,
             "emissive_mask": em_mask_buf,
             "emissive_rgb": em_rgb_buf,
+            "bone_id_buf": bone_id_buf,
         }
 
     wv = wv[in_front]
@@ -1193,6 +1411,8 @@ def _render_view_with_mask(
     uvs = uvs[in_front]
     tex_ids = tex_ids[in_front]
     ds_flags = ds_flags[in_front]
+    q_bones = q_bones[in_front]
+    cutout_flags = cutout_flags[in_front]
 
     e1_w = wv[:, 1, :] - wv[:, 0, :]
     e2_w = wv[:, 2, :] - wv[:, 0, :]
@@ -1206,6 +1426,7 @@ def _render_view_with_mask(
             "fg_mask": fg_mask,
             "emissive_mask": em_mask_buf,
             "emissive_rgb": em_rgb_buf,
+            "bone_id_buf": bone_id_buf,
         }
 
     wv = wv[non_deg]
@@ -1215,6 +1436,8 @@ def _render_view_with_mask(
     uvs = uvs[non_deg]
     tex_ids = tex_ids[non_deg]
     ds_flags = ds_flags[non_deg]
+    q_bones = q_bones[non_deg]
+    cutout_flags = cutout_flags[non_deg]
     n_w = n_w[non_deg] / n_len[non_deg, None]
 
     n_c = np.stack([n_w @ right, n_w @ up, n_w @ forward], axis=1)
@@ -1229,6 +1452,7 @@ def _render_view_with_mask(
             "fg_mask": fg_mask,
             "emissive_mask": em_mask_buf,
             "emissive_rgb": em_rgb_buf,
+            "bone_id_buf": bone_id_buf,
         }
 
     cx = cx[keep]
@@ -1236,6 +1460,8 @@ def _render_view_with_mask(
     cz = cz[keep]
     uvs = uvs[keep]
     tex_ids = tex_ids[keep]
+    q_bones = q_bones[keep]
+    cutout_flags = cutout_flags[keep]
     n_w = n_w[keep]
     n_c = n_c[keep]
     flipped = (~front_facing[keep]) & ds_flags[keep]
@@ -1279,6 +1505,8 @@ def _render_view_with_mask(
         fh = tex.frame_height
         f_off = tex_offsets[int(tex_ids[qi])]
         shade = shades[qi]
+        q_bone_val = int(q_bones[qi])
+        is_cutout = bool(cutout_flags[qi])
 
         qx = sx[qi]
         qy = sy[qi]
@@ -1354,7 +1582,7 @@ def _render_view_with_mask(
             ty = f_off + np.clip(np.floor(v_v * fh).astype(np.int32), 0, fh - 1)
 
             samp = tex_rgba[ty, tx]
-            opaque = samp[:, 3] >= 24
+            opaque = (samp[:, 3] > 128) if is_cutout else (samp[:, 3] >= 24)
             if not np.any(opaque):
                 continue
 
@@ -1369,6 +1597,7 @@ def _render_view_with_mask(
             inv_z_buf[gy, gx] = iz_v
             fg_mask[gy, gx] = True
             albedo_buf[gy, gx] = samp[:, :3]
+            bone_id_buf[gy, gx] = q_bone_val
 
             base_rgb = samp[:, :3].astype(np.float32)
             if tex_is_em:
@@ -1393,6 +1622,7 @@ def _render_view_with_mask(
         "fg_mask": fg_mask,
         "emissive_mask": em_mask_buf,
         "emissive_rgb": em_rgb_buf,
+        "bone_id_buf": bone_id_buf,
     }
 
 
@@ -1742,6 +1972,29 @@ def _score_albedo_material_fidelity(
         score -= 0.8
 
     score = round(_clamp(score, 0.0, 20.0), 2)
+    backdrop_guard = obr.analyze_studio_backdrop_metrics(model)
+    resolved_backdrop = obr.resolve_studio_backdrop(model, "auto")
+    guard_expected_dark = bool(backdrop_guard.get("needs_dark_slate"))
+    guard_passed = (not guard_expected_dark) or (resolved_backdrop == "dark_slate")
+    backdrop_guard["resolved_backdrop"] = resolved_backdrop
+    backdrop_guard["guard_passed"] = guard_passed
+    if not guard_passed:
+        score = round(_clamp(score - 1.0, 0.0, 20.0), 2)
+        _add_prescription(
+            prescriptions,
+            code="BACKDROP_LUMINANCE_MISMATCH",
+            axis="albedo_material_fidelity",
+            severity="minor",
+            summary=(
+                f"High-albedo/bright-accent model (L_p50={backdrop_guard['L_p50']:.3f}, "
+                f"L_p90={backdrop_guard['L_p90']:.3f}, L_p95={backdrop_guard['L_p95']:.3f}) "
+                f"resolved to '{resolved_backdrop}' instead of 'dark_slate'."
+            ),
+            measured=backdrop_guard,
+            target={"resolved_backdrop": "dark_slate"},
+            fix="Trigger dark_slate studio backdrop whenever L_p50 >= 0.70, L_p90/L_p95 >= 0.88, or emissive ratio >= 0.06.",
+        )
+
     metrics = {
         "fg_pixels": int(lit_all.shape[0]),
         "rendered_L_p10": round(l_p10, 4),
@@ -1758,6 +2011,8 @@ def _score_albedo_material_fidelity(
         "unique_colors": unique_colors,
         "palette_family": fam,
         "seam_audit": seam_stats,
+        "resolved_backdrop": resolved_backdrop,
+        "backdrop_luminance_guard": backdrop_guard,
     }
     return score, metrics
 
@@ -1834,14 +2089,824 @@ def _analyze_mask_silhouette(fg_mask: np.ndarray) -> Dict[str, float]:
     }
 
 
+def _flatten_prompt_hints(
+    model_path: Union[str, Path],
+    model_name: str,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]],
+) -> Tuple[str, str]:
+    """Return (explicit_hint_text, combined_text_with_name_and_stem)."""
+    explicit = ""
+    if isinstance(prompt_hints, str):
+        explicit = prompt_hints
+    elif isinstance(prompt_hints, Mapping):
+        explicit = " ".join(f"{k} {v}" for k, v in prompt_hints.items())
+    elif isinstance(prompt_hints, Sequence):
+        explicit = " ".join(str(x) for x in prompt_hints)
+    combined = f"{Path(model_path).stem} {model_name} {explicit}".lower().replace("-", "_")
+    return explicit.lower().replace("-", "_"), combined
+
+
+def _has_3layer_beveled_blade(model: obr.LoadedModel) -> bool:
+    """Detect genuine 3-layer spine-to-edge cross-sectional beveling on 3D weapons."""
+    if len(model.cubes) < 5:
+        return False
+    min_dims = sorted(
+        round(
+            min(
+                abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate),
+                abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate),
+                abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate),
+            ),
+            2,
+        )
+        for c in model.cubes
+    )
+    # Cluster distinct thickness steps separated by >= 0.35 voxels
+    levels: List[float] = []
+    for d in min_dims:
+        if d <= 1e-4:
+            continue
+        if not levels or (d - levels[-1]) >= 0.35:
+            levels.append(d)
+    return len(levels) >= 3 and levels[0] <= 1.25 and levels[-1] >= 1.95
+
+
+def _audit_appendage_taper_and_wings(
+    model: obr.LoadedModel,
+    archetype: str,
+    raw_data: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Measure appendage cross-sectional taper variance and wing interior void-slit / OBB gap ratio."""
+    bone_cubes: Dict[int, List[obr.CubePart]] = defaultdict(list)
+    for c in model.cubes:
+        bone_cubes[c.bone_idx].append(c)
+
+    children: Dict[int, List[int]] = defaultdict(list)
+    for i, b in enumerate(model.bones):
+        if i > 0 and b.visible and b.parent_idx >= 0:
+            if any(tok in b.name.lower() for tok in _VFX_BONE_TOKENS):
+                continue
+            children[b.parent_idx].append(i)
+
+    # Walk appendage chains (tail, wing, horn, antler, tentacle)
+    taper_tokens = ("tail", "wing", "horn", "antler", "tentacle")
+    chain_variances: List[float] = []
+    chain_details: List[Dict[str, Any]] = []
+
+    def _longest_chain(idx: int) -> List[int]:
+        ch = [c for c in children.get(idx, []) if bone_cubes.get(c) or children.get(c)]
+        if not ch:
+            return [idx]
+        best = max((_longest_chain(c) for c in ch), key=len)
+        return [idx] + best
+
+    def _chain_cross_sections(ch_ids: Sequence[int]) -> Tuple[float, float]:
+        areas: List[float] = []
+        widths: List[float] = []
+        for idx in ch_ids:
+            cs = bone_cubes[idx]
+            # Primary cube in segment (largest volume) represents core limb/tail thickness
+            def _vol(c: obr.CubePart) -> float:
+                return (
+                    (abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate) + 0.05)
+                    * (abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate) + 0.05)
+                    * (abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate) + 0.05)
+                )
+            prim = max(cs, key=_vol)
+            dims = sorted([
+                max(0.2, abs(prim.to_xyz[0] - prim.from_xyz[0]) + 2.0 * abs(prim.inflate)),
+                max(0.2, abs(prim.to_xyz[1] - prim.from_xyz[1]) + 2.0 * abs(prim.inflate)),
+                max(0.2, abs(prim.to_xyz[2] - prim.from_xyz[2]) + 2.0 * abs(prim.inflate)),
+            ])
+            areas.append(dims[0] * dims[1])
+            widths.append(dims[1])
+        tv = (max(areas) - min(areas)) / max(1e-4, max(areas))
+        # Mid-segment swell relative to root/tip (teardrop plume vs straight chopstick)
+        swell = max(widths) / max(1e-4, min(widths))
+        return tv, swell
+
+    for i, b in enumerate(model.bones[1:], 1):
+        low = b.name.lower()
+        if any(tok in low for tok in _VFX_BONE_TOKENS):
+            continue
+        p_low = model.bones[b.parent_idx].name.lower() if b.parent_idx > 0 else ""
+        if len(children.get(i, [])) >= 3 and any(t in low for t in taper_tokens):
+            for child_root in children[i]:
+                ch_ids = [idx for idx in _longest_chain(child_root) if bone_cubes.get(idx)]
+                if len(ch_ids) >= 3:
+                    tv, swell = _chain_cross_sections(ch_ids)
+                    # Penalize chopstick tails that barely swell (< 1.45x width) and return to identical base/tip width
+                    eff_tv = tv if swell >= 1.45 else min(tv, 0.20)
+                    chain_variances.append(eff_tv)
+                    chain_details.append({
+                        "root": model.bones[child_root].name,
+                        "segments": len(ch_ids),
+                        "taper_variance": round(eff_tv, 3),
+                        "width_swell_ratio": round(swell, 3),
+                    })
+            continue
+
+        if any(t in low and t not in p_low for t in taper_tokens):
+            ch_ids = [idx for idx in _longest_chain(i) if bone_cubes.get(idx)]
+            if len(ch_ids) >= 3:
+                tv, swell = _chain_cross_sections(ch_ids)
+                chain_variances.append(tv)
+                chain_details.append({
+                    "root": b.name,
+                    "segments": len(ch_ids),
+                    "taper_variance": round(tv, 3),
+                    "width_swell_ratio": round(swell, 3),
+                })
+
+    # Wing interior void-slit ratio & exact OBB plank disconnection check
+    wing_cubes = [
+        c
+        for c in model.cubes
+        if not any(tok in model.bones[c.bone_idx].name.lower() for tok in _VFX_BONE_TOKENS)
+        and (
+            archetype == "wings"
+            or any(k in model.bones[c.bone_idx].name.lower() or k in c.name.lower() for k in ("wing", "feather", "pinion"))
+        )
+    ]
+    wing_slit_ratio = 0.0
+    wing_disconnected_ratio = 0.0
+    wing_evaluated = False
+
+    if (archetype in ("wings", "dragon") or len(wing_cubes) >= 6) and len(wing_cubes) >= 4:
+        wing_evaluated = True
+        pos_x = [c for c in wing_cubes if 0.5 * (c.from_xyz[0] + c.to_xyz[0]) >= 0.0]
+        side_cs = pos_x if len(pos_x) >= 3 else wing_cubes
+        wm, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+        pts_per_cube: List[np.ndarray] = []
+        wing_obbs: List[oc.OBB] = []
+        for c in side_cs:
+            inf = c.inflate
+            x0, x1 = min(c.from_xyz[0], c.to_xyz[0]) - inf, max(c.from_xyz[0], c.to_xyz[0]) + inf
+            y0, y1 = min(c.from_xyz[1], c.to_xyz[1]) - inf, max(c.from_xyz[1], c.to_xyz[1]) + inf
+            z0, z1 = min(c.from_xyz[2], c.to_xyz[2]) - inf, max(c.from_xyz[2], c.to_xyz[2]) + inf
+            half_ext = np.array([0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0)], dtype=np.float64)
+            center = np.array([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)], dtype=np.float64)
+            axes = np.eye(3, dtype=np.float64)
+            rot_flag = False
+            corners = np.array(
+                [[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)],
+                dtype=np.float64,
+            )
+            if any(abs(r) > 1e-6 for r in c.rotation):
+                rot_flag = True
+                R = obr.euler_zyx_matrix(*c.rotation)
+                orig = np.array(c.origin, dtype=np.float64)
+                corners = (corners - orig) @ R.T + orig
+                center = R @ (center - orig) + orig
+                axes = R @ axes
+            M = wm[c.bone_idx]
+            R_b = M[:3, :3]
+            if np.linalg.norm(R_b - np.eye(3)) > 1e-5:
+                rot_flag = True
+            corners = corners @ R_b.T + M[:3, 3]
+            center = R_b @ center + M[:3, 3]
+            axes = R_b @ axes
+            # Re-orthonormalize columns in case bone has scale
+            col_norms = np.linalg.norm(axes, axis=0)
+            safe_norms = np.where(col_norms > 1e-6, col_norms, 1.0)
+            axes = axes / safe_norms[None, :]
+            half_ext = half_ext * col_norms
+            pts_per_cube.append(corners)
+            wing_obbs.append(
+                oc.OBB(
+                    name=c.name,
+                    center=center,
+                    axes=axes,
+                    half_extents=half_ext,
+                    inflate=c.inflate,
+                    rotated=rot_flag,
+                )
+            )
+
+        # Exact OBB wing-plank disconnection ratio: cubes whose nearest wing-neighbor OBB gap > 0.15v
+        disc_cnt = 0
+        for idx_a, oa in enumerate(wing_obbs):
+            min_g = float("inf")
+            for idx_b, ob in enumerate(wing_obbs):
+                if idx_a == idx_b:
+                    continue
+                g = oc._obb_separation_distance(oa, ob)
+                if g < min_g:
+                    min_g = g
+                    if min_g <= 0.15:
+                        break
+            if min_g > 0.15:
+                disc_cnt += 1
+        wing_disconnected_ratio = float(disc_cnt / max(1, len(wing_obbs)))
+
+        all_p = np.concatenate(pts_per_cube, axis=0)
+        ext = all_p.max(axis=0) - all_p.min(axis=0)
+        ax_ord = np.argsort(ext)
+        a1, a2 = int(ax_ord[2]), int(ax_ord[1])
+        mn1, mx1 = float(all_p[:, a1].min()), float(all_p[:, a1].max())
+        mn2, mx2 = float(all_p[:, a2].min()), float(all_p[:, a2].max())
+        grid_n = 64
+        grid = np.zeros((grid_n, grid_n), dtype=bool)
+        for pts in pts_per_cube:
+            u_vals = (pts[:, a1] - mn1) / max(1e-4, mx1 - mn1) * (grid_n - 1)
+            v_vals = (pts[:, a2] - mn2) / max(1e-4, mx2 - mn2) * (grid_n - 1)
+            u0 = int(np.clip(np.floor(u_vals.min()), 0, grid_n - 1))
+            u1 = int(np.clip(np.ceil(u_vals.max()), 0, grid_n - 1))
+            v0 = int(np.clip(np.floor(v_vals.min()), 0, grid_n - 1))
+            v1 = int(np.clip(np.ceil(v_vals.max()), 0, grid_n - 1))
+            grid[v0 : v1 + 1, u0 : u1 + 1] = True
+
+        slit_r = np.zeros_like(grid)
+        for r in range(grid_n):
+            nz = np.flatnonzero(grid[r])
+            if nz.size >= 2:
+                slit_r[r, nz[0] : nz[-1] + 1] = ~grid[r, nz[0] : nz[-1] + 1]
+        slit_c = np.zeros_like(grid)
+        for c_i in range(grid_n):
+            nz = np.flatnonzero(grid[:, c_i])
+            if nz.size >= 2:
+                slit_c[nz[0] : nz[-1] + 1, c_i] = ~grid[nz[0] : nz[-1] + 1, c_i]
+        r_ratio = float(slit_r.sum() / max(1, (grid | slit_r).sum()))
+        c_ratio = float(slit_c.sum() / max(1, (grid | slit_c).sum()))
+        wing_slit_ratio = max(r_ratio, c_ratio)
+
+    return {
+        "evaluated_chains": len(chain_variances),
+        "median_taper_variance": round(float(np.median(chain_variances)), 4) if chain_variances else None,
+        "min_taper_variance": round(float(min(chain_variances)), 4) if chain_variances else None,
+        "chain_details": chain_details[:8],
+        "wing_evaluated": wing_evaluated,
+        "wing_void_slit_ratio": round(wing_slit_ratio, 4),
+        "wing_disconnected_ratio": round(wing_disconnected_ratio, 4),
+    }
+
+
+def _audit_prompt_semantic_structure(
+    model: obr.LoadedModel,
+    model_path: Union[str, Path],
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]],
+) -> Dict[str, Any]:
+    """Verify structural bone/part motifs match prompt semantics and detect template-clone drift."""
+    explicit_text, _ = _flatten_prompt_hints(model_path, model.name, prompt_hints)
+    # Derive user intent strictly from explicit prompt_hints + filename stem (not cloned internal model.name)
+    intent_text = f"{Path(model_path).stem} {explicit_text}".lower().replace("-", "_")
+    part_names = [b.name.lower().replace("-", "_") for b in model.bones[1:]] + [
+        c.name.lower().replace("-", "_") for c in model.cubes
+    ]
+    part_blob = " ".join(part_names)
+
+    mismatches: List[Dict[str, Any]] = []
+    matched_motifs: List[str] = []
+
+    for rule in _SEMANTIC_MOTIF_RULES:
+        triggers = rule["triggers"]
+        if not any(tr in intent_text for tr in triggers):
+            continue
+        req = rule["required_any"]
+        min_m = int(rule.get("min_matches", 1))
+        hits = [tok for tok in req if tok in part_blob]
+        ok = len(hits) >= min_m
+        if "min_leg_bones" in rule:
+            leg_bones = sum(
+                1
+                for b in model.bones[1:]
+                if any(k in b.name.lower() for k in ("leg", "limb", "claw", "tarsus"))
+            )
+            if leg_bones < int(rule["min_leg_bones"]):
+                ok = False
+        if ok:
+            matched_motifs.append(str(rule["motif"]))
+        else:
+            mismatches.append(
+                {
+                    "motif": rule["motif"],
+                    "found_tags": hits,
+                    "required_any": list(req[:8]),
+                    "min_matches": min_m,
+                    "fix": rule["fix"],
+                }
+            )
+
+    # Contradictory element clone check (e.g. frost/ice prompt carrying magma/fire/lava structural bones or internal template name)
+    frost_cues = ("frost", "ice", "glacier", "blizzard", "cryo", "bang_gia", "bang")
+    fire_cues = ("infernal", "magma", "lava", "ember", "pyro", "flame_dragon")
+    has_frost_intent = any(k in intent_text for k in frost_cues)
+    has_fire_intent = any(k in intent_text for k in fire_cues)
+    internal_blob = f"{model.name.lower()} {part_blob}"
+    if has_frost_intent and not has_fire_intent:
+        bad_fire_bones = [
+            b.name for b in model.bones[1:] if any(k in b.name.lower() for k in ("magma", "lava", "fire", "infernal"))
+        ]
+        if bad_fire_bones or any(k in model.name.lower() for k in ("infernal", "magma", "lava")):
+            mismatches.append(
+                {
+                    "motif": "frost_element_clone_drift",
+                    "found_tags": bad_fire_bones[:6] or [model.name],
+                    "required_any": ["frost", "ice", "crystal", "glacier"],
+                    "min_matches": 1,
+                    "fix": "Replace cloned infernal/magma/fire bones with bespoke frost/glacier crystal geometry and ice-themed bone hierarchies.",
+                }
+            )
+    elif has_fire_intent and not has_frost_intent:
+        bad_ice_bones = [
+            b.name for b in model.bones[1:] if any(k in b.name.lower() for k in ("frost", "glacier", "blizzard", "icicle"))
+        ]
+        if bad_ice_bones or any(k in model.name.lower() for k in ("frost", "glacier", "blizzard")):
+            mismatches.append(
+                {
+                    "motif": "fire_element_clone_drift",
+                    "found_tags": bad_ice_bones[:6] or [model.name],
+                    "required_any": ["ember", "flame", "magma", "obsidian"],
+                    "min_matches": 1,
+                    "fix": "Replace cloned frost/ice bones with bespoke ember/flame geometry.",
+                }
+            )
+
+    if explicit_text:
+        if "seraph" in explicit_text or ("angel" in explicit_text and "wing" in explicit_text):
+            wing_hits = [tok for tok in ("covert", "secondary", "primary", "quill", "plume", "feather") if tok in part_blob]
+            thin_cnt = sum(
+                1
+                for c in model.cubes
+                if min(
+                    abs(c.to_xyz[0] - c.from_xyz[0]),
+                    abs(c.to_xyz[1] - c.from_xyz[1]),
+                    abs(c.to_xyz[2] - c.from_xyz[2]),
+                )
+                <= 0.25
+            )
+            if not wing_hits and thin_cnt == 0:
+                mismatches.append(
+                    {
+                        "motif": "seraph_feathered_wings",
+                        "found_tags": [],
+                        "required_any": ["covert", "secondary", "primary", "feather", "alpha_cutout_planes"],
+                        "min_matches": 1,
+                        "fix": "Sculpt 3-tier overlapping feathered wings (coverts + secondaries + alpha-cutout primary quills).",
+                    }
+                )
+
+    return {
+        "checked": bool(matched_motifs or mismatches),
+        "matched_motifs": matched_motifs,
+        "mismatches": mismatches,
+    }
+
+
+def _cube_world_corners(cube: obr.CubePart, bone_mat: np.ndarray) -> np.ndarray:
+    """Return 8 world-space corners of a cube under its local rotation and bone matrix."""
+    inf = cube.inflate
+    x0 = min(cube.from_xyz[0], cube.to_xyz[0]) - inf
+    x1 = max(cube.from_xyz[0], cube.to_xyz[0]) + inf
+    y0 = min(cube.from_xyz[1], cube.to_xyz[1]) - inf
+    y1 = max(cube.from_xyz[1], cube.to_xyz[1]) + inf
+    z0 = min(cube.from_xyz[2], cube.to_xyz[2]) - inf
+    z1 = max(cube.from_xyz[2], cube.to_xyz[2]) + inf
+    pts = np.array(
+        [[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)],
+        dtype=np.float64,
+    )
+    if any(abs(r) > 1e-6 for r in cube.rotation):
+        rot = obr.euler_zyx_matrix(*cube.rotation)
+        orig = np.array(cube.origin, dtype=np.float64)
+        pts = (pts - orig) @ rot.T + orig
+    return pts @ bone_mat[:3, :3].T + bone_mat[:3, 3]
+
+
+def _cube_world_obb(cube: obr.CubePart, bone_mat: np.ndarray) -> oc.OBB:
+    """Build world-space OBB for a cube under its local rotation and bone matrix."""
+    inf = cube.inflate
+    x0 = min(cube.from_xyz[0], cube.to_xyz[0]) - inf
+    x1 = max(cube.from_xyz[0], cube.to_xyz[0]) + inf
+    y0 = min(cube.from_xyz[1], cube.to_xyz[1]) - inf
+    y1 = max(cube.from_xyz[1], cube.to_xyz[1]) + inf
+    z0 = min(cube.from_xyz[2], cube.to_xyz[2]) - inf
+    z1 = max(cube.from_xyz[2], cube.to_xyz[2]) + inf
+    half_ext = np.array([0.5 * (x1 - x0), 0.5 * (y1 - y0), 0.5 * (z1 - z0)], dtype=np.float64)
+    center = np.array([0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)], dtype=np.float64)
+    axes = np.eye(3, dtype=np.float64)
+    rot_flag = False
+    if any(abs(r) > 1e-6 for r in cube.rotation):
+        rot_flag = True
+        rot = obr.euler_zyx_matrix(*cube.rotation)
+        orig = np.array(cube.origin, dtype=np.float64)
+        center = rot @ (center - orig) + orig
+        axes = rot @ axes
+    r_b = bone_mat[:3, :3]
+    if np.linalg.norm(r_b - np.eye(3)) > 1e-5:
+        rot_flag = True
+    center = r_b @ center + bone_mat[:3, 3]
+    axes = r_b @ axes
+    col_norms = np.linalg.norm(axes, axis=0)
+    safe_norms = np.where(col_norms > 1e-6, col_norms, 1.0)
+    axes = axes / safe_norms[None, :]
+    half_ext = half_ext * col_norms
+    return oc.OBB(
+        name=cube.name,
+        center=center,
+        axes=axes,
+        half_extents=half_ext,
+        inflate=cube.inflate,
+        rotated=rot_flag,
+    )
+
+
+def _audit_wingspan_to_body_ratio(
+    model: obr.LoadedModel,
+    archetype: str,
+    model_path: Optional[Union[str, Path]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Verify winged dragon and avian boss total wingspan is >= 1.8x core body length (>= 2.0x ideal)."""
+    _, combined = _flatten_prompt_hints(model_path or "", model.name, prompt_hints)
+    winged_creature_cues = (
+        "dragon",
+        "wyvern",
+        "drake",
+        "phoenix",
+        "avian",
+        "griffin",
+        "gryphon",
+        "eagle",
+        "hawk",
+        "falcon",
+        "raptor",
+    )
+    is_candidate = (archetype == "dragon") or any(tok in combined for tok in winged_creature_cues)
+    if not is_candidate:
+        return {"evaluated": False, "passed": True}
+
+    wm, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+    wing_pts: List[np.ndarray] = []
+    core_pts: List[np.ndarray] = []
+    wing_cube_count = 0
+    core_cube_count = 0
+
+    for c in model.cubes:
+        bn = model.bones[c.bone_idx].name.lower()
+        cn = c.name.lower()
+        if obr._is_vfx_framing_bone(bn) or any(tok in bn for tok in ("vfx", "fx_", "slash", "beam", "breath", "blizzard")):
+            continue
+        pts = _cube_world_corners(c, wm[c.bone_idx])
+        if any(k in bn or k in cn for k in ("wing", "feather", "pinion", "membrane")):
+            wing_pts.append(pts)
+            wing_cube_count += 1
+        elif any(k in bn for k in ("body", "torso", "chest", "belly", "pelvis", "neck", "head", "skull", "spine")):
+            core_pts.append(pts)
+            core_cube_count += 1
+
+    # Exempt wingless eastern serpent dragons and wing-only cosmetic attachments without a torso.
+    if wing_cube_count < 2 or core_cube_count < 2:
+        return {
+            "evaluated": False,
+            "passed": True,
+            "wing_cube_count": wing_cube_count,
+            "core_cube_count": core_cube_count,
+        }
+
+    w_all = np.concatenate(wing_pts, axis=0)
+    c_all = np.concatenate(core_pts, axis=0)
+    wingspan_x = float(np.ptp(w_all[:, 0]))
+    core_z = float(np.ptp(c_all[:, 2]))
+    core_y = float(np.ptp(c_all[:, 1]))
+    body_len = max(core_z, core_y * 0.75, 1.0)
+    ratio = wingspan_x / body_len
+    min_req = 1.80
+    ideal_req = 2.00
+
+    return {
+        "evaluated": True,
+        "passed": ratio >= min_req,
+        "ideal": ratio >= ideal_req,
+        "wingspan_voxels": round(wingspan_x, 2),
+        "body_length_voxels": round(body_len, 2),
+        "wingspan_to_body_ratio": round(ratio, 3),
+        "target_min": min_req,
+        "target_ideal": ideal_req,
+    }
+
+
+def _audit_anatomical_silhouette_curvature(
+    model: obr.LoadedModel,
+    archetype: str,
+    model_path: Optional[Union[str, Path]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Audit arachnid abdomen swell, eastern serpent vertical S-coil, and kitsune tail width progression."""
+    _, combined = _flatten_prompt_hints(model_path or "", model.name, prompt_hints)
+    issues: List[Dict[str, Any]] = []
+    details: Dict[str, Any] = {}
+
+    is_arachnid = any(k in combined for k in ("arachnid", "spider", "nhen"))
+    is_serpent = any(
+        k in combined for k in ("serpent_dragon", "eastern_dragon", "celestial_serpent", "wyrm", "rong_phuong_dong")
+    )
+    is_kitsune = (archetype == "kitsune_fox") or ("kitsune" in combined)
+
+    wm, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+
+    # 3a. Arachnid bulbous tapered abdomen curvature
+    if is_arachnid:
+        abd_segments: List[Tuple[float, float, float, float]] = []
+        for c in model.cubes:
+            bn = model.bones[c.bone_idx].name.lower()
+            cn = c.name.lower()
+            if "abdomen" not in bn and "abd_" not in cn and "abdomen" not in cn:
+                continue
+            if abs(c.inflate) > 0.05:
+                continue
+            dx = abs(c.to_xyz[0] - c.from_xyz[0])
+            dy = abs(c.to_xyz[1] - c.from_xyz[1])
+            dz = abs(c.to_xyz[2] - c.from_xyz[2])
+            if min(dx, dy, dz) < 2.0:
+                continue
+            pts = _cube_world_corners(c, wm[c.bone_idx])
+            z_center = float(pts[:, 2].mean())
+            width_x = float(np.ptp(pts[:, 0]))
+            height_y = float(np.ptp(pts[:, 1]))
+            top_y = float(pts[:, 1].max())
+            abd_segments.append((z_center, width_x, height_y, top_y))
+
+        abd_segments.sort(key=lambda item: item[0])
+        widths = [s[1] for s in abd_segments]
+        tops = [s[3] for s in abd_segments]
+        distinct_tiers: List[float] = []
+        for wv in sorted(widths):
+            if not distinct_tiers or (wv - distinct_tiers[-1]) >= 0.8:
+                distinct_tiers.append(wv)
+        w_ratio = (max(widths) / max(1e-4, min(widths))) if widths else 1.0
+        has_swell_or_arch = False
+        if len(abd_segments) >= 3:
+            front_w = widths[0]
+            front_top = tops[0]
+            mid_ws = widths[1:-1]
+            peak_top = max(tops[1:])
+            has_swell_or_arch = bool(
+                any(mw >= front_w * 0.98 for mw in mid_ws)
+                or (peak_top > front_top + 0.8)
+            )
+        abd_ok = (
+            len(abd_segments) >= 3
+            and len(distinct_tiers) >= 3
+            and w_ratio >= 1.35
+            and has_swell_or_arch
+        )
+        details["arachnid_abdomen"] = {
+            "primary_segments": len(abd_segments),
+            "distinct_width_tiers": len(distinct_tiers),
+            "width_taper_ratio": round(w_ratio, 3),
+            "has_bulbous_swell_or_arch": has_swell_or_arch,
+            "passed": abd_ok,
+        }
+        if not abd_ok:
+            issues.append(
+                {
+                    "code": "FLAT_ARACHNID_ABDOMEN",
+                    "penalty": 2.0,
+                    "summary": (
+                        f"Arachnid abdomen reads as a flat horizontal shoebox "
+                        f"(segments={len(abd_segments)}, tiers={len(distinct_tiers)}, swell_or_arch={has_swell_or_arch})."
+                    ),
+                    "measured": details["arachnid_abdomen"],
+                    "target": {"primary_segments_min": 3, "distinct_width_tiers_min": 3, "has_bulbous_swell_or_arch": True},
+                    "fix": "Sculpt a bulbous multi-tier teardrop abdomen that swells wider/higher behind the waist and arches upward toward the spinnerets.",
+                }
+            )
+
+    # 3b. Eastern serpent dragon elevated vertical S-coil curvature
+    if is_serpent:
+        spine_ys: List[float] = []
+        all_body_xs: List[float] = []
+        all_body_zs: List[float] = []
+        fallback_ys: List[float] = []
+        for i, b in enumerate(model.bones[1:], 1):
+            low = b.name.lower()
+            if obr._is_vfx_framing_bone(low) or low.startswith("ob_"):
+                continue
+            o_vec = np.array(b.origin, dtype=np.float64)
+            w_orig = wm[i, :3, :3] @ o_vec + wm[i, :3, 3]
+            if any(k in low for k in ("body", "spine", "neck", "tail", "coil", "torso")):
+                all_body_xs.append(float(w_orig[0]))
+                all_body_zs.append(float(w_orig[2]))
+                fallback_ys.append(float(w_orig[1]))
+            if any(k in low for k in ("spine", "coil", "tail")):
+                spine_ys.append(float(w_orig[1]))
+        use_ys = spine_ys if len(spine_ys) >= 4 else fallback_ys
+        if len(use_ys) >= 4 and len(all_body_zs) >= 4:
+            y_span = max(use_ys) - min(use_ys)
+            horiz_span = max(
+                max(all_body_zs) - min(all_body_zs),
+                max(all_body_xs) - min(all_body_xs),
+                1.0,
+            )
+            y_span_ratio = y_span / horiz_span
+            serp_ok = y_span_ratio >= 0.18
+            details["serpent_spine_coil"] = {
+                "spine_bone_count": len(use_ys),
+                "y_span_voxels": round(y_span, 2),
+                "horiz_span_voxels": round(horiz_span, 2),
+                "y_span_ratio": round(y_span_ratio, 4),
+                "passed": serp_ok,
+            }
+            if not serp_ok:
+                issues.append(
+                    {
+                        "code": "FLAT_SERPENT_POSTURE",
+                        "penalty": 2.5,
+                        "summary": (
+                            f"Eastern serpent spine lies flat horizontally (y_span_ratio={y_span_ratio:.3f} < 0.18, "
+                            f"y_span={y_span:.1f}v across {horiz_span:.1f}v length)."
+                        ),
+                        "measured": details["serpent_spine_coil"],
+                        "target": {"y_span_ratio_min": 0.18},
+                        "fix": "Elevate the eastern serpent spine into a floating vertical S-wave coil with y_span >= 18% of body length.",
+                    }
+                )
+
+    # 3c. Kitsune smooth 3-stage tail width progression (no abrupt box-to-needle drop)
+    if is_kitsune:
+        bone_cubes: Dict[int, List[obr.CubePart]] = defaultdict(list)
+        for c in model.cubes:
+            bone_cubes[c.bone_idx].append(c)
+        children: Dict[int, List[int]] = defaultdict(list)
+        for i, b in enumerate(model.bones[1:], 1):
+            if b.visible and b.parent_idx >= 0 and not obr._is_vfx_framing_bone(b.name):
+                children[b.parent_idx].append(i)
+
+        def _tail_chain(bi: int) -> List[int]:
+            ch = [c for c in children.get(bi, []) if "tail" in model.bones[c].name.lower()]
+            if not ch:
+                return [bi]
+            best = max((_tail_chain(c) for c in ch), key=len)
+            return [bi] + best
+
+        max_w_drop = 1.0
+        max_a_drop = 1.0
+        chains_checked = 0
+        worst_chain = ""
+
+        for i, b in enumerate(model.bones[1:], 1):
+            low = b.name.lower()
+            p_low = model.bones[b.parent_idx].name.lower() if b.parent_idx > 0 else ""
+            if "tail" not in low or obr._is_vfx_framing_bone(low):
+                continue
+            # Start at each individual tail root (not the fan container)
+            if len(children.get(i, [])) >= 3:
+                roots = [c for c in children[i] if "tail" in model.bones[c].name.lower()]
+            elif "tail" not in p_low:
+                roots = [i]
+            else:
+                continue
+            for r_idx in roots:
+                chain_ids = [idx for idx in _tail_chain(r_idx) if bone_cubes.get(idx)]
+                if len(chain_ids) < 2:
+                    continue
+                seg_widths: List[float] = []
+                seg_areas: List[float] = []
+                for idx in chain_ids:
+                    struct_cs = [
+                        c
+                        for c in bone_cubes[idx]
+                        if min(
+                            abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate),
+                            abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate),
+                            abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate),
+                        )
+                        > 0.25
+                    ]
+                    if not struct_cs:
+                        continue
+                    prim = max(
+                        struct_cs,
+                        key=lambda c: (
+                            (abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate))
+                            * (abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate))
+                            * (abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate))
+                        ),
+                    )
+                    dims = sorted(
+                        [
+                            max(0.1, abs(prim.to_xyz[0] - prim.from_xyz[0]) + 2.0 * abs(prim.inflate)),
+                            max(0.1, abs(prim.to_xyz[1] - prim.from_xyz[1]) + 2.0 * abs(prim.inflate)),
+                            max(0.1, abs(prim.to_xyz[2] - prim.from_xyz[2]) + 2.0 * abs(prim.inflate)),
+                        ]
+                    )
+                    seg_widths.append(dims[1])
+                    seg_areas.append(dims[0] * dims[1])
+                if len(seg_widths) >= 2:
+                    chains_checked += 1
+                    for k in range(len(seg_widths) - 1):
+                        if seg_widths[k] > seg_widths[k + 1]:
+                            wd = seg_widths[k] / max(1e-4, seg_widths[k + 1])
+                            ad = seg_areas[k] / max(1e-4, seg_areas[k + 1])
+                            if wd > max_w_drop:
+                                max_w_drop = wd
+                                worst_chain = model.bones[r_idx].name
+                            if ad > max_a_drop:
+                                max_a_drop = ad
+                                if not worst_chain:
+                                    worst_chain = model.bones[r_idx].name
+
+        if chains_checked > 0:
+            kitsune_ok = (max_w_drop <= 3.0) and (max_a_drop <= 5.2)
+            details["kitsune_tail_progression"] = {
+                "chains_checked": chains_checked,
+                "max_width_drop_ratio": round(max_w_drop, 3),
+                "max_area_drop_ratio": round(max_a_drop, 3),
+                "worst_chain": worst_chain,
+                "passed": kitsune_ok,
+            }
+            if not kitsune_ok:
+                issues.append(
+                    {
+                        "code": "ABRUPT_TAIL_TAPER",
+                        "penalty": 2.0,
+                        "summary": (
+                            f"Kitsune tail drops abruptly from wide box to narrow tip "
+                            f"(max_width_drop={max_w_drop:.2f}x, max_area_drop={max_a_drop:.2f}x on '{worst_chain}')."
+                        ),
+                        "measured": details["kitsune_tail_progression"],
+                        "target": {"max_width_drop_ratio": "<= 3.0", "max_area_drop_ratio": "<= 5.2"},
+                        "fix": "Insert an intermediate tapered fur cuff segment between the plush mid-tail and narrow flame tip.",
+                    }
+                )
+
+    return {
+        "evaluated": bool(details),
+        "passed": len(issues) == 0,
+        "details": details,
+        "issues": issues,
+    }
+
+
+def audit_hero_viewport_fill(
+    model: obr.LoadedModel,
+    mesh: obr.CompiledMesh,
+    clip: Optional[obr.AnimationClip] = None,
+    framing: Optional[obr.FramingSpec] = None,
+    yaw_deg: float = 38.0,
+    pitch_deg: float = 16.0,
+    size: int = 160,
+) -> Dict[str, Any]:
+    """Measure non-background foreground width and height span on the f01 rest frame."""
+    use_clip = clip
+    if use_clip is None and model.animations:
+        idle_c, act_c = _pick_clips(model)
+        use_clip = act_c or idle_c
+
+    if framing is None:
+        if use_clip is not None and use_clip.length > 1e-4:
+            sample_times = [(i / 12.0) * use_clip.length for i in range(12)]
+            yaws = [yaw_deg - 9.0, yaw_deg, yaw_deg + 9.0]
+        else:
+            sample_times = [0.0]
+            yaws = [yaw_deg]
+        use_framing = obr.compute_auto_framing(
+            model, mesh, use_clip, sample_times=sample_times, yaw_samples=yaws, pitch_deg=pitch_deg
+        )
+    else:
+        use_framing = framing
+
+    view = _render_view_with_mask(
+        model, mesh, use_clip, 0.0, yaw_deg, pitch_deg, use_framing, size=size
+    )
+    fg = view["fg_mask"]
+    if not np.any(fg):
+        return {
+            "evaluated": True,
+            "passed": False,
+            "fg_width_ratio": 0.0,
+            "fg_height_ratio": 0.0,
+            "hero_span_ratio": 0.0,
+            "camera_distance": round(float(use_framing.distance), 2),
+        }
+    ys, xs = np.nonzero(fg)
+    fg_w = float((int(xs.max()) - int(xs.min()) + 1) / float(size))
+    fg_h = float((int(ys.max()) - int(ys.min()) + 1) / float(size))
+    hero_span = max(fg_w, fg_h)
+    return {
+        "evaluated": True,
+        "passed": hero_span >= 0.28,
+        "fg_width_ratio": round(fg_w, 4),
+        "fg_height_ratio": round(fg_h, 4),
+        "hero_span_ratio": round(hero_span, 4),
+        "camera_distance": round(float(use_framing.distance), 2),
+    }
+
+
 def _score_silhouette_and_proportions(
     views: Mapping[str, Mapping[str, Any]],
     geom: Mapping[str, Any],
     archetype: str,
     prior: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
+    model: Optional[obr.LoadedModel] = None,
+    model_path: Optional[Union[str, Path]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+    mesh: Optional[obr.CompiledMesh] = None,
+    framing_override: Optional[obr.FramingSpec] = None,
 ) -> Tuple[float, Dict[str, Any]]:
-    """Axis 2 (0..20): Multi-view silhouette richness, concavity, 3D volume, and corpus proportion match."""
+    """Axis 2 (0..20): Multi-view silhouette richness, sculptural primitives, taper/wing continuity, and prompt structure."""
     per_view: Dict[str, Dict[str, float]] = {}
     fills: List[float] = []
     complexities: List[float] = []
@@ -1859,7 +2924,6 @@ def _score_silhouette_and_proportions(
     mean_conc = float(np.mean(concavities)) if concavities else 0.0
 
     # 2a. Silhouette complexity & non-convex sculpting (0..6.5)
-    # Boxy rectangle has iso_ratio ~1.27 and concavity ~0.0.
     target_comp = 1.9 if archetype in ("furniture_chest", "wearable_prop") else 2.8
     target_conc = 0.14 if archetype in ("furniture_chest", "wearable_prop") else 0.30
     comp_score = 3.5 * _clamp((mean_comp - 1.25) / max(0.5, target_comp - 1.25), 0.0, 1.0)
@@ -1912,7 +2976,6 @@ def _score_silhouette_and_proportions(
     dh_match = _band_score(dh, dh_p10, dh_p25, dh_p75, dh_p90)
     aspect_score = 7.5 * (0.5 * wh_match + 0.5 * dh_match)
 
-    # Check pancake/flat plank depth on wings/creatures/wearables (weapons can naturally be thin)
     min_horiz_ratio = min(bw, bd) / max(bw, bd, bh)
     if archetype == "wings" and dh < 0.22:
         aspect_score = max(0.0, aspect_score - 3.5)
@@ -1972,7 +3035,235 @@ def _score_silhouette_and_proportions(
             fix="Add multi-cube anatomical tapers (ears, muzzle, shoulder fur/feathers, claws, tail plumes, trim layers) to match studio detail density.",
         )
 
-    score = round(_clamp(comp_score + conc_score + aspect_score + density_score, 0.0, 20.0), 2)
+    raw_score = comp_score + conc_score + aspect_score + density_score
+
+    # 2d. SCULPTURAL_PRIMITIVE_CRAFT: alpha-cutout planes & inflate layering
+    thin_count = int(geom.get("alpha_cutout_plane_count") or 0)
+    thin_ratio = float(thin_count / max(1, vis_cubes))
+    inflate_trim_count = 0
+    beveled_blade = False
+    if model is not None:
+        inflate_trim_count = sum(1 for c in model.cubes if 0.08 <= c.inflate <= 0.65)
+        if archetype == "weapon_3d":
+            beveled_blade = _has_3layer_beveled_blade(model)
+    else:
+        inflate_trim_count = int((geom.get("inflate_stats") or {}).get("nonzero_count") or 0)
+
+    _, combined_hint = _flatten_prompt_hints(
+        model_path or "", model.name if model else "", prompt_hints
+    )
+    needs_thin = (archetype in _THIN_PLANE_ARCHETYPES) or any(
+        tok in combined_hint for tok in _THIN_PLANE_HINT_TOKENS
+    )
+    needs_inflate = (archetype in _INFLATE_TRIM_ARCHETYPES) or any(
+        tok in combined_hint for tok in _INFLATE_TRIM_HINT_TOKENS
+    )
+
+    sculpt_pen = 0.0
+    if needs_thin and not beveled_blade:
+        if thin_count == 0:
+            sculpt_pen += 3.0
+            _add_prescription(
+                prescriptions,
+                code="NO_ALPHA_CUTOUT_DETAIL",
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=(
+                    f"Zero alpha-cutout thin planes (<= 0.25v) on {archetype}; "
+                    f"feathers/fur/membranes/blades read as chunky blocks."
+                ),
+                measured={"alpha_cutout_plane_count": 0, "thin_ratio": 0.0},
+                target={"thin_ratio_min": 0.10},
+                fix="Add >= 10% zero-thickness/ultra-thin (0.0-0.25v) RGBA alpha-cutout planes for feather tips, webbed wing membranes, fur ruffs, jagged capes, or 3-layer beveled blades.",
+            )
+        elif thin_ratio < 0.10 and thin_count < 10:
+            ded = round(3.0 * (1.0 - thin_ratio / 0.10), 2)
+            sculpt_pen += ded
+            _add_prescription(
+                prescriptions,
+                code="NO_ALPHA_CUTOUT_DETAIL",
+                axis="silhouette_and_proportions",
+                severity="minor",
+                summary=(
+                    f"Low alpha-cutout plane ratio ({thin_count}/{vis_cubes} = {thin_ratio:.1%}) "
+                    f"on {archetype} (target >= 10%)."
+                ),
+                measured={"alpha_cutout_plane_count": thin_count, "thin_ratio": round(thin_ratio, 4)},
+                target={"thin_ratio_min": 0.10},
+                fix="Increase alpha-cutout thin planes to >= 10% of visible parts for crisp organic/bladed silhouette filigree.",
+            )
+
+    if needs_inflate:
+        if inflate_trim_count == 0:
+            sculpt_pen += 3.0
+            _add_prescription(
+                prescriptions,
+                code="NO_INFLATE_LAYERING",
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=(
+                    f"Zero positive inflate trim shells (0.15-0.50) on armored/collared {archetype}."
+                ),
+                measured={"inflate_trim_count": 0},
+                target={"inflate_trim_count_min": 4},
+                fix="Add >= 4 positive inflate trim cubes (0.15-0.50) on pauldrons, collars, armor greaves, belts, or fur cuffs for real 3D relief.",
+            )
+        elif inflate_trim_count < 4:
+            ded = round(3.0 * (1.0 - inflate_trim_count / 4.0), 2)
+            sculpt_pen += ded
+            _add_prescription(
+                prescriptions,
+                code="NO_INFLATE_LAYERING",
+                axis="silhouette_and_proportions",
+                severity="minor",
+                summary=(
+                    f"Only {inflate_trim_count} positive inflate trim cube(s) on {archetype} (target >= 4)."
+                ),
+                measured={"inflate_trim_count": inflate_trim_count},
+                target={"inflate_trim_count_min": 4},
+                fix="Layer at least 4 positive inflate (0.15-0.50) trim shells over armor plates and collars.",
+            )
+
+    raw_score -= min(4.5, sculpt_pen)
+
+    # 2e. APPENDAGE_TAPER_AND_MEMBRANE_CONTINUITY
+    appendage_audit: Dict[str, Any] = {
+        "evaluated_chains": 0,
+        "median_taper_variance": None,
+        "min_taper_variance": None,
+        "wing_evaluated": False,
+        "wing_void_slit_ratio": 0.0,
+        "wing_disconnected_ratio": 0.0,
+    }
+    if model is not None:
+        appendage_audit = _audit_appendage_taper_and_wings(model, archetype)
+        med_taper = appendage_audit.get("median_taper_variance")
+        if med_taper is not None and med_taper < 0.25:
+            raw_score -= 2.5
+            _add_prescription(
+                prescriptions,
+                code="UNIFORM_CRAYON_TUBES",
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=(
+                    f"Appendage chains show uniform crayon-tube cross-sections "
+                    f"(median_taper_variance={med_taper:.2f} < 0.25)."
+                ),
+                measured={"median_taper_variance": med_taper, "chains": appendage_audit.get("chain_details", [])[:4]},
+                target={"taper_variance_min": 0.25},
+                fix="Sculpt progressive organic swell and tip taper (>= 25% cross-sectional variance) along tail, wing, and horn chains.",
+            )
+        if appendage_audit.get("wing_evaluated"):
+            slit_r = float(appendage_audit.get("wing_void_slit_ratio") or 0.0)
+            disc_r = float(appendage_audit.get("wing_disconnected_ratio") or 0.0)
+            if slit_r >= 0.11 or disc_r >= 0.35:
+                raw_score -= 3.5
+                _add_prescription(
+                    prescriptions,
+                    code="VENETIAN_BLIND_WING_GAPS",
+                    axis="silhouette_and_proportions",
+                    severity="major",
+                    summary=(
+                        f"Wing geometry breaks into disconnected slat planks "
+                        f"(void_slit_ratio={slit_r:.2f}, disconnected_cubes={disc_r:.0%})."
+                    ),
+                    measured={"wing_void_slit_ratio": slit_r, "wing_disconnected_ratio": disc_r},
+                    target={"wing_void_slit_ratio_max": 0.08, "wing_disconnected_ratio_max": 0.20},
+                    fix="Overlap covert/secondary/primary feather tiers or stretch continuous alpha-cutout wing membranes cleanly between curved phalanges.",
+                )
+
+    # 2f. PROMPT_SEMANTIC_STRUCTURE_MATCH
+    semantic_audit: Dict[str, Any] = {"checked": False, "matched_motifs": [], "mismatches": []}
+    if model is not None and (prompt_hints is not None or model_path is not None):
+        semantic_audit = _audit_prompt_semantic_structure(model, model_path or "", prompt_hints)
+        if semantic_audit["mismatches"]:
+            raw_score -= 4.0
+            first_mm = semantic_audit["mismatches"][0]
+            _add_prescription(
+                prescriptions,
+                code="PROMPT_SEMANTIC_DRIFT",
+                axis="silhouette_and_proportions",
+                severity="critical",
+                summary=(
+                    f"Model structure drifts from requested motif '{first_mm['motif']}': "
+                    f"found {first_mm['found_tags']}, expected tags from {first_mm['required_any']}."
+                ),
+                measured=semantic_audit["mismatches"],
+                target={"required_motif_match": True},
+                fix=str(first_mm.get("fix") or "Sculpt bespoke anatomy matching the prompt motifs instead of tint-cloning a base template."),
+            )
+
+    # 2g. Idle VFX silhouette contamination penalty when combat VFX leaks into rest/idle views
+    if model is not None:
+        vfx_leak_sil = _audit_vfx_leak_in_idle(model)
+        if vfx_leak_sil["leak_count"] > 0:
+            raw_score -= 2.5
+
+    # 2h. WINGSPAN_TO_BODY_RATIO (winged dragons & avian bosses)
+    wingspan_audit: Dict[str, Any] = {"evaluated": False, "passed": True}
+    if model is not None:
+        wingspan_audit = _audit_wingspan_to_body_ratio(
+            model, archetype, model_path=model_path, prompt_hints=prompt_hints
+        )
+        if wingspan_audit.get("evaluated") and not wingspan_audit.get("passed"):
+            raw_score -= 2.5
+            _add_prescription(
+                prescriptions,
+                code="UNDERSIZED_WINGS",
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=(
+                    f"Winged {archetype} wingspan is undersized relative to body length "
+                    f"(ratio={wingspan_audit['wingspan_to_body_ratio']:.2f}x < 1.80x; "
+                    f"span={wingspan_audit['wingspan_voxels']:.1f}v vs body={wingspan_audit['body_length_voxels']:.1f}v)."
+                ),
+                measured=wingspan_audit,
+                target={"wingspan_to_body_ratio_min": 1.80, "wingspan_to_body_ratio_ideal": 2.00},
+                fix="Expand wing arm, hand, and tip span to >= 2.0x core body length with arched soaring posture.",
+            )
+
+    # 2i. ANATOMICAL_SILHOUETTE_CURVATURE (arachnid abdomen, serpent S-coil, kitsune tail progression)
+    curvature_audit: Dict[str, Any] = {"evaluated": False, "passed": True, "details": {}, "issues": []}
+    if model is not None:
+        curvature_audit = _audit_anatomical_silhouette_curvature(
+            model, archetype, model_path=model_path, prompt_hints=prompt_hints
+        )
+        for issue in curvature_audit.get("issues") or []:
+            raw_score -= float(issue.get("penalty", 2.0))
+            _add_prescription(
+                prescriptions,
+                code=str(issue["code"]),
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=str(issue["summary"]),
+                measured=issue.get("measured"),
+                target=issue.get("target"),
+                fix=str(issue.get("fix") or ""),
+            )
+
+    # 2j. HERO_VIEWPORT_FILL_CHECK (f01 rest-frame hero viewport span)
+    viewport_fill_audit: Dict[str, Any] = {"evaluated": False, "passed": True}
+    if model is not None and mesh is not None:
+        viewport_fill_audit = audit_hero_viewport_fill(
+            model, mesh, framing=framing_override, size=144
+        )
+        if viewport_fill_audit.get("evaluated") and not viewport_fill_audit.get("passed"):
+            raw_score -= 1.5
+            _add_prescription(
+                prescriptions,
+                code="TINY_VIEWPORT_FRAMING",
+                axis="silhouette_and_proportions",
+                severity="minor",
+                summary=(
+                    f"Hero occupies only {viewport_fill_audit['hero_span_ratio']:.1%} of the f01 viewport "
+                    f"(w={viewport_fill_audit['fg_width_ratio']:.1%}, h={viewport_fill_audit['fg_height_ratio']:.1%}, target >= 28%)."
+                ),
+                measured=viewport_fill_audit,
+                target={"hero_span_ratio_min": 0.28, "ideal_range": "0.58 - 0.76"},
+                fix="Use 85th-percentile structural hero framing and remove distant un-hidden rest-pose outlier cubes.",
+            )
+
+    score = round(_clamp(raw_score, 0.0, 20.0), 2)
     metrics = {
         "mean_fill_ratio": round(mean_fill, 4),
         "mean_perimeter_complexity": round(mean_comp, 4),
@@ -1984,6 +3275,15 @@ def _score_silhouette_and_proportions(
         "corpus_aspect_d_over_h_p50": round(dh_p50, 3),
         "visible_cube_count": vis_cubes,
         "corpus_cube_count_p50": round(corpus_cubes_p50, 1),
+        "alpha_cutout_plane_count": thin_count,
+        "alpha_cutout_plane_ratio": round(thin_ratio, 4),
+        "inflate_trim_count": inflate_trim_count,
+        "has_3layer_beveled_blade": beveled_blade,
+        "appendage_audit": appendage_audit,
+        "semantic_structure_audit": semantic_audit,
+        "wingspan_to_body_audit": wingspan_audit,
+        "anatomical_curvature_audit": curvature_audit,
+        "hero_viewport_fill_audit": viewport_fill_audit,
         "per_view": per_view,
     }
     return score, metrics
@@ -2054,14 +3354,143 @@ def _compute_bone_tree_stats(model: obr.LoadedModel) -> Dict[str, Any]:
     }
 
 
+def _audit_facial_and_focal_craft(
+    model: obr.LoadedModel,
+    views: Mapping[str, Mapping[str, Any]],
+    archetype: str,
+) -> Dict[str, Any]:
+    """Inspect head/face subtree sculpting depth, front-view eye contrast, and focal detail."""
+    if archetype not in _FACE_CRAFT_ARCHETYPES:
+        return {"evaluated": False, "passed": True}
+
+    head_roots: Set[int] = set()
+    for i, b in enumerate(model.bones[1:], 1):
+        low = b.name.lower()
+        if any(tok in low for tok in _VFX_BONE_TOKENS):
+            continue
+        if any(k in low for k in ("head", "skull", "face", "cranium", "helmet", "kabuto")):
+            head_roots.add(i)
+
+    if not head_roots:
+        return {
+            "evaluated": True,
+            "passed": False,
+            "head_part_count": 0,
+            "front_eye_contrast": 0.0,
+            "has_focal_highlight": False,
+            "has_front_sculpt_depth": False,
+            "reason": "no_head_bone",
+        }
+
+    head_subtree = set(head_roots)
+    changed = True
+    while changed:
+        changed = False
+        for i, b in enumerate(model.bones[1:], 1):
+            if i in head_subtree:
+                continue
+            if any(tok in b.name.lower() for tok in _VFX_BONE_TOKENS):
+                continue
+            if b.parent_idx in head_subtree:
+                head_subtree.add(i)
+                changed = True
+
+    head_cubes = [c for c in model.cubes if c.bone_idx in head_subtree]
+    head_part_count = len(head_cubes)
+
+    # Check front-view facial contrast & specular catchlight / emissive iris discipline
+    front_view = views.get("front") or {}
+    bone_buf = front_view.get("bone_id_buf")
+    front_eye_contrast = 0.0
+    has_focal_highlight = False
+    head_px_count = 0
+
+    if isinstance(bone_buf, np.ndarray) and bone_buf.size > 0:
+        head_mask = np.isin(bone_buf, list(head_subtree)) & front_view["fg_mask"]
+        head_px_count = int(head_mask.sum())
+        if head_px_count >= 12:
+            head_rgb = front_view["rgb"][head_mask]
+            L_h, _, _, C_h, _ = oc.srgb_u8_to_oklab_np(head_rgb)
+            q04, q50, q96 = [float(v) for v in np.quantile(L_h, [0.04, 0.50, 0.96])]
+            front_eye_contrast = max(q96 - q04, q96 - q50, q50 - q04)
+            # Crisp catchlight (small bright highlight cluster) OR selective emissive iris
+            em_head = head_mask & front_view["emissive_mask"]
+            em_ratio = float(em_head.sum() / max(1, head_px_count))
+            bright_catch = float(((L_h >= 0.88) & (L_h >= q50 + 0.14)).mean())
+            dark_pupil = float(((L_h <= 0.25) & (q50 - L_h >= 0.20)).mean())
+            has_focal_highlight = bool(
+                (0.002 <= em_ratio <= 0.35)
+                or (0.003 <= bright_catch <= 0.30)
+                or (dark_pupil >= 0.005 and front_eye_contrast >= 0.30)
+            )
+
+    # Check genuine facial sculpt depth (parts protruding in front of or framing cranium)
+    has_front_sculpt_depth = False
+    if head_part_count >= 5:
+        # Measure distinct Z-front positions & distinct part roles
+        front_zs = sorted(
+            round(min(c.from_xyz[2], c.to_xyz[2]), 1) for c in head_cubes
+        )
+        z_span = (front_zs[-1] - front_zs[0]) if len(front_zs) >= 2 else 0.0
+        distinct_z_layers = 0
+        last_z: Optional[float] = None
+        for zv in front_zs:
+            if last_z is None or abs(zv - last_z) >= 0.45:
+                distinct_z_layers += 1
+                last_z = zv
+        # Also verify facial sub-parts aren't purely 1 cube + crown horns
+        crown_only_tokens = ("crown", "horn", "spike", "halo", "antler")
+        non_crown_head_cubes = [
+            c
+            for c in head_cubes
+            if not any(tok in c.name.lower() for tok in crown_only_tokens)
+        ]
+        has_front_sculpt_depth = (
+            len(non_crown_head_cubes) >= 4
+            and distinct_z_layers >= 3
+            and z_span >= 1.5
+        )
+
+    passed = (
+        head_part_count >= 5
+        and front_eye_contrast >= 0.25
+        and (has_focal_highlight or head_px_count < 12)
+        and has_front_sculpt_depth
+    )
+    reason = ""
+    if not passed:
+        reasons = []
+        if head_part_count < 5:
+            reasons.append(f"head_parts={head_part_count}<5")
+        if front_eye_contrast < 0.25:
+            reasons.append(f"eye_contrast={front_eye_contrast:.2f}<0.25")
+        if not has_focal_highlight and head_px_count >= 12:
+            reasons.append("no_eye_catchlight_or_iris")
+        if not has_front_sculpt_depth:
+            reasons.append("flat_unsculpted_face_box")
+        reason = ", ".join(reasons)
+
+    return {
+        "evaluated": True,
+        "passed": passed,
+        "head_part_count": head_part_count,
+        "head_front_pixels": head_px_count,
+        "front_eye_contrast": round(front_eye_contrast, 4),
+        "has_focal_highlight": has_focal_highlight,
+        "has_front_sculpt_depth": has_front_sculpt_depth,
+        "reason": reason,
+    }
+
+
 def _score_articulation_and_rest_pose(
     model: obr.LoadedModel,
     geom: Mapping[str, Any],
     archetype: str,
     prior: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
+    views: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> Tuple[float, Dict[str, Any], Dict[str, Any]]:
-    """Axis 3 (0..15): Bone chain depth, resting rotation diversity, and anatomical rig depth."""
+    """Axis 3 (0..15): Bone chain depth, resting rotation diversity, anatomical rig depth, and facial craft."""
     tree = _compute_bone_tree_stats(model)
     vis_bones = int(tree["visible_structural_bones"])
     max_depth = int(tree["max_structural_depth"])
@@ -2154,7 +3583,41 @@ def _score_articulation_and_rest_pose(
             fix="Add hierarchical sub-bones for neck/head, ears/jaw, multi-segment limbs, and segmented tail/wing tips.",
         )
 
-    score = round(_clamp(chain_score + rot_score + bone_score, 0.0, 15.0), 2)
+    raw_score = chain_score + rot_score + bone_score
+
+    # 3c-2. Structural joint socket cohesion discipline (un-socketed floating rigs break in rest & bend)
+    gap_audit = geom.get("joint_air_gap_audit") or {}
+    pc_total = int(gap_audit.get("parent_child_pairs") or 0)
+    air_gaps_cnt = int(gap_audit.get("air_gap_pairs") or 0)
+    max_j_gap = float(gap_audit.get("max_joint_gap_voxels") or 0.0)
+    sock_hinges = int(geom.get("socket_hinge_pairs") or 0)
+    if pc_total >= 4 and air_gaps_cnt >= 3:
+        gap_ratio = float(air_gaps_cnt / float(pc_total))
+        if gap_ratio > 0.15:
+            sev_extra = 1.5 if (max_j_gap >= 0.70 and sock_hinges == 0) else 0.0
+            raw_score -= min(5.5, gap_ratio * 6.0 + sev_extra)
+
+    # 3d. FACIAL_AND_FOCAL_CRAFT (creatures & bosses)
+    face_audit: Dict[str, Any] = {"evaluated": False, "passed": True}
+    if views is not None:
+        face_audit = _audit_facial_and_focal_craft(model, views, archetype)
+        if face_audit.get("evaluated") and not face_audit.get("passed"):
+            raw_score -= 3.5
+            _add_prescription(
+                prescriptions,
+                code="FLAT_UNEXPRESSIVE_FACE",
+                axis="articulation_and_rest_pose",
+                severity="major",
+                summary=(
+                    f"Head/face subtree lacks sculpted depth or eye focal craft "
+                    f"({face_audit.get('reason')})."
+                ),
+                measured=face_audit,
+                target={"head_part_count_min": 5, "front_eye_contrast_min": 0.25, "front_sculpt_depth": True},
+                fix="Sculpt >= 5 head parts (recessed eye sockets, brow overhang, snout/visor/jaw, cheek tufts/ears) with front-view eye contrast >= 0.25 and crisp catchlight/iris discipline.",
+            )
+
+    score = round(_clamp(raw_score, 0.0, 15.0), 2)
     metrics = {
         "visible_structural_bones": vis_bones,
         "corpus_bone_count_p50": round(corpus_bones_p50, 1),
@@ -2166,6 +3629,7 @@ def _score_articulation_and_rest_pose(
         "unique_rotations_count": unique_rots,
         "max_appendage_chain": max_app_chain,
         "single_segment_appendages": single_seg,
+        "facial_craft_audit": face_audit,
     }
     return score, metrics, tree
 
@@ -2284,6 +3748,98 @@ def _cross_corr_phase_lag(parent_sig: np.ndarray, child_sig: np.ndarray) -> Tupl
     return best_lag, best_corr
 
 
+def _audit_weapon_self_clip_in_attack(
+    model: obr.LoadedModel,
+    archetype: str,
+    action_clip: Optional[obr.AnimationClip],
+    model_path: Optional[Union[str, Path]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Sample weapon OBB vs head/helmet OBB across attack frames to detect self-clipping swings."""
+    _, combined = _flatten_prompt_hints(model_path or "", model.name, prompt_hints)
+    armed_boss_cues = (
+        "samurai",
+        "shogun",
+        "sovereign",
+        "knight",
+        "reaper",
+        "wraith",
+        "paladin",
+        "warrior",
+        "boss",
+    )
+    if action_clip is None or action_clip.length <= 1e-4:
+        return {"evaluated": False, "passed": True, "clipping_frames": 0, "max_penetration_voxels": 0.0}
+    if archetype not in ("biped_boss", "wraith") and not any(tok in combined for tok in armed_boss_cues):
+        return {"evaluated": False, "passed": True, "clipping_frames": 0, "max_penetration_voxels": 0.0}
+
+    head_tokens = ("head", "kabuto", "helmet", "helm", "skull", "face", "crown", "maedate", "menpo", "shikoro", "hood")
+    weapon_tokens = ("katana", "sword", "blade", "weapon", "scythe", "axe", "halberd", "spear", "glaive", "lance", "hammer", "nodachi", "wakizashi")
+    weapon_exempt = ("vfx", "slash", "saya", "scabbard", "sheath", "holster")
+
+    head_cubes: List[obr.CubePart] = []
+    weapon_cubes: List[obr.CubePart] = []
+    for c in model.cubes:
+        bn = model.bones[c.bone_idx].name.lower()
+        cn = c.name.lower()
+        if obr._is_vfx_framing_bone(bn) or any(tok in bn for tok in ("vfx", "fx_", "slash")):
+            continue
+        if any(tok in bn or tok in cn for tok in head_tokens):
+            head_cubes.append(c)
+        elif any(tok in bn or tok in cn for tok in weapon_tokens) and not any(ex in bn or ex in cn for ex in weapon_exempt):
+            weapon_cubes.append(c)
+
+    if not head_cubes or not weapon_cubes:
+        return {
+            "evaluated": False,
+            "passed": True,
+            "head_cube_count": len(head_cubes),
+            "weapon_cube_count": len(weapon_cubes),
+            "clipping_frames": 0,
+            "max_penetration_voxels": 0.0,
+        }
+
+    n_samples = 24
+    clipping_frames = 0
+    max_pen = 0.0
+    worst_pair: Optional[Tuple[str, str]] = None
+    worst_time = 0.0
+
+    for fi in range(n_samples):
+        t = (fi / float(n_samples)) * action_clip.length
+        wm, am = obr.evaluate_bone_matrices(model, action_clip, t)
+        h_obbs = [_cube_world_obb(c, wm[c.bone_idx]) for c in head_cubes if am[c.bone_idx]]
+        w_obbs = [_cube_world_obb(c, wm[c.bone_idx]) for c in weapon_cubes if am[c.bone_idx]]
+        if not h_obbs or not w_obbs:
+            continue
+        frame_pen = 0.0
+        frame_pair: Optional[Tuple[str, str]] = None
+        for ho in h_obbs:
+            for wo in w_obbs:
+                pen = oc._sat_penetration_depth(ho, wo)
+                if pen > frame_pen:
+                    frame_pen = pen
+                    frame_pair = (ho.name, wo.name)
+        if frame_pen >= 0.20:
+            clipping_frames += 1
+        if frame_pen > max_pen:
+            max_pen = frame_pen
+            worst_pair = frame_pair
+            worst_time = t
+
+    passed = clipping_frames == 0
+    return {
+        "evaluated": True,
+        "passed": passed,
+        "clip": action_clip.name,
+        "sampled_frames": n_samples,
+        "clipping_frames": clipping_frames,
+        "max_penetration_voxels": round(max_pen, 3),
+        "worst_pair": list(worst_pair) if worst_pair else None,
+        "worst_time_sec": round(worst_time, 3),
+    }
+
+
 def _score_animation_fluidity_and_physics(
     model: obr.LoadedModel,
     mesh: obr.CompiledMesh,
@@ -2292,6 +3848,8 @@ def _score_animation_fluidity_and_physics(
     prior: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
     anim_frames: int = 36,
+    model_path: Optional[Union[str, Path]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
 ) -> Tuple[float, Dict[str, Any]]:
     """Axis 4 (0..20): Pelvis weight-shift, chain phase-lag, velocity dynamics, ground discipline."""
     if not model.animations:
@@ -2623,23 +4181,39 @@ def _score_animation_fluidity_and_physics(
     idle_y_max = max(idle_min_ys) if idle_min_ys else 0.0
     idle_foot_lift = idle_y_max - idle_y_min
 
+    # Scale-aware rest baseline so large 90v+ pro rigs are judged proportionally
+    rest_min_y = 0.0
+    model_height = 16.0
+    if mesh.num_quads > 0:
+        wm0, am0 = obr.evaluate_bone_matrices(model, None, 0.0)
+        wv0, qa0 = obr.skin_mesh_vertices(mesh, wm0, am0)
+        sel0 = qa0 & non_vfx_quad_mask
+        if np.any(sel0):
+            ys0 = wv0[sel0][..., 1]
+            rest_min_y = float(ys0.min())
+            model_height = max(8.0, float(ys0.max() - ys0.min()))
+
+    floor_clip_tol = min(0.0, rest_min_y) - max(1.0, 0.055 * model_height)
     ground_score = 4.0
     if archetype in GROUNDED_ARCHETYPES:
-        if worst_floor_y < -1.0:
-            clip_pen = _clamp((-1.0 - worst_floor_y) * 1.1, 1.0, 3.0)
+        if worst_floor_y < floor_clip_tol:
+            excess_clip = floor_clip_tol - worst_floor_y
+            clip_pen = _clamp(excess_clip * (1.1 if model_height <= 32.0 else 0.25), 0.8, 3.0)
             ground_score -= clip_pen
             _add_prescription(
                 prescriptions,
                 code="FLOOR_CLIPPING",
                 axis="animation_fluidity_and_physics",
                 severity="major",
-                summary=f"Grounded {archetype} clips below floor plane (min_y={worst_floor_y:.2f} voxels).",
+                summary=f"Grounded {archetype} clips below floor plane (min_y={worst_floor_y:.2f} voxels, limit={floor_clip_tol:.2f}).",
                 measured=round(worst_floor_y, 2),
-                target=">= -1.0 voxels",
+                target=f">= {floor_clip_tol:.2f} voxels",
                 fix="Raise foot/root pivot curves or add knee flexion so feet stay above y = 0.0.",
             )
-        if idle_y_min > 1.5 or (
-            archetype in ("kitsune_fox", "quadruped_mount", "biped_boss") and idle_foot_lift > 0.35
+        if idle_y_min > max(1.5, rest_min_y + 1.5) or (
+            archetype in ("kitsune_fox", "quadruped_mount", "biped_boss")
+            and idle_y_min >= rest_min_y - 0.5
+            and idle_foot_lift > max(0.35, 0.02 * model_height)
         ):
             float_pen = _clamp(max(idle_y_min - 1.0, idle_foot_lift) * 2.0, 1.0, 2.2)
             ground_score -= float_pen
@@ -2681,6 +4255,109 @@ def _score_animation_fluidity_and_physics(
                     fix="Animate head/ears, multi-segment legs, and individual tail/wing tips across idle, walk, attack, and death clips.",
                 )
 
+    # 4f. SECONDARY_PROP_ARTICULATION cap for plushies/masks/wearables
+    secondary_prop_check = False
+    independent_secondary_bones = 0
+    model_low = model.name.lower()
+    is_prop_or_wearable = (archetype == "wearable_prop") or any(
+        tok in model_low for tok in _PROP_SECONDARY_TOKENS
+    )
+    if is_prop_or_wearable:
+        secondary_prop_check = True
+        root_names = {"root", "__world_root__", "body", "base", "main", "mask", "plush", "plushie"}
+        sec_bone_indices: Set[int] = set()
+        for d in (idle_data, action_data):
+            if d is None:
+                continue
+            rtr = d["rot_tracks"]
+            ptr = d["pos_tracks"]
+            # Find root/body reference signal if present
+            ref_sig = None
+            if pelvis_idx > 0:
+                ref_r = rtr[pelvis_idx]
+                ref_p = ptr[pelvis_idx]
+                if float(np.ptp(ref_r)) >= 1.5:
+                    ref_sig = ref_r[:, int(np.argmax(np.ptp(ref_r, axis=0)))]
+                elif float(np.ptp(ref_p)) >= 0.15:
+                    ref_sig = ref_p[:, int(np.argmax(np.ptp(ref_p, axis=0)))]
+
+            for bi in vis_indices:
+                b_low = model.bones[bi].name.lower()
+                if bi == pelvis_idx or b_low in root_names:
+                    continue
+                r_amp = float(np.linalg.norm(rtr[bi].max(axis=0) - rtr[bi].min(axis=0)))
+                p_amp = float(np.linalg.norm(ptr[bi].max(axis=0) - ptr[bi].min(axis=0)))
+                if r_amp < 2.5 and p_amp < 0.20:
+                    continue
+                # Check phase lag relative to parent or body reference
+                p_idx = model.bones[bi].parent_idx
+                has_lag = False
+                b_sig = (
+                    rtr[bi, :, int(np.argmax(np.ptp(rtr[bi], axis=0)))]
+                    if r_amp >= 2.5
+                    else ptr[bi, :, int(np.argmax(np.ptp(ptr[bi], axis=0)))]
+                )
+                if p_idx > 0 and p_idx in vis_set:
+                    pr_amp = float(np.linalg.norm(rtr[p_idx].max(axis=0) - rtr[p_idx].min(axis=0)))
+                    pp_amp = float(np.linalg.norm(ptr[p_idx].max(axis=0) - ptr[p_idx].min(axis=0)))
+                    if pr_amp >= 1.5:
+                        p_sig = rtr[p_idx, :, int(np.argmax(np.ptp(rtr[p_idx], axis=0)))]
+                        lag, corr = _cross_corr_phase_lag(p_sig, b_sig)
+                        has_lag = (lag >= 1 and corr >= 0.30) or corr < 0.85
+                    elif pp_amp >= 0.15:
+                        p_sig = ptr[p_idx, :, int(np.argmax(np.ptp(ptr[p_idx], axis=0)))]
+                        lag, corr = _cross_corr_phase_lag(p_sig, b_sig)
+                        has_lag = (lag >= 1 and corr >= 0.30) or corr < 0.85
+                    else:
+                        # Parent is static while secondary bone animates independently
+                        has_lag = True
+                elif ref_sig is not None:
+                    lag, corr = _cross_corr_phase_lag(ref_sig, b_sig)
+                    has_lag = (lag >= 1 and corr >= 0.30) or corr < 0.85
+                else:
+                    has_lag = True
+                if has_lag:
+                    sec_bone_indices.add(bi)
+
+        independent_secondary_bones = len(sec_bone_indices)
+        if independent_secondary_bones < 2:
+            raw_total = min(raw_total, 14.0)
+            _add_prescription(
+                prescriptions,
+                code="NO_SECONDARY_PROP_ARTICULATION",
+                axis="animation_fluidity_and_physics",
+                severity="minor",
+                summary=(
+                    f"Prop/wearable animates only {independent_secondary_bones} independent secondary bone(s) "
+                    f"(target >= 2 with phase lag; score capped at 14.0/20)."
+                ),
+                measured={"independent_secondary_bones": independent_secondary_bones},
+                target={"independent_secondary_bones_min": 2},
+                fix="Articulate >= 2 secondary bones (ears, tassels, halo, ribbons, held item) with independent phase-lagged follow-through.",
+            )
+
+    # 4g. WEAPON_SELF_CLIP_IN_ATTACK: detect weapon blade penetrating head/helmet during attack frames
+    weapon_clip_audit = _audit_weapon_self_clip_in_attack(
+        model, archetype, action_clip, model_path=model_path, prompt_hints=prompt_hints
+    )
+    if weapon_clip_audit.get("evaluated") and not weapon_clip_audit.get("passed"):
+        raw_total = max(0.0, raw_total - 2.5)
+        _add_prescription(
+            prescriptions,
+            code="WEAPON_SELF_CLIP",
+            axis="animation_fluidity_and_physics",
+            severity="major",
+            summary=(
+                f"Held weapon penetrates head/helmet on {weapon_clip_audit['clipping_frames']}/"
+                f"{weapon_clip_audit['sampled_frames']} attack frames "
+                f"(max_penetration={weapon_clip_audit['max_penetration_voxels']:.2f}v, "
+                f"pair={weapon_clip_audit['worst_pair']})."
+            ),
+            measured=weapon_clip_audit,
+            target={"clipping_frames": 0, "max_penetration_voxels": "< 0.20"},
+            fix="Offset shoulder/elbow swing arc outward and adjust wrist pitch so the weapon clears the head and helmet across all attack keyframes.",
+        )
+
     score = round(_clamp(raw_total, 0.0, 20.0), 2)
     metrics = {
         "animation_count": len(model.animations),
@@ -2700,6 +4377,9 @@ def _score_animation_fluidity_and_physics(
         "has_anticipation": has_anticipation,
         "worst_floor_y": round(worst_floor_y, 3),
         "idle_foot_lift": round(idle_foot_lift, 3),
+        "secondary_prop_check": secondary_prop_check,
+        "independent_secondary_bones": independent_secondary_bones,
+        "weapon_self_clip_audit": weapon_clip_audit,
         "sub_components": {
             "pelvis_weight_shift": round(pelvis_score, 2),
             "chain_phase_lag": round(phase_score, 2),
@@ -2710,51 +4390,203 @@ def _score_animation_fluidity_and_physics(
     return score, metrics
 
 
+def _count_animated_joint_air_gaps(
+    model: obr.LoadedModel,
+    rest_air_gap_children: Set[str],
+    clip: Optional[obr.AnimationClip],
+    threshold: float = 0.35,
+) -> int:
+    """Count structural parent-child joints that open > threshold voxels during clip bending."""
+    if clip is None or clip.length <= 1e-4 or not model.cubes:
+        return 0
+    bone_cubes: Dict[int, List[obr.CubePart]] = defaultdict(list)
+    for c in model.cubes:
+        bone_cubes[c.bone_idx].append(c)
+
+    # Precompute local corners of every cube in its bone frame
+    local_corners: Dict[int, List[np.ndarray]] = defaultdict(list)
+    for bi, cs in bone_cubes.items():
+        for c in cs:
+            inf = c.inflate
+            x0, x1 = min(c.from_xyz[0], c.to_xyz[0]) - inf, max(c.from_xyz[0], c.to_xyz[0]) + inf
+            y0, y1 = min(c.from_xyz[1], c.to_xyz[1]) - inf, max(c.from_xyz[1], c.to_xyz[1]) + inf
+            z0, z1 = min(c.from_xyz[2], c.to_xyz[2]) - inf, max(c.from_xyz[2], c.to_xyz[2]) + inf
+            pts = np.array(
+                [[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)],
+                dtype=np.float64,
+            )
+            if any(abs(r) > 1e-6 for r in c.rotation):
+                R = obr.euler_zyx_matrix(*c.rotation)
+                orig = np.array(c.origin, dtype=np.float64)
+                pts = (pts - orig) @ R.T + orig
+            local_corners[bi].append(pts)
+
+    pc_pairs: List[Tuple[int, int]] = []
+    for bi in bone_cubes:
+        if bi == 0:
+            continue
+        bname = model.bones[bi].name
+        if bname in rest_air_gap_children or oc._is_floating_vfx_bone_name(bname):
+            continue
+        pi = model.bones[bi].parent_idx
+        hops = 0
+        while pi > 0 and pi not in bone_cubes and hops < 2:
+            if oc._is_floating_vfx_bone_name(model.bones[pi].name):
+                pi = -1
+                break
+            pi = model.bones[pi].parent_idx
+            hops += 1
+        if pi > 0 and pi in bone_cubes and not oc._is_floating_vfx_bone_name(model.bones[pi].name):
+            pc_pairs.append((pi, bi))
+
+    if not pc_pairs:
+        return 0
+
+    broken: Set[int] = set()
+    for step in range(5):
+        t = (step / 5.0) * clip.length
+        wm, am = obr.evaluate_bone_matrices(model, clip, t)
+        for pi, bi in pc_pairs:
+            if bi in broken or (not am[pi]) or (not am[bi]):
+                continue
+            Mp = wm[pi]
+            Mb = wm[bi]
+            # Fast AABB separation across cube pairs (lower bound on true gap)
+            min_gap = float("inf")
+            p_aabbs = [
+                ((pts @ Mp[:3, :3].T + Mp[:3, 3]).min(axis=0), (pts @ Mp[:3, :3].T + Mp[:3, 3]).max(axis=0))
+                for pts in local_corners[pi]
+            ]
+            b_aabbs = [
+                ((pts @ Mb[:3, :3].T + Mb[:3, 3]).min(axis=0), (pts @ Mb[:3, :3].T + Mb[:3, 3]).max(axis=0))
+                for pts in local_corners[bi]
+            ]
+            for mn_p, mx_p in p_aabbs:
+                for mn_b, mx_b in b_aabbs:
+                    sep = np.maximum(0.0, np.maximum(mn_p - mx_b, mn_b - mx_p))
+                    g = float(np.linalg.norm(sep))
+                    if g < min_gap:
+                        min_gap = g
+                        if min_gap <= threshold:
+                            break
+                if min_gap <= threshold:
+                    break
+            if min_gap > threshold:
+                broken.add(bi)
+    return len(broken)
+
+
 def _score_geometry_cleanliness(
     geom: Mapping[str, Any],
     prescriptions: List[Dict[str, Any]],
+    model: Optional[obr.LoadedModel] = None,
 ) -> Tuple[float, Dict[str, Any]]:
-    """Axis 5 (0..10): Rest-pose 15-axis SAT interpenetration and coplanar z-fight check."""
+    """Axis 5 (0..10): Socket-aware OBB overlap, coplanar z-fight, and detached joint air-gap audit."""
     overlaps = int(geom.get("interpenetrating_pairs") or 0)
+    sculpt_overlaps = int(geom.get("same_bone_sculpt_pairs") or 0)
+    socket_hinges = int(geom.get("socket_hinge_pairs") or 0)
     zfight = int(geom.get("coplanar_zfight_pairs") or 0)
     max_pen = float(geom.get("max_penetration_voxels") or 0.0)
     vis_cubes = max(1, int(geom.get("visible_cube_count") or 1))
 
-    if overlaps == 0 and zfight == 0:
-        score = 10.0
+    effective_overlaps = max(0, overlaps - sculpt_overlaps)
+
+    gap_audit = geom.get("joint_air_gap_audit") or {}
+    rest_air_gaps = int(gap_audit.get("air_gap_pairs") or 0)
+    max_joint_gap = float(gap_audit.get("max_joint_gap_voxels") or 0.0)
+    rest_gap_children = {
+        str(d.get("child", "")) for d in (gap_audit.get("air_gap_details") or [])
+    }
+
+    anim_air_gaps = 0
+    if model is not None and model.animations:
+        idle_clip, action_clip = _pick_clips(model)
+        anim_air_gaps = _count_animated_joint_air_gaps(
+            model, rest_gap_children, action_clip or idle_clip, threshold=0.35
+        )
+    total_air_gaps = rest_air_gaps + anim_air_gaps
+
+    if effective_overlaps == 0:
+        ov_pen = 0.0
+    elif vis_cubes < 60:
+        ov_rate = effective_overlaps / float(vis_cubes)
+        ov_pen = min(4.5, effective_overlaps * 0.45 + ov_rate * 3.0)
     else:
-        ov_rate = overlaps / float(vis_cubes)
-        ov_pen = min(6.0, overlaps * 0.45 + ov_rate * 4.0) if overlaps > 0 else 0.0
-        zf_pen = min(5.0, zfight * 1.5) if zfight > 0 else 0.0
-        score = _clamp(10.0 - ov_pen - zf_pen, 0.0, 10.0)
-        if overlaps > 0:
-            _add_prescription(
-                prescriptions,
-                code="GEOMETRY_OVERLAP",
-                axis="geometry_cleanliness",
-                severity="major" if overlaps >= 4 else "minor",
-                summary=f"Detected {overlaps} unintended cube overlap pair(s) (max penetration={max_pen:.3f} voxels).",
-                measured={"interpenetrating_pairs": overlaps, "max_penetration_voxels": round(max_pen, 3)},
-                target={"interpenetrating_pairs": 0},
-                fix="Separate intersecting cubes by >= 0.08 voxels or convert outer shell into an inflate layer.",
-            )
-        if zfight > 0:
-            _add_prescription(
-                prescriptions,
-                code="COPLANAR_ZFIGHT",
-                axis="geometry_cleanliness",
-                severity="critical" if zfight >= 2 else "major",
-                summary=f"Detected {zfight} coplanar z-fighting face pair(s).",
-                measured=zfight,
-                target=0,
-                fix="Offset coplanar faces by >= 0.05 voxels or use positive inflate layering.",
-            )
+        ov_rate = effective_overlaps / float(vis_cubes)
+        ov_pen = min(2.4, ov_rate * 1.15)
+
+    if zfight == 0:
+        zf_pen = 0.0
+    elif vis_cubes < 60:
+        zf_pen = min(4.5, zfight * 1.35)
+    else:
+        zf_rate = zfight / float(vis_cubes)
+        zf_pen = min(2.4, zf_rate * 14.0 + min(0.6, zfight * 0.02))
+
+    gap_pen = min(4.5, total_air_gaps * 1.2) if total_air_gaps > 0 else 0.0
+    score = _clamp(10.0 - ov_pen - zf_pen - gap_pen, 0.0, 10.0)
+
+    if effective_overlaps > 0:
+        _add_prescription(
+            prescriptions,
+            code="GEOMETRY_OVERLAP",
+            axis="geometry_cleanliness",
+            severity="major" if effective_overlaps >= 4 and vis_cubes < 60 else "minor",
+            summary=(
+                f"Detected {effective_overlaps} non-socket unintended cube overlap pair(s) "
+                f"(exempted {socket_hinges} socket hinges, max penetration={max_pen:.3f} voxels)."
+            ),
+            measured={
+                "interpenetrating_pairs": overlaps,
+                "effective_overlaps": effective_overlaps,
+                "socket_hinge_pairs": socket_hinges,
+                "max_penetration_voxels": round(max_pen, 3),
+            },
+            target={"effective_overlaps": 0},
+            fix="Offset coplanar overlapping faces by 0.025v while keeping >= 0.35v CSG volume weld, or convert outer shell into an inflate layer.",
+        )
+    if zfight > 0:
+        _add_prescription(
+            prescriptions,
+            code="COPLANAR_ZFIGHT",
+            axis="geometry_cleanliness",
+            severity="critical" if (zfight >= 2 and vis_cubes < 60) else "major",
+            summary=f"Detected {zfight} coplanar z-fighting face pair(s).",
+            measured=zfight,
+            target=0,
+            fix="Offset coplanar faces by 0.025v while keeping >= 0.35v CSG volume weld, or use positive inflate layering.",
+        )
+    if total_air_gaps > 0:
+        _add_prescription(
+            prescriptions,
+            code="DETACHED_JOINT_GAP",
+            axis="geometry_cleanliness",
+            severity="critical" if total_air_gaps >= 4 else "major",
+            summary=(
+                f"Detected {total_air_gaps} detached structural joint air gap(s) "
+                f"(rest={rest_air_gaps}, animated={anim_air_gaps}, max_gap={max_joint_gap:.2f}v)."
+            ),
+            measured={
+                "rest_air_gap_pairs": rest_air_gaps,
+                "animated_air_gap_pairs": anim_air_gaps,
+                "max_joint_gap_voxels": round(max_joint_gap, 3),
+                "details": (gap_audit.get("air_gap_details") or [])[:5],
+            },
+            target={"rest_air_gap_pairs": 0, "max_joint_gap_voxels": "<= 0.15"},
+            fix="Tuck child limb/neck/tail/wing roots 0.5-1.5 voxels inside parent ball-and-socket volumes so joints stay connected during bends.",
+        )
 
     metrics = {
         "interpenetrating_pairs": overlaps,
+        "effective_overlaps": effective_overlaps,
+        "socket_hinge_pairs": socket_hinges,
+        "same_bone_sculpt_pairs": sculpt_overlaps,
         "coplanar_zfight_pairs": zfight,
         "concentric_inflate_pairs": int(geom.get("concentric_inflate_pairs") or 0),
         "max_penetration_voxels": round(max_pen, 4),
+        "joint_air_gap_audit": gap_audit,
+        "csg_welding_audit": geom.get("csg_welding_audit", {}),
+        "animated_air_gap_pairs": anim_air_gaps,
     }
     return round(score, 2), metrics
 
@@ -2929,6 +4761,168 @@ def _score_uv_bleed_and_pixel_craft(
     return score, metrics
 
 
+def _audit_vfx_leak_in_idle(model: obr.LoadedModel) -> Dict[str, Any]:
+    """Detect combat/aura VFX bones that remain visible (scale > 0.08) in rest, idle, or walk."""
+    bone_cubes: Dict[int, int] = defaultdict(int)
+    for c in model.cubes:
+        bone_cubes[c.bone_idx] += 1
+
+    # Compute which bones have cubes directly or in descendants
+    children: Dict[int, List[int]] = defaultdict(list)
+    for i, b in enumerate(model.bones[1:], 1):
+        if b.parent_idx >= 0:
+            children[b.parent_idx].append(i)
+
+    def _subtree_cube_count(bi: int) -> int:
+        total = bone_cubes.get(bi, 0)
+        for ch in children.get(bi, []):
+            total += _subtree_cube_count(ch)
+        return total
+
+    vfx_indices = [
+        i
+        for i, b in enumerate(model.bones[1:], 1)
+        if b.visible
+        and any(tok in b.name.lower() for tok in _VFX_LEAK_BONE_TOKENS)
+        and _subtree_cube_count(i) > 0
+    ]
+    if not vfx_indices:
+        return {"vfx_bones_checked": 0, "leaking_bones": [], "leak_count": 0}
+
+    idle_walk_clips = [
+        clip
+        for name, clip in model.animations.items()
+        if any(
+            kw in name.lower()
+            for kw in ("idle", "wait", "stand", "breath", "walk", "run", "move", "fly", "swim")
+        )
+    ]
+
+    leaks: List[Dict[str, Any]] = []
+    if not idle_walk_clips:
+        # No idle/walk clip hides these visible VFX bones in rest pose
+        for bi in vfx_indices:
+            if bone_cubes.get(bi, 0) > 0:
+                leaks.append({"bone": model.bones[bi].name, "clip": "rest_pose", "max_scale": 1.0})
+    else:
+        for clip in idle_walk_clips:
+            clen = max(1e-4, float(clip.length))
+            n_samp = 9
+            max_scales: Dict[int, float] = {bi: 0.0 for bi in vfx_indices}
+            for si in range(n_samp):
+                t = (si / float(max(1, n_samp - 1))) * clen
+                wm, am = obr.evaluate_bone_matrices(model, clip, t)
+                for bi in vfx_indices:
+                    if not am[bi]:
+                        continue
+                    s_vec = np.linalg.norm(wm[bi, :3, :3], axis=0)
+                    ms = float(s_vec.mean())
+                    if ms > max_scales[bi]:
+                        max_scales[bi] = ms
+            for bi in vfx_indices:
+                # Report concrete cube-owning leaking bones (or parent VFX root if children don't match)
+                if max_scales[bi] > 0.08 and bone_cubes.get(bi, 0) > 0:
+                    leaks.append(
+                        {
+                            "bone": model.bones[bi].name,
+                            "clip": clip.name,
+                            "max_scale": round(max_scales[bi], 3),
+                        }
+                    )
+
+    unique_leaking = sorted({lk["bone"] for lk in leaks})
+    return {
+        "vfx_bones_checked": len(vfx_indices),
+        "leaking_bones": unique_leaking,
+        "leak_details": leaks[:12],
+        "leak_count": len(unique_leaking),
+    }
+
+
+def _audit_attack_vfx_ribbon_craft(model: obr.LoadedModel) -> Dict[str, Any]:
+    """Inspect attack VFX cubes (vfx_*/slash/breath/beam/venom) for sleek ribbons vs chunky bricks."""
+    vfx_combat_tokens = (
+        "slash",
+        "breath",
+        "beam",
+        "venom",
+        "blizzard",
+        "iaido_arc",
+        "shockwave",
+        "solar_ring",
+        "reap_ring",
+        "fire_core",
+        "fire_mid",
+        "fire_tip",
+    )
+    structural_exempt = ("antler", "branch", "wing_beam", "frame", "timber", "roof", "gland", "sac")
+    ambient_orb_tokens = ("foxfire", "orb", "wisp")
+
+    vfx_bone_counts: Dict[int, int] = defaultdict(int)
+    for c in model.cubes:
+        bn = model.bones[c.bone_idx].name.lower()
+        if bn.startswith(("vfx_", "fx_")):
+            vfx_bone_counts[c.bone_idx] += 1
+
+    matched_cubes: List[Dict[str, Any]] = []
+    for c in model.cubes:
+        bn = model.bones[c.bone_idx].name.lower()
+        cn = c.name.lower()
+        if any(ex in bn or ex in cn for ex in structural_exempt):
+            continue
+        is_vfx_bone = bn.startswith(("vfx_", "fx_"))
+        is_combat_tok = any(tok in bn or tok in cn for tok in vfx_combat_tokens)
+        if not (is_vfx_bone or is_combat_tok):
+            continue
+        # Exempt single decorative floating foxfire/spirit orb cubes that are not slashes/beams/breaths.
+        if (
+            not is_combat_tok
+            and vfx_bone_counts.get(c.bone_idx, 0) <= 1
+            and any(ot in bn or ot in cn for ot in ambient_orb_tokens)
+        ):
+            continue
+        dx = abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate)
+        dy = abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate)
+        dz = abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate)
+        min_dim = min(dx, dy, dz)
+        matched_cubes.append(
+            {
+                "bone": model.bones[c.bone_idx].name,
+                "cube": c.name,
+                "min_dim": round(min_dim, 3),
+            }
+        )
+
+    if not matched_cubes:
+        return {
+            "evaluated": False,
+            "passed": True,
+            "vfx_cube_count": 0,
+            "thin_plane_count": 0,
+            "chunky_cube_count": 0,
+            "min_dim_voxels": None,
+            "sleek_ribbon_craft": False,
+        }
+
+    min_dims = [float(item["min_dim"]) for item in matched_cubes]
+    thin_count = sum(1 for d in min_dims if d <= 0.25)
+    chunky_count = sum(1 for d in min_dims if d >= 0.80)
+    is_chunky_brick = chunky_count > 0 and thin_count == 0
+    sleek_ribbon = thin_count >= 2 and chunky_count == 0
+
+    return {
+        "evaluated": True,
+        "passed": not is_chunky_brick,
+        "vfx_cube_count": len(matched_cubes),
+        "thin_plane_count": thin_count,
+        "chunky_cube_count": chunky_count,
+        "min_dim_voxels": round(min(min_dims), 3),
+        "max_min_dim_voxels": round(max(min_dims), 3),
+        "sleek_ribbon_craft": sleek_ribbon,
+        "samples": matched_cubes[:6],
+    }
+
+
 def _score_vfx_and_detail_craft(
     model: obr.LoadedModel,
     views: Mapping[str, Mapping[str, Any]],
@@ -2936,7 +4930,7 @@ def _score_vfx_and_detail_craft(
     archetype: str,
     prescriptions: List[Dict[str, Any]],
 ) -> Tuple[float, Dict[str, Any]]:
-    """Axis 7 (0..5): Emissive restraint, VFX 0->1->0 pulse cleanliness, and detail diversity."""
+    """Axis 7 (0..5): Emissive restraint, zero idle VFX leakage, and sculptural detail craft."""
     has_emissive_asset = any(
         tex.is_emissive or (tex.emissive_rgba is not None and bool((tex.emissive_rgba[:, :, 3] >= 24).any()))
         for tex in model.textures
@@ -2958,7 +4952,12 @@ def _score_vfx_and_detail_craft(
     em_ratio = float(em_total / max(1, fg_total))
     white_blob_ratio = float(white_blob_px / max(1, fg_total))
 
-    # 7a. Emissive presence & restraint (0..2.5)
+    thin_count = int(geom.get("alpha_cutout_plane_count") or 0)
+    vis_cubes = max(1, int(geom.get("visible_cube_count") or len(model.cubes) or 1))
+    thin_ratio = float(thin_count / vis_cubes)
+    inflate_nz = int((geom.get("inflate_stats") or {}).get("nonzero_count") or 0)
+
+    # 7a. Emissive presence & restraint (0..2.2)
     if em_ratio > 0.25 or white_blob_ratio > 0.12:
         em_score = 0.5
         _add_prescription(
@@ -2972,9 +4971,10 @@ def _score_vfx_and_detail_craft(
             fix="Restrict _e.png emissive mask to eyes, runes, cores, and accents (1-15% surface area) with colored chroma rather than solid white blobs.",
         )
     elif has_emissive_asset and em_total > 0:
-        em_score = 2.5 if em_ratio >= 0.002 else 2.0
+        em_score = 2.2 if em_ratio >= 0.002 else 1.8
     elif archetype in FANTASY_EMISSIVE_ARCHETYPES:
-        em_score = 1.0
+        # Pro models with rich alpha-cutout or inflate craft shouldn't be heavily crushed for omitting _e.png
+        em_score = 1.65 if (thin_count >= 8 or inflate_nz >= 4) else 1.0
         _add_prescription(
             prescriptions,
             code="MISSING_EMISSIVE_ACCENTS",
@@ -2986,9 +4986,9 @@ def _score_vfx_and_detail_craft(
             fix="Add selective _e.png glow on eyes, runes, core crystals, or spirit flames.",
         )
     else:
-        em_score = 2.0
+        em_score = 1.9
 
-    # 7b. VFX 0->1->0 scale pulse cleanliness (0..1.5)
+    # 7b. VFX 0->1->0 scale pulse cleanliness + strict VFX_LEAK_IN_IDLE gate (0..1.5)
     vfx_bones = [
         b for b in model.bones[1:] if any(tok in b.name.lower() for tok in _VFX_BONE_TOKENS)
     ]
@@ -3013,33 +5013,1932 @@ def _score_vfx_and_detail_craft(
         vfx_pulse_clean = pulse_ok > 0
         vfx_score = 1.5 if vfx_pulse_clean else 0.9
     else:
-        vfx_score = 1.0 if archetype not in ("biped_boss", "dragon", "wraith") else 0.6
+        vfx_score = 1.25 if (thin_count >= 8 or inflate_nz >= 4) else (
+            1.0 if archetype not in ("biped_boss", "dragon", "wraith") else 0.7
+        )
 
-    # 7c. Detail diversity (0..1.0): inflate shells + fine detail cubes
-    inflate_nz = int((geom.get("inflate_stats") or {}).get("nonzero_count") or 0)
-    fine_cubes = 0
-    for c in model.cubes:
-        dims = [
-            abs(c.to_xyz[0] - c.from_xyz[0]),
-            abs(c.to_xyz[1] - c.from_xyz[1]),
-            abs(c.to_xyz[2] - c.from_xyz[2]),
-        ]
-        if min(dims) <= 2.0:
-            fine_cubes += 1
-    fine_ratio = float(fine_cubes / max(1, len(model.cubes)))
-    detail_score = (0.5 if inflate_nz > 0 else 0.15) + 0.5 * _clamp(fine_ratio / 0.35, 0.0, 1.0)
+    vfx_leak_audit = _audit_vfx_leak_in_idle(model)
+    vfx_leak_detected = vfx_leak_audit["leak_count"] > 0
+    vfx_ribbon_audit = _audit_attack_vfx_ribbon_craft(model)
 
-    score = round(_clamp(em_score + vfx_score + detail_score, 0.0, 5.0), 2)
+    # 7c. Sculptural detail craft (0..1.3): real alpha-cutout planes + positive inflate shells
+    thin_s = 0.75 * _clamp(thin_ratio / 0.10, 0.0, 1.0)
+    inf_s = 0.55 * _clamp(inflate_nz / 4.0, 0.0, 1.0)
+    detail_score = thin_s + inf_s
+
+    raw_score = em_score + vfx_score + detail_score
+    if vfx_ribbon_audit.get("sleek_ribbon_craft"):
+        raw_score = min(5.0, raw_score + 0.35)
+    elif vfx_ribbon_audit.get("evaluated") and not vfx_ribbon_audit.get("passed"):
+        pre_pen = raw_score
+        raw_score = max(0.0, raw_score - 2.5)
+        if not vfx_leak_detected and pre_pen > 0.25:
+            raw_score = max(0.25, raw_score)
+        _add_prescription(
+            prescriptions,
+            code="CHUNKY_CUBOID_VFX",
+            axis="vfx_and_detail_craft",
+            severity="critical" if int(vfx_ribbon_audit.get("chunky_cube_count") or 0) >= 3 else "major",
+            summary=(
+                f"Attack VFX uses {vfx_ribbon_audit['chunky_cube_count']} chunky cuboid brick(s) "
+                f"(min_dim={vfx_ribbon_audit['min_dim_voxels']:.2f}v >= 0.80v) with 0 thin alpha-cutout ribbon planes."
+            ),
+            measured=vfx_ribbon_audit,
+            target={"thin_plane_count_min": 2, "min_dim_max": 0.25},
+            fix="Replace thick cuboid slash/breath/beam bricks with curved multi-plane alpha-cutout ribbons (<= 0.15v thick) and tapered particle cones.",
+        )
+
+    if vfx_leak_detected:
+        raw_score = min(1.0, max(0.0, raw_score - 3.5))
+        _add_prescription(
+            prescriptions,
+            code="VFX_LEAK_IN_IDLE",
+            axis="vfx_and_detail_craft",
+            severity="critical",
+            summary=(
+                f"Combat/aura VFX bone(s) remain visible (scale > 0.08) during rest/idle/walk: "
+                f"{', '.join(vfx_leak_audit['leaking_bones'][:6])} (axis capped at 1.0/5.0)."
+            ),
+            measured=vfx_leak_audit,
+            target={"vfx_scale_in_idle_walk_max": 0.05},
+            fix="Author explicit scale=[0, 0, 0] keyframes across idle and walk clips (and hide in rest pose) for every combat slash, breath beam, aura, orb, and wisp VFX bone.",
+        )
+
+    score = round(_clamp(raw_score, 0.0, 5.0), 2)
     metrics = {
         "has_emissive_asset": has_emissive_asset,
         "rendered_emissive_ratio": round(em_ratio, 4),
         "white_emissive_blob_ratio": round(white_blob_ratio, 4),
         "vfx_bone_count": vfx_bones_found,
         "vfx_pulse_clean": vfx_pulse_clean,
+        "vfx_leak_in_idle": vfx_leak_detected,
+        "vfx_leak_audit": vfx_leak_audit,
+        "attack_vfx_ribbon_craft": vfx_ribbon_audit,
         "inflate_cube_count": inflate_nz,
-        "fine_detail_cube_ratio": round(fine_ratio, 4),
+        "alpha_cutout_plane_count": thin_count,
+        "alpha_cutout_plane_ratio": round(thin_ratio, 4),
     }
     return score, metrics
+
+
+# ---------------------------------------------------------------------------
+# 3b. Judge v6.4 Commercial & Style-School Diagnostics
+# ---------------------------------------------------------------------------
+
+
+def _v64_kf_num(raw: Any, default: float = 0.0) -> float:
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return float(raw)
+    if isinstance(raw, str):
+        try:
+            return float(raw.strip())
+        except ValueError:
+            return default
+    return default
+
+
+def _v64_raw_anim_signature(
+    anim: Mapping[str, Any],
+) -> Tuple[Tuple[str, str, Tuple[Tuple[float, float, float, float], ...]], ...]:
+    animators = anim.get("animators")
+    if not isinstance(animators, Mapping):
+        return ()
+    rows: List[Tuple[str, str, Tuple[Tuple[float, float, float, float], ...]]] = []
+    for uid, a_obj in animators.items():
+        if not isinstance(a_obj, Mapping):
+            continue
+        bname = str(a_obj.get("name") or uid).lower().strip()
+        kfs = a_obj.get("keyframes")
+        if not isinstance(kfs, list) or not kfs:
+            continue
+        by_ch: Dict[str, List[Tuple[float, float, float, float]]] = {}
+        for kf in kfs:
+            if not isinstance(kf, Mapping):
+                continue
+            ch = str(kf.get("channel") or "rotation").lower().strip()
+            t = round(float(kf.get("time") or 0.0), 3)
+            dps = kf.get("data_points") or []
+            if not dps or not isinstance(dps[0], Mapping):
+                continue
+            dp = dps[0]
+            default_v = 1.0 if ch == "scale" else 0.0
+            vx = round(_v64_kf_num(dp.get("x", default_v), default_v), 2)
+            vy = round(_v64_kf_num(dp.get("y", default_v), default_v), 2)
+            vz = round(_v64_kf_num(dp.get("z", default_v), default_v), 2)
+            by_ch.setdefault(ch, []).append((t, vx, vy, vz))
+        for ch, pts in sorted(by_ch.items()):
+            pts.sort()
+            rows.append((bname, ch, tuple(pts)))
+    rows.sort()
+    return tuple(rows)
+
+
+def _v64_required_commercial_states(resolved_arch: str) -> List[str]:
+    if resolved_arch == "crop_plant":
+        return [
+            "idle_sway",
+            "grow_pop",
+            "rustle_n",
+            "rustle_s",
+            "rustle_e",
+            "rustle_w",
+            "harvest_burst",
+        ]
+    if resolved_arch == "furniture_chest":
+        return ["idle", "activate"]
+    if resolved_arch in ("weapon_3d", "wearable_prop"):
+        return ["idle", "inspect"]
+    return ["idle", "walk", "attack", "skill_cast", "death"]
+
+
+def _resolve_target_style_school(
+    target_style_school: Optional[str],
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]],
+) -> Optional[str]:
+    if isinstance(target_style_school, str) and target_style_school.strip():
+        return target_style_school.strip().lower().replace("-", "_")
+    if isinstance(prompt_hints, Mapping):
+        for k in ("style_school", "recommended_style_school", "school_id"):
+            val = prompt_hints.get(k)
+            if isinstance(val, str) and val.strip():
+                return val.strip().lower().replace("-", "_")
+    elif isinstance(prompt_hints, str) and prompt_hints.strip():
+        hay = prompt_hints.strip().lower().replace("-", "_")
+        for school_key in STYLE_SCHOOL_DIAGNOSTIC_SPECS:
+            if school_key in hay:
+                return school_key
+    return None
+
+
+def _compute_v64_style_commercial_diagnostics(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    views: Mapping[str, Mapping[str, Any]],
+    resolved_arch: str,
+    m_albedo: Mapping[str, Any],
+    m_sil: Mapping[str, Any],
+    m_rig: Mapping[str, Any],
+    m_anim: Mapping[str, Any],
+    target_style_school: Optional[str] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Compute Judge v6.4 commercial readiness and style-school diagnostics."""
+    rotated_cubes_pct = round(float(m_rig.get("rotated_cube_ratio") or 0.0) * 100.0, 2)
+
+    # Palette discipline & Oklab warm-highlight vs cool-shadow temperature shift (b channel)
+    opaque_rgb_chunks: List[np.ndarray] = []
+    for tex in model.textures:
+        if tex.is_emissive:
+            continue
+        rgba = tex.rgba
+        if rgba is None or rgba.ndim != 3 or rgba.shape[2] < 4:
+            continue
+        op = rgba[:, :, 3] >= 128
+        if np.any(op):
+            opaque_rgb_chunks.append(rgba[op][:, :3])
+
+    if opaque_rgb_chunks:
+        all_rgb = np.concatenate(opaque_rgb_chunks, axis=0)
+        packed = (
+            (all_rgb[:, 0].astype(np.uint32) << 16)
+            | (all_rgb[:, 1].astype(np.uint32) << 8)
+            | all_rgb[:, 2].astype(np.uint32)
+        )
+        unique_opaque_colors = int(np.unique(packed).size)
+        L_arr, _a_arr, b_arr, _c_arr, _h_arr = oc.srgb_u8_to_oklab_np(all_rgb)
+        if L_arr.size >= 8:
+            l_p25 = float(np.quantile(L_arr, 0.25))
+            l_p75 = float(np.quantile(L_arr, 0.75))
+            sh_mask = L_arr <= l_p25
+            hi_mask = L_arr >= l_p75
+            b_shadow = float(b_arr[sh_mask].mean()) if np.any(sh_mask) else 0.0
+            b_highlight = float(b_arr[hi_mask].mean()) if np.any(hi_mask) else 0.0
+            warm_cool_temp_shift_b = round(b_highlight - b_shadow, 5)
+        else:
+            warm_cool_temp_shift_b = 0.0
+    else:
+        unique_opaque_colors = 0
+        warm_cool_temp_shift_b = 0.0
+
+    if unique_opaque_colors <= 32:
+        palette_tier = "tight_jappa"
+    elif unique_opaque_colors <= 128:
+        palette_tier = "balanced_rpg"
+    elif unique_opaque_colors <= 512:
+        palette_tier = "painterly_rich"
+    else:
+        palette_tier = "high_entropy"
+
+    # Commercial animation state coverage and duplicate-clip detection
+    required_states = _v64_required_commercial_states(resolved_arch)
+    raw_anims = [a for a in (raw_data.get("animations") or []) if isinstance(a, Mapping)]
+    present_names: List[str] = []
+    sigs: List[Tuple[str, Tuple[Any, ...]]] = []
+    for anim in raw_anims:
+        aname = str(anim.get("name") or "").strip().lower()
+        if not aname:
+            continue
+        present_names.append(aname)
+        sigs.append((aname, _v64_raw_anim_signature(anim)))
+
+    if not present_names and model.animations:
+        present_names = [str(k).strip().lower() for k in model.animations.keys()]
+
+    present_set = set(present_names)
+    matched_states = [st for st in required_states if st in present_set]
+    missing_states = [st for st in required_states if st not in present_set]
+    coverage_ratio = round(len(matched_states) / float(max(1, len(required_states))), 4)
+
+    duplicate_pairs: List[List[str]] = []
+    for i in range(len(sigs)):
+        name_a, sig_a = sigs[i]
+        if not sig_a:
+            continue
+        set_a = set(sig_a)
+        for j in range(i + 1, len(sigs)):
+            name_b, sig_b = sigs[j]
+            if not sig_b:
+                continue
+            if sig_a == sig_b:
+                duplicate_pairs.append([name_a, name_b])
+                continue
+            set_b = set(sig_b)
+            union_sz = len(set_a | set_b)
+            if union_sz > 0 and (len(set_a & set_b) / float(union_sz)) >= 0.92:
+                duplicate_pairs.append([name_a, name_b])
+
+    has_duplicates = len(duplicate_pairs) > 0
+    commercial_anim_states = {
+        "present_states": present_names,
+        "required_states": required_states,
+        "matched_states": matched_states,
+        "missing_states": missing_states,
+        "coverage_ratio": coverage_ratio,
+        "duplicate_clip_pairs": duplicate_pairs,
+        "has_duplicate_clips": has_duplicates,
+        "commercial_ready": bool(coverage_ratio >= 1.0 and not has_duplicates),
+    }
+
+    # Style-school alignment diagnostics
+    resolved_school = _resolve_target_style_school(target_style_school, prompt_hints)
+    if resolved_school is None:
+        style_school_match: Dict[str, Any] = {
+            "target_school": None,
+            "evaluated": False,
+            "match_score": None,
+            "passed": True,
+            "checks": {},
+            "notes": [],
+        }
+    else:
+        spec = STYLE_SCHOOL_DIAGNOSTIC_SPECS.get(resolved_school)
+        if spec is None:
+            # Optional lookup from omni_style_schools if available
+            try:
+                import omni_style_schools as oss  # type: ignore
+
+                if hasattr(oss, "STYLE_SCHOOLS") and resolved_school in oss.STYLE_SCHOOLS:
+                    spec = {"min_cubes": 16, "min_dL": 0.25}
+            except Exception:
+                spec = None
+        if spec is None:
+            style_school_match = {
+                "target_school": resolved_school,
+                "evaluated": False,
+                "match_score": None,
+                "passed": True,
+                "checks": {},
+                "notes": [f"Unknown style school '{resolved_school}'; skipped check."],
+            }
+        else:
+            checks: Dict[str, bool] = {}
+            notes: List[str] = []
+            vis_cubes = int(m_sil.get("visible_cube_count") or 0)
+            l_p50 = float(m_albedo.get("rendered_L_p50") or 0.5)
+            dl_val = float(m_albedo.get("rendered_dL") or m_albedo.get("texture_dL") or 0.4)
+            aspect_wh = float(m_sil.get("aspect_w_over_h") or 1.0)
+
+            if "min_rotated_cubes_pct" in spec:
+                ok = rotated_cubes_pct >= float(spec["min_rotated_cubes_pct"])
+                checks["min_rotated_cubes_pct"] = ok
+                if not ok:
+                    notes.append(
+                        f"rotated_cubes_pct={rotated_cubes_pct}% < {spec['min_rotated_cubes_pct']}% for {resolved_school}"
+                    )
+            if "max_rotated_cubes_pct" in spec:
+                ok = rotated_cubes_pct <= float(spec["max_rotated_cubes_pct"])
+                checks["max_rotated_cubes_pct"] = ok
+                if not ok:
+                    notes.append(
+                        f"rotated_cubes_pct={rotated_cubes_pct}% > {spec['max_rotated_cubes_pct']}% for {resolved_school}"
+                    )
+            if "min_cubes" in spec:
+                ok = vis_cubes >= int(spec["min_cubes"])
+                checks["min_cubes"] = ok
+                if not ok:
+                    notes.append(f"visible_cube_count={vis_cubes} < {spec['min_cubes']} for {resolved_school}")
+            if "min_dL" in spec:
+                ok = dl_val >= float(spec["min_dL"])
+                checks["min_dL"] = ok
+                if not ok:
+                    notes.append(f"dL={dl_val:.3f} < {spec['min_dL']} for {resolved_school}")
+            if "min_L_p50" in spec:
+                ok = l_p50 >= float(spec["min_L_p50"])
+                checks["min_L_p50"] = ok
+                if not ok:
+                    notes.append(f"L_p50={l_p50:.3f} < {spec['min_L_p50']} for {resolved_school}")
+            if "max_L_p50" in spec:
+                ok = l_p50 <= float(spec["max_L_p50"])
+                checks["max_L_p50"] = ok
+                if not ok:
+                    notes.append(f"L_p50={l_p50:.3f} > {spec['max_L_p50']} for {resolved_school}")
+            if "max_unique_colors" in spec:
+                ok = unique_opaque_colors <= int(spec["max_unique_colors"])
+                checks["max_unique_colors"] = ok
+                if not ok:
+                    notes.append(
+                        f"unique_opaque_colors={unique_opaque_colors} > {spec['max_unique_colors']} for {resolved_school}"
+                    )
+            if "min_temp_shift_b" in spec:
+                ok = warm_cool_temp_shift_b >= float(spec["min_temp_shift_b"])
+                checks["min_temp_shift_b"] = ok
+                if not ok:
+                    notes.append(
+                        f"warm_cool_temp_shift_b={warm_cool_temp_shift_b} < {spec['min_temp_shift_b']} for {resolved_school}"
+                    )
+            if "min_aspect_wh" in spec and "max_aspect_wh" in spec:
+                ok = float(spec["min_aspect_wh"]) <= aspect_wh <= float(spec["max_aspect_wh"])
+                checks["aspect_w_over_h_band"] = ok
+                if not ok:
+                    notes.append(
+                        f"aspect_w_over_h={aspect_wh:.2f} outside [{spec['min_aspect_wh']}, {spec['max_aspect_wh']}]"
+                    )
+
+            passed_cnt = sum(1 for v in checks.values() if v)
+            match_score = round((passed_cnt / float(max(1, len(checks)))) * 100.0, 2)
+            style_school_match = {
+                "target_school": resolved_school,
+                "evaluated": True,
+                "match_score": match_score,
+                "passed": bool(match_score >= 70.0),
+                "checks": checks,
+                "notes": notes,
+            }
+
+    return {
+        "judge_version": JUDGE_VERSION,
+        "rotated_cubes_pct": rotated_cubes_pct,
+        "unique_opaque_colors": unique_opaque_colors,
+        "palette_discipline_tier": palette_tier,
+        "warm_cool_temp_shift_b": warm_cool_temp_shift_b,
+        "commercial_anim_states": commercial_anim_states,
+        "style_school_match": style_school_match,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3c. Judge v6.5 Organic De-Boxification & Signature Choreography Diagnostics
+# ---------------------------------------------------------------------------
+
+_V65_ROOT_TRAVEL_TOKENS: Tuple[str, ...] = (
+    "root",
+    "pelvis",
+    "body",
+    "torso",
+    "hips",
+    "hip",
+    "chest",
+    "thorax",
+    "abdomen",
+    "hull",
+    "core",
+)
+
+_V65_EMITTER_ORCH_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "fx_",
+    "ef_",
+    "slash",
+    "beam",
+    "ring",
+    "orb",
+    "spire",
+    "obelisk",
+    "fissure",
+    "steam",
+    "furnace",
+    "exhaust",
+    "gear",
+    "cape",
+    "banner",
+    "sashimono",
+    "ribbon",
+    "vortex",
+    "venom",
+    "silk",
+    "crystal",
+    "shroud",
+    "tassel",
+    "flame",
+    "fire",
+    "aura",
+    "trail",
+    "shockwave",
+    "pool",
+    "shadow",
+)
+
+
+def _v65_is_chamfer_angle(rot_xyz: Sequence[float]) -> bool:
+    """Return True if any Euler axis falls in the 12-48 deg organic chamfer/bevel band."""
+    for raw_ang in rot_xyz:
+        ang = abs(float(raw_ang))
+        if ang < 1e-4:
+            continue
+        mod90 = ang % 90.0
+        if 12.0 <= mod90 <= 48.0:
+            return True
+    return False
+
+
+def _v65_eval_anim_track_span(
+    raw_kfs: Sequence[Mapping[str, Any]],
+    channel: str,
+) -> Tuple[float, float, float, float]:
+    """Return (dx, dy, dz, max_abs_delta) across keyframes of a single channel."""
+    pts: List[Tuple[float, float, float, float]] = []
+    default_v = 1.0 if channel == "scale" else 0.0
+    for kf in raw_kfs:
+        if not isinstance(kf, Mapping):
+            continue
+        ch = str(kf.get("channel") or "rotation").lower().strip()
+        if ch != channel:
+            continue
+        dps = kf.get("data_points") or []
+        if not dps or not isinstance(dps[0], Mapping):
+            continue
+        dp = dps[0]
+        t = float(kf.get("time") or 0.0)
+        vx = _v64_kf_num(dp.get("x", default_v), default_v)
+        vy = _v64_kf_num(dp.get("y", default_v), default_v)
+        vz = _v64_kf_num(dp.get("z", default_v), default_v)
+        pts.append((t, vx, vy, vz))
+    if len(pts) < 2:
+        return (0.0, 0.0, 0.0, 0.0)
+    pts.sort(key=lambda r: r[0])
+    xs = [p[1] for p in pts]
+    ys = [p[2] for p in pts]
+    zs = [p[3] for p in pts]
+    dx = max(xs) - min(xs)
+    dy = max(ys) - min(ys)
+    dz = max(zs) - min(zs)
+    # Also sum consecutive absolute steps for multi-turn spins / cyclic oscillations
+    step_max = max(
+        sum(abs(xs[i + 1] - xs[i]) for i in range(len(xs) - 1)),
+        sum(abs(ys[i + 1] - ys[i]) for i in range(len(ys) - 1)),
+        sum(abs(zs[i + 1] - zs[i]) for i in range(len(zs) - 1)),
+    )
+    return (dx, dy, dz, step_max)
+
+
+def _compute_v65_organic_choreography_diagnostics(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    resolved_arch: str,
+) -> Dict[str, Any]:
+    """Compute Judge v6.5 de-boxification volume share, chamfer facet ratio, and choreography variety."""
+    solid_entries: List[Tuple[float, str, str, Tuple[float, float, float]]] = []
+    chamfer_hits = 0
+    evaluated_cubes = 0
+
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        bn_low = bname.lower()
+        cn_low = c.name.lower()
+        if "hitbox" in bn_low or "hitbox" in cn_low:
+            continue
+        if any(tok in bn_low or tok in cn_low for tok in _VFX_EXCLUDE_TOKENS):
+            continue
+
+        evaluated_cubes += 1
+        bone_rot = model.bones[c.bone_idx].rotation if 0 <= c.bone_idx < len(model.bones) else (0.0, 0.0, 0.0)
+        if _v65_is_chamfer_angle(c.rotation) or (
+            max(abs(float(r)) for r in c.rotation) < 1e-4 and _v65_is_chamfer_angle(bone_rot)
+        ):
+            chamfer_hits += 1
+
+        inf = abs(float(c.inflate))
+        dx = abs(float(c.to_xyz[0]) - float(c.from_xyz[0])) + 2.0 * inf
+        dy = abs(float(c.to_xyz[1]) - float(c.from_xyz[1])) + 2.0 * inf
+        dz = abs(float(c.to_xyz[2]) - float(c.from_xyz[2])) + 2.0 * inf
+        if min(dx, dy, dz) <= 0.12:
+            continue
+        vol = dx * dy * dz
+        if vol > 1e-6:
+            solid_entries.append((vol, c.name, bname, (round(dx, 3), round(dy, 3), round(dz, 3))))
+
+    total_solid_vol = sum(e[0] for e in solid_entries)
+    if solid_entries and total_solid_vol > 1e-6:
+        largest = max(solid_entries, key=lambda e: e[0])
+        max_share = round(largest[0] / total_solid_vol, 4)
+        largest_name = largest[1]
+        largest_bone = largest[2]
+        largest_dims = list(largest[3])
+    else:
+        max_share = 0.0
+        largest_name = ""
+        largest_bone = ""
+        largest_dims = [0.0, 0.0, 0.0]
+
+    chamfer_ratio = round(chamfer_hits / float(max(1, evaluated_cubes)), 4)
+
+    # Choreography variety across action clips (non-idle, non-walk, non-death; fallback to all clips)
+    raw_anims = [a for a in (raw_data.get("animations") or []) if isinstance(a, Mapping)]
+    passive_kw = ("idle", "wait", "stand", "breath", "walk", "run", "move", "death", "die")
+    action_anims = [
+        a for a in raw_anims
+        if not any(kw in str(a.get("name") or "").lower() for kw in passive_kw)
+    ]
+    if not action_anims:
+        action_anims = list(raw_anims)
+
+    max_root_dy = 0.0
+    max_root_dxz = 0.0
+    max_body_spin_yaw = 0.0
+    max_secondary_spin = 0.0
+    active_emitters: Set[str] = set()
+    active_action_bones: Set[str] = set()
+    distinct_action_clips = 0
+
+    for anim in action_anims:
+        animators = anim.get("animators")
+        if not isinstance(animators, Mapping) or not animators:
+            continue
+        clip_has_motion = False
+        for uid, a_obj in animators.items():
+            if not isinstance(a_obj, Mapping):
+                continue
+            bname = str(a_obj.get("name") or uid).strip().lower()
+            kfs = a_obj.get("keyframes")
+            if not isinstance(kfs, list) or len(kfs) < 2:
+                continue
+
+            px, py, pz, _ = _v65_eval_anim_track_span(kfs, "position")
+            rx, ry, rz, r_step = _v65_eval_anim_track_span(kfs, "rotation")
+            sx, sy, sz, _ = _v65_eval_anim_track_span(kfs, "scale")
+
+            has_track_motion = (
+                max(px, py, pz) >= 0.4
+                or max(rx, ry, rz) >= 5.0
+                or max(sx, sy, sz) >= 0.25
+            )
+            if not has_track_motion:
+                continue
+
+            clip_has_motion = True
+            active_action_bones.add(bname)
+
+            is_root_travel = any(
+                bname == tok or bname.startswith(tok + "_") or tok in bname
+                for tok in _V65_ROOT_TRAVEL_TOKENS
+            )
+            if is_root_travel:
+                if py > max_root_dy:
+                    max_root_dy = py
+                xz_span = math.hypot(px, pz)
+                if xz_span > max_root_dxz:
+                    max_root_dxz = xz_span
+                body_spin = max(ry, r_step if ry >= 90.0 else ry)
+                if body_spin > max_body_spin_yaw:
+                    max_body_spin_yaw = body_spin
+
+            is_emitter = any(tok in bname for tok in _V65_EMITTER_ORCH_TOKENS)
+            if is_emitter:
+                active_emitters.add(bname)
+                sec_spin = max(rx, ry, rz, r_step)
+                if sec_spin > max_secondary_spin:
+                    max_secondary_spin = sec_spin
+
+        if clip_has_motion:
+            distinct_action_clips += 1
+
+    # Score components (0..100):
+    # - Vertical flight / levitation / leap / sink travel (0..30)
+    # - Multi-axis body spin / secondary spectacle spin (0..25)
+    # - Horizontal dash / lunge / pounce travel (0..25)
+    # - Multi-emitter orchestration + full-body engagement (0..20)
+    s_dy = 30.0 * _clamp((max_root_dy - 1.0) / 10.0, 0.0, 1.0)
+    s_dxz = 25.0 * _clamp((max_root_dxz - 1.0) / 10.0, 0.0, 1.0)
+    s_body_spin = 25.0 * _clamp((max_body_spin_yaw - 20.0) / 160.0, 0.0, 1.0)
+    s_sec_spin = 18.0 * _clamp((max_secondary_spin - 60.0) / 300.0, 0.0, 1.0)
+    s_spin = min(25.0, max(s_body_spin, s_sec_spin))
+    s_emit = 12.0 * _clamp(len(active_emitters) / 3.0, 0.0, 1.0)
+    s_bones = 6.0 * _clamp(len(active_action_bones) / 8.0, 0.0, 1.0)
+    s_clips = 2.0 * _clamp(distinct_action_clips / 2.0, 0.0, 1.0)
+    s_orch = min(20.0, s_emit + s_bones + s_clips)
+
+    is_static_chop = (
+        max_root_dy < 1.5
+        and max_root_dxz < 1.5
+        and max_body_spin_yaw < 45.0
+        and len(active_emitters) <= 1
+        and len(active_action_bones) <= 3
+    )
+    variety_raw = s_dy + s_dxz + s_spin + s_orch
+    if is_static_chop:
+        variety_raw = min(variety_raw, 25.0)
+    choreography_variety_score = round(_clamp(variety_raw, 0.0, 100.0), 2)
+
+    return {
+        "judge_version": JUDGE_VERSION,
+        "max_single_cube_volume_share": max_share,
+        "largest_cube_name": largest_name,
+        "largest_cube_bone": largest_bone,
+        "largest_cube_dims": largest_dims,
+        "solid_cube_count": len(solid_entries),
+        "passes_organic_volume_gate": bool(max_share <= 0.095),
+        "chamfer_facet_ratio": chamfer_ratio,
+        "chamfer_cube_count": chamfer_hits,
+        "evaluated_cube_count": evaluated_cubes,
+        "choreography_variety_score": choreography_variety_score,
+        "choreography_metrics": {
+            "max_root_delta_y": round(max_root_dy, 3),
+            "max_root_delta_xz": round(max_root_dxz, 3),
+            "max_body_spin_yaw_deg": round(max_body_spin_yaw, 2),
+            "max_secondary_spin_deg": round(max_secondary_spin, 2),
+            "active_vfx_emitters": len(active_emitters),
+            "active_action_bones": len(active_action_bones),
+            "distinct_action_clips": distinct_action_clips,
+            "is_static_arm_chop_only": is_static_chop,
+        },
+    }
+
+
+def _v71_select_primary_clips(
+    animations: Mapping[str, obr.AnimationClip],
+) -> List[obr.AnimationClip]:
+    """Select up to 3 primary clips (walk/run, melee/attack, skill/idle) for dynamic joint testing."""
+    if not animations:
+        return []
+
+    def _rank(name: str) -> Tuple[int, str]:
+        low = name.lower()
+        if any(k in low for k in ("walk", "run", "stride", "trot", "gallop")):
+            return (0, low)
+        if any(k in low for k in ("attack", "slash", "slice", "strike", "bite", "spin", "whirl")):
+            return (1, low)
+        if any(k in low for k in ("skill", "cast", "fly", "roar", "breath")):
+            return (2, low)
+        if any(k in low for k in ("idle", "stand", "wait")):
+            return (3, low)
+        if any(k in low for k in ("death", "die")):
+            return (5, low)
+        return (4, low)
+
+    return sorted(animations.values(), key=lambda c: _rank(c.name))[:3]
+
+
+def _v71_is_root_like_bone_name(name: str, parent_idx: int) -> bool:
+    low = name.strip().lower()
+    if parent_idx <= 0:
+        return True
+    return any(
+        tok in low
+        for tok in ("root", "pelvis", "hip", "hips", "body", "base", "main", "master", "mover", "weapon", "chassis")
+    )
+
+
+def _compute_v71_watertight_kinematics_and_human_score(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    geom: Mapping[str, Any],
+    resolved_arch: str,
+    subscores: Mapping[str, float],
+    m_anim: Mapping[str, Any],
+    v64_diag: Mapping[str, Any],
+    v65_diag: Mapping[str, Any],
+) -> Tuple[float, Dict[str, Any]]:
+    """Compute Judge v7.1 watertight CSG welding, 8-frame BB 4.10 FK kinematics, and human_calibrated_score."""
+    csg = geom.get("csg_welding_audit") or {}
+    n_struct = int(csg.get("structural_cube_count") or 0)
+    floating_ratio = float(csg.get("floating_cube_ratio") or 0.0)
+    micro_float_ratio = float(csg.get("micro_floating_cube_ratio") or 0.0)
+    welded_ratio = float(csg.get("welded_cube_ratio") or 0.0)
+    overall_nn_sep_p50 = float(csg.get("overall_nn_sep_p50") or 0.0)
+    comps = int(csg.get("disconnected_components") or (1 if n_struct > 0 else 0))
+    frag_ratio = float(csg.get("fragmentation_ratio") or 0.0)
+    zf_pairs = int(geom.get("coplanar_zfight_pairs") or 0)
+
+    # Group structural cubes by bone index
+    bone_struct_cubes: Dict[int, List[obr.CubePart]] = defaultdict(list)
+    all_struct_cubes: List[obr.CubePart] = []
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+            continue
+        all_struct_cubes.append(c)
+        bone_struct_cubes[c.bone_idx].append(c)
+
+    if not all_struct_cubes:
+        for c in model.cubes:
+            all_struct_cubes.append(c)
+            bone_struct_cubes[c.bone_idx].append(c)
+
+    if n_struct == 0 and all_struct_cubes:
+        n_struct = len(all_struct_cubes)
+
+    # Rest-pose world transforms & OBBs under exact FK
+    rest_mats, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+    rest_obbs_by_bone: Dict[int, List[oc.OBB]] = {
+        bi: [_cube_world_obb(c, rest_mats[bi]) for c in clist]
+        for bi, clist in bone_struct_cubes.items()
+    }
+
+    # Determine which cubes float detached from ALL other structural cubes at rest (> 0.10v)
+    flat_obbs: List[Tuple[int, int, oc.OBB]] = []
+    for bi, olist in rest_obbs_by_bone.items():
+        for idx_o, obb in enumerate(olist):
+            flat_obbs.append((bi, idx_o, obb))
+
+    bone_detached_from_all: Dict[int, bool] = {}
+    if len(flat_obbs) >= 2:
+        f_mins = np.array([it[2].aabb_min for it in flat_obbs], dtype=np.float64)
+        f_maxs = np.array([it[2].aabb_max for it in flat_obbs], dtype=np.float64)
+        for bi, olist in rest_obbs_by_bone.items():
+            other_idxs = [k for k, it in enumerate(flat_obbs) if it[0] != bi]
+            if not other_idxs:
+                bone_detached_from_all[bi] = False
+                continue
+            min_other = float("inf")
+            for obb in olist:
+                o_mn = obb.aabb_min
+                o_mx = obb.aabb_max
+                aabb_d = np.linalg.norm(
+                    np.maximum(0.0, np.maximum(o_mn - f_maxs[other_idxs], f_mins[other_idxs] - o_mx)),
+                    axis=1,
+                )
+                order = np.argsort(aabb_d)[: min(6, len(other_idxs))]
+                for pos_k in order:
+                    if float(aabb_d[pos_k]) >= min_other:
+                        break
+                    d = oc._obb_separation_distance(obb, flat_obbs[other_idxs[int(pos_k)]][2])
+                    if d < min_other:
+                        min_other = d
+                        if min_other <= 0.10:
+                            break
+                if min_other <= 0.10:
+                    break
+            bone_detached_from_all[bi] = bool(min_other > 0.10)
+
+    # Identify bones that carry rotation keyframes across any clip
+    anim_rot_bone_uuids: Set[str] = set()
+    anim_rot_bone_names: Set[str] = set()
+    for clip in model.animations.values():
+        for bu, am in clip.animators_by_uuid.items():
+            if am.channels.get("rotation"):
+                anim_rot_bone_uuids.add(bu)
+                if am.bone_name:
+                    anim_rot_bone_names.add(am.bone_name)
+
+    # Collect structural parent-child joint pairs and evaluate pivot-in-socket accuracy
+    eval_joints: List[Tuple[int, int]] = []
+    origin_in_both = 0
+    origin_checked = 0
+
+    for bi in sorted(bone_struct_cubes.keys()):
+        if bi <= 0 or bi >= len(model.bones):
+            continue
+        bone = model.bones[bi]
+        if oc._is_floating_vfx_bone_name(bone.name):
+            continue
+        pi = bone.parent_idx
+        hops = 0
+        while pi > 0 and pi not in bone_struct_cubes and hops < 2:
+            if oc._is_floating_vfx_bone_name(model.bones[pi].name):
+                pi = -1
+                break
+            pi = model.bones[pi].parent_idx
+            hops += 1
+        if pi <= 0 or pi not in bone_struct_cubes:
+            continue
+        if oc._is_floating_vfx_bone_name(model.bones[pi].name):
+            continue
+
+        p_obbs = rest_obbs_by_bone[pi]
+        c_obbs = rest_obbs_by_bone[bi]
+        r_gap = min(oc._obb_separation_distance(po, co) for po in p_obbs for co in c_obbs)
+        is_detached = bone_detached_from_all.get(bi, False)
+
+        # Include rest-connected skeletal joints AND globally detached floating limbs,
+        # while excluding non-adjacent sibling cloth/cape chains that touch another bone at rest.
+        if r_gap <= 0.15 or is_detached:
+            eval_joints.append((pi, bi))
+            is_anim = (bone.uuid in anim_rot_bone_uuids) or (bone.name in anim_rot_bone_names)
+            if is_anim or not anim_rot_bone_uuids:
+                origin_checked += 1
+                parent_mat = rest_mats[bone.parent_idx] if bone.parent_idx >= 0 else np.eye(4, dtype=np.float64)
+                orig_local = np.array(bone.origin, dtype=np.float64)
+                world_orig = parent_mat[:3, :3] @ orig_local + parent_mat[:3, 3]
+                dp = min(oc._point_to_obb_distance(world_orig, po) for po in p_obbs)
+                dc = min(oc._point_to_obb_distance(world_orig, co) for co in c_obbs)
+                if dp <= 0.25 and dc <= 0.25:
+                    origin_in_both += 1
+
+    # 8-frame dynamic joint gap evaluation across up to 3 primary clips under exact BB 4.10/5.0 FK
+    clips = _v71_select_primary_clips(model.animations)
+    joint_frame_gaps: List[float] = []
+    torn_bones: Set[int] = set()
+    if clips and eval_joints:
+        for clip in clips:
+            clen = max(0.0, float(clip.length))
+            times = [0.0] if clen <= 1e-6 else [clen * k / 8.0 for k in range(8)]
+            for t_sec in times:
+                wm, am = obr.evaluate_bone_matrices(model, clip, t_sec)
+                posed_cache: Dict[int, List[oc.OBB]] = {}
+                for pi, bi in eval_joints:
+                    if not (am[pi] and am[bi]):
+                        continue
+                    if pi not in posed_cache:
+                        posed_cache[pi] = [_cube_world_obb(c, wm[pi]) for c in bone_struct_cubes[pi]]
+                    if bi not in posed_cache:
+                        posed_cache[bi] = [_cube_world_obb(c, wm[bi]) for c in bone_struct_cubes[bi]]
+                    mg = float("inf")
+                    for po in posed_cache[pi]:
+                        for co in posed_cache[bi]:
+                            d = oc._obb_separation_distance(po, co)
+                            if d < mg:
+                                mg = d
+                                if mg <= 1e-6:
+                                    break
+                        if mg <= 1e-6:
+                            break
+                    if not math.isfinite(mg):
+                        mg = 0.0
+                    joint_frame_gaps.append(mg)
+                    if mg > 0.30:
+                        torn_bones.add(bi)
+
+    dynamic_joint_gap_max = float(max(joint_frame_gaps)) if joint_frame_gaps else 0.0
+    dynamic_joint_gap_p95 = float(np.quantile(joint_frame_gaps, 0.95)) if joint_frame_gaps else 0.0
+    if origin_checked > 0:
+        origin_in_socket_ratio = float(origin_in_both / float(origin_checked))
+    else:
+        origin_in_socket_ratio = 1.0 if floating_ratio <= 0.05 else 0.4
+
+    # Max single cube volume share across solid structural cubes
+    solid_vols: List[float] = []
+    for c in all_struct_cubes:
+        inf = c.inflate
+        dx = abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * inf
+        dy = abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * inf
+        dz = abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * inf
+        if min(dx, dy, dz) <= oc.THIN_PLANE_MAX_THICKNESS_VOXELS + 1e-6:
+            continue
+        vol = dx * dy * dz
+        if vol > 1e-6:
+            solid_vols.append(vol)
+    total_solid_vol = sum(solid_vols) or 1.0
+    max_single_vol_share = max((v / total_solid_vol for v in solid_vols), default=0.0)
+
+    # Biomechanical animation hygiene & kinematics score (0..100)
+    total_rp_kfs = 0
+    smooth_rp_kfs = 0
+    tearing_pos_kfs = 0
+    bone_by_uuid = {b.uuid: b for b in model.bones}
+    bone_by_name = {b.name: b for b in model.bones}
+    for anim in raw_data.get("animations") or []:
+        if not isinstance(anim, Mapping):
+            continue
+        clip_low = str(anim.get("name") or "").lower()
+        is_death = ("death" in clip_low) or ("die" in clip_low)
+        for a_uid, am in (anim.get("animators") or {}).items():
+            if not isinstance(am, Mapping):
+                continue
+            b_node = bone_by_uuid.get(str(a_uid)) or bone_by_name.get(str(am.get("name") or ""))
+            b_name = b_node.name if b_node is not None else str(am.get("name") or "")
+            p_idx = b_node.parent_idx if b_node is not None else 0
+            is_vfx = oc._is_floating_vfx_bone_name(b_name)
+            is_root_like = _v71_is_root_like_bone_name(b_name, p_idx)
+            for kf in am.get("keyframes") or []:
+                if not isinstance(kf, Mapping):
+                    continue
+                ch = str(kf.get("channel") or "").lower()
+                interp = str(kf.get("interpolation") or "linear").lower()
+                if ch in ("rotation", "position") and not is_death:
+                    total_rp_kfs += 1
+                    if interp in ("catmullrom", "bezier"):
+                        smooth_rp_kfs += 1
+                if ch == "position" and not is_root_like and not is_vfx:
+                    dps = kf.get("data_points") or []
+                    if isinstance(dps, Mapping):
+                        dps = [dps]
+                    for dp in dps:
+                        if not isinstance(dp, Mapping):
+                            continue
+                        vx = _v64_kf_num(dp.get("x"), 0.0)
+                        vy = _v64_kf_num(dp.get("y"), 0.0)
+                        vz = _v64_kf_num(dp.get("z"), 0.0)
+                        if math.sqrt(vx * vx + vy * vy + vz * vz) > 1.5:
+                            tearing_pos_kfs += 1
+
+    smooth_ratio = float(smooth_rp_kfs / total_rp_kfs) if total_rp_kfs > 0 else 0.7
+    anim_sub = float(subscores.get("animation_fluidity_and_physics", 0.0))
+    choreo_score = float(v65_diag.get("choreography_variety_score", 60.0))
+    has_dup_clips = bool((v64_diag.get("commercial_anim_states") or {}).get("has_duplicate_clips", False))
+    pelvis_active = bool(m_anim.get("pelvis_bob_detected", True)) if "pelvis_bob_detected" in m_anim else (anim_sub >= 10.0)
+    chain_lag_ok = bool(m_anim.get("has_chain_phase_lag", anim_sub >= 12.0))
+
+    biomech_raw = 100.0 * (
+        0.42 * _clamp(anim_sub / 18.0, 0.0, 1.0)
+        + 0.22 * _clamp(choreo_score / 80.0, 0.0, 1.0)
+        + 0.24 * _clamp(smooth_ratio, 0.0, 1.0)
+        + 0.06 * (1.0 if pelvis_active else 0.0)
+        + 0.06 * (1.0 if chain_lag_ok else 0.0)
+    )
+    if has_dup_clips:
+        biomech_raw -= 18.0
+    biomech_raw -= min(22.0, tearing_pos_kfs * 3.5)
+    biomech_kinematics_score = round(_clamp(biomech_raw, 0.0, 100.0), 2)
+
+    # Visual craft & structural detail richness (0..1)
+    vis_sub_ratio = _clamp(
+        (
+            float(subscores.get("albedo_material_fidelity", 0.0))
+            + float(subscores.get("silhouette_and_proportions", 0.0))
+            + float(subscores.get("uv_bleed_and_pixel_craft", 0.0))
+        )
+        / 50.0,
+        0.0,
+        1.0,
+    )
+    density_bonus = _clamp(n_struct / 110.0, 0.35, 1.0)
+    visual_craft_norm = 0.72 * vis_sub_ratio + 0.28 * density_bonus
+
+    # 1. Watertight Anti-Float & Connectivity (26.0 pts)
+    eff_float = max(floating_ratio, 0.75 * micro_float_ratio)
+    if eff_float <= 0.03:
+        float_s = 1.0
+    elif eff_float <= 0.15:
+        float_s = 1.0 - 0.45 * ((eff_float - 0.03) / 0.12)
+    else:
+        float_s = max(0.0, 0.55 * (1.0 - (eff_float - 0.15) / 0.45))
+    conn_s = 1.0 if comps <= 1 else max(0.0, 1.0 - frag_ratio * 2.2)
+    watertight_pts = 26.0 * (0.65 * float_s + 0.35 * conn_s)
+
+    # 2. CSG Volume Welding (18.0 pts)
+    weld_s = 1.0 if welded_ratio >= 0.78 else (welded_ratio / 0.78) ** 1.15
+    welding_pts = 18.0 * weld_s
+
+    # 3. Coplanar Z-Fighting (6.0 pts; strict 0 for gate pass)
+    if zf_pairs == 0:
+        zfight_pts = 6.0
+    else:
+        zf_rate = zf_pairs / float(max(1, n_struct))
+        zfight_pts = max(0.0, 6.0 - min(6.0, 1.2 + zf_rate * 15.0))
+
+    # 4. Dynamic Joint Cohesion across 8 frames under exact BB 4.10 FK (14.0 pts)
+    if dynamic_joint_gap_max <= 0.10:
+        dyn_s = 1.0
+    elif dynamic_joint_gap_max <= 0.30:
+        dyn_s = 1.0 - 0.50 * ((dynamic_joint_gap_max - 0.10) / 0.20)
+    else:
+        d_max_s = max(0.0, 0.50 * (1.0 - (dynamic_joint_gap_max - 0.30) / 1.20))
+        d_p95_s = 1.0 if dynamic_joint_gap_p95 <= 0.10 else max(0.0, 1.0 - dynamic_joint_gap_p95 / 0.80)
+        dyn_s = 0.55 * d_max_s + 0.45 * d_p95_s
+        if eval_joints and (len(torn_bones) / float(len(eval_joints))) > 0.15:
+            dyn_s = min(dyn_s, 0.30)
+    dynamic_joint_pts = 14.0 * dyn_s
+
+    # 5. Socket Pivot Accuracy (8.0 pts)
+    sock_s = 1.0 if origin_in_socket_ratio >= 0.70 else (origin_in_socket_ratio / 0.70)
+    origin_in_socket_pts = 8.0 * sock_s
+
+    # 6. Organic De-Boxification (10.0 pts)
+    if max_single_vol_share <= 0.09:
+        debox_s = 1.0
+    elif max_single_vol_share <= 0.14:
+        debox_s = 1.0 - 0.35 * ((max_single_vol_share - 0.09) / 0.05)
+    else:
+        debox_s = max(0.0, 0.65 * (1.0 - (max_single_vol_share - 0.14) / 0.22))
+    debox_pts = 10.0 * debox_s
+
+    # 7. Biomechanical Kinematics (10.0 pts) + Visual Craft Anchor (8.0 pts)
+    biomech_pts = 10.0 * (biomech_kinematics_score / 100.0)
+    visual_craft_pts = 8.0 * visual_craft_norm
+
+    raw_human = (
+        watertight_pts
+        + welding_pts
+        + zfight_pts
+        + dynamic_joint_pts
+        + origin_in_socket_pts
+        + debox_pts
+        + biomech_pts
+        + visual_craft_pts
+    )
+
+    # Continuous structural integrity multiplier: 1.0 on watertight pro rigs, drops smoothly when exploded
+    float_excess = max(0.0, eff_float - 0.03)
+    weld_deficit = max(0.0, 0.75 - welded_ratio) / 0.75
+    integrity_mult = 1.0 - 0.19 * min(1.0, float_excess / 0.70) - 0.10 * (weld_deficit ** 1.35) * min(
+        1.0, (float_excess + frag_ratio) / 0.55
+    )
+    integrity_mult = _clamp(integrity_mult, 0.71, 1.0)
+
+    # Subtle realism scaling so hand-crafted pro exemplars land cleanly in 80-94/100
+    human_score = raw_human * integrity_mult * 0.96
+    if n_struct == 0:
+        human_score = 0.0
+    human_calibrated_score = round(_clamp(human_score, 0.0, 100.0), 2)
+
+    v71_diag = {
+        "judge_version": JUDGE_VERSION,
+        "format_version": f"{model.format_version[0]}.{model.format_version[1]}",
+        "archetype": resolved_arch,
+        "human_calibrated_score": human_calibrated_score,
+        "human_grade": _grade_from_score(human_calibrated_score),
+        "structural_cube_count": n_struct,
+        "floating_cube_ratio": round(floating_ratio, 4),
+        "micro_floating_cube_ratio": round(micro_float_ratio, 4),
+        "welded_cube_ratio": round(welded_ratio, 4),
+        "overall_nn_sep_p50": round(overall_nn_sep_p50, 4),
+        "coplanar_zfight_pairs": zf_pairs,
+        "disconnected_components": comps,
+        "fragmentation_ratio": round(frag_ratio, 4),
+        "dynamic_joint_gap_max": round(dynamic_joint_gap_max, 4),
+        "dynamic_joint_gap_p95": round(dynamic_joint_gap_p95, 4),
+        "dynamic_torn_joints": len(torn_bones),
+        "dynamic_clips_sampled": [c.name for c in clips],
+        "origin_in_socket_ratio": round(origin_in_socket_ratio, 4),
+        "origin_checked_joints": origin_checked,
+        "max_single_cube_volume_share": round(max_single_vol_share, 4),
+        "biomech_kinematics_score": biomech_kinematics_score,
+        "integrity_multiplier": round(integrity_mult, 4),
+        "component_scores": {
+            "watertight_anti_float": round(watertight_pts, 2),
+            "csg_volume_welding": round(welding_pts, 2),
+            "coplanar_zfight": round(zfight_pts, 2),
+            "dynamic_joint_cohesion": round(dynamic_joint_pts, 2),
+            "origin_in_socket": round(origin_in_socket_pts, 2),
+            "organic_deboxification": round(debox_pts, 2),
+            "biomech_kinematics": round(biomech_pts, 2),
+            "visual_craft_anchor": round(visual_craft_pts, 2),
+        },
+        "gates": {
+            "passes_watertight_gate": bool(floating_ratio <= 0.03 and comps <= 1),
+            "passes_csg_weld_gate": bool(welded_ratio >= 0.78),
+            "passes_zero_zfight_gate": bool(zf_pairs == 0),
+            "passes_dynamic_joint_gate": bool(dynamic_joint_gap_max <= 0.10),
+            "passes_socket_pivot_gate": bool(origin_in_socket_ratio >= 0.70),
+            "passes_debox_gate": bool(max_single_vol_share <= 0.09),
+        },
+    }
+    return human_calibrated_score, v71_diag
+
+
+# ---------------------------------------------------------------------------
+# 3d. Judge v7.2 Critic-Calibrated Audit (VFX Clutter, Floor-Clip, Pose, R8)
+# ---------------------------------------------------------------------------
+
+_V72_HITBOX_TOKENS: Tuple[str, ...] = (
+    "hitbox",
+    "subhitbox",
+    "sub_hitbox",
+    "b_hitbox",
+    "collision",
+    "bounding_box",
+    "locator",
+    "nametag",
+    "camera",
+    "p_seat",
+    "seat",
+)
+
+_V72_BODY_CORE_TOKENS: Tuple[str, ...] = (
+    "body",
+    "torso",
+    "chest",
+    "pelvis",
+    "hips",
+    "hip",
+    "head",
+    "h_head",
+    "skull",
+    "neck",
+    "spine",
+    "waist",
+    "abdomen",
+    "thorax",
+    "upper_body",
+    "lower_body",
+    "shroud_upper",
+    "jaw",
+    "snout",
+    "visor",
+    "helmet",
+    "kabuto",
+)
+
+_V72_TORSO_SPIN_TOKENS: Tuple[str, ...] = (
+    "torso",
+    "body",
+    "chest",
+    "pelvis",
+    "waist",
+    "upper_body",
+    "hips",
+    "root",
+)
+
+_V72_WEAPON_KFX_TOKENS: Tuple[str, ...] = (
+    "kfx",
+    "kill_effect",
+    "killeffect",
+    "chains",
+    "weapon",
+    "sword",
+    "greatsword",
+    "katana",
+    "scythe",
+    "battleaxe",
+    "pickaxe",
+    "axe",
+    "spear",
+    "halberd",
+    "dagger",
+)
+
+_V72_VFX_CLUTTER_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "fx_",
+    "ef_",
+    "rune",
+    "glint",
+    "float",
+    "orbit",
+    "aura",
+    "sparkle",
+    "particle",
+    "coil",
+    "chain",
+    "wisp",
+    "orb",
+    "halo",
+    "shard",
+    "star",
+    "crystal",
+    "silk",
+    "domino",
+)
+
+
+def _v72_is_hitbox_name(name: str) -> bool:
+    low = (name or "").strip().lower()
+    if not low:
+        return False
+    if low.startswith("ob_"):
+        return True
+    return any(tok in low for tok in _V72_HITBOX_TOKENS)
+
+
+def _v72_is_arm_bone_name(name: str) -> bool:
+    low = (name or "").strip().lower()
+    if not low or _v72_is_hitbox_name(low) or oc._is_floating_vfx_bone_name(low):
+        return False
+    if any(ex in low for ex in ("wing", "leg", "tail", "weapon", "sword", "scythe", "axe", "shield", "forearm", "wrist", "hand")):
+        return False
+    tokens = [t for t in re.split(r"[^a-z0-9]+", low) if t]
+    if "arm" in tokens or "arms" in tokens or "shoulder" in tokens or "bicep" in tokens:
+        return True
+    if any(t in ("arml", "armr", "larm", "rarm") for t in tokens):
+        return True
+    return False
+
+
+def _v72_has_flipbook_texture(raw_data: Mapping[str, Any]) -> bool:
+    for tex in raw_data.get("textures") or []:
+        if not isinstance(tex, Mapping):
+            continue
+        for k, v in tex.items():
+            if "mcmeta" in str(k).lower() and v not in (None, False, "", 0, [], {}):
+                return True
+        if isinstance(tex.get("animation"), Mapping) and bool(tex.get("animation")):
+            return True
+        w = oac._safe_float(tex.get("width"), 0.0)
+        h = oac._safe_float(tex.get("height"), 0.0)
+        if w > 0.0 and h >= 2.0 * w:
+            return True
+        ft = oac._safe_float(tex.get("frame_time"), 0.0)
+        if ft > 1.0:
+            return True
+    return False
+
+
+def _v72_frame_normalized_uv_metrics(raw_data: Mapping[str, Any]) -> Dict[str, Any]:
+    """Compute UV texel metrics while treating vertical flipbook strips as single-frame height."""
+    textures = raw_data.get("textures") or []
+    if not isinstance(textures, list) or not textures:
+        return oac._compute_uv_texel_metrics(raw_data)
+
+    patched_texs: List[Any] = []
+    modified = False
+    for tex in textures:
+        if not isinstance(tex, Mapping):
+            patched_texs.append(tex)
+            continue
+        w = oac._safe_float(tex.get("width"), 0.0)
+        h = oac._safe_float(tex.get("height"), 0.0)
+        uv_h = oac._safe_float(tex.get("uv_height"), 0.0)
+        is_flip = (w > 0.0 and h >= 2.0 * w) or any(
+            "mcmeta" in str(k).lower() and v not in (None, False, "", 0, [], {})
+            for k, v in tex.items()
+        )
+        if is_flip and w > 0.0 and h > w:
+            frame_h = uv_h if (uv_h > 0.0 and uv_h < h) else w
+            t_copy = dict(tex)
+            t_copy["height"] = frame_h
+            patched_texs.append(t_copy)
+            modified = True
+        else:
+            patched_texs.append(tex)
+
+    if not modified:
+        return oac._compute_uv_texel_metrics(raw_data)
+    shallow = dict(raw_data)
+    shallow["textures"] = patched_texs
+    return oac._compute_uv_texel_metrics(shallow)
+
+
+def _v72_find_idle_hidden_bone_indices(model: obr.LoadedModel) -> Set[int]:
+    """Return bone indices that stay scaled near zero throughout the idle clip."""
+    idle_clip: Optional[obr.AnimationClip] = None
+    for clip in model.animations.values():
+        low = clip.name.lower()
+        if low == "idle" or low.startswith("idle_"):
+            idle_clip = clip
+            break
+    if idle_clip is None:
+        return set()
+
+    clen = max(0.0, float(idle_clip.length))
+    times = [0.0] if clen <= 1e-6 else [clen * k / 6.0 for k in range(7)]
+    ever_visible: Set[int] = set()
+    for t_sec in times:
+        _, active_mask = obr.evaluate_bone_matrices(model, idle_clip, t_sec)
+        for bi in range(len(model.bones)):
+            if active_mask[bi]:
+                ever_visible.add(bi)
+    return {bi for bi in range(len(model.bones)) if bi not in ever_visible}
+
+
+def _v72_eval_bone_rot_deg(
+    model: obr.LoadedModel,
+    clip: obr.AnimationClip,
+    bone_idx: int,
+    t_sec: float,
+) -> Tuple[float, float, float]:
+    """Evaluate total local Euler rotation (rest + animated with exact BB 4.10/5.0 signs)."""
+    bone = model.bones[bone_idx]
+    rx_rest, ry_rest, rz_rest = bone.rotation
+    am = clip.animators_by_uuid.get(bone.uuid) or clip.animators_by_name.get(bone.name)
+    if am is None or "rotation" not in am.channels or not am.channels["rotation"]:
+        return (float(rx_rest), float(ry_rest), float(rz_rest))
+    is_loop = clip.loop in ("loop", "true")
+    dx, dy, dz = obr._eval_channel(am.channels["rotation"], t_sec, clip.length, is_loop, (0.0, 0.0, 0.0))
+    if model.format_version < (5, 0):
+        return (float(rx_rest - dx), float(ry_rest - dy), float(rz_rest + dz))
+    return (float(rx_rest + dx), float(ry_rest + dy), float(rz_rest + dz))
+
+
+def _compute_v72_critic_calibrated_audit(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    resolved_arch: str,
+    human_calibrated_score: float,
+    v71_diag: Mapping[str, Any],
+    prescriptions: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[float, Dict[str, Any]]:
+    """Compute Judge v7.2 critic-calibrated penalties closing automated-vs-human blind spots."""
+    rest_mats, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+    model_name_low = (model.name or "").strip().lower()
+    is_weapon_or_kfx = (resolved_arch == "weapon_3d") or any(
+        tok in model_name_low for tok in _V72_WEAPON_KFX_TOKENS
+    )
+
+    # 1. Unattached decorative/VFX chain & rune clutter audit (evaluating ALL visible non-hitbox cubes)
+    vis_cubes: List[obr.CubePart] = []
+    vis_obbs: List[oc.OBB] = []
+    vis_is_vfx: List[bool] = []
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+            continue
+        vis_cubes.append(c)
+        vis_obbs.append(_cube_world_obb(c, rest_mats[c.bone_idx]))
+        bn_low = bname.lower()
+        cn_low = c.name.lower()
+        vis_is_vfx.append(
+            bool(
+                oc._is_floating_vfx_bone_name(bname)
+                or oc._is_floating_vfx_bone_name(c.name)
+                or any(tok in bn_low or tok in cn_low for tok in _V72_VFX_CLUTTER_TOKENS)
+            )
+        )
+
+    idle_hidden_bones = _v72_find_idle_hidden_bone_indices(model)
+    n_vis = len(vis_cubes)
+    detached_all_count = 0
+    detached_vfx_count = 0
+    detached_unhidden_count = 0
+    detached_hidden_idle_count = 0
+    detached_island_count = 0
+    detached_cube_names: List[str] = []
+
+    if n_vis >= 2:
+        # Use BFS connected components over all visible non-hitbox cubes (<= 0.15v separation)
+        # so multi-cube floating islands (e.g. orbit crystal pairs, broken chain loops) are caught.
+        a_mins = np.array([o.aabb_min for o in vis_obbs], dtype=np.float64)
+        a_maxs = np.array([o.aabb_max for o in vis_obbs], dtype=np.float64)
+        adj_vis: List[List[int]] = [[] for _ in range(n_vis)]
+        for i in range(n_vis):
+            oi = vis_obbs[i]
+            if i + 1 >= n_vis:
+                continue
+            aabb_d = np.linalg.norm(
+                np.maximum(0.0, np.maximum(oi.aabb_min - a_maxs[i + 1 :], a_mins[i + 1 :] - oi.aabb_max)),
+                axis=1,
+            )
+            cands = np.nonzero(aabb_d <= 0.16)[0]
+            for rel_j in cands:
+                j = i + 1 + int(rel_j)
+                if oc._obb_separation_distance(oi, vis_obbs[j]) <= 0.15:
+                    adj_vis[i].append(j)
+                    adj_vis[j].append(i)
+
+        visited_vis = [False] * n_vis
+        vis_components: List[List[int]] = []
+        for i in range(n_vis):
+            if visited_vis[i]:
+                continue
+            comp: List[int] = []
+            q_vis: deque[int] = deque([i])
+            visited_vis[i] = True
+            while q_vis:
+                u = q_vis.popleft()
+                comp.append(u)
+                for v in adj_vis[u]:
+                    if not visited_vis[v]:
+                        visited_vis[v] = True
+                        q_vis.append(v)
+            vis_components.append(comp)
+
+        if len(vis_components) > 1:
+            # Anchor primary component by largest non-VFX cube count (tie-break by total cube count).
+            vis_components.sort(
+                key=lambda comp: (sum(1 for idx in comp if not vis_is_vfx[idx]), len(comp)),
+                reverse=True,
+            )
+            detached_island_count = len(vis_components) - 1
+            for comp in vis_components[1:]:
+                for idx in comp:
+                    detached_all_count += 1
+                    if vis_is_vfx[idx]:
+                        detached_vfx_count += 1
+                    is_hidden_idle = (not is_weapon_or_kfx) and (vis_cubes[idx].bone_idx in idle_hidden_bones)
+                    if is_hidden_idle:
+                        detached_hidden_idle_count += 1
+                    else:
+                        detached_unhidden_count += 1
+                    if len(detached_cube_names) < 20:
+                        detached_cube_names.append(vis_cubes[idx].name)
+
+    detached_all_ratio = round(float(detached_all_count / max(1, n_vis)), 4)
+    eff_detached = (
+        float(detached_all_count)
+        if is_weapon_or_kfx
+        else (float(detached_unhidden_count) + 0.50 * float(detached_hidden_idle_count))
+    )
+    eff_detached_ratio = float(eff_detached / max(1, n_vis))
+
+    pen_abs = 0.0
+    if detached_all_count > 8 and eff_detached > 8.0:
+        pen_abs = min(16.0, 4.5 + (eff_detached - 8.0) * 1.15)
+    elif is_weapon_or_kfx and detached_all_count >= 5:
+        pen_abs = min(14.0, 3.5 + (detached_all_count - 4.0) * 1.10)
+
+    pen_ratio = 0.0
+    if is_weapon_or_kfx and detached_all_ratio > 0.20:
+        pen_ratio = min(16.0, 5.5 + (detached_all_ratio - 0.20) * 32.0)
+    elif (not is_weapon_or_kfx) and eff_detached_ratio > 0.22 and eff_detached >= 6.0:
+        pen_ratio = min(14.0, 4.0 + (eff_detached_ratio - 0.22) * 28.0)
+
+    floating_vfx_clutter_penalty = round(
+        min(22.0, max(pen_abs, pen_ratio) + 0.30 * min(pen_abs, pen_ratio)),
+        2,
+    )
+
+    if floating_vfx_clutter_penalty > 0.0 and prescriptions is not None:
+        _add_prescription(
+            prescriptions,
+            code="V72_FLOATING_VFX_CLUTTER",
+            axis="geometry_cleanliness",
+            severity="major",
+            summary=(
+                f"Detected {detached_all_count}/{n_vis} ({detached_all_ratio:.1%}) unattached floating cubes "
+                f"(including {detached_vfx_count} VFX/rune/chain cubes); penalty=-{floating_vfx_clutter_penalty}."
+            ),
+            measured={
+                "detached_all_cube_count": detached_all_count,
+                "detached_vfx_cube_count": detached_vfx_count,
+                "detached_all_ratio": detached_all_ratio,
+            },
+            target={"detached_all_cube_count_max": 8, "weapon_kfx_detached_ratio_max": 0.20},
+            fix="Weld decorative chain links/coils and remove excessive detached floating rune/glint debris cubes.",
+        )
+
+    # 2. Floor-clipping & pancake pose check across walk/attack/skill/idle clips via exact BB 4.10/5.0 FK
+    _v72_skip_clip_tokens = (
+        "death",
+        "die",
+        "dead",
+        "defeat",
+        "collapse",
+        "spawn",
+        "intro",
+        "climb",
+        "emerge",
+        "burrow",
+        "dig",
+        "appear",
+        "beginning",
+    )
+    non_death_clips: List[obr.AnimationClip] = []
+    for clip in model.animations.values():
+        clow = clip.name.lower()
+        if any(k in clow for k in _v72_skip_clip_tokens):
+            continue
+        non_death_clips.append(clip)
+
+    def _v72_clip_priority(clip: obr.AnimationClip) -> Tuple[int, str]:
+        clow = clip.name.lower()
+        if any(k in clow for k in ("attack", "slash", "strike", "slam", "bite", "cleave")):
+            return (0, clow)
+        if any(k in clow for k in ("skill", "cast", "roar", "breath", "nova", "ult", "special")):
+            return (1, clow)
+        if any(k in clow for k in ("walk", "run", "stride", "trot", "gallop", "fly")):
+            return (2, clow)
+        if any(k in clow for k in ("idle", "stand", "wait")):
+            return (3, clow)
+        return (4, clow)
+
+    sampled_clips = sorted(non_death_clips, key=_v72_clip_priority)[:6]
+
+    floor_clip_depth_vox = 0.0
+    pancake_drop_vox = 0.0
+    floor_clip_events: List[Dict[str, Any]] = []
+    check_floor_clip = resolved_arch not in ("weapon_3d", "wings")
+
+    if check_floor_clip and sampled_clips:
+        body_cubes: List[Tuple[obr.CubePart, str, float]] = []
+        fallback_cubes: List[Tuple[obr.CubePart, str, float]] = []
+        for c in model.cubes:
+            bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+            if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+                continue
+            if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+                continue
+            rest_corners = _cube_world_corners(c, rest_mats[c.bone_idx])
+            rest_min_y = float(rest_corners[:, 1].min())
+            bn_low = bname.lower()
+            cn_low = c.name.lower()
+            is_body = any(tok in bn_low or tok in cn_low for tok in _V72_BODY_CORE_TOKENS)
+            if is_body and rest_min_y >= -1.0:
+                body_cubes.append((c, bname, rest_min_y))
+            elif rest_min_y >= 2.0:
+                fallback_cubes.append((c, bname, rest_min_y))
+
+        target_body_cubes = body_cubes if body_cubes else fallback_cubes
+        worst_floor_by_clip_bone: Dict[Tuple[str, str], Dict[str, Any]] = {}
+
+        if target_body_cubes:
+            for clip in sampled_clips:
+                clen = max(0.0, float(clip.length))
+                t_set: Set[float] = {0.0}
+                if clen > 1e-6:
+                    for k in range(13):
+                        t_set.add(round(clen * k / 12.0, 4))
+                for am in clip.animators_by_uuid.values():
+                    bn_low = am.bone_name.lower()
+                    if any(tok in bn_low for tok in _V72_BODY_CORE_TOKENS) or bn_low == "root":
+                        for ch_list in am.channels.values():
+                            for kf in ch_list:
+                                t_set.add(round(max(0.0, min(clen, float(kf.time))), 4))
+                sample_times = sorted(t_set)
+                if len(sample_times) > 32:
+                    idxs = np.linspace(0, len(sample_times) - 1, 32, dtype=int)
+                    sample_times = [sample_times[int(i)] for i in idxs]
+
+                # Check severe vertical pancake drop on body/pelvis/root position channels
+                is_loop_clip = clip.loop in ("loop", "true")
+                for am in clip.animators_by_uuid.values():
+                    bn_low = am.bone_name.lower()
+                    if bn_low in ("root", "body", "pelvis", "hips", "torso") and am.channels.get("position"):
+                        for t_sec in sample_times:
+                            _, py, _ = obr._eval_channel(
+                                am.channels["position"], t_sec, clip.length, is_loop_clip, (0.0, 0.0, 0.0)
+                            )
+                            if py <= -6.0 and (-py) > pancake_drop_vox:
+                                pancake_drop_vox = float(-py)
+
+                for t_sec in sample_times:
+                    wm, am_mask = obr.evaluate_bone_matrices(model, clip, t_sec)
+                    for c, bname, _ in target_body_cubes:
+                        if not am_mask[c.bone_idx]:
+                            continue
+                        corners = _cube_world_corners(c, wm[c.bone_idx])
+                        y_min = float(corners[:, 1].min())
+                        if y_min < -2.0:
+                            depth = -y_min
+                            if depth > floor_clip_depth_vox:
+                                floor_clip_depth_vox = depth
+                            key = (clip.name, bname)
+                            prev = worst_floor_by_clip_bone.get(key)
+                            if prev is None or depth > prev["clip_depth_vox"]:
+                                worst_floor_by_clip_bone[key] = {
+                                    "clip": clip.name,
+                                    "time": round(float(t_sec), 3),
+                                    "bone": bname,
+                                    "cube": c.name,
+                                    "min_y_vox": round(y_min, 3),
+                                    "clip_depth_vox": round(depth, 3),
+                                }
+
+        floor_clip_events = sorted(
+            worst_floor_by_clip_bone.values(),
+            key=lambda item: -float(item["clip_depth_vox"]),
+        )[:10]
+
+    floor_clip_depth_vox = round(float(floor_clip_depth_vox), 3)
+    pancake_drop_vox = round(float(pancake_drop_vox), 3)
+    floor_clip_flagged = bool(floor_clip_depth_vox > 2.0 or pancake_drop_vox >= 6.0)
+    pen_world_clip = (
+        min(18.0, 4.5 + (floor_clip_depth_vox - 2.0) * 1.8)
+        if floor_clip_depth_vox > 2.0
+        else 0.0
+    )
+    pen_pancake = (
+        min(12.0, 4.0 + (pancake_drop_vox - 6.0) * 1.4)
+        if pancake_drop_vox >= 6.0
+        else 0.0
+    )
+    floor_clip_penalty = round(min(18.0, max(pen_world_clip, pen_pancake)), 2)
+
+    if floor_clip_flagged and prescriptions is not None:
+        ev0 = floor_clip_events[0] if floor_clip_events else {}
+        _add_prescription(
+            prescriptions,
+            code="V72_FLOOR_CLIPPING_POSE",
+            axis="animation_fluidity_and_physics",
+            severity="critical" if floor_clip_depth_vox >= 5.0 else "major",
+            summary=(
+                f"Body/torso/head cube sinks to y={ev0.get('min_y_vox', -floor_clip_depth_vox)}v "
+                f"(depth={floor_clip_depth_vox}v > 2.0v) during '{ev0.get('clip', 'anim')}' at t={ev0.get('time', 0)}s."
+            ),
+            measured={"floor_clip_depth_vox": floor_clip_depth_vox, "worst_event": ev0},
+            target={"min_body_y_vox_min": -2.0},
+            fix="Clamp root/body crouch drops and forward slam torso pitch so body/head geometry stays above y = -2.0v.",
+        )
+
+    # 3. Extreme unnatural T-pose / helicopter spin & multi-segment tail spider-curl detection
+    extreme_pose_anomalies: List[Dict[str, Any]] = []
+    torso_bone_indices: List[int] = []
+    arm_bone_indices: List[int] = []
+    tail_bone_indices: Set[int] = set()
+
+    for bi, b in enumerate(model.bones):
+        if bi <= 0:
+            continue
+        bl = b.name.lower()
+        if _v72_is_hitbox_name(bl) or oc._is_floating_vfx_bone_name(bl):
+            continue
+        if any(tok in bl for tok in _V72_TORSO_SPIN_TOKENS):
+            torso_bone_indices.append(bi)
+        if _v72_is_arm_bone_name(b.name):
+            arm_bone_indices.append(bi)
+        if "tail" in bl:
+            tail_bone_indices.add(bi)
+
+    # Build maximal parent->child tail chains of length >= 2
+    tail_children: Dict[int, List[int]] = defaultdict(list)
+    tail_roots: List[int] = []
+    for bi in sorted(tail_bone_indices):
+        pi = model.bones[bi].parent_idx
+        if pi in tail_bone_indices:
+            tail_children[pi].append(bi)
+        else:
+            tail_roots.append(bi)
+
+    tail_chains: List[List[int]] = []
+
+    def _walk_tail(cur: int, path: List[int]) -> None:
+        kids = tail_children.get(cur)
+        if not kids:
+            if len(path) >= 2:
+                tail_chains.append(list(path))
+            return
+        for k in kids:
+            _walk_tail(k, path + [k])
+
+    for tr in tail_roots:
+        _walk_tail(tr, [tr])
+
+    max_tpose_arm_rz = 0.0
+    max_tail_curl_deg = 0.0
+
+    for clip in sampled_clips:
+        clen = max(0.0, float(clip.length))
+        base_times = [0.0] if clen <= 1e-6 else [clen * k / 20.0 for k in range(21)]
+
+        # 3a. Humanoid arm T-pose lock (|rz| > 60 deg) during torso spin
+        if torso_bone_indices and arm_bone_indices:
+            t_set = {round(t, 4) for t in base_times}
+            for bi in torso_bone_indices + arm_bone_indices:
+                b = model.bones[bi]
+                am = clip.animators_by_uuid.get(b.uuid) or clip.animators_by_name.get(b.name)
+                if am is not None:
+                    for kf in am.channels.get("rotation") or []:
+                        t_set.add(round(max(0.0, min(clen, float(kf.time))), 4))
+            eval_times = sorted(t_set)
+            if len(eval_times) > 36:
+                idxs = np.linspace(0, len(eval_times) - 1, 36, dtype=int)
+                eval_times = [eval_times[int(i)] for i in idxs]
+
+            # Evaluate cumulative torso yaw per timestamp across torso hierarchy
+            torso_ry_series: List[float] = []
+            for t_sec in eval_times:
+                best_ry = 0.0
+                for ti in torso_bone_indices:
+                    cum_ry = 0.0
+                    cur_i = ti
+                    hops = 0
+                    while cur_i > 0 and hops < 5:
+                        if cur_i in torso_bone_indices:
+                            cum_ry += _v72_eval_bone_rot_deg(model, clip, cur_i, t_sec)[1]
+                        cur_i = model.bones[cur_i].parent_idx
+                        hops += 1
+                    if abs(cum_ry) > abs(best_ry):
+                        best_ry = cum_ry
+                torso_ry_series.append(best_ry)
+
+            torso_spin_range = (
+                float(max(torso_ry_series) - min(torso_ry_series))
+                if len(torso_ry_series) >= 2
+                else 0.0
+            )
+            if torso_spin_range >= 150.0:
+                left_arms = [ai for ai in arm_bone_indices if oac._detect_side(model.bones[ai].name) == "L"]
+                right_arms = [ai for ai in arm_bone_indices if oac._detect_side(model.bones[ai].name) == "R"]
+                has_both_sides = bool(left_arms and right_arms)
+                ry0 = torso_ry_series[0] if torso_ry_series else 0.0
+                worst_tpose: Optional[Dict[str, Any]] = None
+                for t_idx, t_sec in enumerate(eval_times):
+                    ry_delta = abs(torso_ry_series[t_idx] - ry0)
+                    spinning_here = ry_delta >= 35.0
+                    if not spinning_here and len(eval_times) >= 2:
+                        lo_i = max(0, t_idx - 1)
+                        hi_i = min(len(eval_times) - 1, t_idx + 1)
+                        dt = max(1e-4, eval_times[hi_i] - eval_times[lo_i])
+                        if abs(torso_ry_series[hi_i] - torso_ry_series[lo_i]) / dt >= 55.0:
+                            spinning_here = True
+                    if not spinning_here:
+                        continue
+
+                    if has_both_sides:
+                        best_l = max(
+                            (
+                                (abs(rot[2]), ai)
+                                for ai in left_arms
+                                for rot in (_v72_eval_bone_rot_deg(model, clip, ai, t_sec),)
+                                if abs(rot[0]) < 85.0
+                            ),
+                            default=(0.0, -1),
+                        )
+                        best_r = max(
+                            (
+                                (abs(rot[2]), ai)
+                                for ai in right_arms
+                                for rot in (_v72_eval_bone_rot_deg(model, clip, ai, t_sec),)
+                                if abs(rot[0]) < 85.0
+                            ),
+                            default=(0.0, -1),
+                        )
+                        if best_l[0] > 60.0 and best_r[0] > 60.0:
+                            abs_rz = max(best_l[0], best_r[0])
+                            dom_ai = best_l[1] if best_l[0] >= best_r[0] else best_r[1]
+                            if abs_rz > max_tpose_arm_rz:
+                                max_tpose_arm_rz = abs_rz
+                            if worst_tpose is None or abs_rz > worst_tpose["arm_rz_deg"]:
+                                worst_tpose = {
+                                    "type": "tpose_helicopter_spin",
+                                    "clip": clip.name,
+                                    "time": round(float(t_sec), 3),
+                                    "arm_bone": model.bones[dom_ai].name,
+                                    "arm_rz_deg": round(abs_rz, 2),
+                                    "torso_spin_deg": round(torso_spin_range, 2),
+                                }
+                    else:
+                        for ai in arm_bone_indices:
+                            arm_rx, _, arm_rz = _v72_eval_bone_rot_deg(model, clip, ai, t_sec)
+                            abs_rz = abs(arm_rz)
+                            if abs_rz > 60.0 and abs(arm_rx) < 85.0:
+                                if abs_rz > max_tpose_arm_rz:
+                                    max_tpose_arm_rz = abs_rz
+                                if worst_tpose is None or abs_rz > worst_tpose["arm_rz_deg"]:
+                                    worst_tpose = {
+                                        "type": "tpose_helicopter_spin",
+                                        "clip": clip.name,
+                                        "time": round(float(t_sec), 3),
+                                        "arm_bone": model.bones[ai].name,
+                                        "arm_rz_deg": round(abs_rz, 2),
+                                        "torso_spin_deg": round(torso_spin_range, 2),
+                                    }
+                if worst_tpose is not None:
+                    extreme_pose_anomalies.append(worst_tpose)
+
+        # 3b. Multi-segment tail chain cumulative curl past |sum(rx)| > 95 deg
+        for chain in tail_chains:
+            t_set = {round(t, 4) for t in base_times}
+            for bi in chain:
+                b = model.bones[bi]
+                am = clip.animators_by_uuid.get(b.uuid) or clip.animators_by_name.get(b.name)
+                if am is not None:
+                    for kf in am.channels.get("rotation") or []:
+                        t_set.add(round(max(0.0, min(clen, float(kf.time))), 4))
+            eval_times = sorted(t_set)
+            if len(eval_times) > 36:
+                idxs = np.linspace(0, len(eval_times) - 1, 36, dtype=int)
+                eval_times = [eval_times[int(i)] for i in idxs]
+
+            worst_curl: Optional[Dict[str, Any]] = None
+            for t_sec in eval_times:
+                seg_rxs = [_v72_eval_bone_rot_deg(model, clip, bi, t_sec)[0] for bi in chain]
+                cum_rx = float(sum(seg_rxs))
+                abs_curl = abs(cum_rx)
+                is_spider_curl = abs_curl > 95.0 and (
+                    len(chain) >= 3
+                    or (
+                        len(chain) == 2
+                        and seg_rxs[0] * seg_rxs[1] > 0.0
+                        and min(abs(seg_rxs[0]), abs(seg_rxs[1])) >= 40.0
+                    )
+                )
+                if is_spider_curl:
+                    if abs_curl > max_tail_curl_deg:
+                        max_tail_curl_deg = abs_curl
+                    if worst_curl is None or abs_curl > abs(worst_curl["cumulative_rx_deg"]):
+                        worst_curl = {
+                            "type": "tail_spider_curl",
+                            "clip": clip.name,
+                            "time": round(float(t_sec), 3),
+                            "chain": [model.bones[bi].name for bi in chain],
+                            "cumulative_rx_deg": round(cum_rx, 2),
+                        }
+            if worst_curl is not None:
+                extreme_pose_anomalies.append(worst_curl)
+
+    p_tpose = min(12.0, 6.5 + (max_tpose_arm_rz - 60.0) * 0.20) if max_tpose_arm_rz > 60.0 else 0.0
+    p_tail = min(12.0, 5.5 + (max_tail_curl_deg - 95.0) * 0.12) if max_tail_curl_deg > 95.0 else 0.0
+    extreme_pose_penalty = round(min(18.0, p_tpose + p_tail), 2)
+
+    if extreme_pose_anomalies and prescriptions is not None:
+        a0 = extreme_pose_anomalies[0]
+        _add_prescription(
+            prescriptions,
+            code="V72_EXTREME_POSE_ANOMALY",
+            axis="animation_fluidity_and_physics",
+            severity="major",
+            summary=(
+                f"Detected {len(extreme_pose_anomalies)} extreme pose anomaly/anomalies "
+                f"(primary: {a0['type']} in '{a0['clip']}' at t={a0['time']}s)."
+            ),
+            measured={"anomalies": extreme_pose_anomalies[:6]},
+            target={"arm_rz_during_spin_max_deg": 60.0, "tail_cumulative_rx_max_deg": 95.0},
+            fix="Keep arms angled naturally during torso turns (|rz| <= 60 deg) and cap tail chain cumulative pitch (|sum(rx)| <= 95 deg).",
+        )
+
+    # 4. R8 Motion & Texel Craft integration
+    r8_audit = oac.audit_motion_and_texel_craft(raw_data)
+    has_flipbook = _v72_has_flipbook_texture(raw_data)
+    frame_uv = _v72_frame_normalized_uv_metrics(raw_data) if has_flipbook else r8_audit
+
+    td_cv = float(r8_audit.get("td_cv") or 0.0)
+    uv_aniso_p90 = float(r8_audit.get("uv_aniso_p90") or 1.0)
+    eff_td_cv = float(frame_uv.get("td_cv") or td_cv)
+    eff_uv_aniso_p90 = float(frame_uv.get("uv_aniso_p90") or uv_aniso_p90)
+    molang_count = int(r8_audit.get("molang_count") or 0)
+    catmullrom_pct = float(r8_audit.get("catmullrom_pct") or 100.0)
+    tick_snapped_pct = float(r8_audit.get("tick_snapped_pct") or 100.0)
+    zero_thickness_plane_pct = float(r8_audit.get("zero_thickness_plane_pct") or 0.0)
+    r8_craft_score = float(r8_audit.get("craft_score") or 0.0)
+
+    uv_aniso_penalty = (
+        round(min(10.0, 2.5 + (eff_uv_aniso_p90 - 2.2) * 2.2), 2)
+        if eff_uv_aniso_p90 > 2.2
+        else 0.0
+    )
+    td_cv_penalty = (
+        round(min(4.0, (eff_td_cv - 0.35) * 10.0), 2)
+        if eff_td_cv > 0.35
+        else 0.0
+    )
+    molang_penalty = (
+        round(min(8.0, 3.0 + molang_count * 0.75), 2)
+        if molang_count > 0
+        else 0.0
+    )
+    r8_uv_molang_penalty = round(min(16.0, uv_aniso_penalty + td_cv_penalty + molang_penalty), 2)
+
+    if uv_aniso_penalty > 0.0 and prescriptions is not None:
+        _add_prescription(
+            prescriptions,
+            code="V72_SEVERE_UV_ANISOTROPY",
+            axis="uv_bleed_and_pixel_craft",
+            severity="major" if eff_uv_aniso_p90 >= 3.5 else "minor",
+            summary=(
+                f"Severe UV texel stretch detected (uv_aniso_p90={eff_uv_aniso_p90:.2f} > 2.20, td_cv={eff_td_cv:.3f})."
+            ),
+            measured={"uv_aniso_p90": eff_uv_aniso_p90, "td_cv": eff_td_cv},
+            target={"uv_aniso_p90_max": 1.35, "td_cv_max": 0.12},
+            fix="Normalize face UVs to uniform texel density via omni_anim_craft.normalize_texel_density_uvs().",
+        )
+    if molang_penalty > 0.0 and prescriptions is not None:
+        _add_prescription(
+            prescriptions,
+            code="V72_MOLANG_EXPRESSIONS_PRESENT",
+            axis="animation_fluidity_and_physics",
+            severity="major",
+            summary=f"Detected {molang_count} Molang string expression(s) in keyframes (ModelEngine R4 requires pure numeric values).",
+            measured={"molang_count": molang_count},
+            target={"molang_count": 0},
+            fix="Bake all Molang keyframes to 0.05s tick-snapped numeric catmullrom curves via omni_anim_craft.canonicalize_keyframes_meg4().",
+        )
+
+    total_v72_penalty = round(
+        floating_vfx_clutter_penalty
+        + floor_clip_penalty
+        + extreme_pose_penalty
+        + r8_uv_molang_penalty,
+        2,
+    )
+    human_calibrated_v72_score = round(
+        _clamp(float(human_calibrated_score) - total_v72_penalty, 0.0, 100.0),
+        2,
+    )
+
+    v72_audit = {
+        "audit_version": JUDGE_V72_VERSION,
+        "human_calibrated_v71_score": round(float(human_calibrated_score), 2),
+        "human_calibrated_v72_score": human_calibrated_v72_score,
+        "human_v72_grade": _grade_from_score(human_calibrated_v72_score),
+        "total_v72_penalty": total_v72_penalty,
+        "visible_non_hitbox_cube_count": n_vis,
+        "detached_all_cube_count": detached_all_count,
+        "detached_vfx_cube_count": detached_vfx_count,
+        "detached_unhidden_cube_count": detached_unhidden_count,
+        "detached_island_count": detached_island_count,
+        "detached_all_ratio": detached_all_ratio,
+        "detached_cube_names": detached_cube_names,
+        "floating_vfx_clutter_penalty": floating_vfx_clutter_penalty,
+        "floor_clip_depth_vox": floor_clip_depth_vox,
+        "pancake_drop_vox": pancake_drop_vox,
+        "floor_clip_flagged": floor_clip_flagged,
+        "floor_clip_events": floor_clip_events,
+        "floor_clip_penalty": floor_clip_penalty,
+        "extreme_pose_anomalies": extreme_pose_anomalies[:12],
+        "extreme_pose_anomaly_count": len(extreme_pose_anomalies),
+        "extreme_pose_penalty": extreme_pose_penalty,
+        "td_cv": round(td_cv, 4),
+        "uv_aniso_p90": round(uv_aniso_p90, 4),
+        "effective_uv_aniso_p90": round(eff_uv_aniso_p90, 4),
+        "has_flipbook_texture": has_flipbook,
+        "molang_count": molang_count,
+        "catmullrom_pct": round(catmullrom_pct, 2),
+        "tick_snapped_pct": round(tick_snapped_pct, 2),
+        "zero_thickness_plane_pct": round(zero_thickness_plane_pct, 2),
+        "r8_craft_score": round(r8_craft_score, 2),
+        "uv_aniso_penalty": uv_aniso_penalty,
+        "td_cv_penalty": td_cv_penalty,
+        "molang_penalty": molang_penalty,
+        "r8_uv_molang_penalty": r8_uv_molang_penalty,
+        "gates": {
+            "passes_vfx_clutter_gate": bool(floating_vfx_clutter_penalty == 0.0),
+            "passes_floor_clip_gate": bool(not floor_clip_flagged),
+            "passes_extreme_pose_gate": bool(len(extreme_pose_anomalies) == 0),
+            "passes_uv_aniso_gate": bool(eff_uv_aniso_p90 <= 2.2),
+            "passes_zero_molang_gate": bool(molang_count == 0),
+        },
+    }
+    return human_calibrated_v72_score, v72_audit
 
 
 # ---------------------------------------------------------------------------
@@ -3056,6 +6955,9 @@ def judge_model(
     render_size: int = 224,
     anim_frames: int = 36,
     save_views_dir: Optional[Union[str, Path]] = None,
+    framing_override: Optional[obr.FramingSpec] = None,
+    target_style_school: Optional[str] = None,
+    strict_commercial: bool = False,
 ) -> Dict[str, Any]:
     """Run full 7-axis visual, geometric, rig, UV, and animation evaluation on a 3D model."""
     p = Path(model_path)
@@ -3098,25 +7000,165 @@ def judge_model(
         model, views, resolved_arch, palette_spec, prior, prescriptions
     )
     s_sil, m_sil = _score_silhouette_and_proportions(
-        views, geom, resolved_arch, prior, prescriptions
+        views,
+        geom,
+        resolved_arch,
+        prior,
+        prescriptions,
+        model=model,
+        model_path=p,
+        prompt_hints=prompt_hints,
+        mesh=mesh,
+        framing_override=framing_override,
     )
     s_rig, m_rig, tree = _score_articulation_and_rest_pose(
-        model, geom, resolved_arch, prior, prescriptions
+        model, geom, resolved_arch, prior, prescriptions, views=views
     )
     s_anim, m_anim = _score_animation_fluidity_and_physics(
-        model, mesh, tree, resolved_arch, prior, prescriptions, anim_frames=anim_frames
+        model,
+        mesh,
+        tree,
+        resolved_arch,
+        prior,
+        prescriptions,
+        anim_frames=anim_frames,
+        model_path=p,
+        prompt_hints=prompt_hints,
     )
-    s_geom, m_geom = _score_geometry_cleanliness(geom, prescriptions)
+    s_geom, m_geom = _score_geometry_cleanliness(geom, prescriptions, model=model)
     s_uv, m_uv = _score_uv_bleed_and_pixel_craft(model, prescriptions)
     s_vfx, m_vfx = _score_vfx_and_detail_craft(
         model, views, geom, resolved_arch, prescriptions
     )
 
+    v64_diag = _compute_v64_style_commercial_diagnostics(
+        raw_data=raw_data,
+        model=model,
+        views=views,
+        resolved_arch=resolved_arch,
+        m_albedo=m_albedo,
+        m_sil=m_sil,
+        m_rig=m_rig,
+        m_anim=m_anim,
+        target_style_school=target_style_school,
+        prompt_hints=prompt_hints,
+    )
+    v65_diag = _compute_v65_organic_choreography_diagnostics(
+        raw_data=raw_data,
+        model=model,
+        resolved_arch=resolved_arch,
+    )
+    v64_diag["max_single_cube_volume_share"] = v65_diag["max_single_cube_volume_share"]
+    v64_diag["chamfer_facet_ratio"] = v65_diag["chamfer_facet_ratio"]
+    v64_diag["choreography_variety_score"] = v65_diag["choreography_variety_score"]
+
+    strict_penalty = 0.0
+    if strict_commercial:
+        anim_st = v64_diag["commercial_anim_states"]
+        if anim_st["missing_states"]:
+            strict_penalty += min(6.0, 1.5 * len(anim_st["missing_states"]))
+            _add_prescription(
+                prescriptions,
+                code="MISSING_COMMERCIAL_ANIM_STATE",
+                axis="animation_fluidity_and_physics",
+                severity="major",
+                summary=(
+                    f"Missing commercial animation state(s): {', '.join(anim_st['missing_states'])} "
+                    f"(coverage={anim_st['coverage_ratio']:.0%})."
+                ),
+                measured=anim_st["present_states"],
+                target=anim_st["required_states"],
+                fix="Run omni_commercial_pack.ensure_commercial_animations() to complete all required commercial states.",
+            )
+        if anim_st["has_duplicate_clips"]:
+            strict_penalty += 4.0
+            pairs_txt = ", ".join(f"{a}=={b}" for a, b in anim_st["duplicate_clip_pairs"])
+            _add_prescription(
+                prescriptions,
+                code="DUPLICATE_ANIMATION_CLIP",
+                axis="animation_fluidity_and_physics",
+                severity="major",
+                summary=f"Duplicate/shallow-copied animation clip(s) detected: {pairs_txt}.",
+                measured=anim_st["duplicate_clip_pairs"],
+                target=[],
+                fix="Author genuinely distinct choreography per clip (never copy attack onto skill_cast).",
+            )
+        ssm = v64_diag["style_school_match"]
+        if ssm["evaluated"] and not ssm["passed"]:
+            strict_penalty += 3.0
+            _add_prescription(
+                prescriptions,
+                code="STYLE_SCHOOL_MISMATCH",
+                axis="silhouette_and_proportions",
+                severity="minor",
+                summary=(
+                    f"Model aligned {ssm['match_score']}% with target style school '{ssm['target_school']}' "
+                    f"({'; '.join(ssm['notes'][:3])})."
+                ),
+                measured=ssm["checks"],
+                target={"target_school": ssm["target_school"], "match_score_min": 70.0},
+                fix="Adjust geometry rotation density, palette discipline, and value contrast to match the target style school.",
+            )
+        if (
+            resolved_arch in ARTICULATED_CREATURE_ARCHETYPES
+            and v65_diag["max_single_cube_volume_share"] > 0.14
+        ):
+            strict_penalty += 3.5
+            _add_prescription(
+                prescriptions,
+                code="MONOLITHIC_BOXY_TORSO",
+                axis="silhouette_and_proportions",
+                severity="major",
+                summary=(
+                    f"Single solid cube '{v65_diag['largest_cube_name']}' on bone '{v65_diag['largest_cube_bone']}' "
+                    f"consumes {v65_diag['max_single_cube_volume_share']:.1%} of total model volume (> 14% cap)."
+                ),
+                measured={
+                    "max_single_cube_volume_share": v65_diag["max_single_cube_volume_share"],
+                    "largest_cube_name": v65_diag["largest_cube_name"],
+                    "largest_cube_dims": v65_diag["largest_cube_dims"],
+                },
+                target={"max_single_cube_volume_share_max": 0.095},
+                fix="Decompose monolithic torso/head/abdomen blocks into 9-12 chamfered 15-45 deg plates and tapered sub-volumes (each <= 8.5% volume).",
+            )
+
     total = round(
-        _clamp(s_albedo + s_sil + s_rig + s_anim + s_geom + s_uv + s_vfx, 0.0, 100.0),
+        _clamp(
+            s_albedo + s_sil + s_rig + s_anim + s_geom + s_uv + s_vfx - strict_penalty,
+            0.0,
+            100.0,
+        ),
         2,
     )
     grade = _grade_from_score(total)
+
+    subscores_map = {
+        "albedo_material_fidelity": s_albedo,
+        "silhouette_and_proportions": s_sil,
+        "articulation_and_rest_pose": s_rig,
+        "animation_fluidity_and_physics": s_anim,
+        "geometry_cleanliness": s_geom,
+        "uv_bleed_and_pixel_craft": s_uv,
+        "vfx_and_detail_craft": s_vfx,
+    }
+    human_calibrated_score, v71_diag = _compute_v71_watertight_kinematics_and_human_score(
+        raw_data=raw_data,
+        model=model,
+        geom=geom,
+        resolved_arch=resolved_arch,
+        subscores=subscores_map,
+        m_anim=m_anim,
+        v64_diag=v64_diag,
+        v65_diag=v65_diag,
+    )
+    human_calibrated_v72_score, v72_audit = _compute_v72_critic_calibrated_audit(
+        raw_data=raw_data,
+        model=model,
+        resolved_arch=resolved_arch,
+        human_calibrated_score=human_calibrated_score,
+        v71_diag=v71_diag,
+        prescriptions=prescriptions,
+    )
 
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
     prescriptions.sort(key=lambda item: (severity_rank.get(item["severity"], 3), item["axis"], item["code"]))
@@ -3150,20 +7192,17 @@ def judge_model(
     }
 
     return {
+        "schema_version": SCHEMA_VERSION,
+        "judge_version": JUDGE_VERSION,
         "model": model.name,
         "path": str(p),
         "score": total,
         "grade": grade,
+        "human_calibrated_score": human_calibrated_score,
+        "human_calibrated_v72_score": human_calibrated_v72_score,
         "archetype": resolved_arch,
-        "subscores": {
-            "albedo_material_fidelity": s_albedo,
-            "silhouette_and_proportions": s_sil,
-            "articulation_and_rest_pose": s_rig,
-            "animation_fluidity_and_physics": s_anim,
-            "geometry_cleanliness": s_geom,
-            "uv_bleed_and_pixel_craft": s_uv,
-            "vfx_and_detail_craft": s_vfx,
-        },
+        "resolved_backdrop": m_albedo.get("resolved_backdrop"),
+        "subscores": subscores_map,
         "metrics": {
             "albedo_material_fidelity": m_albedo,
             "silhouette_and_proportions": m_sil,
@@ -3173,9 +7212,63 @@ def judge_model(
             "uv_bleed_and_pixel_craft": m_uv,
             "vfx_and_detail_craft": m_vfx,
         },
+        "v64_style_commercial": v64_diag,
+        "v65_organic_choreography": v65_diag,
+        "v71_watertight_kinematics": v71_diag,
+        "v72_critic_calibrated_audit": v72_audit,
         "prescriptions": prescriptions,
         "corpus_comparison": corpus_comparison,
     }
+
+
+def judge_bbmodel(
+    bb_or_path: Union[Mapping[str, Any], str, Path],
+    archetype: Optional[str] = None,
+    expected_palette: Optional[Union[str, Mapping[str, Any]]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+    priors: Optional[Mapping[str, Any]] = None,
+    render_size: int = 224,
+    anim_frames: int = 36,
+    save_views_dir: Optional[Union[str, Path]] = None,
+    framing_override: Optional[obr.FramingSpec] = None,
+    target_style_school: Optional[str] = None,
+    strict_commercial: bool = False,
+) -> Dict[str, Any]:
+    """Evaluate a .bbmodel file path or in-memory .bbmodel dict with Judge v7.1 + v7.2 critic calibration."""
+    if isinstance(bb_or_path, (str, Path)):
+        return judge_model(
+            bb_or_path,
+            archetype=archetype,
+            expected_palette=expected_palette,
+            prompt_hints=prompt_hints,
+            priors=priors,
+            render_size=render_size,
+            anim_frames=anim_frames,
+            save_views_dir=save_views_dir,
+            framing_override=framing_override,
+            target_style_school=target_style_school,
+            strict_commercial=strict_commercial,
+        )
+    if not isinstance(bb_or_path, Mapping):
+        raise TypeError("bb_or_path must be a file path or .bbmodel mapping.")
+    name_raw = str(bb_or_path.get("name") or bb_or_path.get("model_identifier") or "model")
+    safe_stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", name_raw).strip("_") or "model"
+    with tempfile.TemporaryDirectory(prefix="omni_judge_bb_") as td:
+        tmp_bb = Path(td) / f"{safe_stem}.bbmodel"
+        tmp_bb.write_text(json.dumps(dict(bb_or_path)), encoding="utf-8")
+        return judge_model(
+            tmp_bb,
+            archetype=archetype,
+            expected_palette=expected_palette,
+            prompt_hints=prompt_hints,
+            priors=priors,
+            render_size=render_size,
+            anim_frames=anim_frames,
+            save_views_dir=save_views_dir,
+            framing_override=framing_override,
+            target_style_school=target_style_school,
+            strict_commercial=strict_commercial,
+        )
 
 
 def discover_models_in_dir(
@@ -3226,6 +7319,8 @@ def judge_directory(
         )
 
     scores = [r["score"] for r in results]
+    human_scores = [r["human_calibrated_score"] for r in results]
+    human_v72_scores = [r["human_calibrated_v72_score"] for r in results]
     axis_names = (
         "albedo_material_fidelity",
         "silhouette_and_proportions",
@@ -3246,6 +7341,7 @@ def judge_directory(
 
     return {
         "schema_version": SCHEMA_VERSION,
+        "judge_version": JUDGE_VERSION,
         "evaluated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "target_dir": str(Path(target_dir).resolve()),
         "model_count": len(results),
@@ -3253,6 +7349,14 @@ def judge_directory(
         "median_score": round(float(np.median(scores)), 2) if scores else 0.0,
         "min_score": round(float(min(scores)), 2) if scores else 0.0,
         "max_score": round(float(max(scores)), 2) if scores else 0.0,
+        "mean_human_calibrated_score": round(float(np.mean(human_scores)), 2) if human_scores else 0.0,
+        "median_human_calibrated_score": round(float(np.median(human_scores)), 2) if human_scores else 0.0,
+        "min_human_calibrated_score": round(float(min(human_scores)), 2) if human_scores else 0.0,
+        "max_human_calibrated_score": round(float(max(human_scores)), 2) if human_scores else 0.0,
+        "mean_human_calibrated_v72_score": round(float(np.mean(human_v72_scores)), 2) if human_v72_scores else 0.0,
+        "median_human_calibrated_v72_score": round(float(np.median(human_v72_scores)), 2) if human_v72_scores else 0.0,
+        "min_human_calibrated_v72_score": round(float(min(human_v72_scores)), 2) if human_v72_scores else 0.0,
+        "max_human_calibrated_v72_score": round(float(max(human_v72_scores)), 2) if human_v72_scores else 0.0,
         "grade_distribution": dict(sorted(grade_dist.items())),
         "axis_means": axis_means,
         "top_prescriptions": dict(rx_counter.most_common(15)),
@@ -3494,7 +7598,42 @@ def judge_2d_sprite_animation(
     travel_s = _clamp(centroid_travel / max(2.0, min(fw, fh) * 0.25), 0.0, 1.0)
     coh_s = _clamp(mean_coherence / 0.45, 0.0, 1.0)
     act_s = _clamp(mean_active_px / max(6.0, fw * fh * 0.04), 0.0, 1.0)
-    s_arcs = round(20.0 * (0.40 * travel_s + 0.35 * coh_s + 0.25 * act_s), 2)
+    s_arcs_raw = 20.0 * (0.40 * travel_s + 0.35 * coh_s + 0.25 * act_s)
+
+    # 4b. INTERIOR_MOTION_RATIO: require >= 8% temporal variance inside persistent base silhouette
+    interior_motion_ratio = 0.0
+    if n_frames >= 2:
+        op_stack = np.stack([fr[:, :, 3] >= 128 for fr in frames], axis=0)
+        persist_frac = op_stack.mean(axis=0)
+        base_sil = persist_frac >= 0.75
+        if not np.any(base_sil):
+            base_sil = persist_frac >= 0.50
+        base_cnt = int(base_sil.sum())
+        if base_cnt > 0:
+            rgb_stack = np.stack([fr[:, :, :3].astype(np.float32) for fr in frames], axis=0)
+            px_range = (rgb_stack.max(axis=0) - rgb_stack.min(axis=0)).max(axis=2)
+            interior_active = int(((px_range >= 16.0) & base_sil).sum())
+            interior_motion_ratio = float(interior_active / float(base_cnt))
+        if interior_motion_ratio < 0.08:
+            pen_int = min(8.0, (0.08 - interior_motion_ratio) * 85.0 + 1.8)
+            s_arcs_raw = max(0.0, s_arcs_raw - pen_int)
+            if interior_motion_ratio < 0.04:
+                s_arcs_raw = min(s_arcs_raw, 12.0)
+            _add_prescription(
+                prescriptions,
+                code="LOW_INTERIOR_MOTION",
+                axis="smear_and_energy_arcs",
+                severity="major",
+                summary=(
+                    f"Base sprite silhouette is nearly frozen (interior_motion_ratio={interior_motion_ratio:.1%} < 8%); "
+                    f"animation relies mostly on exterior orbiters."
+                ),
+                measured={"interior_motion_ratio": round(interior_motion_ratio, 4)},
+                target={"interior_motion_ratio_min": 0.08},
+                fix="Animate the sprite interior directly (diagonal blade-edge specular glint sweeps, breathing gem core, shifting fur/ember highlights) rather than orbiting an external ring over a static body.",
+            )
+
+    s_arcs = round(_clamp(s_arcs_raw, 0.0, 20.0), 2)
     if s_arcs < 10.0:
         _add_prescription(
             prescriptions,
@@ -3507,7 +7646,7 @@ def judge_2d_sprite_animation(
             fix="Drive a coherent traveling glint sweep, ember wave, or energy smear arc across consecutive frames.",
         )
 
-    # 5. oklab_realism (0..20)
+    # 5. oklab_realism (0..20) + JAPPA_HUE_SHIFTED_OUTLINE
     frame_stats = [oc.analyze_texture_image(fr) for fr in frames]
     mean_dL = float(np.mean([st["dL"] for st in frame_stats]))
     mean_dh = float(np.mean([st["abs_dh_deg"] for st in frame_stats]))
@@ -3515,12 +7654,44 @@ def judge_2d_sprite_animation(
     max_spec_cluster = max(int(st["max_specular_cluster_px"]) for st in frame_stats)
     mean_spec_ratio = float(np.mean([st["specular_ratio"] for st in frame_stats]))
 
+    pure_black_ratios: List[float] = []
+    for fr in frames:
+        op = fr[:, :, 3] >= 128
+        if int(op.sum()) >= 8:
+            pad = np.zeros((fh + 2, fw + 2), dtype=bool)
+            pad[1:-1, 1:-1] = op
+            out_m = op & ((~pad[:-2, 1:-1]) | (~pad[2:, 1:-1]) | (~pad[1:-1, :-2]) | (~pad[1:-1, 2:]))
+            if np.any(out_m):
+                out_rgb = fr[out_m][:, :3]
+                pure_blk = (out_rgb[:, 0] <= 8) & (out_rgb[:, 1] <= 8) & (out_rgb[:, 2] <= 8)
+                pure_black_ratios.append(float(pure_blk.mean()))
+    pure_black_outline_ratio = float(np.mean(pure_black_ratios)) if pure_black_ratios else 0.0
+
     dl_s = _clamp((mean_dL - 0.12) / 0.36, 0.0, 1.0)
     dh_s = _clamp(mean_dh / 18.0, 0.0, 1.0)
     grain_s = 1.0 if (0.035 <= mean_grain <= 0.16) else _clamp(1.0 - abs(mean_grain - 0.08) / 0.12, 0.2, 1.0)
     spec_limit = 20 if max(fw, fh) <= 16 else 48
     spec_s = 1.0 if (max_spec_cluster <= spec_limit and mean_spec_ratio <= 0.28) else 0.45
-    s_oklab = round(20.0 * (0.35 * dl_s + 0.25 * dh_s + 0.25 * grain_s + 0.15 * spec_s), 2)
+    s_oklab_raw = 20.0 * (0.35 * dl_s + 0.25 * dh_s + 0.25 * grain_s + 0.15 * spec_s)
+
+    if pure_black_outline_ratio > 0.20:
+        blk_pen = min(6.0, (pure_black_outline_ratio - 0.20) * 8.5 + 1.5)
+        s_oklab_raw = max(0.0, s_oklab_raw - blk_pen)
+        _add_prescription(
+            prescriptions,
+            code="PURE_BLACK_OUTLINE",
+            axis="oklab_realism",
+            severity="major",
+            summary=(
+                f"Sprite outline uses harsh pure #000000 black on {pure_black_outline_ratio:.1%} "
+                f"of outline pixels (target <= 20%; use Jappa dark hue-shifted outlines)."
+            ),
+            measured={"pure_black_outline_ratio": round(pure_black_outline_ratio, 4)},
+            target={"pure_black_outline_ratio_max": 0.20},
+            fix="Replace pure #000000 outlines with Jappa dark hue-shifted selective outlines (Oklab L=0.18-0.30, C>=0.04) tinted toward each region's shadow hue.",
+        )
+
+    s_oklab = round(_clamp(s_oklab_raw, 0.0, 20.0), 2)
 
     total = round(_clamp(s_palette + s_silhouette + s_temporal + s_arcs + s_oklab, 0.0, 100.0), 2)
     return {
@@ -3552,6 +7723,8 @@ def judge_2d_sprite_animation(
             "delta_cv": round(delta_cv, 3),
             "centroid_travel_px": round(centroid_travel, 3),
             "arc_coherence": round(mean_coherence, 4),
+            "interior_motion_ratio": round(interior_motion_ratio, 4),
+            "pure_black_outline_ratio": round(pure_black_outline_ratio, 4),
             "mean_dL": round(mean_dL, 4),
             "mean_abs_dh_deg": round(mean_dh, 2),
             "mean_micro_grain_std": round(mean_grain, 4),
@@ -3590,6 +7763,8 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p_j.add_argument("--priors", default=str(DEFAULT_PRIORS_PATH))
     p_j.add_argument("--render-size", type=int, default=224)
     p_j.add_argument("--anim-frames", type=int, default=36)
+    p_j.add_argument("--style-school", default=None)
+    p_j.add_argument("--strict-commercial", action="store_true")
     p_j.add_argument("--save-views-dir", default=None)
     p_j.add_argument("--out", default=None)
 
@@ -3634,6 +7809,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             render_size=args.render_size,
             anim_frames=args.anim_frames,
             save_views_dir=args.save_views_dir,
+            target_style_school=args.style_school,
+            strict_commercial=args.strict_commercial,
         )
         text = json.dumps(res, indent=2)
         if args.out:

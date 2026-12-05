@@ -32,10 +32,44 @@ from PIL import Image, ImageDraw
 SCHEMA_VERSION = "4.0"
 
 PENETRATION_THRESHOLD_VOXELS = 0.08
+SOCKET_HINGE_MAX_PENETRATION_VOXELS = 8.0
+THIN_PLANE_MAX_THICKNESS_VOXELS = 0.25
+JOINT_AIR_GAP_THRESHOLD_VOXELS = 0.15
 COPLANAR_PLANE_TOL_VOXELS = 0.02
 COPLANAR_NORMAL_DOT_MIN = 0.999
 COPLANAR_OVERLAP_AREA_MIN = 0.25
+CSG_FLOATING_SEP_THRESHOLD_VOXELS = 0.10
+CSG_MICRO_FLOATING_SEP_THRESHOLD_VOXELS = 0.04
+CSG_WELDED_PEN_THRESHOLD_VOXELS = 0.05
 SPECULAR_L_THRESHOLD = 0.86
+
+FLOATING_VFX_BONE_TOKENS: Tuple[str, ...] = (
+    "vfx",
+    "fx_",
+    "ef_",
+    "aura",
+    "orbit",
+    "slash",
+    "beam",
+    "breath",
+    "halo",
+    "wisp",
+    "orb",
+    "particle",
+    "ring",
+    "flame",
+    "fire",
+    "spark",
+    "projectile",
+    "shockwave",
+    "float",
+    "hover",
+    "lantern",
+    "petal",
+    "blossom",
+    "spirit",
+    "tassel",
+)
 
 NESTED_ARCHIVE_EXTS: frozenset[str] = frozenset(
     {".zip", ".rar", ".7z", ".tar", ".tgz", ".gz", ".bz2", ".xz"}
@@ -535,6 +569,8 @@ class OBB:
     rotated: bool = False
     aabb_min: np.ndarray = None  # type: ignore[assignment]
     aabb_max: np.ndarray = None  # type: ignore[assignment]
+    bone_uuid: str = ""
+    bone_name: str = ""
 
     def __post_init__(self) -> None:
         aabb_half = np.abs(self.axes) @ self.half_extents
@@ -805,16 +841,91 @@ def _is_hitbox_name(name: str) -> bool:
     return False
 
 
-def extract_obbs_from_bbmodel(
+def _is_floating_vfx_bone_name(name: str) -> bool:
+    low = name.strip().lower()
+    if not low or _is_hitbox_name(low):
+        return True
+    return any(tok in low for tok in FLOATING_VFX_BONE_TOKENS)
+
+
+def _point_to_obb_distance(pt: np.ndarray, o: OBB) -> float:
+    rel = o.axes.T @ (pt - o.center)
+    excess = np.maximum(0.0, np.abs(rel) - o.half_extents)
+    return float(np.linalg.norm(excess))
+
+
+def _obb_corners(o: OBB) -> np.ndarray:
+    signs = np.array(
+        [
+            [-1.0, -1.0, -1.0],
+            [-1.0, -1.0, 1.0],
+            [-1.0, 1.0, -1.0],
+            [-1.0, 1.0, 1.0],
+            [1.0, -1.0, -1.0],
+            [1.0, -1.0, 1.0],
+            [1.0, 1.0, -1.0],
+            [1.0, 1.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+    local_pts = signs * o.half_extents[None, :]
+    return o.center[None, :] + local_pts @ o.axes.T
+
+
+def _obb_separation_distance(a: OBB, b: OBB) -> float:
+    """Nearest Euclidean separation distance in voxels between two 3D OBBs (0.0 if intersecting)."""
+    if _sat_penetration_depth(a, b) > 0.0:
+        return 0.0
+
+    # Exact separating-axis lower bound along the 6 face normals
+    t = b.center - a.center
+    A = a.axes
+    B = b.axes
+    eA = a.half_extents
+    eB = b.half_extents
+    absR = np.abs(A.T @ B) + 1e-9
+    tA = A.T @ t
+    tB = B.T @ t
+    max_sep = 0.0
+    for i in range(3):
+        ra = float(eA[i])
+        rb = float(eB[0] * absR[i, 0] + eB[1] * absR[i, 1] + eB[2] * absR[i, 2])
+        sep = abs(float(tA[i])) - (ra + rb)
+        if sep > max_sep:
+            max_sep = sep
+    for j in range(3):
+        ra = float(eA[0] * absR[0, j] + eA[1] * absR[1, j] + eA[2] * absR[2, j])
+        rb = float(eB[j])
+        sep = abs(float(tB[j])) - (ra + rb)
+        if sep > max_sep:
+            max_sep = sep
+
+    # Tight upper bound from corners and face centers of each OBB to the other
+    pts_a = _obb_corners(a)
+    pts_b = _obb_corners(b)
+    rel_b_in_a = (pts_b - a.center[None, :]) @ A
+    exc_b = np.maximum(0.0, np.abs(rel_b_in_a) - eA[None, :])
+    d_b_to_a = float(np.linalg.norm(exc_b, axis=1).min())
+
+    rel_a_in_b = (pts_a - b.center[None, :]) @ B
+    exc_a = np.maximum(0.0, np.abs(rel_a_in_b) - eB[None, :])
+    d_a_to_b = float(np.linalg.norm(exc_a, axis=1).min())
+
+    # Include centers to handle crossed-bar configurations cleanly
+    d_cent = min(_point_to_obb_distance(b.center, a), _point_to_obb_distance(a.center, b))
+    upper = min(d_b_to_a, d_a_to_b, d_cent)
+    return max(max_sep, upper) if upper <= max_sep * 1.75 + 0.05 else max_sep
+
+
+def _extract_obbs_and_hierarchy_from_bbmodel(
     data: Mapping[str, Any],
     include_hidden: bool = False,
-) -> Tuple[List[OBB], Dict[str, Any]]:
-    """Build world-space OBBs from a parsed .bbmodel dict with full parent group rotation chains."""
+) -> Tuple[List[OBB], Dict[str, Any], Dict[str, str], Dict[str, str]]:
+    """Build world-space OBBs plus parent-child bone maps from a parsed .bbmodel dict."""
     elements = data.get("elements")
     if not isinstance(elements, list):
         elements = []
 
-    # Support both legacy inline outliner dicts and Blockbench v5 top-level groups list
     groups_by_uuid: Dict[str, Mapping[str, Any]] = {}
     raw_groups = data.get("groups")
     if isinstance(raw_groups, list):
@@ -822,16 +933,21 @@ def extract_obbs_from_bbmodel(
             if isinstance(g, Mapping) and isinstance(g.get("uuid"), str):
                 groups_by_uuid[g["uuid"]] = g
 
-    # Walk outliner tree to record ancestor group chains for each element UUID
     elem_ancestors: Dict[str, List[Mapping[str, Any]]] = {}
+    elem_bone_id: Dict[str, str] = {}
+    elem_bone_name: Dict[str, str] = {}
     elem_hidden_by_group: Dict[str, bool] = {}
     elem_in_hitbox_group: Dict[str, bool] = {}
+    bone_parent: Dict[str, str] = {}
+    bone_names: Dict[str, str] = {}
     bone_count = 0
     max_bone_depth = 0
 
     def walk_outliner(
         nodes: Any,
         ancestors: List[Mapping[str, Any]],
+        parent_bone_id: str,
+        parent_bone_name: str,
         hidden: bool,
         in_hitbox: bool,
         depth: int,
@@ -849,38 +965,48 @@ def extract_obbs_from_bbmodel(
                     g_name = str(g.get("name", ""))
                     g_hidden = hidden or (g.get("visibility") is False) or (g.get("export") is False)
                     g_hitbox = in_hitbox or _is_hitbox_name(g_name)
+                    bone_parent[node] = parent_bone_id
+                    bone_names[node] = g_name
                     walk_outliner(
                         g.get("children", []),
                         ancestors + [g],
+                        node,
+                        g_name,
                         g_hidden,
                         g_hitbox,
                         depth + 1,
                     )
                 else:
                     elem_ancestors[node] = list(ancestors)
+                    elem_bone_id[node] = parent_bone_id
+                    elem_bone_name[node] = parent_bone_name
                     elem_hidden_by_group[node] = hidden
                     elem_in_hitbox_group[node] = in_hitbox
             elif isinstance(node, Mapping):
-                # Inline group dict
                 g_uuid = node.get("uuid")
                 g_ref = groups_by_uuid.get(g_uuid, node) if isinstance(g_uuid, str) else node
                 bone_count += 1
                 if depth + 1 > max_bone_depth:
                     max_bone_depth = depth + 1
+                g_id = str(g_uuid) if isinstance(g_uuid, str) and g_uuid else f"__grp_{bone_count}"
                 g_name = str(g_ref.get("name", node.get("name", "")))
                 g_vis = node.get("visibility", g_ref.get("visibility", True))
                 g_exp = node.get("export", g_ref.get("export", True))
                 g_hidden = hidden or (g_vis is False) or (g_exp is False)
                 g_hitbox = in_hitbox or _is_hitbox_name(g_name)
+                bone_parent[g_id] = parent_bone_id
+                bone_names[g_id] = g_name
                 walk_outliner(
                     node.get("children", []),
                     ancestors + [g_ref],
+                    g_id,
+                    g_name,
                     g_hidden,
                     g_hitbox,
                     depth + 1,
                 )
 
-    walk_outliner(data.get("outliner", []), [], False, False, 0)
+    walk_outliner(data.get("outliner", []), [], "", "", False, False, 0)
 
     obbs: List[OBB] = []
     cube_count = 0
@@ -936,7 +1062,6 @@ def extract_obbs_from_bbmodel(
         axes = np.eye(3, dtype=np.float64)
         rotated = False
 
-        # Apply cube's own rotation around cube origin
         rot_vec = _safe_vec3(el.get("rotation"))
         if np.any(np.abs(rot_vec) > 1e-6):
             rotated = True
@@ -945,7 +1070,6 @@ def extract_obbs_from_bbmodel(
             o_cube = _safe_vec3(el.get("origin"))
             center, axes = _apply_rotation_about_origin(center, axes, R_cube, o_cube)
 
-        # Apply parent group chain rotations from immediate parent up to root
         ancestors = elem_ancestors.get(el_uuid, [])
         for grp in reversed(ancestors):
             g_rot = _safe_vec3(grp.get("rotation"))
@@ -963,6 +1087,8 @@ def extract_obbs_from_bbmodel(
                 half_extents=half_extents,
                 inflate=inflate,
                 rotated=rotated,
+                bone_uuid=elem_bone_id.get(el_uuid, ""),
+                bone_name=elem_bone_name.get(el_uuid, ""),
             )
         )
 
@@ -978,6 +1104,15 @@ def extract_obbs_from_bbmodel(
         "max_bone_depth": max_bone_depth,
         "unique_rotations_count": len(unique_rotations),
     }
+    return obbs, meta, bone_parent, bone_names
+
+
+def extract_obbs_from_bbmodel(
+    data: Mapping[str, Any],
+    include_hidden: bool = False,
+) -> Tuple[List[OBB], Dict[str, Any]]:
+    """Build world-space OBBs from a parsed .bbmodel dict with full parent group rotation chains."""
+    obbs, meta, _, _ = _extract_obbs_and_hierarchy_from_bbmodel(data, include_hidden=include_hidden)
     return obbs, meta
 
 
@@ -1121,8 +1256,10 @@ def audit_obb_geometry(
     include_hidden: bool = False,
     penetration_threshold: float = PENETRATION_THRESHOLD_VOXELS,
 ) -> Dict[str, Any]:
-    """Run exact 15-axis SAT interpenetration and coplanar z-fight analysis on a 3D model or OBB list."""
+    """Run exact 15-axis SAT interpenetration, socket-hinge, air-gap, and coplanar z-fight analysis."""
     meta: Dict[str, Any]
+    bone_parent: Dict[str, str] = {}
+    bone_names: Dict[str, str] = {}
     if isinstance(model_or_obbs, Mapping):
         if model_format == "auto":
             is_bb = (
@@ -1135,7 +1272,9 @@ def audit_obb_geometry(
         else:
             fmt = model_format
         if fmt == "bbmodel":
-            obbs, meta = extract_obbs_from_bbmodel(model_or_obbs, include_hidden=include_hidden)
+            obbs, meta, bone_parent, bone_names = _extract_obbs_and_hierarchy_from_bbmodel(
+                model_or_obbs, include_hidden=include_hidden
+            )
         else:
             obbs, meta = extract_obbs_from_mc_json(model_or_obbs)
     else:
@@ -1167,6 +1306,31 @@ def audit_obb_geometry(
             "interpenetration_rate": 0.0,
             "coplanar_zfight_pairs": 0,
             "concentric_inflate_pairs": 0,
+            "socket_hinge_pairs": 0,
+            "same_bone_sculpt_pairs": 0,
+            "alpha_cutout_plane_count": 0,
+            "joint_air_gap_audit": {
+                "parent_child_pairs": 0,
+                "socket_embedded_pairs": 0,
+                "air_gap_pairs": 0,
+                "max_joint_gap_voxels": 0.0,
+                "air_gap_details": [],
+            },
+            "csg_welding_audit": {
+                "structural_cube_count": 0,
+                "floating_cube_count": 0,
+                "floating_cube_ratio": 0.0,
+                "micro_floating_cube_count": 0,
+                "micro_floating_cube_ratio": 0.0,
+                "welded_cube_count": 0,
+                "welded_cube_ratio": 0.0,
+                "touching_cube_count": 0,
+                "sibling_welded_ratio": 1.0,
+                "overall_nn_sep_p50": 0.0,
+                "disconnected_components": 0,
+                "fragmentation_ratio": 0.0,
+                "same_bone_csg_weld_pairs": 0,
+            },
             "inflate_stats": {
                 "nonzero_count": 0,
                 "distinct_inflates": [],
@@ -1180,29 +1344,267 @@ def audit_obb_geometry(
     bbox = all_maxs - all_mins
 
     rotated_count = sum(1 for o in obbs if o.rotated)
+    alpha_cutout_plane_count = sum(
+        1 for o in obbs if float(np.min(o.half_extents) * 2.0) <= THIN_PLANE_MAX_THICKNESS_VOXELS + 1e-6
+    )
     inflates = [o.inflate for o in obbs]
     nonzero_inflates = [round(v, 4) for v in inflates if abs(v) > 1e-6]
     distinct_inflates = sorted(set(nonzero_inflates))
+
+    # Group OBBs by owning bone UUID and resolve immediate cube-owning parent bone
+    bone_obbs: Dict[str, List[OBB]] = defaultdict(list)
+    for o in obbs:
+        if o.bone_uuid:
+            bone_obbs[o.bone_uuid].append(o)
+
+    def _effective_structural_parent(bid: str) -> str:
+        cur = bone_parent.get(bid, "")
+        hops = 0
+        while cur and cur not in bone_obbs and hops < 2:
+            if _is_floating_vfx_bone_name(bone_names.get(cur, "")):
+                return ""
+            cur = bone_parent.get(cur, "")
+            hops += 1
+        return cur if (cur and cur in bone_obbs) else ""
+
+    eff_parent: Dict[str, str] = {
+        bid: _effective_structural_parent(bid) for bid in bone_obbs
+    }
+
+    def _is_direct_parent_child_structural(ba: str, bb: str) -> bool:
+        if not ba or not bb or ba == bb:
+            return False
+        if _is_floating_vfx_bone_name(bone_names.get(ba, "")) or _is_floating_vfx_bone_name(
+            bone_names.get(bb, "")
+        ):
+            return False
+        if bone_parent.get(ba) == bb or bone_parent.get(bb) == ba:
+            return True
+        return eff_parent.get(ba) == bb or eff_parent.get(bb) == ba
 
     pairs = _broadphase_candidate_pairs(obbs, margin=COPLANAR_PLANE_TOL_VOXELS + 0.005)
     interpenetrating_pairs = 0
     max_penetration = 0.0
     coplanar_zfight_pairs = 0
     concentric_inflate_pairs = 0
+    socket_hinge_pairs = 0
+    same_bone_sculpt_pairs = 0
 
     for i, j in pairs:
         oa = obbs[i]
         ob = obbs[j]
         pen = _sat_penetration_depth(oa, ob)
+        is_zf = _has_coplanar_zfight(oa, ob)
+        if is_zf:
+            coplanar_zfight_pairs += 1
         if pen > penetration_threshold:
             if _is_concentric_inflate_pair(oa, ob):
                 concentric_inflate_pairs += 1
+            elif (
+                (not is_zf)
+                and pen <= SOCKET_HINGE_MAX_PENETRATION_VOXELS
+                and _is_direct_parent_child_structural(oa.bone_uuid, ob.bone_uuid)
+            ):
+                socket_hinge_pairs += 1
             else:
                 interpenetrating_pairs += 1
                 if pen > max_penetration:
                     max_penetration = pen
-        if _has_coplanar_zfight(oa, ob):
-            coplanar_zfight_pairs += 1
+                if (
+                    (not is_zf)
+                    and oa.bone_uuid
+                    and oa.bone_uuid == ob.bone_uuid
+                ):
+                    same_bone_sculpt_pairs += 1
+
+    # Structural parent-child joint air-gap audit
+    pc_pairs = 0
+    socket_embedded = 0
+    air_gap_pairs = 0
+    max_joint_gap = 0.0
+    air_gap_details: List[Dict[str, Any]] = []
+
+    for child_id, c_obbs in bone_obbs.items():
+        child_name = bone_names.get(child_id, "")
+        if _is_floating_vfx_bone_name(child_name):
+            continue
+        parent_id = eff_parent.get(child_id, "")
+        if not parent_id or parent_id == child_id:
+            continue
+        parent_name = bone_names.get(parent_id, "")
+        if _is_floating_vfx_bone_name(parent_name):
+            continue
+        p_obbs = bone_obbs.get(parent_id)
+        if not p_obbs:
+            continue
+
+        pc_pairs += 1
+        min_gap = float("inf")
+        for pc in p_obbs:
+            for cc in c_obbs:
+                d = _obb_separation_distance(pc, cc)
+                if d < min_gap:
+                    min_gap = d
+                    if min_gap <= 1e-6:
+                        break
+            if min_gap <= 1e-6:
+                break
+
+        if not math.isfinite(min_gap):
+            min_gap = 0.0
+        if min_gap <= 0.02:
+            socket_embedded += 1
+        if min_gap > max_joint_gap:
+            max_joint_gap = min_gap
+        if min_gap > JOINT_AIR_GAP_THRESHOLD_VOXELS:
+            air_gap_pairs += 1
+            if len(air_gap_details) < 16:
+                air_gap_details.append(
+                    {
+                        "parent": parent_name,
+                        "child": child_name,
+                        "gap_voxels": round(float(min_gap), 4),
+                    }
+                )
+
+    air_gap_details.sort(key=lambda item: -float(item["gap_voxels"]))
+
+    # Watertight CSG welding & connectivity audit across structural (non-VFX) cubes
+    struct_obbs = [
+        o for o in obbs
+        if not _is_floating_vfx_bone_name(o.bone_name) and not _is_floating_vfx_bone_name(o.name)
+    ]
+    if not struct_obbs:
+        struct_obbs = list(obbs)
+    m = len(struct_obbs)
+    floating_010 = 0
+    floating_004 = 0
+    welded_005 = 0
+    sib_eligible = 0
+    sib_welded = 0
+    nn_signed: List[float] = []
+    disconnected_components = 1 if m == 1 else 0
+
+    if m >= 2:
+        s_mins = np.array([o.aabb_min for o in struct_obbs], dtype=np.float64)
+        s_maxs = np.array([o.aabb_max for o in struct_obbs], dtype=np.float64)
+        bone_counts: Counter[str] = Counter(o.bone_uuid for o in struct_obbs if o.bone_uuid)
+        adj_struct: List[List[int]] = [[] for _ in range(m)]
+
+        if m <= 1200:
+            aabb_sep = np.linalg.norm(
+                np.maximum(
+                    0.0,
+                    np.maximum(
+                        s_mins[:, None, :] - s_maxs[None, :, :],
+                        s_mins[None, :, :] - s_maxs[:, None, :],
+                    ),
+                ),
+                axis=2,
+            )
+            np.fill_diagonal(aabb_sep, float("inf"))
+        else:
+            aabb_sep = None
+
+        for i in range(m):
+            oi = struct_obbs[i]
+            best_sep = float("inf")
+            best_weld_pen = 0.0
+            best_sib_pen = 0.0
+            has_sib = bool(oi.bone_uuid and bone_counts[oi.bone_uuid] >= 2)
+            if has_sib:
+                sib_eligible += 1
+
+            if aabb_sep is not None:
+                row = aabb_sep[i]
+                cand_idx = np.where(row <= CSG_FLOATING_SEP_THRESHOLD_VOXELS + 0.05)[0]
+                if cand_idx.size == 0:
+                    cand_idx = np.argsort(row)[: min(6, m - 1)]
+                cand_list = [int(x) for x in cand_idx if int(x) != i]
+            else:
+                cand_list = [j for j in range(m) if j != i]
+
+            for j in cand_list:
+                oj = struct_obbs[j]
+                gap_lb = float(aabb_sep[i, j]) if aabb_sep is not None else float(
+                    np.linalg.norm(
+                        np.maximum(0.0, np.maximum(oi.aabb_min - oj.aabb_max, oj.aabb_min - oi.aabb_max))
+                    )
+                )
+                if gap_lb <= 0.025:
+                    pen = _sat_penetration_depth(oi, oj)
+                    if pen > 0.0:
+                        best_sep = 0.0
+                        adj_struct[i].append(j)
+                        adj_struct[j].append(i)
+                        if pen >= CSG_WELDED_PEN_THRESHOLD_VOXELS and not _has_coplanar_zfight(oi, oj):
+                            if pen > best_weld_pen:
+                                best_weld_pen = pen
+                            if has_sib and oi.bone_uuid == oj.bone_uuid and pen > best_sib_pen:
+                                best_sib_pen = pen
+                    else:
+                        d = _obb_separation_distance(oi, oj)
+                        if d < best_sep:
+                            best_sep = d
+                        if d <= CSG_MICRO_FLOATING_SEP_THRESHOLD_VOXELS:
+                            adj_struct[i].append(j)
+                            adj_struct[j].append(i)
+                elif gap_lb < best_sep or gap_lb <= CSG_FLOATING_SEP_THRESHOLD_VOXELS + 0.02:
+                    d = _obb_separation_distance(oi, oj)
+                    if d < best_sep:
+                        best_sep = d
+                    if d <= CSG_MICRO_FLOATING_SEP_THRESHOLD_VOXELS:
+                        adj_struct[i].append(j)
+                        adj_struct[j].append(i)
+
+            if not math.isfinite(best_sep):
+                best_sep = 0.0
+            if best_sep > CSG_FLOATING_SEP_THRESHOLD_VOXELS:
+                floating_010 += 1
+            if best_sep > CSG_MICRO_FLOATING_SEP_THRESHOLD_VOXELS:
+                floating_004 += 1
+            if best_weld_pen >= CSG_WELDED_PEN_THRESHOLD_VOXELS:
+                welded_005 += 1
+                nn_signed.append(-best_weld_pen)
+            else:
+                nn_signed.append(best_sep)
+            if has_sib and best_sib_pen >= CSG_WELDED_PEN_THRESHOLD_VOXELS:
+                sib_welded += 1
+
+        # Connected components via BFS at <= 0.04v touch threshold
+        vis_s = [False] * m
+        disconnected_components = 0
+        for i in range(m):
+            if vis_s[i]:
+                continue
+            disconnected_components += 1
+            stack = [i]
+            vis_s[i] = True
+            while stack:
+                u = stack.pop()
+                for v in adj_struct[u]:
+                    if not vis_s[v]:
+                        vis_s[v] = True
+                        stack.append(v)
+    elif m == 1:
+        welded_005 = 1
+        nn_signed.append(0.0)
+
+    csg_welding_audit = {
+        "structural_cube_count": int(m),
+        "floating_cube_count": int(floating_010),
+        "floating_cube_ratio": round(float(floating_010 / max(1, m)), 4),
+        "micro_floating_cube_count": int(floating_004),
+        "micro_floating_cube_ratio": round(float(floating_004 / max(1, m)), 4),
+        "welded_cube_count": int(welded_005),
+        "welded_cube_ratio": round(float(welded_005 / max(1, m)), 4),
+        "touching_cube_count": int(max(0, m - floating_010 - welded_005)),
+        "sibling_welded_ratio": round(float(sib_welded / sib_eligible), 4) if sib_eligible > 0 else 1.0,
+        "overall_nn_sep_p50": round(float(np.median(nn_signed)), 4) if nn_signed else 0.0,
+        "disconnected_components": int(disconnected_components),
+        "fragmentation_ratio": round(float((disconnected_components - 1) / max(1, m - 1)), 4) if m > 1 else 0.0,
+        "same_bone_csg_weld_pairs": int(same_bone_sculpt_pairs),
+    }
 
     return {
         **meta,
@@ -1216,6 +1618,17 @@ def audit_obb_geometry(
         "interpenetration_rate": round(float(interpenetrating_pairs / max(1, n)), 4),
         "coplanar_zfight_pairs": int(coplanar_zfight_pairs),
         "concentric_inflate_pairs": int(concentric_inflate_pairs),
+        "socket_hinge_pairs": int(socket_hinge_pairs),
+        "same_bone_sculpt_pairs": int(same_bone_sculpt_pairs),
+        "alpha_cutout_plane_count": int(alpha_cutout_plane_count),
+        "joint_air_gap_audit": {
+            "parent_child_pairs": int(pc_pairs),
+            "socket_embedded_pairs": int(socket_embedded),
+            "air_gap_pairs": int(air_gap_pairs),
+            "max_joint_gap_voxels": round(float(max_joint_gap), 4),
+            "air_gap_details": air_gap_details,
+        },
+        "csg_welding_audit": csg_welding_audit,
         "inflate_stats": {
             "nonzero_count": len(nonzero_inflates),
             "distinct_inflates": distinct_inflates[:32],

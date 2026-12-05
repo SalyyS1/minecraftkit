@@ -1,4 +1,4 @@
-"""End-to-end MCP tests for the 13 vendored studio, devtest, world, ops, and publish tools."""
+"""End-to-end MCP tests for the 14 vendored studio, devtest, world, ops, and publish tools."""
 
 from __future__ import annotations
 
@@ -6,7 +6,9 @@ import base64
 import gzip
 import io
 import json
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -177,14 +179,14 @@ class StudioMcpToolsTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_tools_list_exposes_all_13_studio_tools(self) -> None:
+    def test_tools_list_exposes_all_14_studio_tools(self) -> None:
         resp = json.loads(
             self.server.handle_message(json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})) or "{}"
         )
         tools = resp["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 121)
-        self.assertEqual(len(studio_bridge.TOOL_NAMES), 13)
+        self.assertEqual(len(tools), 122)
+        self.assertEqual(len(studio_bridge.TOOL_NAMES), 14)
         for expected in studio_bridge.TOOL_NAMES:
             self.assertIn(expected, names)
 
@@ -193,11 +195,13 @@ class StudioMcpToolsTests(unittest.TestCase):
             tmp_path = Path(tmp)
             assets_root = tmp_path / "studio_assets"
 
-            # 1a. List all 17 3D presets
+            # 1a. List all 62 flagship studio catalog presets (59 3D + 3 UI packs)
             listed, imgs, is_err = self._call_tool("mc_studio_generate_3d_asset", {"action": "list"})
             self.assertFalse(is_err)
             self.assertTrue(listed["ok"])
-            self.assertEqual(listed["count"], 17)
+            self.assertEqual(listed["count"], 62)
+            self.assertEqual(listed["count_3d"], 59)
+            self.assertEqual(listed["count_ui"], 3)
             self.assertEqual(len(imgs), 0)
 
             # 1b. Generate a corpus-calibrated 3D weapon with GIFs + inline PNG preview
@@ -277,10 +281,13 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertTrue(audit_bad["offending_pairs"])
             self.assertTrue(audit_bad["fix_hints"])
 
-            # 4a. List 2D sprite archetypes & UI packs
+            # 4a. List 2D sprite archetypes, 22 bespoke animated sprites, & 3 UI packs
             list_2d, _, is_err = self._call_tool("mc_studio_generate_2d_or_ui_pack", {"preset": "list"})
             self.assertFalse(is_err)
             self.assertIn("sword", list_2d["sprite_archetypes"])
+            self.assertEqual(len(list_2d["bespoke_32_sprites"]), 10)
+            self.assertEqual(len(list_2d["vanilla_16_sprites"]), 12)
+            self.assertEqual(list_2d["total_bespoke_sprites"], 22)
             self.assertEqual(len(list_2d["ui_packs"]), 3)
 
             # 4b. Generate 2D Oklab sprite with animation + inline PNG preview
@@ -658,6 +665,177 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertTrue(exp_res["geckolib"]["validation"]["ok"])
             self.assertTrue(Path(exp_res["geckolib"]["geo_path"]).is_file())
             self.assertTrue(Path(exp_res["geckolib"]["animation_path"]).is_file())
+
+    def test_v107_style_schools_chroma_judge_v64_vanilla16_plugin_v25_and_turnkey_pack(self) -> None:
+        from studio_engines import load_engine
+
+        ops = load_engine("omni_prompt_studio")
+        self.assertEqual(getattr(ops, "SCHEMA_VERSION", None), "7.7")
+
+        # Verify routing across all 6 Creator Style Schools via bilingual prompts
+        school_prompts = {
+            "cinematic_boss": "boss rong bang den phong cach cinematic boss sieu ngau",
+            "vanilla_plus": "cao den long dong co vanilla plus nhe nhang",
+            "ornate_fantasy": "canh thien than vang ornate fantasy tinh xao",
+            "chibi_plush": "be cao tuyet chibi bong bong de thuong",
+            "anime_figurine": "vu nu hoa anh dao phong cach anime figurine",
+            "animated_relic_64x": "kiem katana mat troi 64x animated relic",
+        }
+        for expected_school, prompt_text in school_prompts.items():
+            compiled = ops.compile_prompt(prompt_text)
+            self.assertEqual(
+                compiled["style_school"],
+                expected_school,
+                f"Prompt '{prompt_text}' routed to {compiled['style_school']} instead of {expected_school}",
+            )
+
+        with tempfile.TemporaryDirectory(prefix="mckit-studio-v107-") as tmp:
+            tmp_path = Path(tmp)
+
+            # 1. Weak-model 1-call Vietnamese Telex/style prompt + 5-state commercial anims + Chroma + GeckoLib 4
+            chibi_dir = tmp_path / "telex_chibi"
+            chibi_res, chibi_imgs, is_err = self._call_tool(
+                "mc_studio_prompt_to_3d",
+                {
+                    "prompt": "be cao tuyet chibi bong bong de thuong",
+                    "style_school": "auto",
+                    "ensure_commercial_anims": True,
+                    "chroma_variants": ["crimson", "frost", "jade", "void"],
+                    "export_geckolib": True,
+                    "out_dir": str(chibi_dir),
+                    "max_rounds": 2,
+                    "target_score": 88.0,
+                    "render_gifs": True,
+                    "gif_size": 160,
+                    "gif_frames": 8,
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"v10.7 prompt_to_3d failed: {chibi_res}")
+            self.assertTrue(chibi_res["ok"])
+            self.assertEqual(chibi_res["style_school"], "chibi_plush")
+            self.assertEqual(chibi_res["semantic_spec"]["base_preset"], "plushie_snow_fox_chibi")
+            self.assertEqual(chibi_res["grade"], "S")
+            self.assertGreaterEqual(float(chibi_res["judge_score"]), 90.0)
+            self.assertEqual(chibi_res["obb_audit"]["bbmodel_overlaps"], 0)
+            self.assertEqual(chibi_res["obb_audit"]["bbmodel_zfights"], 0)
+            self.assertIsNotNone(chibi_res["commercial_animations"])
+            for req_clip in ("idle", "walk", "attack", "skill_cast", "death"):
+                self.assertIn(req_clip, chibi_res["commercial_animations"]["clips"])
+            self.assertIsNotNone(chibi_res["chroma_variants"])
+            for vkey in ("crimson", "frost", "jade", "void"):
+                self.assertIn(vkey, chibi_res["chroma_variants"])
+                self.assertTrue(chibi_res["chroma_variants"][vkey]["written_files"])
+                self.assertTrue(Path(chibi_res["chroma_variants"][vkey]["written_files"][0]).is_file())
+            self.assertTrue(chibi_res["geckolib"]["validation"]["ok"])
+            self.assertEqual(len(chibi_imgs), 1)
+
+            # 2. Judge v6.4 v64_style_commercial diagnostics block
+            j64_res, _, is_err = self._call_tool(
+                "mc_studio_judge_model",
+                {
+                    "mode": "3d",
+                    "model_path": chibi_res["bbmodel_path"],
+                    "target_style_school": "chibi_plush",
+                    "strict_commercial": True,
+                    "render_size": 128,
+                    "anim_frames": 12,
+                    "attach_preview": False,
+                },
+            )
+            self.assertFalse(is_err, f"Judge v7.1/v7.2 failed: {j64_res}")
+            self.assertTrue(j64_res["ok"])
+            self.assertEqual(j64_res["judge_version"], "7.1")
+            self.assertIsNotNone(j64_res["human_calibrated_score"])
+            self.assertIsNotNone(j64_res["human_calibrated_v72_score"])
+            self.assertIsNotNone(j64_res["r8_craft_score"])
+            v64 = j64_res["v64_style_commercial"]
+            self.assertIsInstance(v64, dict)
+            self.assertIn("commercial_anim_states", v64)
+            self.assertIn("style_school_match", v64)
+            self.assertIn("palette_discipline_tier", v64)
+
+            # 3. 16x16 vanilla animated icon pack (v67_vanilla16_2d, 12 icons)
+            v16_dir = tmp_path / "v67_vanilla16"
+            v16_res, v16_imgs, is_err = self._call_tool(
+                "mc_studio_generate_2d_or_ui_pack",
+                {
+                    "preset": "v67_vanilla16_2d",
+                    "frames": 4,
+                    "frametime": 2,
+                    "out_dir": str(v16_dir),
+                    "attach_preview": True,
+                },
+            )
+            self.assertFalse(is_err, f"v67_vanilla16_2d failed: {v16_res}")
+            self.assertTrue(v16_res["ok"])
+            self.assertEqual(v16_res["mode"], "v67_vanilla16_pack")
+            self.assertEqual(v16_res["sprite_count"], 12)
+            self.assertTrue(v16_res["all_silhouettes_locked"])
+            self.assertTrue(Path(v16_res["contact_sheet_path"]).is_file())
+            self.assertEqual(len(v16_imgs), 1)
+
+            # 4. Blockbench Desktop Plugin v2.5.0 (10 actions, node --check PASS) + GeckoLib 4 export
+            bb_dir = tmp_path / "bb_plugin_v25"
+            bb_res, _, is_err = self._call_tool(
+                "mc_studio_export_bb_plugin",
+                {
+                    "action": "both",
+                    "out_dir": str(bb_dir),
+                    "bbmodel_path": chibi_res["bbmodel_path"],
+                    "model_name": "snow_fox_chibi_v25",
+                },
+            )
+            self.assertFalse(is_err, f"BB plugin v3.0.0 export failed: {bb_res}")
+            self.assertTrue(bb_res["ok"])
+            self.assertEqual(bb_res["plugin_version"], "3.0.0")
+            self.assertEqual(bb_res["action_count"], 11)
+            self.assertEqual(len(bb_res["plugin"]["actions"]), 11)
+            self.assertIn("omni_weld_and_fix_pivots", bb_res["plugin"]["actions"])
+            plugin_js = Path(bb_res["plugin"]["path"])
+            self.assertTrue(plugin_js.is_file())
+            if shutil.which("node"):
+                node_chk = subprocess.run(
+                    ["node", "--check", str(plugin_js)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(node_chk.returncode, 0, f"node --check failed: {node_chk.stderr}")
+            self.assertTrue(bb_res["geckolib"]["validation"]["ok"])
+
+            # 5. Turnkey 11-config enterprise server YAML compiler + 36 procedural .ogg sound synthesis
+            pack_zip = tmp_path / "omni_turnkey_v107.zip"
+            cfg_dir = tmp_path / "turnkey_configs"
+            pack_res, _, is_err = self._call_tool(
+                "mc_studio_compile_multiversion_pack",
+                {
+                    "assets_dir": str(chibi_dir),
+                    "out_zip": str(pack_zip),
+                    "namespace": "omnisamp",
+                    "bundle_server_configs": True,
+                    "configs_out_dir": str(cfg_dir),
+                    "synthesize_sounds": True,
+                    "include_plugin_snippets": True,
+                },
+            )
+            self.assertFalse(is_err, f"Turnkey pack compile failed: {pack_res}")
+            self.assertTrue(pack_res["ok"])
+            self.assertEqual(pack_res["error_count"], 0)
+            self.assertIsNotNone(pack_res["server_configs"])
+            self.assertEqual(pack_res["server_configs"]["yaml_file_count"], 11)
+            self.assertTrue(pack_res["server_configs"]["all_yaml_valid"])
+            self.assertIsNotNone(pack_res["sound_pack"])
+            self.assertEqual(pack_res["sound_pack"]["count"], 46)
+            self.assertEqual(pack_res["sound_pack"]["sounds_json_rel"], "assets/omnisamp/sounds.json")
+            with zipfile.ZipFile(pack_zip, "r") as zf:
+                names = set(zf.namelist())
+            ogg_files = [n for n in names if n.startswith("assets/omnisamp/sounds/") and n.endswith(".ogg")]
+            cfg_files = [n for n in names if n.startswith("configs/") and n.endswith(".yml")]
+            self.assertEqual(len(ogg_files), 46)
+            self.assertIn("assets/omnisamp/sounds.json", names)
+            self.assertEqual(len(cfg_files), 11)
+            self.assertIn("README_INSTALL.txt", names)
 
 
 if __name__ == "__main__":

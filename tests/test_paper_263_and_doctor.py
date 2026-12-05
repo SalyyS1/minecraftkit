@@ -777,7 +777,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertIn("Nexo <= 1.28", res["remediation_steps"][0])
         self.assertIn("v26_R3", res["remediation_steps"][0])
         self.assertIn("DataComponentTypes.ITEM_MODEL", res["remediation_steps"][1])
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "10.5.3")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "11.0.0")
 
         generic_dc_crash = "\n".join([
             "---- Minecraft Crash Report ----",
