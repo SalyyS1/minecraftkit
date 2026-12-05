@@ -1120,80 +1120,94 @@ def paint_style_cutout_mask(
                     is_glow = True
 
             elif prof == "seraph_covert_sheet":
-                # Tier 1: Layered scalloped ivory covert feathers with golden filigree shoulder trim & crisp barbs
+                # Tier 1: Layered scalloped ivory covert feathers with ornate gold-filigree shoulder & fine V-barbs
                 n_scallops = 4.0
                 q_u = (u * n_scallops) % 1.0
                 q_idx = int(min(n_scallops - 1, u * n_scallops))
-                # Deep rounded feather lobes with subtle stagger per feather
                 lobe = math.sin(q_u * math.pi)
-                hem = 0.62 + 0.34 * (lobe ** 0.72) - 0.03 * (q_idx % 2)
+                hem = 0.66 + 0.32 * (lobe ** 0.68) - 0.03 * (q_idx % 2)
+                du_c = abs(q_u - 0.50)
                 if v <= min(0.99, hem) and 0.01 <= u <= 0.99:
                     inside = True
-                    # Diagonal feather barb lines fanning down-outward from golden rachis quill
-                    barb = ((lx + int(ly * 0.6)) % 3 == 0)
-                    if v < 0.16:
-                        # Ornate golden filigree shoulder band
-                        col = accent_ramp[min(acc_max, 7 if (lx % 2 == 0) else 5)]
-                    elif v < 0.24 and (abs(q_u - 0.5) < 0.18):
-                        col = accent_ramp[min(acc_max, 6)]
-                    elif abs(q_u - 0.50) < 0.055 and v < hem - 0.12:
-                        # Golden central feather rachis shaft
-                        col = accent_ramp[min(acc_max, 6)]
-                    elif v > hem - 0.10:
-                        # Crisp gold-edged scalloped feather rim
+                    # Symmetrical V-chevron feather barb shading fanning down-outward from golden rachis
+                    barb_phase = (v * 14.0 - du_c * 9.5) % 1.0
+                    is_barb = barb_phase < 0.28
+                    if v < 0.17:
+                        # Ornate gold filigree shoulder band with alternating gem/gold diamond scrollwork
+                        filigree_hi = ((lx + ly) % 2 == 0)
+                        col = accent_ramp[min(acc_max, 7 if filigree_hi else 5)]
+                    elif v < 0.27 and (du_c < 0.22):
+                        col = accent_ramp[min(acc_max, 6 if du_c < 0.12 else 5)]
+                    elif du_c < 0.055 and v < hem - 0.10:
+                        # Gleaming golden central feather rachis quill
                         col = accent_ramp[min(acc_max, 7)]
+                    elif v > hem - 0.11:
+                        # Crisp gilded scalloped feather rim
+                        col = accent_ramp[min(acc_max, 7 if v > hem - 0.06 else 5)]
                     elif q_u < 0.11 or q_u > 0.89:
-                        # Deep overlap shadow between adjacent covert feathers
+                        # Deep overlap cast shadow between adjacent covert feathers
                         col = ramp[min(n_r - 1, 2)]
                     else:
-                        col = ramp[min(n_r - 1, 7 if (v < 0.50 and not barb) else (6 if not barb else 4))]
+                        col = ramp[min(n_r - 1, 7 if (v < 0.54 and not is_barb) else (5 if not is_barb else 3))]
 
             elif prof == "seraph_secondary_sheet":
-                # Tier 2: Sculpted overlapping secondary fan feathers with deep tips & cool-sky under-shading
+                # Tier 2: Lush sculpted overlapping secondary feathers with gold-filigree rachis & V-barb shading
                 n_feath = 4.0
                 q_u = (u * n_feath) % 1.0
                 q_idx = int(min(n_feath - 1, u * n_feath))
-                tip_len = 0.98 - 0.05 * q_idx
-                # Solid overlapping upper 46%, tapering into distinct rounded secondary feathers below
-                hw = 0.50 if v < 0.46 else 0.50 * (1.0 - 0.62 * (((v - 0.46) / 0.54) ** 1.35))
-                if abs(q_u - 0.50) <= max(hw, 0.14) and v <= tip_len:
+                tip_len = 0.99 - 0.045 * q_idx
+                du_c = abs(q_u - 0.50)
+                # Full overlapping upper 52%, gracefully tapering to pointed feathered tips below
+                t_tip = max(0.0, (v - 0.52) / max(0.08, tip_len - 0.52))
+                hw = 0.50 if v < 0.52 else 0.50 * (1.0 - 0.82 * (t_tip ** 1.45))
+                if du_c <= max(hw, 0.07) and v <= tip_len:
                     inside = True
-                    barb = ((lx + int(ly * 0.7)) % 3 == 0)
-                    if v > tip_len - 0.11 and emissive_tip:
+                    barb_phase = (v * 18.0 - du_c * 11.0) % 1.0
+                    is_barb = barb_phase < 0.26
+                    if v > tip_len - 0.15 and emissive_tip:
                         col = accent_ramp[min(acc_max, 7)]
                         is_glow = True
-                    elif abs(q_u - 0.50) < 0.055 and v < tip_len - 0.12:
+                    elif du_c < 0.052 and v < tip_len - 0.14:
                         col = accent_ramp[min(acc_max, 6)]
+                    elif du_c > hw * 0.82 and v > 0.42:
+                        # Fine gold-filigree edge highlight along feather vanes
+                        col = accent_ramp[min(acc_max, 5)]
                     elif v < 0.18:
                         # Deep covert cast shadow at feather root
                         col = ramp[min(n_r - 1, 2)]
-                    elif abs(q_u - 0.50) > hw * 0.74:
+                    elif du_c > hw * 0.68:
                         col = ramp[min(n_r - 1, 3)]
                     else:
-                        col = ramp[min(n_r - 1, 7 if (v > 0.52 and not barb) else (5 if not barb else 4))]
+                        col = ramp[min(n_r - 1, 7 if (v > 0.50 and not is_barb) else (6 if not is_barb else 4))]
 
             elif prof == "seraph_primary_fan":
-                # Tier 3: Long splayed primary flight pinions with deep pointed feather gaps & sunlit gold tips
+                # Tier 3: Sleek tapered primary archangel pinions with gold-filigree barbs & luminous tips
                 n_prim = 4.0
                 q_u = (u * n_prim) % 1.0
                 q_idx = int(min(n_prim - 1, u * n_prim))
-                tip_len = 0.99 - 0.07 * q_idx
-                # Distinct splayed primary flight feathers below v=0.34 for unmistakable winged silhouette
-                hw = 0.49 if v < 0.34 else 0.49 * (1.0 - 0.72 * (((v - 0.34) / 0.66) ** 1.25))
-                if abs(q_u - 0.50) <= max(hw, 0.10) and v <= tip_len:
+                tip_len = 0.99 - 0.06 * q_idx
+                du_c = abs(q_u - 0.50)
+                # Smoothly sweeping pointed feather taper from v=0.38 to razor-graceful luminous tip
+                t_tip = max(0.0, (v - 0.38) / max(0.08, tip_len - 0.38))
+                hw = 0.50 if v < 0.38 else 0.50 * (1.0 - 0.88 * (t_tip ** 1.35))
+                if du_c <= max(hw, 0.05) and v <= tip_len:
                     inside = True
-                    barb = ((lx + int(ly * 0.75)) % 3 == 0)
-                    if v >= tip_len - 0.12 and emissive_tip:
-                        col = accent_ramp[min(acc_max, 7)]
+                    barb_phase = (v * 20.0 - du_c * 12.0) % 1.0
+                    is_barb = barb_phase < 0.26
+                    if v >= tip_len - 0.19 and emissive_tip:
+                        col = accent_ramp[min(acc_max, 7)] if v >= tip_len - 0.11 else accent_ramp[min(acc_max, 6)]
                         is_glow = True
-                    elif abs(q_u - 0.50) < 0.055 and v < tip_len - 0.12:
-                        col = accent_ramp[min(acc_max, 6)]
+                    elif du_c < 0.052 and v < tip_len - 0.16:
+                        col = accent_ramp[min(acc_max, 7)]
+                    elif du_c > hw * 0.80 and v > 0.32:
+                        # Gold-filigree vane edge trim
+                        col = accent_ramp[min(acc_max, 5)]
                     elif v < 0.16:
                         col = ramp[min(n_r - 1, 2)]
-                    elif abs(q_u - 0.50) > hw * 0.72:
+                    elif du_c > hw * 0.66:
                         col = ramp[min(n_r - 1, 3)]
                     else:
-                        col = ramp[min(n_r - 1, 7 if (v > 0.44 and not barb) else (6 if not barb else 4))]
+                        col = ramp[min(n_r - 1, 7 if (v > 0.44 and not is_barb) else (6 if not is_barb else 4))]
 
             elif prof == "anime_hair_bangs":
                 # Stacked anime fringe bangs: solid crown, tapered pointed bang locks framing eyes
@@ -4012,8 +4026,8 @@ def build_seraphim_archangel_wings_ornate(
         w3 = f"wing_{side}_3"
         w4 = f"wing_{side}_4"
 
-        # Segment 1: Swept-back golden filigree covert shoulder (frontmost -Z) + ivory secondaries + deep sky back-plume
-        asm.add_bone(w1, [2.93 * sgn, 16.40, 0.40], parent="clasp", rotation=[-4.0, 16.0 * sgn, 16.0 * sgn])
+        # Segment 1: Swept-back golden filigree covert shoulder (frontmost -Z) + lush ivory secondaries + sky back-plume
+        asm.add_bone(w1, [2.93 * sgn, 16.40, 0.40], parent="clasp", rotation=[-4.0, 12.0 * sgn, 20.0 * sgn])
         x0, x1 = _xw(2.90, 14.06)
         asm.add_cube(
             w1, f"rib_{side}_1", [x0, 15.80, -0.35], [x1, 17.50, 1.35],
@@ -4028,29 +4042,29 @@ def build_seraphim_archangel_wings_ornate(
             w1, f"medallion_{side}_1", [gx0, 19.16, 0.05], [gx1, 20.41, 0.95],
             origin=[8.5 * sgn, 19.78, 0.50], rotation=[0.0, 0.0, 45.0], material="angel_sapphire_glow",
         )
-        # Tier 1 (Frontmost facing camera): Golden filigree covert shoulder row (z=-0.28, top welded into rib_1!)
-        c1a0, c1a1 = _xw(3.2, 14.8)
+        # Tier 1 (Frontmost facing camera): Golden filigree covert shoulder row
+        c1a0, c1a1 = _xw(3.0, 15.2)
         asm.add_cutout_plane(
-            w1, f"covert_{side}_1", [c1a0, 10.6, -0.28], [c1a1, 16.76, -0.28],
+            w1, f"covert_{side}_1", [c1a0, 9.4, -0.28], [c1a1, 16.76, -0.28],
             plane_axis="z", profile="seraph_covert_sheet", material="angel_ivory_feather",
-            origin=[9.0 * sgn, 16.76, -0.28], rotation=[-5.0, 0.0, 10.0 * sgn], flip_u=(sgn < 0),
+            origin=[9.1 * sgn, 16.76, -0.28], rotation=[-5.0, 0.0, 10.0 * sgn], flip_u=(sgn < 0),
         )
-        # Tier 2 (Middle Z): Warm sunlit ivory secondary fan feathers (z=0.52)
-        s1a0, s1a1 = _xw(3.4, 15.4)
+        # Tier 2 (Middle Z): Warm sunlit ivory secondary fan feathers
+        s1a0, s1a1 = _xw(3.2, 15.8)
         asm.add_cutout_plane(
-            w1, f"secondary_{side}_1", [s1a0, 4.4, 0.52], [s1a1, 16.58, 0.52],
+            w1, f"secondary_{side}_1", [s1a0, 2.4, 0.52], [s1a1, 16.58, 0.52],
             plane_axis="z", profile="seraph_secondary_sheet", material="angel_ivory_feather",
-            origin=[9.4 * sgn, 16.58, 0.52], rotation=[-7.0, 0.0, 8.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
+            origin=[9.5 * sgn, 16.58, 0.52], rotation=[-7.0, 0.0, 8.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
-        # Tier 3 (Backmost +Z): Subtle sky-sapphire inner shadow under-plume peeking cleanly from behind (z=1.32)
+        # Tier 3 (Backmost +Z): Luminous sky-sapphire inner shadow under-plume
         asm.add_cutout_plane(
-            w1, f"underplume_{side}_1", [s1a0, 2.2, 1.32], [s1a1, 16.58, 1.32],
+            w1, f"underplume_{side}_1", [s1a0, -0.4, 1.32], [s1a1, 16.58, 1.32],
             plane_axis="z", profile="seraph_primary_fan", material="angel_sky_under",
-            origin=[9.4 * sgn, 16.58, 1.32], rotation=[-9.0, 0.0, 8.0 * sgn], flip_u=(sgn < 0),
+            origin=[9.5 * sgn, 16.58, 1.32], rotation=[-9.0, 0.0, 8.0 * sgn], flip_u=(sgn < 0),
         )
 
-        # Segment 2: Mid-inner soaring arch + 3 staggered layered feather tiers (frontmost coverts -> ivory secondaries -> back plume)
-        asm.add_bone(w2, [13.80 * sgn, 19.00, 1.20], parent=w1, rotation=[-4.0, 12.0 * sgn, -4.0 * sgn])
+        # Segment 2: Mid-inner soaring arch + 3 staggered layered feather tiers
+        asm.add_bone(w2, [13.80 * sgn, 19.00, 1.20], parent=w1, rotation=[-4.0, 8.0 * sgn, 2.0 * sgn])
         x0, x1 = _xw(13.76, 24.46)
         asm.add_cube(
             w2, f"rib_{side}_2", [x0, 18.80, 0.55], [x1, 20.30, 2.05],
@@ -4061,25 +4075,25 @@ def build_seraphim_archangel_wings_ornate(
             w2, f"spur_{side}_2", [sx0, 20.08, 0.85], [sx1, 21.60, 1.75],
             origin=[19.3 * sgn, 20.08, 1.30], rotation=[0.0, 0.0, -22.5 * sgn], material="angel_gold_rib",
         )
-        m0, m1 = _xw(12.8, 25.4)
+        m0, m1 = _xw(12.4, 25.8)
         asm.add_cutout_plane(
-            w2, f"covert_{side}_2", [m0, 11.8, 0.56], [m1, 18.22, 0.56],
+            w2, f"covert_{side}_2", [m0, 10.4, 0.56], [m1, 18.22, 0.56],
             plane_axis="z", profile="seraph_covert_sheet", material="angel_ivory_feather",
             origin=[19.1 * sgn, 18.22, 0.56], rotation=[-5.0, 0.0, -4.0 * sgn], flip_u=(sgn < 0),
         )
         asm.add_cutout_plane(
-            w2, f"secondary_{side}_2", [m0, 5.0, 1.62], [m1, 18.25, 1.62],
+            w2, f"secondary_{side}_2", [m0, 2.6, 1.62], [m1, 18.25, 1.62],
             plane_axis="z", profile="seraph_secondary_sheet", material="angel_ivory_feather",
             origin=[19.1 * sgn, 18.25, 1.62], rotation=[-7.0, 0.0, -4.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
         asm.add_cutout_plane(
-            w2, f"underplume_{side}_2", [m0, 2.4, 2.86], [m1, 18.16, 2.86],
+            w2, f"underplume_{side}_2", [m0, -0.4, 2.86], [m1, 18.16, 2.86],
             plane_axis="z", profile="seraph_primary_fan", material="angel_sky_under",
             origin=[19.1 * sgn, 18.16, 2.86], rotation=[-9.0, 0.0, -6.0 * sgn], flip_u=(sgn < 0),
         )
 
-        # Segment 3: Mid-outer flight section + staggered Covert (front) -> Secondary (mid) -> Primary Pinions (back)
-        asm.add_bone(w3, [24.30 * sgn, 18.60, 2.25], parent=w2, rotation=[4.0, 12.0 * sgn, -14.0 * sgn])
+        # Segment 3: Mid-outer flight section + staggered Covert -> Secondary -> Primary Pinions
+        asm.add_bone(w3, [24.30 * sgn, 18.60, 2.25], parent=w2, rotation=[4.0, 8.0 * sgn, -10.0 * sgn])
         x0, x1 = _xw(24.26, 34.86)
         asm.add_cube(
             w3, f"rib_{side}_3", [x0, 18.20, 1.65], [x1, 19.55, 2.95],
@@ -4090,45 +4104,60 @@ def build_seraphim_archangel_wings_ornate(
             w3, f"spur_{side}_3", [s3x0, 18.30, 1.90], [s3x1, 19.74, 2.70],
             origin=[29.45 * sgn, 18.30, 2.30], rotation=[0.0, 0.0, -22.5 * sgn], material="angel_sapphire_glow",
         )
-        p0, p1 = _xw(23.0, 35.8)
+        p0, p1 = _xw(22.6, 36.2)
         asm.add_cutout_plane(
-            w3, f"covert_{side}_3", [p0, 11.0, 1.66], [p1, 16.46, 1.66],
+            w3, f"covert_{side}_3", [p0, 9.6, 1.66], [p1, 16.46, 1.66],
             plane_axis="z", profile="seraph_covert_sheet", material="angel_ivory_feather",
             origin=[29.4 * sgn, 16.46, 1.66], rotation=[-6.0, 0.0, -14.0 * sgn], flip_u=(sgn < 0),
         )
         asm.add_cutout_plane(
-            w3, f"secondary_{side}_3", [p0, 5.2, 3.06], [p1, 16.62, 3.06],
+            w3, f"secondary_{side}_3", [p0, 2.8, 3.06], [p1, 16.62, 3.06],
             plane_axis="z", profile="seraph_secondary_sheet", material="angel_ivory_feather",
             origin=[29.4 * sgn, 16.62, 3.06], rotation=[-7.5, 0.0, -14.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
         asm.add_cutout_plane(
-            w3, f"primary_{side}_3", [p0, 1.6, 4.42], [p1, 16.48, 4.42],
+            w3, f"primary_{side}_3", [p0, -1.0, 4.42], [p1, 16.48, 4.42],
             plane_axis="z", profile="seraph_primary_fan", material="angel_ivory_feather",
             origin=[29.4 * sgn, 16.48, 4.42], rotation=[-9.0, 0.0, -16.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
 
-        # Segment 4: Sweeping Outer Pinion Fan (front coverts -> long luminous ivory pinions -> back sky shadow plume!)
-        asm.add_bone(w4, [34.50 * sgn, 16.10, 3.30], parent=w3, rotation=[6.0, 12.0 * sgn, -22.0 * sgn])
+        # Segment 4: Sweeping Outer Pinion Fan + Tapered Luminous Outer Archangel Pinion Tips
+        asm.add_bone(w4, [34.50 * sgn, 16.10, 3.30], parent=w3, rotation=[4.0, 8.0 * sgn, -14.0 * sgn])
         x0, x1 = _xw(34.46, 44.20)
         asm.add_cube(
             w4, f"rib_{side}_4", [x0, 15.60, 2.80], [x1, 16.80, 3.90],
             origin=[34.46 * sgn, 16.20, 3.35], rotation=[0.0, -12.0 * sgn, -22.0 * sgn], material="angel_gold_rib",
         )
-        t0, t1 = _xw(33.8, 45.6)
+        t0, t1 = _xw(33.4, 46.8)
         asm.add_cutout_plane(
-            w4, f"covert_{side}_4", [t0, 8.8, 2.92], [t1, 13.24, 2.92],
+            w4, f"covert_{side}_4", [t0, 7.6, 2.92], [t1, 13.24, 2.92],
             plane_axis="z", profile="seraph_covert_sheet", material="angel_ivory_feather",
-            origin=[39.7 * sgn, 13.24, 2.92], rotation=[-7.0, 0.0, -20.0 * sgn], flip_u=(sgn < 0),
+            origin=[40.1 * sgn, 13.24, 2.92], rotation=[-7.0, 0.0, -18.0 * sgn], flip_u=(sgn < 0),
         )
         asm.add_cutout_plane(
-            w4, f"primary_{side}_4", [t0, 1.2, 4.18], [t1, 13.20, 4.18],
+            w4, f"primary_{side}_4", [t0, -1.6, 4.18], [t1, 13.20, 4.18],
             plane_axis="z", profile="seraph_primary_fan", material="angel_ivory_feather",
-            origin=[39.7 * sgn, 13.20, 4.18], rotation=[-9.0, 0.0, -22.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
+            origin=[40.1 * sgn, 13.20, 4.18], rotation=[-9.0, 0.0, -20.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
         asm.add_cutout_plane(
-            w4, f"primary_under_{side}_4", [t0, 2.2, 5.56], [t1, 13.34, 5.56],
+            w4, f"primary_under_{side}_4", [t0, -0.4, 5.56], [t1, 13.34, 5.56],
             plane_axis="z", profile="seraph_primary_fan", material="angel_sky_under",
-            origin=[39.7 * sgn, 13.34, 5.56], rotation=[-11.0, 0.0, -24.0 * sgn], flip_u=(sgn < 0),
+            origin=[40.1 * sgn, 13.34, 5.56], rotation=[-11.0, 0.0, -22.0 * sgn], flip_u=(sgn < 0),
+        )
+        # Sweeping outer primary pinion tip blades extending gracefully past rib_4
+        tf0, tf1 = _xw(41.8, 52.8)
+        asm.add_cutout_plane(
+            w4, f"primary_tip_flare_{side}_a", [tf0, 1.0, 4.86], [tf1, 12.6, 4.86],
+            plane_axis="z", profile="seraph_primary_fan", material="angel_ivory_feather",
+            origin=[41.8 * sgn, 12.6, 4.86], rotation=[-9.0, -6.0 * sgn, -34.0 * sgn],
+            flip_u=(sgn < 0), emissive_tip=True,
+        )
+        tf20, tf21 = _xw(43.2, 54.6)
+        asm.add_cutout_plane(
+            w4, f"primary_tip_flare_{side}_b", [tf20, 3.2, 6.22], [tf21, 12.4, 6.22],
+            plane_axis="z", profile="seraph_primary_fan", material="angel_sky_under",
+            origin=[43.2 * sgn, 12.4, 6.22], rotation=[-11.0, -10.0 * sgn, -46.0 * sgn],
+            flip_u=(sgn < 0), emissive_tip=True,
         )
 
     # Progressive 4-segment majestic wing sweep animations (f08 forward fold reduced >50%, zero face-hoop!)
@@ -4210,50 +4239,50 @@ def build_seraphim_archangel_wings_ornate(
             ],
             "wing_l_1": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.45, (0.0, -5.0, -14.0), "catmullrom"),
-                ("rotation", 0.85, (0.0, 24.0, 22.0), "catmullrom"),
+                ("rotation", 0.45, (0.0, 6.0, -6.0), "catmullrom"),
+                ("rotation", 0.88, (0.0, 22.0, 22.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_l_2": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.58, (0.0, -4.0, -12.0), "catmullrom"),
-                ("rotation", 1.00, (0.0, 20.0, 18.0), "catmullrom"),
+                ("rotation", 0.56, (0.0, 5.0, -5.0), "catmullrom"),
+                ("rotation", 1.00, (0.0, 18.0, 16.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_l_3": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.72, (0.0, -3.0, -10.0), "catmullrom"),
-                ("rotation", 1.15, (0.0, 18.0, 16.0), "catmullrom"),
+                ("rotation", 0.68, (0.0, 4.0, -4.0), "catmullrom"),
+                ("rotation", 1.14, (0.0, 14.0, 12.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_l_4": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.86, (0.0, -2.0, -8.0), "catmullrom"),
-                ("rotation", 1.30, (0.0, 16.0, 14.0), "catmullrom"),
+                ("rotation", 0.80, (0.0, 3.0, -3.0), "catmullrom"),
+                ("rotation", 1.28, (0.0, 12.0, 10.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_r_1": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.45, (0.0, 5.0, 14.0), "catmullrom"),
-                ("rotation", 0.85, (0.0, -24.0, -22.0), "catmullrom"),
+                ("rotation", 0.45, (0.0, -6.0, 6.0), "catmullrom"),
+                ("rotation", 0.88, (0.0, -22.0, -22.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_r_2": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.58, (0.0, 4.0, 12.0), "catmullrom"),
-                ("rotation", 1.00, (0.0, -20.0, -18.0), "catmullrom"),
+                ("rotation", 0.56, (0.0, -5.0, 5.0), "catmullrom"),
+                ("rotation", 1.00, (0.0, -18.0, -16.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_r_3": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.72, (0.0, 3.0, 10.0), "catmullrom"),
-                ("rotation", 1.15, (0.0, -18.0, -16.0), "catmullrom"),
+                ("rotation", 0.68, (0.0, -4.0, 4.0), "catmullrom"),
+                ("rotation", 1.14, (0.0, -14.0, -12.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
             "wing_r_4": [
                 ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
-                ("rotation", 0.86, (0.0, 2.0, 8.0), "catmullrom"),
-                ("rotation", 1.30, (0.0, -16.0, -14.0), "catmullrom"),
+                ("rotation", 0.80, (0.0, -3.0, 3.0), "catmullrom"),
+                ("rotation", 1.28, (0.0, -12.0, -10.0), "catmullrom"),
                 ("rotation", 1.8, (0.0, 0.0, 0.0), "catmullrom"),
             ],
         },

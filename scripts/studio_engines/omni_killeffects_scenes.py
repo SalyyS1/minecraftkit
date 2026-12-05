@@ -1394,49 +1394,50 @@ def build_abyssal_reaper_chains_kfx(
         material="reaper_violet", detail="plain", seg_gap_scale=1.26, y_stagger=0.14,
     )
 
-    # 4 continuous interlocking catenary iron chain strands parented under abyss_seal_dais for socket welding
+    # 4 curved helical catenary forged-iron chain strands wrapping organically around the victim
     asm.add_bone("reaper_chains", [0.0, 0.2, 0.0], parent="abyss_seal_dais")
-    n_links = 9
+    n_links = 11
     for c_idx in range(4):
-        ang = c_idx * 90.0 + 45.0
-        rad = math.radians(ang)
+        ang0 = c_idx * 90.0 + 45.0
+        rad0 = math.radians(ang0)
         cb = f"chain_strand_{c_idx}"
-        ax = 15.8 * math.cos(rad)
-        az = 15.8 * math.sin(rad)
+        ax = 15.8 * math.cos(rad0)
+        az = 15.8 * math.sin(rad0)
         asm.add_bone(cb, [ax, 0.8, az], parent="reaper_chains")
         # Ground obsidian-violet anchor pillar welded into seal dais
         asm.add_cube(
             cb, f"chain_anchor_base_{c_idx}",
             [ax - 1.55, 0.65, az - 1.55], [ax + 1.55, 3.45, az + 1.55],
-            origin=[ax, 2.05, az], rotation=[0.0, -ang, 0.0],
+            origin=[ax, 2.05, az], rotation=[0.0, -ang0, 0.0],
             material="obsidian", detail="armor_trim",
         )
         asm.add_cube(
             cb, f"chain_anchor_cap_{c_idx}",
             [ax - 1.15, 3.05, az - 1.15], [ax + 1.15, 5.15, az + 1.15],
-            origin=[ax, 4.10, az], rotation=[0.0, -ang, 0.0],
+            origin=[ax, 4.10, az], rotation=[0.0, -ang0, 0.0],
             material="reaper_violet", detail="armor_trim",
         )
-        # Smooth curved catenary from ground pillar top (r=15.4, y=4.6) to grasp height (r=7.8, y=22.4)
+        # Helical sagging catenary arc sweeping 64 deg around the victim with visible mid-span belly sag
         pts: List[Tuple[float, float, float]] = []
         for k in range(n_links + 1):
             t = k / float(n_links)
-            # Pronounced catenary sag in lower span sweeping smoothly inward toward victim shoulders
-            r_k = 15.4 + (7.8 - 15.4) * (t ** 0.90) + 1.85 * math.sin(math.pi * t)
-            y_k = 4.5 + 17.8 * t - 3.45 * math.sin(math.pi * t)
-            pts.append((r_k * math.cos(rad), y_k, r_k * math.sin(rad)))
+            ang_k = ang0 + 64.0 * (t ** 1.12)
+            rad_k = math.radians(ang_k)
+            r_k = 15.4 + (9.1 - 15.4) * (t ** 1.08) + 3.10 * math.sin(math.pi * t)
+            y_k = 4.6 + 16.0 * (t ** 1.32) - 4.75 * math.sin(math.pi * t)
+            pts.append((r_k * math.cos(rad_k), max(2.2, y_k), r_k * math.sin(rad_k)))
 
         for lk in range(n_links):
-            # High-contrast alternating 0 deg / 90 deg forged iron links with progressive taper (0 z-fights)
-            taper = 1.0 - 0.03 * lk
+            # High-contrast alternating 0/90 deg dark forged-iron chain links with metallic rim trim
+            taper = 1.0 - 0.024 * lk
             if lk % 2 == 0:
-                hx, hy = 1.04 * taper, 0.34 * taper
+                hx, hy = 0.96 * taper, 0.30 * taper
+                mat_lk = "obsidian"
+                rim_mat = "reaper_steel"
+            else:
+                hx, hy = 0.30 * taper, 0.96 * taper
                 mat_lk = "abyss_iron"
                 rim_mat = "reaper_edge"
-            else:
-                hx, hy = 0.34 * taper, 1.04 * taper
-                mat_lk = "reaper_steel"
-                rim_mat = "reaper_violet"
             _add_oriented_segment(
                 asm,
                 cb,
@@ -1445,11 +1446,11 @@ def build_abyssal_reaper_chains_kfx(
                 pts[lk + 1],
                 half_x=hx,
                 half_y=hy,
-                overlap_ext=0.52,
+                overlap_ext=0.56,
                 material=mat_lk,
                 detail="armor_trim",
                 inflate_trim_mat=rim_mat,
-                inflate_amount=0.11,
+                inflate_amount=0.09,
                 trim_detail="armor_trim",
             )
 
@@ -1546,42 +1547,68 @@ def build_abyssal_reaper_chains_kfx(
             emissive_tip=True,
         )
 
-    # Rising void hover plumes around perimeter (token 'hover' avoids idle VFX leak & structural float)
+    # Rising spectral violet-cyan soul wisps curving cleanly from the sigil ring (replaces blocky '+' crosses)
     asm.add_bone("void_hover_plumes", [0.0, 14.0, 0.0], parent=vfx_root)
     for w_idx in range(4):
-        ang = w_idx * 90.0
+        ang = w_idx * 90.0 + 18.0
         rad = math.radians(ang)
-        wx = 14.2 * math.cos(rad)
-        wz = 14.2 * math.sin(rad)
+        wx = 14.4 * math.cos(rad)
+        wz = 14.4 * math.sin(rad)
         asm.add_cutout_plane(
             "void_hover_plumes", f"void_plume_{w_idx}",
-            [wx - 1.9, 4.2, wz - 0.02], [wx + 1.9, 13.8, wz + 0.02],
-            plane_axis="z", profile="vortex_flame_plume",
-            material="reaper_violet" if w_idx % 2 == 0 else "amethyst_glow",
-            origin=[wx, 9.0, wz], rotation=[0.0, -ang, 0.0],
+            [wx - 1.75, 3.6, wz - 0.02], [wx + 1.75, 14.8, wz + 0.02],
+            plane_axis="z", profile="soul_wisp_ribbon",
+            material="reaper_violet" if w_idx % 2 == 0 else "reaper_cyan",
+            origin=[wx, 9.2, wz], rotation=[8.0, -ang + 15.0, 0.0],
             emissive_tip=True,
         )
-    _add_transient_vfx_burst(asm, vfx_root, 31.0, 7.2, "amethyst_glow")
+
+    asm.add_bone("vfx_spark_burst", [0.0, 14.0, 0.0], parent=vfx_root)
+    for w_idx in range(6):
+        ang = w_idx * 60.0 + 15.0
+        rad = math.radians(ang)
+        r_w = 10.2 if (w_idx % 2 == 0) else 13.4
+        wx = r_w * math.cos(rad)
+        wz = r_w * math.sin(rad)
+        y_lo = 3.8 + (w_idx % 3) * 3.6
+        y_hi = y_lo + 11.4
+        asm.add_cutout_plane(
+            "vfx_spark_burst", f"soul_wisp_ribbon_{w_idx}",
+            [wx - 1.55, y_lo, wz - 0.02], [wx + 1.55, y_hi, wz + 0.02],
+            plane_axis="z", profile="soul_wisp_ribbon",
+            material="amethyst_glow" if (w_idx % 2 == 0) else "reaper_cyan",
+            origin=[wx, 0.5 * (y_lo + y_hi), wz],
+            rotation=[10.0, -ang + 24.0, -8.0 if (w_idx % 2 == 0) else 8.0],
+            emissive_tip=True,
+        )
 
     spawn_tracks = _victim_spawn_tracks(lift_height=6.8, spin_deg=-85.0, recoil_pitch=16.0, length=2.7)
     spawn_tracks[vfx_root] = [
         ("scale", 0.0, (0.05, 0.05, 0.05), "catmullrom"),
         ("scale", 0.25, (1.06, 1.05, 1.06), "catmullrom"),
         ("scale", 0.75, (1.0, 1.0, 1.0), "catmullrom"),
-        ("scale", 2.10, (1.02, 0.96, 1.02), "catmullrom"),
-        ("scale", 2.55, (0.0, 0.0, 0.0), "step"),
+        ("scale", 2.15, (1.0, 1.0, 1.0), "catmullrom"),
+        ("scale", 2.48, (0.0, 0.0, 0.0), "step"),
+    ]
+    spawn_tracks["abyss_seal_dais"] = [
+        ("rotation", 0.0, (0.0, -14.0, 0.0), "catmullrom"),
+        ("rotation", 1.55, (0.0, 14.0, 0.0), "catmullrom"),
+        ("rotation", 2.48, (0.0, 32.0, 0.0), "linear"),
     ]
     spawn_tracks["reaper_chains"] = [
-        ("scale", 0.0, (1.0, 0.14, 1.0), "catmullrom"),
-        ("scale", 0.42, (1.0, 1.05, 1.0), "catmullrom"),
-        ("scale", 1.50, (1.0, 1.0, 1.0), "catmullrom"),
-        ("scale", 2.55, (1.0, 0.12, 1.0), "catmullrom"),
+        ("scale", 0.0, (1.0, 0.35, 1.0), "catmullrom"),
+        ("scale", 0.48, (1.0, 0.98, 1.0), "catmullrom"),
+        ("scale", 1.15, (1.0, 1.04, 1.0), "catmullrom"),
+        ("scale", 1.70, (1.0, 1.04, 1.0), "catmullrom"),
+        ("scale", 2.20, (1.0, 0.65, 1.0), "catmullrom"),
+        ("scale", 2.48, (1.0, 0.42, 1.0), "catmullrom"),
     ]
     spawn_tracks["reaper_claws"] = [
         ("scale", 0.0, (0.2, 0.2, 0.2), "catmullrom"),
         ("scale", 0.38, (1.06, 1.06, 1.06), "catmullrom"),
         ("scale", 1.50, (1.0, 1.0, 1.0), "catmullrom"),
-        ("scale", 2.55, (0.0, 0.0, 0.0), "step"),
+        ("scale", 2.15, (0.55, 0.55, 0.55), "catmullrom"),
+        ("scale", 2.48, (0.0, 0.0, 0.0), "step"),
     ]
     spawn_tracks["reaper_claw_l"] = [
         ("rotation", 0.0, (0.0, 0.0, -28.0), "catmullrom"),
@@ -1599,17 +1626,28 @@ def build_abyssal_reaper_chains_kfx(
         ("scale", 0.0, (0.0, 0.0, 0.0), "step"),
         ("scale", 0.35, (1.10, 1.10, 1.10), "step"),
         ("scale", 1.85, (1.0, 1.0, 1.0), "catmullrom"),
-        ("scale", 2.45, (0.0, 0.0, 0.0), "step"),
+        ("scale", 2.40, (0.0, 0.0, 0.0), "step"),
         ("rotation", 0.0, (0.0, -90.0, 0.0), "catmullrom"),
         ("rotation", 1.10, (0.0, 195.0, 0.0), "catmullrom"),
         ("rotation", 2.45, (0.0, 360.0, 0.0), "linear"),
     ]
     spawn_tracks["void_hover_plumes"] = [
-        ("scale", 0.0, (1.0, 0.1, 1.0), "catmullrom"),
-        ("scale", 1.25, (1.0, 1.15, 1.0), "catmullrom"),
-        ("scale", 2.55, (1.0, 0.1, 1.0), "catmullrom"),
+        ("scale", 0.0, (0.0, 0.0, 0.0), "step"),
+        ("scale", 0.30, (1.0, 0.85, 1.0), "catmullrom"),
+        ("scale", 1.40, (1.04, 1.18, 1.04), "catmullrom"),
+        ("scale", 2.15, (0.95, 1.32, 0.95), "catmullrom"),
+        ("scale", 2.48, (0.0, 0.0, 0.0), "step"),
         ("rotation", 0.0, (0.0, 0.0, 0.0), "linear"),
-        ("rotation", 2.55, (0.0, -180.0, 0.0), "linear"),
+        ("rotation", 2.48, (0.0, -180.0, 0.0), "linear"),
+    ]
+    spawn_tracks["vfx_spark_burst"] = [
+        ("scale", 0.0, (0.0, 0.0, 0.0), "step"),
+        ("scale", 0.85, (0.0, 0.0, 0.0), "step"),
+        ("scale", 1.35, (0.88, 0.96, 0.88), "catmullrom"),
+        ("scale", 2.08, (1.14, 1.36, 1.14), "catmullrom"),
+        ("scale", 2.45, (0.0, 0.0, 0.0), "step"),
+        ("rotation", 0.85, (0.0, 0.0, 0.0), "linear"),
+        ("rotation", 2.45, (0.0, 210.0, 0.0), "linear"),
     ]
     asm.add_animation("spawn", "once", 2.7, spawn_tracks, snapping=20)
 

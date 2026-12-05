@@ -5367,6 +5367,63 @@ def paint_cutout_plane_mask(
                             col = gem_ramp[max(0, gem_max - 2)]
                         else:
                             col = pick_r(ramp, 5.8 - 2.6 * rel_out + hval * 0.3, lo=2.0)
+
+            elif prof == "koi_silk_veil":
+                # Flowing scalloped koi veil fin attached at u=0, trailing into 3 tapered silk ribbons toward u=1
+                # Organic arched upper/lower edges so outer silhouette is NEVER a flat rectangle
+                lobe_len = 0.0
+                best_rib = 1.0
+                for vc, vw, rlen, phase in (
+                    (0.24, 0.28, 0.98, 0.0),
+                    (0.52, 0.30, 0.88, 1.3),
+                    (0.79, 0.25, 0.74, 2.5),
+                ):
+                    wave_v = vc + 0.07 * math.sin(u * math.pi * 2.2 + phase) * (u ** 0.8)
+                    dv = abs(v - wave_v) / max(0.06, vw * (1.0 - 0.52 * (u ** 1.25)))
+                    if dv <= 1.0:
+                        tip_reach = rlen * (1.0 - 0.72 * (dv ** 1.45))
+                        if tip_reach > lobe_len:
+                            lobe_len = tip_reach
+                            best_rib = dv
+                # Smooth fan membrane connecting root (u < 0.32) seamlessly across all 3 silk ribbons
+                root_v_lo = 0.08 + 0.14 * ((1.0 - min(1.0, u / 0.38)) ** 1.4)
+                root_v_hi = 0.92 - 0.14 * ((1.0 - min(1.0, u / 0.38)) ** 1.4)
+                in_root = (u <= 0.34) and (root_v_lo <= v <= root_v_hi)
+                if (u <= max(0.10, lobe_len) and lobe_len > 0.12) or in_root:
+                    inside = True
+                    rel_u = u / max(0.18, lobe_len if lobe_len > 0.12 else 0.55)
+                    # Delicate radiating translucent silk fin rays from root (u=0, v=0.5)
+                    ray_ang = math.atan2(v - 0.50, max(0.05, u + 0.12))
+                    is_ray = abs(math.sin(ray_ang * 14.0)) < 0.16 and rel_u < 0.88
+                    if rel_u >= 0.76 and emissive_tip:
+                        col = gem_ramp[min(gem_max, max(0, gem_max - 1))]
+                        is_glow = True
+                    elif is_ray:
+                        col = accent_ramp[min(6, acc_max)]
+                    elif best_rib < 0.32 and rel_u > 0.45:
+                        col = pick_r(ramp, 6.2 - 0.8 * rel_u + hval * 0.25, lo=2.5)
+                    else:
+                        stop = 5.4 - 1.6 * rel_u + (0.40 if (lx + ly) % 2 == 0 else -0.30) + hval * 0.25
+                        col = pick_r(ramp, stop, lo=1.5)
+
+            elif prof == "soul_wisp_ribbon":
+                # Sleek ascending spectral soul wisp: rounded lantern head at bottom-mid (v~0.72) tapering to sharp curling tip at v=0
+                t_up = 1.0 - v
+                cx = 0.50 + 0.16 * math.sin(t_up * math.pi * 2.1 + seed * 0.7) * (0.25 + 0.75 * t_up)
+                body_w = 0.42 * math.sin(min(1.0, t_up * 1.12) * math.pi) * (1.0 - 0.72 * (t_up ** 1.35))
+                if t_up < 0.22:
+                    body_w *= 0.45 + 2.5 * t_up
+                dist_c = abs(u - cx)
+                if dist_c <= max(body_w, 0.42 / float(max(2, fw))) and 0.03 <= t_up <= 0.96:
+                    rel_r = dist_c / max(0.05, body_w)
+                    inside = True
+                    is_glow = True
+                    if rel_r < 0.36 and t_up < 0.68:
+                        col = (242, 248, 255)
+                    elif rel_r < 0.68:
+                        col = pick_r(ramp, 6.4 - 1.8 * t_up + hval * 0.3, lo=2.5)
+                    else:
+                        col = gem_ramp[max(0, gem_max - 1)] if emissive_tip else pick_r(ramp, 3.8, lo=1.5)
             else:
                 inside = True
                 col = pick_r(ramp, 4.2 + hval * 0.4, lo=1.0)

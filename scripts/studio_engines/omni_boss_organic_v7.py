@@ -750,6 +750,7 @@ def _add_vfx_spire_chevron(
     tilt_x: float = 0.0,
     tilt_z: float = 0.0,
     emissive_tip: bool = True,
+    flip_v: bool = False,
 ) -> None:
     """Build a 3D V-chevron VFX spire from two guaranteed non-intersecting thin alpha planes."""
     asm.add_bone(bone_name, [cx, y0, cz], parent=parent_bone)
@@ -761,7 +762,7 @@ def _add_vfx_spire_chevron(
         plane_axis="z", profile=profile, material=material,
         origin=[cx, y0 + height * 0.5, cz - sep],
         rotation=[tilt_x, 22.5, tilt_z],
-        emissive_tip=emissive_tip, thickness=0.05,
+        flip_v=flip_v, emissive_tip=emissive_tip, thickness=0.05,
     )
     asm.add_cutout_plane(
         bone_name, f"{bone_name}_blade_b",
@@ -769,7 +770,7 @@ def _add_vfx_spire_chevron(
         plane_axis="z", profile=profile, material=material,
         origin=[cx, y0 + height * 0.5, cz + sep],
         rotation=[tilt_x, -22.5, tilt_z],
-        flip_u=True, emissive_tip=emissive_tip, thickness=0.05,
+        flip_u=True, flip_v=flip_v, emissive_tip=emissive_tip, thickness=0.05,
     )
 
 
@@ -2204,17 +2205,17 @@ def build_clockwork_titan_boss(
             material="brass",
         )
 
-    # Twin Angled Dorsal Steam Exhaust Smokestacks + Flare Plume VFX
+    # Twin Angled Dorsal Steam Exhaust Smokestacks + Tapered Flame Plume VFX seated cleanly into nozzles
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         exb = f"exhaust_{tag}"
         asm.add_bone(exb, [3.9 * sgn, 31.4, 3.6], parent="torso", rotation=[20.0, 0.0, -18.0 * sgn])
         sx0, sx1 = _xw(sgn, 3.0, 4.8)
         asm.add_cube(exb, f"stack_pipe_{tag}", [sx0, 30.6, 2.7], [sx1, 38.0, 4.5], material="bronze_dark")
-        asm.add_cube(exb, f"stack_cap_{tag}", [sx0 - 0.25, 38.25, 2.45], [sx1 + 0.25, 39.4, 4.75], material="brass")
+        asm.add_cube(exb, f"stack_cap_{tag}", [sx0 - 0.25, 38.04, 2.45], [sx1 + 0.25, 39.25, 4.75], material="brass")
         _add_vfx_spire_chevron(
-            asm, f"vfx_exhaust_{tag}", exb, cx=3.9 * sgn, y0=39.46, cz=3.6,
-            width=2.4, height=9.2, material="crimson_cloth", profile="vortex_flame_plume",
-            tilt_x=0.0, tilt_z=0.0, emissive_tip=True,
+            asm, f"vfx_exhaust_{tag}", exb, cx=3.9 * sgn, y0=39.32, cz=3.6,
+            width=2.5, height=7.4, material="fire_mid", profile="vortex_flame_plume",
+            tilt_x=0.0, tilt_z=0.0, emissive_tip=True, flip_v=True,
         )
 
     # Sculpted Brass Automaton Helm with Glowing Molten Visor (steampunk silhouette, no knight crest wings)
@@ -2255,16 +2256,36 @@ def build_clockwork_titan_boss(
             material="magma_glow",
         )
 
-    # Radial Molten Steam Ring + Forward Furnace Blast Ribbons (clean clearance!)
+    # Continuous 8-Segment Glowing Cracked-Magma Seismic Shockwave Ring + Forward Furnace Blast
     _add_vfx_radial_ring(
-        asm, "vfx_steam_ring", "root", [0.0, 14.0, 0.0],
-        radius=16.5, y_plane=14.0, material="crimson_cloth",
-        profile="slash_crescent_ribbon", n_petals=4, span_scale=0.30, emissive_tip=True,
+        asm, "vfx_steam_ring", "root", [0.0, 2.0, 0.0],
+        radius=15.6, y_plane=1.4, material="magma_glow",
+        profile="slash_crescent_ribbon", n_petals=8, span_scale=0.45, emissive_tip=True,
     )
+    for idx in range(8):
+        ang = 45.0 * idx + 22.5
+        rad = math.radians(ang)
+        px = math.sin(rad) * 11.4
+        pz = math.cos(rad) * 11.4
+        y_in = 3.1 + idx * 0.14
+        asm.add_cutout_plane(
+            "vfx_steam_ring",
+            f"vfx_magma_fissure_{idx + 1}",
+            [px - 4.8, y_in, pz - 1.85],
+            [px + 4.8, y_in, pz + 1.85],
+            plane_axis="y",
+            profile="solar_halo_arc",
+            material="fire_mid",
+            origin=[px, y_in, pz],
+            rotation=[0.0, ang, 0.0],
+            flip_u=(idx % 2 == 0),
+            emissive_tip=True,
+            thickness=0.05,
+        )
     _add_vfx_spire_chevron(
         asm, "vfx_furnace_blast", "torso", cx=0.0, y0=22.0, cz=-13.5,
         width=4.6, height=9.5, material="fire_mid",
-        profile="vortex_flame_plume", tilt_x=-78.0, tilt_z=0.0, emissive_tip=True,
+        profile="vortex_flame_plume", tilt_x=-78.0, tilt_z=0.0, emissive_tip=True, flip_v=True,
     )
 
     vfx_bones = ["vfx_exhaust_l", "vfx_exhaust_r", "vfx_steam_ring", "vfx_furnace_blast"]
@@ -2467,7 +2488,7 @@ def build_clockwork_titan_boss(
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.64, (-58.0, 14.0, 18.0), "catmullrom"),
             ("rotation", 1.30, (38.0, -14.0, 24.0), "linear"),
-            ("rotation", 1.98, (-134.0, 10.0, 26.0), "catmullrom"),
+            ("rotation", 1.98, (-122.0, -16.0, -32.0), "catmullrom"),
             ("rotation", 2.62, (-64.0, -12.0, 16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
@@ -2476,7 +2497,7 @@ def build_clockwork_titan_boss(
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.70, (-48.0, 0.0, 8.0), "catmullrom"),
             ("rotation", 1.34, (-62.0, 0.0, 10.0), "linear"),
-            ("rotation", 2.02, (-22.0, 0.0, 10.0), "catmullrom"),
+            ("rotation", 2.02, (-18.0, 0.0, -14.0), "catmullrom"),
             ("rotation", 2.66, (-14.0, 0.0, 6.0), "linear"),
             ("rotation", 3.28, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
@@ -2485,7 +2506,7 @@ def build_clockwork_titan_boss(
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.64, (42.0, 14.0, -22.0), "catmullrom"),
             ("rotation", 1.30, (-104.0, -18.0, -10.0), "linear"),
-            ("rotation", 1.98, (-134.0, -10.0, -26.0), "catmullrom"),
+            ("rotation", 1.98, (-122.0, 16.0, 32.0), "catmullrom"),
             ("rotation", 2.62, (-64.0, 12.0, -16.0), "linear"),
             ("rotation", 3.24, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
@@ -2494,14 +2515,14 @@ def build_clockwork_titan_boss(
             ("rotation", 0.0, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 0.70, (-62.0, 0.0, -10.0), "catmullrom"),
             ("rotation", 1.34, (-6.0, 0.0, -4.0), "linear"),
-            ("rotation", 2.02, (-22.0, 0.0, -10.0), "catmullrom"),
+            ("rotation", 2.02, (-18.0, 0.0, 14.0), "catmullrom"),
             ("rotation", 2.66, (-14.0, 0.0, -6.0), "linear"),
             ("rotation", 3.28, (0.0, 0.0, 0.0), "catmullrom"),
             ("rotation", 3.4, (0.0, 0.0, 0.0), "catmullrom"),
         ],
-        "vfx_exhaust_l": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.35, 1.65, 1.35), pos_start=(0.0, -2.8, 0.0), pos_peak=(0.0, -2.8, 0.0)),
-        "vfx_exhaust_r": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.35, 1.65, 1.35), pos_start=(0.0, -2.8, 0.0), pos_peak=(0.0, -2.8, 0.0)),
-        "vfx_steam_ring": _pulse_vfx_track(2.25, 2.52, 2.95, 3.22, 3.4, peak_scale=(1.42, 1.15, 1.42), rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, -360.0, 0.0), pos_start=(0.0, -10.0, -6.0), pos_peak=(0.0, -10.0, -8.0)),
+        "vfx_exhaust_l": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.22, 1.32, 1.22), pos_start=(0.0, -3.6, 0.0), pos_peak=(0.0, -3.6, 0.0)),
+        "vfx_exhaust_r": _pulse_vfx_track(0.55, 0.92, 2.75, 3.16, 3.4, peak_scale=(1.22, 1.32, 1.22), pos_start=(0.0, -3.6, 0.0), pos_peak=(0.0, -3.6, 0.0)),
+        "vfx_steam_ring": _pulse_vfx_track(2.25, 2.52, 2.95, 3.22, 3.4, peak_scale=(1.28, 1.08, 1.28), rot_start=(0.0, 0.0, 0.0), rot_end=(0.0, -240.0, 0.0), pos_start=(0.0, -0.4, -5.0), pos_peak=(0.0, -0.4, -7.2)),
         "vfx_furnace_blast": _pulse_vfx_track(1.68, 1.94, 2.72, 3.12, 3.4, peak_scale=(1.35, 1.50, 1.35)),
     }
     asm.add_animation("attack", "once", 3.4, atk)
@@ -3105,12 +3126,18 @@ def build_abyssal_arachnid_queen(
             thickness=0.05,
         )
 
-    # Smooth Multi-Bevel 2-Bone Arched Teardrop Spider Abdomen (4 distinct width tiers, 0/0 OBB!)
+    # Smooth Multi-Bevel 2-Bone Arched Teardrop Spider Abdomen (faceted amethyst-obsidian carapace plates)
     asm.add_bone("abdomen", [0.0, 11.2, 1.3], parent="body", rotation=[18.0, 0.0, 0.0])
     asm.add_cube("abdomen", "abdomen_front_low", [-2.2, 8.6, 0.85], [2.2, 11.0, 6.2], material="arachnid_chitin")
     asm.add_cube("abdomen", "abdomen_front_high", [-3.8, 12.1, 1.9], [3.8, 14.4, 6.2], origin=[0.0, 13.25, 4.05], rotation=[14.0, 0.0, 0.0], material="arachnid_plum")
-    asm.add_cube("abdomen", "abdomen_dorsal_crest", [-2.3, 15.4, 2.6], [2.3, 16.7, 6.5], origin=[0.0, 16.05, 4.55], rotation=[18.0, 0.0, 0.0], material="arachnid_plum")
-    asm.add_inflate_trim("abdomen", "abdomen_crest_trim", [-2.3, 15.4, 2.6], [2.3, 16.7, 6.5], inflate=0.20, origin=[0.0, 16.05, 4.55], rotation=[18.0, 0.0, 0.0], material="emerald_glow")
+    asm.add_cube("abdomen", "abdomen_dorsal_crest", [-2.3, 15.4, 2.6], [2.3, 16.6, 6.4], origin=[0.0, 16.0, 4.5], rotation=[18.0, 0.0, 0.0], material="obsidian")
+    asm.add_inflate_trim("abdomen", "abdomen_crest_trim", [-2.3, 15.4, 2.6], [2.3, 16.6, 6.4], inflate=0.18, origin=[0.0, 16.0, 4.5], rotation=[18.0, 0.0, 0.0], material="arachnid_plum")
+    # Restrained faceted emerald spine crystal seated cleanly on dark obsidian dorsal crest
+    asm.add_cube(
+        "abdomen", "abdomen_crystal_front",
+        [-0.75, 17.35, 3.65], [0.75, 18.25, 5.15],
+        origin=[0.0, 17.8, 4.4], rotation=[18.0, 45.0, 0.0], material="emerald_glow",
+    )
     asm.add_cube("abdomen", "abdomen_venom_sac", [-1.9, 6.8, 2.2], [1.9, 7.9, 6.0], origin=[0.0, 7.35, 4.1], rotation=[-12.0, 0.0, 0.0], material="arachnid_plum")
     asm.add_bone("ef_venom_sac", [0.0, 7.2, 4.5], parent="abdomen")
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
@@ -3120,6 +3147,14 @@ def build_abyssal_arachnid_queen(
             [ax0, 11.6, 3.6], [ax1, 14.5, 6.9],
             origin=[5.3 * sgn, 13.05, 5.25], rotation=[0.0, -14.0 * sgn, -22.0 * sgn],
             material="arachnid_plum",
+        )
+        # Faceted dark obsidian dorsal-flank armor chevron framing the amethyst shell
+        cx0, cx1 = _xw(sgn, 3.35, 4.65)
+        asm.add_cube(
+            "abdomen", f"abdomen_carapace_plate_{tag}",
+            [cx0, 15.1, 2.8], [cx1, 16.3, 6.2],
+            origin=[4.0 * sgn, 15.7, 4.5], rotation=[16.0, -12.0 * sgn, -28.0 * sgn],
+            material="obsidian",
         )
         asm.add_cutout_plane(
             "abdomen", f"abdomen_silk_drape_{tag}",
@@ -3134,7 +3169,12 @@ def build_abyssal_arachnid_queen(
     asm.add_cube("abdomen_rear", "abdomen_mid_bulb", [-2.2, 10.3, 5.6], [2.2, 13.5, 9.6], material="arachnid_chitin")
     asm.add_inflate_trim("abdomen_rear", "abdomen_mid_trim", [-2.2, 10.3, 5.6], [2.2, 13.5, 9.6], inflate=0.18, material="arachnid_plum")
     asm.add_cube("abdomen_rear", "abdomen_mid_aft", [-2.0, 10.4, 10.05], [2.0, 13.4, 11.8], material="arachnid_chitin")
-    asm.add_cube("abdomen_rear", "abdomen_rear_dome", [-1.95, 14.7, 7.2], [1.95, 16.0, 11.5], origin=[0.0, 15.35, 9.35], rotation=[-20.0, 0.0, 0.0], material="arachnid_plum")
+    asm.add_cube("abdomen_rear", "abdomen_rear_dome", [-1.95, 14.7, 7.2], [1.95, 16.0, 11.5], origin=[0.0, 15.35, 9.35], rotation=[-20.0, 0.0, 0.0], material="obsidian")
+    asm.add_cube(
+        "abdomen_rear", "abdomen_crystal_rear",
+        [-0.68, 16.65, 8.6], [0.68, 17.45, 9.96],
+        origin=[0.0, 17.05, 9.28], rotation=[-20.0, 45.0, 0.0], material="venom_glow",
+    )
     asm.add_cube("abdomen_rear", "abdomen_taper_cone", [-1.6, 10.6, 12.55], [1.6, 13.3, 15.8], origin=[0.0, 11.95, 14.15], rotation=[-24.0, 0.0, 0.0], material="arachnid_chitin")
     asm.add_cube("abdomen_rear", "abdomen_spinneret_tip", [-1.0, 10.8, 16.3], [1.0, 12.5, 18.5], origin=[0.0, 11.65, 17.4], rotation=[-30.0, 0.0, 0.0], material="obsidian")
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
@@ -3145,12 +3185,12 @@ def build_abyssal_arachnid_queen(
             origin=[4.75 * sgn, 12.1, 9.6], rotation=[-14.0, -22.0 * sgn, -18.0 * sgn],
             material="arachnid_plum",
         )
-        gx0, gx1 = _xw(sgn, 1.5, 2.9)
+        gx0, gx1 = _xw(sgn, 2.35, 3.55)
         asm.add_cube(
-            "abdomen_rear", f"abdomen_gem_stripe_{tag}",
-            [gx0, 16.6, 7.8], [gx1, 17.35, 11.0],
-            origin=[2.2 * sgn, 16.95, 9.4], rotation=[-16.0, 16.0 * sgn, -18.0 * sgn],
-            material="emerald_glow" if sgn > 0 else "venom_glow",
+            "abdomen_rear", f"abdomen_carapace_rear_{tag}",
+            [gx0, 16.25, 7.8], [gx1, 17.05, 11.2],
+            origin=[2.95 * sgn, 16.65, 9.5], rotation=[-16.0, 16.0 * sgn, -22.0 * sgn],
+            material="arachnid_plum",
         )
         asm.add_cutout_plane(
             "abdomen_rear", f"abdomen_rear_web_{tag}",
@@ -3184,7 +3224,7 @@ def build_abyssal_arachnid_queen(
         fx0, fx1 = _xw(sgn, 1.1, 1.85)
         asm.add_cube(mb, f"fang_{tag}", [fx0, 5.2, -11.4], [fx1, 6.9, -10.3], origin=[1.48 * sgn, 6.05, -10.85], rotation=[22.0, 0.0, -14.0 * sgn], material="emerald_glow")
 
-    # 8 Articulated 3-Bone Curved Arachnid Legs (24 leg bones, claws touch y=0.0 cleanly!)
+    # 8 Articulated 3-Bone Curved Arachnid Legs with sculpted amethyst-obsidian knee caps (24 leg bones)
     leg_z_offsets = [-4.6, -2.7, -0.8, 1.0]
     leg_yaws = [36.0, 14.0, -14.0, -36.0]
     for leg_i, (lz, lyaw) in enumerate(zip(leg_z_offsets, leg_yaws), start=1):
@@ -3200,33 +3240,60 @@ def build_abyssal_arachnid_queen(
             asm.add_bone(b_fem, [5.6 * sgn, 9.7, lz], parent=b_coxa, rotation=[0.0, 0.0, 34.0 * sgn])
             fx0, fx1 = _xw(sgn, 5.0, 13.4)
             asm.add_cube(b_fem, f"femur_{tag}{leg_i}", [fx0, 9.1, lz - 0.58], [fx1, 10.35, lz + 0.58], material="arachnid_plum")
+            # Faceted obsidian dorsal femur ridge armor
+            rx0, rx1 = _xw(sgn, 7.2, 11.4)
+            asm.add_cube(
+                b_fem, f"femur_ridge_{tag}{leg_i}",
+                [rx0, 10.75, lz - 0.36], [rx1, 11.40, lz + 0.36],
+                origin=[9.3 * sgn, 11.08, lz], rotation=[0.0, 0.0, 4.0 * sgn],
+                material="obsidian",
+            )
 
-            # Tibia reaches y = 0.0 in rest pose (femur tip rises +7.4*sin(34)=+4.14 -> y=13.84; -32 deg roll leaves tibia vertical from 10.0 down to -3.65!)
+            # Tibia reaches y = 0.0 in rest pose + sculpted amethyst-obsidian knee cap spur at joint
             asm.add_bone(b_tib, [13.0 * sgn, 9.7, lz], parent=b_fem, rotation=[0.0, 0.0, -34.0 * sgn])
+            kx0, kx1 = _xw(sgn, 12.45, 14.35)
+            asm.add_cube(
+                b_tib, f"knee_cap_{tag}{leg_i}",
+                [kx0, 10.65, lz - 0.62], [kx1, 11.85, lz + 0.62],
+                origin=[13.4 * sgn, 11.25, lz], rotation=[0.0, 0.0, -24.0 * sgn],
+                material="obsidian",
+            )
             tx0, tx1 = _xw(sgn, 12.45, 13.75)
-            asm.add_cube(b_tib, f"tibia_{tag}{leg_i}", [tx0, -2.85, lz - 0.48], [tx1, 10.3, lz + 0.48], material="arachnid_chitin")
-            cl0, cl1 = _xw(sgn, 12.7, 13.55)
-            asm.add_cube(b_tib, f"claw_{tag}{leg_i}", [cl0, -3.75, lz - 0.38], [cl1, -3.05, lz + 0.38], material="emerald_glow")
+            asm.add_cube(b_tib, f"tibia_{tag}{leg_i}", [tx0, -2.25, lz - 0.48], [tx1, 10.3, lz + 0.48], material="arachnid_chitin")
+            tc0, tc1 = _xw(sgn, 12.60, 13.62)
+            asm.add_cube(b_tib, f"tarsus_cuff_{tag}{leg_i}", [tc0, -2.95, lz - 0.42], [tc1, -2.42, lz + 0.42], material="arachnid_plum")
+            cl0, cl1 = _xw(sgn, 12.78, 13.48)
+            asm.add_cube(b_tib, f"claw_{tag}{leg_i}", [cl0, -3.75, lz - 0.32], [cl1, -3.12, lz + 0.32], material="emerald_glow")
 
-    # Signature VFX: Forward-Aimed Silk Snare Shot (-75 deg X toward prey) + Fan of 5 Glowing Venom-Silk Ribbons
-    _add_vfx_spire_chevron(
-        asm, "vfx_silk_strand", "h_head", cx=0.0, y0=10.0, cz=-11.2,
-        width=1.35, height=14.5, material="arachnid_plum", profile="venom_stream_ribbon",
-        tilt_x=-75.0, tilt_z=0.0, emissive_tip=True,
-    )
-    asm.add_bone("vfx_venom_fan", [0.0, 11.0, -12.5], parent="h_head")
-    for vi, vang in enumerate((-36.0, -18.0, 0.0, 18.0, 36.0)):
+    # Signature VFX: Crisp Forward-Spraying 0.0v Silk-Web Snare Fan (f08) + Wide Silk-Web Barrage Fan (f22)
+    asm.add_bone("vfx_silk_strand", [0.0, 7.6, -12.2], parent="h_head")
+    for si, sang in enumerate((-20.0, 0.0, 20.0)):
+        srad = math.radians(sang)
+        sx = math.sin(srad) * 7.8
+        sz = -12.2 - math.cos(srad) * 7.8
+        asm.add_cutout_plane(
+            "vfx_silk_strand", f"silk_snare_ribbon_{si + 1}",
+            [sx - 1.55, 7.4 + si * 0.14, sz - 5.4],
+            [sx + 1.55, 7.4 + si * 0.14, sz + 5.4],
+            plane_axis="y", profile="koi_silk_veil",
+            material="snow_fur" if si == 1 else "arachnid_belly",
+            origin=[sx, 7.4 + si * 0.14, sz], rotation=[14.0, -sang, 0.0],
+            flip_v=True, emissive_tip=True, thickness=0.05,
+        )
+    asm.add_bone("vfx_venom_fan", [0.0, 11.0, -12.4], parent="h_head")
+    for vi, vang in enumerate((-38.0, -19.0, 0.0, 19.0, 38.0)):
         rad = math.radians(vang)
-        vx = math.sin(rad) * 11.5
-        vz = -12.5 - math.cos(rad) * 11.5
+        vx = math.sin(rad) * 11.2
+        vz = -12.4 - math.cos(rad) * 11.2
+        is_silk = (vi % 2 == 0)
         asm.add_cutout_plane(
             "vfx_venom_fan", f"venom_ribbon_{vi + 1}",
-            [vx - 1.35, 10.5 + vi * 0.16, vz - 5.2],
-            [vx + 1.35, 10.5 + vi * 0.16, vz + 5.2],
-            plane_axis="y", profile="venom_stream_ribbon",
-            material="arachnid_plum",
-            origin=[vx, 10.5 + vi * 0.16, vz], rotation=[0.0, -vang, 0.0],
-            emissive_tip=True, thickness=0.05,
+            [vx - 2.15, 10.8 + vi * 0.18, vz - 6.8],
+            [vx + 2.15, 10.8 + vi * 0.18, vz + 6.8],
+            plane_axis="y", profile="koi_silk_veil" if is_silk else "chitin_web_fringe",
+            material="snow_fur" if is_silk else "arachnid_plum",
+            origin=[vx, 10.8 + vi * 0.18, vz], rotation=[10.0, -vang, 0.0],
+            flip_v=True, emissive_tip=True, thickness=0.05,
         )
 
     vfx_bones = ["vfx_silk_strand", "vfx_venom_fan"]

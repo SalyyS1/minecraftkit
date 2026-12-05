@@ -398,31 +398,46 @@ def _add_octagonal_segment_geometry(
             material=core_mat,
         )
     if add_mane:
-        fin_h = max(2.6, r * 1.42)
-        y0 = cy + c_r + cap_t + 0.34
+        fin_h = max(3.6, r * 1.88)
+        y0 = cy + c_r + cap_t + 0.28
         asm.add_cutout_plane(
             bone,
             f"{prefix}_mane",
-            [round(cx + mane_x_offset, 4), round(y0, 4), round(z_front + 0.55, 4)],
-            [round(cx + mane_x_offset, 4), round(y0 + fin_h, 4), round(z_back - 0.55, 4)],
+            [round(cx + mane_x_offset, 4), round(y0, 4), round(z_front + 0.35, 4)],
+            [round(cx + mane_x_offset, 4), round(y0 + fin_h, 4), round(z_back - 0.25, 4)],
             plane_axis="x",
             profile="dorsal_fin_crest",
             material=mane_mat,
             emissive_tip=emissive_mane,
         )
+        # Flanking tapered golden dorsal crest fins for rich 3/4 Eastern Shenlong silhouette
+        for ftag, fsgn in (("l", 1.0), ("r", -1.0)):
+            fx_m = cx + fsgn * (c_r * 0.44)
+            asm.add_cutout_plane(
+                bone,
+                f"{prefix}_mane_side_{ftag}",
+                [round(fx_m, 4), round(y0 + 0.95, 4), round(z_front + 1.05, 4)],
+                [round(fx_m, 4), round(y0 + 0.95 + fin_h * 0.65, 4), round(z_back - 0.95, 4)],
+                plane_axis="x",
+                profile="dorsal_fin_crest",
+                material="imperial_gold_mane",
+                origin=[round(fx_m, 4), round(y0 + 0.95, 4), round(zc, 4)],
+                rotation=[-10.0, 0.0, round(24.0 * fsgn, 2)],
+                emissive_tip=False,
+            )
     if add_cloud_fin:
         for tag, sgn in (("l", 1.0), ("r", -1.0)):
-            fx0, fx1 = _xw(c_r + side_t + 0.42, c_r + side_t + 3.4, sgn)
+            fx0, fx1 = _xw(c_r + side_t + 0.36, c_r + side_t + 4.2, sgn)
             asm.add_cutout_plane(
                 bone,
                 f"{prefix}_cloud_{tag}",
-                [round(cx + fx0, 4), round(cy + 0.2, 4), round(z_front + 0.55, 4)],
-                [round(cx + fx1, 4), round(cy + 0.2, 4), round(z_back - 0.45, 4)],
+                [round(cx + fx0, 4), round(cy + 0.2, 4), round(z_front + 0.35, 4)],
+                [round(cx + fx1, 4), round(cy + 0.2, 4), round(z_back - 0.30, 4)],
                 plane_axis="y",
-                profile="tail_flame_tuft",
-                material="snow_fur",
-                origin=[round(cx + sgn * (c_r + side_t + 0.42), 4), round(cy + 0.2, 4), round(zc, 4)],
-                rotation=[0.0, -20.0 * sgn, 16.0 * sgn],
+                profile="koi_silk_veil",
+                material="imperial_gold_mane",
+                origin=[round(cx + sgn * (c_r + side_t + 0.36), 4), round(cy + 0.2, 4), round(zc, 4)],
+                rotation=[0.0, -24.0 * sgn, 18.0 * sgn],
                 flip_u=(sgn < 0.0),
                 emissive_tip=False,
             )
@@ -624,162 +639,180 @@ def build_crimson_phoenix_boss(
         (8.0, 0.0, 0.0), material="phoenix_gold",
     )
 
-    # 4 Swept-Back Flaming Crown Plumes (+22.5, +34, +45 deg)
+    # 6 Sculpted Swept-Back Flaming Crown Plumes (layered royal crest feathers with glowing tips)
     crest_specs = (
-        ("crest_plume_c1", -0.08, hy + 2.35, hz - 2.2, 4.8, 6.2, (-22.5, 0.0, 0.0), "phoenix_gold", True),
-        ("crest_plume_c2", 0.08, hy + 2.45, hz + 0.3, 5.8, 7.8, (-34.0, 0.0, 0.0), "phoenix_vermilion", True),
-        ("crest_plume_l", 1.45, hy + 2.25, hz - 0.6, 4.8, 6.8, (-45.0, -18.0, 14.0), "phoenix_vermilion", False),
-        ("crest_plume_r", -1.45, hy + 2.25, hz - 0.6, 4.8, 6.8, (-45.0, 18.0, -14.0), "phoenix_vermilion", False),
+        ("crest_plume_c1", -0.10, hy + 2.30, hz - 2.4, 5.6, 7.2, (-20.0, 0.0, 0.0), "phoenix_gold", "feather_primary", True),
+        ("crest_plume_c2", 0.10, hy + 2.40, hz + 0.1, 6.8, 9.2, (-32.0, 0.0, 0.0), "phoenix_vermilion", "tail_flame_tuft", True),
+        ("crest_plume_in_l", 0.92, hy + 2.32, hz - 1.4, 5.2, 7.4, (-30.0, -12.0, 10.0), "phoenix_gold", "feather_primary", False),
+        ("crest_plume_in_r", -0.92, hy + 2.32, hz - 1.4, 5.2, 7.4, (-30.0, 12.0, -10.0), "phoenix_gold", "feather_primary", False),
+        ("crest_plume_l", 1.55, hy + 2.20, hz - 0.5, 5.4, 7.8, (-42.0, -22.0, 16.0), "phoenix_vermilion", "feather_primary", False),
+        ("crest_plume_r", -1.55, hy + 2.20, hz - 0.5, 5.4, 7.8, (-42.0, 22.0, -16.0), "phoenix_vermilion", "feather_primary", False),
     )
-    for cname, cx_p, cy_p, cz_p, ch_p, cl_p, crot, cmat, em_tip in crest_specs:
+    for cname, cx_p, cy_p, cz_p, ch_p, cl_p, crot, cmat, cprof, em_tip in crest_specs:
         asm.add_cutout_plane(
             "h_head", cname,
             [cx_p, cy_p, cz_p], [cx_p, cy_p + ch_p, cz_p + cl_p],
-            plane_axis="x", profile="feather_primary", material=cmat,
+            plane_axis="x", profile=cprof, material=cmat,
             origin=[cx_p, cy_p, cz_p], rotation=list(crot), emissive_tip=em_tip,
         )
 
-    # Massive Soaring 3-Tier Parabolic Arched Feather Wings:
-    # High V-dihedral arch in rest pose (+46 deg root, +14 deg mid, -28 deg wrist, -20 deg tip) with
-    # WIDE OVERLAPPING Z-staggered scalloped feather canopies (ZERO venetian-blind gaps!)
+    # Massive Soaring 3-Tier Parabolic Arched Feathered Wings:
+    # Sculpted tapered golden wing spars + scalloped 0.0v feathered coverts + blazing primary pinions
     for side, sgn in (("left", 1.0), ("right", -1.0)):
         wr = f"{side}_wing_root"
         wm = f"{side}_wing_mid"
         ww = f"{side}_wing_wrist"
         wt = f"{side}_wing_tip"
 
-        # Tier 1 + 2: Wing Root (exact world-up soaring +46 deg V-arch from +50 deg upright chest!)
-        asm.add_bone(wr, [2.75 * sgn, by + 1.8, -1.2], parent="body", rotation=[-46.0, 18.0 * sgn, 42.0 * sgn])
+        # Tier 1 + 2: Wing Root (soaring V-arch with sculpted scalloped covert plumage, zero brick slabs)
+        asm.add_bone(wr, [2.75 * sgn, by + 1.8, -1.2], parent="body", rotation=[-44.0, 14.0 * sgn, 40.0 * sgn])
         x0, x1 = _xw(2.3, 15.8, sgn)
-        asm.add_cube(wr, f"{side}_wing_spar_root", [x0, by + 1.35, -1.95], [x1, by + 2.55, -0.55], material="phoenix_gold")
-        asm.add_inflate_trim(wr, f"{side}_wing_root_trim", [x0, by + 1.35, -1.95], [x1, by + 2.55, -0.55], inflate=0.14, material="gold_glow")
+        asm.add_cube(wr, f"{side}_wing_spar_root", [x0, by + 1.45, -1.85], [x1, by + 2.45, -0.65], material="phoenix_gold")
+        asm.add_inflate_trim(wr, f"{side}_wing_root_trim", [x0, by + 1.45, -1.85], [x1, by + 2.45, -0.65], inflate=0.14, material="gold_glow")
         for ci, (xa, xb, y_off, z_off, rot_x, rot_y, cmat) in enumerate((
-            (3.4, 7.2, 2.75, -0.25, 24.0, -10.0, "phoenix_vermilion"),
-            (6.8, 10.6, 2.85, 0.10, 26.0, -12.0, "phoenix_gold"),
-            (10.0, 13.6, 2.82, 0.25, 24.0, -10.0, "phoenix_vermilion"),
-            (12.8, 16.0, 2.72, 0.35, 22.0, -8.0, "gold_glow"),
+            (3.4, 7.0, 2.55, -0.25, 22.0, -10.0, "phoenix_vermilion"),
+            (6.8, 10.4, 2.62, 0.05, 24.0, -12.0, "phoenix_gold"),
+            (10.0, 13.4, 2.58, 0.20, 22.0, -10.0, "phoenix_vermilion"),
+            (12.8, 15.8, 2.50, 0.30, 20.0, -8.0, "gold_glow"),
         )):
             cx0, cx1 = _xw(xa, xb, sgn)
             _add_bevel_plate(
                 asm, wr, f"{side}_covert_root_{ci}",
-                (0.5 * (cx0 + cx1), by + y_off, z_off), (abs(cx1 - cx0), 0.56, 2.35),
+                (0.5 * (cx0 + cx1), by + y_off, z_off), (abs(cx1 - cx0), 0.38, 1.55),
                 (rot_x, rot_y * sgn, 12.0 * sgn), material=cmat,
             )
-        # Broad continuous scalloped covert + secondary feather canopy (overlapped & Z-staggered -> 0 gaps!)
-        fx0, fx1 = _xw(3.6, 16.0, sgn)
+        # Layered 0.0v feathered covert + secondary canopies (replaces boxy bat-membrane)
+        fx0, fx1 = _xw(3.4, 16.4, sgn)
         asm.add_cutout_plane(
             wr, f"{side}_sec_root_upper",
-            [fx0, by - 9.8, 0.35], [fx1, by + 1.25, 0.35],
-            plane_axis="z", profile="dragon_wing_web", material="phoenix_crimson",
-            origin=[0.5 * (fx0 + fx1), by + 1.25, 0.35], rotation=[18.0, 0.0, 0.0],
+            [fx0, by - 7.8, 0.15], [fx1, by + 1.55, 0.15],
+            plane_axis="z", profile="feather_covert", material="phoenix_crimson",
+            origin=[0.5 * (fx0 + fx1), by + 1.55, 0.15], rotation=[16.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
-        fx0, fx1 = _xw(4.2, 16.2, sgn)
+        fx0, fx1 = _xw(3.8, 16.6, sgn)
+        asm.add_cutout_plane(
+            wr, f"{side}_sec_root_mid",
+            [fx0, by - 11.6, 0.78], [fx1, by + 0.80, 0.78],
+            plane_axis="z", profile="feather_covert", material="phoenix_vermilion",
+            origin=[0.5 * (fx0 + fx1), by + 0.80, 0.78], rotation=[18.0, 0.0, 0.0],
+            flip_u=(sgn < 0.0), emissive_tip=False,
+        )
+        fx0, fx1 = _xw(4.2, 16.8, sgn)
         asm.add_cutout_plane(
             wr, f"{side}_sec_root_lower",
-            [fx0, by - 14.2, 1.05], [fx1, by - 1.0, 1.05],
-            plane_axis="z", profile="feather_covert", material="phoenix_vermilion",
-            origin=[0.5 * (fx0 + fx1), by - 1.0, 1.05], rotation=[20.0, 0.0, 0.0],
+            [fx0, by - 15.2, 1.45], [fx1, by - 0.8, 1.45],
+            plane_axis="z", profile="feather_primary", material="phoenix_gold",
+            origin=[0.5 * (fx0 + fx1), by - 0.8, 1.45], rotation=[20.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
 
-        # Wing Mid (continues soaring crest + tapered golden-vermilion covert plates + lush secondary feathers)
-        asm.add_bone(wm, [15.4 * sgn, by + 1.95, -1.2], parent=wr, rotation=[4.0, -6.0 * sgn, 14.0 * sgn])
+        # Wing Mid (soaring crest + tapered covert plates + 3-layer feathered secondary plumes)
+        asm.add_bone(wm, [15.4 * sgn, by + 1.95, -1.2], parent=wr, rotation=[4.0, -6.0 * sgn, 12.0 * sgn])
         x0, x1 = _xw(14.8, 30.2, sgn)
-        asm.add_cube(wm, f"{side}_wing_spar_mid", [x0, by + 1.45, -1.80], [x1, by + 2.50, -0.60], material="phoenix_gold")
+        asm.add_cube(wm, f"{side}_wing_spar_mid", [x0, by + 1.52, -1.75], [x1, by + 2.42, -0.65], material="phoenix_gold")
         for ci, (xa, xb, y_off, z_off, cmat) in enumerate((
-            (15.6, 20.6, 2.75, 0.05, "phoenix_vermilion"),
-            (20.2, 25.4, 2.70, 0.25, "phoenix_gold"),
-            (25.0, 30.2, 2.62, 0.40, "gold_glow"),
+            (15.6, 20.6, 2.55, 0.02, "phoenix_vermilion"),
+            (20.2, 25.4, 2.52, 0.18, "phoenix_gold"),
+            (25.0, 30.2, 2.46, 0.30, "gold_glow"),
         )):
             cx0, cx1 = _xw(xa, xb, sgn)
             _add_bevel_plate(
                 asm, wm, f"{side}_covert_mid_{ci}",
-                (0.5 * (cx0 + cx1), by + y_off, z_off), (abs(cx1 - cx0), 0.52, 2.05),
-                (22.0, -8.0 * sgn, 6.0 * sgn), material=cmat,
+                (0.5 * (cx0 + cx1), by + y_off, z_off), (abs(cx1 - cx0), 0.36, 1.45),
+                (20.0, -8.0 * sgn, 6.0 * sgn), material=cmat,
             )
-        fx0, fx1 = _xw(15.2, 31.6, sgn)
+        fx0, fx1 = _xw(15.0, 31.6, sgn)
         asm.add_cutout_plane(
             wm, f"{side}_sec_mid_upper",
-            [fx0, by - 12.6, 0.45], [fx1, by + 1.18, 0.45],
-            plane_axis="z", profile="dragon_wing_web", material="phoenix_vermilion",
-            origin=[0.5 * (fx0 + fx1), by + 1.18, 0.45], rotation=[18.0, 0.0, 0.0],
+            [fx0, by - 9.4, 0.25], [fx1, by + 1.48, 0.25],
+            plane_axis="z", profile="feather_covert", material="phoenix_crimson",
+            origin=[0.5 * (fx0 + fx1), by + 1.48, 0.25], rotation=[16.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
-        fx0, fx1 = _xw(15.6, 31.8, sgn)
+        fx0, fx1 = _xw(15.2, 31.8, sgn)
+        asm.add_cutout_plane(
+            wm, f"{side}_sec_mid_mid",
+            [fx0, by - 13.8, 0.88], [fx1, by + 0.45, 0.88],
+            plane_axis="z", profile="feather_covert", material="phoenix_vermilion",
+            origin=[0.5 * (fx0 + fx1), by + 0.45, 0.88], rotation=[18.0, 0.0, 0.0],
+            flip_u=(sgn < 0.0), emissive_tip=False,
+        )
+        fx0, fx1 = _xw(15.6, 32.0, sgn)
         asm.add_cutout_plane(
             wm, f"{side}_sec_mid_lower",
-            [fx0, by - 17.0, 1.20], [fx1, by - 2.0, 1.20],
+            [fx0, by - 17.8, 1.52], [fx1, by - 1.6, 1.52],
             plane_axis="z", profile="feather_primary", material="phoenix_gold",
-            origin=[0.5 * (fx0 + fx1), by - 2.0, 1.20], rotation=[20.0, 0.0, 0.0],
+            origin=[0.5 * (fx0 + fx1), by - 1.6, 1.52], rotation=[20.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
 
-        # Wing Wrist (parabolic downward sweep -28 deg + broad continuous inner primary sheet + fanned pinions!)
-        asm.add_bone(ww, [29.8 * sgn, by + 1.95, -1.2], parent=wm, rotation=[6.0, 8.0 * sgn, -28.0 * sgn])
+        # Wing Wrist (graceful arch + layered covert sheet + fanned flaming primary pinions)
+        asm.add_bone(ww, [29.8 * sgn, by + 1.95, -1.2], parent=wm, rotation=[5.0, 6.0 * sgn, -24.0 * sgn])
         x0, x1 = _xw(29.2, 43.2, sgn)
-        asm.add_cube(ww, f"{side}_wing_spar_wrist", [x0, by + 1.48, -1.72], [x1, by + 2.48, -0.68], material="phoenix_gold")
+        asm.add_cube(ww, f"{side}_wing_spar_wrist", [x0, by + 1.54, -1.68], [x1, by + 2.42, -0.72], material="phoenix_gold")
         fx0, fx1 = _xw(28.8, 44.2, sgn)
         asm.add_cutout_plane(
             ww, f"{side}_pinion_wrist_canopy",
-            [fx0, by - 14.8, 0.35], [fx1, by + 1.35, 0.35],
-            plane_axis="z", profile="dragon_wing_web", material="phoenix_vermilion",
-            origin=[0.5 * (fx0 + fx1), by + 1.35, 0.35], rotation=[18.0, 0.0, 0.0],
+            [fx0, by - 11.4, 0.25], [fx1, by + 1.48, 0.25],
+            plane_axis="z", profile="feather_covert", material="phoenix_vermilion",
+            origin=[0.5 * (fx0 + fx1), by + 1.48, 0.25], rotation=[16.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
-        for pi, (xa, xb, y_drop, z_off, roll_fan, pmat, em_t) in enumerate((
-            (31.5, 41.2, 17.6, 1.15, -12.0, "phoenix_gold", False),
-            (36.0, 47.0, 16.4, 1.95, -24.0, "phoenix_gold", True),
+        for pi, (xa, xb, y_drop, z_off, roll_fan, pmat, pprof, em_t) in enumerate((
+            (30.2, 40.4, 17.8, 0.95, -10.0, "phoenix_vermilion", "feather_primary", False),
+            (34.2, 45.2, 17.4, 1.55, -18.0, "phoenix_gold", "feather_primary", False),
+            (37.6, 48.8, 16.0, 2.15, -26.0, "phoenix_gold", "koi_silk_veil", True),
         )):
             px0, px1 = _xw(xa, xb, sgn)
             asm.add_cutout_plane(
                 ww, f"{side}_pinion_wrist_{pi}",
-                [px0, by + 1.35 - y_drop, z_off], [px1, by + 1.35, z_off],
-                plane_axis="z", profile="feather_primary", material=pmat,
-                origin=[px0 if sgn > 0 else px1, by + 1.35, z_off],
+                [px0, by + 1.38 - y_drop, z_off], [px1, by + 1.38, z_off],
+                plane_axis="z", profile=pprof, material=pmat,
+                origin=[px0 if sgn > 0 else px1, by + 1.38, z_off],
                 rotation=[18.0, 0.0, roll_fan * sgn],
                 flip_u=(sgn < 0.0), emissive_tip=em_t,
             )
 
-        # Wing Tip (outer soaring golden-ember primary pinion blades + continuous tip web!)
-        asm.add_bone(wt, [42.8 * sgn, by + 1.95, -1.2], parent=ww, rotation=[8.0, 10.0 * sgn, -22.0 * sgn])
+        # Wing Tip (crisp alpha-cutout flaming primary pinion tips fanning outward)
+        asm.add_bone(wt, [42.8 * sgn, by + 1.95, -1.2], parent=ww, rotation=[6.0, 8.0 * sgn, -18.0 * sgn])
         x0, x1 = _xw(42.2, 53.0, sgn)
-        asm.add_cube(wt, f"{side}_wing_spar_tip", [x0, by + 1.56, -1.62], [x1, by + 2.42, -0.78], material="phoenix_gold")
-        fx0, fx1 = _xw(42.0, 54.6, sgn)
+        asm.add_cube(wt, f"{side}_wing_spar_tip", [x0, by + 1.60, -1.58], [x1, by + 2.38, -0.82], material="phoenix_gold")
+        fx0, fx1 = _xw(42.0, 54.4, sgn)
         asm.add_cutout_plane(
             wt, f"{side}_pinion_tip_canopy",
-            [fx0, by - 12.2, 0.25], [fx1, by + 1.42, 0.25],
-            plane_axis="z", profile="dragon_wing_web", material="phoenix_gold",
-            origin=[0.5 * (fx0 + fx1), by + 1.42, 0.25], rotation=[16.0, 0.0, 0.0],
+            [fx0, by - 9.8, 0.20], [fx1, by + 1.48, 0.20],
+            plane_axis="z", profile="feather_covert", material="phoenix_gold",
+            origin=[0.5 * (fx0 + fx1), by + 1.48, 0.20], rotation=[16.0, 0.0, 0.0],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
-        for pi, (xa, xb, y_drop, z_off, roll_fan, pmat, em_t) in enumerate((
-            (43.2, 55.0, 14.8, 0.95, -18.0, "phoenix_gold", False),
-            (45.2, 58.6, 13.2, 1.55, -34.0, "phoenix_vermilion", True),
-            (47.0, 62.0, 11.4, 2.15, -48.0, "phoenix_gold", True),
+        for pi, (xa, xb, y_drop, z_off, roll_fan, pmat, pprof, em_t) in enumerate((
+            (43.0, 55.2, 15.8, 0.85, -16.0, "phoenix_gold", "feather_primary", False),
+            (44.8, 59.0, 14.2, 1.45, -30.0, "phoenix_vermilion", "tail_flame_tuft", True),
+            (46.8, 63.0, 12.2, 2.05, -44.0, "phoenix_gold", "koi_silk_veil", True),
+            (48.4, 64.5, 9.6, 2.60, -56.0, "phoenix_gold", "tail_flame_tuft", True),
         )):
             px0, px1 = _xw(xa, xb, sgn)
             asm.add_cutout_plane(
                 wt, f"{side}_pinion_tip_{pi}",
-                [px0, by + 1.42 - y_drop, z_off], [px1, by + 1.42, z_off],
-                plane_axis="z", profile="feather_primary", material=pmat,
-                origin=[px0 if sgn > 0 else px1, by + 1.42, z_off],
+                [px0, by + 1.44 - y_drop, z_off], [px1, by + 1.44, z_off],
+                plane_axis="z", profile=pprof, material=pmat,
+                origin=[px0 if sgn > 0 else px1, by + 1.44, z_off],
                 rotation=[16.0, 0.0, roll_fan * sgn],
                 flip_u=(sgn < 0.0), emissive_tip=em_t,
             )
 
-    # 5 Long Flowing Ribbon Tail Streamers sweeping backward & gracefully billowing in mid-air (above floor!)
+    # 5 Long Flowing Ribbon Tail Plumes sweeping backward & gracefully billowing in mid-air
     streamer_specs = (
-        ("c", 0.0, 0.0, -30.0, 8.0, 6.2, -0.35),
-        ("l1", 1.35, 18.0, -28.0, 7.6, 6.2, 0.25),
-        ("r1", -1.35, -18.0, -28.0, 7.6, 6.2, 0.25),
-        ("l2", 2.55, 34.0, -26.0, 7.0, 6.1, 0.85),
-        ("r2", -2.55, -34.0, -26.0, 7.0, 6.1, 0.85),
+        ("c", 0.0, 0.0, -28.0, 8.2, 6.2, -0.35),
+        ("l1", 1.35, 19.0, -26.0, 7.8, 6.2, 0.25),
+        ("r1", -1.35, -19.0, -26.0, 7.8, 6.2, 0.25),
+        ("l2", 2.55, 36.0, -24.0, 7.2, 6.1, 0.85),
+        ("r2", -2.55, -36.0, -24.0, 7.2, 6.1, 0.85),
     )
-    # Graceful S-plume wave keeping all 5 streamers elevated airborne with cumulative |rx| <= 80 deg
-    cascade_pitches = (0.0, 6.0, 4.0, -6.0, -8.0)
+    cascade_pitches = (0.0, 5.0, 4.0, -5.0, -7.0)
     tail_mats = ("phoenix_crimson", "phoenix_vermilion", "phoenix_vermilion", "phoenix_gold", "phoenix_gold")
-    ribbon_widths = (0.55, 1.05, 1.45, 2.25, 3.25)
+    ribbon_widths = (0.58, 1.32, 1.85, 2.75, 3.85)
     shaft_radii = (0.48, 0.38, 0.28, 0.0, 0.0)
     for stag, sx_off, fan_yaw, base_pitch, seg_len, start_z, y_stagger in streamer_specs:
         prev_bone = "body"
@@ -800,12 +833,13 @@ def build_crimson_phoenix_boss(
                 )
             plume_w = ribbon_widths[si]
             rib_y = ty + sr + 0.08 if sr > 0.0 else ty
+            tail_prof = "koi_silk_veil" if si == 4 else ("tail_flame_tuft" if si == 3 else "feather_primary")
             asm.add_cutout_plane(
                 bname, f"{bname}_ribbon",
                 [round(sx_off - plume_w, 3), round(rib_y, 3), round(cur_z + 0.25, 3)],
-                [round(sx_off + plume_w, 3), round(rib_y, 3), round(next_z + (2.6 if si == 4 else 0.2), 3)],
+                [round(sx_off + plume_w, 3), round(rib_y, 3), round(next_z + (3.2 if si == 4 else 0.35), 3)],
                 plane_axis="y",
-                profile="tail_flame_tuft" if si >= 3 else "feather_primary",
+                profile=tail_prof,
                 material=tail_mats[si],
                 flip_v=True,
                 emissive_tip=(si >= 4),
@@ -813,34 +847,34 @@ def build_crimson_phoenix_boss(
             prev_bone = bname
             cur_z = next_z
 
-    # Attack-only Solar Supernova Ring Halo & Ember Bursts (strictly scale=(0,0,0) in idle/walk/death!)
+    # Attack-only Continuous Solar Mandala Halo & Chest-Anchored Flame Plumes (hidden in idle/walk/death)
     vfx_bones = ("vfx_solar_halo", "vfx_ember_burst_l", "vfx_ember_burst_r")
-    asm.add_bone("vfx_solar_halo", [0.0, by + 3.0, 14.8], parent="root")
-    halo_r = 26.0
+    asm.add_bone("vfx_solar_halo", [0.0, by + 3.5, 9.2], parent="body", rotation=[-38.0, 0.0, 0.0])
+    halo_r = 18.5
     for hi in range(8):
         ang_deg = hi * 45.0
         ang_rad = math.radians(ang_deg)
         hx = math.cos(ang_rad) * halo_r
-        hy_p = by + 3.0 + math.sin(ang_rad) * halo_r
+        hy_p = by + 3.5 + math.sin(ang_rad) * halo_r
         asm.add_cutout_plane(
             "vfx_solar_halo", f"solar_halo_seg_{hi}",
-            [round(hx - 7.4, 3), round(hy_p - 3.2, 3), 14.8],
-            [round(hx + 7.4, 3), round(hy_p + 3.2, 3), 14.8],
+            [round(hx - 9.4, 3), round(hy_p - 3.6, 3), 9.2],
+            [round(hx + 9.4, 3), round(hy_p + 3.6, 3), 9.2],
             plane_axis="z", profile="solar_halo_arc",
             material="fire_core" if (hi % 2 == 0) else "fire_mid",
-            origin=[round(hx, 3), round(hy_p, 3), 14.8],
+            origin=[round(hx, 3), round(hy_p, 3), 9.2],
             rotation=[0.0, 0.0, round(ang_deg + 90.0, 2)],
             emissive_tip=True, thickness=0.05,
         )
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         vb = f"vfx_ember_burst_{side}"
-        asm.add_bone(vb, [15.0 * sgn, by + 2.5, -13.5], parent="root")
-        bx0, bx1 = _xw(11.0, 30.0, sgn)
+        asm.add_bone(vb, [8.5 * sgn, by + 1.5, -10.8], parent="body")
+        bx0, bx1 = _xw(5.5, 22.5, sgn)
         asm.add_cutout_plane(
             vb, f"ember_plume_{side}",
-            [bx0, by - 4.0, -13.5], [bx1, by + 8.5, -13.5],
-            plane_axis="z", profile="vortex_flame_plume", material="fire_mid",
-            origin=[15.0 * sgn, by + 2.5, -13.5], rotation=[0.0, -18.0 * sgn, 18.0 * sgn],
+            [bx0, by - 3.0, -10.8], [bx1, by + 6.5, -10.8],
+            plane_axis="z", profile="koi_silk_veil", material="fire_mid",
+            origin=[8.5 * sgn, by + 1.5, -10.8], rotation=[0.0, -24.0 * sgn, 20.0 * sgn],
             flip_u=(sgn < 0.0), emissive_tip=True, thickness=0.05,
         )
 
@@ -912,93 +946,87 @@ def build_crimson_phoenix_boss(
             _add_tracks_to_anim(walk_tr, bn, kfs)
     asm.add_animation("walk", "loop", walk_dur, walk_tr)
 
-    # 3. ATTACK = SIG-02: solar_zenith_supernova_dive (3.2s once)
+    # 3. ATTACK = SIG-02: solar_zenith_supernova_dive (3.2s once - majestic open-wing solar glide, zero inversion)
     atk_dur = 3.2
     atk_tr: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {}
     _add_tracks_to_anim(atk_tr, "root", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.35, (0.0, 3.5, 1.5)), (0.95, (0.0, 16.5, 0.0)),
-        (1.38, (0.0, 18.5, 0.0)), (1.65, (0.0, 14.0, -4.0)), (2.05, (0.0, 2.5, -14.0)),
-        (2.45, (0.0, 7.5, -6.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.55, (0.0, 5.0, 1.5)), (1.18, (0.0, 15.5, 0.0)),
+        (1.60, (0.0, 14.0, -3.0)), (2.05, (0.0, 5.5, -10.5)),
+        (2.55, (0.0, 7.5, -4.0)), (3.2, (0.0, 0.0, 0.0)),
     ], channel="position"))
     _add_tracks_to_anim(atk_tr, "root", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.35, (0.0, 90.0, 0.0)), (0.70, (0.0, 240.0, 0.0)),
-        (0.98, (0.0, 360.0, 0.0)), (1.42, (0.0, 360.0, 0.0)), (2.10, (0.0, 360.0, 0.0)),
-        (3.2, (0.0, 360.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.60, (0.0, -16.0, 0.0)), (1.24, (0.0, 18.0, 0.0)),
+        (1.88, (0.0, -14.0, 0.0)), (2.52, (0.0, 10.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "body", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.45, (-6.0, 0.0, 0.0)), (0.98, (-10.0, 0.0, 0.0)),
-        (1.35, (-12.0, 0.0, 0.0)), (1.75, (30.0, 0.0, 0.0)), (2.10, (34.0, 0.0, 0.0)),
-        (2.55, (-8.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.55, (-10.0, 0.0, 6.0)), (1.20, (-16.0, 0.0, -4.0)),
+        (1.85, (2.0, 0.0, 8.0)), (2.45, (-12.0, 0.0, -6.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     for side, sgn in (("left", 1.0), ("right", -1.0)):
         _add_tracks_to_anim(atk_tr, f"{side}_wing_root", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (0.35, (6.0, 20.0 * sgn, -22.0 * sgn)),
-            (0.90, (6.0, 24.0 * sgn, -26.0 * sgn)), (1.18, (-10.0, -28.0 * sgn, 28.0 * sgn)),
-            (1.48, (-8.0, -24.0 * sgn, 24.0 * sgn)), (1.85, (10.0, 34.0 * sgn, -24.0 * sgn)),
-            (2.25, (-10.0, -18.0 * sgn, -30.0 * sgn)), (2.70, (4.0, -8.0 * sgn, 20.0 * sgn)),
-            (3.2, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (0.58, (-6.0, -12.0 * sgn, 12.0 * sgn)),
+            (1.22, (-10.0, -18.0 * sgn, 10.0 * sgn)), (1.86, (6.0, 14.0 * sgn, -16.0 * sgn)),
+            (2.48, (-6.0, -12.0 * sgn, 10.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{side}_wing_mid", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (0.40, (0.0, 14.0 * sgn, -16.0 * sgn)),
-            (0.95, (0.0, 16.0 * sgn, -18.0 * sgn)), (1.24, (0.0, -18.0 * sgn, 22.0 * sgn)),
-            (1.55, (0.0, -14.0 * sgn, 18.0 * sgn)), (1.92, (0.0, 22.0 * sgn, -18.0 * sgn)),
-            (2.35, (0.0, -12.0 * sgn, -22.0 * sgn)), (2.78, (0.0, 0.0, 14.0 * sgn)),
-            (3.2, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (0.64, (0.0, -8.0 * sgn, 8.0 * sgn)),
+            (1.28, (0.0, -10.0 * sgn, 8.0 * sgn)), (1.92, (0.0, 10.0 * sgn, -12.0 * sgn)),
+            (2.56, (0.0, -8.0 * sgn, 8.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{side}_wing_wrist", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (0.45, (0.0, 12.0 * sgn, -14.0 * sgn)),
-            (1.28, (0.0, -12.0 * sgn, 18.0 * sgn)), (1.98, (0.0, 16.0 * sgn, -14.0 * sgn)),
-            (2.42, (0.0, -10.0 * sgn, -14.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (0.70, (0.0, -6.0 * sgn, 6.0 * sgn)),
+            (1.34, (0.0, -8.0 * sgn, 6.0 * sgn)), (1.98, (0.0, 8.0 * sgn, -10.0 * sgn)),
+            (2.62, (0.0, -6.0 * sgn, 6.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{side}_wing_tip", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (0.50, (0.0, 10.0 * sgn, -12.0 * sgn)),
-            (1.34, (0.0, -10.0 * sgn, 16.0 * sgn)), (2.05, (0.0, 14.0 * sgn, -12.0 * sgn)),
-            (2.50, (0.0, -8.0 * sgn, -10.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (0.76, (0.0, -4.0 * sgn, 4.0 * sgn)),
+            (1.40, (0.0, -6.0 * sgn, 4.0 * sgn)), (2.05, (0.0, 6.0 * sgn, -8.0 * sgn)),
+            (2.68, (0.0, -4.0 * sgn, 4.0 * sgn)), (3.2, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{side}_talon_thigh", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (0.95, (14.0, 0.0, 0.0)), (1.85, (-42.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (0.95, (14.0, 0.0, 0.0)), (1.85, (-34.0, 0.0, 0.0)),
             (2.45, (-12.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
         ]))
     _add_tracks_to_anim(atk_tr, "neck_1", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.95, (-18.0, 0.0, 0.0)), (1.35, (-28.0, 0.0, 0.0)),
-        (1.90, (22.0, 0.0, 0.0)), (2.55, (-14.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.65, (-12.0, 0.0, 0.0)), (1.25, (-18.0, 0.0, 0.0)),
+        (1.88, (14.0, 0.0, 0.0)), (2.55, (-10.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "neck_2", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.02, (-14.0, 0.0, 0.0)), (1.42, (-22.0, 0.0, 0.0)),
-        (1.98, (18.0, 0.0, 0.0)), (2.62, (-10.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.72, (-10.0, 0.0, 0.0)), (1.32, (-14.0, 0.0, 0.0)),
+        (1.94, (12.0, 0.0, 0.0)), (2.62, (-8.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "h_head", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.10, (-18.0, 0.0, 0.0)), (1.48, (-24.0, 0.0, 0.0)),
-        (2.05, (14.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.78, (-12.0, 0.0, 0.0)), (1.38, (-16.0, 0.0, 0.0)),
+        (2.00, (10.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "jaw", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.92, (6.0, 0.0, 0.0)), (1.22, (42.0, 0.0, 0.0)),
-        (1.62, (36.0, 0.0, 0.0)), (2.15, (28.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.85, (10.0, 0.0, 0.0)), (1.22, (42.0, 0.0, 0.0)),
+        (1.68, (36.0, 0.0, 0.0)), (2.15, (28.0, 0.0, 0.0)), (3.2, (0.0, 0.0, 0.0)),
     ]))
     for idx_c, chain in enumerate(tail_chains):
-        fan_sgn = (0.0, 1.0, -1.0, 1.6, -1.6)[idx_c]
+        fan_sgn = (0.0, 1.0, -1.0, 1.7, -1.7)[idx_c]
         for seg_i, bn in enumerate(chain):
             lag = 0.06 * seg_i
             _add_tracks_to_anim(atk_tr, bn, _sample_keyed_curve([
                 (0.0, (0.0, 0.0, 0.0)),
-                (min(atk_dur - 0.1, 0.85 + lag), (-5.0 - 1.2 * seg_i, -6.0 * fan_sgn, 0.0)),
-                (min(atk_dur - 0.1, 1.28 + lag), (6.0 + 1.4 * seg_i, 12.0 * fan_sgn, 0.0)),
-                (min(atk_dur - 0.1, 2.05 + lag), (4.0 + 1.0 * seg_i, 8.0 * fan_sgn, 0.0)),
-                (min(atk_dur - 0.05, 2.58 + lag), (-6.0 - 1.5 * seg_i, -8.0 * fan_sgn, 0.0)),
+                (min(atk_dur - 0.1, 0.65 + lag), (-4.0 - 1.2 * seg_i, -8.0 * fan_sgn, 0.0)),
+                (min(atk_dur - 0.1, 1.26 + lag), (6.0 + 1.4 * seg_i, 15.0 * fan_sgn, 0.0)),
+                (min(atk_dur - 0.1, 1.92 + lag), (5.0 + 1.1 * seg_i, 12.0 * fan_sgn, 0.0)),
+                (min(atk_dur - 0.05, 2.54 + lag), (-5.0 - 1.3 * seg_i, -10.0 * fan_sgn, 0.0)),
                 (atk_dur, (0.0, 0.0, 0.0)),
             ]))
     atk_tr["vfx_solar_halo"] = _pulse_vfx_scale(
-        0.96, 1.18, 2.15, 2.55, atk_dur, peak=(1.32, 1.32, 1.32)
+        0.92, 1.14, 2.08, 2.48, atk_dur, peak=(1.18, 1.18, 1.18)
     ) + _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.96, (0.0, 0.0, 0.0)), (1.45, (0.0, 0.0, 260.0)),
-        (2.15, (0.0, 0.0, 620.0)), (2.60, (0.0, 0.0, 720.0)), (atk_dur, (0.0, 0.0, 720.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.92, (0.0, 0.0, 0.0)), (1.48, (0.0, 0.0, 220.0)),
+        (2.10, (0.0, 0.0, 520.0)), (2.55, (0.0, 0.0, 640.0)), (atk_dur, (0.0, 0.0, 640.0)),
     ])
     for side, sgn in (("l", 1.0), ("r", -1.0)):
         atk_tr[f"vfx_ember_burst_{side}"] = _pulse_vfx_scale(
-            1.02, 1.24, 2.05, 2.45, atk_dur, peak=(1.25, 1.25, 1.25)
+            0.98, 1.20, 2.02, 2.42, atk_dur, peak=(1.12, 1.12, 1.12)
         ) + _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (1.20, (0.0, -24.0 * sgn, 24.0 * sgn)),
-            (2.05, (0.0, 18.0 * sgn, -18.0 * sgn)), (atk_dur, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (1.24, (0.0, -18.0 * sgn, 16.0 * sgn)),
+            (1.96, (0.0, 14.0 * sgn, -12.0 * sgn)), (atk_dur, (0.0, 0.0, 0.0)),
         ])
     asm.add_animation("attack", "once", atk_dur, atk_tr)
 
@@ -2175,11 +2203,18 @@ def build_celestial_serpent_dragon(
         )
         asm.add_cutout_plane(
             "h_head", f"lion_mane_{tag}",
-            [_xw(4.2, 8.4, sgn)[0], hy - 2.4, hz - 1.2],
-            [_xw(4.2, 8.4, sgn)[1], hy + 3.4, hz - 1.2],
-            plane_axis="z", profile="fur_cheek_ruff", material="imperial_gold_mane",
-            origin=[4.2 * sgn, hy + 0.5, hz - 1.2], rotation=[0.0, -24.0 * sgn, 14.0 * sgn],
+            [_xw(4.2, 9.6, sgn)[0], hy - 2.6, hz - 1.2],
+            [_xw(4.2, 9.6, sgn)[1], hy + 3.2, hz - 1.2],
+            plane_axis="z", profile="koi_silk_veil", material="imperial_gold_mane",
+            origin=[4.2 * sgn, hy + 0.4, hz - 1.2], rotation=[0.0, -24.0 * sgn, 14.0 * sgn],
             flip_u=(sgn < 0.0), emissive_tip=False,
+        )
+        asm.add_cutout_plane(
+            "h_head", f"crown_mane_crest_{tag}",
+            [0.95 * sgn, hy + 2.6, hz + 0.6], [0.95 * sgn, hy + 7.2, hz + 6.2],
+            plane_axis="x", profile="dorsal_fin_crest", material="imperial_gold_mane",
+            origin=[0.95 * sgn, hy + 2.6, hz + 3.4], rotation=[-16.0, -10.0 * sgn, 10.0 * sgn],
+            emissive_tip=False,
         )
         # Cleanly connected branching jade-gold imperial stag antlers (rx<0 sweeps UP, ry*sgn>0 flares OUT!)
         ab1 = f"antler_{tag}_1"
@@ -2274,104 +2309,146 @@ def build_celestial_serpent_dragon(
         _add_octagonal_segment_geometry(
             asm, sname, sname, 0.0, by, cur_z - 0.35, nxt_z + 0.15, radius=srad,
             core_mat="jade_scale" if (s_idx % 2 == 0) else "jade_deep_scale",
-            chamfer_mat="jade_deep_scale" if (s_idx % 2 == 0) else "jade_scale",
+            chamfer_mat="jade_emerald" if (s_idx % 3 == 0) else ("jade_deep_scale" if (s_idx % 2 == 0) else "jade_scale"),
             belly_mat="jade_belly",
-            mane_mat="jade_emerald" if (s_idx % 2 == 1) else "imperial_gold_mane",
+            mane_mat="imperial_gold_mane" if (s_idx % 2 == 0) else "royal_gold",
             mane_x_offset=mx_st,
             add_mane=(s_idx < 8),
             add_cloud_fin=scloud,
             emissive_mane=False,
         )
+        if s_idx in (1, 3, 5):
+            c_r_s = round(srad * 0.64, 4)
+            asm.add_inflate_trim(
+                sname, f"{sname}_gold_band",
+                [-c_r_s, round(by - c_r_s, 4), round(cur_z - 0.35, 4)],
+                [c_r_s, round(by + c_r_s, 4), round(nxt_z + 0.15, 4)],
+                inflate=0.16, material="imperial_gold_mane",
+            )
         if s_idx == 8:
+            # Lush multi-plane imperial jade-and-gold fan tail tuft (0.0v alpha-cutout silk plumes)
             asm.add_cutout_plane(
-                sname, "tail_plume_h", [-4.6, by, round(cur_z + 5.5, 3)], [4.6, by, round(cur_z + 15.2, 3)],
-                plane_axis="y", profile="tail_flame_tuft", material="jade_emerald",
+                sname, "tail_plume_h", [-6.2, by, round(cur_z + 4.8, 3)], [6.2, by, round(cur_z + 17.6, 3)],
+                plane_axis="y", profile="koi_silk_veil", material="jade_emerald",
                 flip_v=True, emissive_tip=True,
             )
             asm.add_cutout_plane(
-                sname, "tail_plume_v", [0.0, by + 0.18, round(cur_z + 5.6, 3)], [0.0, by + 5.6, round(cur_z + 15.0, 3)],
-                plane_axis="x", profile="tail_flame_tuft", material="imperial_gold_mane",
+                sname, "tail_plume_v", [0.0, by - 1.2, round(cur_z + 5.0, 3)], [0.0, by + 7.2, round(cur_z + 17.8, 3)],
+                plane_axis="x", profile="koi_silk_veil", material="imperial_gold_mane",
                 emissive_tip=True,
             )
+            for ttag, tsgn in (("l", 1.0), ("r", -1.0)):
+                asm.add_cutout_plane(
+                    sname, f"tail_plume_diag_{ttag}",
+                    [0.0, by - 0.8, round(cur_z + 5.2, 3)], [0.0, by + 5.8, round(cur_z + 16.4, 3)],
+                    plane_axis="x", profile="tail_flame_tuft", material="royal_gold",
+                    origin=[0.0, by + 0.4, round(cur_z + 5.2, 3)],
+                    rotation=[0.0, round(18.0 * tsgn, 2), round(42.0 * tsgn, 2)],
+                    emissive_tip=False,
+                )
         prev_b = sname
         cur_z = nxt_z
 
-    # 4 Cloud-Tufted Eagle Claws
+    # 4 Sculpted Muscular Cloud-Tufted Eagle Claws (tapered thighs/shoulders + golden knee caps + curved talons)
     claw_mounts = (
-        ("fl", "body", 3.6, by - 0.6, -6.2, 1.0),
-        ("fr", "body", -3.6, by - 0.6, -6.2, -1.0),
-        ("bl", "spine_4", 3.1, by - 0.5, 22.0, 1.0),
-        ("br", "spine_4", -3.1, by - 0.5, 22.0, -1.0),
+        ("fl", "body", 3.9, by - 0.6, -6.2, 1.0),
+        ("fr", "body", -3.9, by - 0.6, -6.2, -1.0),
+        ("bl", "spine_4", 3.9, by - 0.5, 22.4, 1.0),
+        ("br", "spine_4", -3.9, by - 0.5, 22.4, -1.0),
     )
     for tag, parent_b, cx_l, cy_l, cz_l, sgn in claw_mounts:
         u_b = f"{tag}_arm_upper"
         l_b = f"{tag}_arm_claw"
         asm.add_bone(u_b, [cx_l, cy_l, cz_l], parent=parent_b, rotation=[26.0, 14.0 * sgn, 24.0 * sgn])
+        _add_bevel_plate(
+            asm, u_b, f"{tag}_shoulder_guard",
+            (cx_l + 0.95 * sgn, cy_l - 0.75, cz_l + 0.45), (2.2, 2.2, 2.2),
+            (0.0, 14.0 * sgn, -18.0 * sgn), material="jade_deep_scale",
+        )
         asm.add_cube(
             u_b, f"{tag}_upper",
-            [cx_l - 1.05, cy_l - 5.2, cz_l - 1.05], [cx_l + 1.05, cy_l + 0.6, cz_l + 1.05],
+            [cx_l - 1.15, cy_l - 5.2, cz_l - 1.15], [cx_l + 1.15, cy_l + 0.5, cz_l + 1.15],
             material="jade_scale",
         )
         asm.add_inflate_trim(
             u_b, f"{tag}_arm_trim",
-            [cx_l - 1.05, cy_l - 5.2, cz_l - 1.05], [cx_l + 1.05, cy_l + 0.6, cz_l + 1.05],
+            [cx_l - 1.15, cy_l - 5.2, cz_l - 1.15], [cx_l + 1.15, cy_l + 0.5, cz_l + 1.15],
             inflate=0.16, material="imperial_gold_mane",
         )
         asm.add_cutout_plane(
             u_b, f"{tag}_cloud_tuft",
-            [cx_l + (0.8 if sgn > 0 else -4.8), cy_l - 2.4, cz_l + 0.9],
-            [cx_l + (4.8 if sgn > 0 else -0.8), cy_l + 1.8, cz_l + 0.9],
-            plane_axis="z", profile="tail_flame_tuft", material="snow_fur",
-            origin=[cx_l + 1.2 * sgn, cy_l - 0.4, cz_l + 0.9], rotation=[0.0, -28.0 * sgn, 16.0 * sgn],
+            [cx_l + (0.8 if sgn > 0 else -5.6), cy_l - 2.6, cz_l + 1.0],
+            [cx_l + (5.6 if sgn > 0 else -0.8), cy_l + 2.4, cz_l + 1.0],
+            plane_axis="z", profile="koi_silk_veil", material="imperial_gold_mane",
+            origin=[cx_l + 1.2 * sgn, cy_l - 0.2, cz_l + 1.0], rotation=[0.0, -28.0 * sgn, 16.0 * sgn],
             flip_u=(sgn < 0.0), emissive_tip=False,
         )
         asm.add_bone(l_b, [cx_l, cy_l - 4.9, cz_l], parent=u_b, rotation=[-48.0, 0.0, -14.0 * sgn])
+        _add_bevel_plate(
+            asm, l_b, f"{tag}_knee_cap",
+            (cx_l, cy_l - 4.85, cz_l - 1.10), (1.85, 1.55, 0.95),
+            (-18.0, 0.0, 0.0), material="royal_gold",
+        )
         asm.add_cube(
             l_b, f"{tag}_forearm",
-            [cx_l - 0.85, cy_l - 9.2, cz_l - 0.85], [cx_l + 0.85, cy_l - 4.6, cz_l + 0.85],
+            [cx_l - 0.90, cy_l - 9.2, cz_l - 0.90], [cx_l + 0.90, cy_l - 4.6, cz_l + 0.90],
             material="jade_deep_scale",
         )
-        for c_tag, dx_c, yaw_c in (("in", -0.85 * sgn, 24.0 * sgn), ("mid", 0.0, 0.0), ("out", 0.85 * sgn, -24.0 * sgn)):
+        asm.add_cube(
+            l_b, f"{tag}_wrist_cuff",
+            [cx_l - 1.02, cy_l - 9.45, cz_l - 1.02], [cx_l + 1.02, cy_l - 8.35, cz_l + 1.02],
+            material="imperial_gold_mane",
+        )
+        for c_tag, dx_c, yaw_c in (("in", -0.95 * sgn, 26.0 * sgn), ("mid", 0.0, 0.0), ("out", 0.95 * sgn, -26.0 * sgn)):
             _add_bevel_plate(
                 asm, l_b, f"{tag}_talon_{c_tag}",
-                (cx_l + dx_c, cy_l - 9.55, cz_l - 1.25), (0.85, 0.85, 1.95),
-                (-32.0, yaw_c, 0.0), material="royal_gold",
+                (cx_l + dx_c, cy_l - 9.65, cz_l - 1.45), (0.82, 0.82, 2.25),
+                (-34.0, yaw_c, 0.0), material="ivory",
             )
 
-    # Attack-only Celestial Dragon-Orb (vfx_lustre_orb) + Bold Tilted Cloud Vortex Halo (vfx_cloud_halo)
+    # Attack-only Radiant Faceted Celestial Sun-Orb + Cohesive Golden-Jade Aura Ring
     vfx_bones = ("vfx_lustre_orb", "vfx_cloud_halo")
-    orb_y = by + 9.0
+    orb_y = by + 8.6
     orb_z = -41.5
     asm.add_bone("vfx_lustre_orb", [0.0, orb_y, orb_z], parent="root")
     asm.add_cube(
         "vfx_lustre_orb", "lustre_orb_core",
-        [-2.2, orb_y - 2.2, orb_z - 2.2], [2.2, orb_y + 2.2, orb_z + 2.2],
-        origin=[0.0, orb_y, orb_z], rotation=[45.0, 45.0, 0.0], material="gold_glow",
+        [-1.95, orb_y - 1.95, orb_z - 1.95], [1.95, orb_y + 1.95, orb_z + 1.95],
+        origin=[0.0, orb_y, orb_z], rotation=[45.0, 45.0, 35.0], material="gold_glow",
     )
-    for oi, (ox, oy, oz, rot_o) in enumerate((
-        (3.8, 0.0, 0.0, (0.0, 0.0, 45.0)),
-        (-3.8, 0.0, 0.0, (0.0, 0.0, 45.0)),
-        (0.0, 3.8, 0.0, (45.0, 0.0, 0.0)),
-        (0.0, -3.8, 0.0, (45.0, 0.0, 0.0)),
-    )):
-        _add_bevel_plate(
-            asm, "vfx_lustre_orb", f"lustre_orb_petal_{oi}",
-            (ox, orb_y + oy, orb_z + oz), (1.3, 1.3, 1.3),
-            rot_o, material="cyan_glow",
-        )
-    asm.add_bone("vfx_cloud_halo", [0.0, by + 13.0, 8.0], parent="root", rotation=[24.0, 0.0, -14.0])
+    asm.add_inflate_trim(
+        "vfx_lustre_orb", "lustre_orb_sheen",
+        [-1.95, orb_y - 1.95, orb_z - 1.95], [1.95, orb_y + 1.95, orb_z + 1.95],
+        inflate=0.22, origin=[0.0, orb_y, orb_z], rotation=[45.0, 45.0, 35.0], material="fire_core",
+    )
+    # 2 Crossed 0.0v radiant celestial sun-corona halo planes framing the orb
+    asm.add_cutout_plane(
+        "vfx_lustre_orb", "lustre_orb_corona_a",
+        [-5.4, orb_y - 5.4, orb_z], [5.4, orb_y + 5.4, orb_z],
+        plane_axis="z", profile="solar_halo_arc", material="gold_glow",
+        origin=[0.0, orb_y, orb_z], rotation=[16.0, 20.0, 0.0],
+        emissive_tip=True, thickness=0.05,
+    )
+    asm.add_cutout_plane(
+        "vfx_lustre_orb", "lustre_orb_corona_b",
+        [-5.4, orb_y - 5.4, orb_z], [5.4, orb_y + 5.4, orb_z],
+        plane_axis="z", profile="solar_halo_arc", material="cyan_glow",
+        origin=[0.0, orb_y, orb_z], rotation=[-20.0, -16.0, 90.0],
+        emissive_tip=True, thickness=0.05,
+    )
+    asm.add_bone("vfx_cloud_halo", [0.0, by + 11.5, 4.0], parent="root", rotation=[24.0, 0.0, -12.0])
     for hi in range(6):
         ang = hi * 60.0
         rad_a = math.radians(ang)
-        hx = math.cos(rad_a) * 23.0
-        hz_p = 8.0 + math.sin(rad_a) * 23.0
+        hx = math.cos(rad_a) * 14.5
+        hz_p = 4.0 + math.sin(rad_a) * 14.5
         asm.add_cutout_plane(
             "vfx_cloud_halo", f"cloud_halo_arc_{hi}",
-            [round(hx - 7.6, 3), by + 13.0, round(hz_p - 3.8, 3)],
-            [round(hx + 7.6, 3), by + 13.0, round(hz_p + 3.8, 3)],
+            [round(hx - 8.6, 3), by + 11.5, round(hz_p - 3.6, 3)],
+            [round(hx + 8.6, 3), by + 11.5, round(hz_p + 3.6, 3)],
             plane_axis="y", profile="solar_halo_arc",
-            material="cyan_glow" if (hi % 2 == 0) else "gold_glow",
-            origin=[round(hx, 3), by + 13.0, round(hz_p, 3)],
+            material="gold_glow" if (hi % 2 == 0) else "cyan_glow",
+            origin=[round(hx, 3), by + 11.5, round(hz_p, 3)],
             rotation=[0.0, round(-ang + 90.0, 2), 0.0],
             emissive_tip=True, thickness=0.05,
         )
@@ -2426,78 +2503,82 @@ def build_celestial_serpent_dragon(
         ]))
     asm.add_animation("walk", "loop", walk_dur, walk_tr)
 
-    # 3. ATTACK = SIG-03: celestial_vortex_coil_ascension (3.6s once)
+    # 3. ATTACK = SIG-03: celestial_vortex_coil_ascension (3.6s once - smooth S-wave flight around sun-orb)
     atk_dur = 3.6
     atk_tr: Dict[str, List[Tuple[str, float, Tuple[float, float, float], str]]] = {}
     _add_tracks_to_anim(atk_tr, "root", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.55, (0.0, 8.0, 0.0)), (1.15, (0.0, 16.0, 0.0)),
-        (1.95, (0.0, 24.5, 0.0)), (2.55, (0.0, 14.5, -8.0)), (3.05, (0.0, 6.5, -2.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.65, (0.0, 7.5, 0.0)), (1.35, (0.0, 15.0, 0.0)),
+        (2.05, (0.0, 18.5, -2.0)), (2.65, (0.0, 10.5, -6.0)), (3.15, (0.0, 4.5, -2.0)),
         (3.6, (0.0, 0.0, 0.0)),
     ], channel="position"))
     _add_tracks_to_anim(atk_tr, "root", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.60, (0.0, 180.0, 0.0)), (1.15, (0.0, 360.0, 0.0)),
-        (1.65, (0.0, 560.0, 0.0)), (2.05, (0.0, 720.0, 0.0)), (2.85, (0.0, 720.0, 0.0)),
-        (3.6, (0.0, 720.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.72, (0.0, -20.0, 0.0)), (1.42, (0.0, 22.0, 0.0)),
+        (2.12, (0.0, -18.0, 0.0)), (2.82, (0.0, 14.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "body", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (0.95, (-14.0, 14.0, 0.0)), (1.95, (-20.0, 18.0, 0.0)),
-        (2.55, (12.0, -18.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (0.95, (-12.0, 12.0, 4.0)), (1.95, (-16.0, -12.0, -4.0)),
+        (2.65, (8.0, 10.0, 3.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
+    # Smooth sinusoidal S-wave yaw across spine_1..9 (eliminates tight pretzel kink in f15/f22)
     for si, sb in enumerate(spine_chain):
-        lag = 0.045 * si
-        coil_yaw = 24.0 + 1.5 * si
-        whip_yaw = -26.0 - 2.5 * si
+        lag = 0.05 * si
+        phase_a = (si / 8.0) * math.pi * 1.45
+        s_yaw_1 = round(16.0 * math.sin(phase_a + 0.45), 2)
+        s_yaw_2 = round(-17.0 * math.sin(phase_a + 0.35), 2)
+        s_yaw_3 = round(14.0 * math.cos(phase_a + 0.25), 2)
+        s_pitch_1 = round(-6.0 * math.cos(phase_a), 2)
+        s_pitch_2 = round(6.0 * math.sin(phase_a), 2)
         _add_tracks_to_anim(atk_tr, sb, _sample_keyed_curve([
             (0.0, (0.0, 0.0, 0.0)),
-            (min(3.45, 0.90 + lag), (-8.0, coil_yaw, 0.0)),
-            (min(3.45, 1.85 + lag), (-6.0, coil_yaw * 0.9, 0.0)),
-            (min(3.45, 2.45 + lag), (8.0, whip_yaw, 0.0)),
-            (min(3.50, 2.95 + lag), (-4.0, 12.0, 0.0)),
+            (min(3.45, 0.72 + lag), (s_pitch_1, s_yaw_1, 0.0)),
+            (min(3.45, 1.42 + lag), (s_pitch_2, s_yaw_1 * 0.95, 0.0)),
+            (min(3.45, 2.12 + lag), (-s_pitch_1, s_yaw_2, 0.0)),
+            (min(3.50, 2.82 + lag), (s_pitch_2 * 0.7, s_yaw_3, 0.0)),
             (3.6, (0.0, 0.0, 0.0)),
         ]))
     _add_tracks_to_anim(atk_tr, "neck_1", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.15, (-20.0, 14.0, 0.0)), (1.95, (-28.0, 0.0, 0.0)),
-        (2.50, (16.0, -12.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (1.15, (-16.0, 12.0, 0.0)), (1.95, (-22.0, -8.0, 0.0)),
+        (2.60, (12.0, -10.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "neck_2", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.22, (-16.0, 12.0, 0.0)), (2.00, (-22.0, 0.0, 0.0)),
-        (2.56, (14.0, -10.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (1.22, (-12.0, 10.0, 0.0)), (2.00, (-18.0, -6.0, 0.0)),
+        (2.66, (10.0, -8.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "h_head", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.30, (-18.0, 0.0, 0.0)), (2.05, (-26.0, 0.0, 0.0)),
-        (2.62, (12.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (1.30, (-14.0, 6.0, 0.0)), (2.05, (-20.0, -6.0, 0.0)),
+        (2.72, (10.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
     _add_tracks_to_anim(atk_tr, "jaw", _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.15, (28.0, 0.0, 0.0)), (2.05, (52.0, 0.0, 0.0)),
-        (2.75, (48.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (1.15, (28.0, 0.0, 0.0)), (2.05, (48.0, 0.0, 0.0)),
+        (2.75, (42.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
     ]))
     for side, sgn in (("left", 1.0), ("right", -1.0)):
         _add_tracks_to_anim(atk_tr, f"{side}_whisker_1", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (1.15, (0.0, 28.0 * sgn, 24.0 * sgn)),
-            (2.25, (0.0, -24.0 * sgn, -18.0 * sgn)), (3.6, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (1.15, (0.0, 26.0 * sgn, 22.0 * sgn)),
+            (2.25, (0.0, -22.0 * sgn, -16.0 * sgn)), (3.6, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{side}_whisker_2", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (1.28, (0.0, 32.0 * sgn, 28.0 * sgn)),
-            (2.40, (0.0, -28.0 * sgn, -22.0 * sgn)), (3.6, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (1.28, (0.0, 30.0 * sgn, 26.0 * sgn)),
+            (2.40, (0.0, -26.0 * sgn, -20.0 * sgn)), (3.6, (0.0, 0.0, 0.0)),
         ]))
     for tag in ("fl", "fr", "bl", "br"):
         _add_tracks_to_anim(atk_tr, f"{tag}_arm_upper", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (1.15, (-28.0, 0.0, 0.0)), (2.45, (20.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (1.15, (-26.0, 0.0, 0.0)), (2.45, (18.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
         ]))
         _add_tracks_to_anim(atk_tr, f"{tag}_arm_claw", _sample_keyed_curve([
-            (0.0, (0.0, 0.0, 0.0)), (1.28, (24.0, 0.0, 0.0)), (2.58, (-24.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
+            (0.0, (0.0, 0.0, 0.0)), (1.28, (22.0, 0.0, 0.0)), (2.58, (-22.0, 0.0, 0.0)), (3.6, (0.0, 0.0, 0.0)),
         ]))
     atk_tr["vfx_lustre_orb"] = _pulse_vfx_scale(
-        0.55, 0.90, 2.65, 3.05, atk_dur, peak=(1.35, 1.35, 1.35)
+        0.55, 0.90, 2.65, 3.05, atk_dur, peak=(1.32, 1.32, 1.32)
     ) + _sample_keyed_curve([
         (0.0, (0.0, 0.0, 0.0)), (0.90, (0.0, 180.0, 90.0)), (1.95, (0.0, 540.0, 270.0)),
         (2.90, (0.0, 900.0, 450.0)), (3.6, (0.0, 1080.0, 540.0)),
     ]) + _sample_keyed_curve([
-        (0.0, (0.0, 0.0, 0.0)), (1.15, (6.0, 4.0, 4.0)), (1.95, (-6.0, 8.0, 2.0)),
-        (2.60, (0.0, 2.0, -10.0)), (3.6, (0.0, 0.0, 0.0)),
+        (0.0, (0.0, 0.0, 0.0)), (1.15, (4.5, 4.0, 4.0)), (1.95, (-4.5, 7.0, 2.0)),
+        (2.60, (0.0, 2.0, -6.0)), (3.6, (0.0, 0.0, 0.0)),
     ], channel="position")
     atk_tr["vfx_cloud_halo"] = _pulse_vfx_scale(
-        0.75, 1.10, 2.55, 2.95, atk_dur, peak=(1.28, 1.28, 1.28)
+        0.95, 1.25, 2.25, 2.55, atk_dur, peak=(1.08, 1.08, 1.08)
     ) + _sample_keyed_curve([
         (0.0, (0.0, 0.0, 0.0)), (1.80, (0.0, -360.0, 0.0)), (3.6, (0.0, -720.0, 0.0)),
     ])

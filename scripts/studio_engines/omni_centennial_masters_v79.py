@@ -1017,8 +1017,8 @@ def build_seraphic_valkyrie_spear_halberd_3d(
 ) -> obs.StudioAssembler:
     """Radiant gold & mithril winged halberd polearm (3.2:1 shaft:head, MC 3D JSON 0 errors)."""
     pal: Dict[str, str] = {
-        "ebony_shaft": "#272540",
-        "shaft_wrap": "#3E375C",
+        "ebony_shaft": "#363358",
+        "shaft_wrap": "#4F4978",
         "valkyrie_gold": "#ECC252",
         "valkyrie_gold_dark": "#B5822A",
         "mithril_bright": "#EBF3FC",
@@ -1042,147 +1042,143 @@ def build_seraphic_valkyrie_spear_halberd_3d(
 
     # All elements strictly inside Vanilla MC [-16, 32] on all 3 axes,
     # single-axis rotations in {-45, -22.5, 0, 22.5, 45}, inflate == 0.0, 0 floating cubes!
-    # Total vertical span: Y = -14.2 .. +31.0 (45.2px).
-    # Shaft + pommel + collar: Y = -14.2 .. +20.2 (34.4px); Combat head: Y = +20.2 .. +31.0 (10.8px) -> 3.19:1!
+    # Total vertical span: Y = -14.8 .. +31.95 (46.75px).
+    # Shaft + pommel + collar: Y = -14.8 .. +17.6; Towering Spear Pike: Y = +17.2 .. +31.95 (14.75px, +31% taller!)
     asm.add_bone("root", [8.0, 8.0, 8.0])
     asm.add_bone("weapon", [8.0, 8.0, 8.0], parent="root")
-    asm.add_bone("wing_guard", [8.0, 19.6, 8.0], parent="weapon")
-    asm.add_bone("halberd_head", [8.0, 21.0, 8.0], parent="weapon")
-    asm.add_bone("tassel_ribbon_1", [8.0, -11.4, 8.0], parent="weapon")
-    asm.add_bone("tassel_ribbon_2", [8.0, -13.2, 8.0], parent="tassel_ribbon_1")
+    asm.add_bone("wing_guard", [8.0, 16.6, 8.0], parent="weapon")
+    asm.add_bone("halberd_head", [8.0, 18.0, 8.0], parent="weapon")
+    asm.add_bone("tassel_ribbon_1", [8.0, -12.0, 8.0], parent="weapon")
+    asm.add_bone("tassel_ribbon_2", [8.0, -13.6, 8.0], parent="tassel_ribbon_1")
 
-    # 1. Forged Counterweight Pommel Finial + Articulated 0.0v Pommel Silk Streamers (Y = -15.4 .. -9.5)
-    asm.add_cube("weapon", "pommel_spike", [7.46, -14.2, 7.46], [8.54, -11.2, 8.54], origin=[8.0, -12.7, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_steel", detail="blade_edge")
-    asm.add_cube("weapon", "pommel_cap", [7.18, -12.0, 7.18], [8.82, -10.2, 8.82], origin=[8.0, -11.1, 8.0], rotation=[0.0, 22.5, 0.0], material="valkyrie_gold", detail="armor_trim")
-    asm.add_cube("weapon", "pommel_gem", [7.45, -11.6, 7.05], [8.55, -10.6, 8.95], origin=[8.0, -11.1, 8.0], rotation=[0.0, 0.0, 45.0], material="cyan_glow", detail="magma_core")
+    # 1. Forged Counterweight Pommel Finial + Articulated 0.0v Pommel Silk Streamers (Y = -15.8 .. -10.4)
+    asm.add_cube("weapon", "pommel_spike", [7.46, -14.8, 7.46], [8.54, -11.8, 8.54], origin=[8.0, -13.3, 8.0], rotation=[0.0, 45.0, 0.0], material="mithril_steel", detail="blade_edge")
+    asm.add_cube("weapon", "pommel_cap", [7.18, -12.6, 7.18], [8.82, -10.8, 8.82], origin=[8.0, -11.7, 8.0], rotation=[0.0, 22.5, 0.0], material="valkyrie_gold", detail="armor_trim")
+    asm.add_cube("weapon", "pommel_gem", [7.45, -12.2, 7.05], [8.55, -11.2, 8.95], origin=[8.0, -11.7, 8.0], rotation=[0.0, 0.0, 45.0], material="cyan_glow", detail="magma_core")
 
-    asm.add_cube("tassel_ribbon_1", "tassel_clasp_1", [7.52, -13.6, 7.52], [8.48, -10.8, 8.48], origin=[8.0, -11.4, 8.0], material="valkyrie_gold_dark")
+    asm.add_cube("tassel_ribbon_1", "tassel_clasp_1", [7.52, -14.0, 7.52], [8.48, -11.4, 8.48], origin=[8.0, -12.0, 8.0], material="valkyrie_gold_dark")
     asm.add_cutout_plane(
         "tassel_ribbon_1", "tassel_silk_1",
-        [6.8, -14.1, 7.975], [9.2, -11.2, 8.025],
+        [6.8, -14.5, 7.975], [9.2, -11.8, 8.025],
         plane_axis="z", profile="tattered_shroud", material="seraph_ivory",
-        origin=[8.0, -11.4, 8.0], emissive_tip=False,
+        origin=[8.0, -12.0, 8.0], emissive_tip=False,
     )
-    asm.add_cube("tassel_ribbon_2", "tassel_bead_2", [7.62, -14.6, 7.62], [8.38, -12.4, 8.38], origin=[8.0, -13.2, 8.0], material="valkyrie_gold")
+    asm.add_cube("tassel_ribbon_2", "tassel_bead_2", [7.62, -14.9, 7.62], [8.38, -12.9, 8.38], origin=[8.0, -13.6, 8.0], material="valkyrie_gold")
     asm.add_cutout_plane(
         "tassel_ribbon_2", "tassel_silk_2",
-        [6.95, -15.6, 8.115], [9.05, -13.0, 8.165],
+        [6.95, -15.8, 8.115], [9.05, -13.4, 8.165],
         plane_axis="z", profile="tail_flame_tuft", material="seraph_aura",
-        origin=[8.0, -13.2, 8.14], emissive_tip=True,
+        origin=[8.0, -13.6, 8.14], emissive_tip=True,
     )
 
     # 2. Slender Multi-Tier Ebony & Gold-Ferrules Polearm Shaft (alternating radii -> 0 coplanar z-fights!)
     shaft_segs = [
-        ("shaft_s1", -10.6, -4.4, 0.62, "ebony_shaft", "grip_wrap"),
-        ("shaft_s2", -5.0, 1.4, 0.72, "shaft_wrap", "grip_wrap"),
-        ("shaft_s3", 0.8, 7.4, 0.62, "ebony_shaft", "grip_wrap"),
-        ("shaft_s4", 6.8, 13.6, 0.72, "shaft_wrap", "grip_wrap"),
-        ("shaft_s5", 13.0, 19.8, 0.64, "ebony_shaft", "armor_plate"),
+        ("shaft_s1", -11.2, -5.6, 0.62, "ebony_shaft", "grip_wrap"),
+        ("shaft_s2", -6.2, -0.4, 0.72, "shaft_wrap", "grip_wrap"),
+        ("shaft_s3", -1.0, 4.8, 0.62, "ebony_shaft", "grip_wrap"),
+        ("shaft_s4", 4.2, 10.2, 0.72, "shaft_wrap", "grip_wrap"),
+        ("shaft_s5", 9.6, 16.8, 0.64, "ebony_shaft", "armor_plate"),
     ]
     for sname, y0, y1, hr, smat, sdet in shaft_segs:
         asm.add_cube("weapon", sname, [8.0 - hr, y0, 8.0 - hr], [8.0 + hr, y1, 8.0 + hr], origin=[8.0, 0.5 * (y0 + y1), 8.0], material=smat, detail=sdet)
-    for idx, fy in enumerate((-4.8, 1.0, 7.0, 13.2, 16.8)):
+    for idx, fy in enumerate((-6.0, -0.8, 4.4, 9.8, 13.6)):
         ang = 45.0 if idx % 2 == 0 else 22.5
         mat = "valkyrie_gold" if idx % 2 == 0 else "valkyrie_gold_dark"
-        asm.add_cube("weapon", f"shaft_ferrule_{idx}", [7.06, fy - 0.55, 7.06], [8.94, fy + 0.55, 8.94], origin=[8.0, fy, 8.0], rotation=[0.0, ang, 0.0], material=mat, detail="armor_trim")
+        asm.add_cube("weapon", f"shaft_ferrule_{idx}", [7.06, fy - 0.52, 7.06], [8.94, fy + 0.52, 8.94], origin=[8.0, fy, 8.0], rotation=[0.0, ang, 0.0], material=mat, detail="armor_trim")
 
-    # 3. Sculpted Winged Filigree Collar Guard (XY plane, broadside to camera!)
-    asm.add_cube("wing_guard", "collar_socket", [6.85, 18.2, 7.05], [9.15, 21.2, 8.95], origin=[8.0, 19.7, 8.0], material="valkyrie_gold", detail="armor_trim")
-    asm.add_cube("wing_guard", "collar_diamond", [7.15, 18.8, 6.72], [8.85, 20.6, 9.28], origin=[8.0, 19.7, 8.0], rotation=[0.0, 0.0, 45.0], material="cyan_glow", detail="magma_core")
+    # 3. Sleek Sculpted Winged Filigree Collar Guard (XY plane, broadside to camera!)
+    asm.add_cube("wing_guard", "collar_socket", [7.02, 15.2, 7.14], [8.98, 18.0, 8.86], origin=[8.0, 16.6, 8.0], material="valkyrie_gold", detail="armor_trim")
+    asm.add_cube("wing_guard", "collar_diamond", [7.24, 15.8, 6.82], [8.76, 17.4, 9.18], origin=[8.0, 16.6, 8.0], rotation=[0.0, 0.0, 45.0], material="cyan_glow", detail="magma_core")
 
     # Twin swept golden wing guard spars + 6 layered 0.0v seraphic ivory-and-gold feather planes!
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
-        # Upper sweeping wing bone spar
-        ux0, ux1 = _xw(sgn, 0.55, 4.4)
+        ux0, ux1 = _xw(sgn, 0.55, 4.2)
         asm.add_cube(
             "wing_guard", f"wing_spar_up_{tag}",
-            [8.0 + ux0, 18.6, 7.58], [8.0 + ux1, 19.8, 8.42],
-            origin=[8.0 + 0.8 * sgn, 19.2, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
+            [8.0 + ux0, 15.6, 7.58], [8.0 + ux1, 16.7, 8.42],
+            origin=[8.0 + 0.8 * sgn, 16.15, 8.0], rotation=[0.0, 0.0, 22.5 * sgn],
             material="valkyrie_gold", detail="armor_trim",
         )
-        # Lower graceful guard scroll
-        lx0, lx1 = _xw(sgn, 0.50, 3.3)
+        lx0, lx1 = _xw(sgn, 0.50, 3.2)
         asm.add_cube(
             "wing_guard", f"wing_spar_lo_{tag}",
-            [8.0 + lx0, 17.5, 7.64], [8.0 + lx1, 18.5, 8.36],
-            origin=[8.0 + 0.8 * sgn, 18.0, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
+            [8.0 + lx0, 14.6, 7.64], [8.0 + lx1, 15.5, 8.36],
+            origin=[8.0 + 0.8 * sgn, 15.05, 8.0], rotation=[0.0, 0.0, -22.5 * sgn],
             material="valkyrie_gold_dark",
         )
-        # 3 staggered 0.0v feathered wing layers per side (distinct Z -> 0 z-fights!)
         z_a = 7.82 if sgn > 0 else 8.18
         z_b = 7.68 if sgn > 0 else 8.32
         z_c = 7.94 if sgn > 0 else 8.06
-        fx0, fx1 = _xw(sgn, 0.7, 7.2)
+        fx0, fx1 = _xw(sgn, 0.7, 7.0)
         asm.add_cutout_plane(
             "wing_guard", f"seraph_wing_primary_{tag}",
-            [8.0 + fx0, 14.4, z_a - 0.025], [8.0 + fx1, 22.4, z_a + 0.025],
+            [8.0 + fx0, 11.4, z_a - 0.025], [8.0 + fx1, 19.4, z_a + 0.025],
             plane_axis="z", profile="feather_primary", material="seraph_ivory",
-            origin=[8.0 + 1.1 * sgn, 19.2, z_a], rotation=[0.0, 0.0, 22.5 * sgn],
+            origin=[8.0 + 1.1 * sgn, 16.2, z_a], rotation=[0.0, 0.0, 22.5 * sgn],
             flip_u=(sgn < 0), emissive_tip=True,
         )
-        cx0, cx1 = _xw(sgn, 0.6, 5.4)
+        cx0, cx1 = _xw(sgn, 0.6, 5.2)
         asm.add_cutout_plane(
             "wing_guard", f"seraph_wing_covert_{tag}",
-            [8.0 + cx0, 16.0, z_b - 0.025], [8.0 + cx1, 21.0, z_b + 0.025],
+            [8.0 + cx0, 13.0, z_b - 0.025], [8.0 + cx1, 18.0, z_b + 0.025],
             plane_axis="z", profile="feather_covert", material="valkyrie_gold",
-            origin=[8.0 + 1.0 * sgn, 19.0, z_b], rotation=[0.0, 0.0, 22.5 * sgn],
+            origin=[8.0 + 1.0 * sgn, 16.0, z_b], rotation=[0.0, 0.0, 22.5 * sgn],
             flip_u=(sgn < 0), emissive_tip=False,
         )
-        dx0, dx1 = _xw(sgn, 0.5, 4.6)
+        dx0, dx1 = _xw(sgn, 0.5, 4.4)
         asm.add_cutout_plane(
             "wing_guard", f"seraph_wing_plume_{tag}",
-            [8.0 + dx0, 12.6, z_c - 0.025], [8.0 + dx1, 18.6, z_c + 0.025],
+            [8.0 + dx0, 9.6, z_c - 0.025], [8.0 + dx1, 15.6, z_c + 0.025],
             plane_axis="z", profile="feather_primary", material="seraph_aura",
-            origin=[8.0 + 0.9 * sgn, 18.0, z_c], rotation=[0.0, 0.0, -22.5 * sgn],
+            origin=[8.0 + 0.9 * sgn, 15.0, z_c], rotation=[0.0, 0.0, -22.5 * sgn],
             flip_u=(sgn < 0), flip_v=True, emissive_tip=True,
         )
 
-    # 4. Curved Crescent Steel Halberd Axe Blade (-X side, bold wide sweep!) + Rear Forged War-Beak (+X side)
-    asm.add_cube("halberd_head", "axe_neck_web", [4.4, 20.6, 7.62], [7.8, 24.4, 8.38], origin=[6.1, 22.5, 8.0], material="valkyrie_gold_dark", detail="armor_plate")
-    asm.add_cube("halberd_head", "axe_crescent_mid", [1.8, 19.8, 7.72], [5.4, 25.2, 8.28], origin=[3.6, 22.5, 8.0], material="mithril_steel", detail="blade_edge")
-    asm.add_cube("halberd_head", "axe_crescent_up", [2.2, 24.0, 7.76], [6.6, 27.6, 8.24], origin=[4.4, 25.8, 8.0], rotation=[0.0, 0.0, -22.5], material="mithril_bright", detail="blade_edge")
-    asm.add_cube("halberd_head", "axe_crescent_lo", [2.3, 17.2, 7.76], [6.4, 20.8, 8.24], origin=[4.35, 19.0, 8.0], rotation=[0.0, 0.0, 22.5], material="mithril_bright", detail="blade_edge")
-    # Recessed arcane fuller trim on crescent axe
-    asm.add_cube("halberd_head", "axe_fuller_rune", [3.6, 21.0, 7.54], [6.6, 23.8, 8.46], origin=[5.1, 22.4, 8.0], material="mithril_slate", detail="blade_rune")
-    # 0.0v razor-thin glowing crescent bevel planes flanking the steel axe edge
+    # 4. Curved Crescent Steel Halberd Axe Blade (-X side) + Rear Forged War-Beak (+X side)
+    asm.add_cube("halberd_head", "axe_neck_web", [4.4, 17.6, 7.62], [7.8, 21.4, 8.38], origin=[6.1, 19.5, 8.0], material="valkyrie_gold_dark", detail="armor_plate")
+    asm.add_cube("halberd_head", "axe_crescent_mid", [1.8, 16.8, 7.72], [5.4, 22.2, 8.28], origin=[3.6, 19.5, 8.0], material="mithril_steel", detail="blade_edge")
+    asm.add_cube("halberd_head", "axe_crescent_up", [2.2, 21.0, 7.76], [6.6, 24.4, 8.24], origin=[4.4, 22.7, 8.0], rotation=[0.0, 0.0, -22.5], material="mithril_bright", detail="blade_edge")
+    asm.add_cube("halberd_head", "axe_crescent_lo", [2.3, 14.2, 7.76], [6.4, 17.8, 8.24], origin=[4.35, 16.0, 8.0], rotation=[0.0, 0.0, 22.5], material="mithril_bright", detail="blade_edge")
+    asm.add_cube("halberd_head", "axe_fuller_rune", [3.6, 18.0, 7.54], [6.6, 20.8, 8.46], origin=[5.1, 19.4, 8.0], material="mithril_slate", detail="blade_rune")
     asm.add_cutout_plane(
         "halberd_head", "axe_razor_edge_a",
-        [-0.4, 16.8, 7.975], [3.8, 28.0, 8.025],
+        [-0.4, 13.8, 7.975], [3.8, 25.0, 8.025],
         plane_axis="z", profile="crescent_scythe_edge", material="seraph_aura",
-        origin=[2.4, 22.4, 8.0], flip_u=True, emissive_tip=True,
+        origin=[2.4, 19.4, 8.0], flip_u=True, emissive_tip=True,
     )
     asm.add_cutout_plane(
         "halberd_head", "axe_razor_edge_b",
-        [0.4, 17.8, 8.055], [4.2, 27.2, 8.105],
+        [0.4, 14.8, 8.055], [4.2, 24.2, 8.105],
         plane_axis="z", profile="blade_razor_edge", material="mithril_bright",
-        origin=[2.4, 22.5, 8.08], flip_u=True, emissive_tip=True,
+        origin=[2.4, 19.5, 8.08], flip_u=True, emissive_tip=True,
     )
 
     # Rear forged war-beak counter-spike (+X side, sharp piercing silhouette)
-    asm.add_cube("halberd_head", "beak_base", [8.4, 21.0, 7.64], [12.0, 23.4, 8.36], origin=[10.0, 22.2, 8.0], rotation=[0.0, 0.0, -22.5], material="mithril_slate", detail="armor_plate")
-    asm.add_cube("halberd_head", "beak_spike", [10.8, 20.4, 7.76], [14.0, 22.0, 8.24], origin=[11.6, 21.2, 8.0], rotation=[0.0, 0.0, -45.0], material="mithril_bright", detail="blade_edge")
+    asm.add_cube("halberd_head", "beak_base", [8.4, 18.0, 7.64], [12.0, 20.4, 8.36], origin=[10.0, 19.2, 8.0], rotation=[0.0, 0.0, -22.5], material="mithril_slate", detail="armor_plate")
+    asm.add_cube("halberd_head", "beak_spike", [10.8, 17.4, 7.76], [14.0, 19.0, 8.24], origin=[11.6, 18.2, 8.0], rotation=[0.0, 0.0, -45.0], material="mithril_bright", detail="blade_edge")
 
-    # 5. Tall Bold Forged Mithril Spear Pike Tip (Y = 20.2 .. 31.8, towering cleanly above axe crest!)
+    # 5. Towering Forged Mithril Spear Pike Tip (Y = 17.2 .. 31.95: +3.5 vox taller needle diamond point above axe crest!)
     pike_tiers = [
-        ("pike_base", 1.04, 20.2, 23.8, 0.44, "mithril_slate", "armor_plate"),
-        ("pike_mid", 0.90, 23.2, 26.8, 0.36, "mithril_steel", "blade_edge"),
-        ("pike_upper", 0.68, 26.2, 29.4, 0.28, "mithril_bright", "blade_edge"),
-        ("pike_point", 0.42, 28.8, 31.4, 0.20, "mithril_bright", "blade_edge"),
+        ("pike_base", 1.02, 17.2, 21.65, 0.44, "mithril_slate", "armor_plate"),
+        ("pike_mid", 0.86, 20.9, 24.85, 0.36, "mithril_steel", "blade_edge"),
+        ("pike_upper", 0.66, 24.25, 27.85, 0.28, "mithril_bright", "blade_edge"),
+        ("pike_needle", 0.46, 27.25, 30.25, 0.22, "mithril_bright", "blade_edge"),
+        ("pike_point", 0.28, 29.65, 31.62, 0.16, "mithril_bright", "blade_edge"),
     ]
     for pname, hx, y0, y1, hz, pmat, pdet in pike_tiers:
         asm.add_cube("halberd_head", pname, [8.0 - hx, y0, 8.0 - hz], [8.0 + hx, y1, 8.0 + hz], origin=[8.0, 0.5 * (y0 + y1), 8.0], material=pmat, detail=pdet)
-    # Recessed cyan rune fuller along pike spine + forged diamond mithril spearhead apex
-    asm.add_cube("halberd_head", "pike_fuller", [7.62, 21.2, 7.46], [8.38, 28.2, 8.54], origin=[8.0, 24.7, 8.0], material="cyan_glow", detail="blade_rune")
-    asm.add_cube("halberd_head", "pike_forged_apex", [7.66, 30.2, 7.88], [8.34, 31.9, 8.12], origin=[8.0, 31.05, 8.0], rotation=[0.0, 0.0, 45.0], material="mithril_bright", detail="blade_edge")
-    # 0.0v pike razor flanges tapering strictly below the forged steel apex
+    # Recessed cyan rune fuller along pike spine + forged needle-diamond mithril spearhead apex
+    asm.add_cube("halberd_head", "pike_fuller", [7.66, 18.4, 7.46], [8.34, 28.0, 8.54], origin=[8.0, 23.2, 8.0], material="cyan_glow", detail="blade_rune")
+    asm.add_cube("halberd_head", "pike_forged_apex", [7.72, 30.6, 7.88], [8.28, 31.95, 8.12], origin=[8.0, 31.28, 8.0], rotation=[0.0, 0.0, 45.0], material="mithril_bright", detail="blade_edge")
+    # 0.0v pike razor flanges tapering strictly below the towering forged steel apex
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         z_f = 7.95 if sgn > 0 else 8.05
-        px0, px1 = _xw(sgn, 0.38, 1.54)
+        px0, px1 = _xw(sgn, 0.34, 1.48)
         asm.add_cutout_plane(
             "halberd_head", f"pike_flange_{tag}",
-            [8.0 + px0, 21.6, z_f - 0.025], [8.0 + px1, 29.8, z_f + 0.025],
+            [8.0 + px0, 18.6, z_f - 0.025], [8.0 + px1, 30.4, z_f + 0.025],
             plane_axis="z", profile="blade_razor_edge", material="seraph_aura",
-            origin=[8.0 + 0.9 * sgn, 25.7, z_f], flip_u=(sgn < 0), emissive_tip=True,
+            origin=[8.0 + 0.88 * sgn, 24.5, z_f], flip_u=(sgn < 0), emissive_tip=True,
         )
 
     # Clean Weapon Animations ONLY: idle_gleam + slash_glint_showcase
@@ -1780,42 +1776,42 @@ def build_celestial_cloud_koi_mount(
     asm.add_bone("lower_jaw", [0.0, 13.4, -17.4], parent="h_head")
     asm.add_cube("lower_jaw", "koi_jaw", [-2.0, 12.6, -20.0], [2.0, 13.9, -16.8], origin=[0.0, 13.4, -17.4], material="koi_ivory")
 
-    # 3. Wide Flowing 0.0v Iridescent Silk Pectoral Wings (`fin_pec_l/r_root -> fin_pec_l/r_tip`, 8 planes!)
+    # 3. Wide Flowing 0.0v Scalloped Silk Veil Pectoral Wings (`fin_pec_l/r_root -> fin_pec_l/r_tip`, 8 planes!)
     for tag, sgn in (("l", 1.0), ("r", -1.0)):
         rp = [4.0 * sgn, 13.4, -9.5]
         asm.add_bone(f"fin_pec_{tag}_root", rp, parent="body_front", rotation=[0.0, -12.0 * sgn, -12.0 * sgn])
         rx0, rx1 = _xw(sgn, 3.0, 9.6)
         asm.add_cube(f"fin_pec_{tag}_root", f"pec_ray_in_{tag}", [rx0, 12.9, -10.4], [rx1, 14.0, -8.8], origin=rp, material="celestial_gold", detail="armor_trim")
-        fx0, fx1 = _xw(sgn, 3.4, 12.4)
+        fx0, fx1 = _xw(sgn, 3.4, 12.6)
         asm.add_cutout_plane(
             f"fin_pec_{tag}_root", f"pec_veil_in_a_{tag}",
             [fx0, 13.38, -11.4], [fx1, 13.43, -2.0],
-            plane_axis="y", profile="feather_primary", material="silk_cyan",
+            plane_axis="y", profile="koi_silk_veil", material="silk_cyan",
             origin=rp, rotation=[6.0, -18.0 * sgn, -8.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
         asm.add_cutout_plane(
             f"fin_pec_{tag}_root", f"pec_veil_in_b_{tag}",
             [fx0, 13.68, -10.8], [fx1, 13.73, -3.4],
-            plane_axis="y", profile="dorsal_fin_crest", material="koi_vermilion",
-            origin=rp, rotation=[8.0, -12.0 * sgn, -4.0 * sgn], flip_u=(sgn < 0), emissive_tip=False,
+            plane_axis="y", profile="koi_silk_veil", material="koi_vermilion",
+            origin=rp, rotation=[8.0, -12.0 * sgn, -4.0 * sgn], flip_u=(sgn < 0), flip_v=True, emissive_tip=False,
         )
 
         tp = [9.2 * sgn, 13.2, -8.8]
         asm.add_bone(f"fin_pec_{tag}_tip", tp, parent=f"fin_pec_{tag}_root", rotation=[0.0, -10.0 * sgn, -8.0 * sgn])
         tx0, tx1 = _xw(sgn, 8.4, 14.6)
         asm.add_cube(f"fin_pec_{tag}_tip", f"pec_ray_out_{tag}", [tx0, 12.8, -9.6], [tx1, 13.7, -8.2], origin=tp, material="celestial_gold")
-        ox0, ox1 = _xw(sgn, 8.6, 19.6)
+        ox0, ox1 = _xw(sgn, 8.6, 20.2)
         asm.add_cutout_plane(
             f"fin_pec_{tag}_tip", f"pec_veil_out_a_{tag}",
-            [ox0, 13.18, -10.6], [ox1, 13.23, 0.4],
-            plane_axis="y", profile="feather_primary", material="silk_aqua",
+            [ox0, 13.18, -10.6], [ox1, 13.23, 0.8],
+            plane_axis="y", profile="koi_silk_veil", material="silk_aqua",
             origin=tp, rotation=[8.0, -24.0 * sgn, -10.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
         )
         asm.add_cutout_plane(
             f"fin_pec_{tag}_tip", f"pec_veil_out_b_{tag}",
-            [ox0, 13.52, -9.8], [ox1, 13.57, -0.6],
-            plane_axis="y", profile="dorsal_fin_crest", material="celestial_gold",
-            origin=tp, rotation=[10.0, -18.0 * sgn, -6.0 * sgn], flip_u=(sgn < 0), emissive_tip=True,
+            [ox0, 13.52, -9.8], [ox1, 13.57, -0.2],
+            plane_axis="y", profile="koi_silk_veil", material="celestial_gold",
+            origin=tp, rotation=[10.0, -18.0 * sgn, -6.0 * sgn], flip_u=(sgn < 0), flip_v=True, emissive_tip=True,
         )
 
     # Dorsal Silk Crest Ribbon behind saddle
@@ -1855,35 +1851,35 @@ def build_celestial_cloud_koi_mount(
             origin=[-x_off, ctr[1] - ry, ctr[2]], flip_v=True, emissive_tip=True,
         )
 
-    # 5. Bifurcated Flowing 0.0v Caudal Silk Veil Tail (`caudal_veil_upper` & `caudal_veil_lower`)
+    # 5. Bifurcated Flowing Scalloped 0.0v Caudal Silk Veil Tail (`caudal_veil_upper` & `caudal_veil_lower`)
     asm.add_bone("caudal_veil_upper", [0.0, 15.8, 19.0], parent="seg_tail2")
     asm.add_cube("caudal_veil_upper", "caudal_ray_up", [-0.55, 15.2, 18.2], [0.55, 16.8, 22.8], origin=[0.0, 15.8, 19.0], rotation=[-16.0, 0.0, 0.0], material="celestial_gold")
     asm.add_cutout_plane(
         "caudal_veil_upper", "caudal_fan_up_a",
-        [0.14, 14.8, 19.0], [0.19, 25.4, 33.8],
-        plane_axis="x", profile="feather_primary", material="silk_cyan",
-        origin=[0.0, 15.8, 19.0], rotation=[-14.0, 0.0, 0.0], emissive_tip=True,
+        [0.14, 14.8, 19.0], [0.19, 26.2, 35.4],
+        plane_axis="x", profile="koi_silk_veil", material="silk_cyan",
+        origin=[0.0, 15.8, 19.0], rotation=[-14.0, 0.0, 0.0], flip_u=True, emissive_tip=True,
     )
     asm.add_cutout_plane(
         "caudal_veil_upper", "caudal_fan_up_b",
-        [-0.22, 15.4, 19.4], [-0.17, 24.0, 32.2],
-        plane_axis="x", profile="dorsal_fin_crest", material="koi_vermilion",
-        origin=[0.0, 15.8, 19.0], rotation=[-18.0, 8.0, 0.0], emissive_tip=True,
+        [-0.22, 15.4, 19.4], [-0.17, 24.6, 33.8],
+        plane_axis="x", profile="koi_silk_veil", material="koi_vermilion",
+        origin=[0.0, 15.8, 19.0], rotation=[-18.0, 10.0, 0.0], flip_u=True, flip_v=True, emissive_tip=True,
     )
 
     asm.add_bone("caudal_veil_lower", [0.0, 14.2, 19.0], parent="seg_tail2")
     asm.add_cube("caudal_veil_lower", "caudal_ray_lo", [-0.55, 13.2, 18.2], [0.55, 14.8, 22.8], origin=[0.0, 14.2, 19.0], rotation=[16.0, 0.0, 0.0], material="celestial_gold")
     asm.add_cutout_plane(
         "caudal_veil_lower", "caudal_fan_lo_a",
-        [-0.14, 4.8, 19.0], [-0.09, 15.0, 33.4],
-        plane_axis="x", profile="feather_primary", material="silk_aqua",
-        origin=[0.0, 14.2, 19.0], rotation=[14.0, 0.0, 0.0], flip_v=True, emissive_tip=True,
+        [-0.14, 4.2, 19.0], [-0.09, 15.0, 35.0],
+        plane_axis="x", profile="koi_silk_veil", material="silk_aqua",
+        origin=[0.0, 14.2, 19.0], rotation=[14.0, 0.0, 0.0], flip_u=True, flip_v=True, emissive_tip=True,
     )
     asm.add_cutout_plane(
         "caudal_veil_lower", "caudal_fan_lo_b",
-        [0.24, 6.4, 19.4], [0.29, 14.4, 31.8],
-        plane_axis="x", profile="dorsal_fin_crest", material="celestial_gold",
-        origin=[0.0, 14.2, 19.0], rotation=[18.0, -8.0, 0.0], flip_v=True, emissive_tip=True,
+        [0.24, 5.8, 19.4], [0.29, 14.4, 33.2],
+        plane_axis="x", profile="koi_silk_veil", material="celestial_gold",
+        origin=[0.0, 14.2, 19.0], rotation=[18.0, -10.0, 0.0], flip_u=True, emissive_tip=True,
     )
 
     asm.add_bone("hitbox", [0.0, 15.0, 0.0], parent="root")
@@ -2007,7 +2003,7 @@ def build_celestial_cloud_koi_mount(
             kf_rot(1.95, 0.0, -4.0 * sgn, 3.0 * sgn),
             kf_rot(2.20, 0.0, 0.0, 0.0),
         ]
-    for idx, (bn, amp) in enumerate((("seg_mid", 14.0), ("seg_tail1", 20.0), ("seg_tail2", 26.0), ("caudal_veil_upper", 32.0), ("caudal_veil_lower", 32.0))):
+    for idx, (bn, amp) in enumerate((("seg_mid", 11.0), ("seg_tail1", 15.0), ("seg_tail2", 18.0), ("caudal_veil_upper", 22.0), ("caudal_veil_lower", 22.0))):
         lag = min(0.30, idx * 0.08)
         atk_t[bn] = [
             kf_rot(0.0, 0.0, 0.0, 0.0),
@@ -2349,8 +2345,10 @@ def build_thunder_kirin_judgment_kfx(
         "victim_slate": "#667490",
         "victim_tunic": "#37466A",
         "victim_boot": "#242D42",
-        "storm_dark": "#262C44",
-        "storm_mid": "#3D476B",
+        "storm_dark": "#232A42",
+        "storm_mid": "#3A466B",
+        "cloud_billow": "#566794",
+        "cloud_crown_hi": "#7B8DB8",
         "storm_gold": "#EBBF48",
         "bolt_white": "#F0FFFF",
         "kirin_cyan": "#58EEFF",
@@ -2445,26 +2443,50 @@ def build_thunder_kirin_judgment_kfx(
             origin=[0.0, 6.0, off_p], rotation=[0.0, ang, 0.0], emissive_tip=(idx == 0),
         )
 
-    # 2. Dark-Gold Stormcloud Canopy Overhead (compact sculpted cloud puffs <= 6.2% max volume!)
-    asm.add_bone("storm_halo_canopy", [0.0, 41.5, 0.0], parent=vfx_root)
+    # 2. Puffy Multi-Tier Billowing Cumulonimbus Thundercloud Cluster (3-tier rounded cumulus puffs + glowing underside veins!)
+    asm.add_bone("storm_halo_canopy", [0.0, 42.0, 0.0], parent=vfx_root)
     cloud_puffs = [
-        ("cloud_hub_nw", [-7.6, 39.2, -5.4], [0.4, 43.2, 0.6], [0.0, 12.0, 0.0], "storm_dark"),
-        ("cloud_hub_ne", [-0.4, 39.35, -5.2], [7.6, 43.35, 0.8], [0.0, -12.0, 0.0], "storm_dark"),
-        ("cloud_hub_sw", [-7.4, 39.48, -0.4], [0.6, 43.48, 5.4], [0.0, -10.0, 0.0], "storm_dark"),
-        ("cloud_hub_se", [-0.6, 39.62, -0.2], [7.4, 43.62, 5.6], [0.0, 10.0, 0.0], "storm_dark"),
-        ("cloud_flank_f", [-6.2, 38.8, -9.8], [6.2, 42.4, -3.4], [6.0, 0.0, 0.0], "storm_mid"),
-        ("cloud_flank_b", [-6.2, 39.0, 3.4], [6.2, 42.6, 9.8], [-6.0, 0.0, 0.0], "storm_mid"),
-        ("cloud_crown", [-5.4, 42.4, -4.6], [5.4, 45.6, 4.6], [0.0, 45.0, 0.0], "storm_mid"),
-        ("cloud_gold_rim_l", [-11.8, 39.6, -4.0], [-5.4, 42.4, 4.0], [0.0, 22.0, -8.0], "storm_gold"),
-        ("cloud_gold_rim_r", [5.4, 39.6, -4.0], [11.8, 42.4, 4.0], [0.0, -22.0, 8.0], "storm_gold"),
+        # Tier 1: Dark storm underbelly puffs (organic clustered underside, staggered Y -> 0 z-fights)
+        ("cloud_base_nw", [-7.8, 39.2, -5.6], [-0.4, 43.2, 0.8], [0.0, 18.0, -6.0], "storm_dark"),
+        ("cloud_base_ne", [0.2, 39.4, -5.4], [7.6, 43.4, 1.0], [0.0, -18.0, 6.0], "storm_dark"),
+        ("cloud_base_sw", [-7.2, 39.6, -0.4], [0.4, 43.5, 6.2], [6.0, -14.0, 0.0], "storm_dark"),
+        ("cloud_base_se", [-0.2, 39.8, -0.2], [7.2, 43.7, 6.4], [-6.0, 14.0, 0.0], "storm_dark"),
+        ("cloud_base_flank_l", [-10.8, 40.0, -3.4], [-4.8, 44.0, 3.6], [0.0, 26.0, -10.0], "storm_mid"),
+        ("cloud_base_flank_r", [4.8, 40.2, -3.4], [10.8, 44.2, 3.6], [0.0, -26.0, 10.0], "storm_mid"),
+        # Tier 2: Billowing mid-level cumulonimbus pillows rising in soft rounded lobes
+        ("cloud_mid_front", [-5.8, 41.2, -8.2], [5.8, 45.8, -2.0], [10.0, 8.0, 0.0], "storm_mid"),
+        ("cloud_mid_back", [-6.0, 41.6, 2.2], [6.0, 46.6, 8.6], [-10.0, -8.0, 0.0], "storm_mid"),
+        ("cloud_mid_l", [-8.2, 42.2, -3.2], [-1.2, 47.4, 3.8], [0.0, 22.0, -8.0], "cloud_billow"),
+        ("cloud_mid_r", [1.2, 42.4, -3.0], [8.2, 47.2, 3.8], [0.0, -22.0, 8.0], "cloud_billow"),
+        # Tier 3: Towering cumulus anvil turret billows catching skyward stormlight
+        ("cloud_turret_c", [-4.6, 45.2, -3.8], [4.6, 50.8, 4.0], [0.0, 34.0, 4.0], "cloud_billow"),
+        ("cloud_turret_hi", [-3.4, 48.2, -2.4], [3.4, 52.8, 3.2], [6.0, -20.0, -6.0], "cloud_crown_hi"),
+        ("cloud_turret_side", [1.8, 46.0, -1.8], [7.2, 50.2, 3.4], [-6.0, 16.0, 8.0], "cloud_crown_hi"),
+        # Glowing golden lightning veins tucked cleanly into the dark cloud underbelly
+        ("cloud_vein_a", [-6.2, 38.65, -0.55], [6.2, 39.45, 0.55], [0.0, 28.0, 0.0], "storm_gold"),
+        ("cloud_vein_b", [-5.4, 38.80, -0.50], [5.4, 39.55, 0.50], [0.0, -42.0, 0.0], "kirin_cyan"),
     ]
     for cname, fxyz, txyz, crot, cmat in cloud_puffs:
         ctr = [0.5 * (fxyz[i] + txyz[i]) for i in range(3)]
         asm.add_cube("storm_halo_canopy", cname, fxyz, txyz, origin=ctr, rotation=crot, material=cmat)
     _add_staggered_halo_arcs(
-        asm, "storm_halo_canopy", "cloud_flash_sheet", 0.0, 39.0, 0.0, 12.6,
+        asm, "storm_halo_canopy", "cloud_flash_sheet", 0.0, 39.0, 0.0, 11.8,
         plane_axis="y", material_a="storm_gold", material_b="kirin_cyan", count=2, step=0.18, emissive_tip=False,
     )
+    # 0.0v electric cloud wisps curling outward from the billowing storm flanks
+    for idx, (ang, wx, wy, wz, wmat) in enumerate((
+        (35.0, -8.8, 43.2, -2.2, "kirin_cyan"),
+        (-35.0, 8.8, 43.4, -2.0, "storm_gold"),
+        (145.0, -7.6, 44.6, 3.4, "storm_gold"),
+        (-145.0, 7.6, 44.8, 3.6, "kirin_cyan"),
+    )):
+        asm.add_cutout_plane(
+            "storm_halo_canopy", f"cloud_wisp_{idx}",
+            [wx - 3.6, wy - 2.4, wz - 0.025], [wx + 3.6, wy + 3.4, wz + 0.025],
+            plane_axis="z", profile="soul_wisp_ribbon", material=wmat,
+            origin=[wx, wy + 0.5, wz], rotation=[10.0, ang, -18.0 if wx < 0 else 18.0],
+            emissive_tip=True,
+        )
 
     # 3. Three Step-Strobed Crossed 0.0v Jagged Vertical Lightning Bolts (crisp electric cyan & gold, zero grey box!)
     bolt_configs = [
@@ -2625,12 +2647,17 @@ def build_thunder_kirin_judgment_kfx(
         "storm_halo_canopy": [
             kf_scale(0.0, 0.0, 0.0, 0.0, "step"),
             kf_scale(0.25, 0.0, 0.0, 0.0, "step"),
-            kf_scale(0.65, 1.15, 1.0, 1.15),
-            kf_scale(1.40, 1.32, 1.12, 1.32),
-            kf_scale(2.85, 1.18, 1.05, 1.18),
+            kf_scale(0.65, 1.12, 1.04, 1.12),
+            kf_scale(1.40, 1.24, 1.12, 1.24),
+            kf_scale(2.85, 1.12, 1.06, 1.12),
             kf_scale(3.25, 0.0, 0.0, 0.0, "step"),
             kf_scale(3.50, 0.0, 0.0, 0.0, "step"),
-            kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(1.75, 0.0, 180.0, 0.0), kf_rot(3.25, 0.0, 360.0, 0.0),
+            kf_pos(0.0, 0.0, 0.0, 0.0),
+            kf_pos(1.45, 0.0, 0.5, 0.0),
+            kf_pos(2.10, -4.8, 3.2, 5.2),
+            kf_pos(2.85, -6.2, 4.4, 6.4),
+            kf_pos(3.50, -6.2, 4.4, 6.4),
+            kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(1.75, 0.0, 120.0, 0.0), kf_rot(3.25, 0.0, 240.0, 0.0),
         ],
         "bolt_spark_1": [
             kf_scale(0.0, 0.0, 0.0, 0.0, "step"),
@@ -2670,18 +2697,18 @@ def build_thunder_kirin_judgment_kfx(
             kf_scale(2.75, 1.16, 1.16, 1.16),
             kf_scale(3.15, 0.0, 0.0, 0.0, "step"),
             kf_scale(3.50, 0.0, 0.0, 0.0, "step"),
-            kf_pos(0.0, 0.0, -14.0, 12.0),
-            kf_pos(1.65, 0.0, -10.0, 10.0),
-            kf_pos(2.10, 0.0, 1.5, 0.0),
-            kf_pos(2.80, 0.0, 13.5, -6.0),
-            kf_pos(3.20, 0.0, 18.0, -10.0),
-            kf_pos(3.50, 0.0, 18.0, -10.0),
+            kf_pos(0.0, 1.5, -14.0, 8.0),
+            kf_pos(1.65, 2.5, -10.5, 4.0),
+            kf_pos(2.10, 7.8, -4.5, -9.5),
+            kf_pos(2.80, 11.4, 9.8, -13.5),
+            kf_pos(3.20, 13.5, 16.0, -16.0),
+            kf_pos(3.50, 13.5, 16.0, -16.0),
             kf_rot(0.0, 0.0, 0.0, 0.0),
-            kf_rot(1.65, 18.0, -12.0, 0.0),
-            kf_rot(2.10, 26.0, 10.0, 4.0),
-            kf_rot(2.80, 38.0, 18.0, -6.0),
-            kf_rot(3.20, 44.0, 24.0, 0.0),
-            kf_rot(3.50, 44.0, 24.0, 0.0),
+            kf_rot(1.65, 14.0, -24.0, 0.0),
+            kf_rot(2.10, 22.0, -18.0, 5.0),
+            kf_rot(2.80, 32.0, -10.0, -4.0),
+            kf_rot(3.20, 38.0, -4.0, 0.0),
+            kf_rot(3.50, 38.0, -4.0, 0.0),
         ],
         "kirin_spirit_torso": [
             kf_rot(0.0, 0.0, 0.0, 0.0), kf_rot(2.05, -8.0, -6.0, 0.0),
