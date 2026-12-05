@@ -5385,7 +5385,7 @@ def paint_cutout_plane_mask(
                         if tip_reach > lobe_len:
                             lobe_len = tip_reach
                             best_rib = dv
-                # Smooth fan membrane connecting root (u < 0.32) seamlessly across all 3 silk ribbons
+                # Smooth fan membrane connecting root (u < 0.32) continuously across all 3 silk ribbons
                 root_v_lo = 0.08 + 0.14 * ((1.0 - min(1.0, u / 0.38)) ** 1.4)
                 root_v_hi = 0.92 - 0.14 * ((1.0 - min(1.0, u / 0.38)) ** 1.4)
                 in_root = (u <= 0.34) and (root_v_lo <= v <= root_v_hi)
