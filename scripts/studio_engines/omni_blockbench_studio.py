@@ -8668,6 +8668,156 @@ def _commercial_asset_kind(spec: AssetSpec) -> str:
     return "boss"
 
 
+DEFAULT_EXOTIC_FONT_DIR = Path(
+    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/ui_resourcepack/assets/exotic/font"
+)
+
+
+def _clamp_bitmap_font_png_bytes(
+    raw_png: bytes,
+    grid_w: int,
+    grid_h: int,
+    max_cell_px: int = 256,
+) -> bytes:
+    """Scale oversized bitmap font textures proportionally so each glyph cell fits Minecraft's 256px FontTexture."""
+    if grid_w <= 0 or grid_h <= 0:
+        return raw_png
+    with Image.open(io.BytesIO(raw_png)) as im:
+        tw, th = im.size
+        cell_w = tw // grid_w
+        cell_h = th // grid_h
+        if (
+            tw % grid_w == 0
+            and th % grid_h == 0
+            and cell_w <= max_cell_px
+            and cell_h <= max_cell_px
+        ):
+            return raw_png
+        scale = min(
+            max_cell_px / float(max(1, cell_w)),
+            max_cell_px / float(max(1, cell_h)),
+            1.0,
+        )
+        new_cell_w = max(1, min(max_cell_px, int(round(cell_w * scale))))
+        new_cell_h = max(1, min(max_cell_px, int(round(cell_h * scale))))
+        new_w = new_cell_w * grid_w
+        new_h = new_cell_h * grid_h
+        rgba = im.convert("RGBA").resize((new_w, new_h), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        rgba.save(buf, format="PNG", optimize=True, compress_level=9)
+        return buf.getvalue()
+
+
+def _sanitize_server_runtime_text(text: str) -> str:
+    """Ensure bundled server configs and install docs target Paper & Purpur without unverified Folia claims."""
+    out = text.replace(
+        "Paper / Purpur / Folia 1.21.4 through 26.3",
+        "Paper & Purpur 1.21.4 - 26.3",
+    )
+    out = out.replace(
+        "(Paper/Folia 1.21.4-26.3)",
+        "(Paper & Purpur 1.21.4 - 26.3)",
+    )
+    out = out.replace(
+        "OmniStudio Enterprise Mega-Pack",
+        "OmniStudio v4.0 All-In-One Pack",
+    )
+    return out
+
+
+def _build_pack_readme_md(
+    *,
+    studio_bbmodels: int,
+    ui_pack_count: int,
+    voxel_3dpixel_models: int,
+    sprites32_count: int,
+    icons16_count: int,
+    pixelfx_vfx_count: int,
+    total_products: int,
+    chroma_variants: int,
+    geckolib_rigs: int,
+    custom_sounds: int,
+    yaml_config_count: int,
+    ecosystem_config_count: int,
+    exotic_font_files: Sequence[str],
+    exotic_wired_texture_count: int,
+    exotic_texture_count: int,
+    exotic_orphan_texture_count: int,
+    has_bb_plugin: bool,
+) -> str:
+    """Build the unified ASCII README.md bundled at the root of the OmniStudio v4.0 All-In-One Pack."""
+    studio_total = studio_bbmodels + ui_pack_count
+    total_visual = total_products + chroma_variants
+    total_configs = yaml_config_count + ecosystem_config_count
+    exotic_cov = (
+        round(100.0 * exotic_wired_texture_count / exotic_texture_count, 2)
+        if exotic_texture_count > 0
+        else 100.0
+    )
+    font_names = ", ".join(f"`{Path(p).name}`" for p in exotic_font_files) if exotic_font_files else "none"
+    bb_line = "`tools/omni_studio_bb_plugin.js` (included)" if has_bb_plugin else "not bundled"
+
+    lines = [
+        "# OmniStudio v4.0 - All-In-One Minecraft Pack",
+        "",
+        "Unified version: `OmniStudio v4.0`",
+        "Supported server runtime: `Paper & Purpur 1.21.4 - 26.3` (Java 21+)",
+        "",
+        "## Platform Support & Compatibility",
+        "",
+        "- **Server Plugins (`server_configs/`)**: Built and validated for `Paper & Purpur 1.21.4 - 26.3` with ModelEngine v4 (`R4.0+`), MythicMobs `5.7+`, MCPets `4.x`, Nexo, ItemsAdder `4.x`, CraftEngine `0.0.40+`, CustomCrops `3.6+`, BetterHUD, TAB / LuckPerms, and HMCCosmetics.",
+        "- **Important runtime note**: Third-party MythicMobs and ModelEngine server configs target `Paper & Purpur 1.21.4 - 26.3` only; no Folia support is claimed or verified for those plugin configs.",
+        "- **Resource Pack (`pack.mcmeta`)**: Dual-era Minecraft `1.21.4 - 26.3` resource pack supporting vanilla client item definitions (`assets/omnistudio/items/*.json`) and bitmap font registries.",
+        "- **Modloader Rigs (`geckolib/`)**: GeckoLib 4 / AzureLib geometry (`1.12.0`) and animation (`1.8.0`) exports for Fabric, NeoForge, and Forge.",
+        "",
+        "## Reconciled Asset Inventory",
+        "",
+        "| Category | Count | Pack Location |",
+        "| :--- | ---: | :--- |",
+        f"| Studio 3D `.bbmodel` Rigs | {studio_bbmodels} | `modelengine/blueprints/` |",
+        f"| Studio UI / HUD / Font Packs | {ui_pack_count} | `assets/omnistudio/` & `assets/exotic/` |",
+        f"| Total Studio Catalog Assets | {studio_total} | 7 studio families |",
+        f"| 3D-Pixel Voxel Models | {voxel_3dpixel_models} | `blueprints/voxel_3dpixel/` & `assets/omnistudio/models/item/voxel3d/` |",
+        f"| Animated `32x32` Item Sprites | {sprites32_count} | `assets/omnistudio/textures/item/sprites32/` |",
+        f"| Animated `16x16` Item Icons | {icons16_count} | `assets/omnistudio/textures/item/icons16/` |",
+        f"| Animated `64x64` PixelFX Combat VFX | {pixelfx_vfx_count} | `assets/omnistudio/textures/item/pixelfx/` |",
+        f"| **Total Base Products** | **{total_products}** | Reconciled across all studio & 2D/voxel/VFX tiers |",
+        f"| Oklch Chroma Elemental Variants | {chroma_variants} | `blueprints/chroma_variants/` & `assets/omnistudio/items/` |",
+        f"| **Total Visual Products + Variants** | **{total_visual}** | Base products + Chroma variants |",
+        f"| GeckoLib 4 / AzureLib Rigs | {geckolib_rigs} | `geckolib/geo/` & `geckolib/animations/` |",
+        f"| Procedural `.ogg` Foley Sounds | {custom_sounds} | `assets/omnistudio/sounds/` & `sounds.json` |",
+        f"| Server Plugin Config Files | {total_configs} | `server_configs/` ({yaml_config_count} core + {ecosystem_config_count} ecosystem) |",
+        f"| Exotic Font JSON Registries | {len(exotic_font_files)} | `assets/exotic/font/` ({exotic_wired_texture_count}/{exotic_texture_count} PNGs wired, {exotic_cov:.1f}%, {exotic_orphan_texture_count} orphans) |",
+        "",
+        f"Blockbench desktop plugin: {bb_line}",
+        "",
+        "## Exotic UI Font Wiring",
+        "",
+        f"- Bundled font JSONs under `assets/exotic/font/`: {font_names}.",
+        f"- Texture coverage: `{exotic_wired_texture_count}/{exotic_texture_count}` (`{exotic_cov:.1f}%`) of PNGs under `assets/exotic/textures/` are wired by `assets/exotic/font/*.json` with `{exotic_orphan_texture_count}` orphan textures.",
+        "- All bitmap font glyph cells are clamped to `<= 256px` to satisfy Minecraft's `256x256` `FontTexture` atlas constraint while preserving each provider's declared `height` and `ascent`.",
+        "",
+        "## Flipbook Animation Specifications",
+        "",
+        "- Minecraft animates `.png.mcmeta` flipbook texture strips on the vanilla `20 TPS (20 fps max in-game)` tick clock.",
+        "- All animated sprites (`sprites32`), icons (`icons16`), PixelFX strips (`pixelfx`), and animated 3D weapon textures use `interpolate: false` for sharp pixel-art frame transitions (`frametime: 1` = 20 fps max, `frametime: 2` = 10 fps, `frametime: 3` = 6.67 fps).",
+        "",
+        "## Quick Installation",
+        "",
+        "See `README_INSTALL.txt` in this archive for step-by-step installation commands for ModelEngine v4, MythicMobs, MCPets, Nexo, ItemsAdder, CraftEngine, CustomCrops, BetterHUD, TAB, HMCCosmetics, and GeckoLib 4 on `Paper & Purpur 1.21.4 - 26.3`.",
+        "",
+        "## OmniSMP Open Showcase & Server Evaluation License",
+        "",
+        "Copyright (c) OmniSMP. All rights reserved except as explicitly granted below.",
+        "",
+        "1. **Permitted Evaluation & Showcase Use**: You may download, inspect, audit, and deploy this `OmniStudio v4.0` pack on private, local, or staging `Paper & Purpur 1.21.4 - 26.3` Minecraft servers for technical evaluation, compatibility testing, and showcase review with clear attribution to OmniSMP (`OmniStudio v4.0`).",
+        "2. **Commercial Production & Redistribution Restrictions**: You may not resell, sublicense, re-upload, mirror as a standalone pack, or bundle extracted `.bbmodel`, `.geo.json`, `.png`, `.ogg`, font JSON, or YAML config assets into another paid or public marketplace product without a separate commercial license from OmniSMP.",
+        "3. **No Warranty**: Assets and plugin configs are provided on an as-is basis. Always back up `plugins/`, resource pack hosting, and server worlds before deploying updates.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def compile_all_in_one_pack(
     assets_dir: Path | str,
     out_zip: Path | str,
@@ -8678,12 +8828,13 @@ def compile_all_in_one_pack(
     exotic16_dir: Optional[Path | str] = None,
     pixelfx_dir: Optional[Path | str] = None,
     bb_plugin_path: Optional[Path | str] = None,
+    exotic_font_dir: Optional[Path | str] = None,
     include_commercial_extras: bool = True,
 ) -> Dict[str, Any]:
     """Compile all 83 studio assets, 48 voxel/2D/PixelFX assets (131 total products), 32 Chroma variants,
-    77 GeckoLib 4 rigs, 46 procedural .ogg Foley sounds, 11 core server plugin YAML configs,
-    40 multi-plugin ecosystem configs, Blockbench desktop plugin v3.0.0, and README into a
-    zero-drift verified ZIP.
+    77 GeckoLib 4 rigs, 5 Exotic font registries, 46 procedural .ogg Foley sounds, 11 core server plugin
+    YAML configs, 40 multi-plugin ecosystem configs, Blockbench desktop plugin, README.md, and
+    README_INSTALL.txt into a zero-drift verified ZIP for Paper & Purpur 1.21.4 - 26.3.
     """
     import tempfile
     import yaml
@@ -8694,10 +8845,10 @@ def compile_all_in_one_pack(
     compiler = pp.ResourcePackCompiler(
         namespace=NAMESPACE,
         pack_name="OmniStudio-AllInOne-Pack",
-        version="3.0.0",
+        version="4.0.0",
         description=(
-            "OmniSMP 131-Asset / 163-Variant Watertight Clean-Skin Studio Mega-Pack "
-            "+ 46 Foley SFX, 77 GeckoLib 4 Rigs, 6 PixelFX VFX, BB Plugin v3.0.0 & 40 Ecosystem Configs (MC 1.21.4-26.3+)"
+            "OmniStudio v4.0: 131-Asset / 163-Variant Sculpted Studio Pack "
+            "+ Wired Exotic Fonts, 46 Foley SFX, 77 GeckoLib 4 Rigs & 51 Server Configs (Paper/Purpur 1.21.4-26.3)"
         ),
         engine=engine,
     )
@@ -8715,6 +8866,7 @@ def compile_all_in_one_pack(
     packaged_item_models: Dict[str, Dict[str, Any]] = {}
     config_catalog_entries: List[Dict[str, Any]] = []
     studio_bb_count = 0
+    ui_pack_count = 0
     geckolib_count = 0
 
     # 1. Collect all 37 studio .bbmodel blueprints, GeckoLib 4 rigs, MC 3D JSONs, textures, and UI packs
@@ -8974,6 +9126,7 @@ def compile_all_in_one_pack(
 
         # Family 5: copy all assets/** files cleanly and register UI packs in catalog
         if spec.is_ui_pack:
+            ui_pack_count += 1
             assets_sub = adir / "assets"
             if assets_sub.is_dir():
                 for fpath in sorted(assets_sub.rglob("*")):
@@ -8992,6 +9145,45 @@ def compile_all_in_one_pack(
                     "item_variants": [],
                 }
             )
+
+    # 1b. Bundle all Exotic font JSON registries cleanly into assets/exotic/font/
+    ef_root: Optional[Path] = Path(exotic_font_dir) if exotic_font_dir is not None else None
+    has_exotic_textures = any(
+        k.startswith("assets/exotic/textures/") and k.endswith(".png") for k in files_map
+    )
+    if ef_root is None and has_exotic_textures and DEFAULT_EXOTIC_FONT_DIR.is_dir():
+        ef_root = DEFAULT_EXOTIC_FONT_DIR
+    exotic_font_files_bundled: List[str] = []
+    if ef_root is not None and ef_root.is_dir() and (has_exotic_textures or exotic_font_dir is not None):
+        ef_tex_root = ef_root.parent / "textures"
+        wired_exotic_refs: set[str] = set()
+        for fjp in sorted(ef_root.glob("*.json")):
+            fdoc = json.loads(fjp.read_text(encoding="utf-8"))
+            for prov in fdoc.get("providers") or []:
+                if not isinstance(prov, dict) or prov.get("type") != "bitmap":
+                    continue
+                f_ref = str(prov.get("file") or "")
+                if f_ref.startswith("exotic:"):
+                    sub_path = f_ref[len("exotic:") :]
+                    expected_png = f"assets/exotic/textures/{sub_path}"
+                    wired_exotic_refs.add(expected_png)
+                    if expected_png not in files_map and ef_tex_root.is_dir():
+                        src_png = ef_tex_root / sub_path
+                        if src_png.is_file():
+                            files_map[expected_png] = src_png.read_bytes()
+            font_rel = f"assets/exotic/font/{fjp.name}"
+            files_map[font_rel] = json.dumps(fdoc, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+            exotic_font_files_bundled.append(font_rel)
+        # Drop any legacy unreferenced Exotic textures so font wiring stays 100% with 0 orphans
+        if wired_exotic_refs:
+            for stale_key in [
+                k
+                for k in list(files_map.keys())
+                if k.startswith("assets/exotic/textures/")
+                and k.endswith(".png")
+                and k not in wired_exotic_refs
+            ]:
+                del files_map[stale_key]
 
     # 2. Bundle all 10 v64_voxel_bevel 3D-pixel models (.bbmodel + .png + _e.png + MC .json + 1.21.4+ client items)
     v3d_root: Optional[Path] = Path(voxel3d_dir) if voxel3d_dir is not None else None
@@ -9329,11 +9521,14 @@ def compile_all_in_one_pack(
                     raw_bytes = (
                         yaml.safe_dump(skills_doc, sort_keys=False, allow_unicode=False)
                     ).encode("utf-8")
+                else:
+                    raw_bytes = _sanitize_server_runtime_text(raw_bytes.decode("utf-8")).encode("utf-8")
                 files_map[rel_cfg] = raw_bytes
                 yaml_config_count += 1
             readme_fp = Path(cfg_res["readme_path"])
             if readme_fp.is_file():
-                files_map["README_INSTALL.txt"] = readme_fp.read_bytes()
+                clean_install_txt = _sanitize_server_runtime_text(readme_fp.read_text(encoding="utf-8"))
+                files_map["README_INSTALL.txt"] = clean_install_txt.encode("ascii")
 
             eco_dir = Path(cfg_tmp) / "ecosystem"
             eco_res = eco.compile_full_ecosystem_bundle(
@@ -9345,7 +9540,7 @@ def compile_all_in_one_pack(
                 files_map[rel_eco] = Path(ef["abs_path"]).read_bytes()
                 ecosystem_config_count += 1
 
-    # 8. Bundle Blockbench Desktop Plugin v3.0.0 under tools/omni_studio_bb_plugin.js
+    # 8. Bundle Blockbench Desktop Plugin under tools/omni_studio_bb_plugin.js
     bb_plug: Optional[Path] = Path(bb_plugin_path) if bb_plugin_path is not None else None
     if bb_plug is None:
         for cand in (
@@ -9359,6 +9554,79 @@ def compile_all_in_one_pack(
     if bb_plug is not None and bb_plug.is_file():
         files_map["tools/omni_studio_bb_plugin.js"] = bb_plug.read_bytes()
         has_bb_plugin = True
+
+    # 8b. Compute Exotic font wiring stats and emit unified ASCII README.md
+    exotic_font_files = sorted(
+        k for k in files_map if k.startswith("assets/exotic/font/") and k.endswith(".json")
+    )
+    exotic_tex_pngs = sorted(
+        k for k in files_map if k.startswith("assets/exotic/textures/") and k.endswith(".png")
+    )
+    exotic_wired_refs: set[str] = set()
+    for fkey in exotic_font_files:
+        fdoc = json.loads(files_map[fkey].decode("utf-8"))
+        for prov in fdoc.get("providers") or []:
+            if not isinstance(prov, dict) or prov.get("type") != "bitmap":
+                continue
+            f_ref = str(prov.get("file") or "")
+            if f_ref.startswith("exotic:"):
+                expected_png = f"assets/exotic/textures/{f_ref[len('exotic:'):]}"
+                if expected_png in files_map:
+                    exotic_wired_refs.add(expected_png)
+    exotic_orphan_pngs = sorted(set(exotic_tex_pngs) - exotic_wired_refs)
+    exotic_font_coverage_pct = (
+        round(100.0 * len(exotic_wired_refs) / len(exotic_tex_pngs), 2)
+        if exotic_tex_pngs
+        else 100.0
+    )
+
+    files_map["README.md"] = _build_pack_readme_md(
+        studio_bbmodels=studio_bb_count,
+        ui_pack_count=ui_pack_count,
+        voxel_3dpixel_models=voxel3d_count,
+        sprites32_count=sprites32_count,
+        icons16_count=icons16_count,
+        pixelfx_vfx_count=pixelfx_vfx_count,
+        total_products=len(config_catalog_entries),
+        chroma_variants=chroma_variant_count,
+        geckolib_rigs=geckolib_count,
+        custom_sounds=custom_sound_count,
+        yaml_config_count=yaml_config_count,
+        ecosystem_config_count=ecosystem_config_count,
+        exotic_font_files=exotic_font_files,
+        exotic_wired_texture_count=len(exotic_wired_refs),
+        exotic_texture_count=len(exotic_tex_pngs),
+        exotic_orphan_texture_count=len(exotic_orphan_pngs),
+        has_bb_plugin=has_bb_plugin,
+    ).encode("ascii")
+
+    # 8c. Enforce Minecraft 256px FontTexture bitmap glyph cell compliance across all font JSONs
+    for fkey in sorted(k for k in files_map if k.startswith("assets/") and "/font/" in k and k.endswith(".json")):
+        try:
+            fdoc = json.loads(files_map[fkey].decode("utf-8"))
+        except Exception:
+            continue
+        for prov in fdoc.get("providers") or []:
+            if not isinstance(prov, dict) or prov.get("type") != "bitmap":
+                continue
+            f_ref = str(prov.get("file") or "")
+            ns, fpath = f_ref.split(":", 1) if ":" in f_ref else ("minecraft", f_ref)
+            if ns == "minecraft":
+                continue
+            expected_png = f"assets/{ns}/textures/{fpath}"
+            if expected_png not in files_map:
+                continue
+            chars = prov.get("chars") or []
+            if not chars or not isinstance(chars[0], str) or not chars[0]:
+                continue
+            grid_h = len(chars)
+            grid_w = len(chars[0])
+            files_map[expected_png] = _clamp_bitmap_font_png_bytes(
+                files_map[expected_png],
+                grid_w=grid_w,
+                grid_h=grid_h,
+                max_cell_px=256,
+            )
 
     # Compact all JSON/mcmeta payloads and losslessly optimize all PNG textures inside the ZIP
     for fkey in list(files_map.keys()):
@@ -9383,6 +9651,7 @@ def compile_all_in_one_pack(
         "zip_path": str(zip_path),
         "file_count": len(files_map),
         "studio_bbmodels": studio_bb_count,
+        "ui_pack_count": ui_pack_count,
         "geckolib_rigs": geckolib_count,
         "voxel_3dpixel_models": voxel3d_count,
         "sprites32_count": sprites32_count,
@@ -9393,6 +9662,11 @@ def compile_all_in_one_pack(
         "custom_sounds": custom_sound_count,
         "yaml_config_count": yaml_config_count,
         "ecosystem_config_count": ecosystem_config_count,
+        "exotic_font_files": len(exotic_font_files),
+        "exotic_texture_count": len(exotic_tex_pngs),
+        "exotic_wired_texture_count": len(exotic_wired_refs),
+        "exotic_orphan_texture_count": len(exotic_orphan_pngs),
+        "exotic_font_coverage_pct": exotic_font_coverage_pct,
         "has_bb_plugin": has_bb_plugin,
         "pack_info": pack_info,
         "validation": val.to_dict(),

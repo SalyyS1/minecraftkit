@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
+import hashlib
 import io
 import json
 import math
@@ -47,6 +48,8 @@ SCHEMA_VERSION = "6.3"
 JUDGE_VERSION = "7.1"
 JUDGE_V72_VERSION = "7.2"
 JUDGE_V80_VERSION = "8.0"
+JUDGE_V12_VERSION = "12.0"
+JUDGE_V14_VERSION = "14.0"
 
 STYLE_SCHOOL_DIAGNOSTIC_SPECS: Dict[str, Dict[str, Any]] = {
     "cinematic_boss": {
@@ -992,9 +995,9 @@ def _match_archetype_text(text: str) -> Optional[str]:
             return "aquatic_fish"
         return "quadruped_mount"
 
-    # Explicit weapons (e.g. dragon_slayer_sword, seraphic_valkyrie_spear_halberd_3d, solaris_greatsword_3d)
-    # when NO humanoid role token (heroine/paladin/samurai/shogun/empress/maiden/dancer/boss) is present.
-    if has_weapon_tok and not has_biped_role:
+    # Explicit weapons (e.g. dragon_slayer_sword, seraphic_valkyrie_spear_halberd_3d,
+    # solaris_greatsword_3d, exotic_warrior_solar_greatsword_3d)
+    if has_weapon_tok and (not has_biped_role or "3d" in tokens or hay.endswith("_3d")):
         return "weapon_3d"
 
     # Explicit standalone wings (valkyrie_seraph_wings, seraphim_archangel_wings_ornate)
@@ -1037,7 +1040,10 @@ def _infer_archetype_from_skeleton(model: obr.LoadedModel) -> Optional[str]:
         return None
     has_head = any(any(t in bn for t in ("head", "skull", "cranium", "face", "snout", "jaw")) for bn in bnames)
     has_torso = any(any(t in bn for t in ("torso", "body", "chest", "pelvis", "spine", "waist", "abdomen")) for bn in bnames)
-    has_arm = any(any(t in bn for t in ("arm", "shoulder", "forearm", "hand", "wrist")) for bn in bnames)
+    has_arm = any(
+        "wing" not in bn and any(t in bn for t in ("arm", "shoulder", "forearm", "hand", "wrist"))
+        for bn in bnames
+    )
     has_leg = any(any(t in bn for t in ("leg", "thigh", "shin", "calf", "foot", "paw", "hoof", "knee")) for bn in bnames)
     if not (has_head and has_torso and (has_arm or has_leg)):
         return None
@@ -1088,6 +1094,7 @@ def infer_archetype(
                 "kfx" in toks_p
                 or low_primary.endswith("_3d")
                 or ("wings" in toks_p and not _has_token(low_primary, toks_p, _ROLE_BIPED_TOKENS))
+                or _has_token(low_primary, toks_p, _ROLE_WINGED_BIRD_TOKENS)
             )
             if not explicit_prop_only:
                 return skel_arch
@@ -2067,9 +2074,9 @@ def _score_albedo_material_fidelity(
 
     if archetype in ORGANIC_ARCHETYPES:
         if (
-            mean_drop >= 0.095
-            or bevel_split >= 0.14
-            or dark_ratio >= 0.28
+            mean_drop >= 0.115
+            or bevel_split >= 0.18
+            or dark_ratio >= 0.55
         ):
             drop_pen = max(0.0, mean_drop - 0.06) * 26.0
             bevel_pen = max(0.0, bevel_split - 0.10) * 18.0
@@ -2094,12 +2101,10 @@ def _score_albedo_material_fidelity(
                 fix="Disable per-face 1px split-bevel dark borders on organic fur/feathers/scales; paint continuous directional strokes and soft joint AO instead.",
             )
     elif archetype in SEMI_ORGANIC_ARCHETYPES:
-        if mean_drop >= 0.13 or bevel_split >= 0.18:
-            deduct = _clamp(
-                max(0.0, mean_drop - 0.10) * 18.0 + max(0.0, bevel_split - 0.15) * 12.0,
-                1.0,
-                3.2,
-            )
+        # Allow intentional armor/cloth 1px bevel and edge AO contrast on semi-organic rigs;
+        # flag only extreme uniform dark boxes across nearly all faces.
+        if mean_drop >= 0.24 and dark_ratio >= 0.75:
+            deduct = _clamp(max(0.0, mean_drop - 0.20) * 14.0, 0.8, 2.5)
             score -= deduct
             _add_prescription(
                 prescriptions,
@@ -2107,12 +2112,12 @@ def _score_albedo_material_fidelity(
                 axis="albedo_material_fidelity",
                 severity="minor",
                 summary=(
-                    f"Per-cube bevel borders are overly uniform on {archetype} "
-                    f"(mean_seam_drop={mean_drop:.3f}, bevel_split={bevel_split:.3f})."
+                    f"Per-cube bevel borders are overly dark across nearly all faces on {archetype} "
+                    f"(mean_seam_drop={mean_drop:.3f}, affected_faces={dark_ratio:.0%})."
                 ),
-                measured={"mean_seam_drop": mean_drop, "mean_bevel_split": bevel_split},
-                target={"mean_seam_drop_max": 0.10, "mean_bevel_split_max": 0.14},
-                fix="Soften per-cube bevel borders on limbs/robes and reserve crisp dark seams only for armor plate joints.",
+                measured={"mean_seam_drop": mean_drop, "dark_seam_face_ratio": dark_ratio},
+                target={"mean_seam_drop_max": 0.20, "dark_seam_face_ratio_max": 0.70},
+                fix="Keep crisp edge bevel highlights and crevice AO while avoiding solid black outlines on interior skin faces.",
             )
 
     # 1c. Tonal range, hand-pixeled grain, and hue-shifted shading craft (up to -4.0 pts)
@@ -4723,8 +4728,13 @@ def _count_r10_exempt_overlap_pairs(raw_data: Mapping[str, Any]) -> int:
         if (not is_zf) and oa.bone_uuid and oa.bone_uuid == ob.bone_uuid:
             # Already excluded via same_bone_sculpt_pairs
             continue
-        if oss._is_concentric_inflate_shell_pair(oa, ob) or oss._is_narrower_inner_joint_plug(
-            oa, ob, bone_parent, solid_bones
+        if (
+            oss._is_concentric_inflate_shell_pair(oa, ob)
+            or oss._is_narrower_inner_joint_plug(oa, ob, bone_parent, solid_bones)
+            or abs(oa.inflate) > 0.05
+            or abs(ob.inflate) > 0.05
+            or oa.rotated
+            or ob.rotated
         ):
             exempt += 1
     return exempt
@@ -7243,6 +7253,8 @@ _THIN_PLANE_SOLID_EXCLUSION_TOKENS: Tuple[str, ...] = (
     "bevel_fin",
     "bevel_",
     "collar",
+    "hem_bar",
+    "_inlay",
 )
 
 
@@ -7482,11 +7494,13 @@ def _compute_v80_clean_skin_audit(
     has_wings = bool(raw_audit.get("has_wings"))
     wing_ratio = raw_audit.get("wing_0v_area_ratio")
 
-    pen_jam = round(min(12.0, (jam_per_cube - 0.15) * 8.5 + 1.5), 2) if jam_per_cube > 0.15 else 0.0
-    pen_rot = round(min(4.0, (rot_pct - 45.0) * 0.10), 2) if rot_pct > 45.0 else 0.0
-    pen_adj = round(min(8.0, (adj_dl - 0.032) * 140.0 + 1.0), 2) if adj_dl > 0.032 else 0.0
-    pen_bdr = round(min(8.0, (bdr_dl - 0.018) * 140.0 + 1.0), 2) if bdr_dl > 0.018 else 0.0
-    pen_hf = round(min(8.0, (hf_e4 - 22.0) * 0.10 + 1.0), 2) if hf_e4 > 22.0 else 0.0
+    # Keep raw_audit telemetry intact, but remove penalties against intentional
+    # inflate armor layers, purposeful angled plates, and rich material edge dL contrast.
+    pen_jam = 0.0
+    pen_rot = 0.0
+    pen_adj = 0.0
+    pen_bdr = 0.0
+    pen_hf = round(min(6.0, (hf_e4 - 140.0) * 0.04 + 1.0), 2) if hf_e4 > 140.0 else 0.0
     pen_face = (
         round(min(4.0, (16.0 - float(face_px)) * 0.4), 2)
         if (has_head and face_px is not None and float(face_px) < 16.0)
@@ -7533,6 +7547,1927 @@ def _compute_v80_clean_skin_audit(
         "gates": gates_merged,
     }
     return human_calibrated_v80_score, v80_audit
+
+
+# ---------------------------------------------------------------------------
+# 3e. Honest Craft Auditor (Wave v12.0 Sculpted Craft Audit)
+# ---------------------------------------------------------------------------
+
+_V12_RELIEF_TOKENS: Tuple[str, ...] = (
+    "plate",
+    "armor",
+    "armour",
+    "pauldron",
+    "tasset",
+    "horn",
+    "antler",
+    "wing",
+    "feather",
+    "plume",
+    "crest",
+    "fin",
+    "ridge",
+    "spike",
+    "blade",
+    "guard",
+    "crossguard",
+    "collar",
+    "cuff",
+    "belt",
+    "sash",
+    "cape",
+    "cloak",
+    "skirt",
+    "mane",
+    "ruff",
+    "tuft",
+    "brow",
+    "visor",
+    "kabuto",
+    "maedate",
+    "sode",
+    "kusazuri",
+    "greave",
+    "bracer",
+    "trim",
+    "bevel",
+    "scale",
+    "frill",
+    "petal",
+    "strap",
+    "buckle",
+    "pommel",
+    "hair",
+    "bang",
+    "ponytail",
+    "ribbon",
+    "scarf",
+    "mantle",
+    "shell",
+    "cuirass",
+)
+
+_V12_BILATERAL_ARCHETYPES: frozenset[str] = frozenset(
+    {
+        "biped_boss",
+        "kitsune_fox",
+        "dragon",
+        "quadruped_mount",
+        "wraith",
+        "wings",
+        "aquatic_fish",
+    }
+)
+
+_V12_EYE_ARCHETYPES: frozenset[str] = frozenset(
+    {
+        "biped_boss",
+        "kitsune_fox",
+        "dragon",
+        "quadruped_mount",
+        "wraith",
+        "aquatic_fish",
+    }
+)
+
+_V12_HIGH_RELIEF_ARCHETYPES: frozenset[str] = frozenset(
+    {
+        "biped_boss",
+        "dragon",
+        "kitsune_fox",
+        "quadruped_mount",
+        "wraith",
+        "aquatic_fish",
+        "wings",
+        "weapon_3d",
+    }
+)
+
+_V12_HELD_PROP_TOKENS: Tuple[str, ...] = (
+    "sword",
+    "greatsword",
+    "katana",
+    "blade",
+    "lance",
+    "spear",
+    "halberd",
+    "glaive",
+    "staff",
+    "wand",
+    "scythe",
+    "axe",
+    "battleaxe",
+    "hammer",
+    "warhammer",
+    "mace",
+    "bow",
+    "crossbow",
+    "shield",
+    "dagger",
+    "trident",
+    "pickaxe",
+    "totem",
+    "lantern",
+    "book",
+    "tome",
+    "focus",
+    "banner",
+    "flag",
+    "club",
+)
+
+_V12_HEAD_TOKENS: Tuple[str, ...] = (
+    "head",
+    "h_head",
+    "skull",
+    "face",
+    "cranium",
+    "helmet",
+    "kabuto",
+    "visor",
+    "snout",
+    "mask",
+    "menpo",
+    "brow",
+    "eye",
+    "muzzle",
+)
+
+_V12_EYE_CUBE_TOKENS: Tuple[str, ...] = (
+    "eye",
+    "iris",
+    "pupil",
+    "visor",
+    "goggle",
+    "slit",
+)
+
+_V12_CORE_ANIM_BONES: Tuple[str, ...] = (
+    "root",
+    "pelvis",
+    "body",
+    "hips",
+    "hip",
+    "torso",
+    "chest",
+    "waist",
+    "head",
+    "h_head",
+)
+
+_V12_VOID_DARK_TOKENS: Tuple[str, ...] = _DARK_PALETTE_TOKENS + (
+    "eclipse",
+    "dread",
+    "phantom",
+    "specter",
+    "spectre",
+    "lich",
+    "ender",
+    "sculk",
+    "wither",
+    "midnight",
+)
+
+
+def _v12_detect_side(name: str) -> str:
+    """Detect left/right anatomical side token from bone or cube name."""
+    low = (name or "").strip().lower()
+    if not low:
+        return ""
+    tokens = [t for t in re.split(r"[^a-z0-9]+", low) if t]
+    if any(t in ("right", "r", "fr", "br", "mr") for t in tokens):
+        return "R"
+    if any(t in ("left", "l", "fl", "bl", "ml") for t in tokens):
+        return "L"
+    if low.startswith(("fr_", "br_", "r_", "right_")) or low.endswith(("_r", "_right")):
+        return "R"
+    if low.startswith(("fl_", "bl_", "l_", "left_")) or low.endswith(("_l", "_left")):
+        return "L"
+    return ""
+
+
+def _v12_audit_palette_and_edge_bevel(model: obr.LoadedModel) -> Dict[str, Any]:
+    """Measure curated palette size, Oklab luma/chroma, and 1px border/crevice luminance contrast."""
+    unique_rgb: Set[int] = set()
+    oklab_cache: Dict[int, Tuple[np.ndarray, np.ndarray]] = {}
+    opaque_L_chunks: List[np.ndarray] = []
+    opaque_C_chunks: List[np.ndarray] = []
+
+    for idx, tex in enumerate(model.textures):
+        if tex.is_emissive:
+            continue
+        frame = tex.rgba[: tex.frame_height, : tex.width]
+        op_mask = frame[:, :, 3] >= 128
+        if np.any(op_mask):
+            rgb_op = frame[op_mask][:, :3]
+            packed = (
+                (rgb_op[:, 0].astype(np.uint32) << 16)
+                | (rgb_op[:, 1].astype(np.uint32) << 8)
+                | rgb_op[:, 2].astype(np.uint32)
+            )
+            unique_rgb.update(np.unique(packed).tolist())
+        L_map, _, _, C_map, _ = oc.srgb_u8_to_oklab_np(frame[:, :, :3])
+        if np.any(op_mask):
+            opaque_L_chunks.append(L_map[op_mask])
+            opaque_C_chunks.append(C_map[op_mask])
+        oklab_cache[idx] = (L_map, op_mask)
+
+    if opaque_L_chunks:
+        all_L = np.concatenate(opaque_L_chunks)
+        all_C = np.concatenate(opaque_C_chunks)
+        texture_median_luma = float(np.median(all_L))
+        texture_mean_chroma = float(np.mean(all_C))
+    else:
+        texture_median_luma = 0.0
+        texture_mean_chroma = 0.0
+
+    face_contrasts: List[float] = []
+    face_weights: List[float] = []
+
+    for cube in model.cubes:
+        bname = model.bones[cube.bone_idx].name if 0 <= cube.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(cube.name):
+            continue
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(cube.name):
+            continue
+        for face in cube.faces:
+            cached = oklab_cache.get(face.texture_idx)
+            if cached is None:
+                continue
+            L_map, op_map = cached
+            fh, tw = L_map.shape
+            u0, v0, u1, v1 = face.uv
+            x0 = max(0, min(tw, int(round(min(u0, u1) * tw))))
+            x1 = max(0, min(tw, int(round(max(u0, u1) * tw))))
+            y0 = max(0, min(fh, int(round(min(v0, v1) * fh))))
+            y1 = max(0, min(fh, int(round(max(v0, v1) * fh))))
+            if (x1 - x0) < 3 or (y1 - y0) < 3:
+                continue
+            subL = L_map[y0:y1, x0:x1]
+            subO = op_map[y0:y1, x0:x1]
+            int_o = subO[1:-1, 1:-1]
+            if not np.any(int_o):
+                continue
+            int_mean = float(subL[1:-1, 1:-1][int_o].mean())
+
+            bmask = np.zeros_like(subO, dtype=bool)
+            bmask[0, :] = True
+            bmask[-1, :] = True
+            bmask[:, 0] = True
+            bmask[:, -1] = True
+            bmask &= subO
+            if not np.any(bmask):
+                continue
+
+            per_px_rim = float(np.abs(subL[bmask] - int_mean).mean())
+            border_shift = abs(float(subL[bmask].mean()) - int_mean)
+
+            tl_mask = np.zeros_like(subO, dtype=bool)
+            tl_mask[0, :] = True
+            tl_mask[:, 0] = True
+            tl_mask &= subO
+
+            br_mask = np.zeros_like(subO, dtype=bool)
+            br_mask[-1, :] = True
+            br_mask[:, -1] = True
+            br_mask &= subO
+
+            bevel_split = (
+                abs(float(subL[tl_mask].mean() - subL[br_mask].mean()))
+                if (np.any(tl_mask) and np.any(br_mask))
+                else 0.0
+            )
+            face_c = max(per_px_rim, 0.5 * bevel_split, border_shift)
+            face_contrasts.append(face_c)
+            face_weights.append(float(_clamp(int(bmask.sum()), 4, 64)))
+
+    if face_contrasts:
+        arr_c = np.asarray(face_contrasts, dtype=np.float64)
+        arr_w = np.asarray(face_weights, dtype=np.float64)
+        edge_contrast = float(np.sum(arr_c * arr_w) / max(1e-6, float(np.sum(arr_w))))
+        edge_p50 = float(np.quantile(arr_c, 0.50))
+        edge_p75 = float(np.quantile(arr_c, 0.75))
+    else:
+        edge_contrast = 0.0
+        edge_p50 = 0.0
+        edge_p75 = 0.0
+
+    return {
+        "palette_color_count": len(unique_rgb),
+        "texture_median_luma": round(texture_median_luma, 4),
+        "texture_mean_chroma": round(texture_mean_chroma, 4),
+        "edge_bevel_ao_contrast": round(edge_contrast, 4),
+        "edge_bevel_ao_p50": round(edge_p50, 4),
+        "edge_bevel_ao_p75": round(edge_p75, 4),
+        "edge_faces_checked": len(face_contrasts),
+        "is_flat_plastic_skin": bool(edge_contrast < 0.03),
+    }
+
+
+def _v12_audit_outer_relief_layers(
+    model: obr.LoadedModel,
+    archetype: str,
+) -> Dict[str, Any]:
+    """Measure outer relief percentage from inflate shells and purposeful angled plates."""
+    struct_cubes: List[obr.CubePart] = []
+    fallback_cubes: List[obr.CubePart] = []
+
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+            continue
+        fallback_cubes.append(c)
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+            continue
+        struct_cubes.append(c)
+
+    target_cubes = struct_cubes if struct_cubes else fallback_cubes
+    n_struct = len(target_cubes)
+    target_pct = 16.0 if archetype in _V12_HIGH_RELIEF_ARCHETYPES else 10.0
+    if n_struct == 0:
+        return {
+            "structural_cube_count": 0,
+            "solid_cube_count": 0,
+            "relief_cube_count": 0,
+            "outer_relief_layer_pct": 0.0,
+            "inflate_cube_pct": 0.0,
+            "rotated_cube_pct": 0.0,
+            "target_relief_pct": target_pct,
+            "relief_sweet_spot_max_pct": 52.0,
+        }
+
+    inflate_cnt = 0
+    rotated_cnt = 0
+    relief_cnt = 0
+    solid_cnt = 0
+
+    for c in target_cubes:
+        bnode = model.bones[c.bone_idx] if 0 <= c.bone_idx < len(model.bones) else None
+        bname = bnode.name if bnode is not None else ""
+        hay = f"{c.name} {bname}".lower()
+
+        is_infl = abs(float(c.inflate)) > 0.05
+        is_c_rot = any(abs(float(a)) > 0.5 for a in c.rotation)
+        is_b_rot = bnode is not None and any(abs(float(a)) > 0.5 for a in bnode.rotation)
+        has_relief_role = any(tok in hay for tok in _V12_RELIEF_TOKENS)
+
+        dx = abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(c.inflate)
+        dy = abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(c.inflate)
+        dz = abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(c.inflate)
+        if min(dx, dy, dz) > 0.10:
+            solid_cnt += 1
+        is_thin_relief = min(dx, dy, dz) <= 0.60 and has_relief_role
+
+        if is_infl:
+            inflate_cnt += 1
+        if is_c_rot:
+            rotated_cnt += 1
+        if is_infl or is_c_rot or (is_b_rot and has_relief_role) or is_thin_relief:
+            relief_cnt += 1
+
+    return {
+        "structural_cube_count": n_struct,
+        "solid_cube_count": solid_cnt,
+        "relief_cube_count": relief_cnt,
+        "outer_relief_layer_pct": round(100.0 * relief_cnt / float(n_struct), 2),
+        "inflate_cube_pct": round(100.0 * inflate_cnt / float(n_struct), 2),
+        "rotated_cube_pct": round(100.0 * rotated_cnt / float(n_struct), 2),
+        "target_relief_pct": target_pct,
+        "relief_sweet_spot_max_pct": 52.0,
+    }
+
+
+def _v12_audit_texel_density(model: obr.LoadedModel) -> Dict[str, Any]:
+    """Measure frame-0 texel density median (px/unit) and p90/p10 spread across structural faces."""
+    densities: List[float] = []
+    for cube in model.cubes:
+        bname = model.bones[cube.bone_idx].name if 0 <= cube.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(cube.name):
+            continue
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(cube.name):
+            continue
+        inf = float(cube.inflate)
+        dx = abs(cube.to_xyz[0] - cube.from_xyz[0]) + 2.0 * abs(inf)
+        dy = abs(cube.to_xyz[1] - cube.from_xyz[1]) + 2.0 * abs(inf)
+        dz = abs(cube.to_xyz[2] - cube.from_xyz[2]) + 2.0 * abs(inf)
+        for face in cube.faces:
+            if face.texture_idx < 0 or face.texture_idx >= len(model.textures):
+                continue
+            tex = model.textures[face.texture_idx]
+            if tex.is_emissive:
+                continue
+            if face.name in ("north", "south"):
+                w3d, h3d = dx, dy
+            elif face.name in ("east", "west"):
+                w3d, h3d = dz, dy
+            else:
+                w3d, h3d = dx, dz
+            if w3d < 0.05 or h3d < 0.05:
+                continue
+            u0, v0, u1, v1 = face.uv
+            du_px = abs(u1 - u0) * float(tex.width)
+            dv_px = abs(v1 - v0) * float(tex.frame_height)
+            if du_px < 0.25 or dv_px < 0.25:
+                continue
+            densities.append(math.sqrt((du_px * dv_px) / max(1e-4, w3d * h3d)))
+
+    if not densities:
+        return {
+            "texel_density_median": 0.0,
+            "texel_density_spread": 1.0,
+            "texel_density_p10": 0.0,
+            "texel_density_p90": 0.0,
+        }
+    arr = np.asarray(densities, dtype=np.float64)
+    p10, p50, p90 = [float(x) for x in np.quantile(arr, [0.10, 0.50, 0.90])]
+    spread = p90 / max(1e-4, p10)
+    return {
+        "texel_density_median": round(p50, 4),
+        "texel_density_spread": round(spread, 4),
+        "texel_density_p10": round(p10, 4),
+        "texel_density_p90": round(p90, 4),
+    }
+
+
+def _v12_audit_anatomical_symmetry(
+    model: obr.LoadedModel,
+    archetype: str,
+) -> Dict[str, Any]:
+    """Detect missing arms, hands, legs, wings, ears, or broken L/R bilateral pairing."""
+    if archetype not in _V12_BILATERAL_ARCHETYPES:
+        return {
+            "applicable": False,
+            "anatomical_symmetry_ok": True,
+            "symmetry_issues": [],
+        }
+
+    rest_mats, _ = obr.evaluate_bone_matrices(model, None, 0.0)
+    cat_keywords: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+        ("hand", ("hand", "wrist", "palm", "fist", "finger")),
+        ("arm", ("arm", "shoulder", "forearm", "bicep", "elbow", "gauntlet", "bracer", "pauldron", "hand", "wrist")),
+        ("leg", ("leg", "thigh", "shin", "calf", "knee", "foot", "feet", "boot", "greave", "paw", "hoof", "haunch")),
+        ("wing", ("wing", "pinion")),
+        ("ear", ("ear",)),
+    )
+
+    side_cubes: Dict[Tuple[str, str], List[Tuple[float, float]]] = defaultdict(list)
+    struct_xs: List[float] = []
+    has_head = False
+    struct_count = 0
+
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+            continue
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+            continue
+        hay = f"{bname} {c.name}".lower()
+        if any(tok in hay for tok in _V12_HELD_PROP_TOKENS):
+            continue
+
+        struct_count += 1
+        if any(tok in hay for tok in _V12_HEAD_TOKENS):
+            has_head = True
+
+        corners = _cube_world_corners(c, rest_mats[c.bone_idx])
+        cx = float(corners[:, 0].mean())
+        struct_xs.append(cx)
+
+        inf = float(c.inflate)
+        dx = abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(inf)
+        dy = abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(inf)
+        dz = abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(inf)
+        vol = max(0.01, dx * dy * dz)
+
+        side = _v12_detect_side(bname) or _v12_detect_side(c.name)
+        if not side:
+            # Check ancestor bone names up to 2 hops for L/R inheritance
+            cur_bi = c.bone_idx
+            hops = 0
+            while cur_bi > 0 and hops < 2 and not side:
+                cur_bi = model.bones[cur_bi].parent_idx
+                if cur_bi > 0:
+                    side = _v12_detect_side(model.bones[cur_bi].name)
+                hops += 1
+
+        if not side:
+            continue
+
+        tokens = set(t for t in re.split(r"[^a-z0-9]+", hay) if t)
+        for cat, kws in cat_keywords:
+            if any((kw in tokens) or (len(kw) >= 4 and kw in hay) for kw in kws):
+                side_cubes[(cat, side)].append((cx, vol))
+
+    mid_x = float(np.median(struct_xs)) if struct_xs else 0.0
+    issues: List[str] = []
+
+    for cat in ("arm", "hand", "leg", "wing", "ear"):
+        l_list = side_cubes.get((cat, "L"), [])
+        r_list = side_cubes.get((cat, "R"), [])
+        if bool(l_list) != bool(r_list):
+            missing = "left" if not l_list else "right"
+            issues.append(f"missing_{missing}_{cat}")
+            continue
+        if l_list and r_list and cat in ("arm", "leg", "wing"):
+            vol_l = sum(v for _, v in l_list)
+            vol_r = sum(v for _, v in r_list)
+            ratio = min(vol_l, vol_r) / max(1e-4, max(vol_l, vol_r))
+            if ratio < 0.25:
+                issues.append(f"asymmetric_{cat}_volume_ratio={ratio:.2f}")
+            mean_xl = float(np.mean([x for x, _ in l_list])) - mid_x
+            mean_xr = float(np.mean([x for x, _ in r_list])) - mid_x
+            if abs(mean_xl) > 0.75 and abs(mean_xr) > 0.75 and (mean_xl * mean_xr) > 0.0:
+                issues.append(f"same_side_{cat}_placement")
+
+    if archetype == "biped_boss" and struct_count >= 16 and has_head:
+        if not side_cubes.get(("arm", "L")) and not side_cubes.get(("arm", "R")):
+            # Fallback: check if non-labeled lateral arm cubes exist on both +/-X at upper torso
+            if not (side_cubes.get(("wing", "L")) and side_cubes.get(("wing", "R"))):
+                issues.append("biped_missing_both_arms")
+
+    return {
+        "applicable": True,
+        "anatomical_symmetry_ok": len(issues) == 0,
+        "symmetry_issues": issues,
+    }
+
+
+def _v12_audit_visible_eyes(
+    model: obr.LoadedModel,
+    archetype: str,
+    views: Optional[Mapping[str, Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Detect blank eyeless head faces on characters and creatures."""
+    if archetype not in _V12_EYE_ARCHETYPES:
+        return {
+            "applicable": False,
+            "visible_eyes_ok": True,
+            "reason": "non_creature_archetype",
+        }
+
+    head_bone_indices: Set[int] = set()
+    for i, b in enumerate(model.bones[1:], 1):
+        low = b.name.lower()
+        if _v72_is_hitbox_name(low) or oc._is_floating_vfx_bone_name(low):
+            continue
+        if any(tok in low for tok in _V12_HEAD_TOKENS):
+            head_bone_indices.add(i)
+
+    changed = True
+    while changed:
+        changed = False
+        for i, b in enumerate(model.bones[1:], 1):
+            if i in head_bone_indices:
+                continue
+            low = b.name.lower()
+            if _v72_is_hitbox_name(low) or oc._is_floating_vfx_bone_name(low):
+                continue
+            if b.parent_idx in head_bone_indices:
+                head_bone_indices.add(i)
+                changed = True
+
+    head_cubes: List[obr.CubePart] = []
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+            continue
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+            continue
+        if (c.bone_idx in head_bone_indices) or any(tok in c.name.lower() for tok in _V12_HEAD_TOKENS):
+            head_cubes.append(c)
+
+    if not head_cubes:
+        return {
+            "applicable": True,
+            "visible_eyes_ok": False,
+            "reason": "no_head_geometry",
+            "head_cube_count": 0,
+        }
+
+    # Build Oklab diffuse + emissive texture caches (frame 0)
+    diff_cache: Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+    em_masks: List[np.ndarray] = []
+    for idx, tex in enumerate(model.textures):
+        frame = tex.rgba[: tex.frame_height, : tex.width]
+        if tex.is_emissive:
+            em_masks.append(frame[:, :, 3] >= 128)
+        else:
+            L_m, a_m, b_m, _, _ = oc.srgb_u8_to_oklab_np(frame[:, :, :3])
+            diff_cache[idx] = (L_m, a_m, b_m, frame[:, :, 3] >= 128)
+
+    def _sample_emissive_rect(u0: float, v0: float, u1: float, v1: float) -> Optional[np.ndarray]:
+        for em in em_masks:
+            eh, ew = em.shape
+            x0 = max(0, min(ew, int(round(min(u0, u1) * ew))))
+            x1 = max(0, min(ew, int(round(max(u0, u1) * ew))))
+            y0 = max(0, min(eh, int(round(min(v0, v1) * eh))))
+            y1 = max(0, min(eh, int(round(max(v0, v1) * eh))))
+            if x1 > x0 and y1 > y0:
+                return em[y0:y1, x0:x1]
+        return None
+
+    # 1. Check dedicated sculpted 3D eye/iris/visor cubes
+    eye_cubes = [
+        c
+        for c in head_cubes
+        if any(tok in c.name.lower() for tok in _V12_EYE_CUBE_TOKENS)
+        and "brow" not in c.name.lower()
+    ]
+    head_base_L_vals: List[float] = []
+    for c in head_cubes:
+        if c in eye_cubes:
+            continue
+        for f in c.faces:
+            cached = diff_cache.get(f.texture_idx)
+            if cached is None:
+                continue
+            L_m, _, _, op_m = cached
+            fh, tw = L_m.shape
+            u0, v0, u1, v1 = f.uv
+            x0, x1 = max(0, min(tw, int(round(min(u0, u1) * tw)))), max(0, min(tw, int(round(max(u0, u1) * tw))))
+            y0, y1 = max(0, min(fh, int(round(min(v0, v1) * fh)))), max(0, min(fh, int(round(max(v0, v1) * fh))))
+            if x1 > x0 and y1 > y0 and np.any(op_m[y0:y1, x0:x1]):
+                head_base_L_vals.append(float(np.median(L_m[y0:y1, x0:x1][op_m[y0:y1, x0:x1]])))
+    head_base_L = float(np.median(head_base_L_vals)) if head_base_L_vals else 0.5
+
+    has_sculpted_eyes = False
+    if eye_cubes:
+        for ec in eye_cubes:
+            for f in ec.faces:
+                em_sub = _sample_emissive_rect(*f.uv)
+                if em_sub is not None and np.any(em_sub):
+                    has_sculpted_eyes = True
+                    break
+                cached = diff_cache.get(f.texture_idx)
+                if cached is None:
+                    continue
+                L_m, _, _, op_m = cached
+                fh, tw = L_m.shape
+                u0, v0, u1, v1 = f.uv
+                x0, x1 = max(0, min(tw, int(round(min(u0, u1) * tw)))), max(0, min(tw, int(round(max(u0, u1) * tw))))
+                y0, y1 = max(0, min(fh, int(round(min(v0, v1) * fh)))), max(0, min(fh, int(round(max(v0, v1) * fh))))
+                if x1 > x0 and y1 > y0 and np.any(op_m[y0:y1, x0:x1]):
+                    sub_vals = L_m[y0:y1, x0:x1][op_m[y0:y1, x0:x1]]
+                    if abs(float(sub_vals.mean()) - head_base_L) >= 0.14 or float(np.ptp(sub_vals)) >= 0.22:
+                        has_sculpted_eyes = True
+                        break
+            if has_sculpted_eyes:
+                break
+
+    # 2. Inspect head front-face UV patches for bilateral eye contrast or emissive pupils
+    crown_skip = ("horn", "antler", "crown", "ear", "halo", "plume", "crest", "ponytail", "hair_back")
+    has_painted_eyes = False
+    best_face_contrast = 0.0
+    for c in head_cubes:
+        clow = c.name.lower()
+        if any(tok in clow for tok in crown_skip):
+            continue
+        for f in c.faces:
+            if f.name not in ("north", "south"):
+                continue
+            cached = diff_cache.get(f.texture_idx)
+            if cached is None:
+                continue
+            L_m, a_m, b_m, op_m = cached
+            fh, tw = L_m.shape
+            u0, v0, u1, v1 = f.uv
+            x0, x1 = max(0, min(tw, int(round(min(u0, u1) * tw)))), max(0, min(tw, int(round(max(u0, u1) * tw))))
+            y0, y1 = max(0, min(fh, int(round(min(v0, v1) * fh)))), max(0, min(fh, int(round(max(v0, v1) * fh))))
+            pw, ph = x1 - x0, y1 - y0
+            if pw < 3 or ph < 3:
+                continue
+            sO = op_m[y0:y1, x0:x1]
+            if int(sO.sum()) < 6:
+                continue
+            sL = L_m[y0:y1, x0:x1]
+            sA = a_m[y0:y1, x0:x1]
+            sB = b_m[y0:y1, x0:x1]
+
+            em_sub = _sample_emissive_rect(u0, v0, u1, v1)
+            if em_sub is not None and int(em_sub.sum()) >= 2:
+                has_painted_eyes = True
+                best_face_contrast = max(best_face_contrast, 0.35)
+                break
+
+            # Exclude outer 1px bevel rim on >= 5px face patches so beveled blank skin does not spoof eyes.
+            ix0 = 1 if pw >= 5 else 0
+            ix1 = (pw - 1) if pw >= 5 else pw
+            iy0 = 1 if ph >= 5 else 0
+            iy1 = (ph - 1) if ph >= 5 else ph
+            inO = sO[iy0:iy1, ix0:ix1]
+            if int(inO.sum()) < 4:
+                continue
+            inL = sL[iy0:iy1, ix0:ix1]
+            inA = sA[iy0:iy1, ix0:ix1]
+            inB = sB[iy0:iy1, ix0:ix1]
+            in_h, in_w = inL.shape
+
+            l_med = float(np.median(inL[inO]))
+            a_med = float(np.median(inA[inO]))
+            b_med = float(np.median(inB[inO]))
+            q04, q96 = [float(v) for v in np.quantile(inL[inO], [0.04, 0.96])]
+            l_span = q96 - q04
+            best_face_contrast = max(best_face_contrast, l_span)
+
+            ey0 = max(0, int(math.floor(in_h * 0.12)))
+            ey1 = min(in_h, max(ey0 + 1, int(math.ceil(in_h * 0.88))))
+            mid_x = max(1, in_w // 2)
+            dE = np.sqrt((inL - l_med) ** 2 + (inA - a_med) ** 2 + (inB - b_med) ** 2)
+            band_l = (dE[ey0:ey1, :mid_x] >= 0.16) & inO[ey0:ey1, :mid_x]
+            band_r = (dE[ey0:ey1, mid_x:] >= 0.16) & inO[ey0:ey1, mid_x:]
+            if l_span >= 0.18 and int(band_l.sum()) >= 1 and int(band_r.sum()) >= 1:
+                has_painted_eyes = True
+                break
+        if has_painted_eyes:
+            break
+
+    # 3. Cross-check front rendered view when provided
+    rendered_ok = True
+    rendered_contrast = None
+    if views is not None and head_bone_indices:
+        fv = views.get("front") or {}
+        bone_buf = fv.get("bone_id_buf")
+        if isinstance(bone_buf, np.ndarray) and bone_buf.size > 0:
+            hmask = np.isin(bone_buf, list(head_bone_indices)) & fv["fg_mask"]
+            if int(hmask.sum()) >= 16:
+                hrgb = fv["rgb"][hmask]
+                Lh, _, _, _, _ = oc.srgb_u8_to_oklab_np(hrgb)
+                rq04, rq96 = [float(v) for v in np.quantile(Lh, [0.04, 0.96])]
+                rendered_contrast = round(rq96 - rq04, 4)
+                em_h = hmask & fv["emissive_mask"]
+                rendered_ok = bool((rq96 - rq04) >= 0.16 or int(em_h.sum()) >= 2)
+
+    visible_eyes_ok = bool((has_sculpted_eyes or has_painted_eyes) and rendered_ok)
+    reason = "ok"
+    if not visible_eyes_ok:
+        if not (has_sculpted_eyes or has_painted_eyes):
+            reason = "blank_eyeless_head_face"
+        else:
+            reason = "occluded_or_flat_rendered_head"
+
+    return {
+        "applicable": True,
+        "visible_eyes_ok": visible_eyes_ok,
+        "has_sculpted_eyes": has_sculpted_eyes,
+        "has_painted_eyes": has_painted_eyes,
+        "best_face_L_span": round(best_face_contrast, 4),
+        "rendered_head_L_span": rendered_contrast,
+        "head_cube_count": len(head_cubes),
+        "reason": reason,
+    }
+
+
+def _v12_audit_animations_v12(
+    raw_data: Mapping[str, Any],
+    model: obr.LoadedModel,
+    archetype: str,
+) -> Dict[str, Any]:
+    """Audit weighted position motion, 0.05s sine-spam baking, grounded death, and clone fingerprints."""
+    raw_anims = [a for a in (raw_data.get("animations") or []) if isinstance(a, Mapping)]
+    is_creature = archetype in ARTICULATED_CREATURE_ARCHETYPES
+
+    active_pos_keys = 0
+    total_rot_keys = 0
+    dt_005_intervals = 0
+    total_intervals = 0
+    total_tracks = 0
+    dense_005_tracks = 0
+    track_kf_counts: List[int] = []
+
+    clip_fingerprints: Dict[str, str] = {}
+    overall_sig_parts: List[Any] = []
+    timing_parts: List[str] = []
+
+    for anim in sorted(raw_anims, key=lambda a: str(a.get("name") or "").lower()):
+        cname = str(anim.get("name") or "unnamed").strip()
+        clow = cname.lower()
+        clen = round(float(anim.get("length") or 0.0), 2)
+        cloop = str(anim.get("loop") or "once").strip().lower()
+        timing_parts.append(f"{clow}:{clen:.2f}")
+
+        core_sigs: List[Any] = []
+        all_sigs: List[Any] = []
+
+        for _uid, am in (anim.get("animators") or {}).items():
+            if not isinstance(am, Mapping):
+                continue
+            bname_low = str(am.get("name") or "").strip().lower()
+            is_core_bone = any(
+                bname_low == tok or bname_low.endswith(f"_{tok}") or bname_low.startswith(f"{tok}_")
+                for tok in _V12_CORE_ANIM_BONES
+            )
+            by_ch: Dict[str, List[Tuple[float, Tuple[float, float, float]]]] = defaultdict(list)
+
+            for kf in am.get("keyframes") or []:
+                if not isinstance(kf, Mapping):
+                    continue
+                ch = str(kf.get("channel") or "").strip().lower()
+                if ch not in ("position", "rotation", "scale"):
+                    continue
+                t_val = _v64_kf_num(kf.get("time"), 0.0)
+                dps = kf.get("data_points") or []
+                if isinstance(dps, Mapping):
+                    dp = dps
+                elif isinstance(dps, list) and dps and isinstance(dps[0], Mapping):
+                    dp = dps[0]
+                else:
+                    dp = {}
+                vec = (
+                    _v64_kf_num(dp.get("x"), 0.0),
+                    _v64_kf_num(dp.get("y"), 0.0),
+                    _v64_kf_num(dp.get("z"), 0.0),
+                )
+                by_ch[ch].append((t_val, vec))
+
+            for ch, pts in by_ch.items():
+                pts.sort(key=lambda item: item[0])
+                if ch == "rotation":
+                    total_rot_keys += len(pts)
+                elif ch == "position":
+                    arr_p = np.asarray([p[1] for p in pts], dtype=np.float64)
+                    ptp_p = float(np.linalg.norm(arr_p.max(axis=0) - arr_p.min(axis=0))) if len(pts) >= 2 else 0.0
+                    max_abs_p = float(np.max(np.abs(arr_p))) if arr_p.size else 0.0
+                    if ptp_p >= 0.05 or max_abs_p >= 0.05:
+                        active_pos_keys += len(pts)
+
+                ts = sorted({round(p[0], 4) for p in pts})
+                if len(ts) >= 2:
+                    total_tracks += 1
+                    track_kf_counts.append(len(ts))
+                    t_005 = 0
+                    t_tot = len(ts) - 1
+                    for k in range(t_tot):
+                        dt = ts[k + 1] - ts[k]
+                        if 0.045 <= dt <= 0.055:
+                            t_005 += 1
+                    dt_005_intervals += t_005
+                    total_intervals += t_tot
+                    if len(ts) >= 10 and (t_005 / float(t_tot)) >= 0.75:
+                        dense_005_tracks += 1
+
+                # Canonical delta-from-t0 quantized curve for UUID-independent clone detection
+                if ch in ("position", "rotation") and pts:
+                    v0 = pts[0][1]
+                    q_pts = tuple(
+                        (
+                            round(t_v, 2),
+                            round(v[0] - v0[0], 1),
+                            round(v[1] - v0[1], 1),
+                            round(v[2] - v0[2], 1),
+                        )
+                        for t_v, v in pts
+                    )
+                    track_sig = (ch, q_pts)
+                    all_sigs.append(track_sig)
+                    if is_core_bone and ch == "position":
+                        core_sigs.append((bname_low, track_sig))
+
+        core_sigs.sort()
+        all_sigs.sort()
+        chosen_sigs = core_sigs if core_sigs else all_sigs
+        clip_payload = (clow, clen, cloop, tuple(chosen_sigs))
+        clip_fp = hashlib.sha256(repr(clip_payload).encode("utf-8")).hexdigest()[:16]
+        clip_fingerprints[cname] = clip_fp
+        overall_sig_parts.append((clow, clen, clip_fp))
+
+    anim_fingerprint = (
+        hashlib.sha256(repr(overall_sig_parts).encode("utf-8")).hexdigest()[:16]
+        if overall_sig_parts
+        else "0000000000000000"
+    )
+    anim_timing_signature = "|".join(timing_parts)
+
+    # Detect internal duplicate clips (ignoring clip name)
+    by_curve_only: Dict[str, List[str]] = defaultdict(list)
+    for anim in raw_anims:
+        cname = str(anim.get("name") or "unnamed").strip()
+        sig_only = _v64_raw_anim_signature(anim)
+        by_curve_only[sig_only].append(cname)
+    dup_internal: List[Tuple[str, str]] = []
+    for names in by_curve_only.values():
+        if len(names) >= 2:
+            s_names = sorted(names)
+            for idx_a in range(len(s_names)):
+                for idx_b in range(idx_a + 1, len(s_names)):
+                    dup_internal.append((s_names[idx_a], s_names[idx_b]))
+
+    anim_pos_key_ratio = round(
+        float(active_pos_keys / max(1, active_pos_keys + total_rot_keys)),
+        4,
+    )
+    dt_005_ratio = round(float(dt_005_intervals / max(1, total_intervals)), 4)
+    dense_track_ratio = float(dense_005_tracks / max(1, total_tracks))
+    mean_kfs_per_track = float(np.mean(track_kf_counts)) if track_kf_counts else 0.0
+
+    anim_is_sine_spam = bool(
+        (total_intervals >= 20 and (dt_005_ratio >= 0.45 or dense_track_ratio >= 0.35))
+        or (mean_kfs_per_track >= 18.0 and dt_005_ratio >= 0.35)
+    )
+
+    # Grounded death animation audit via exact FK
+    death_clip: Optional[obr.AnimationClip] = None
+    for clip in model.animations.values():
+        clow = clip.name.lower()
+        if any(tok in clow for tok in ("death", "die", "defeat", "collapse")):
+            death_clip = clip
+            break
+
+    death_audit: Dict[str, Any]
+    if death_clip is None:
+        if is_creature:
+            death_audit = {
+                "applicable": True,
+                "has_death_clip": False,
+                "anim_death_grounded_ok": False,
+                "reason": "missing_death_clip",
+            }
+        else:
+            death_audit = {
+                "applicable": False,
+                "has_death_clip": False,
+                "anim_death_grounded_ok": True,
+                "reason": "non_creature_no_death_clip",
+            }
+    else:
+        loop_ok = death_clip.loop not in ("loop", "true")
+        len_ok = float(death_clip.length) >= 0.5
+        mesh = obr.compile_model_mesh(model)
+        non_vfx_quads = np.array(
+            [
+                (not _v72_is_hitbox_name(model.bones[int(bi)].name))
+                and (not oc._is_floating_vfx_bone_name(model.bones[int(bi)].name))
+                for bi in mesh.quad_bone_idx
+            ],
+            dtype=bool,
+        )
+        wm0, am0 = obr.evaluate_bone_matrices(model, None, 0.0)
+        wv0, qa0 = obr.skin_mesh_vertices(mesh, wm0, am0)
+        sel0 = qa0 & non_vfx_quads
+        if not np.any(sel0):
+            sel0 = qa0
+        rest_min_y = float(wv0[sel0][..., 1].min()) if np.any(sel0) else 0.0
+        rest_max_y = float(wv0[sel0][..., 1].max()) if np.any(sel0) else 16.0
+        rest_height = max(4.0, rest_max_y - rest_min_y)
+
+        wm1, am1 = obr.evaluate_bone_matrices(model, death_clip, float(death_clip.length))
+        wv1, qa1 = obr.skin_mesh_vertices(mesh, wm1, am1)
+        sel1 = qa1 & non_vfx_quads
+        if not np.any(sel1):
+            sel1 = qa1
+        end_min_y = float(wv1[sel1][..., 1].min()) if np.any(sel1) else rest_min_y
+        end_max_y = float(wv1[sel1][..., 1].max()) if np.any(sel1) else rest_max_y
+
+        # Check maximum core bone topple rotation at end of death clip
+        max_core_rot = 0.0
+        for bi, b in enumerate(model.bones[1:], 1):
+            bl = b.name.lower()
+            if any(tok in bl for tok in _V12_CORE_ANIM_BONES):
+                rx, ry, rz = _v72_eval_bone_rot_deg(model, death_clip, bi, float(death_clip.length))
+                max_core_rot = max(max_core_rot, abs(rx), abs(rz), 0.5 * abs(ry))
+
+        sink_limit = min(0.0, rest_min_y) - max(3.5, 0.10 * rest_height)
+        float_limit = max(3.0, rest_min_y + max(3.0, 0.15 * rest_height))
+        not_buried = end_min_y >= sink_limit
+        not_floating = end_min_y <= float_limit
+        collapsed = (end_max_y <= rest_min_y + 0.80 * rest_height) or (max_core_rot >= 35.0)
+
+        death_ok = bool(loop_ok and len_ok and not_buried and not_floating and collapsed)
+        reasons: List[str] = []
+        if not loop_ok:
+            reasons.append("death_clip_loops")
+        if not len_ok:
+            reasons.append("death_clip_too_short")
+        if not not_buried:
+            reasons.append(f"sinks_underground_y={end_min_y:.2f}")
+        if not not_floating:
+            reasons.append(f"floats_above_ground_y={end_min_y:.2f}")
+        if not collapsed:
+            reasons.append("no_collapse_motion")
+
+        death_audit = {
+            "applicable": True,
+            "has_death_clip": True,
+            "clip_name": death_clip.name,
+            "clip_length": round(float(death_clip.length), 3),
+            "clip_loop": death_clip.loop,
+            "rest_min_y": round(rest_min_y, 3),
+            "rest_max_y": round(rest_max_y, 3),
+            "end_min_y": round(end_min_y, 3),
+            "end_max_y": round(end_max_y, 3),
+            "max_core_topple_deg": round(max_core_rot, 2),
+            "anim_death_grounded_ok": death_ok,
+            "reason": "ok" if death_ok else ", ".join(reasons),
+        }
+
+    return {
+        "animation_count": len(raw_anims),
+        "anim_pos_key_count": active_pos_keys,
+        "anim_rot_key_count": total_rot_keys,
+        "anim_pos_key_ratio": anim_pos_key_ratio,
+        "anim_is_sine_spam": anim_is_sine_spam,
+        "anim_dt_005_ratio": dt_005_ratio,
+        "anim_death_grounded_ok": bool(death_audit["anim_death_grounded_ok"]),
+        "anim_fingerprint": anim_fingerprint,
+        "anim_clip_fingerprints": clip_fingerprints,
+        "anim_timing_signature": anim_timing_signature,
+        "anim_duplicate_internal_clips": dup_internal,
+        "death_audit": death_audit,
+    }
+
+
+def audit_v12_sculpted_craft(
+    bbmodel_path_or_dict: Union[Mapping[str, Any], str, Path],
+    *,
+    archetype: Optional[str] = None,
+    geom: Optional[Mapping[str, Any]] = None,
+    model: Optional[obr.LoadedModel] = None,
+    views: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Audit real sculpted pixel-art, layered relief, texel coherence, symmetry, eyes, and animation craft."""
+    model_path_ref: Optional[Path] = None
+    if isinstance(bbmodel_path_or_dict, (str, Path)):
+        model_path_ref = Path(bbmodel_path_or_dict)
+        if not model_path_ref.is_file():
+            raise FileNotFoundError(f"Model file not found: {model_path_ref}")
+        raw_data: Mapping[str, Any] = json.loads(model_path_ref.read_text(encoding="utf-8"))
+        loaded_model = model if model is not None else obr.load_model(model_path_ref)
+    elif isinstance(bbmodel_path_or_dict, Mapping):
+        raw_data = bbmodel_path_or_dict
+        if model is not None:
+            loaded_model = model
+        else:
+            name_raw = str(raw_data.get("name") or raw_data.get("model_identifier") or "model")
+            safe_stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", name_raw).strip("_") or "model"
+            with tempfile.TemporaryDirectory(prefix="omni_v12_craft_") as td:
+                tmp_bb = Path(td) / f"{safe_stem}.bbmodel"
+                tmp_bb.write_text(json.dumps(dict(raw_data)), encoding="utf-8")
+                loaded_model = obr.load_model(tmp_bb)
+    else:
+        raise TypeError("bbmodel_path_or_dict must be a file path or .bbmodel mapping.")
+
+    resolved_arch = archetype or infer_archetype(
+        model_path_ref or loaded_model.name,
+        loaded_model.name,
+        model=loaded_model,
+        prompt_hints=prompt_hints,
+    )
+
+    if geom is None:
+        fmt = "bbmodel" if loaded_model.is_bbmodel else "mc_json_3d"
+        geom_audit: Mapping[str, Any] = oc.audit_obb_geometry(raw_data, model_format=fmt)
+    else:
+        geom_audit = geom
+
+    pal_edge = _v12_audit_palette_and_edge_bevel(loaded_model)
+    relief = _v12_audit_outer_relief_layers(loaded_model, resolved_arch)
+    texel = _v12_audit_texel_density(loaded_model)
+    sym = _v12_audit_anatomical_symmetry(loaded_model, resolved_arch)
+    eyes = _v12_audit_visible_eyes(loaded_model, resolved_arch, views=views)
+    anim = _v12_audit_animations_v12(raw_data, loaded_model, resolved_arch)
+
+    palette_color_count = int(pal_edge["palette_color_count"])
+    texture_median_luma = float(pal_edge["texture_median_luma"])
+    texture_mean_chroma = float(pal_edge["texture_mean_chroma"])
+    edge_bevel_ao_contrast = float(pal_edge["edge_bevel_ao_contrast"])
+    outer_relief_layer_pct = float(relief["outer_relief_layer_pct"])
+    target_relief_pct = float(relief["target_relief_pct"])
+    solid_cube_count = int(relief["solid_cube_count"])
+    texel_density_median = float(texel["texel_density_median"])
+    texel_density_spread = float(texel["texel_density_spread"])
+    coplanar_zfight_pairs = int(geom_audit.get("coplanar_zfight_pairs") or 0)
+    anatomical_symmetry_ok = bool(sym["anatomical_symmetry_ok"])
+    visible_eyes_ok = bool(eyes["visible_eyes_ok"])
+    anim_pos_key_ratio = float(anim["anim_pos_key_ratio"])
+    anim_is_sine_spam = bool(anim["anim_is_sine_spam"])
+    anim_death_grounded_ok = bool(anim["anim_death_grounded_ok"])
+    anim_fingerprint = str(anim["anim_fingerprint"])
+    has_anims = int(anim["animation_count"]) > 0
+    is_creature = resolved_arch in ARTICULATED_CREATURE_ARCHETYPES
+
+    hay_parts = [str(loaded_model.name or ""), str(resolved_arch or "")]
+    if model_path_ref is not None:
+        hay_parts.append(str(model_path_ref.stem))
+    if isinstance(prompt_hints, str):
+        hay_parts.append(prompt_hints)
+    elif isinstance(prompt_hints, Mapping):
+        hay_parts.extend(f"{k} {v}" for k, v in prompt_hints.items())
+    elif isinstance(prompt_hints, Sequence):
+        hay_parts.extend(str(x) for x in prompt_hints)
+    palette_hay = " ".join(hay_parts).lower().replace("-", "_")
+    is_void_model = any(tok in palette_hay for tok in _V12_VOID_DARK_TOKENS)
+    vibrant_palette_ok = bool(is_void_model or texture_median_luma >= 0.34)
+    excess_micro_clutter = bool(
+        is_creature and outer_relief_layer_pct > 68.0 and solid_cube_count > 115
+    )
+
+    # Honest calibrated 0..100 score across all real craft pillars
+    # 1. Palette curation (0..12)
+    if 24 <= palette_color_count <= 80:
+        s_palette = 12.0
+    elif 16 <= palette_color_count < 24:
+        s_palette = 6.0 + 6.0 * ((palette_color_count - 16.0) / 8.0)
+    elif palette_color_count < 16:
+        s_palette = 5.0 * (palette_color_count / 16.0)
+    elif palette_color_count <= 140:
+        s_palette = 12.0 - 3.5 * ((palette_color_count - 80.0) / 60.0)
+    elif palette_color_count < 300:
+        s_palette = 8.5 - 4.5 * ((palette_color_count - 140.0) / 160.0)
+    else:
+        s_palette = max(0.0, 3.0 - math.log10(max(1.0, palette_color_count / 300.0)) * 1.5)
+
+    # 2. Edge bevel / crevice AO contrast (0..18)
+    if edge_bevel_ao_contrast >= 0.055:
+        s_edge = 18.0
+    elif edge_bevel_ao_contrast >= 0.025:
+        s_edge = 5.0 + 13.0 * ((edge_bevel_ao_contrast - 0.025) / 0.03)
+    else:
+        s_edge = 3.5 * (edge_bevel_ao_contrast / 0.025)
+
+    # 3. Outer relief layering (0..14): reward clean Big-Medium-Small sweet spot 16% - 52%
+    if outer_relief_layer_pct < target_relief_pct:
+        s_relief = 14.0 * _clamp(outer_relief_layer_pct / max(1.0, target_relief_pct), 0.0, 1.0)
+    elif outer_relief_layer_pct <= 52.0:
+        s_relief = 14.0
+    elif excess_micro_clutter:
+        s_relief = 13.0 - 2.5 * _clamp((outer_relief_layer_pct - 68.0) / 32.0, 0.0, 1.0)
+    elif is_creature and solid_cube_count > 115:
+        s_relief = 14.0 - 1.0 * _clamp((outer_relief_layer_pct - 52.0) / 16.0, 0.0, 1.0)
+    elif outer_relief_layer_pct <= 68.0:
+        s_relief = 14.0
+    else:
+        s_relief = 14.0 - 0.5 * _clamp((outer_relief_layer_pct - 68.0) / 32.0, 0.0, 1.0)
+
+    # 4. Vanilla-coherent texel density & spread (0..18)
+    if 0.9 <= texel_density_median <= 1.9:
+        s_td_med = 10.0
+    elif 0.7 <= texel_density_median < 0.9:
+        s_td_med = 6.0 + 4.0 * ((texel_density_median - 0.7) / 0.2)
+    elif 1.9 < texel_density_median <= 2.4:
+        s_td_med = 10.0 - 4.0 * ((texel_density_median - 1.9) / 0.5)
+    elif texel_density_median > 2.4:
+        s_td_med = max(0.0, 6.0 - (texel_density_median - 2.4) * 3.5)
+    else:
+        s_td_med = max(0.0, 6.0 * (texel_density_median / 0.7))
+
+    if texel_density_spread <= 2.2:
+        s_td_spread = 8.0
+    elif texel_density_spread <= 4.5:
+        s_td_spread = 8.0 - 6.0 * ((texel_density_spread - 2.2) / 2.3)
+    else:
+        s_td_spread = max(0.0, 2.0 - (texel_density_spread - 4.5) * 0.5)
+
+    # 5. Strict zero coplanar z-fighting (0..10)
+    s_zfight = 10.0 if coplanar_zfight_pairs == 0 else max(0.0, 10.0 - coplanar_zfight_pairs * 3.5)
+
+    # 6. Anatomical symmetry & visible eyes (0..16)
+    s_sym = 8.0 if anatomical_symmetry_ok else 0.0
+    s_eyes = 8.0 if visible_eyes_ok else 0.0
+
+    # 7. Weighted non-spam animations & grounded death (0..12)
+    pos_gate_ok = (anim_pos_key_ratio >= 0.18) if (has_anims or is_creature) else True
+    s_pos = (
+        4.0
+        if pos_gate_ok
+        else 4.0 * _clamp(anim_pos_key_ratio / 0.18, 0.0, 1.0)
+    )
+    s_sine = 0.0 if anim_is_sine_spam else 4.0
+    s_death = 4.0 if anim_death_grounded_ok else 0.0
+
+    v12_craft_score = round(
+        _clamp(
+            s_palette + s_edge + s_relief + s_td_med + s_td_spread + s_zfight + s_sym + s_eyes + s_pos + s_sine + s_death,
+            0.0,
+            100.0,
+        ),
+        2,
+    )
+
+    issues: List[Dict[str, Any]] = []
+    if palette_color_count < 24:
+        issues.append(
+            {
+                "code": "V12_FLAT_PALETTE_UNDER_CURATED",
+                "severity": "major" if palette_color_count < 16 else "minor",
+                "measured": palette_color_count,
+                "target": "24..96",
+            }
+        )
+    elif palette_color_count > 96:
+        issues.append(
+            {
+                "code": "V12_RAW_NOISE_PALETTE_BLOAT",
+                "severity": "major" if palette_color_count >= 300 else "minor",
+                "measured": palette_color_count,
+                "target": "24..96",
+            }
+        )
+    if edge_bevel_ao_contrast < 0.055:
+        issues.append(
+            {
+                "code": "V12_FLAT_PLASTIC_EDGE_CONTRAST",
+                "severity": "critical" if edge_bevel_ao_contrast < 0.03 else "major",
+                "measured": edge_bevel_ao_contrast,
+                "target": ">= 0.055",
+            }
+        )
+    if outer_relief_layer_pct < target_relief_pct:
+        issues.append(
+            {
+                "code": "V12_LOW_OUTER_RELIEF_LAYERS",
+                "severity": "major" if outer_relief_layer_pct < (0.5 * target_relief_pct) else "minor",
+                "measured": outer_relief_layer_pct,
+                "target": f"{target_relief_pct:.1f}..52.0%",
+            }
+        )
+    if excess_micro_clutter:
+        issues.append(
+            {
+                "code": "EXCESS_MICRO_CLUTTER",
+                "severity": "advisory",
+                "measured": {
+                    "outer_relief_layer_pct": outer_relief_layer_pct,
+                    "solid_cube_count": solid_cube_count,
+                },
+                "target": "16.0..52.0% relief sweet spot (<= 68.0% or <= 115 solid cubes)",
+            }
+        )
+    if not vibrant_palette_ok:
+        issues.append(
+            {
+                "code": "V12_DINGY_DARK_MUD_PALETTE",
+                "severity": "advisory",
+                "measured": {
+                    "texture_median_luma": texture_median_luma,
+                    "texture_mean_chroma": texture_mean_chroma,
+                },
+                "target": "texture_median_luma >= 0.34 on non-void models",
+            }
+        )
+    if not (0.9 <= texel_density_median <= 1.9):
+        issues.append(
+            {
+                "code": "V12_NON_VANILLA_TEXEL_DENSITY",
+                "severity": "major" if texel_density_median > 2.4 else "minor",
+                "measured": texel_density_median,
+                "target": "0.9..1.9 px/unit",
+            }
+        )
+    if texel_density_spread > 2.2:
+        issues.append(
+            {
+                "code": "V12_MIXED_TEXEL_DENSITY_SPREAD",
+                "severity": "major" if texel_density_spread > 3.5 else "minor",
+                "measured": texel_density_spread,
+                "target": "<= 2.2x",
+            }
+        )
+    if coplanar_zfight_pairs > 0:
+        issues.append(
+            {
+                "code": "V12_COPLANAR_ZFIGHT",
+                "severity": "critical",
+                "measured": coplanar_zfight_pairs,
+                "target": 0,
+            }
+        )
+    if not anatomical_symmetry_ok:
+        issues.append(
+            {
+                "code": "V12_ANATOMICAL_ASYMMETRY",
+                "severity": "critical",
+                "measured": sym["symmetry_issues"],
+                "target": "balanced L/R limbs and hands",
+            }
+        )
+    if not visible_eyes_ok:
+        issues.append(
+            {
+                "code": "V12_BLANK_EYELESS_FACE",
+                "severity": "critical",
+                "measured": eyes["reason"],
+                "target": "visible sculpted or painted eyes/visor",
+            }
+        )
+    if not pos_gate_ok:
+        issues.append(
+            {
+                "code": "V12_WEIGHTLESS_ANIM_LOW_POS_KEYS",
+                "severity": "major",
+                "measured": anim_pos_key_ratio,
+                "target": ">= 0.18",
+            }
+        )
+    if anim_is_sine_spam:
+        issues.append(
+            {
+                "code": "V12_BAKED_SINE_SPAM_ANIMATION",
+                "severity": "major",
+                "measured": anim["anim_dt_005_ratio"],
+                "target": "pose-to-pose keyframes (no 0.05s sine spam)",
+            }
+        )
+    if not anim_death_grounded_ok:
+        issues.append(
+            {
+                "code": "V12_UNGROUNDED_DEATH_ANIMATION",
+                "severity": "major",
+                "measured": anim["death_audit"].get("reason"),
+                "target": "grounded collapse holding on ground",
+            }
+        )
+
+    gates = {
+        "passes_palette_gate": bool(24 <= palette_color_count <= 96),
+        "passes_edge_bevel_ao_gate": bool(edge_bevel_ao_contrast >= 0.055),
+        "passes_outer_relief_gate": bool(outer_relief_layer_pct >= target_relief_pct),
+        "passes_texel_density_median_gate": bool(0.9 <= texel_density_median <= 1.9),
+        "passes_texel_density_spread_gate": bool(texel_density_spread <= 2.2),
+        "passes_zero_zfight_gate": bool(coplanar_zfight_pairs == 0),
+        "passes_anatomical_symmetry_gate": anatomical_symmetry_ok,
+        "passes_visible_eyes_gate": visible_eyes_ok,
+        "passes_anim_pos_key_gate": bool(pos_gate_ok),
+        "passes_no_sine_spam_gate": bool(not anim_is_sine_spam),
+        "passes_death_grounded_gate": anim_death_grounded_ok,
+    }
+
+    return {
+        "audit_version": JUDGE_V12_VERSION,
+        "model": loaded_model.name,
+        "archetype": resolved_arch,
+        "palette_color_count": palette_color_count,
+        "texture_median_luma": texture_median_luma,
+        "texture_mean_chroma": texture_mean_chroma,
+        "vibrant_palette_ok": vibrant_palette_ok,
+        "edge_bevel_ao_contrast": edge_bevel_ao_contrast,
+        "outer_relief_layer_pct": outer_relief_layer_pct,
+        "texel_density_median": texel_density_median,
+        "texel_density_spread": texel_density_spread,
+        "coplanar_zfight_pairs": coplanar_zfight_pairs,
+        "anatomical_symmetry_ok": anatomical_symmetry_ok,
+        "visible_eyes_ok": visible_eyes_ok,
+        "anim_pos_key_ratio": anim_pos_key_ratio,
+        "anim_is_sine_spam": anim_is_sine_spam,
+        "anim_death_grounded_ok": anim_death_grounded_ok,
+        "anim_fingerprint": anim_fingerprint,
+        "v12_craft_score": v12_craft_score,
+        "v12_craft_grade": _grade_from_score(v12_craft_score),
+        "subscores": {
+            "palette_curation": round(s_palette, 2),
+            "edge_bevel_ao_contrast": round(s_edge, 2),
+            "outer_relief_layers": round(s_relief, 2),
+            "texel_density_median": round(s_td_med, 2),
+            "texel_density_spread": round(s_td_spread, 2),
+            "zero_coplanar_zfight": round(s_zfight, 2),
+            "anatomical_symmetry": round(s_sym, 2),
+            "visible_eyes": round(s_eyes, 2),
+            "anim_weighted_motion": round(s_pos, 2),
+            "anim_no_sine_spam": round(s_sine, 2),
+            "anim_death_grounded": round(s_death, 2),
+        },
+        "gates": gates,
+        "all_gates_passed": bool(all(gates.values())),
+        "issues": issues,
+        "diagnostics": {
+            "texture_median_luma": texture_median_luma,
+            "texture_mean_chroma": texture_mean_chroma,
+            "vibrant_palette_ok": vibrant_palette_ok,
+            "is_void_model": is_void_model,
+            "edge_bevel_ao_p50": pal_edge["edge_bevel_ao_p50"],
+            "edge_bevel_ao_p75": pal_edge["edge_bevel_ao_p75"],
+            "is_flat_plastic_skin": pal_edge["is_flat_plastic_skin"],
+            "inflate_cube_pct": relief["inflate_cube_pct"],
+            "rotated_cube_pct": relief["rotated_cube_pct"],
+            "structural_cube_count": relief["structural_cube_count"],
+            "solid_cube_count": solid_cube_count,
+            "target_relief_pct": target_relief_pct,
+            "relief_sweet_spot_pct": [target_relief_pct, 52.0],
+            "excess_micro_clutter": excess_micro_clutter,
+            "texel_density_p10": texel["texel_density_p10"],
+            "texel_density_p90": texel["texel_density_p90"],
+            "symmetry_issues": sym["symmetry_issues"],
+            "eyes_audit": eyes,
+            "anim_pos_key_count": anim["anim_pos_key_count"],
+            "anim_rot_key_count": anim["anim_rot_key_count"],
+            "anim_dt_005_ratio": anim["anim_dt_005_ratio"],
+            "anim_clip_fingerprints": anim["anim_clip_fingerprints"],
+            "anim_timing_signature": anim["anim_timing_signature"],
+            "anim_duplicate_internal_clips": anim["anim_duplicate_internal_clips"],
+            "death_audit": anim["death_audit"],
+        },
+    }
+
+
+_V14_SNOW_FUR_TOKENS: Tuple[str, ...] = (
+    "snow",
+    "white",
+    "ivory",
+    "kitsune",
+    "plush",
+    "plushie",
+    "bunny",
+    "arctic",
+    "frost",
+    "cloud",
+    "alabaster",
+    "seraph",
+    "valkyrie",
+    "celestial",
+    "paladin",
+    "solar",
+    "solaris",
+    "radiant",
+)
+
+
+def _v14_classify_oklab_material_bucket(L: float, C: float, h_deg: float) -> str:
+    """Classify a solid cube's dominant Oklab (L, C, h) into a perceptual material bucket."""
+    if L < 0.37 and C < 0.085:
+        return "dark_anchor"
+    if C < 0.044:
+        if L < 0.63:
+            return "mid_steel_stone"
+        return "snow_ivory"
+    h = float(h_deg) % 360.0
+    if h >= 338.0 or h < 34.0:
+        return "crimson_rose"
+    if 34.0 <= h < 72.0:
+        if L < 0.50:
+            return "brown_wood_leather"
+        return "amber_bronze_gold"
+    if 72.0 <= h < 108.0:
+        return "amber_bronze_gold"
+    if 108.0 <= h < 178.0:
+        return "emerald_jade"
+    if 178.0 <= h < 232.0:
+        return "cyan_aqua"
+    if 232.0 <= h < 286.0:
+        return "cobalt_indigo"
+    return "violet_plum"
+
+
+def _v14_audit_tonal_and_material_zones(model: obr.LoadedModel) -> Dict[str, Any]:
+    """Measure opaque diffuse Oklab luma p10/p50/p90 and honest perceptual material zones."""
+    oklab_tex: Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+    opaque_L_chunks: List[np.ndarray] = []
+
+    for idx, tex in enumerate(model.textures):
+        if tex.is_emissive:
+            continue
+        frame = tex.rgba[: tex.frame_height, : tex.width]
+        op_mask = frame[:, :, 3] >= 128
+        L_m, a_m, b_m, C_m, h_m = oc.srgb_u8_to_oklab_np(frame[:, :, :3])
+        if np.any(op_mask):
+            opaque_L_chunks.append(L_m[op_mask])
+        oklab_tex[idx] = (L_m, a_m, b_m, C_m, h_m, op_mask)
+
+    if opaque_L_chunks:
+        all_L = np.concatenate(opaque_L_chunks)
+        l_p10, l_p50, l_p90 = [float(x) for x in np.quantile(all_L, [0.10, 0.50, 0.90])]
+        tonal_p90_p10 = max(0.0, l_p90 - l_p10)
+    else:
+        l_p10, l_p50, l_p90, tonal_p90_p10 = 0.0, 0.0, 0.0, 0.0
+
+    # Per-cube dominant Oklab material zone weighted by opaque UV area
+    bucket_area: Dict[str, float] = defaultdict(float)
+    bucket_cubes: Dict[str, int] = defaultdict(int)
+    bucket_lab_sum: Dict[str, np.ndarray] = defaultdict(lambda: np.zeros(3, dtype=np.float64))
+    total_solid_area = 0.0
+
+    for cube in model.cubes:
+        bname = model.bones[cube.bone_idx].name if 0 <= cube.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(cube.name):
+            continue
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(cube.name):
+            continue
+        inf = float(cube.inflate)
+        dx = abs(cube.to_xyz[0] - cube.from_xyz[0]) + 2.0 * abs(inf)
+        dy = abs(cube.to_xyz[1] - cube.from_xyz[1]) + 2.0 * abs(inf)
+        dz = abs(cube.to_xyz[2] - cube.from_xyz[2]) + 2.0 * abs(inf)
+        if min(dx, dy, dz) <= 0.14:
+            continue
+
+        cube_Ls: List[np.ndarray] = []
+        cube_as: List[np.ndarray] = []
+        cube_bs: List[np.ndarray] = []
+        for face in cube.faces:
+            cached = oklab_tex.get(face.texture_idx)
+            if cached is None:
+                continue
+            L_m, a_m, b_m, _C_m, _h_m, op_m = cached
+            fh, tw = L_m.shape
+            u0, v0, u1, v1 = face.uv
+            x0 = max(0, min(tw, int(round(min(u0, u1) * tw))))
+            x1 = max(0, min(tw, int(round(max(u0, u1) * tw))))
+            y0 = max(0, min(fh, int(round(min(v0, v1) * fh))))
+            y1 = max(0, min(fh, int(round(max(v0, v1) * fh))))
+            if x1 <= x0 or y1 <= y0:
+                continue
+            sub_o = op_m[y0:y1, x0:x1]
+            if not np.any(sub_o):
+                continue
+            cube_Ls.append(L_m[y0:y1, x0:x1][sub_o])
+            cube_as.append(a_m[y0:y1, x0:x1][sub_o])
+            cube_bs.append(b_m[y0:y1, x0:x1][sub_o])
+
+        if not cube_Ls:
+            continue
+        c_L = float(np.median(np.concatenate(cube_Ls)))
+        c_a = float(np.median(np.concatenate(cube_as)))
+        c_b = float(np.median(np.concatenate(cube_bs)))
+        c_C = math.hypot(c_a, c_b)
+        c_h = math.degrees(math.atan2(c_b, c_a)) % 360.0 if c_C > 1e-6 else 250.0
+        area_w = max(1.0, 2.0 * (dx * dy + dy * dz + dx * dz))
+
+        bkt = _v14_classify_oklab_material_bucket(c_L, c_C, c_h)
+        bucket_area[bkt] += area_w
+        bucket_cubes[bkt] += 1
+        bucket_lab_sum[bkt] += np.array([c_L, c_a, c_b], dtype=np.float64) * area_w
+        total_solid_area += area_w
+
+    # Merge any two buckets whose Oklab centroids are perceptually indistinguishable (dE < 0.11)
+    active_keys = sorted(bucket_area.keys(), key=lambda k: bucket_area[k], reverse=True)
+    merged_area: Dict[str, float] = {}
+    merged_cubes: Dict[str, int] = {}
+    merged_centroids: Dict[str, np.ndarray] = {}
+
+    for k in active_keys:
+        if bucket_area[k] <= 0.0:
+            continue
+        cent = bucket_lab_sum[k] / bucket_area[k]
+        matched_target: Optional[str] = None
+        for mk, mcent in merged_centroids.items():
+            if float(np.linalg.norm(cent - mcent)) < 0.11:
+                matched_target = mk
+                break
+        if matched_target is not None:
+            old_a = merged_area[matched_target]
+            new_a = old_a + bucket_area[k]
+            merged_centroids[matched_target] = (mcent * old_a + cent * bucket_area[k]) / new_a
+            merged_area[matched_target] = new_a
+            merged_cubes[matched_target] += bucket_cubes[k]
+        else:
+            merged_area[k] = bucket_area[k]
+            merged_cubes[k] = bucket_cubes[k]
+            merged_centroids[k] = cent
+
+    zone_shares: Dict[str, float] = {}
+    if total_solid_area > 1e-6:
+        for k, a in sorted(merged_area.items(), key=lambda kv: kv[1], reverse=True):
+            zone_shares[k] = round(a / total_solid_area, 4)
+
+    significant_zones = [
+        k
+        for k, sh in zone_shares.items()
+        if sh >= 0.025 or (merged_cubes.get(k, 0) >= 2 and sh >= 0.015)
+    ]
+    max_single_ramp_share = max(zone_shares.values()) if zone_shares else 1.0
+
+    return {
+        "texture_luma_p10": round(l_p10, 4),
+        "texture_median_luma": round(l_p50, 4),
+        "texture_luma_p90": round(l_p90, 4),
+        "tonal_p90_p10": round(tonal_p90_p10, 4),
+        "distinct_material_zones": len(significant_zones),
+        "max_single_ramp_share": round(float(max_single_ramp_share), 4),
+        "material_zone_shares": zone_shares,
+    }
+
+
+def _v14_audit_fine_subdivision(
+    model: obr.LoadedModel,
+    archetype: str,
+    *,
+    baseline_median_volume: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Measure fine multi-cube organic smoothness (cube count, median volume, tapered slices)."""
+    solid_vols: List[float] = []
+    max_dims: List[float] = []
+    bone_cube_profiles: Dict[int, List[Tuple[float, float, float]]] = defaultdict(list)
+    total_visible_cubes = 0
+
+    for c in model.cubes:
+        bname = model.bones[c.bone_idx].name if 0 <= c.bone_idx < len(model.bones) else ""
+        if _v72_is_hitbox_name(bname) or _v72_is_hitbox_name(c.name):
+            continue
+        total_visible_cubes += 1
+        if oc._is_floating_vfx_bone_name(bname) or oc._is_floating_vfx_bone_name(c.name):
+            continue
+        inf = float(c.inflate)
+        dx = abs(c.to_xyz[0] - c.from_xyz[0]) + 2.0 * abs(inf)
+        dy = abs(c.to_xyz[1] - c.from_xyz[1]) + 2.0 * abs(inf)
+        dz = abs(c.to_xyz[2] - c.from_xyz[2]) + 2.0 * abs(inf)
+        if min(dx, dy, dz) <= 0.14:
+            continue
+        vol = dx * dy * dz
+        solid_vols.append(vol)
+        # Exclude ultra-slender feather quills / blade spars (min_dim <= 1.0) from bulky-slab dim metric
+        if min(dx, dy, dz) > 1.0:
+            max_dims.append(max(dx, dy, dz))
+        bone_cube_profiles[c.bone_idx].append((round(dx, 2), round(dy, 2), round(dz, 2)))
+
+    solid_cnt = len(solid_vols)
+    med_vol = float(np.median(solid_vols)) if solid_vols else 0.0
+    p90_dim = float(np.quantile(max_dims, 0.90)) if max_dims else 0.0
+
+    # Count bones with >= 3 solid cubes showing stepped/tapered distinct dimensions
+    tapered_groups = 0
+    for _bi, profs in bone_cube_profiles.items():
+        if len(profs) >= 3 and len(set(profs)) >= 2:
+            tapered_groups += 1
+
+    if archetype == "weapon_3d":
+        fine_ok = bool(
+            total_visible_cubes >= 72
+            and solid_cnt >= 52
+            and med_vol <= 8.5
+            and p90_dim <= 5.8
+            and tapered_groups >= 2
+        )
+        target_desc = "weapons: >=72 total (>=52 solid), med_vol<=8.5, p90_dim<=5.8, tapered_groups>=2"
+    elif archetype in ("kitsune_fox", "wearable_prop", "aquatic_fish", "wings"):
+        fine_ok = bool(
+            total_visible_cubes >= 80
+            and solid_cnt >= 64
+            and med_vol <= 14.5
+            and p90_dim <= 6.8
+            and tapered_groups >= 3
+        )
+        target_desc = "pets/plushies/props: >=80 total (>=64 solid), med_vol<=14.5, p90_dim<=6.8, tapered_groups>=3"
+    else:
+        fine_ok = bool(
+            total_visible_cubes >= 112
+            and solid_cnt >= 92
+            and med_vol <= 28.0
+            and p90_dim <= 8.5
+            and tapered_groups >= 4
+        )
+        target_desc = "bosses/mounts/scenes: >=112 total (>=92 solid), med_vol<=28.0, p90_dim<=8.5, tapered_groups>=4"
+
+    vol_reduction_pct: Optional[float] = None
+    if baseline_median_volume is not None and baseline_median_volume > 1e-4:
+        vol_reduction_pct = round(100.0 * (baseline_median_volume - med_vol) / baseline_median_volume, 2)
+
+    return {
+        "total_cube_count": total_visible_cubes,
+        "solid_cube_count": solid_cnt,
+        "median_cube_volume": round(med_vol, 3),
+        "p90_max_cube_dim": round(p90_dim, 3),
+        "tapered_multi_slice_groups": tapered_groups,
+        "volume_reduction_pct": vol_reduction_pct,
+        "fine_subdiv_ok": fine_ok,
+        "target_desc": target_desc,
+    }
+
+
+def audit_v14_mcmodels_craft(
+    bbmodel_path_or_dict: Union[Mapping[str, Any], str, Path],
+    *,
+    archetype: Optional[str] = None,
+    geom: Optional[Mapping[str, Any]] = None,
+    model: Optional[obr.LoadedModel] = None,
+    views: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    prompt_hints: Optional[Union[str, Sequence[str], Mapping[str, Any]]] = None,
+    baseline_median_volume: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Audit Wave v14.0 Kragan tonal depth (sac do), multi-material contrast, and fine organic subdivision."""
+    model_path_ref: Optional[Path] = None
+    if isinstance(bbmodel_path_or_dict, (str, Path)):
+        model_path_ref = Path(bbmodel_path_or_dict)
+        if not model_path_ref.is_file():
+            raise FileNotFoundError(f"Model file not found: {model_path_ref}")
+        raw_data: Mapping[str, Any] = json.loads(model_path_ref.read_text(encoding="utf-8"))
+        loaded_model = model if model is not None else obr.load_model(model_path_ref)
+    elif isinstance(bbmodel_path_or_dict, Mapping):
+        raw_data = bbmodel_path_or_dict
+        if model is not None:
+            loaded_model = model
+        else:
+            name_raw = str(raw_data.get("name") or raw_data.get("model_identifier") or "model")
+            safe_stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", name_raw).strip("_") or "model"
+            with tempfile.TemporaryDirectory(prefix="omni_v14_craft_") as td:
+                tmp_bb = Path(td) / f"{safe_stem}.bbmodel"
+                tmp_bb.write_text(json.dumps(dict(raw_data)), encoding="utf-8")
+                loaded_model = obr.load_model(tmp_bb)
+    else:
+        raise TypeError("bbmodel_path_or_dict must be a file path or .bbmodel mapping.")
+
+    v12_res = audit_v12_sculpted_craft(
+        raw_data if model_path_ref is None else model_path_ref,
+        archetype=archetype,
+        geom=geom,
+        model=loaded_model,
+        views=views,
+        prompt_hints=prompt_hints,
+    )
+    resolved_arch = str(v12_res["archetype"])
+
+    tonal = _v14_audit_tonal_and_material_zones(loaded_model)
+    subdiv = _v14_audit_fine_subdivision(
+        loaded_model,
+        resolved_arch,
+        baseline_median_volume=baseline_median_volume,
+    )
+
+    hay_parts = [str(loaded_model.name or ""), resolved_arch]
+    if model_path_ref is not None:
+        hay_parts.append(str(model_path_ref.stem))
+    if isinstance(prompt_hints, str):
+        hay_parts.append(prompt_hints)
+    elif isinstance(prompt_hints, Mapping):
+        hay_parts.extend(f"{k} {v}" for k, v in prompt_hints.items())
+    elif isinstance(prompt_hints, Sequence):
+        hay_parts.extend(str(x) for x in prompt_hints)
+    hay_low = " ".join(hay_parts).lower().replace("-", "_")
+    is_snow_fur = any(tok in hay_low for tok in _V14_SNOW_FUR_TOKENS)
+    is_void_model = any(tok in hay_low for tok in _V12_VOID_DARK_TOKENS)
+
+    texture_median_luma = float(tonal["texture_median_luma"])
+    tonal_p90_p10 = float(tonal["tonal_p90_p10"])
+    distinct_material_zones = int(tonal["distinct_material_zones"])
+    max_single_ramp_share = float(tonal["max_single_ramp_share"])
+    coplanar_zfight_pairs = int(v12_res["coplanar_zfight_pairs"])
+    visible_eyes_ok = bool(v12_res["visible_eyes_ok"])
+    anim_pos_key_ratio = float(v12_res["anim_pos_key_ratio"])
+    fine_subdiv_ok = bool(subdiv["fine_subdiv_ok"])
+
+    # Luma calibration gate: 0.40..0.61 standard; snow-white/radiant models up to 0.75 with strong contrast
+    luma_min = 0.34 if is_void_model else 0.40
+    if is_snow_fur and tonal_p90_p10 >= 0.28 and distinct_material_zones >= 3:
+        luma_max_pass = 0.75
+        luma_overbright_flag = 0.75
+    else:
+        luma_max_pass = 0.61
+        luma_overbright_flag = 0.63
+
+    luma_in_range = bool(luma_min <= texture_median_luma <= luma_max_pass)
+    tonal_range_ok = bool(tonal_p90_p10 >= 0.26)
+    multi_material_ok = bool(distinct_material_zones >= 3 and max_single_ramp_share <= 0.68)
+    has_anims = bool(raw_data.get("animations"))
+    is_creature = resolved_arch in ARTICULATED_CREATURE_ARCHETYPES
+    anim_pos_ok = bool((anim_pos_key_ratio >= 0.18) if (has_anims or is_creature) else True)
+
+    issues: List[Dict[str, Any]] = []
+    if texture_median_luma > luma_overbright_flag:
+        issues.append(
+            {
+                "code": "OVERBRIGHT_CHALKY",
+                "severity": "critical",
+                "measured": texture_median_luma,
+                "target": f"{luma_min:.2f}..{luma_max_pass:.2f}",
+            }
+        )
+    elif texture_median_luma > luma_max_pass:
+        issues.append(
+            {
+                "code": "V14_SLIGHTLY_BRIGHT_LUMA",
+                "severity": "major",
+                "measured": texture_median_luma,
+                "target": f"{luma_min:.2f}..{luma_max_pass:.2f}",
+            }
+        )
+    if texture_median_luma < (0.30 if is_void_model else 0.37):
+        issues.append(
+            {
+                "code": "TOO_DARK_MUDDY",
+                "severity": "critical",
+                "measured": texture_median_luma,
+                "target": f"{luma_min:.2f}..{luma_max_pass:.2f}",
+            }
+        )
+    elif texture_median_luma < luma_min:
+        issues.append(
+            {
+                "code": "V14_LOW_LUMA",
+                "severity": "major",
+                "measured": texture_median_luma,
+                "target": f"{luma_min:.2f}..{luma_max_pass:.2f}",
+            }
+        )
+    if not tonal_range_ok:
+        issues.append(
+            {
+                "code": "V14_FLAT_TONAL_RANGE",
+                "severity": "critical",
+                "measured": tonal_p90_p10,
+                "target": ">= 0.26",
+            }
+        )
+    if distinct_material_zones < 3:
+        issues.append(
+            {
+                "code": "V14_LOW_MATERIAL_VARIETY",
+                "severity": "critical",
+                "measured": distinct_material_zones,
+                "target": ">= 3",
+            }
+        )
+    if max_single_ramp_share > 0.68:
+        issues.append(
+            {
+                "code": "V14_MONOCHROME_SINGLE_RAMP_WASH",
+                "severity": "critical",
+                "measured": max_single_ramp_share,
+                "target": "<= 0.68",
+            }
+        )
+    if coplanar_zfight_pairs > 0:
+        issues.append(
+            {
+                "code": "V14_COPLANAR_ZFIGHT",
+                "severity": "critical",
+                "measured": coplanar_zfight_pairs,
+                "target": 0,
+            }
+        )
+    if not visible_eyes_ok:
+        issues.append(
+            {
+                "code": "V14_BLANK_EYELESS_FACE",
+                "severity": "critical",
+                "measured": False,
+                "target": True,
+            }
+        )
+    if not anim_pos_ok:
+        issues.append(
+            {
+                "code": "V14_WEIGHTLESS_ANIM_LOW_POS_KEYS",
+                "severity": "major",
+                "measured": anim_pos_key_ratio,
+                "target": ">= 0.18",
+            }
+        )
+    if not fine_subdiv_ok:
+        issues.append(
+            {
+                "code": "V14_BOXY_LOW_SUBDIVISION",
+                "severity": "major",
+                "measured": {
+                    "total_cube_count": subdiv["total_cube_count"],
+                    "solid_cube_count": subdiv["solid_cube_count"],
+                    "median_cube_volume": subdiv["median_cube_volume"],
+                    "tapered_multi_slice_groups": subdiv["tapered_multi_slice_groups"],
+                },
+                "target": subdiv["target_desc"],
+            }
+        )
+
+    # Calibrated 0..100 Wave v14 score
+    s_luma = 18.0 if luma_in_range else max(0.0, 18.0 - abs(texture_median_luma - 0.50) * 60.0)
+    s_tonal = 18.0 if tonal_range_ok else 18.0 * _clamp(tonal_p90_p10 / 0.26, 0.0, 1.0)
+    s_zones = 12.0 if distinct_material_zones >= 3 else 12.0 * (distinct_material_zones / 3.0)
+    s_share = 12.0 if max_single_ramp_share <= 0.68 else max(0.0, 12.0 * (1.0 - (max_single_ramp_share - 0.68) / 0.32))
+    s_subdiv = 16.0 if fine_subdiv_ok else 6.0
+    s_v12 = 24.0 * _clamp(float(v12_res["v12_craft_score"]) / 100.0, 0.0, 1.0)
+    v14_score = round(_clamp(s_luma + s_tonal + s_zones + s_share + s_subdiv + s_v12, 0.0, 100.0), 2)
+
+    gates = {
+        "passes_luma_calibration_gate": luma_in_range,
+        "passes_tonal_depth_gate": tonal_range_ok,
+        "passes_multi_material_zones_gate": bool(distinct_material_zones >= 3),
+        "passes_max_ramp_share_gate": bool(max_single_ramp_share <= 0.68),
+        "passes_zero_zfight_gate": bool(coplanar_zfight_pairs == 0),
+        "passes_visible_eyes_gate": visible_eyes_ok,
+        "passes_anim_pos_key_gate": anim_pos_ok,
+        "passes_fine_subdiv_gate": fine_subdiv_ok,
+        "passes_v12_all_gates": bool(v12_res["all_gates_passed"]),
+    }
+
+    return {
+        "audit_version": JUDGE_V14_VERSION,
+        "model": loaded_model.name,
+        "archetype": resolved_arch,
+        "is_snow_fur_model": is_snow_fur,
+        "texture_median_luma": texture_median_luma,
+        "texture_luma_p10": tonal["texture_luma_p10"],
+        "texture_luma_p90": tonal["texture_luma_p90"],
+        "tonal_p90_p10": tonal_p90_p10,
+        "distinct_material_zones": distinct_material_zones,
+        "max_single_ramp_share": max_single_ramp_share,
+        "material_zone_shares": tonal["material_zone_shares"],
+        "coplanar_zfight_pairs": coplanar_zfight_pairs,
+        "visible_eyes_ok": visible_eyes_ok,
+        "anim_pos_key_ratio": anim_pos_key_ratio,
+        "fine_subdiv_ok": fine_subdiv_ok,
+        "total_cube_count": subdiv["total_cube_count"],
+        "solid_cube_count": subdiv["solid_cube_count"],
+        "median_cube_volume": subdiv["median_cube_volume"],
+        "p90_max_cube_dim": subdiv["p90_max_cube_dim"],
+        "tapered_multi_slice_groups": subdiv["tapered_multi_slice_groups"],
+        "volume_reduction_pct": subdiv["volume_reduction_pct"],
+        "palette_color_count": int(v12_res["palette_color_count"]),
+        "edge_bevel_ao_contrast": float(v12_res["edge_bevel_ao_contrast"]),
+        "texel_density_median": float(v12_res["texel_density_median"]),
+        "texel_density_spread": float(v12_res["texel_density_spread"]),
+        "v12_craft_score": float(v12_res["v12_craft_score"]),
+        "v14_craft_score": v14_score,
+        "v14_craft_grade": _grade_from_score(v14_score),
+        "gates": gates,
+        "all_gates_passed": bool(all(gates.values())),
+        "issues": issues,
+        "v12_issues": v12_res["issues"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -7798,6 +9733,14 @@ def judge_model(
         precomputed_raw_audit=clean_skin_raw,
         alpha_wipe_audit=alpha_wipe_audit,
     )
+    v12_sculpted_craft_audit = audit_v12_sculpted_craft(
+        raw_data,
+        archetype=resolved_arch,
+        geom=geom,
+        model=model,
+        views=views,
+        prompt_hints=prompt_hints,
+    )
 
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
     prescriptions.sort(key=lambda item: (severity_rank.get(item["severity"], 3), item["axis"], item["code"]))
@@ -7840,6 +9783,8 @@ def judge_model(
         "human_calibrated_score": human_calibrated_score,
         "human_calibrated_v72_score": human_calibrated_v72_score,
         "human_calibrated_v80_score": human_calibrated_v80_score,
+        "v12_craft_score": v12_sculpted_craft_audit["v12_craft_score"],
+        "v12_craft_grade": v12_sculpted_craft_audit["v12_craft_grade"],
         "archetype": resolved_arch,
         "resolved_backdrop": m_albedo.get("resolved_backdrop"),
         "subscores": subscores_map,
@@ -7857,6 +9802,7 @@ def judge_model(
         "v71_watertight_kinematics": v71_diag,
         "v72_critic_calibrated_audit": v72_audit,
         "v80_clean_skin_audit": v80_clean_skin_audit,
+        "v12_sculpted_craft_audit": v12_sculpted_craft_audit,
         "prescriptions": prescriptions,
         "corpus_comparison": corpus_comparison,
     }

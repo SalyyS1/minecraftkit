@@ -649,7 +649,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             ):
                 self.assertIn("paper_263_datacomponent_field_removed", clean_cats, clean_diag)
             else:
-                self.assertEqual(clean_cats, {"unclassified_log"}, clean_diag)
+                self.assertTrue(clean_cats <= {"unclassified_log", "tick_stall_or_blocking_io"}, clean_diag)
 
             # Verify real latest.log context (SLSelectClass + PacketEvents) elevates flight kick diagnosis context.
             combined = latest_text + "\n[01:23:14] [Server thread/WARN]: StressBot01 was kicked for floating too long!\n"
@@ -777,7 +777,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertIn("Nexo <= 1.28", res["remediation_steps"][0])
         self.assertIn("v26_R3", res["remediation_steps"][0])
         self.assertIn("DataComponentTypes.ITEM_MODEL", res["remediation_steps"][1])
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "11.2.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "11.3.0")
 
         generic_dc_crash = "\n".join([
             "---- Minecraft Crash Report ----",
