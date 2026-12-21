@@ -104,3 +104,20 @@ const near = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting) { near.unobserve(e.target); mount(e.target); }
 }, { rootMargin: '400px' });
 document.querySelectorAll('.stage[data-model]').forEach(stage => near.observe(stage));
+
+// Mark the docs section being read.
+const side = [...document.querySelectorAll('.side a')];
+if (side.length) {
+  const spots = side.map(a => document.querySelector(a.hash));
+  const mark = () => {
+    let now = spots.findLastIndex(s => s.getBoundingClientRect().top < 180);
+    if (innerHeight + scrollY > document.body.scrollHeight - 40) now = spots.length - 1;
+    side.forEach((a, i) => {
+      if ((i === Math.max(0, now)) === a.hasAttribute('aria-current')) return;
+      a.toggleAttribute('aria-current');
+      if (i === now && a.parentElement.scrollWidth > a.parentElement.clientWidth) a.parentElement.scrollLeft = a.offsetLeft - 40;
+    });
+  };
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+}
