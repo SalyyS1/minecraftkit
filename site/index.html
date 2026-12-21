@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" data-lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cài MinecraftKit</title>
+<meta name="description" content="Bộ skill và công cụ giúp Claude Code làm plugin, resource pack và model Minecraft. A skill and tool kit for Minecraft work with AI assistants.">
+<meta property="og:title" content="Cài MinecraftKit"><meta property="og:description" content="Bộ skill và công cụ giúp Claude Code làm plugin, resource pack và model Minecraft. A skill and tool kit for Minecraft work with AI assistants."><meta property="og:image" content="https://salyys1.github.io/minecraftkit/posters/rong_ly.jpg">
+<script>{let l;try{l=localStorage.getItem('minecraftkit-docs-lang')}catch{}if(l!=='vi'&&l!=='en')l=/^vi/i.test(navigator.language)?'vi':'en';document.documentElement.dataset.lang=document.documentElement.lang=l}</script>
+<link rel="icon" href="logo.webp"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=JetBrains+Mono&family=Lexend:wght@600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<header><div class="in"><a class="brand" href="index.html">MinecraftKit</a><a href="index.html" aria-current=page><span lang="vi">Cài đặt</span><span lang="en">Install</span></a><a href="docs.html">Docs</a><a href="showcase.html">Showcase</a><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a><button id="lang" type="button">EN</button></div></header>
+<main>
+<section class="hero"><div class="text stack">
+<h1><span lang="vi">Cài MinecraftKit cho Claude Code</span><span lang="en">Install MinecraftKit for Claude Code</span></h1>
+<p><span lang="vi">Bộ skill giúp trợ lý AI làm plugin, resource pack và model Minecraft. Con rồng này là một file Blockbench do Claude dựng bằng kit.</span><span lang="en">Skills that help an AI assistant build Minecraft plugins, resource packs and models. This dragon is a Blockbench file that Claude built with the kit.</span></p>
+<div class="cmd"><pre><code>git clone https://github.com/SalyyS1/minecraftkit.git
+mkdir -p ~/.claude/skills
+cp -r minecraftkit ~/.claude/skills/minecraftkit
+cp -r minecraftkit/skill-wrappers/* ~/.claude/skills/</code></pre></div>
+<p><span lang="vi">Mở lại Claude Code, rồi gõ yêu cầu bằng lời bình thường.</span><span lang="en">Restart Claude Code, then ask for what you want in plain words.</span></p>
+<p><a class="btn" href="showcase.html"><span lang="vi">Xem các model</span><span lang="en">See the models</span></a></p></div>
+<figure class="stage" id="hero" data-model="models/rong_ly.bbmodel" data-clip="idle" data-sky="#0c3038" data-ground="" data-view="60,8" data-zoom="1"><img class="poster" src="posters/rong_ly.jpg" alt="Rồng thời Lý bằng khối, dựng trong Blockbench"></figure></section>
+<section class="band green"><div class="in two">
+<div class="stack"><h2><span lang="vi">Bản ổn định qua npm</span><span lang="en">Stable release from npm</span></h2>
+<p><span lang="vi">Cần Node.js 18 trở lên. Trình cài tải bản phát hành trên GitHub và kiểm tra checksum trước khi chép.</span><span lang="en">Needs Node.js 18 or newer. The installer downloads the GitHub release and verifies its checksum before it copies anything.</span></p>
+<div class="cmd"><pre><code>npx minecraftkit install --target claude</code></pre></div>
+<p><span lang="vi">Lệnh này đang cài bản v10.5.0. Phần làm model trên trang này mới hơn, nên hãy dùng cách sao chép từ GitHub ở trên nếu bạn cần nó. Đổi <code>claude</code> thành <code>codex</code> hoặc <code>both</code> khi cần.</span><span lang="en">This currently installs v10.5.0. The modelling work on this site is newer, so use the GitHub copy above if you need it. Replace <code>claude</code> with <code>codex</code> or <code>both</code> as needed.</span></p></div>
+<div class="stack"><h2><span lang="vi">Bật thêm công cụ MCP</span><span lang="en">Add the MCP tools</span></h2>
+<p><span lang="vi">Không bắt buộc. Cần Python 3.10 trở lên. Thêm đoạn này vào <code>.mcp.json</code> trong thư mục dự án, thay đường dẫn cho đúng máy bạn.</span><span lang="en">Optional. Needs Python 3.10 or newer. Add this to <code>.mcp.json</code> in your project folder and fix the path for your machine.</span></p>
+<div class="cmd"><pre><code>{
+  "mcpServers": {
+    "minecraftkit": {
+      "command": "python3",
+      "args": ["-B", "/path/to/minecraftkit/scripts/mcp_server.py"]
+    }
+  }
+}</code></pre></div></div>
+</div></section>
+<section class="band deep"><div class="in two">
+<div class="stack"><h2><span lang="vi">Thử ngay</span><span lang="en">Try it</span></h2><p><span lang="vi">Dán một câu vào Claude Code:</span><span lang="en">Paste this into Claude Code:</span></p>
+<div class="cmd"><pre class="say"><code><span lang="vi">Dùng mc-model, làm một con cáo tuyết thú cưng có idle và walk</span><span lang="en">Use mc-model to make a snow fox pet with idle and walk clips</span></code></pre></div></div>
+<div class="stack"><h2><span lang="vi">Cập nhật</span><span lang="en">Update</span></h2><p><span lang="vi">Chạy trong thư mục bạn đã clone:</span><span lang="en">Run this inside your clone:</span></p>
+<div class="cmd"><pre><code>git pull
+cp -r . ~/.claude/skills/minecraftkit
+cp -r skill-wrappers/* ~/.claude/skills/</code></pre></div></div>
+</div></section></main>
+<footer><div class="in"><p><span lang="vi">MinecraftKit của SalyVn / Salyyy. Không liên kết với Mojang hay Microsoft.</span><span lang="en">MinecraftKit by SalyVn / Salyyy. Not affiliated with Mojang or Microsoft.</span></p></div></footer>
+<script type="module" src="site.js"></script></body></html>

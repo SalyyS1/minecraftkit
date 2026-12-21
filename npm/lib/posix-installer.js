@@ -38,6 +38,7 @@ const EXCLUDED_NAMES = new Set([
   "bridge-plugin",
   "client-mod",
   "docker",
+  "site",
   "node_modules",
   "__pycache__",
   ".pytest_cache",

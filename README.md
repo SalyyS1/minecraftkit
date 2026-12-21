@@ -1,6 +1,6 @@
 # Salyyy Minecraft Kit
 
-[Tiếng Việt (README.vi.md)](README.vi.md) · [**Flagship Showcase**](https://salyys1.github.io/minecraftkit/showcase.html) · [RPG API Explorer](https://salyys1.github.io/minecraftkit/) · [Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html) · [Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html) · [Documentation](https://salyys1.github.io/minecraftkit/docs.html) · [Hosting 2FA & SFTP Guide](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Bot RAM Benchmarks](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Growth Playbook](docs/GROWTH_STRATEGY.md) · [npm](https://www.npmjs.com/package/minecraftkit)
+[Tiếng Việt (README.vi.md)](README.vi.md) · [**Install Guide**](https://salyys1.github.io/minecraftkit/) · [**3D Model Showcase**](https://salyys1.github.io/minecraftkit/showcase.html) · [Documentation](https://salyys1.github.io/minecraftkit/docs.html) · [Hosting 2FA & SFTP Guide](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Bot RAM Benchmarks](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Growth Playbook](docs/GROWTH_STRATEGY.md) · [npm](https://www.npmjs.com/package/minecraftkit)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
 [![Version: v11.3.0](https://img.shields.io/badge/version-v11.3.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v11.3.0)
@@ -42,6 +42,8 @@ flowchart LR
 - **122-Tool Stdio MCP Server & 55 Vendored Studio Engines (`scripts/mcp_server.py`, `scripts/studio_bridge.py`, `scripts/studio_engines/`)**: Pure Python 3.10+ JSON-RPC 2.0 MCP server (`minecraftkit mcp`) combining 83 studio 3D/UI/KillFX/Scene presets (77 3D models + 6 UI packs), 400 bilingual VI/EN prompt mappings (SCHEMA 11.0), `omni_pixelfx_engine` (Dual-Buffer Color+Light 120Hz PixelFX + 2-bone 3D IK 5-phase acting + `judge_pixelfx_effect`), Judge v8.0 Clean-Skin + `judge_ui_pack` + `OPAQUE_VFX_PLANE_ALPHA_WIPE`, Remaker v3 `clean_dejam`, Blockbench Desktop Plugin v3.0.0, native multimodal PNG image responses, headless bot QA, and SFTP/RCON/hosting ops.
 
 ## Quick Install
+
+> The npm and GitHub release is v10.5.0. For the newest modelling playbook and tools, install from a clone as shown in the [install guide](https://salyys1.github.io/minecraftkit/).
 
 Install the canonical skill and all 10 `mc:*` domain wrappers for both Claude Code and Codex (works cross-platform on Windows, Linux, and macOS via PowerShell or the built-in Node.js SHA-256 verified installer):
 
@@ -210,10 +212,16 @@ minecraftkit version
 
 ## Web Explorers
 
-- **[RPG API Explorer](https://salyys1.github.io/minecraftkit/)**: Search indexed plugin classes, methods, fields, and architectural insights in the browser.
-- **[Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html)**: Run client-side Spark flamegraph hotspot classification (`SPARK-001`..`SPARK-008`), Folia 4-domain scheduler trace verification (`FOLIA-TRC-001`..`FOLIA-TRC-007`), Netty `StreamCodec` wire-byte budget and HikariCP/SQLite persistence audits (`NETTY-001`..`NETTY-008`, `SQL-001`..`SQL-007`), Moonrise chunk I/O barrier & Spark/JFR trace correlation (`CHUNK-IO-001`..`CHUNK-IO-008`, `CORR-001`..`CORR-007`), and SARIF v2.1.0 export with zero uploads.
-- **[Minecraft Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html)**: Browse 103 reviewed upstream repositories, Mojang version history, and release capability profiles.
-- **[Bilingual Docs (VI/EN)](https://salyys1.github.io/minecraftkit/docs.html)**: Installation, MCP client setup, and every feature with output from real tool runs.
+- **[Install Guide](https://salyys1.github.io/minecraftkit/)**: Set up the skills in Claude Code.
+- **[3D Model Showcase](https://salyys1.github.io/minecraftkit/showcase.html)**: Blockbench models and a short film built with the `mc-model` skill, playable in the browser. Sources are in [`site/src/`](site/src).
+- **[Docs (VI/EN)](https://salyys1.github.io/minecraftkit/docs.html)**: Skills, modelling workflow, 3D viewer, CLI and troubleshooting.
+
+These pages are no longer hosted. Clone the repository and open the files in `web/`:
+
+- **RPG API Explorer (`web/index.html`)**: Search indexed plugin classes, methods, fields, and architectural insights in the browser.
+- **Diagnostics Lab (`web/playground.html`)**: Run client-side Spark flamegraph hotspot classification (`SPARK-001`..`SPARK-008`), Folia 4-domain scheduler trace verification (`FOLIA-TRC-001`..`FOLIA-TRC-007`), Netty `StreamCodec` wire-byte budget and HikariCP/SQLite persistence audits (`NETTY-001`..`NETTY-008`, `SQL-001`..`SQL-007`), Moonrise chunk I/O barrier & Spark/JFR trace correlation (`CHUNK-IO-001`..`CHUNK-IO-008`, `CORR-001`..`CORR-007`), and SARIF v2.1.0 export with zero uploads.
+- **Minecraft Ecosystem Atlas (`web/ecosystem.html`)**: Browse 103 reviewed upstream repositories, Mojang version history, and release capability profiles.
+- **Full feature docs (`web/docs.html`)**: Installation, MCP client setup, and every feature with output from real tool runs.
 
 ## Companion Minecraft Static Analysis & Resource Pack CLI Suite
 

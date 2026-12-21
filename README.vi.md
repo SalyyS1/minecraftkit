@@ -1,6 +1,6 @@
 # Salyyy Minecraft Kit (v10.5.0 GRAND FLAGSHIP — 108 MCP Tools · Aseprite → Resource Pack · Deploy Nexo/CraftEngine · Mod Fabric/NeoForge · Catalog API 20 Plugin · 7 Biểu Đồ PNG · 10-Engine Lab · 15 Bot Presets · BossBar/ActionBar/GUI QA!)
 
-[English (README.md)](README.md) · [**Trang Giới Thiệu Chính (Showcase)**](https://salyys1.github.io/minecraftkit/showcase.html) · [RPG API Explorer](https://salyys1.github.io/minecraftkit/) · [Ecosystem Atlas](https://salyys1.github.io/minecraftkit/ecosystem.html) · [Diagnostics Lab](https://salyys1.github.io/minecraftkit/playground.html) · [Tài Liệu Song Ngữ](https://salyys1.github.io/minecraftkit/docs.html) · [Hướng Dẫn Hosting 2FA & SFTP](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Benchmark Tối Ưu RAM Bot](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Chiến Lược Cộng Đồng](docs/GROWTH_STRATEGY.md)
+[English (README.md)](README.md) · [**Hướng Dẫn Cài**](https://salyys1.github.io/minecraftkit/) · [**Showcase Model 3D**](https://salyys1.github.io/minecraftkit/showcase.html) · [Tài Liệu](https://salyys1.github.io/minecraftkit/docs.html) · [Hướng Dẫn Hosting 2FA & SFTP](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Benchmark Tối Ưu RAM Bot](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Chiến Lược Cộng Đồng](docs/GROWTH_STRATEGY.md)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
 [![Version: v10.5.0](https://img.shields.io/badge/version-v10.5.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v10.5.0)
@@ -53,6 +53,8 @@ flowchart LR
    - **Catalog API 20 plugin server phổ biến** (LuckPerms, Vault, PlaceholderAPI, WorldGuard, WorldEdit, Citizens, ProtocolLib, Geyser, MythicMobs, CraftEngine, Skript...) trích từ artifact Maven công khai được ghim SHA-256, tra cứu qua `mc_search_api`.
 
 ## Cài Đặt Nhanh (1 Dòng)
+
+> Bản trên npm và GitHub Releases là v10.5.0. Muốn có cẩm nang và công cụ làm model mới nhất, hãy cài từ bản clone theo [hướng dẫn cài](https://salyys1.github.io/minecraftkit/).
 
 ```bash
 npx minecraftkit install --target both
