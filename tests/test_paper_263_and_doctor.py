@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -379,7 +380,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             },
         ]
         real_mcmeta_path = Path("/root/work/exotic_production/resourcepack/pack.mcmeta")
-        if real_mcmeta_path.is_file():
+        if os.access(real_mcmeta_path, os.R_OK):
             passing_manifests.append(json.loads(real_mcmeta_path.read_text(encoding="utf-8")))
 
         for mcmeta in passing_manifests:
@@ -639,7 +640,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         stage_props = Path("/root/work/exotic_production/stage_server/server.properties")
         remote_backup_props = Path("/root/work/exotic_production/stage_server/remote_backup/server.properties")
 
-        if latest_log.is_file():
+        if os.access(latest_log, os.R_OK):
             latest_text = latest_log.read_text(encoding="utf-8")
             clean_diag = self._call("mc_diagnose_server_log", {"log_text": latest_text})
             clean_cats = {d["category"] for d in clean_diag["diagnoses"]}
@@ -659,7 +660,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             self.assertTrue(kick_by_cat["paper_263_cinematic_flight_kick"]["details"]["cinematic_context_detected"])
             self.assertEqual(kick_by_cat["paper_263_cinematic_flight_kick"]["details"]["player"], "StressBot01")
 
-        if first_boot_gz.is_file():
+        if os.access(first_boot_gz, os.R_OK):
             first_boot_text = gzip.open(first_boot_gz, "rt", encoding="utf-8").read()
             res = self._call("mc_diagnose_server_log", {"log_text": first_boot_text})
             by_cat = {d["category"]: d for d in res["diagnoses"]}
@@ -671,7 +672,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             self.assertIn("plugin_config_validation_warning", by_cat)
             self.assertIn("SLSelectClass", by_cat["plugin_config_validation_warning"]["details"]["plugins"])
 
-        if paper_global.is_file() and stage_props.is_file():
+        if os.access(paper_global, os.R_OK) and os.access(stage_props, os.R_OK):
             res = self._call(
                 "mc_audit_server_properties",
                 {
@@ -687,7 +688,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             self.assertIn("PROP-008", rules, res["findings"])
             self.assertNotIn("PROP-009", rules, res["findings"])
 
-        if remote_backup_props.is_file():
+        if os.access(remote_backup_props, os.R_OK):
             rb_res = self._call(
                 "mc_audit_server_properties",
                 {
@@ -701,7 +702,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
 
     def test_diagnose_server_log_paper_263_nexo_datacomponent_map_color_and_palette(self) -> None:
         real_excerpt = Path("/root/work/exotic_production/qa_artifacts/nexo_1_28_paper_26_3_log_excerpt.txt")
-        if real_excerpt.is_file():
+        if os.access(real_excerpt, os.R_OK):
             log_text = real_excerpt.read_text(encoding="utf-8")
         else:
             log_text = "\n".join([
@@ -725,7 +726,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertTrue(diag["details"]["nexo_item_builder_init"])
         self.assertIn("next_page_icon", diag["details"]["affected_items"])
         self.assertTrue(diag["details"]["vanilla_pack_palette_warning_detected"])
-        if real_excerpt.is_file():
+        if os.access(real_excerpt, os.R_OK):
             self.assertEqual(diag["details"]["vanilla_pack_palette_warning_count"], 30)
         else:
             self.assertGreaterEqual(diag["details"]["vanilla_pack_palette_warning_count"], 1)

@@ -39,7 +39,7 @@ jobs:
         run: python3 scripts/validate_kit.py
 
       - name: Install image and array packages used by the studio tools
-        run: python3 -m pip install numpy pillow
+        run: python3 -m pip install numpy pillow pyyaml nbtlib lz4 xxhash httpx
 
       - name: Run Python unit test suite
         run: python3 -m unittest discover -s tests -v
