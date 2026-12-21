@@ -38,6 +38,9 @@ jobs:
       - name: Validate kit catalogs and release payload invariants
         run: python3 scripts/validate_kit.py
 
+      - name: Install image and array packages used by the studio tools
+        run: python3 -m pip install numpy pillow
+
       - name: Run Python unit test suite
         run: python3 -m unittest discover -s tests -v
 
