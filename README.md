@@ -3,11 +3,11 @@
 [Tiếng Việt (README.vi.md)](README.vi.md) · [**Install Guide**](https://salyys1.github.io/minecraftkit/) · [**3D Model Showcase**](https://salyys1.github.io/minecraftkit/showcase.html) · [Documentation](https://salyys1.github.io/minecraftkit/docs.html) · [Hosting 2FA & SFTP Guide](docs/HOSTING_2FA_SFTP_GUIDE.md) · [Bot RAM Benchmarks](docs/BOT_OPTIMIZATION_BENCHMARKS.md) · [Growth Playbook](docs/GROWTH_STRATEGY.md) · [npm](https://www.npmjs.com/package/minecraftkit)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
-[![Version: v11.3.0](https://img.shields.io/badge/version-v11.3.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v11.3.0)
+[![Version: v11.4.0](https://img.shields.io/badge/version-v11.4.0-blue)](https://github.com/SalyyS1/minecraftkit/releases/tag/v11.4.0)
 [![Glama MCP Score](https://glama.ai/mcp/servers/SalyyS1/minecraftkit/badges/score.svg)](https://glama.ai/mcp/servers/SalyyS1/minecraftkit)
 [![Protocol: MCP JSON-RPC 2.0](https://img.shields.io/badge/MCP-122%20Tools-1f6feb)](https://modelcontextprotocol.io)
 
-Flagship **v11.3.0** (**122 Verified Stdio MCP Tools | 83 Studio 3D/UI/KillFX/Scene Presets (77 3D Models + 6 UI Packs with 5 Wired Exotic Font JSONs) | 400 Bilingual VI/EN Prompt Mappings | 59 Vendored Pure-Python Studio Engines incl. `omni_material_sculptor_v12` Vibrant Oklch Relief Sculptor, `omni_bespoke_anim_v12` Weighted Pose-to-Pose & Heroic Weapon Slash VFX, `omni_v12_exotic_icons_art`, `omni_v12_exotic_portraits_dialog`, `omni_pixelfx_engine` 20-TPS Flipbook VFX | Blockbench Desktop Plugin v3.0.0 | 10-Plugin Ecosystem Compiler | Aseprite Resource Pack Pipeline | Nexo/CraftEngine/ItemsAdder Custom-Content Deploy | Fabric/NeoForge Mod Toolchain | SHA-256-Pinned API Catalog for 20 Server Plugins | Paper 26.3 & Folia Auditors | Headless Bot QA & Hosting 2FA/SFTP Ops**) all-in-one Minecraft plugin engineering, 3D Blockbench studio/remake, PixelFX 2D VFX, autonomous headless bot QA, and unified 10-tool SalyyS1 suite doctor by **SalyVn / Salyyy**.
+Flagship **v11.4.0** (**122 Verified Stdio MCP Tools | 83 Studio 3D/UI/KillFX/Scene Presets (77 3D Models + 6 UI Packs with 5 Wired Exotic Font JSONs) | 400 Bilingual VI/EN Prompt Mappings | 59 Vendored Pure-Python Studio Engines incl. `omni_material_sculptor_v12` Vibrant Oklch Relief Sculptor, `omni_bespoke_anim_v12` Weighted Pose-to-Pose & Heroic Weapon Slash VFX, `omni_v12_exotic_icons_art`, `omni_v12_exotic_portraits_dialog`, `omni_pixelfx_engine` 20-TPS Flipbook VFX | Blockbench Desktop Plugin v3.0.0 | 10-Plugin Ecosystem Compiler | Aseprite Resource Pack Pipeline | Nexo/CraftEngine/ItemsAdder Custom-Content Deploy | Fabric/NeoForge Mod Toolchain | SHA-256-Pinned API Catalog for 20 Server Plugins | Paper 26.3 & Folia Auditors | Headless Bot QA & Hosting 2FA/SFTP Ops**) all-in-one Minecraft plugin engineering, 3D Blockbench studio/remake, PixelFX 2D VFX, autonomous headless bot QA, and unified 10-tool SalyyS1 suite doctor by **SalyVn / Salyyy**.
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,7 @@ flowchart LR
 
 ## What Salyyy Minecraft Kit Includes
 
+- **Model craft tools (`references/model-craft-playbook.md`, `scripts/model_craft_check.py`, `scripts/bbmodel_writer.py`)**: a playbook based on measurements of 6,394 professional Blockbench models, a checker that compares a `.bbmodel` with them, and a Python writer for animated models. See the [3D showcase](https://salyys1.github.io/minecraftkit/showcase.html).
 - **Resource-Optimized Autonomous Test Bot Engine (`bot/`, `docker/`, `scripts/bot_engine.py`, `scripts/visual_capture.py`)**:
   - **Tier 1 Headless Protocol Bots (~42 MB RAM/bot, ZERO GUI, ZERO screen lock)**: Auto-joins servers, auto-completes `/register` and `/login` (AuthMe, nLogin, OpeNLogin, LimboAuth, VelocityAuth) with strict password redaction, accepts resource packs, runs stage-based or freeform gameplay assertions, and renders crisp off-screen PNG visual QA snapshots (HUD telemetry, 9×4 GUI/Chest slots, scoreboard, 2D entity minimap, redacted chat) returned directly inside MCP chat responses.
   - **Tier 2 Hybrid Docker/Xvfb Visual Client Grid (`docker/Dockerfile.visual-bot`, `docker/docker-compose.testgrid.yml`)**: Runs 1 containerized off-screen Fabric visual client (Xvfb + Mesa + ffmpeg) alongside N-1 lightweight protocol bots — saving **> 85% RAM** vs opening 10 desktop Minecraft tabs without ever stealing window focus!
@@ -42,8 +43,6 @@ flowchart LR
 - **122-Tool Stdio MCP Server & 55 Vendored Studio Engines (`scripts/mcp_server.py`, `scripts/studio_bridge.py`, `scripts/studio_engines/`)**: Pure Python 3.10+ JSON-RPC 2.0 MCP server (`minecraftkit mcp`) combining 83 studio 3D/UI/KillFX/Scene presets (77 3D models + 6 UI packs), 400 bilingual VI/EN prompt mappings (SCHEMA 11.0), `omni_pixelfx_engine` (Dual-Buffer Color+Light 120Hz PixelFX + 2-bone 3D IK 5-phase acting + `judge_pixelfx_effect`), Judge v8.0 Clean-Skin + `judge_ui_pack` + `OPAQUE_VFX_PLANE_ALPHA_WIPE`, Remaker v3 `clean_dejam`, Blockbench Desktop Plugin v3.0.0, native multimodal PNG image responses, headless bot QA, and SFTP/RCON/hosting ops.
 
 ## Quick Install
-
-> The npm and GitHub release is v10.5.0. For the newest modelling playbook and tools, install from a clone as shown in the [install guide](https://salyys1.github.io/minecraftkit/).
 
 Install the canonical skill and all 10 `mc:*` domain wrappers for both Claude Code and Codex (works cross-platform on Windows, Linux, and macOS via PowerShell or the built-in Node.js SHA-256 verified installer):
 
