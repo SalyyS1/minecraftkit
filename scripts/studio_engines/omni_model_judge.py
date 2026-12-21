@@ -1480,14 +1480,13 @@ def build_corpus_archetype_priors(
 def load_archetype_priors(
     priors_path: Union[str, Path] = DEFAULT_PRIORS_PATH,
 ) -> Dict[str, Any]:
-    p = Path(priors_path)
-    if p.is_file():
-        try:
-            data = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and isinstance(data.get("archetypes"), dict):
-                return data
-        except Exception:
-            pass
+    # The tuned priors exist only on the author's machine; elsewhere the path may not even be readable.
+    try:
+        data = json.loads(Path(priors_path).read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("archetypes"), dict):
+            return data
+    except (OSError, ValueError):
+        pass
     return {
         "schema_version": SCHEMA_VERSION,
         "source_catalog": "built_in_fallback",
