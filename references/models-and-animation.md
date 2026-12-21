@@ -1,6 +1,6 @@
 # Models And Animation
 
-Use this reference with `mc:model`. Choose the runtime first; a Blockbench project or model JSON does not determine how Minecraft renders or animates it.
+Use this reference with `mc:model`. To design, shape, texture, rig or animate a model, read the [Model craft playbook](model-craft-playbook.md) first; this page covers runtimes, exporters and studio tools. Choose the runtime first; a Blockbench project or model JSON does not determine how Minecraft renders or animates it.
 
 ## Runtime Matrix
 

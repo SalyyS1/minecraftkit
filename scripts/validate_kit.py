@@ -52,7 +52,7 @@ REQUIRED = (
     "references/core-platforms-and-versions.md", "references/packets-and-protocols.md",
     "references/nms-and-mappings.md", "references/shaders-and-rendering.md",
     "references/dialogs-and-client-actions.md", "references/client-and-projection.md",
-    "references/resource-and-data-packs.md", "references/models-and-animation.md",
+    "references/resource-and-data-packs.md", "references/models-and-animation.md", "references/model-craft-playbook.md",
     "references/upstream-source-catalog.md", "references/plugin-build-and-shipping.md",
     "references/kotlin-java-gradle.md", "references/database-config-and-runtime.md",
     "references/release-publishing-checklist.md",
@@ -68,6 +68,7 @@ REQUIRED = (
     "skill-wrappers/mc-model/SKILL.md", "skill-wrappers/mc-protocol/SKILL.md",
     "skill-wrappers/mc-nms/SKILL.md", "skill-wrappers/mc-build/SKILL.md",
     "skill-wrappers/mc-ops/SKILL.md", "skill-wrappers/mc-qa/SKILL.md", "skill-wrappers/mc-suite/SKILL.md",
+    "data/model-craft-priors.json", "scripts/model_craft_check.py", "scripts/bbmodel_writer.py", "scripts/model_shots.py", "tests/test_model_craft_check.py",
     "scripts/render_ecosystem_web.py", "tests/test_render_ecosystem_web.py",
     "scripts/build_docs_showcases.py", "scripts/docs_showcase_support.py",
     "scripts/install-global.ps1", "scripts/install-from-github.ps1",
@@ -89,7 +90,7 @@ ALLOWED_DIRECTORY_EXTENSIONS = {
     "web": {".html", ".css", ".js", ".webp"},
 }
 EXCLUDED_DIRECTORY_NAMES = {
-    "dist", "npm", "bot", "bridge-plugin", "client-mod", "docker", "__pycache__", ".pytest_cache",
+    "dist", "npm", "bot", "bridge-plugin", "client-mod", "docker", "site", "__pycache__", ".pytest_cache",
     ".git", ".github", ".gitignore", ".gitattributes",
     "Dockerfile", "glama.json", "smithery.yaml", "server.json",
 }

@@ -168,6 +168,10 @@
       "bytes": 51400,
       "sha256": "6a1ec12562986450555f0485e29fd34c6615dab917840743c0a2a9ce91044d54"
     },
+    "data/model-craft-priors.json": {
+      "bytes": 17495,
+      "sha256": "e93246e1f6f1a146263151d34201cef87598ba7589acd4487a03225c6101c74e"
+    },
     "web/data/manifest.js": {
       "bytes": 2117,
       "sha256": "f2c44436cb33c8724bbb772121f8b5fbf57d7ed848ccd396a3224c9a724cc8be"

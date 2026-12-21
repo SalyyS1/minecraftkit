@@ -32,7 +32,7 @@ If a value cannot be discovered locally, mark it `UNVERIFIED`; do not silently s
 | `mc:dialog` | Native dialogs, inputs, actions, click payloads and fallbacks | [Dialogs and client actions](references/dialogs-and-client-actions.md) |
 | `mc:client` | Client mods, fake entities/blocks, cameras, holograms, Geyser and projections | [Client and projection](references/client-and-projection.md) |
 | `mc:pack` | Resource/data packs, textures, fonts, sounds, models, atlases and delivery | [Resource and data packs](references/resource-and-data-packs.md) |
-| `mc:model` | Blockbench, 2D/3D models, rigs, bones, animation and runtime exporters | [Models and animation](references/models-and-animation.md) |
+| `mc:model` | Blockbench, 2D/3D models, rigs, bones, animation and runtime exporters | [Model craft playbook](references/model-craft-playbook.md), [Models and animation](references/models-and-animation.md) |
 | `mc:protocol` | Wire protocol, packets, codecs, ProtocolLib, PacketEvents and Via projects | [Packets and protocols](references/packets-and-protocols.md) |
 | `mc:nms` | Minecraft internals, mappings, paperweight, reflection and version modules | [NMS and mappings](references/nms-and-mappings.md) |
 | `mc:bot` | Resource-optimized headless test bots, auto-auth, stage tests, visual PNG/Docker Xvfb capture | [Autonomous bot QA](references/autonomous-bot-qa.md) |
@@ -45,6 +45,8 @@ For multi-domain work, choose one primary route and add dependencies explicitly.
 For production plugin work, route the build/release contract through `mc:build` and load only the required direct references: [Kotlin, Java, and Gradle](references/kotlin-java-gradle.md), [database, configuration, and runtime](references/database-config-and-runtime.md), and [release publishing checklist](references/release-publishing-checklist.md).
 
 For Fabric or NeoForge **mods** (not plugins), route through `mc:client` or `mc:core` and load [Mod development](references/mod-development.md): live toolchain versions, project scaffolds, and static mod-jar diagnostics via `mc_mod_resolve_toolchain`, `mc_mod_generate_scaffold`, and `mc_mod_inspect_jar`.
+
+When authoring or restyling a model, follow the playbook's order of work, run `scripts/model_craft_check.py`, then render the model and look at it before calling it done.
 
 ## Turnkey Studio, Audit & Release MCP Tools (1-Call Recipes)
 

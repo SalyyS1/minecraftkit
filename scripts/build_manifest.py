@@ -41,6 +41,7 @@ TRACKED = (
     "data/github-source-snapshot.json",
     "data/ecosystem-api-index.json",
     "data/ecosystem-api-sources.json",
+    "data/model-craft-priors.json",
     "web/data/manifest.js",
     "web/data/insights.js",
     "web/data/ecosystem.js",
