@@ -17,7 +17,7 @@ RED = ramp("4f0f1a", "7d1a1f", "ab2a20", "d24a28", "ee7a3a", "ffb066")
 FLAME = ramp("8c1c1c", "b92c20", "dc4a26", "f2752f", "ffa24a", "ffd27a")
 JADE = ramp("0b3a40", "0f5a55", "1c8270", "45ab86", "8cd3a4", "d6f3c8")
 CREAM = ramp("b98350", "d9ab70", "f0d09a", "fdeec8")
-IVORY = ramp("d8bd92", "f6e6c4", "fffbea")
+IVORY = ramp("a98558", "d2b483", "ecd9b0")
 FIRE = ramp("d63a1e", "f5752a", "ffb545", "fff0a6", "ffffff")
 BLAZE = ramp("9c2412", "cc3c16", "e8601c", "f48a2c", "fcb84c", "ffe08a")
 INK = (36, 12, 18, 255)
@@ -225,9 +225,9 @@ box("crown", (-3.4, 7, -9), (3.4, 8.8, 2), skin(base=3))
 box("cheek", (-7, -3.5, -7.5), (7, 3, 0.5), skin(line=1, base=2.6))
 box("snout", (-4.4, 0, -23), (4.4, 4.6, -9.5), skin(line=1))
 box("bridge", (-2.2, 4.2, -22), (2.2, 6, -8), skin(base=3.2))
-box("nose", (-5, 0.4, -28), (5, 5.6, -22.5), skin(base=3.2))
-box("nose_top", (-3.6, 5, -28.4), (3.6, 7.4, -24), skin(base=3.6), rot=("x", 22.5))
-box("lip", (-5.4, -1.6, -28.6), (5.4, 0.6, -8), lip)
+box("nose", (-4.2, 0.4, -28), (4.2, 5, -22.5), skin(base=3.2))
+box("nose_top", (-2.6, 4.2, -28), (2.6, 6.2, -24), skin(base=3.6), rot=("x", 22.5))
+box("lip", (-5, -1.6, -28.6), (5, 0.6, -8), lip)
 box("teeth_side_l", (5, -3.8, -27), (5, -1.5, -10), teeth(HY - 3.8, 2.3, False))
 box("teeth_side_r", (-5, -3.8, -27), (-5, -1.5, -10), teeth(HY - 3.8, 2.3, False))
 box("teeth_front", (-5, -3.8, -28.2), (5, -1.5, -28.2), teeth(HY - 3.8, 2.3, False))
@@ -238,19 +238,21 @@ def tusk(f, p, a, b, w, hh):
 
 
 def nostril(f, p, a, b, w, hh):
-    if f == "north" and b >= hh - 2 and 1 <= a < w - 1:
+    if f == "north" and b >= hh - 2 and w // 2 - 1 <= a <= w // 2:
         return RED[0]
     return pick(GOLD, 4.6 - 2.2 * b / hh) if f != "up" else pick(GOLD, 4)
 
 
+EYE = ramp("7a2a10", "c4541a", "e88a26", "f6bb4a")
+
+
 def eye(f, p, a, b, w, hh):
     x, y = a + 0.5 - w / 2, b + 0.5 - hh / 2
-    d = math.hypot(x, y)
     if f in ("up", "down", "south"):
-        return pick(CREAM, 2)
-    if abs(x) < 1.1 and abs(y) < 3.2:
+        return pick(RED, 1)
+    if abs(x) < 1.1 and abs(y) < 4:
         return INK                                             # upright slit pupil
-    return pick(FIRE, 2.2 - y * 0.4) if d < 5.4 else pick(CREAM, 2.4 if y < 0 else 1)
+    return pick(EYE, 3.2 - math.hypot(x, y) * 0.55 - (0.8 if b == 0 else 0))
 
 
 def curl(f, p, a, b, w, hh):
@@ -267,15 +269,16 @@ for sgn, side in ((1, "l"), (-1, "r")):
         box(f"{name}_{side}", (x[0], *lo[1:]), (x[1], *hi[1:]), paint, **k)
     sbox("tusk", (4.4, -7, -26), (5.9, -1.5, -24), tusk)
     sbox("tusk_back", (4.5, -5, -13), (5.7, -1.5, -11.4), tusk)
-    sbox("nostril", (1.8, 2.2, -29.4), (5.8, 5.6, -25.4), nostril)
-    sbox("nose_scroll", (5.85, 1.6, -29), (5.85, 6.6, -24), curl)
+    sbox("nostril", (1.6, 1.4, -29.4), (4.8, 4.4, -25.4), nostril)
+    sbox("nose_scroll", (4.9, 0.8, -29.2), (4.9, 5.8, -24.2), curl)
     sbox("snout_ridge", (3.4, 3.6, -21), (5, 5.4, -10), skin(RED, 4))
-    sbox("socket", (4.8, 0.4, -12.6), (7.6, 7.6, -4.6), skin(RED, 2.6))
-    sbox("eye", (5.2, 1.6, -13.4), (9, 6.8, -7.6), eye)
-    sbox("brow", (4, 6.6, -14.4), (9.4, 8.2, -6.4), skin(RED, 4), rot=("x", -22.5))
-    sbox("brow_rim", (5, 7.9, -13.2), (8.6, 9, -6), skin(GOLD, 4), rot=("x", -22.5))
-    lock(f"brow_{side}", "head", at(sgn * 6.4, 9, -8), 3, 4.6, 3.4, FLAME, -34, (14, -18), yaw=sgn * 18, tongues=2.5, amp=3, seed=0.7, flat=0.8)
-    sbox("curl", (7.3, 2.4, -4.6), (7.3, 8.8, 1.8), curl)
+    sbox("socket", (4.8, 0.6, -12.6), (8.6, 9, -3.6), skin(RED, 2.6))
+    sbox("eye", (5.2, 2.8, -13.8), (10, 8.4, -7.4), eye, glow=True)
+    sbox("brow", (4.4, 8, -15.2), (10.8, 9.8, -6.6), skin(RED, 4), rot=("x", -22.5))
+    sbox("brow_rim", (5.4, 9.5, -14), (9.8, 10.8, -6), skin(GOLD, 4), rot=("x", -22.5))
+    lock(f"brow_{side}", "head", at(sgn * 7.6, 10.6, -8), 3, 5.4, 3.8, FLAME, -34, (14, -18), yaw=sgn * 18, tongues=2.5, amp=3, seed=0.7, flat=0.8)
+    sbox("temple", (5, 0, -4.4), (8, 7.4, 2), skin(line=1, base=2.6))
+    sbox("curl", (8.2, 0.6, -4.2), (8.2, 7, 2.2), curl)
     # Layered cheek mane, spread like a wing.
     for k in range(7):
         tilt = -52 + 17 * k
@@ -340,9 +343,10 @@ def leg(name, i, sgn, scale, pose):
 
     def part(b, tag, lo, hi, paint=q, **k):
         m.cube(f"{name}_{b}", tag, (x + lo[0] * scale, y + lo[1] * scale, z + lo[2] * scale), (x + hi[0] * scale, y + hi[1] * scale, z + hi[2] * scale), paint, **k)
-    part("thigh", "haunch", (-2.9, -8, -4.8), (2.9, 4, 4.8))
+    part("thigh", "haunch", (-2.9, -6.8, -4.8), (2.9, 2.8, 4.8))
+    part("thigh", "haunch_turn", (-2.8, -6.6, -4.6), (2.8, 2.6, 4.6), rot=("x", 45))
     part("thigh", "haunch_low", (-2.5, -11.5, -3.8), (2.5, -6, 3.8))
-    part("thigh", "scroll", (3 * sgn, -7, -4.4), (3 * sgn, 1.8, 4.4), curl)
+    part("thigh", "scroll", (3.05 * sgn, -6.6, -4.6), (3.05 * sgn, 2.6, 4.6), curl)
     part("thigh", "thigh", (-2, -16, -2.7), (2, -7, 2.7))
     bone(f"{name}_shin", (x, y - thigh, z), f"{name}_thigh", (pose[1] - pose[0], 0, 0))
     part("shin", "knee", (-2.3, -17.4, -2.6), (2.3, -12.6, 2.6), limb(3.8))
