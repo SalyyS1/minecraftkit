@@ -1,676 +1,507 @@
-"""Ly-dynasty dragon (Vietnam, 11th-13th century): serpent body in shrinking S-curves,
-flame crest rising from the upper lip, swept mane and beard, pearl held in the open mouth.
+"""Ly dynasty dragon (Vietnam, 11th-13th century), after stone reliefs of the period.
 
-The body is laid out straight along Z (head at -Z) and posed by a solver: every clip gives a
-pitch and yaw for each point of the spine, and the solver turns them into bone rotations.
+The body is a meander: its heading swings as a sine of the arc length, which gives the tight
+"purse" loops of Ly carvings. Every part is laid out straight along Z and posed by bone rest
+rotations, so the model holds its pose without a clip and the clips only add small motion.
 """
 import math
 import sys
 from pathlib import Path
 
-import numpy as np
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from bbmodel_writer import CLEAR, Model, h, pick, ramp  # noqa: E402
 
-CLAY = ramp("4a1820", "6f2422", "973726", "bb512e", "d9743c", "eb9a55")
-GOLD = ramp("8a4420", "b86c26", "dd9a36", "f3c455", "fde79c")
-CREAM = ramp("b07a4c", "d3a66c", "ecd09a", "fbedc8")
-JADE = ramp("0d3440", "12544f", "1f7c69", "45a985", "8fd8ae")
-IVORY = ramp("c9a878", "efdcb4", "fff8e2")
-FIRE = ramp("e0482a", "f58a34", "ffc85a", "fff3b8")
-INK = (30, 14, 22, 255)
+GOLD = ramp("7a3410", "a8551a", "cf7f22", "eba935", "f9cf5e", "fff0a8")
+RED = ramp("4f0f1a", "7d1a1f", "ab2a20", "d24a28", "ee7a3a", "ffb066")
+FLAME = ramp("8c1c1c", "b92c20", "dc4a26", "f2752f", "ffa24a", "ffd27a")
+JADE = ramp("0b3a40", "0f5a55", "1c8270", "45ab86", "8cd3a4", "d6f3c8")
+CREAM = ramp("b98350", "d9ab70", "f0d09a", "fdeec8")
+IVORY = ramp("d8bd92", "f6e6c4", "fffbea")
+FIRE = ramp("d63a1e", "f5752a", "ffb545", "fff0a6", "ffffff")
+BLAZE = ramp("9c2412", "cc3c16", "e8601c", "f48a2c", "fcb84c", "ffe08a")
+INK = (36, 12, 18, 255)
 
-# ---------------------------------------------------------------- spine layout
-N = 34                 # body segments, neck included
-CHEST = 6              # segments 0..5 are the neck; the chain is rooted at the chest
-Y0 = 40                # height of the straight layout
-LEN = [10.2 * 0.966 ** i for i in range(N)]
-Z = [0.0]
-for _l in LEN:
-    Z.append(Z[-1] + _l)
-LEGS = {"front": 8, "back": 17}
+sin, cos, pi = math.sin, math.cos, math.pi
+m = Model("rong_ly")
 
-
-def girth(i):
-    if i <= CHEST:
-        return 7.6 + 1.7 * i / CHEST
-    return 1.1 + 8.2 * (1 - (i - CHEST) / (N - CHEST)) ** 0.95
+# ------------------------------------------------------------------ body curve
+WAVES = [132, 106, 84, 64, 47, 34]          # arc length of each loop, head to tail
+TOTAL = sum(WAVES)
+SWING = 101                                  # degrees; above 90 the loops overhang
 
 
-m = Model("rong_ly", density=2)
+def phase(s):
+    """Loop phase at arc length s; each full loop adds 2 pi."""
+    p = 0.0
+    for w in WAVES:
+        if s <= w:
+            return p + 2 * pi * s / w
+        s, p = s - w, p + 2 * pi
+    return p
 
 
-# ---------------------------------------------------------------- paint
-def body_paint(d):
-    def paint(f, p, u, v, w, hh):
-        t = (p[1] - Y0) / d
-        a = p[0] if f in ("up", "down") else p[1] - Y0
-        if f == "up" and t > 0:
-            t = 0.5 - 0.25 * (abs(p[0]) / d) ** 2
-        if f == "down" and t < 0:
-            t = -0.5
-        zi = int(math.floor(p[2] * 2))
-        if t < -0.24:                                   # belly plates
-            return pick(CREAM, (0.8 if zi % 5 == 0 else 2.1) + (0.7 if zi % 5 == 2 else 0) - (0.6 if t < -0.45 else 0))
-        if t < -0.24 + 0.8 / d:                         # gold line between belly and flank
-            return pick(GOLD, 3 if zi % 6 < 4 else 2)
-        base = 4.1 if t < 0 else 3.4 if t < 0.2 else 2.8 if t < 0.38 else 2.2
-        if d > 3.2:                                     # fine scales, one ramp step deep
-            row, cell = zi // 3, int(math.floor(a * 2))
-            c = (cell + (row % 2) * 2) % 4
-            if (zi % 3 == 0 and c) or (zi % 3 == 1 and c == 0):
-                base -= 0.9
-            elif zi % 3 == 2 and c == 2:
-                base += 0.6
-        return pick(CLAY, base)
+def girth(s):
+    u = s / TOTAL
+    return 11.2 + 2.6 * sin(pi * min(1, u / 0.42)) if u < 0.21 else 2.2 + 11.6 * (1 - (u - 0.21) / 0.79) ** 1.05
+
+
+def heading(s):
+    """World pitch in degrees of the body running tailward; the neck drops away from the head."""
+    fade = 1 - 0.22 * (s / TOTAL) ** 2
+    return SWING * fade * sin(phase(s))      # positive rx points +Z downwards
+
+
+segs, s = [], 0.0
+while s < TOTAL - 2:
+    n = max(2.9, min(6.4, girth(s) * 0.5))
+    segs.append((s, n))
+    s += n
+N = len(segs)
+MID = min(range(N), key=lambda i: abs(phase(segs[i][0]) - 2 * pi))   # first crest carries the root
+REST = [heading(a + n / 2) for a, n in segs]
+SWAY = [16 * sin(2 * pi * (a / TOTAL) * 1.5 + 0.5) for a, _ in segs]  # slow sideways weave
+
+HEAD_Y = 60.0
+
+
+def mix(a, b, k):
+    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+def body_ramp(u):
+    k = round(max(0.0, min(1.0, (u - 0.25) / 0.7)) * 8) / 8
+    return [mix(a, b, k) for a, b in zip(GOLD, RED)]
+
+
+def body_paint(t, u, cy):
+    r = body_ramp(u)
+
+    def paint(f, p, a, b, w, hh):
+        y, z = (p[1] - cy) / t, p[2]
+        if y < -0.27:
+            return pick(CREAM, 2.6 + 4 * (y + 0.27) - (1.3 if z % 3 < 0.6 else 0))
+        if y < -0.27 + 1.1 / t:
+            return pick(GOLD, 5 if z % 2 < 1 else 1)                  # beaded seam
+        row = math.floor(p[1] / 1.5)
+        arc = (z + 1.5 * (row % 2)) % 3
+        scale = -1.1 if arc < 0.6 else 0.5 if arc > 1.9 and p[1] % 1.5 > 0.7 else 0
+        if y > 0.36:
+            scale -= 0.7
+        return pick(r, 2.7 + 2.6 * y + scale)
     return paint
 
 
-def fin_paint(y0, tall, z0, length, teeth):
-    """Low, even dorsal fin: teeth lean towards the tail."""
-    def paint(f, p, u, v, w, hh):
-        k = (p[2] - z0) / length * teeth % 1
-        y = (p[1] - y0) / tall
-        if y > 0.3 + 0.7 * k ** 0.8 and y > 0.3:
+def fin_paint(cy, t, tall, z0, n, u):
+    r = [mix(a, b, 0.75) for a, b in zip(body_ramp(u), RED)]
+
+    def paint(f, p, a, b, w, hh):
+        y = (p[1] - cy - t / 2) / tall
+        x = ((p[2] - z0) / n * 2) % 1
+        top = 0.3 + 0.7 * x
+        return CLEAR if y > top else pick(GOLD, 4.4) if y < 0.18 else pick(r, 2 + 3 * y)
+    return paint
+
+
+m.bone("root", (0, HEAD_Y, segs[MID][0]))
+rot = {}                                     # bone -> rest rotation
+
+
+def bone(name, origin, parent, r=(0, 0, 0)):
+    rot[name] = r
+    m.bone(name, origin, parent, tuple(round(a, 3) for a in r))
+
+
+def spine_local(i, world, sway):
+    """Rotation of segment i relative to the neighbour nearer to the root."""
+    if i == MID:
+        return world[i], sway[i]
+    j = i - 1 if i > MID else i + 1
+    return world[i] - world[j], sway[i] - sway[j]
+
+
+for i in list(range(MID, N)) + list(range(MID - 1, -1, -1)):
+    a, n = segs[i]
+    parent = "root" if i == MID else f"body_{i - 1 if i > MID else i + 1}"
+    dx, dy = spine_local(i, REST, SWAY)
+    joint = a if i >= MID else a + n
+    bone(f"body_{i}", (0, HEAD_Y, joint), parent, (dx, dy, 0))
+    t, u = girth(a + n / 2), a / TOTAL
+    paint = body_paint(t, u, HEAD_Y)
+    w, tall = t * 0.92, t
+    lap = 0.35
+    for name, hw, hh in (("core", w * 0.34, tall / 2), ("flank", w / 2, tall * 0.33)):
+        m.cube(f"body_{i}", name, (-hw, HEAD_Y - hh, a - lap), (hw, HEAD_Y + hh, a + n + lap), paint)
+        # A turned copy at the joint closes the wedge that opens on the outside of the bend.
+        if abs(dx) > 9:
+            deep = min(n, hh * 0.85)
+            m.cube(f"body_{i}", name + "_knuckle", (-hw + 0.03, HEAD_Y - hh, joint - deep / 2), (hw - 0.03, HEAD_Y + hh, joint + deep / 2),
+                   paint, rot=("x", -22.5 if dx > 0 else 22.5), origin=(0, HEAD_Y, joint))
+    fin = 1.2 + t * 0.24
+    m.cube(f"body_{i}", "fin", (0, HEAD_Y + t / 2 - 0.4, a - 0.4), (0, HEAD_Y + t / 2 + fin, a + n + 0.4), fin_paint(HEAD_Y, t, fin, a, n, u))
+
+
+# ------------------------------------------------------------------ flame locks
+def lock_paint(start, total, half, r, tongues, axis, seed, strands=2.2, round_tip=0.0):
+    """A flame-edged lock running along +Z: parallel strands and a rim that breaks into tongues."""
+    def paint(f, p, a, b, w, hh):
+        k = max(0.0, (p[2] - start[2]) / total)
+        if k >= 1:
             return CLEAR
-        return pick(GOLD, 0.6 + 3.2 * max(0, y) + (0.6 if k > 0.75 else 0))
-    return paint
-
-
-def in_tongue(x, k):
-    """Row of flame tongues along an edge. x: 0 at the root, 1 at full reach; k: place in the
-    repeat. Each tongue leans forward and its tip hangs over the start of the next one."""
-    return x <= (k / 1.5) ** 0.9 or 2 * k <= x <= ((1 + k) / 1.5) ** 0.9
-
-
-def lock_paint(ax_along, ax_off, start, c0, total, half, ramp_, sign=1, tongues=5, seed=0):
-    """Hair lock: tapering, with split ends on both edges and long strands."""
-    def paint(f, p, u, v, w, hh):
-        d = (p[ax_along] - start) * sign / total
-        o = p[ax_off] - c0
-        size = half * (1.05 - max(0, min(1, d))) ** 0.7
-        x = (abs(o) - max(0.3, size * 0.45)) / (size * 0.6)
-        if d > 0.99 or x > 0 and not in_tongue(x, (d * tongues + (0.45 if o > 0 else 0) + seed) % 1):
+        off = (p[axis] - start[axis]) / half
+        env = min(1, 0.6 + 2.4 * k) * (1 - k ** (2.4 + round_tip)) ** 0.8
+        saw = (k * tongues + (0.5 if off > 0 else 0)) % 1
+        edge = env * (0.66 + 0.34 * saw)
+        if abs(off) > edge:
             return CLEAR
-        s = int(math.floor(o * 2 + 40 + 1.5 * math.sin(d * 9 + seed)))
-        return pick(ramp_, [1.7, 2.6, 3.5, 2.6, 1.3, 3.1][s % 6] + (0.9 if d > 0.7 else 0) - (0.8 if d < 0.08 else 0))
+        line = sin((off / max(env, 0.2)) * pi * strands + seed + k * 3)
+        rim = 1.3 if abs(off) > edge - 0.9 / half else 0
+        return pick(r, 2.2 + 1.2 * line + 1.4 * k + rim)
     return paint
 
 
-def crest_paint(start, total, half, core):
-    """Flame crest: red heart, bright golden rim, tongues licking upwards."""
-    def inside(d, o):
-        x = (abs(o) - core * (1.02 - d) - 0.3) / (half * (1 - 0.72 * d))
-        return d < 0.99 and (x <= 0 or (d > 0.3 or o > 0 or d > 0.19 and x < 0.2) and in_tongue(x, (d * 5 + (0.5 if o > 0 else 0.05)) % 1))
-
-    def paint(f, p, u, v, w, hh):
-        d, o, e = (p[1] - start) / total, p[2] - C0[2], 0.5 / total
-        if not inside(d, o):
-            return CLEAR
-        if not all(inside(d + a, o + b) for a, b in ((e, 0), (-e, 0), (0, .5), (0, -.5))):
-            return pick(GOLD, 4)                        # the bright flame rim of the carvings
-        q = abs(o) / (core * (1.02 - d) + half * (1 - 0.72 * d))
-        return pick(GOLD, 3) if q > 0.6 else pick(FIRE, 1) if q > 0.32 else pick(FIRE, 0.2 + d)
-    return paint
-
-
-def solid(r, lo=1.0, hi=3.0, axis=1, a=0.0, b=1.0, stripe=0):
-    def paint(f, p, u, v, w, hh):
-        t = (p[axis] - a) / (b - a)
-        i = lo + (hi - lo) * t
-        if stripe and int(math.floor(p[2] * 2)) % stripe == 0:
-            i -= 0.8
-        return pick(r, i)
-    return paint
-
-
-# ---------------------------------------------------------------- body
-m.bone("root", (0, Y0, Z[CHEST]))
-
-
-def seg_name(i):
-    return f"neck_{CHEST - i}" if i < CHEST else f"body_{i - CHEST + 1}" if i < 22 else f"tail_{i - 21}"
-
-
-def segment(i):
-    b, d, a, z = seg_name(i), girth(i), Z[i], Z[i + 1]
-    nxt = girth(i + 1)
-    P = body_paint(d)
-    pivot = z if i < CHEST else a
-    tall, wide = d * 0.37, d * 0.5
-    m.cube(b, "core", (-tall, Y0 - d / 2, a), (tall, Y0 + d / 2, z), P)
-    if d > 2.4:
-        m.cube(b, "flank", (-wide, Y0 - d * 0.33, a), (wide, Y0 + d * 0.33, z), P)
-    # Wedges fan out around the joint, so a bend stays round and closed.
-    r = d / 2 - 0.05
-    e = d * 0.17
-    for s in (-22.5, 22.5):
-        off = 0.05 if s < 0 else 0.09
-        m.cube(b, "joint", (-tall + off, Y0 - r, pivot - e), (tall - off, Y0 + r, pivot + e), P, rot=("x", s))
-        if d > 2.4:
-            m.cube(b, "joint_flank", (-wide + off, Y0 - d * 0.32, pivot - e), (wide - off, Y0 + d * 0.32, pivot + e), P, rot=("x", s))
-    tallf = 0.9 + d * 0.27
-    y = Y0 + d / 2 - 0.5
-    teeth = 3 if LEN[i] > 7 else 2 if LEN[i] > 4 else 1
-    m.cube(b, "fin", (0, y, a), (0, y + tallf, z), fin_paint(y, tallf, a, z - a, teeth))
-    return nxt
-
-
-for i in range(CHEST, N):
-    m.bone(seg_name(i), (0, Y0, Z[i]), "root" if i == CHEST else seg_name(i - 1))
-    segment(i)
-for i in range(CHEST - 1, -1, -1):
-    m.bone(seg_name(i), (0, Y0, Z[i + 1]), seg_name(i + 1))
-    segment(i)
-m.cube(seg_name(N - 1), "tip", (0, Y0 - 1.2, Z[N] - 0.6), (0, Y0 + 1.8, Z[N] + 6),
-       lock_paint(2, 1, Z[N] - 0.6, Y0 + 0.2, 6.6, 1.5, GOLD, tongues=2))
-
-# ---------------------------------------------------------------- head
-m.bone("head", (0, Y0, 0), seg_name(0))
-
-
-def Y(v):
-    return Y0 + v
-
-
-def face_paint(f, p, u, v, w, hh):
-    y, z = p[1] - Y0, p[2]
-    if f == "down":
-        return pick(CREAM, 1.2)
-    if y < -1.6:
-        return pick(CREAM, 2 if y > -2.6 else 1)
-    if y < -1.0:
-        return pick(GOLD, 3)
-    i = 3.9 if y < 1 else 3.2 if y < 3 else 2.4
-    if int(math.floor(z * 2)) % 6 == 0 and int(math.floor(y * 2)) % 4 < 2:
-        i -= 0.8
-    return pick(CLAY, i)
-
-
-def snout_paint(f, p, u, v, w, hh):
-    y, z = p[1] - Y0, p[2]
-    if f == "down":
-        return pick(CLAY, 1)
-    if y < 0.5:
-        return pick(GOLD, 3 if y > 0 else 2)            # golden upper lip
-    if f == "up":
-        return pick(CLAY, 2.2 if int(math.floor(z * 2)) % 5 == 0 else 3)
-    return pick(CLAY, 3.9 if y < 2 else 3)
-
-
-def teeth_paint(y0, tall, up, step=2.0):
-    def paint(f, p, u, v, w, hh):
-        k = abs((p[2] / step) % 1 - 0.5) * 2
-        y = (p[1] - y0) / tall
-        y = y if up else 1 - y
-        return CLEAR if y > 1 - k * 0.85 else pick(IVORY, 1 + y)
-    return paint
-
-
-def eye_paint(f, p, u, v, w, hh):
-    if f not in ("east", "west"):
-        return pick(GOLD, 2)
-    x, y = (u + .5) / w * 2 - 1, (v + .5) / hh * 2 - 1
-    if max(abs(x), abs(y)) > 0.72:
-        return pick(GOLD, 4)
-    if abs(x) < 0.3 and abs(y) < 0.6:
-        return (255, 255, 240, 255) if y < -0.3 and x * (1 if f == "west" else -1) < 0 else INK
-    return pick(JADE, 4)
-
-
-def curl_paint(cy, cz, r):
-    """The curled S / omega motif carved on the brow."""
-    def paint(f, p, u, v, w, hh):
-        y, z = p[1] - cy, p[2] - cz
-        rr, an = math.hypot(y, z) / r, math.atan2(y, z)
-        if rr > 1:
-            return CLEAR
-        k = (rr * 1.9 - an / (2 * math.pi)) % 1
-        return pick(GOLD, 3) if k < 0.5 else pick(CLAY, 1.4)
-    return paint
-
-
-H = "head"
-m.cube(H, "skull", (-4.2, Y(-3.6), -10), (4.2, Y(5.2), 2), face_paint)
-m.cube(H, "cheeks", (-5.2, Y(-3), -8.5), (5.2, Y(3.4), 0.5), face_paint)
-m.cube(H, "nape", (-3.6, Y(-3), -1.5), (3.6, Y(3), 4), face_paint, rot=("x", -22.5))
-m.cube(H, "brow", (-4.9, Y(3.4), -11.5), (4.9, Y(5.6), -5), solid(GOLD, 1.4, 3.2, 1, Y(3.4), Y(5.6)), rot=("x", 22.5))
-m.cube(H, "bridge", (-2.6, Y(2.6), -17), (2.6, Y(5), -8), snout_paint, rot=("x", -22.5))
-m.cube(H, "snout", (-3.4, Y(-0.6), -21), (3.4, Y(3.4), -9), snout_paint)
-m.cube(H, "lip", (-2.9, Y(0.2), -23.4), (2.9, Y(4.4), -19), snout_paint, rot=("x", 22.5))
-m.cube(H, "palate", (-2.8, Y(-1.1), -20.4), (2.8, Y(-0.4), -8), solid(CLAY, 1, 1))
-for s, n in ((-1, "r"), (1, "l")):
-    def X(a, b, s=s):
-        return sorted((a * s, b * s))
-    x0, x1 = X(1.5, 3.9)
-    m.cube(H, "nostril", (x0, Y(2.6), -20.4), (x1, Y(4.8), -17.4), solid(CLAY, 2.4, 4.4, 1, Y(2.6), Y(4.8)))
-    x0, x1 = X(4.4, 6.1)
-    m.cube(H, "eye", (x0, Y(0.9), -10.4), (x1, Y(4.4), -6.9), eye_paint)
-    x = 3.3 * s
-    m.cube(H, "teeth", (x, Y(-2.2), -20), (x, Y(-0.4), -10), teeth_paint(Y(-2.2), 1.8, False))
-    x0, x1 = X(2.7, 3.7)
-    m.cube(H, "fang", (x0, Y(-5.2), -20.8), (x1, Y(0), -19.4), solid(IVORY, 2, 0.6, 1, Y(-5.2), Y(0)), rot=("x", -22.5))
-    x = 5.45 * s
-    m.cube(H, "brow_curl", (x, Y(1), -6), (x, Y(7), 0), curl_paint(Y(4), -3, 3))
-    m.bone(f"ear_{n}", (4.4 * s, Y(2.4), -1), H, rot=(12, 28 * s, 0))
-    x0, x1 = X(4.0, 5.0)
-    m.cube(f"ear_{n}", "ear", (x0, Y(1.2), -2), (x1, Y(3.8), 4), solid(CLAY, 2, 4, 1, Y(1.2), Y(3.8)))
-    x = 4.5 * s
-    m.cube(f"ear_{n}", "ear_tip", (x, Y(-0.5), 1), (x, Y(5.5), 11), lock_paint(2, 1, 1, Y(2.5), 10, 3, GOLD, tongues=2))
-
-m.bone("jaw", (0, Y(-2.2), -3), H)
-
-
-def jaw_paint(f, p, u, v, w, hh):
-    y = p[1] - Y0
-    if f == "up":
-        return pick(CLAY, 1)
-    if y > -2.9:
-        return pick(GOLD, 3)
-    return pick(CREAM, 2 if y > -4 else 1)
-
-
-m.cube("jaw", "jaw", (-3.1, Y(-4.8), -18.5), (3.1, Y(-2.3), -1), jaw_paint)
-m.cube("jaw", "chin", (-2.5, Y(-4.9), -20), (2.5, Y(-1.8), -16.6), jaw_paint, rot=("x", 22.5))
-m.cube("jaw", "hinge", (-4.7, Y(-4.4), -6), (4.7, Y(-1.4), 0.5), jaw_paint)
-for s in (-1, 1):
-    m.cube("jaw", "lower_teeth", (2.9 * s, Y(-2.5), -18), (2.9 * s, Y(-0.9), -8), teeth_paint(Y(-2.5), 1.6, True))
-    x0, x1 = sorted((2.1 * s, 3.0 * s))
-    m.cube("jaw", "lower_fang", (x0, Y(-3), -18.6), (x1, Y(0.4), -17.6), solid(IVORY, 0.6, 2, 1, Y(-3), Y(0.4)))
-m.bone("tongue", (0, Y(-2.2), -7), "jaw")
-m.cube("tongue", "tongue", (-1.6, Y(-2.6), -15), (1.6, Y(-1.8), -6), solid(FIRE, 0, 0))
-m.cube("tongue", "tongue_tip", (-1.2, Y(-2.4), -18), (1.2, Y(-1.7), -14.6), solid(FIRE, 0.6, 0.6), rot=("x", -22.5))
-
-
-# ---------------------------------------------------------------- pearl
-def orb(name, bone, c, r):
-    def paint(f, p, u, v, w, hh):
-        x, y = (u + .5) / w - .5, (v + .5) / hh - .5
-        d = math.hypot(x + .12, y + .12)
-        return (255, 255, 246, 255) if d < .28 else (255, 240, 196, 255) if d < .5 else (255, 214, 140, 255)
-    k = r * 0.72
-    for q, (a, b, e) in enumerate(((r, k, k), (k, r, k), (k, k, r))):
-        m.cube(bone, name, (c[0] - a, c[1] - b, c[2] - e), (c[0] + a, c[1] + b, c[2] + e), paint, glow=True)
-
-
-PEARL = (0, Y(-4.4), -18.2)
-m.bone("pearl", PEARL, H)
-orb("pearl", "pearl", PEARL, 2.6)
-
-# ---------------------------------------------------------------- chains: crest, mane, beard
 CHAINS = {}
 
 
-def chain(name, parent, start, lengths, axis, base, build, yaw=0, amp=5, lag=1.0, delay=0.13, phase=0.0):
-    """base = absolute tilt of each link (degrees about X); the clips add waves and drag."""
-    pos, par = list(start), parent
-    for j, l in enumerate(lengths):
-        b = f"{name}_{j + 1}"
-        m.bone(b, pos, par)
-        end = list(pos)
-        end[axis] += l
-        build(b, j, pos, end)
-        pos, par = end, b
-    CHAINS[name] = dict(n=len(lengths), base=base, yaw=yaw, amp=amp, lag=lag, delay=delay, phase=phase)
+def lock(name, parent, start, links, step, half, r, base, curl=(), yaw=0, tongues=4, amp=5, lag=0.7, seed=0.0, glow=False, flat=0.6, round_tip=0.0):
+    """Chain of bones carrying one lock. base = first pitch, curl = pitch added at each later link."""
+    total = links * step
+    CHAINS[name] = (links, amp, lag, seed)
+    for i in range(links):
+        z = start[2] + i * step
+        r_i = (base, yaw, 0) if i == 0 else (curl[(i - 1) % len(curl)] if curl else 0, 0, 0)
+        bone(f"{name}_{i}", (start[0], start[1], z), parent if i == 0 else f"{name}_{i - 1}", r_i)
+        for tag, ax, hw in (("tall", 1, half), ("flat", 0, half * flat)):
+            if not hw:
+                continue
+            lo, hi = [start[0], start[1], z - 0.3], [start[0], start[1], z + step + 0.3]
+            lo[ax] -= hw
+            hi[ax] += hw
+            m.cube(f"{name}_{i}", tag, lo, hi, lock_paint(start, total, hw, r, tongues, ax, seed, round_tip=round_tip), glow=glow)
 
 
-C0 = (0, Y(2.4), -21.2)
-CL = [5.6, 5.4, 5.1, 4.8, 4.5, 4.3, 4.1, 4.0]
+# ------------------------------------------------------------------ head
+HY = HEAD_Y + 1.5
+HEAD_PITCH = 13                              # world pitch of the head; positive lifts the snout
+bone("head", (0, HEAD_Y, 1), "body_0", (HEAD_PITCH - REST[0], -SWAY[0], 0))
 
 
-def crest_link(b, j, a, e):
-    T = sum(CL)
-    d = (a[1] - C0[1]) / T
-    w, dz = 1.0 * (1 - d) + 0.2, 1.2 * (1 - d) + 0.2
-    lo, hi = a[1] - 0.6, e[1] + (0.4 if j < 7 else -2)
-    m.cube(b, "crest_core", (-w, lo, a[2] - dz), (w, hi, a[2] + dz), solid(FIRE, 0, 1.2, 1, C0[1], C0[1] + T))
-    reach = 8
-    P = crest_paint(C0[1], T, 6.6, 1.7)
-    # Two planes in a narrow X keep the flame visible from the front.
-    for turn in (-22.5, 22.5):
-        m.cube(b, "crest_flame", (0.03 * j, a[1] - 1.5 * (j > 0), a[2] - reach), (0.03 * j, e[1], a[2] + reach), P, rot=("y", turn))
+def at(x, y, z):
+    return (x, HY + y, z)
 
 
-chain("crest", H, C0, CL, 1, [-34, -20, 4, 36, 66, 80, 62, 28], crest_link, amp=4, lag=0.5, delay=0.1)
+def skin(r=GOLD, base=2.9, lo=-3.0, hi=8.0, line=0.0):
+    def paint(f, p, a, b, w, hh):
+        y = (p[1] - HY - lo) / (hi - lo)
+        row = math.floor(p[1] / 2)
+        spot = -0.8 if line and (p[2] + 2 * (row % 2)) % 4 < 0.6 else 0
+        if f == "up":
+            edge = 1 if a in (0, w - 1) else 0
+            return pick(r, base + 0.1 + edge + (-1.2 if (abs(p[0]) + p[2] * 0.25) % 2 < 0.7 else 0.3 * sin(p[2] * 0.9)))
+        rim = 0.7 if f != "down" and b == 0 else 0
+        return pick(r, base - 1 + 2.2 * y + spot + rim)
+    return paint
 
 
-def lock(ramp_, half, total, thick, seed):
-    def build(b, j, a, e):
-        d = (a[2] - build.z0) / total
-        t = thick * (1 - d) + 0.25
-        P = lock_paint(2, 1, build.z0, a[1], total, half, ramp_, tongues=5, seed=seed)
-        x = a[0]
-        if d < 0.7:
-            m.cube(b, "strand", (x - t, a[1] - t * 1.3, a[2] - 0.5), (x + t, a[1] + t * 1.3, e[2] + 0.2),
-                   lambda f, p, u, v, w, hh: pick(ramp_, 1.8 + 1.2 * ((v // 2) % 2) + d))
-        m.cube(b, "lock", (x, a[1] - half, a[2]), (x, a[1] + half, e[2]), P)
-    return build
+def lip(f, p, a, b, w, hh):
+    return pick(RED, 3.6 if b == 0 else 2.4) if f not in ("down", "up") else pick(RED, 1.2)
 
 
-def mane(name, start, lengths, base, half, thick, yaw=0, seed=0.0, **k):
-    b = lock(JADE, half * 1.25, sum(lengths), thick * 0.72, seed)
-    b.z0 = start[2]
-    chain(name, H, start, lengths, 2, base, b, yaw=yaw, phase=seed, **k)
+def teeth(y0, tall, up):
+    def paint(f, p, a, b, w, hh):
+        along = p[2] if f in ("east", "west") else p[0]
+        y = (p[1] - y0) / tall
+        y = y if up else 1 - y
+        return CLEAR if y > 1 - 1.5 * abs((along % 2) - 1) else pick(IVORY, 2.2 - 1.4 * y if y > 0.2 else 0.4)
+    return paint
 
 
-mane("mane_top", (0, Y(4.6), -2), [8, 8, 7, 6, 5], [-30, -14, 14, 10, -14], 5, 1.5, seed=0.1)
-for s, n in ((-1, "r"), (1, "l")):
-    mane(f"mane_mid_{n}", (3.4 * s, Y(2.4), 0), [8, 8, 7, 6], [-8, 10, 20, -4], 4.5, 1.3, yaw=20 * s, seed=0.35)
-    mane(f"mane_low_{n}", (3.6 * s, Y(-1.2), 0.5), [7, 7, 6], [18, 30, 8], 3.6, 1.0, yaw=26 * s, seed=0.6)
-
-b_ = lock(JADE, 3.2, 20, 0.9, 0.2)
-b_.z0 = -16.5
-chain("beard", "jaw", (0, Y(-4.4), -16.5), [7, 7, 6], 2, [66, 38, 4], b_, amp=7, phase=0.2)
-
-# ---------------------------------------------------------------- legs
-LEGB = []
+def box(name, lo, hi, paint, b="head", **k):
+    m.cube(b, name, at(*lo), at(*hi), paint, **k)
 
 
-def leg_paint(f, p, u, v, w, hh):
-    zi, yi = int(math.floor(p[2] * 2)), int(math.floor(p[1] * 2))
-    i = 3.4 if f in ("north", "east", "west") else 2.6
-    if yi % 4 == 0 and (zi + yi // 4) % 3:
-        i -= 0.8
-    return pick(CLAY, i)
+box("skull", (-5.5, -3, -10), (5.5, 7.5, 3), skin(line=1))
+box("crown", (-3.4, 7, -9), (3.4, 8.8, 2), skin(base=3))
+box("cheek", (-7, -3.5, -7.5), (7, 3, 0.5), skin(line=1, base=2.6))
+box("snout", (-4.4, 0, -23), (4.4, 4.6, -9.5), skin(line=1))
+box("bridge", (-2.2, 4.2, -22), (2.2, 6, -8), skin(base=3.2))
+box("nose", (-5, 0.4, -28), (5, 5.6, -22.5), skin(base=3.2))
+box("nose_top", (-3.6, 5, -28.4), (3.6, 7.4, -24), skin(base=3.6), rot=("x", 22.5))
+box("lip", (-5.4, -1.6, -28.6), (5.4, 0.6, -8), lip)
+box("teeth_side_l", (5, -3.8, -27), (5, -1.5, -10), teeth(HY - 3.8, 2.3, False))
+box("teeth_side_r", (-5, -3.8, -27), (-5, -1.5, -10), teeth(HY - 3.8, 2.3, False))
+box("teeth_front", (-5, -3.8, -28.2), (5, -1.5, -28.2), teeth(HY - 3.8, 2.3, False))
 
 
-def leg(name, seg, s):
-    d = girth(seg)
-    k = 1.0 if name.startswith("front") else 0.88
-    x, y, z = s * (d / 2 - 0.4), Y(-d * 0.12), (Z[seg] + Z[seg + 1]) / 2
-    n = f"leg_{name}"
-    u, l = 9.5 * k, 9 * k
-    m.bone(n, (x, y, z), seg_name(seg))
-    m.cube(n, "thigh", (x - 1.9 * k, y - u * 0.62, z - 2.5 * k), (x + 1.9 * k, y + 2 * k, z + 2.5 * k), leg_paint)
-    m.cube(n, "upper", (x - 1.4 * k, y - u - 0.8, z - 1.7 * k), (x + 1.4 * k, y - u * 0.5, z + 1.7 * k), leg_paint)
-    m.bone(f"{n}_shin", (x, y - u, z), n)
-    m.cube(f"{n}_shin", "shin", (x - 1.15 * k, y - u - l, z - 1.35 * k), (x + 1.15 * k, y - u + 0.7, z + 1.35 * k), leg_paint)
-    # Elbow tuft streams back in the same rhythm as the mane.
-    m.cube(f"{n}_shin", "tuft", (x, y - u - 3, z + 0.6), (x, y - u + 3, z + 10.6),
-           lock_paint(2, 1, z + 0.6, y - u, 10, 3, JADE, tongues=3))
-    fy = y - u - l
-    m.bone(f"{n}_foot", (x, fy, z), f"{n}_shin")
-    m.cube(f"{n}_foot", "palm", (x - 1.7 * k, fy - 1.2, z - 2.4 * k), (x + 1.7 * k, fy + 1, z + 1.6 * k), solid(GOLD, 1, 3, 1, fy - 1.2, fy + 1))
-    for q in (-1, 0, 1):                               # three claws
-        t = m.bone(f"{n}_claw_{q + 2}", (x + q * 1.2 * k, fy, z - 1.8 * k), f"{n}_foot", rot=(-14, -24 * q, 0))
-        cx = x + q * 1.2 * k
-        m.cube(t, "toe", (cx - 0.65, fy - 1, z - 5.4 * k), (cx + 0.65, fy + 0.5, z - 1.4 * k), solid(GOLD, 1.4, 3.4, 1, fy - 1, fy + 0.5))
-        m.cube(t, "claw", (cx - 0.4, fy - 1.2, z - 7.8 * k), (cx + 0.4, fy - 0.2, z - 5 * k), solid(IVORY, 2, 0.6, 2, z - 7.8 * k, z - 5 * k), rot=("x", -22.5))
-    LEGB.append((n, seg, s, name.startswith("front")))
+def tusk(f, p, a, b, w, hh):
+    return pick(IVORY, 2 - 1.6 * b / hh)
 
 
-for part, seg in LEGS.items():
-    for s, n in ((-1, "r"), (1, "l")):
-        leg(f"{part}_{n}", seg, s)
-
-# ---------------------------------------------------------------- roar effects
-FX = []
+def nostril(f, p, a, b, w, hh):
+    if f == "north" and b >= hh - 2 and 1 <= a < w - 1:
+        return RED[0]
+    return pick(GOLD, 4.6 - 2.2 * b / hh) if f != "up" else pick(GOLD, 4)
 
 
-def ribbon_paint(f, p, u, v, w, hh):
-    d = (PEARL[2] - p[2]) / 40
-    o = (p[1] - PEARL[1]) - 2.2 * math.sin(d * 8)
-    k = (d * 4 + (0.5 if o > 0 else 0)) % 1
-    reach = 3.6 * math.sin(math.pi * min(1, d * 0.9 + 0.08)) ** 0.7 * (0.5 + 0.5 * (1 - k))
-    if abs(o) > reach or d > 0.99:
+def eye(f, p, a, b, w, hh):
+    x, y = a + 0.5 - w / 2, b + 0.5 - hh / 2
+    d = math.hypot(x, y)
+    if f in ("up", "down", "south"):
+        return pick(CREAM, 2)
+    if abs(x) < 1.1 and abs(y) < 3.2:
+        return INK                                             # upright slit pupil
+    return pick(FIRE, 2.2 - y * 0.4) if d < 5.4 else pick(CREAM, 2.4 if y < 0 else 1)
+
+
+def curl(f, p, a, b, w, hh):
+    x, y = a + 0.5 - w / 2, b + 0.5 - hh / 2
+    d, turn = math.hypot(x, y), math.atan2(y, x)
+    if d > min(w, hh) / 2 + 0.2:
         return CLEAR
-    return pick(FIRE, 3.4 - 3.2 * abs(o) / max(0.6, reach) - d * 0.8)
+    return pick(GOLD, 4.8 if (d / 1.5 - turn / pi) % 2 < 1 else 1.2)
 
 
-for q in range(6):
-    b = m.bone(f"fx_ribbon_{q + 1}", PEARL, "pearl", rot=(0, 0, 0))
-    FX.append(b)
-    m.cube(b, "ribbon", (0, PEARL[1] - 6, PEARL[2] - 40), (0, PEARL[1] + 6, PEARL[2] - 1), ribbon_paint, glow=True)
-    # A second blade at an angle, so no ribbon thins to a line when seen edge-on.
-    m.cube(b, "ribbon_cross", (0, PEARL[1] - 6, PEARL[2] - 40), (0, PEARL[1] + 6, PEARL[2] - 1), ribbon_paint, rot=("z", 45), glow=True)
+for sgn, side in ((1, "l"), (-1, "r")):
+    def sbox(name, lo, hi, paint, **k):
+        x = sorted((lo[0] * sgn, hi[0] * sgn))
+        box(f"{name}_{side}", (x[0], *lo[1:]), (x[1], *hi[1:]), paint, **k)
+    sbox("tusk", (4.4, -7, -26), (5.9, -1.5, -24), tusk)
+    sbox("tusk_back", (4.5, -5, -13), (5.7, -1.5, -11.4), tusk)
+    sbox("nostril", (1.8, 2.2, -29.4), (5.8, 5.6, -25.4), nostril)
+    sbox("nose_scroll", (5.85, 1.6, -29), (5.85, 6.6, -24), curl)
+    sbox("snout_ridge", (3.4, 3.6, -21), (5, 5.4, -10), skin(RED, 4))
+    sbox("socket", (4.8, 0.4, -12.6), (7.6, 7.6, -4.6), skin(RED, 2.6))
+    sbox("eye", (5.2, 1.6, -13.4), (9, 6.8, -7.6), eye)
+    sbox("brow", (4, 6.6, -14.4), (9.4, 8.2, -6.4), skin(RED, 4), rot=("x", -22.5))
+    sbox("brow_rim", (5, 7.9, -13.2), (8.6, 9, -6), skin(GOLD, 4), rot=("x", -22.5))
+    lock(f"brow_{side}", "head", at(sgn * 6.4, 9, -8), 3, 4.6, 3.4, FLAME, -34, (14, -18), yaw=sgn * 18, tongues=2.5, amp=3, seed=0.7, flat=0.8)
+    sbox("curl", (7.3, 2.4, -4.6), (7.3, 8.8, 1.8), curl)
+    # Layered cheek mane, spread like a wing.
+    for k in range(7):
+        tilt = -52 + 17 * k
+        long = 5 + (k in (2, 3, 4)) + (k == 3)
+        lock(f"mane_{side}{k}", "head", at(sgn * (5.6 + 0.5 * (k % 2)), 5.4 - 1.4 * k, -1.5 + 0.4 * k), 3, long * 1.5, 3.5, JADE,
+             tilt, (-13,), yaw=sgn * (20 + 5 * (k % 3)), tongues=2.5, amp=4, seed=k * 0.9 + sgn, flat=0.55)
+    # Whisker ribbon from the snout and a small ear flame.
+    lock(f"whisker_{side}", "head", at(sgn * 5.2, 2.2, -24.5), 7, 5, 2.2, FLAME, 14, (-16, 10, 22, 12, -20, -24), yaw=sgn * 40, tongues=3, amp=7, seed=sgn, flat=0.8)
+    lock(f"ear_{side}", "head", at(sgn * 5, 7.6, -2), 3, 4.4, 3, GOLD, -42, (12, -26), yaw=sgn * 30, tongues=2, amp=3, seed=2)
+    # Long streamers that echo the loops of the body.
+    lock(f"streamer_{side}", "head", at(sgn * 2.6, 7.4, 0), 12, 7.6, 5.2, FLAME if sgn > 0 else JADE, -44 if sgn > 0 else -30,
+         (24, 26, 14, -22, -30, -24, 10, 26, 24, -6, -22) if sgn > 0 else (12, 24, 24, 4, -20, -28, -18, 14, 24, 16, -14),
+         yaw=sgn * 9, tongues=7, amp=6, lag=0.55, seed=1.5 * sgn, flat=0.7)
+
+# Broad leaf-shaped flame crest rising from the upper lip.
+lock("crest", "head", at(0, 6.4, -25), 5, 5.4, 9.4, FLAME, -108, (-10, 6, 20, 24), tongues=6, amp=3.5, seed=0.4, flat=0.36, round_tip=0.9)
+lock("crest_core", "crest_0", at(0, 6.4, -25), 4, 6, 4, GOLD, 0, (-9, 10, 20), tongues=4, amp=0, seed=1.2, flat=1.0, round_tip=0.8)
+
+JAW = -33
+bone("jaw", at(0, -2.4, -5), "head", (JAW, 0, 0))
+box("jaw_bone", (-4.4, -6.4, -23), (4.4, -3.2, -2), skin(GOLD, 2.6, -8, -2), b="jaw")
+box("jaw_tip", (-3.8, -6, -26), (3.8, -2.6, -22), skin(GOLD, 3.2, -8, -2), b="jaw")
+box("jaw_lip", (-5, -3.8, -25), (5, -2.2, -6), lip, b="jaw")
+for x, side in ((4.6, "l"), (-4.6, "r")):
+    box(f"jaw_teeth_{side}", (x, -2.4, -24), (x, -0.4, -9), teeth(HY - 2.4, 2, True), b="jaw")
+    box(f"jaw_tusk_{side}", (x - 0.7, -2.6, -25.2), (x + 0.7, 1.4, -23.6), lambda f, p, a, b, w, hh: pick(IVORY, 0.4 + 1.8 * (1 - b / hh)), b="jaw")
+box("jaw_teeth_front", (-4, -2.4, -25.6), (4, -0.4, -25.6), teeth(HY - 2.4, 2, True), b="jaw")
+tongue = lambda f, p, a, b, w, hh: pick(RED, 4.4 if abs(p[0]) > 0.6 else 3)  # noqa: E731
+box("tongue", (-2.4, -2.6, -17), (2.4, -1.6, -5), tongue, b="jaw")
+bone("tongue_tip", at(0, -2.1, -17), "jaw", (24, 0, 0))
+box("tongue_tip", (-1.8, -2.5, -23), (1.8, -1.6, -16.7), tongue, b="tongue_tip")
+for k, (x, tilt, long) in enumerate(((0, 62, 6.5), (2.6, 44, 5.5), (-2.6, 44, 5.5))):
+    lock(f"beard_{k}", "jaw", at(x, -5.6, -20 + 2 * abs(x)), 4, long, 3, JADE, tilt, (-14, -20, -16), yaw=8 * x, tongues=3, amp=6, seed=k)
+
+bone("pearl", at(0, -7.4, -21), "head")
+for k, (a, b_, c) in enumerate(((3.4, 2.2, 2.2), (2.2, 3.4, 2.2), (2.2, 2.2, 3.4), (2.9, 2.9, 1.3), (1.3, 2.9, 2.9), (2.9, 1.3, 2.9))):
+    box(f"pearl_{k}", (-a, -7.4 - b_, -21 - c), (a, -7.4 + b_, -21 + c), lambda f, p, u, v, w, hh: pick(FIRE, 3.1 - 1.4 * v / hh + (0.6 if u < w / 2 else 0)), b="pearl", glow=True)
 
 
-def ring_paint(f, p, u, v, w, hh):
-    x, y = p[0], p[1] - PEARL[1]
-    r, a = math.hypot(x, y), math.atan2(y, x) / (2 * math.pi) * 12
-    out = 14 + 4.5 * (1 - (a % 1)) ** 1.3
-    if r > out or r < 12:
-        return CLEAR
-    return pick(FIRE, 3.4 - (r - 12) / (out - 12 + .01) * 2.6)
+# ------------------------------------------------------------------ legs
+def limb(base):
+    def paint(f, p, a, b, w, hh):
+        if f == "south":
+            return pick(CREAM, 2.4 - (1 if p[1] % 2 < 0.6 else 0))
+        row = math.floor(p[1] / 1.5)
+        return pick(GOLD, base + 1.4 * (0.5 - b / hh) - (1 if (p[2] + 1.5 * (row % 2)) % 3 < 0.6 else 0))
+    return paint
 
 
-m.bone("fx_ring", PEARL, "pearl")
-m.cube("fx_ring", "ring", (-19, PEARL[1] - 19, PEARL[2]), (19, PEARL[1] + 19, PEARL[2]), ring_paint, glow=True)
-m.bone("fx_halo", PEARL, "pearl")
+LEGS = {}
 
 
-def halo_paint(f, p, u, v, w, hh):
-    x, y = (u + .5) / w * 2 - 1, (v + .5) / hh * 2 - 1
-    r, a = math.hypot(x, y), math.atan2(y, x) / (2 * math.pi) * 8
-    out = 0.45 + 0.55 * abs(a % 1 - 0.5) * 2
-    return CLEAR if r > out else pick(FIRE, 3.3 - 2.4 * r / out)
+def leg(name, i, sgn, scale, pose):
+    """pose = world pitch of thigh, shin and foot; 0 hangs straight down, positive swings forward."""
+    a, n = segs[i]
+    t = girth(a)
+    z, y, x = a + n / 2, HEAD_Y - t * 0.12, sgn * (t * 0.4)
+    thigh, shin = 15 * scale, 16 * scale
+    LEGS[name] = pose
+    bone(f"{name}_thigh", (x, y, z), f"body_{i}", (pose[0] - REST[i], -SWAY[i] + sgn * 10, 0))
+    q = limb(3)
+
+    def part(b, tag, lo, hi, paint=q, **k):
+        m.cube(f"{name}_{b}", tag, (x + lo[0] * scale, y + lo[1] * scale, z + lo[2] * scale), (x + hi[0] * scale, y + hi[1] * scale, z + hi[2] * scale), paint, **k)
+    part("thigh", "haunch", (-2.9, -8, -4.8), (2.9, 4, 4.8))
+    part("thigh", "haunch_low", (-2.5, -11.5, -3.8), (2.5, -6, 3.8))
+    part("thigh", "scroll", (3 * sgn, -7, -4.4), (3 * sgn, 1.8, 4.4), curl)
+    part("thigh", "thigh", (-2, -16, -2.7), (2, -7, 2.7))
+    bone(f"{name}_shin", (x, y - thigh, z), f"{name}_thigh", (pose[1] - pose[0], 0, 0))
+    part("shin", "knee", (-2.3, -17.4, -2.6), (2.3, -12.6, 2.6), limb(3.8))
+    part("shin", "calf", (-2, -24, -2.4), (2, -16, 2.6))
+    part("shin", "shin", (-1.6, -32, -1.8), (1.6, -22, 1.8))
+    bone(f"{name}_foot", (x, y - thigh - shin, z), f"{name}_shin", (pose[2] - pose[1], 0, 0))
+    part("foot", "palm", (-2.6, -33.4, -3.4), (2.6, -29.6, 2), limb(3.6))
+    claw = lambda f, p, a_, b_, w, hh: pick(IVORY, 2.2 - 1.2 * b_ / hh)  # noqa: E731
+    for k, (cx, turn) in enumerate(((0, 0), (2, -20), (-2, 20))):
+        toe = f"{name}_toe{k}"
+        bone(toe, (x + cx * scale, y - 31.6 * scale, z - 2.6 * scale), f"{name}_foot", (0, turn, 0))
+        part(f"toe{k}", "toe", (cx - 0.9, -32.4, -8), (cx + 0.9, -30.2, -2), limb(4.2))
+        part(f"toe{k}", "claw", (cx - 0.6, -32.4, -12), (cx + 0.6, -31, -7.4), claw, rot=("x", -22.5))
+        part(f"toe{k}", "hook", (cx - 0.45, -36.2, -12), (cx + 0.45, -32.8, -10.8), claw, rot=("x", 22.5))
+    part("foot", "spur", (-0.6, -32.6, 1.6), (0.6, -31.4, 5.6), claw, rot=("x", 22.5))
+    # Flame ribbon streaming from the elbow.
+    lock(f"{name}_flame", f"{name}_shin", (x, y - thigh, z + 1.5 * scale), 6, 5.4 * scale, 3.4 * scale, FLAME, -pose[1] - 14, (-22, 20, 28, -16, -26), yaw=sgn * 12, tongues=4, amp=7, seed=sgn + i, flat=0.7)
 
 
-for ax in range(3):
-    lo, hi = [c - 6 for c in PEARL], [c + 6 for c in PEARL]
-    lo[ax] = hi[ax] = PEARL[ax]
-    m.cube("fx_halo", "halo", lo, hi, halo_paint, glow=True)
-SPARKS = []
-for q in range(10):
-    b = m.bone(f"fx_spark_{q + 1}", PEARL, "root")
-    r = 0.45 + 0.35 * h("s", q)
-    m.cube(b, "spark", [c - r for c in PEARL], [c + r for c in PEARL], lambda *a: FIRE[2], glow=True, rot=("z", 45))
-    SPARKS.append(b)
+def valley(k):
+    """Segment at the bottom of loop k, where the legs grow."""
+    return min(range(N), key=lambda i: abs(phase(segs[i][0]) - (2 * k + 1) * pi))
 
 
-# ---------------------------------------------------------------- pose solver
-def rx(a):
-    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+FRONT, HIND = valley(0), valley(1)
+leg("arm_l", FRONT, 1, 1.2, (38, 92, 60))
+leg("arm_r", FRONT, -1, 1.2, (-34, 34, 0))
+leg("leg_l", HIND, 1, 1.1, (46, -22, 14))
+leg("leg_r", HIND, -1, 1.1, (-30, -74, -34))
+tip = segs[-1][0] + segs[-1][1]
+lock("tail_flame", f"body_{N - 1}", (0, HEAD_Y, tip - 1.5), 5, 5, 4.4, FLAME, 0, (-16, -20, 14, 20), tongues=5, amp=8, seed=3, flat=0.6)
+
+# ------------------------------------------------------------------ roar effects
+BLAST = 9
+for k in range(BLAST):
+    a = 2 * pi * k / BLAST
+    lock(f"fx_ray{k}", "head", at(0, -6, -24), 3, 11, 5, BLAZE, 180 - 40 * sin(a), (9 * sin(a * 2), -12 * sin(a)), yaw=-46 * cos(a), tongues=4, amp=0, seed=k, glow=True, flat=0.7)
 
 
-def ry(a):
-    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+def ring_paint(f, p, a, b, w, hh):
+    x, y = a + 0.5 - w / 2, b + 0.5 - hh / 2
+    d, turn = math.hypot(x, y) / (w / 2), math.atan2(y, x)
+    edge = 0.84 + 0.14 * ((turn * 14 / pi) % 1)
+    return pick(FIRE, 4.4 - 5 * abs(d - 0.76) / 0.12 * 0.5) if 0.66 < d < edge else CLEAR
 
 
-def euler(r):
-    """Angles for the bone order Z * Y * X."""
-    return tuple(math.degrees(v) for v in (math.atan2(r[2, 1], r[2, 2]), math.asin(max(-1, min(1, -r[2, 0]))), math.atan2(r[1, 0], r[0, 0])))
+bone("fx_ring", at(0, -6, -30), "head")
+box("ring", (-13, -19, -30), (13, 7, -30), ring_paint, b="fx_ring", glow=True)
+FX = [f"fx_ray{k}_0" for k in range(BLAST)] + ["fx_ring"]
 
 
-def smooth(a, b, x):
-    x = max(0, min(1, (x - a) / (b - a)))
-    return x * x * (3 - 2 * x)
+# ------------------------------------------------------------------ motion
+def bake(name, length, loop, count, pose, extra=None):
+    """Sample pose(t) -> (spine pitch deltas, sway deltas, {bone: delta}, root offset) into keys."""
+    tracks = {}
+    for k in range(count + 1):
+        t = length * k / count
+        d, w, more, lift = pose(t)
+        for i in range(N):
+            dx, dy = spine_local(i, d, w)
+            tracks.setdefault(f"body_{i}", {}).setdefault("rotation", []).append((t, (dx, dy, 0)))
+        for b, r in more.items():
+            tracks.setdefault(b, {}).setdefault("rotation", []).append((t, r))
+        tracks.setdefault("root", {}).setdefault("position", []).append((t, lift))
+    for b, chans in (extra or {}).items():
+        tracks.setdefault(b, {}).update(chans)
+    for b in FX:
+        tracks.setdefault(b, {}).setdefault("scale", [(0, (0, 0, 0), "step"), (length, (0, 0, 0), "step")])
+    m.clip(name, length, loop, tracks)
 
 
-def lerp_keys(keys, t):
-    """Eased interpolation between (time, value) keys; values are numbers or lists."""
-    for (t0, a), (t1, b) in zip(keys, keys[1:]):
-        if t <= t1:
-            k = smooth(t0, t1, t)
-            return [x + (y - x) * k for x, y in zip(a, b)] if isinstance(a, (list, tuple)) else a + (b - a) * k
-    return keys[-1][1]
+def ripple(clock, pitch, sway, gain=1.0):
+    d = [pitch * sin(2 * pi * a / 150 - clock) * (0.45 + 0.75 * a / TOTAL) for a, _ in segs]
+    w = [sway * sin(2 * pi * a / 210 - clock + 1) * (0.4 + 0.8 * a / TOTAL) for a, _ in segs]
+    more = {}
+    for name, (links, amp, lag, seed) in CHAINS.items():
+        for i in range(links):
+            if amp:
+                more[f"{name}_{i}"] = (gain * amp * (0.5 + 0.18 * i) * sin(clock * 1 - lag * i - seed), gain * amp * 0.5 * sin(clock - lag * i - seed + 1.4), 0)
+    return d, w, more
 
 
-PER_WAVE = 8.6                    # segments in one S-curve
-CENTRE = np.array([0.0, 0.0, 0.0])  # filled in once the height is known
+def settle(d, w, more, nod=0.0, look=0.0):
+    """Keep the head and feet steady while the body moves under them."""
+    more["head"] = (nod - d[0], look - w[0], 0)
+    return more
 
 
-def solve(q):
-    """q: phase (turns), swing, neck pitches, head pitch/yaw, bend, sway -> local bone angles."""
-    fr = []
-    for i in range(N):
-        w = smooth(0.5, q.get("stiff", 6.8), i)
-        a = q["swing"] * (1 - 0.22 * i / N)
-        wave_ = a * math.sin(2 * math.pi * (i / PER_WAVE - q["phase"]) + 0.6)
-        neck = np.interp(i, range(len(q["neck"])), q["neck"])
-        pitch = w * wave_ + (1 - w) * neck
-        yaw = np.interp(i, (0, 3, 12, 22, N), q["bend"]) + q["sway"] * smooth(0, 6, i) * math.sin(2 * math.pi * (i / 19 - q["phase"]))
-        fr.append(ry(yaw) @ rx(pitch))
-    pts = [np.zeros(3)]
-    for i in range(N):
-        pts.append(pts[-1] + fr[i] @ np.array([0, 0, LEN[i]]))
-    pts = np.array(pts)
-    centre = pts[CHEST - 1:].mean(0)
-    out = {"root": pts[CHEST] - centre + CENTRE + np.array(q.get("move", (0, 0, 0)))}
-    for i in range(N):
-        ref = np.eye(3) if i == CHEST else fr[i - 1] if i > CHEST else fr[i + 1]
-        out[seg_name(i)] = euler(ref.T @ fr[i])
-    head = ry(q["head"][1]) @ rx(q["head"][0])
-    out["head"] = euler(fr[0].T @ head)
-    for n, seg, s, front in LEGB:
-        up, shin, foot = q["leg"](front, s)
-        body = np.array(fr[seg])
-        yaw = math.degrees(math.atan2(body[0, 2], body[2, 2]))
-        own = math.degrees(math.atan2(body[2, 1], body[1, 1]))
-        out[n] = euler(body.T @ ry(yaw + 10 * s * -1) @ rx(up + own * 0.3))
-        out[f"{n}_shin"], out[f"{n}_foot"] = (shin, 0, 0), (foot, 0, 0)
-    for name, c in CHAINS.items():
-        prev = 0
-        for j in range(c["n"]):
-            g = c["base"][j] * q.get("flat", 1) + q.get("lift", 0) * (j + 1) / c["n"]
-            g += c["amp"] * q["flow"] * (0.6 + 0.35 * j) * math.sin(2 * math.pi * (q["beat"] - j * c["delay"] - c["phase"]))
-            g += c["lag"] * q["drag"](j)
-            out[f"{name}_{j + 1}"] = (g - prev, c["yaw"] if j == 0 else 0, 0)
-            prev = g
-    out["jaw"] = (-q["jaw"], 0, 0)
-    out["tongue"] = (q.get("tongue", 0), 0, 0)
-    for s, n in ((-1, "r"), (1, "l")):
-        out[f"ear_{n}"] = (12 + 6 * math.sin(2 * math.pi * q["beat"]) * q["flow"], (28 + q.get("ear", 0)) * s, 0)
-    return out
+def step_legs(more, d, clock, swing):
+    for name, off in (("arm_l", 0), ("arm_r", pi), ("leg_l", pi), ("leg_r", 0)):
+        i = FRONT if name.startswith("arm") else HIND
+        a = swing * sin(clock + off)
+        more[f"{name}_thigh"] = (a - 0.6 * d[i], 0, 0)
+        more[f"{name}_shin"] = (0.8 * swing * sin(clock + off - 0.9), 0, 0)
+        more[f"{name}_foot"] = (0.7 * swing * sin(clock + off - 1.7), 0, 0)
 
 
-NECK = [14, 50, 74, 72, 44, 6, -30]
-BEND = [-8, 14, 58, 52, 30]
-
-
-def idle(t, T=6.0):
-    k = t / T
-    s = lambda a, c=1: math.sin(2 * math.pi * (c * k - a))
-    return dict(phase=k, swing=78, neck=[v + 5 * s(0.1 + 0.05 * i) for i, v in enumerate(NECK)], bend=BEND, sway=9,
-                head=(4 + 4 * s(0.2), -14 + 5 * s(0.45)), jaw=25 + 3 * s(0.1, 2), tongue=5 * s(0.3, 2), flow=1.0, beat=2 * k,
-                drag=lambda j: 0, move=(0, 1.5 * s(0), 0),
-                leg=lambda front, side: ((34 if front else -26) + 7 * s(0.15 * (side + 1) + (0 if front else .4)),
-                                         (-58 if front else 62) + 8 * s(0.2 + 0.15 * side), (34 if front else -20) + 8 * s(0.4 + 0.1 * side)))
+def idle(t, T=5.0):
+    c = 2 * pi * t / T
+    d, w, more = ripple(c, 7, 6)
+    settle(d, w, more, 3 * sin(c - 0.5), 4 * sin(c + 0.6))
+    step_legs(more, d, c, 5)
+    more["jaw"] = (3 * sin(c - 1), 0, 0)
+    more["tongue_tip"] = (8 * sin(2 * c), 0, 0)
+    return d, w, more, (0, 2.4 * sin(c), 0)
 
 
 def fly(t, T=1.8):
-    k = t / T
-    s = lambda a, c=1: math.sin(2 * math.pi * (c * k - a))
-
-    def legs(front, side):
-        a = 0.25 * (side + 1) + (0 if front else 0.35)
-        return (-12 if front else -34) + 34 * s(a), (-34 if front else 40) + 24 * s(a + 0.2), -20 + 26 * s(a + 0.35)
-    return dict(phase=k, swing=82, neck=[v + 7 * s(0.1 + 0.06 * i) for i, v in enumerate([4, 22, 34, 30, 14, 0, -10])],
-                bend=[0, 4, 14, 12, 6], sway=11, head=(-2 + 5 * s(0.25), 3 * s(0.5)), jaw=19 + 4 * s(0.2), tongue=4 * s(0.4),
-                flow=1.7, beat=k, drag=lambda j: 0, flat=0.75, lift=-4, stiff=6, move=(0, 2.5 * s(0.1), 0), leg=legs)
+    c = 2 * pi * t / T
+    d, w, more = ripple(c, 14, 10, 2.0)
+    settle(d, w, more, 5 * sin(c - 0.5), 4 * sin(c))
+    step_legs(more, d, c, 20)
+    more["jaw"] = (8 + 5 * sin(c), 0, 0)
+    more["tongue_tip"] = (10 * sin(c), 0, 0)
+    return d, w, more, (0, 4 * sin(c + 0.4), 0)
 
 
-ROAR = 3.4
-HIT = 1.15
-HEAD_P = [(0, 1.0), (0.75, -26), (1.0, -30), (HIT, 24), (1.3, 32), (2.0, 26), (2.7, -2), (ROAR, 1.0)]
+def track(keys, t):
+    for (a, x), (b, y) in zip(keys, keys[1:]):
+        if t <= b:
+            k = (t - a) / (b - a)
+            return x + (y - x) * k * k * (3 - 2 * k)
+    return keys[-1][1]
 
 
-def roar(t):
-    base = idle(0)
-    h0 = lerp_keys([(0, base["head"][0])] + HEAD_P[1:-1] + [(ROAR, base["head"][0])], t)
-    past = lambda d: lerp_keys([(0, base["head"][0])] + HEAD_P[1:-1] + [(ROAR, base["head"][0])], max(0, t - d))
-    n0 = base["neck"]
-    coil = [-20, 40, 92, 104, 72, 20, -20]
-    rear = [44, 74, 84, 74, 50, 14, -20]
-    neck = lerp_keys([(0, n0), (0.8, coil), (1.0, coil), (1.2, rear), (2.0, rear), (2.8, n0), (ROAR, n0)], t)
-    shake = smooth(HIT, HIT + .1, t) * (1 - smooth(1.8, 2.2, t))
-    j0 = base["jaw"]
-    lg = base["leg"]
-    spread = lerp_keys([(0, 0), (0.9, -0.7), (1.0, -0.7), (1.25, 1), (2.0, 0.85), (2.9, 0), (ROAR, 0)], t)
-    tuck = lambda front, side: tuple(a + spread * b for a, b in zip(lg(front, side), (34, 26, -20) if front else (-24, -26, 14)))
-    burst = lerp_keys([(0, 1), (0.9, 0.5), (HIT, 1.2), (1.5, 2.4), (2.2, 1.6), (3.0, 1), (ROAR, 1)], t)
-    return dict(phase=lerp_keys([(0, 0), (1.0, 0.12), (2.1, 0.82), (ROAR, 1.0)], t), swing=lerp_keys([(0, 78), (0.95, 88), (1.5, 68), (2.6, 78), (ROAR, 78)], t),
-                neck=neck, bend=BEND, sway=9, head=(h0 + shake * 1.8 * math.sin(t * 42), base["head"][1] * lerp_keys([(0, 1), (0.9, 0.4), (2.2, 0.4), (3.0, 1), (ROAR, 1)], t)),
-                jaw=lerp_keys([(0, j0), (0.7, 11), (1.0, 9), (HIT + .02, 48), (1.35, 52), (1.95, 46), (2.6, 21), (ROAR, j0)], t) + shake * 2 * math.sin(t * 37),
-                tongue=base["tongue"] + 14 * shake, flow=burst, beat=lerp_keys([(0, 0), (1.0, 0.4), (2.2, 2.0), (ROAR, 3.0)], t),
-                drag=lambda j: 0.75 * (past(0.05 * (j + 1)) - h0), ear=18 * shake, lift=lerp_keys([(0, 0), (1.0, 0), (1.3, 12), (2.0, 10), (2.8, 0), (ROAR, 0)], t),
-                move=lerp_keys([(0, base["move"]), (0.9, (0, -4, 5)), (1.0, (0, -4, 5)), (1.25, (0, 6, -7)), (2.0, (0, 5, -5)), (2.9, base["move"]), (ROAR, base["move"])], t), leg=tuck)
+REAR = [(0, 0), (0.95, -1), (1.1, -1), (1.3, 1.15), (1.5, 0.9), (2.3, 0.95), (3.4, 0)]
 
 
-# ---------------------------------------------------------------- clips
-CENTRE = np.array([22.0, 37.0, 62.0])
-rest = solve(idle(0))
-PIVOT = np.array([0, Y0, Z[CHEST]])
-for name, v in rest.items():
-    if name != "root":
-        m.bones[name]["rotation"] = [round(a, 3) for a in v]
+def roar(t, T=3.4):
+    c = 2 * pi * t / T
+    p = track(REAR, t)
+    d, w, more = ripple(c, 7, 6, 1 + 0.5 * max(0, p))
+    shake = sin(t * 46) * track([(0, 0), (1.2, 0), (1.35, 1), (2.1, 0.5), (2.6, 0), (3.4, 0)], t)
+    near = [max(0.0, 1 - a / 95) for a, _ in segs]
+    d = [x + 17 * p * n * n for x, n in zip(d, near)]     # the neck coils, then uncoils forward
+    w = [x + 1.5 * shake * n for x, n in zip(w, near)]
+    settle(d, w, more, 3 * sin(c - 0.5) + (22 * p if p < 0 else 15 * p) + 1.6 * shake, 4 * sin(c + 0.6) + 2 * shake)
+    step_legs(more, d, c, 5)
+    more["arm_l_thigh"] = tuple(a + b for a, b in zip(more["arm_l_thigh"], (24 * p, 0, 0)))
+    more["jaw"] = (3 * sin(c - 1) + (24 * -p if p < 0 else -14 * p) + 2 * shake, 0, 0)
+    more["tongue_tip"] = (8 * sin(2 * c) + 14 * max(0, p), 0, 0)
+    for i in range(5):
+        x, y, z = more[f"crest_{i}"]
+        more[f"crest_{i}"] = (x + (7 if p < 0 else -5) * p, y, z)
+    return d, w, more, (0, 2.4 * sin(c) + 3 * p, 3 * p if p < 0 else -5 * p)
 
 
-def bake(fn, times, step="catmullrom"):
-    tracks = {}
-    for t in times:
-        for name, v in solve(fn(t)).items():
-            if name == "root":
-                tracks.setdefault("root", {}).setdefault("position", []).append((t, tuple(v - PIVOT), step))
-            else:
-                r = m.bones[name]["rotation"]
-                d = [((a - b + 180) % 360) - 180 for a, b in zip(v, r)]
-                tracks.setdefault(name, {}).setdefault("rotation", []).append((t, tuple(d), step))
-    return tracks
+bake("idle", 5.0, "loop", 10, idle)
+bake("fly", 1.8, "loop", 8, fly)
+burst = {}
+for k in range(BLAST):
+    t0 = 1.2 + 0.03 * (k * 4 % BLAST)
+    burst[f"fx_ray{k}_0"] = {"scale": [(0, (0, 0, 0), "step"), (t0, (0.2, 0.2, 0.1), "linear"), (t0 + 0.14, (1, 1, 1), "linear"), (t0 + 0.55, (0.85, 0.85, 1.25), "linear"),
+                                       (t0 + 0.8, (0.3, 0.3, 0.9), "linear"), (t0 + 0.95, (0, 0, 0), "linear"), (3.4, (0, 0, 0), "step")]}
+burst["fx_ring"] = {"scale": [(0, (0, 0, 0), "step"), (1.2, (0.2, 0.2, 0.2), "linear"), (1.45, (1.5, 1.5, 1.5), "linear"), (1.75, (2.3, 2.3, 2.3), "linear"), (1.8, (0, 0, 0), "step"), (3.4, (0, 0, 0), "step")],
+                    "position": [(0, (0, 0, 0)), (1.2, (0, 0, 0), "linear"), (1.8, (0, 0, -22), "linear"), (3.4, (0, 0, -22), "linear")],
+                    "rotation": [(0, (0, 0, 0), "linear"), (3.4, (0, 0, 180), "linear")]}
+burst["pearl"] = {"scale": [(0, (1, 1, 1)), (0.95, (0.7, 0.7, 0.7)), (1.25, (1.7, 1.7, 1.7)), (1.9, (1.25, 1.25, 1.25)), (3.4, (1, 1, 1))]}
+bake("roar", 3.4, "once", 20, roar, burst)
 
-
-HIDE = {b: {"scale": [(0, (0, 0, 0), "linear")]} for b in FX + SPARKS + ["fx_ring", "fx_halo"]}
-
-
-def looped(fn, T, n):
-    tr = bake(fn, [T * i / n for i in range(n + 1)])
-    tr["pearl"] = {"scale": [(T * i / 4, (1 + .07 * (i % 2),) * 3) for i in range(5)]}
-    return {**tr, **HIDE}
-
-
-m.clip("idle", 6.0, "loop", looped(idle, 6.0, 16))
-m.clip("fly", 1.8, "loop", looped(fly, 1.8, 10))
-
-times = [0, .2, .4, .6, .75, .9, 1.0, 1.05, 1.1, 1.15, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.05, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, ROAR]
-tr = bake(roar, times)
-s3 = lambda *k: [(t, (v,) * 3 if not isinstance(v, tuple) else v, "linear") for t, v in k]
-tr["pearl"] = {"scale": s3((0, 1), (.7, .8), (1.0, .66), (1.12, 1.0), (1.2, 1.75), (1.35, 1.5), (1.5, 1.65), (1.95, 1.4), (2.5, .94), (2.8, 1.03), (ROAR, 1))}
-for q, b in enumerate(FX):
-    a, e = 60 * q, 1.12 + 0.03 * (q % 3)
-    tr[b] = {"scale": s3((0, 0), (e, 0), (e + .16, (.9, .9, .75)), (e + .5, (1, 1, 1)), (e + .8, (.8, .55, 1.05)), (e + 1.02, 0), (ROAR, 0)),
-             # X opens the cone, Z spins the fan around the breath axis
-             "rotation": [(t, (r_, 0, a + sp), "linear")
-                          for t, r_, sp in ((0, 8, 0), (e, 8, 0), (e + .16, 24, 25), (e + .5, 32, 70), (e + 1.02, 44, 120), (ROAR, 44, 120))]}
-tr["fx_ring"] = {"scale": s3((0, 0), (1.13, 0), (1.17, .2), (1.35, .8), (1.6, 1.1), (1.78, 0), (ROAR, 0)),
-                 "position": s3((0, (0, 0, 0)), (1.13, (0, 0, 0)), (1.6, (0, 0, -12)), (ROAR, (0, 0, -12))),
-                 "rotation": s3((0, (0, 0, 0)), (1.13, (0, 0, 0)), (1.78, (0, 0, 60)), (ROAR, (0, 0, 60)))}
-tr["fx_halo"] = {"scale": s3((0, 0), (.6, 0), (1.0, .55), (1.12, .4), (1.22, 1.7), (1.4, 1.25), (1.6, 1.45), (1.9, 1.05), (2.3, 0), (ROAR, 0)),
-                 "rotation": s3((0, (0, 0, 0)), (ROAR, (0, 0, 200)))}
-
-
-# Sparks live under `root`; start them where the mouth is at the strike.
-def mouth(t):
-    q = solve(roar(t))
-    M, o = np.eye(3), q["root"]
-    mz = lambda e: (lambda c, s: np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]))(math.cos(math.radians(e)), math.sin(math.radians(e)))
-    R = lambda e: mz(e[2]) @ ry(e[1]) @ rx(e[0])
-    M = R(q[seg_name(CHEST)])
-    # the neck hangs off the chest joint, each link pivoting at its rear end
-    p = np.array(o)
-    for i in range(CHEST - 1, -1, -1):
-        M = M @ R(q[seg_name(i)])
-        p = p + M @ np.array([0, 0, -LEN[i]])
-    M = M @ R(q["head"])
-    return p + M @ (np.array(PEARL) - np.array([0, Y0, 0])), M, o
-
-
-p0, M0, _ = mouth(1.2)
-for q, b in enumerate(SPARKS):
-    a = 2 * math.pi * (q / 10 + 0.05 * h("a", q))
-    spread_, reach = 10 + 16 * h("r", q), 26 + 26 * h("d", q)
-    e = 1.16 + 0.12 * h("t", q)
-    keys = []
-    for f_ in (0, .25, .5, .75, 1):
-        t = e + f_ * (0.9 + 0.35 * h("l", q))
-        out = 1 - (1 - f_) ** 2.2
-        w = p0 + M0 @ np.array([spread_ * out * math.cos(a), spread_ * out * math.sin(a), -reach * out]) + np.array([0, 7 * f_ * f_, 0])
-        root = np.array([np.interp(t, [k[0] for k in tr["root"]["position"]], [k[1][n] for k in tr["root"]["position"]]) for n in range(3)])
-        keys.append((t, tuple(w - np.array(PEARL) - root), "linear"))
-    tr[b] = {"position": keys, "scale": s3((0, 0), (e - .01, 0), (e + .06, 1.5), (keys[3][0], .9), (keys[4][0], 0), (ROAR, 0))}
-m.clip("roar", ROAR, "once", tr)
 if __name__ == "__main__":
     m.save(HERE.parent / "models" / "rong_ly.bbmodel")

@@ -127,7 +127,9 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 
 **Boss.** Wide shoulders and a narrow waist, or one arm larger than the other. Put detail on the head, shoulders and hands, and leave the thighs and back quieter. Use one glowing colour, in two or three places.
 
-**Dragon, mount.** Draw the side view first: the spine is a curve, not a straight line. Use 3 to 5 neck and tail bones. Wings need at least two joints, with the membrane drawn on planes.
+**Subject from history or nature.** Look at photographs of the real thing before you design, not only at descriptions, and list what makes its outline different from the generic version. Afterwards compare the render with the photograph side by side, from far away and close up.
+
+**Dragon, mount.** Draw the side view first: the spine is a curve, not a straight line. Use 3 to 5 neck and tail bones. For a coiling serpent, let the heading swing as a sine of the distance along the body: a swing near 100 degrees gives tight loops. Put the pose into the bone rest rotations and let clips add small motion, so the feet and head stay steady. Wings need at least two joints, with the membrane drawn on planes.
 
 **Furniture.** Follow vanilla block sizes. Add thickness changes, legs that taper or lean, and one lived-in detail. Texture should carry the wood grain and nails.
 
