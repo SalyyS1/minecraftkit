@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import io
 import json
+import math
 import re
 import sys
 import tempfile
@@ -32,6 +33,359 @@ def first(**more):
 
 def lines(packs, name):
     return packs.data[f"data/{packs.spec.ns}/function/{name}.mcfunction"].splitlines()
+
+
+# ================================================================ a little world
+# Runs the functions of a data pack without Minecraft: players, tags, scores, storage, summon, tp, spectate. Only the commands that
+# the camera packs use; looks, sounds and texts are ignored. Enough to play a scene, pull the plug and see who gets what back.
+QUIET = ("title", "bossbar", "team", "playsound", "stopsound", "particle", "item", "loot", "attribute", "rotate", "tellraw", "advancement", "say")
+
+
+class Body:
+    def __init__(s, kind, pos=(0, 0, 0), world="minecraft:overworld", name=""):
+        s.kind, s.pos, s.world, s.name, s.tags, s.scores, s.yaw = kind, tuple(map(float, pos)), world, name, set(), {}, 0.0
+        s.mode, s.flying, s.eyes, s.sneaks, s.alive = 0, 0, None, False, True
+
+
+class Place:
+    def __init__(s, who=None, pos=(0, 0, 0), yaw=0.0, world="minecraft:overworld"): s.who, s.pos, s.yaw, s.world = who, pos, yaw, world
+
+    def but(s, **k): return Place(**{**s.__dict__, **k})
+
+
+class Return(Exception): pass
+
+
+class World:
+    def __init__(s, files):
+        s.fn = {n.split("/")[1] + ":" + n.split("/function/")[1][:-11]: b.splitlines() for n, b in files.items() if n.endswith(".mcfunction")}
+        s.tags = {k: files[f"data/minecraft/tags/function/{k}.json"]["values"] for k in ("load", "tick")}
+        s.bodies, s.away, s.fake, s.store, s.time, s.due = [], [], {}, {}, 1000, {}
+        s.reload()
+
+    # ---------------- what a server does
+    def reload(s):
+        for f in s.tags["load"]: s.call(f)
+
+    def restart(s):
+        """Everybody leaves, the world comes back without a loaded chunk; entities appear when somebody joins."""
+        players = [b for b in s.bodies if b.kind == "player"]
+        for b in players: s.leave(b)
+        s.sleeping, s.bodies = s.bodies, []
+        s.reload()
+
+    def join(s, name, pos=(0, 64, 0), mode=0):
+        b = next((b for b in s.away if b.name == name), None)
+        if b: s.away.remove(b)
+        else:
+            b = Body("player", pos, name=name)
+            b.mode = mode
+        s.bodies += [b, *getattr(s, "sleeping", [])]
+        s.sleeping, b.eyes = [], None
+        return b
+
+    def leave(s, b): s.bodies.remove(b); s.away.append(b)
+
+    def run(s, ticks=1):
+        for _ in range(ticks):
+            s.time += 1
+            for f in s.tags["tick"]: s.call(f)
+            for f in [f for f, t in s.due.items() if t <= s.time]:
+                del s.due[f]
+                s.call(f)
+            for b in s.bodies:                                     # a viewer hangs on his camera, and sneaking lets go
+                if b.eyes is not None:
+                    if not b.eyes.alive or b.sneaks: b.eyes = None
+                    else: b.pos, b.world = b.eyes.pos, b.eyes.world
+
+    # ---------------- commands
+    def call(s, name, at=None, args=None):
+        at = at or Place()
+        try:
+            for line in s.fn[name]:
+                if not line or line.startswith("#"): continue
+                if line.startswith("$"): line = re.sub(r"\$\((\w+)\)", lambda m: str(args[m[1]]), line[1:])
+                s.do(line, at)
+        except Return: pass
+
+    def pick(s, text, at):
+        m = re.fullmatch(r"@([a-z])(?:\[(.*)\])?", text)
+        if not m: return [b for b in s.bodies if b.name == text]
+        want = [p.split("=", 1) for p in re.findall(r"[a-z]+=(?:\{[^}]*\}|[^,]*)", m[2] or "")]
+        found = [at.who] if m[1] == "s" else [b for b in s.bodies if m[1] == "e" or b.kind == "player"]
+        limit = 1 if m[1] == "p" else None
+        for k, v in want:
+            no, v = v.startswith("!"), v.removeprefix("!")
+            if k == "tag": found = [b for b in found if b and (v in b.tags) != no]
+            elif k == "type": found = [b for b in found if b and (b.kind != "player" if v[0] == "#" else "minecraft:" + b.kind == v)]
+            elif k == "gamemode": found = [b for b in found if (b.mode == ["survival", "creative", "adventure", "spectator"].index(v)) != no]
+            elif k == "distance": found = [b for b in found if b.world == at.world and math.dist(b.pos, at.pos) <= float(v[2:])]
+            elif k == "scores": found = [b for b in found if all(s.inside(b.scores.get(o), r) for o, r in (p.split("=") for p in v[1:-1].split(",")))]
+            elif k == "limit": limit = int(v)
+            else: raise AssertionError(f"selector {k}")
+        return [b for b in found if b][:limit]
+
+    @staticmethod
+    def inside(v, r):
+        lo, hi = r.split("..") if ".." in r else (r, r)
+        return v is not None and (not lo or v >= int(lo)) and (not hi or v <= int(hi))
+
+    def table(s, who, at): return [s.fake] if who.startswith("#") else [b.scores for b in s.pick(who, at)]
+
+    def key(s, who, o): return (who, o) if who.startswith("#") else o
+
+    def spot(s, words, at):
+        a, out = math.radians(at.yaw), list(at.pos)
+        if words[0][0] == "^":
+            x, y, z = (float(w[1:] or 0) for w in words)
+            return out[0] + x * math.cos(a) - z * math.sin(a), out[1] + y, out[2] + x * math.sin(a) + z * math.cos(a)
+        return tuple(out[k] + float(w[1:] or 0) if w[0] == "~" else float(w) for k, w in enumerate(words))
+
+    def do(s, line, at):
+        """Returns a number, 0 for a command that failed."""
+        w = line.split(" ")
+        if w[0] == "execute": return s.execute(line[8:], at)
+        if w[0] in QUIET: return 1
+        if w[0] == "return":
+            if w[1] == "run": s.do(line[11:], at)
+            raise Return
+        if w[0] == "function":
+            args = s.get(w[4].split(":")[0], w[5] if len(w) > 5 else "") if len(w) > 3 else None
+            if len(w) > 3 and not isinstance(args, dict): return 0
+            s.call(w[1], at, args)
+            return 1
+        if w[0] == "tag":
+            for b in s.pick(w[1], at): (b.tags.add if w[2] == "add" else b.tags.discard)(w[3])
+            return 1
+        if w[0] == "scoreboard": return s.score(w[1:], at)
+        if w[0] == "summon":
+            b = Body(w[1].removeprefix("minecraft:"), s.spot(w[2:5], at), at.world)
+            b.tags = set(re.findall(r'"([\w.]+)"', re.search(r"Tags:\[([^\]]*)\]", line)[1]))
+            s.bodies.append(b)
+            return 1
+        if w[0] == "kill":
+            for b in s.pick(w[1], at): b.alive = False; s.bodies.remove(b)
+            return 1
+        if w[0] == "tp":
+            for b in s.pick(w[1], at): b.pos, b.world = s.spot(w[2:5], at), at.world; b.eyes = None
+            return 1
+        if w[0] == "gamemode":
+            for b in s.pick(w[2], at):
+                b.mode = ["survival", "creative", "adventure", "spectator"].index(w[1])
+                b.flying, b.eyes = {0: 0, 1: b.flying, 2: 0, 3: 1}[b.mode], None
+            return 1
+        if w[0] == "spectate":
+            who = at.who if len(w) == 1 else (s.pick(w[2], at) or [None])[0]
+            if not who or who.mode != 3: return 0
+            who.eyes = None if len(w) == 1 else (s.pick(w[1], at) or [None])[0]
+            return 1
+        if w[0] == "schedule":
+            s.due.pop(w[2], None) if w[1] == "clear" else s.due.__setitem__(w[2], s.time + 20)
+            return 1
+        if w[0] == "time": return s.time
+        if w[0] == "data": return s.data(w[1:], line, at)
+        raise AssertionError(f"unknown command: {line}")
+
+    def get(s, store, path): return s.store.setdefault(store, {}) if not path else s.store.get(store, {}).get(path)
+
+    def data(s, w, line, at):
+        if w[0] == "get": return {"playerGameType": at.who.mode, "abilities.flying": at.who.flying}[w[3]]
+        if w[1] != "storage": return 1                             # looks of an entity
+        box, path = s.store.setdefault(w[2].split(":")[0], {}), w[3]
+        if w[0] == "remove": return int(box.pop(path, None) is not None)
+        if "set value" in line: value = {}
+        elif w[6] == "entity":
+            e = s.pick(w[7], at)[0]
+            value = {"Pos[0]": e.pos[0], "Pos[1]": e.pos[1], "Pos[2]": e.pos[2], "Rotation[0]": e.yaw, "Rotation[1]": 0, "Dimension": e.world}[w[8]]
+        else: value = s.get(w[7].split(":")[0], w[8])
+        if value is None: return 0
+        if "." in path: box[path.split(".")[0]][path.split(".")[1]] = value
+        else: box[path] = dict(value) if isinstance(value, dict) else value
+        return 1
+
+    def score(s, w, at):
+        if w[0] == "objectives" or w[1] in ("enable", "reset"): return 1
+        who, o, k = w[2], w[3], s.key(w[2], w[3])
+        if w[1] == "get": return s.table(who, at)[0].get(k, 0)
+        out = 0
+        for t in s.table(who, at):
+            if w[1] == "operation":
+                v = s.table(w[5], at)[0].get(s.key(w[5], w[6]), 0)
+                t[k] = {"=": lambda a: v, "-=": lambda a: a - v, "%=": lambda a: a % v}[w[4]](t.get(k, 0))
+            else: t[k] = {"set": lambda a, b: b, "add": lambda a, b: a + b, "remove": lambda a, b: a - b}[w[1]](t.get(k, 0), int(w[4]))
+            out = t[k]
+        return out
+
+    def execute(s, rest, at):
+        places, keep = [at], None
+        while True:
+            word, rest = rest.split(" ", 1)
+            if word == "run": break
+            if word in ("as", "at", "in"):
+                x, rest = s.cut(rest)
+                if word == "in": places = [p.but(world=x) for p in places]
+                elif word == "as": places = [p.but(who=b) for p in places for b in s.pick(x, p)]
+                else: places = [p.but(pos=b.pos, world=b.world, yaw=b.yaw) for p in places for b in s.pick(x, p)]
+            elif word == "positioned":
+                a, b, c, rest = rest.split(" ", 3)
+                places = [p.but(pos=s.spot((a, b, c), p)) for p in places]
+            elif word == "rotated":
+                a, b, rest = (rest + " ").split(" ", 2) if not rest.startswith("as ") else ("~", "", rest.split(" ", 2)[2])
+                places = [p.but(yaw=p.yaw + float(a[1:] or 0) if a[0] == "~" else float(a)) for p in places]
+            elif word == "on": return 1
+            elif word == "store":
+                _, kind, rest = rest.split(" ", 2)
+                n = 2 if kind == "score" else 4
+                keep = (kind, rest.split(" ")[:n])
+                rest = rest.split(" ", n)[n]
+            else:
+                test, rest = s.test(rest)
+                places = [p for p in places if test(p) == (word == "if")]
+        done = 0
+        for p in places:
+            v = s.do(rest, p)
+            done += bool(v)
+            if keep and keep[0] == "score":
+                for t in s.table(keep[1][0], p): t[s.key(*keep[1])] = v
+            elif keep: s.store.setdefault(keep[1][0].split(":")[0], {})[keep[1][1]] = v
+        return done
+
+    @staticmethod
+    def cut(rest):
+        """A selector may hold spaces only inside its brackets."""
+        m = re.match(r"@[a-z](\[[^\]]*\])?|\S+", rest)
+        return m[0], rest[m.end() + 1:]
+
+    def test(s, rest):
+        kind, rest = rest.split(" ", 1)
+        if kind == "entity":
+            x, rest = s.cut(rest)
+            return (lambda p: bool(s.pick(x, p))), rest
+        if kind == "loaded": return (lambda p: True), rest.split(" ", 3)[3]
+        if kind == "predicate": return (lambda p: p.who.sneaks), rest.split(" ", 1)[1]
+        if kind == "score":
+            a, rest = s.cut(rest)
+            o, how, rest = rest.split(" ", 2)
+            value = lambda who, o, p: next((t.get(s.key(who, o)) for t in s.table(who, p)), None)
+            if how == "matches":
+                r, rest = rest.split(" ", 1)
+                return (lambda p: s.inside(value(a, o, p), r)), rest
+            b, o2, rest = rest.split(" ", 2)
+            return (lambda p: value(a, o, p) is not None and value(a, o, p) == value(b, o2, p)), rest
+        raise AssertionError(f"unknown test: {kind}")
+
+
+class WorldTests(unittest.TestCase):
+    """The rules of a viewer: he always gets his place, mode and flight back, and nothing stays behind."""
+
+    @classmethod
+    def setUpClass(cls):
+        flight = [{"seconds": 3, "from": [0, 70, 0], "to": [10, 70, 0], "look": [5, 65, 20]}]
+        cls.files = ck.build({"namespace": "film", "scenes": {
+            "one": {"shots": flight}, "two": {"world": "nether", "shots": flight, "finish": "scoreboard players add #finished film 1"},
+            "cast": {"shots": flight, "actors": {"a": {"at": [0, 64, 5]}}},
+            "far": {"shots": flight + [{"seconds": 2, "from": [500, 70, 0], "look": [505, 65, 20]}]},
+            "show": {"place": "here", "doubles": True, "shots": flight, "finish": "scoreboard players add #finished film 1"}}}).data
+
+    def setUp(self):
+        self.w = World(self.files)
+        self.an = self.w.join("An", (3.5, 64, -7.25), 0)
+
+    def play(self, scene, who): self.w.call(f"film:play/{scene}", Place(who, who.pos, 0, who.world))
+
+    def home(self, who, pos, mode, flying=0):
+        self.assertEqual((who.pos, who.mode, who.flying, who.world, who.eyes), (pos, mode, flying, "minecraft:overworld", None))
+        self.assertFalse(who.tags & {"film.in", "film.me", "mck.scene"})
+
+    def clean(self): self.assertEqual([b.tags for b in self.w.bodies if b.kind != "player"], [])
+
+    def test_a_whole_scene(self):
+        self.play("one", self.an)
+        self.w.run(50)
+        self.assertEqual(self.an.mode, 3)
+        self.assertIsNotNone(self.an.eyes)
+        self.w.run(80)
+        self.home(self.an, (3.5, 64, -7.25), 0)
+        self.w.run(40)
+        self.assertFalse(self.an.tags)
+        self.clean()
+
+    def test_creative_flight_comes_back_and_standing_stays_standing(self):
+        flies, stands = self.w.join("Binh", (0, 90, 0), 1), self.w.join("Chi", (9, 64, 9), 1)
+        flies.flying = 1
+        for p in (flies, stands): self.play("one", p)
+        self.w.run(130)
+        self.home(flies, (0, 90, 0), 1, 1)
+        self.home(stands, (9, 64, 9), 1, 0)
+
+    def test_the_only_viewer_leaves_and_comes_back_later(self):
+        self.play("two", self.an)
+        self.w.run(45)
+        self.w.leave(self.an)
+        self.w.run(100)
+        self.clean()
+        self.assertEqual(self.w.fake[("#finished", "film")], 1)
+        self.w.join("An")
+        self.w.run(25)
+        self.home(self.an, (3.5, 64, -7.25), 0)
+
+    def test_the_server_stops_in_the_middle(self):
+        self.play("cast", self.an)
+        self.w.run(45)
+        self.w.restart()
+        self.w.run(200)
+        self.w.join("An")
+        self.w.run(45)
+        self.home(self.an, (3.5, 64, -7.25), 0)
+        self.clean()
+
+    def test_reload_in_the_middle(self):
+        for scene in ("show", "far"):
+            self.play(scene, self.an)
+            self.w.run(45)
+            self.w.reload()
+            self.home(self.an, (3.5, 64, -7.25), 0)
+            self.w.run(25)
+            self.clean()
+
+    def test_different_scenes_at_the_same_time(self):
+        binh = self.w.join("Binh", (50, 64, 50), 2)
+        self.play("one", self.an)
+        self.w.run(7)
+        self.play("two", binh)
+        self.w.run(50)
+        self.assertIsNot(self.an.eyes, binh.eyes)
+        self.assertEqual((self.an.world, binh.world), ("minecraft:overworld", "minecraft:the_nether"))
+        self.w.run(100)
+        self.home(self.an, (3.5, 64, -7.25), 0)
+        self.home(binh, (50, 64, 50), 2)
+        self.clean()
+
+    def test_the_second_viewer_of_actors_waits(self):
+        binh = self.w.join("Binh", (50, 64, 50))
+        self.play("cast", self.an)
+        self.w.run(10)
+        self.play("cast", binh)
+        self.w.run(60)
+        self.assertEqual((self.an.mode, binh.mode), (3, 0))
+        self.w.run(110)
+        self.assertEqual((self.an.mode, binh.mode), (0, 3))
+
+    def test_one_skips_the_other_stays(self):
+        binh = self.w.join("Binh", (6, 64, 0))
+        self.w.call("film:near/show", Place(None, (0, 64, 0)))
+        self.w.run(50)
+        self.assertIs(self.an.eyes, binh.eyes)
+        self.assertEqual(sum(b.kind == "mannequin" for b in self.w.bodies), 2)
+        binh.sneaks = True
+        self.w.run(3)
+        self.home(binh, (6, 64, 0), 0)
+        self.assertEqual((self.an.mode, sum(b.kind == "mannequin" for b in self.w.bodies)), (3, 1))
+        self.assertNotIn(("#finished", "film"), self.w.fake)
+        self.w.run(100)
+        self.home(self.an, (3.5, 64, -7.25), 0)
+        self.assertEqual(self.w.fake[("#finished", "film")], 1)
+        self.clean()
 
 
 class CameraTests(unittest.TestCase):

@@ -798,6 +798,7 @@ class Writer:
                       "execute if entity @s[type=minecraft:mannequin] run attribute @s minecraft:scale base set 0.0625", "execute if entity @s[type=minecraft:mannequin] at @s run tp @s ~ -400 ~", "kill @s"]
         near = [(x, near_of(x)) for x in scenes if near_of(x)]
         fn["sweep"] = ["# Once a second: finds what a crash, a restart or a player who left has left behind, and starts waiting players.", f"schedule function {ns}:sweep 1s",
+                       "# Somebody may come back to a server where nothing else is going on.", f"execute if entity @a[tag={ns}.in] run scoreboard players set #live {ns} 1", f"execute if entity @a[tag={ns}.back] run scoreboard players set #live {ns} 1",
                        f"execute as {things}] run function {ns}:sweep/one", f"execute as @a[tag={ns}.wait] at @s run function {ns}:waiting",
                        *(f"scoreboard players enable @a {x.id}" for x in triggers),
                        *(f"execute in {x.world} positioned {' '.join(f'{v:.3f}' for v in p)} rotated {show(yaw)} 0 if entity @a[distance=..{show(r)},gamemode=!spectator,tag=!{ns}.seen.{x.id}] run function {ns}:{x.id}/arrive" for x, (p, r, yaw) in near)]

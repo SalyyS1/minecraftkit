@@ -196,13 +196,15 @@ def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232)):
     if cap: write(img, (f"{ck.plain(cap[3])}: " if cap[3] else "") + ck.plain(cap[2]), w / 2, h - 66 * unit, "#FFFFFF")
     for at, n, c in x.titles:
         if at + 5 <= t < at + n - 5:
-            if c.get("text"): write(img, ck.plain(c["text"]), w / 2, h * .5 - 16 * unit, "#FFFFFF", "display")
-            if c.get("sub"): write(img, ck.plain(c["sub"]), w / 2, h * .5 + 22 * unit, "#FFFFFF")
+            for text, big, y, ink in ((c.get("text"), 4, -26, c.get("color")), (c.get("sub"), 2, 17, c.get("sub_color"))):
+                if text: write(img, ck.plain(text), w / 2, h * .5 + y * unit, ink if str(ink).startswith("#") else "#FFFFFF", size=big * unit)
     return img
 
 
-def write(img, text, x, y, ink, cut="text", shadow="#2A2A2A", anchor=.5):
+def write(img, text, x, y, ink, cut="text", shadow="#2A2A2A", anchor=.5, size=1.0):
+    """size: screen pixels for one pixel of the letters. A title of the game is as large as this, and may well cover a face."""
     p = pixel_font.picture(text, cut, ink, shadow=shadow)
+    if size > 1.05: p = p.resize((p.width * 4, p.height * 4), Image.NEAREST).resize((round(p.width * size), round(p.height * size)), Image.BOX)
     img.paste(p, (round(x - p.width * anchor), round(y - p.height / 2)), p)
 
 

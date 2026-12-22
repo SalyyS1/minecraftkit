@@ -82,7 +82,9 @@ def new(a) -> int:
         raise Stop(f"No namespace can be made from the name {a.name!r}.", "Give one: --namespace my_server")
     if a.namespace and slug(a.namespace) != a.namespace:
         raise Stop(f"The namespace {a.namespace!r} does not work.", f"Use a-z, 0-9 and _, for example --namespace {slug(a.namespace) or 'my_server'}")
-    languages = split(a.languages)
+    import mckit_themes
+    wish = f"{a.name} {a.theme or ''}"
+    languages = split(a.languages or ("vi" if mckit_themes._vietnamese(mckit_themes.words(wish)) else "en"))
     if not languages or any(x not in GAME_LANGUAGE for x in languages):
         raise Stop(f"Unknown language in {a.languages!r}.", f"Choose from: {', '.join(GAME_LANGUAGE)}. Example: --languages en,vi")
     folder = Path(a.folder or slug(a.name).replace("_", "-") or ns).resolve()
@@ -136,7 +138,9 @@ def asked_for(wish: str) -> dict[str, set[str]]:
     """Which of the ready things the user's own words ask for: name -> those words."""
     text = re.sub(r" (no|not|without|khong|khong co|khong can|dung) \w+( \w+)?", " ", f" {slug(wish).replace('_', ' ')} ")
     words = {"daily": ("daily", "diem danh", "check in", "checkin", "qua hang ngay"), "skills": ("skill", "skills", "ky nang"), "scene": ("music", "background music", "nhac", "nhac nen", "am thanh", "sounds"),
-             "minimap": ("minimap", "mini map", "ban do nho", "waypoint", "waypoints"), "wardrobe": ("wardrobe", "tu do", "custom skin", "trang phuc")}
+             "minimap": ("minimap", "mini map", "ban do nho", "waypoint", "waypoints"), "wardrobe": ("wardrobe", "custom skin", "trang phuc")}
+    if "tủ đồ" in wish.lower() or slug(wish) == wish.lower().replace(" ", "_") and " tu do" in text:      # with accents "tự do" means free
+        words["wardrobe"] += ("tu do",)
     found = {name: {x for w in known if f" {w} " in text for x in w.split()} for name, known in words.items()}
     return {name: said for name, said in found.items() if said}
 
@@ -384,7 +388,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("name", help='name of the server or project, for example "Jungle Temple"')
     c.add_argument("--theme", metavar="WORDS", help='any words: "jungle temple", "cyberpunk market", "winter castle"; default: the name')
     c.add_argument("--parts", default="pack,dialog,shader,map", help="any of pack,dialog,quests,shader,map,plugin (default: %(default)s; the word quests in the theme adds quests)")
-    c.add_argument("--languages", default="en", help="for example en,vi; the first is the default")
+    c.add_argument("--languages", help="for example en,vi; the first is the default. Without it: the language of the wish")
     c.add_argument("--platform", default="paper", choices=PLATFORMS)
     c.add_argument("--as", dest="chosen", metavar="WORDS", help='your choice when the kit does not know the words of the wish: words of "themes", for example "xianxia keep mountain lanterns red"')
     c.add_argument("--colors", metavar="LIST", help='own colours "accent,deep,frame,glow,page", as many as you like: "#E0357F,#1E1A24"')

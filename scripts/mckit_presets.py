@@ -254,6 +254,7 @@ ELSEWHERE = {
     "cutscene": ("cutscene cutscenes cinematic phim_cắt_cảnh cắt_cảnh camera_bay camera", "references/cutscenes.md"),
     "crates": ("crate crates gacha loot_box lootbox rương_quà hòm_quà mở_hòm quay_thưởng", "references/weapons-in-hand-and-crates.md"),
     "places in the wild": ("structure structures wild_structures công_trình_tự_nhiên", "references/wild-structures.md"),
+    "travel": ("cổng_dịch_chuyển dịch_chuyển teleport teleports warp warps", "references/server-from-zero.md"),
     "ready-made plugins": ("luckperms essentials essentialsx rank ranks vip mmoitems itemsadder nexo deluxemenus tab", "references/server-from-zero.md"),
     "MythicMobs": ("mythicmobs mythic mythicmob", "references/mythic-suite.md"),
     "larger letters": ("letters text chữ font phông_chữ chữ_to chữ_to_hơn bigger_text larger_text larger_letters bigger_letters", "references/dialog-skins.md"),

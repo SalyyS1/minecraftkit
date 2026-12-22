@@ -1,6 +1,6 @@
 ---
 name: mc-map
-description: "Build Minecraft maps from blocks: spawns, lobbies, arenas, islands, mountains, underground halls, castles, cities, furnished buildings, landscapes and custom dimensions, exported as .schem or region files with previews and checks, and builds that generate by themselves in the wild (ruins, camps, dungeons). Vietnamese: làm map, spawn đảo bay, lâu đài, làng quê, đấu trường, thêm nội thất, công trình tự sinh. Use whenever a map, spawn, lobby, arena, terrain, schematic, WorldEdit or FAWE paste, build palette, interior, structure or datapack dimension is requested, or when an existing build should be reviewed or made more detailed."
+description: "Build Minecraft maps from blocks: spawns, lobbies, arenas, islands, mountains, underground halls, castles, cities, furnished buildings, landscapes and custom dimensions, exported as .schem or region files with previews and checks, and builds that generate by themselves in the wild (ruins, camps, dungeons). Vietnamese: làm map, spawn đảo bay, lâu đài, làng quê, đấu trường, thêm nội thất, công trình tự sinh. Use whenever a map, spawn, lobby, arena, terrain, schematic, WorldEdit or FAWE paste, build palette, interior, structure or datapack dimension is requested, or when an existing build should be reviewed or made more detailed. Taking an old world to a new version belongs to mc-ops."
 ---
 
 # Minecraft Map Building

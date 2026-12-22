@@ -41,7 +41,7 @@ A sky is part of the world registries. **`/reload` never loads or changes it**: 
 
 | Command | Does |
 |---|---|
-| `/function sky:scene/NAME` | **for events**: the mood changes behind mist, then the sun runs to the show hour of the table; eight to sixteen seconds, at any time of day |
+| `/function sky:scene/NAME` | **for events**: the mood changes behind mist, then the sun runs to the show hour of the table; eight to seventeen seconds, at any time of day |
 | `/function sky:mood/NAME` | only the mood: mist closes, it changes, mist opens; seven to nine seconds; the hour moves on by up to twenty minutes on the clock |
 | `/function sky:now/NAME` | at once, for scenes that are hidden anyway |
 | `/function sky:hour/dusk` | the sun runs there, two to nine seconds (dawn, morning, noon, dusk, night, midnight) |

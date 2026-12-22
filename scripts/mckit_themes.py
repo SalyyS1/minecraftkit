@@ -39,10 +39,11 @@ PAINT = {"pink": ("petal", "pink"), "red": ("blood", "red"), "orange": ("autumn"
          "xanh_lá": ("leaf", "lime"), "xanh_dương": ("royal", "light_blue"), "xanh_ngọc": ("teal", "cyan"), "hồng": ("petal", "pink"), "đỏ": ("blood", "red"), "tím": ("violet", "purple"), "vàng": ("gold", "yellow"), "trắng": ("snow", "white"), "đen": ("ink", "black"), "nâu": ("wood", "brown"), "xám": ("steel", "gray")}
 COLOUR_COMES = {"màu", "mau", "tông", "tong", "tone", "gam", "sắc", "sac"}                # after these a colour follows: "tông cam", "tone đen đỏ", "tông màu tím"
 # Several words that mean one, as people type them without accents.
-PHRASES = {"duoi long dat": "underground", "long dat": "underground", "ngon hai dang": "lighthouse", "bang tuyet": "winter", "thanh pho": "city", "tren troi": "floating", "bay lo lung": "floating",
+PHRASES = {"hang ngay": "", "xung quanh": "", "binh thuong": "", "nhin chan": "", "co hon": "", "xay ho": "", "rong bang": "winter", "canh thien than": "wings", "canh cho": "wings", "cam sung": "súng",
+           "chu tren man hinh": "title", "chu chay chay": "title", "duoi long dat": "underground", "long dat": "underground", "ngon hai dang": "lighthouse", "bang tuyet": "winter", "thanh pho": "city", "tren troi": "floating", "bay lo lung": "floating",
            "duoi bien": "underwater", "duoi day bien": "underwater", "duoi nuoc": "underwater", "long bien": "underwater", "under the sea": "underwater", "under water": "underwater", "under sea": "underwater", "sci fi": "scifi", **{f"{since} {season}": "" for since in ("since", "last", "this", "next") for season in ("spring", "summer", "autumn", "fall", "winter", "night", "christmas")}, "thanh pho bay": "floating", "dao bay": "floating", "dao troi": "floating", "duong dai": "street", "con duong dai": "street", "lang bay": "floating", "lau dai bay": "floating", "ngoi den": "đền", "ban do": "", "the gioi": "", "man hinh": "", "y chang": "", "bao nhieu": "", "chi phi": "", "khong lo": "", "vien tay": "western"}
 # Words that say nothing about the look.
-IDLE = set("""a an and the of in on with for to from by at or my me our your i it is that this im id u ur r us we they he she his her their them its these those here there where when who what which how why if as be been being am are was were has have had having
+IDLE = set("""bấm nút team open o a an and the of in on with for to from by at or my me our your i it is that this im id u ur r us we they he she his her their them its these those here there where when who what which how why if as be been being am are was were has have had having
 make made making build built building buildings create give gives put puts add added adding want wants wanted wish would like love need needs let lets help get gets got go goes going see sees show join joins joined come comes enter do does did done use used using can could should will may might must
 new nice cool good better best great big small little pretty cute beautiful awesome epic amazing amazin sick fancy simple super quality very really old ancient lost hidden fun full whole complete entire setup set ready own custom special unique different other another every any some one two three all everything everyone everybody someone something anything
 server spawn lobby hub map maps world minecraft theme themes themed style styles styled kind sort type look looks looking feel feels feeling vibe vibes mood atmosphere place places spot area zone section corner center centre middle side front back entrance house houses home people friends players player kids thing things stuff lots lot many more much most few bit kinda sorta so also too even still just only both than then now today already again please pls plz thx thanks thank gimme lol btw tho ok okay hey hello hi asap but you up down off ive thats hes shes once fine basically ai code coding tạo sang bầu trời mode
@@ -79,6 +80,7 @@ def words(text: str) -> list[Word]:
     text = unicodedata.normalize("NFC", text)
     text = re.sub(r"(?<=\w)['\u2019\u02bc](?=\w)", "", text)                         # don't, king's
     text = re.sub(r"\bw/o\b", "without", re.sub(r"\bw/(?!o\b)", "with ", text, flags=re.I), flags=re.I)
+    text = re.sub(r"\b(giết|giet|kill|diệt|diet)\s+\d+\s+(con\s+)?\w+", " ", text, flags=re.I)        # "kill 20 zombies" is a task, not a setting
     out, clause = [], 0
     for found in re.finditer(r"\w+(?:-\w+)*|[,.;:!?()\[\]\n/|]", text):
         written = found.group()
@@ -179,7 +181,7 @@ def _meant(word: str) -> str | None:
 def _vietnamese(given: list[Word]) -> bool:
     if any(re.search("[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]", unicodedata.normalize("NFC", w.written.lower())) or plain(w.written.lower()) != w.written.lower() for w in given):
         return True
-    return len({w.text for w in given} & {"cho", "co", "minh", "sv", "cai", "lam", "nha", "la", "nhu", "kieu", "voi", "dep", "duoc", "được", "không", "khong", "di", "nua", "xiu", "sao", "mot", "cua", "lai", "sua", "gi", "nay", "vao", "nhin", "vs", "dc", "cx", "nhau", "xay", "vui"}) > 1
+    return len({w.text for w in given} & {"thi", "ra", "luc", "cho", "co", "minh", "sv", "cai", "lam", "nha", "la", "nhu", "kieu", "voi", "dep", "duoc", "được", "không", "khong", "di", "nua", "xiu", "sao", "mot", "cua", "lai", "sua", "gi", "nay", "vao", "nhin", "vs", "dc", "cx", "nhau", "xay", "vui"}) > 1
 
 
 def _refused(given: list[Word]) -> list[bool]:
@@ -248,12 +250,13 @@ def tokens(text: str) -> list[Token]:
     given = words(text)
     marks, texts, out, i, colour = _refused(given), [w.text for w in given], [], 0, False
     raw = [w.written.lower() for w in given]
+    flies = _vietnamese(given)                                               # "bay" is to fly there, not water between two capes
 
     def put(size: int, meaning: str) -> None:
         out.append(Token(" ".join(w.written for w in given[i:i + size]), meaning, marks[i] == 2, i, i + size, given[i].clause))
 
     while i < len(given):
-        if marks[i] == 1:
+        if marks[i] == 1 or flies and raw[i] == "bay" and not (i and texts[i - 1] in ("đảo", "island", "long")):
             i, colour = i + 1, False
             continue
         room = next((n for n in range(i, len(given)) if given[n].clause != given[i].clause or marks[n] != marks[i]), len(given)) - i
@@ -525,7 +528,7 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
     preset["land"] = land
     named = _phrases(sorted(unused, key=lambda t: t.at), text)                  # then what the kit has a guide for, and which one
     named += [f"{written}{_guide(guide)}" for written, guide in elsewhere.items()]
-    preset.update(heard=heard, unused=list(dict.fromkeys(named)), refused=refused, mood=list(dict.fromkeys(mood)), kinds=list(dict.fromkeys(kinds)))
+    preset.update(heard=heard, unused=[w for w in dict.fromkeys(named) if not any(w in str(r) for r in refused)], refused=refused, mood=list(dict.fromkeys(mood)), kinds=list(dict.fromkeys(kinds)))
     mine = dict(preset["colours"])
     if ("ink", "black") in paints:
         mine["deep"], land["wool"] = "ink", (land["wool"][0], "black")

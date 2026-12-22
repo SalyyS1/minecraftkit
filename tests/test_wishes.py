@@ -119,7 +119,7 @@ WISHES = {
     "sv trường học": ("neutral", dict(known=False, left=["trường học"])),
     "spawn noel có tàu hỏa": ("holiday", dict(things=["railway"], left=[])),
     "jungle cave with dinosaurs and trains": ("jungle", dict(ground=["cave"], things=[], left=["trains"])),
-    "western cổng dịch chuyển": ("western", dict(left=["cổng dịch chuyển"])),
+    "western cổng dịch chuyển": ("western", dict(left=["cổng dịch chuyển (see references/server-from-zero.md)"])),
     "vịnh hạ long cướp biển": ("pirate", dict(left=["hạ long"], ground=["harbour"])),
     "make my server look sick": ("neutral", dict(known=False, left=[])),
     "castle with a portcullis": ("royal", dict(left=["portcullis"])),
@@ -235,6 +235,24 @@ class Skills(unittest.TestCase):
             for name in re.findall(r"(?<![\w/.-])((?:references|scripts|data)/[\w.-]+\.(?:md|py|json))", text):
                 with self.subTest(skill=file.parent.name, file=name):
                     self.assertTrue((ROOT / name).is_file(), name)
+
+
+class MisreadWords(unittest.TestCase):
+    """Words that were taken for something else when real sentences were tried."""
+
+    def test_small_words_with_two_meanings(self) -> None:
+        import mckit_themes
+        for wish, setting, ground in (("rồng băng làm boss, bay được", "winter", []), ("nhiem vu hang ngay kieu giet 20 zombie", "neutral", []), ("sv đảo bay", "neutral", ["island"]),
+                                      ("Ha Long bay with lanterns", "vietnam", ["harbour"]), ("a pirate bay", "pirate", ["harbour"]), ("map ma", "undead", [])):
+            with self.subTest(wish=wish):
+                preset = mckit_themes.resolve(wish)[1]
+                self.assertEqual((preset["name"], preset["land"]["ground"]), (setting, ground))
+
+    def test_free_is_not_a_wardrobe(self) -> None:
+        import mckit
+        self.assertNotIn("wardrobe", mckit.asked_for("sv sinh tồn tự do cho anh em"))
+        self.assertIn("wardrobe", mckit.asked_for("có tủ đồ cho người chơi"))
+        self.assertIn("minimap", mckit.asked_for("them minimap nha"))
 
 
 if __name__ == "__main__":

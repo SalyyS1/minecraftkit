@@ -111,7 +111,7 @@ with late packets; the first row was also recorded on a real server and filmed:
   players see no boxes, only no fades.
 
 Place, game mode and flight of a viewer lie in the world's storage. They are given back at the end, on skip, after `/reload`,
-and when somebody who left or a server that stopped comes back. Everything else is removed within a second.
+and when somebody who left or a server that stopped comes back. Everything else is removed within two seconds.
 
 ## Limits to tell the user
 
@@ -121,8 +121,9 @@ and when somebody who left or a server that stopped comes back. Everything else 
 - A plugin that gives flight in survival has to give it again. Riding ends at the start.
 - F1 hides fades, bars, titles and captions. F5 shows the camera from outside. Chat lines lie over the picture.
 - Tried on Paper 1.21.11 with one real client and two bots: first join, waiting, a group, skipping, leaving and coming back,
-  far cuts, `finish`, `doubles`. **Not tried in a game**: a restart or `/reload` in the middle, different scenes at the same
-  time, the plain Mojang server, a slow connection. Try these on the user's server before you promise them.
+  far cuts, `finish`, `doubles`. **Not tried in a game**, only in the tests, which run the functions in a small imitation of a
+  server: a restart or `/reload` in the middle and different scenes at the same time. **Not tried at all**: the plain Mojang
+  server, a slow connection. Try these on the user's server before you promise them.
 - Players without the resource pack see one empty boss bar while the bars are on. Set `"bars": false` if the pack is optional.
 
 ## Pitfalls
