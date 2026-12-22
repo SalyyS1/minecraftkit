@@ -32,6 +32,7 @@ GROUPS = [
         ("map", "spring", ["map-building.md", "map-detailing.md", "map-types.md"], {"en": "Maps", "vi": "Map"}),
         ("shader", "winter", ["core-shader-effects.md", "shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
+        ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
         ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
     ({"en": "Gameplay", "vi": "Lối chơi"}, [
         ("rpg", "autumn", ["rpg-feature-design.md"], {"en": "RPG", "vi": "RPG"}),
@@ -236,6 +237,7 @@ class Page:
         def step(s, word):
             return f'<a href="{s[0]}.html"><small>{t[word]}</small>{E(s[3][self.l])}</a>'
         pager = f'<nav class="pager">{step(order[k - 1], "prev") if k else "<span></span>"}{step(order[k + 1], "next") if k + 1 < len(order) else ""}</nav>'
+        guide = f"""<section><h2>{t['guide']}</h2>{f"<p>{E(t['guide_note'])}</p>" if t['guide_note'] else ''}<div>{self.guides(guides)}</div></section>""" if guides else ""
         body = f"""<div class="doc">{self.aside(sid, data)}<main id="main">
 <div class="title"><p class="skill-id">{E(d.get('skill', 'mc-' + sid))}</p><h1>{E(self.say(d['title']))}</h1><p class="tagline">{say_inline(self.say(d['tagline']))}</p></div>
 {lead}
@@ -246,7 +248,7 @@ class Page:
 {extra}
 <section><h2>{t['how']}</h2>{facts('how')}</section>
 <div class="split"><section><h2>{t['tested']}</h2>{facts('tested')}</section><section><h2>{t['limits']}</h2>{facts('limits')}</section></div>
-<section><h2>{t['guide']}</h2>{f"<p>{E(t['guide_note'])}</p>" if t['guide_note'] else ''}<div>{self.guides(guides)}</div></section>
+{guide}
 {pager}</main></div>"""
         image = next((m["file"] for m in d.get("media", []) if not m["file"].endswith(".mp4")), "")
         return self.shell(f"{sid}.html", f"{self.say(d['title'])} | {label[self.l]} | MCKit", self.say(d["tagline"]), body, season, image, "showcase")

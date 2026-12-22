@@ -1,0 +1,339 @@
+{
+ "id": "bosses",
+ "skill": "mc-model",
+ "source": "site/src",
+ "title": {
+  "en": "Bosses with skills and a second form",
+  "vi": "Boss có skill và hình thái thứ hai"
+ },
+ "tagline": {
+  "en": "A storm dragon, a temple colossus and a nutcracker king. Six skills each, and each changes when it is half beaten.",
+  "vi": "Rồng bão, khổng lồ đền cổ và Vua Kẹp Hạt Dẻ. Mỗi con sáu skill, còn nửa máu là biến hình."
+ },
+ "what": {
+  "en": "Each boss is one Blockbench file: body, effects and up to 21 animation clips together. Every skill has a wind-up that players can read, a hit and a recovery. A small data file beside the model says when and where each hit lands, so that a plugin can play the fight.",
+  "vi": "Mỗi boss là một file Blockbench duy nhất, gồm cả thân, hiệu ứng và tối đa 21 clip chuyển động. Skill nào cũng có nhịp lấy đà để người chơi kịp né, nhịp ra đòn và nhịp hồi. File dữ liệu đi kèm ghi rõ đòn đánh vào giây nào, trúng vùng nào, để plugin dựng thành trận đấu."
+ },
+ "prompt": {
+  "en": "Five bosses with skills: a storm dragon, an ancient one, a modern one, a beastman and one for Christmas.",
+  "vi": "Làm 5 con boss có đủ skill: rồng bão, cổ đại, hiện đại, thú nhân và một con chủ đề Giáng sinh."
+ },
+ "viewer": {
+  "type": "model",
+  "items": [
+   {
+    "file": "models/boss_tempest.bbmodel",
+    "name": {
+     "en": "Orzhakar, The Unchained Storm",
+     "vi": "Orzhakar, Cơn Bão Phá Xiềng"
+    },
+    "poster": "media/bosses/tempest.webp",
+    "download": "models/boss_tempest.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng thở"
+     },
+     "walk": {
+      "en": "Walk",
+      "vi": "Bước đi"
+     },
+     "laugh": {
+      "en": "Laugh",
+      "vi": "Cười ngạo nghễ"
+     },
+     "spawn": {
+      "en": "Arrival",
+      "vi": "Xuất hiện"
+     },
+     "skill_gale": {
+      "en": "Wing Gale",
+      "vi": "Cuồng Phong Song Dực"
+     },
+     "skill_lance": {
+      "en": "Lightning Lance",
+      "vi": "Thương Sét"
+     },
+     "skill_rings": {
+      "en": "Storm Rings",
+      "vi": "Vòng Lôi Chấn"
+     },
+     "skill_sweep": {
+      "en": "Tail Cyclone",
+      "vi": "Đuôi Lốc Xoáy"
+     },
+     "skill_dive": {
+      "en": "Skyfall Dive",
+      "vi": "Thiên Lôi Giáng"
+     },
+     "phase2": {
+      "en": "Transformation",
+      "vi": "Biến hình"
+     },
+     "idle2": {
+      "en": "Second form",
+      "vi": "Hình thái hai"
+     },
+     "skill_cage": {
+      "en": "Thunder Cage",
+      "vi": "Lồng Sấm Sét"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Defeat",
+      "vi": "Gục ngã"
+     }
+    },
+    "sky": "#413d70",
+    "ground": "",
+    "view": [
+     30,
+     8
+    ],
+    "zoom": 1.0,
+    "frame": "idle"
+   },
+   {
+    "file": "models/boss_ancient.bbmodel",
+    "name": {
+     "en": "Khorundal, Warden of the Buried Sun",
+     "vi": "Khorundal, Kẻ Canh Giữ Mặt Trời Ngủ Quên"
+    },
+    "poster": "media/bosses/ancient.webp",
+    "download": "models/boss_ancient.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng thở"
+     },
+     "walk": {
+      "en": "Walk",
+      "vi": "Bước đi"
+     },
+     "spawn": {
+      "en": "Arrival",
+      "vi": "Xuất hiện"
+     },
+     "skill_slam": {
+      "en": "Temple Slam",
+      "vi": "Đền Sập"
+     },
+     "skill_pillars": {
+      "en": "Marching Pillars",
+      "vi": "Hàng Cột Trỗi Dậy"
+     },
+     "skill_sunray": {
+      "en": "Buried Sun",
+      "vi": "Tia Dương Cổ"
+     },
+     "skill_hurl": {
+      "en": "Rocket Fist",
+      "vi": "Quyền Đá Phi Thiên"
+     },
+     "phase2": {
+      "en": "Transformation",
+      "vi": "Biến hình"
+     },
+     "idle2": {
+      "en": "Second form",
+      "vi": "Hình thái hai"
+     },
+     "skill_orbit": {
+      "en": "Stone Carousel",
+      "vi": "Vòng Xoay Cự Thạch"
+     },
+     "skill_nova": {
+      "en": "Sun Nova",
+      "vi": "Nhật Bạo"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Defeat",
+      "vi": "Gục ngã"
+     }
+    },
+    "sky": "#2f4a42",
+    "ground": "",
+    "view": [
+     30,
+     10
+    ],
+    "zoom": 0.95,
+    "frame": "idle"
+   },
+   {
+    "file": "models/boss_yule.bbmodel",
+    "name": {
+     "en": "Krakemund, The Nutcracker King",
+     "vi": "Krakemund, Vua Kẹp Hạt Dẻ"
+    },
+    "poster": "media/bosses/yule.webp",
+    "download": "models/boss_yule.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng thở"
+     },
+     "walk": {
+      "en": "Walk",
+      "vi": "Bước đi"
+     },
+     "spawn": {
+      "en": "Arrival",
+      "vi": "Xuất hiện"
+     },
+     "skill_bite": {
+      "en": "Nut Crack",
+      "vi": "Cú Kẹp Vỡ Hạt"
+     },
+     "skill_scythe": {
+      "en": "Candy Scythe",
+      "vi": "Lưỡi Hái Kẹo Gậy"
+     },
+     "skill_presents": {
+      "en": "Special Delivery",
+      "vi": "Quà Tặng Bất Ngờ"
+     },
+     "skill_bell": {
+      "en": "Midnight Bell",
+      "vi": "Chuông Nửa Đêm"
+     },
+     "phase2": {
+      "en": "Transformation",
+      "vi": "Biến hình"
+     },
+     "idle2": {
+      "en": "Second form",
+      "vi": "Hình thái hai"
+     },
+     "skill_icicles": {
+      "en": "Icicle Row",
+      "vi": "Hàng Băng Nhọn"
+     },
+     "skill_blizzard": {
+      "en": "Runaway Key",
+      "vi": "Bão Tuyết Dây Cót"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Defeat",
+      "vi": "Gục ngã"
+     }
+    },
+    "sky": "#1c3560",
+    "ground": "",
+    "view": [
+     22,
+     8
+    ],
+    "zoom": 0.95,
+    "frame": "idle"
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "models/boss_tempest.bbmodel",
+   "label": {
+    "en": "Orzhakar, Blockbench model",
+    "vi": "Orzhakar, model Blockbench"
+   },
+   "size": "4.0 MB"
+  },
+  {
+   "file": "models/boss_ancient.bbmodel",
+   "label": {
+    "en": "Khorundal, Blockbench model",
+    "vi": "Khorundal, model Blockbench"
+   },
+   "size": "3.3 MB"
+  },
+  {
+   "file": "models/boss_yule.bbmodel",
+   "label": {
+    "en": "Krakemund, Blockbench model",
+    "vi": "Krakemund, model Blockbench"
+   },
+   "size": "2.5 MB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/bosses/tempest-skills.webp",
+   "alt": {
+    "en": "The six skills of Orzhakar",
+    "vi": "Sáu skill của Orzhakar"
+   }
+  },
+  {
+   "file": "media/bosses/ancient-skills.webp",
+   "alt": {
+    "en": "The six skills of Khorundal",
+    "vi": "Sáu skill của Khorundal"
+   }
+  },
+  {
+   "file": "media/bosses/yule-skills.webp",
+   "alt": {
+    "en": "The six skills of Krakemund",
+    "vi": "Sáu skill của Krakemund"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Open the `.bbmodel` in Blockbench to look at it or change it.",
+   "Every clip can be saved as a GIF here: choose the clip, turn the model, press GIF."
+  ],
+  "vi": [
+   "Mở file `.bbmodel` bằng Blockbench để xem hoặc chỉnh sửa.",
+   "Clip nào cũng tải được dạng GIF ngay tại đây: chọn clip, xoay model rồi bấm GIF."
+  ]
+ },
+ "how": {
+  "en": [
+   "The outline comes first. Each boss was judged as a flat shadow from three sides before it got a texture.",
+   "Feet stay where they step: the generator solves the legs, so body and breath can move freely.",
+   "Tails, chains, beards and bells follow with a spring of their own and arrive late.",
+   "The second form changes the outline: the seal breaks, the stone shell orbits, antlers of ice grow."
+  ],
+  "vi": [
+   "Dáng trước, chi tiết sau: mỗi con được soi dưới dạng cái bóng một màu từ ba phía rồi mới vẽ texture.",
+   "Chân đặt đâu đứng yên đó, không trượt: bộ sinh tự giải khớp chân nên thân vẫn nhún và thở thoải mái.",
+   "Đuôi, xích, râu và chuông có độ đàn hồi riêng, luôn tới trễ một nhịp.",
+   "Hình thái hai đổi hẳn dáng: phong ấn vỡ, vỏ đá bay vòng quanh, sừng băng mọc ra."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Every clip played and checked frame by frame in the viewer on this page.",
+   "Cube sizes, angles, bone names, loops and the hit times of all skills checked by script."
+  ],
+  "vi": [
+   "Mọi clip đã phát và soi từng khung hình trong trình xem ở trang này.",
+   "Kích thước khối, góc xoay, tên xương, vòng lặp và thời điểm ra đòn đều được kiểm bằng script."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Not yet tried on a server: the plugin that plays the fights is in the making.",
+   "In the largest falls some parts dip a little into the ground."
+  ],
+  "vi": [
+   "Chưa chạy thử trên server: plugin điều khiển trận đấu đang được làm.",
+   "Ở vài cú ngã mạnh, một số bộ phận lún nhẹ xuống đất."
+  ]
+ }
+}

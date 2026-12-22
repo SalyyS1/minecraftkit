@@ -1,0 +1,277 @@
+{
+ "id": "boss_tempest",
+ "name": {
+  "en": "Orzhakar",
+  "vi": "Orzhakar"
+ },
+ "title": {
+  "en": "The Unchained Storm",
+  "vi": "Cơn Bão Phá Xiềng"
+ },
+ "scale": 0.55,
+ "hitbox": [
+  3.0,
+  4.5
+ ],
+ "health": 900,
+ "speed": 0.194,
+ "bar": "#5CC8FF",
+ "phase2_at": 0.5,
+ "skills": [
+  {
+   "id": "skill_gale",
+   "name": {
+    "en": "Wing Gale",
+    "vi": "Cuồng Phong Song Dực"
+   },
+   "clip": "skill_gale",
+   "length": 2.6,
+   "cooldown": 7,
+   "range": [
+    0,
+    9
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.15,
+     "shape": "cone",
+     "radius": 6,
+     "angle": 80,
+     "damage": 5,
+     "push": 1.4,
+     "lift": 0.35,
+     "effect": "slow",
+     "particle": "minecraft:gust",
+     "sound": "minecraft:entity.ender_dragon.flap"
+    },
+    {
+     "at": 1.45,
+     "shape": "cone",
+     "radius": 9.5,
+     "angle": 70,
+     "damage": 4,
+     "push": 1.0,
+     "lift": 0.25,
+     "effect": "none",
+     "particle": "minecraft:cloud",
+     "sound": "minecraft:entity.breeze.wind_burst"
+    }
+   ]
+  },
+  {
+   "id": "skill_lance",
+   "name": {
+    "en": "Lightning Lance",
+    "vi": "Thương Sét"
+   },
+   "clip": "skill_lance",
+   "length": 3.2,
+   "cooldown": 10,
+   "range": [
+    5,
+    16
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.45,
+     "shape": "lane",
+     "length": 16,
+     "width": 2,
+     "damage": 5,
+     "push": 0.3,
+     "lift": 0.1,
+     "effect": "none",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.thunder"
+    },
+    {
+     "at": 1.8,
+     "shape": "lane",
+     "length": 16,
+     "width": 2,
+     "damage": 5,
+     "push": 0.3,
+     "lift": 0.1,
+     "effect": "none",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.impact"
+    },
+    {
+     "at": 2.15,
+     "shape": "lane",
+     "length": 16,
+     "width": 2,
+     "damage": 5,
+     "push": 0.3,
+     "lift": 0.1,
+     "effect": "none",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.impact"
+    }
+   ]
+  },
+  {
+   "id": "skill_rings",
+   "name": {
+    "en": "Storm Rings",
+    "vi": "Vòng Lôi Chấn"
+   },
+   "clip": "skill_rings",
+   "length": 2.9,
+   "cooldown": 9,
+   "range": [
+    0,
+    7
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.35,
+     "shape": "ring",
+     "radius": 4,
+     "width": 2.5,
+     "damage": 6,
+     "push": 0.6,
+     "lift": 0.5,
+     "effect": "slow",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.generic.explode"
+    },
+    {
+     "at": 2.15,
+     "shape": "ring",
+     "radius": 6,
+     "width": 2.5,
+     "damage": 6,
+     "push": 0.6,
+     "lift": 0.5,
+     "effect": "slow",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.generic.explode"
+    }
+   ]
+  },
+  {
+   "id": "skill_sweep",
+   "name": {
+    "en": "Tail Cyclone",
+    "vi": "Đuôi Lốc Xoáy"
+   },
+   "clip": "skill_sweep",
+   "length": 2.5,
+   "cooldown": 6,
+   "range": [
+    0,
+    5
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.3,
+     "shape": "circle",
+     "radius": 4.8,
+     "damage": 8,
+     "push": 1.5,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:sweep_attack",
+     "sound": "minecraft:entity.player.attack.sweep"
+    }
+   ]
+  },
+  {
+   "id": "skill_dive",
+   "name": {
+    "en": "Skyfall Dive",
+    "vi": "Thiên Lôi Giáng"
+   },
+   "clip": "skill_dive",
+   "length": 4.0,
+   "cooldown": 14,
+   "range": [
+    3,
+    12
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 2.42,
+     "shape": "circle",
+     "radius": 5,
+     "damage": 12,
+     "push": 1.0,
+     "lift": 0.8,
+     "effect": "slow",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.thunder"
+    },
+    {
+     "at": 2.85,
+     "shape": "ring",
+     "radius": 6.2,
+     "width": 2,
+     "damage": 5,
+     "push": 0.5,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.impact"
+    }
+   ]
+  },
+  {
+   "id": "skill_cage",
+   "name": {
+    "en": "Thunder Cage",
+    "vi": "Lồng Sấm Sét"
+   },
+   "clip": "skill_cage",
+   "length": 3.8,
+   "cooldown": 16,
+   "range": [
+    0,
+    9
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.42,
+     "shape": "ring",
+     "radius": 7,
+     "width": 2.2,
+     "damage": 7,
+     "push": -0.6,
+     "lift": 0.0,
+     "effect": "slow",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.thunder"
+    },
+    {
+     "at": 1.97,
+     "shape": "ring",
+     "radius": 4.8,
+     "width": 2.2,
+     "damage": 7,
+     "push": -0.4,
+     "lift": 0.0,
+     "effect": "slow",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.thunder"
+    },
+    {
+     "at": 2.52,
+     "shape": "circle",
+     "radius": 3.6,
+     "damage": 10,
+     "push": 1.2,
+     "lift": 0.6,
+     "effect": "none",
+     "particle": "minecraft:electric_spark",
+     "sound": "minecraft:entity.lightning_bolt.thunder"
+    }
+   ]
+  }
+ ]
+}

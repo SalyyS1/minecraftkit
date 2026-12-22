@@ -1,0 +1,290 @@
+{
+ "id": "boss_ancient",
+ "name": {
+  "en": "Khorundal",
+  "vi": "Khorundal"
+ },
+ "title": {
+  "en": "Warden of the Buried Sun",
+  "vi": "Kẻ Canh Giữ Mặt Trời Ngủ Quên"
+ },
+ "scale": 0.6,
+ "hitbox": [
+  3.4,
+  5.0
+ ],
+ "health": 1200,
+ "speed": 0.146,
+ "bar": "#FFB12E",
+ "phase2_at": 0.5,
+ "skills": [
+  {
+   "id": "skill_slam",
+   "name": {
+    "en": "Temple Slam",
+    "vi": "Đền Sập"
+   },
+   "clip": "skill_slam",
+   "length": 3.4,
+   "cooldown": 8,
+   "range": [
+    0,
+    6
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.38,
+     "shape": "circle",
+     "radius": 4,
+     "damage": 12,
+     "push": 0.8,
+     "lift": 0.7,
+     "effect": "slow",
+     "particle": "minecraft:explosion",
+     "sound": "minecraft:entity.generic.explode"
+    },
+    {
+     "at": 1.75,
+     "shape": "ring",
+     "radius": 5.6,
+     "width": 2,
+     "damage": 5,
+     "push": 0.6,
+     "lift": 0.3,
+     "effect": "slow",
+     "particle": "minecraft:campfire_cosy_smoke",
+     "sound": "minecraft:block.anvil.land"
+    }
+   ]
+  },
+  {
+   "id": "skill_pillars",
+   "name": {
+    "en": "Marching Pillars",
+    "vi": "Hàng Cột Trỗi Dậy"
+   },
+   "clip": "skill_pillars",
+   "length": 3.4,
+   "cooldown": 9,
+   "range": [
+    3,
+    11
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.34,
+     "shape": "lane",
+     "length": 6,
+     "width": 2.4,
+     "damage": 6,
+     "push": 0.4,
+     "lift": 0.9,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:block.anvil.land"
+    },
+    {
+     "at": 1.8,
+     "shape": "lane",
+     "length": 11,
+     "width": 2.6,
+     "damage": 8,
+     "push": 0.4,
+     "lift": 1.0,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:entity.generic.explode"
+    }
+   ]
+  },
+  {
+   "id": "skill_sunray",
+   "name": {
+    "en": "Buried Sun",
+    "vi": "Tia Dương Cổ"
+   },
+   "clip": "skill_sunray",
+   "length": 3.8,
+   "cooldown": 12,
+   "range": [
+    4,
+    14
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.5,
+     "shape": "lane",
+     "length": 14,
+     "width": 2,
+     "damage": 5,
+     "push": 0.2,
+     "lift": 0.0,
+     "effect": "burn",
+     "particle": "minecraft:flame",
+     "sound": "minecraft:entity.blaze.shoot"
+    },
+    {
+     "at": 1.85,
+     "shape": "lane",
+     "length": 14,
+     "width": 2,
+     "damage": 5,
+     "push": 0.2,
+     "lift": 0.0,
+     "effect": "burn",
+     "particle": "minecraft:flame",
+     "sound": "minecraft:entity.blaze.shoot"
+    },
+    {
+     "at": 2.2,
+     "shape": "lane",
+     "length": 14,
+     "width": 2,
+     "damage": 5,
+     "push": 0.2,
+     "lift": 0.0,
+     "effect": "burn",
+     "particle": "minecraft:flame",
+     "sound": "minecraft:entity.blaze.shoot"
+    },
+    {
+     "at": 2.55,
+     "shape": "lane",
+     "length": 14,
+     "width": 2,
+     "damage": 5,
+     "push": 0.2,
+     "lift": 0.0,
+     "effect": "burn",
+     "particle": "minecraft:flame",
+     "sound": "minecraft:entity.blaze.shoot"
+    }
+   ]
+  },
+  {
+   "id": "skill_hurl",
+   "name": {
+    "en": "Rocket Fist",
+    "vi": "Quyền Đá Phi Thiên"
+   },
+   "clip": "skill_hurl",
+   "length": 3.0,
+   "cooldown": 9,
+   "range": [
+    5,
+    13
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.32,
+     "shape": "lane",
+     "length": 11,
+     "width": 2.2,
+     "damage": 9,
+     "push": 1.6,
+     "lift": 0.4,
+     "effect": "none",
+     "particle": "minecraft:cloud",
+     "sound": "minecraft:entity.iron_golem.attack"
+    }
+   ]
+  },
+  {
+   "id": "skill_orbit",
+   "name": {
+    "en": "Stone Carousel",
+    "vi": "Vòng Xoay Cự Thạch"
+   },
+   "clip": "skill_orbit",
+   "length": 3.8,
+   "cooldown": 11,
+   "range": [
+    0,
+    7
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.35,
+     "shape": "ring",
+     "radius": 5,
+     "width": 3,
+     "damage": 6,
+     "push": 1.0,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:block.anvil.land"
+    },
+    {
+     "at": 1.8,
+     "shape": "ring",
+     "radius": 5,
+     "width": 3,
+     "damage": 6,
+     "push": 1.0,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:block.anvil.land"
+    },
+    {
+     "at": 2.25,
+     "shape": "ring",
+     "radius": 5,
+     "width": 3,
+     "damage": 6,
+     "push": 1.0,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:block.anvil.land"
+    }
+   ]
+  },
+  {
+   "id": "skill_nova",
+   "name": {
+    "en": "Sun Nova",
+    "vi": "Nhật Bạo"
+   },
+   "clip": "skill_nova",
+   "length": 4.2,
+   "cooldown": 18,
+   "range": [
+    0,
+    9
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.98,
+     "shape": "circle",
+     "radius": 5,
+     "damage": 14,
+     "push": 1.4,
+     "lift": 0.7,
+     "effect": "burn",
+     "particle": "minecraft:flame",
+     "sound": "minecraft:entity.generic.explode"
+    },
+    {
+     "at": 2.4,
+     "shape": "ring",
+     "radius": 7.5,
+     "width": 3,
+     "damage": 8,
+     "push": 0.8,
+     "lift": 0.4,
+     "effect": "burn",
+     "particle": "minecraft:lava",
+     "sound": "minecraft:entity.generic.explode"
+    }
+   ]
+  }
+ ]
+}

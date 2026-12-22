@@ -1,0 +1,288 @@
+{
+ "id": "boss_yule",
+ "name": {
+  "en": "Krakemund",
+  "vi": "Krakemund"
+ },
+ "title": {
+  "en": "The Nutcracker King",
+  "vi": "Vua Kẹp Hạt Dẻ"
+ },
+ "scale": 0.6,
+ "hitbox": [
+  2.4,
+  5.2
+ ],
+ "health": 800,
+ "speed": 0.177,
+ "bar": "#D63A36",
+ "phase2_at": 0.5,
+ "skills": [
+  {
+   "id": "skill_bite",
+   "name": {
+    "en": "Nut Crack",
+    "vi": "Cú Kẹp Vỡ Hạt"
+   },
+   "clip": "skill_bite",
+   "length": 2.7,
+   "cooldown": 6,
+   "range": [
+    0,
+    5
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.2,
+     "shape": "cone",
+     "radius": 5,
+     "angle": 60,
+     "damage": 8,
+     "push": 0.3,
+     "lift": 0.0,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:entity.evoker_fangs.attack"
+    },
+    {
+     "at": 1.5,
+     "shape": "cone",
+     "radius": 5,
+     "angle": 60,
+     "damage": 8,
+     "push": 0.9,
+     "lift": 0.3,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:entity.evoker_fangs.attack"
+    }
+   ]
+  },
+  {
+   "id": "skill_scythe",
+   "name": {
+    "en": "Candy Scythe",
+    "vi": "Lưỡi Hái Kẹo Gậy"
+   },
+   "clip": "skill_scythe",
+   "length": 2.5,
+   "cooldown": 7,
+   "range": [
+    0,
+    5
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.18,
+     "shape": "cone",
+     "radius": 5.5,
+     "angle": 160,
+     "damage": 9,
+     "push": 1.2,
+     "lift": 0.2,
+     "effect": "none",
+     "particle": "minecraft:sweep_attack",
+     "sound": "minecraft:entity.player.attack.sweep"
+    }
+   ]
+  },
+  {
+   "id": "skill_presents",
+   "name": {
+    "en": "Special Delivery",
+    "vi": "Quà Tặng Bất Ngờ"
+   },
+   "clip": "skill_presents",
+   "length": 3.4,
+   "cooldown": 10,
+   "range": [
+    3,
+    10
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 2.3,
+     "shape": "cone",
+     "radius": 10,
+     "angle": 70,
+     "damage": 6,
+     "push": 0.7,
+     "lift": 0.4,
+     "effect": "burn",
+     "particle": "minecraft:firework",
+     "sound": "minecraft:entity.firework_rocket.large_blast"
+    },
+    {
+     "at": 2.6,
+     "shape": "cone",
+     "radius": 10,
+     "angle": 70,
+     "damage": 6,
+     "push": 0.7,
+     "lift": 0.4,
+     "effect": "burn",
+     "particle": "minecraft:firework",
+     "sound": "minecraft:entity.firework_rocket.large_blast"
+    }
+   ]
+  },
+  {
+   "id": "skill_bell",
+   "name": {
+    "en": "Midnight Bell",
+    "vi": "Chuông Nửa Đêm"
+   },
+   "clip": "skill_bell",
+   "length": 3.4,
+   "cooldown": 12,
+   "range": [
+    0,
+    8
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.4,
+     "shape": "ring",
+     "radius": 4,
+     "width": 2.5,
+     "damage": 5,
+     "push": 0.5,
+     "lift": 0.2,
+     "effect": "slow",
+     "particle": "minecraft:note",
+     "sound": "minecraft:block.bell.use"
+    },
+    {
+     "at": 1.97,
+     "shape": "ring",
+     "radius": 5,
+     "width": 2.5,
+     "damage": 5,
+     "push": 0.5,
+     "lift": 0.2,
+     "effect": "slow",
+     "particle": "minecraft:note",
+     "sound": "minecraft:block.bell.use"
+    },
+    {
+     "at": 2.52,
+     "shape": "ring",
+     "radius": 6,
+     "width": 2.5,
+     "damage": 5,
+     "push": 0.5,
+     "lift": 0.2,
+     "effect": "slow",
+     "particle": "minecraft:note",
+     "sound": "minecraft:block.bell.use"
+    }
+   ]
+  },
+  {
+   "id": "skill_icicles",
+   "name": {
+    "en": "Icicle Row",
+    "vi": "Hàng Băng Nhọn"
+   },
+   "clip": "skill_icicles",
+   "length": 3.0,
+   "cooldown": 8,
+   "range": [
+    3,
+    10
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.28,
+     "shape": "lane",
+     "length": 5.5,
+     "width": 2.4,
+     "damage": 7,
+     "push": 0.2,
+     "lift": 0.8,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:block.glass.break"
+    },
+    {
+     "at": 1.6,
+     "shape": "lane",
+     "length": 10.5,
+     "width": 3,
+     "damage": 9,
+     "push": 0.2,
+     "lift": 0.9,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:block.glass.break"
+    }
+   ]
+  },
+  {
+   "id": "skill_blizzard",
+   "name": {
+    "en": "Runaway Key",
+    "vi": "Bão Tuyết Dây Cót"
+   },
+   "clip": "skill_blizzard",
+   "length": 4.4,
+   "cooldown": 15,
+   "range": [
+    0,
+    7
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.5,
+     "shape": "circle",
+     "radius": 6,
+     "damage": 5,
+     "push": 0.7,
+     "lift": 0.2,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:entity.player.hurt_freeze"
+    },
+    {
+     "at": 1.9,
+     "shape": "circle",
+     "radius": 6,
+     "damage": 5,
+     "push": 0.7,
+     "lift": 0.2,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:entity.player.hurt_freeze"
+    },
+    {
+     "at": 2.3,
+     "shape": "circle",
+     "radius": 6,
+     "damage": 5,
+     "push": 0.7,
+     "lift": 0.2,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:entity.player.hurt_freeze"
+    },
+    {
+     "at": 2.7,
+     "shape": "circle",
+     "radius": 6,
+     "damage": 5,
+     "push": 0.7,
+     "lift": 0.2,
+     "effect": "freeze",
+     "particle": "minecraft:snowflake",
+     "sound": "minecraft:entity.player.hurt_freeze"
+    }
+   ]
+  }
+ ]
+}
