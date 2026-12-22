@@ -65,7 +65,7 @@ T = {
                tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", core="Hay dùng nhất", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
                skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", gif="Tải clip này dạng GIF", flat="Máy này không vẽ được 3D nên đang xem bản quay sẵn.", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
 }
-FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"
+FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=JetBrains+Mono&amp;display=swap"
 LICENSE_NOTE = """MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
 
 Free to use, change and share, also on servers that earn money, under two conditions:
