@@ -148,6 +148,7 @@ REQUIRED = (
     "scripts/mckit_themes.py",
     "scripts/mckit_try.py",
     "scripts/model_craft_check.py",
+    "scripts/model_motion.py",
     "scripts/model_shots.py",
     "scripts/pack_armour.py",
     "scripts/pack_art.py",

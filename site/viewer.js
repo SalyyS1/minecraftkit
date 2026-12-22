@@ -319,7 +319,46 @@ export class Viewer {
     this.composer.render();
   }
 
+  // The current clip, or a full turn of a still model, as pictures seen from the present camera.
+  async film({ fps = 20, width = 480, progress = () => {} } = {}) {
+    const { clientWidth: w, clientHeight: h } = this.box, high = Math.round(width * Math.min(1, h / w) / 2) * 2, ratio = this.renderer.getPixelRatio();
+    const copy = document.createElement('canvas'), pen = copy.getContext('2d', { willReadFrequently: true }), frames = [], was = { time: this.time, playing: this.playing };
+    const length = this.clip ? this.clip.length : 4, rest = this.clip && this.clip.loop !== 'loop' ? 0.6 : 0, count = Math.min(240, Math.round((length + rest) * fps));
+    const arm = this.camera.position.clone().sub(this.controls.target), damping = this.controls.enableDamping;
+    copy.width = width;
+    copy.height = high;
+    this.busy = true;
+    this.controls.enableDamping = false;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(width * 2, high * 2, false);                               // drawn at twice the size: smooth edges
+    this.composer.setPixelRatio(1);
+    this.composer.setSize(width * 2, high * 2);
+    this.camera.aspect = width / high;
+    this.camera.updateProjectionMatrix();
+    for (let i = 0; i < count; i++) {
+      if (!this.clip) this.camera.position.copy(this.controls.target).add(arm.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), i / count * Math.PI * 2));
+      this.seek(Math.min(i / fps, length - (rest ? 1e-4 : 0)));
+      pen.drawImage(this.renderer.domElement, 0, 0, width, high);
+      frames.push(pen.getImageData(0, 0, width, high));
+      progress((i + 1) / count);
+      if (i % 4 === 3) await new Promise(done => setTimeout(done));
+    }
+    this.renderer.setPixelRatio(ratio);
+    this.composer.setPixelRatio(ratio);
+    this.controls.enableDamping = damping;
+    this.camera.position.copy(this.controls.target).add(arm);
+    this.busy = false;
+    const kept = this.touched;
+    this.touched = true;                                                             // resize() must not move the camera back
+    this.resize();
+    this.touched = kept;
+    Object.assign(this, was);
+    this.draw();
+    return frames;
+  }
+
   tick(delta) {
+    if (this.busy) return;
     if (this.playing && this.clip) {
       this.time += delta;
       const end = this.clip.length;

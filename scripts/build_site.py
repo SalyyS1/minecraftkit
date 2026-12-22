@@ -54,10 +54,10 @@ SEASONS = {"spring": {"en": "Spring", "vi": "Xuân"}, "summer": {"en": "Summer",
 T = {
     "en": dict(start="Get started", showcase="Showcase", tools="Tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
                tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free with credit, also on servers that earn money. Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", core="Used most", guide_note="", next="Next", prev="Previous",
-               skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", all="Every item is a real file you can download, install and change."),
+               skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", gif="Save this clip as a GIF", flat="This device shows recorded clips instead of 3D.", all="Every item is a real file you can download, install and change."),
     "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
                tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", core="Hay dùng nhất", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
-               skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
+               skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", gif="Tải clip này dạng GIF", flat="Máy này không vẽ được 3D nên đang xem bản quay sẵn.", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
 }
 FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"
 LICENSE_NOTE = """MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
@@ -134,7 +134,7 @@ class Page:
         chips = "".join(f'<button type="button" data-season="{s}" aria-pressed="false" title="{E(n[self.l])}"><span>{E(n[self.l])}</span></button>' for s, n in SEASONS.items())
         chooser = "" if season else f'<div class="seasons" role="group" aria-label="{E(t["season"])}">{chips}</div>'
         here = URL + ("vi/" if self.l == "vi" else "") + file
-        words = json.dumps({k: t[k] for k in ("copy", "copied", "loading", "fail", "play", "pause", "more", "less")}, ensure_ascii=False)
+        words = json.dumps({k: t[k] for k in ("copy", "copied", "loading", "fail", "play", "pause", "more", "less", "gif", "flat")}, ensure_ascii=False)
         return f"""<!DOCTYPE html>
 <html lang="{self.l}" data-season="{season or 'winter'}"{' data-fixed' if season else ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(description)}">
@@ -177,6 +177,8 @@ class Page:
                     item[key] = self.local(item[key])
             if "clips" in item:
                 item["clips"] = {k: self.say(n) for k, n in item["clips"].items()}
+                films = {k: f"media/motion/{Path(raw['file']).stem}/{k}.webp" for k in item["clips"]}      # made by model_motion.py
+                item["motion"] = {k: self.local(f) for k, f in films.items() if (SITE / f).is_file()}
             items.append(item)
         tabs = "".join(f'<button type="button" data-item="{k}" aria-pressed="{str(not k).lower()}">{E(i["name"])}</button>' for k, i in enumerate(items)) if len(items) > 1 else ""
         poster = f'<img class="poster" src="{items[0]["poster"]}" alt="{E(items[0]["name"])}">' if items[0].get("poster") else ""
