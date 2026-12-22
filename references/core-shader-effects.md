@@ -15,6 +15,8 @@ Facts here were read from the 1.21.11 client and checked in a running vanilla cl
 | Low health, low oxygen, frost, fire, sandstorm, fade, wipe, hit direction | `overlays` | a glyph in a title, the title fade is the animation |
 | Telegraph circle, shockwave, portal, dome, force field wall, target frame, slash | `world_fx` | a text display, `text_opacity` is the clock |
 | Glowing, flowing, dissolving item or armour | `item_effects` | an item tint or dye, the pixels are marked in the texture |
+| Minimap, world map, waypoints with a guiding path | `minimap`, `waypoints`, made by `hud_map.py` | see `minimap-waypoints-wardrobe.md` |
+| Clothes, hair and skin tone on real players, with a menu | `wardrobe`, made by `wardrobe_kit.py` | see `minimap-waypoints-wardrobe.md` |
 | Rainbow or ember outline | `glow_colors` | a team colour |
 | Another sky for some players, right now | `sky_display` | a text display only they can see |
 | A sky that belongs to a dimension or biome | `sky_moods` | two environment attributes; `dimension` writes the data pack |
@@ -85,6 +87,8 @@ White `#FFFFFF` with wave is `#F1F0FD`. Gold `#FFAA00` at top_right from the act
 ## 4. HUD
 
 **Placed glyphs (images, gauges, overlays).** Four pixels at each corner of the glyph, alpha 5 of 255, hold slot, offset and size. The vertex shader reads them and puts the quad there. So it does not matter which line carries the glyph or what else is in the line, and it works at every GUI scale and window shape. Sizes are GUI pixels.
+
+Extra marker pixels may follow (`stamp(..., ext=[(r, g, b), ...])`), when a glyph kind needs more numbers. `core_shader_gl.render_line` draws several glyphs of one line offline, also with a camera in the world.
 
 **HUD text** has no such marks, because every letter sits somewhere else. The shader only moves the whole line by a fixed distance, which has two consequences:
 1. The `source` must be right, because the game draws each source at another height and scale. Titles arrive 4 times too big and are scaled back.

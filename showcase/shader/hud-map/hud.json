@@ -1,0 +1,571 @@
+{
+ "namespace": "hudmap",
+ "maps": [
+  {
+   "id": "spring",
+   "map": "../../map/out/spring.schem",
+   "dimension": "seasons:spring",
+   "title": "Spring Isle",
+   "spawn": [
+    0,
+    53,
+    38
+   ],
+   "void": "#9CC4E0",
+   "tint": {
+    "grass": "#A7CE72",
+    "leaf": "#7FB85E",
+    "water": "#5DB7EF"
+   }
+  },
+  {
+   "id": "summer",
+   "map": "../../map/out/summer.schem",
+   "dimension": "seasons:summer",
+   "title": "Summer Isle",
+   "spawn": [
+    0,
+    53,
+    38
+   ],
+   "void": "#7CC3D8",
+   "tint": {
+    "grass": "#6FC04B",
+    "leaf": "#5FAE4A",
+    "water": "#2FA9C9"
+   }
+  },
+  {
+   "id": "autumn",
+   "map": "../../map/out/autumn.schem",
+   "dimension": "seasons:autumn",
+   "title": "Autumn Isle",
+   "spawn": [
+    0,
+    53,
+    38
+   ],
+   "void": "#9FB3C6",
+   "tint": {
+    "grass": "#B9973F",
+    "leaf": "#D9662B",
+    "water": "#3F7FA8"
+   }
+  },
+  {
+   "id": "winter",
+   "map": "../../map/out/winter.schem",
+   "dimension": "seasons:winter",
+   "title": "Winter Isle",
+   "spawn": [
+    0,
+    53,
+    38
+   ],
+   "void": "#8FA9CC",
+   "tint": {
+    "grass": "#8AB7A4",
+    "leaf": "#5F8F7C",
+    "water": "#5F86E0"
+   }
+  }
+ ],
+ "minimap": {
+  "slot": "top_right",
+  "size": 82,
+  "frame": "round",
+  "look": "wood"
+ },
+ "places": [
+  {
+   "id": "pagoda",
+   "map": "spring",
+   "name": "Pagoda",
+   "icon": "tower",
+   "color": "red",
+   "at": [
+    42,
+    62,
+    -20
+   ]
+  },
+  {
+   "id": "greenhouse",
+   "map": "spring",
+   "name": "Greenhouse",
+   "icon": "tree",
+   "color": "green",
+   "at": [
+    -47,
+    53,
+    14
+   ]
+  },
+  {
+   "id": "teahouse",
+   "map": "spring",
+   "name": "Tea house",
+   "icon": "food",
+   "color": "teal",
+   "at": [
+    36,
+    54,
+    16
+   ]
+  },
+  {
+   "id": "lanterns",
+   "map": "spring",
+   "name": "Lantern maker",
+   "icon": "shop",
+   "color": "gold",
+   "at": [
+    18,
+    53,
+    40
+   ]
+  },
+  {
+   "id": "shrine",
+   "map": "spring",
+   "name": "Hill shrine",
+   "icon": "star",
+   "color": "violet",
+   "at": [
+    -4,
+    62,
+    -30
+   ]
+  },
+  {
+   "id": "spring_gate",
+   "map": "spring",
+   "name": "Portals",
+   "icon": "portal",
+   "color": "blue",
+   "at": [
+    -29,
+    54,
+    48
+   ]
+  },
+  {
+   "id": "lighthouse",
+   "map": "summer",
+   "name": "Lighthouse",
+   "icon": "tower",
+   "color": "red",
+   "at": [
+    -39,
+    65,
+    -26
+   ]
+  },
+  {
+   "id": "harbour",
+   "map": "summer",
+   "name": "Harbour",
+   "icon": "boat",
+   "color": "blue",
+   "at": [
+    43,
+    53,
+    2
+   ]
+  },
+  {
+   "id": "tavern",
+   "map": "summer",
+   "name": "Tavern",
+   "icon": "food",
+   "color": "gold",
+   "at": [
+    -9,
+    55,
+    -28
+   ]
+  },
+  {
+   "id": "market",
+   "map": "summer",
+   "name": "Market",
+   "icon": "shop",
+   "color": "pink",
+   "at": [
+    -34,
+    54,
+    20
+   ]
+  },
+  {
+   "id": "smugglers",
+   "map": "summer",
+   "name": "Smugglers' cave",
+   "icon": "cave",
+   "color": "violet",
+   "at": [
+    -43,
+    53,
+    -31
+   ]
+  },
+  {
+   "id": "summer_gate",
+   "map": "summer",
+   "name": "Portals",
+   "icon": "portal",
+   "color": "teal",
+   "at": [
+    -30,
+    53,
+    48
+   ]
+  },
+  {
+   "id": "townhall",
+   "map": "autumn",
+   "name": "Town hall",
+   "icon": "flag",
+   "color": "red",
+   "at": [
+    0,
+    54,
+    -26
+   ]
+  },
+  {
+   "id": "smithy",
+   "map": "autumn",
+   "name": "Smithy",
+   "icon": "shop",
+   "color": "gold",
+   "at": [
+    25,
+    53,
+    5
+   ]
+  },
+  {
+   "id": "inn",
+   "map": "autumn",
+   "name": "Inn",
+   "icon": "bed",
+   "color": "teal",
+   "at": [
+    -24,
+    53,
+    -14
+   ]
+  },
+  {
+   "id": "windmill",
+   "map": "autumn",
+   "name": "Windmill",
+   "icon": "tower",
+   "color": "blue",
+   "at": [
+    43,
+    64,
+    -22
+   ]
+  },
+  {
+   "id": "orchard",
+   "map": "autumn",
+   "name": "Orchard",
+   "icon": "tree",
+   "color": "green",
+   "at": [
+    -21,
+    53,
+    46
+   ]
+  },
+  {
+   "id": "autumn_gate",
+   "map": "autumn",
+   "name": "Portals",
+   "icon": "portal",
+   "color": "violet",
+   "at": [
+    27,
+    53,
+    49
+   ]
+  },
+  {
+   "id": "observatory",
+   "map": "winter",
+   "name": "Observatory",
+   "icon": "star",
+   "color": "violet",
+   "at": [
+    0,
+    69,
+    -30
+   ]
+  },
+  {
+   "id": "lodge",
+   "map": "winter",
+   "name": "Lodge",
+   "icon": "bed",
+   "color": "red",
+   "at": [
+    -32,
+    53,
+    8
+   ]
+  },
+  {
+   "id": "igloo",
+   "map": "winter",
+   "name": "Igloo",
+   "icon": "house",
+   "color": "blue",
+   "at": [
+    37,
+    53,
+    9
+   ]
+  },
+  {
+   "id": "toymaker",
+   "map": "winter",
+   "name": "Toy maker",
+   "icon": "crate",
+   "color": "gold",
+   "at": [
+    -36,
+    54,
+    25
+   ]
+  },
+  {
+   "id": "crystal",
+   "map": "winter",
+   "name": "Crystal cave",
+   "icon": "cave",
+   "color": "teal",
+   "at": [
+    -44,
+    53,
+    -28
+   ]
+  },
+  {
+   "id": "winter_gate",
+   "map": "winter",
+   "name": "Portals",
+   "icon": "portal",
+   "color": "pink",
+   "at": [
+    23,
+    54,
+    51
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "map": "spring",
+   "name": "Great cherry",
+   "box": [
+    -22,
+    -20,
+    22,
+    20
+   ]
+  },
+  {
+   "map": "spring",
+   "name": "Pagoda hill",
+   "box": [
+    28,
+    -44,
+    60,
+    -8
+   ]
+  },
+  {
+   "map": "spring",
+   "name": "Gardener's corner",
+   "box": [
+    -62,
+    0,
+    -26,
+    32
+   ]
+  },
+  {
+   "map": "spring",
+   "name": "Red gate avenue",
+   "box": [
+    -8,
+    21,
+    8,
+    60
+   ]
+  },
+  {
+   "map": "spring",
+   "name": "Sweet row",
+   "box": [
+    9,
+    28,
+    50,
+    56
+   ]
+  },
+  {
+   "map": "summer",
+   "name": "Shell fountain",
+   "box": [
+    -18,
+    -18,
+    18,
+    18
+   ]
+  },
+  {
+   "map": "summer",
+   "name": "Harbour",
+   "box": [
+    20,
+    -16,
+    62,
+    38
+   ]
+  },
+  {
+   "map": "summer",
+   "name": "Tavern terrace",
+   "box": [
+    -20,
+    -52,
+    42,
+    -20
+   ]
+  },
+  {
+   "map": "summer",
+   "name": "Lighthouse hill",
+   "box": [
+    -60,
+    -48,
+    -21,
+    -12
+   ]
+  },
+  {
+   "map": "summer",
+   "name": "Beach",
+   "box": [
+    -44,
+    34,
+    40,
+    64
+   ]
+  },
+  {
+   "map": "autumn",
+   "name": "Clock square",
+   "box": [
+    -18,
+    -18,
+    18,
+    18
+   ]
+  },
+  {
+   "map": "autumn",
+   "name": "Town hall yard",
+   "box": [
+    -20,
+    -52,
+    18,
+    -19
+   ]
+  },
+  {
+   "map": "autumn",
+   "name": "Forge lane",
+   "box": [
+    19,
+    -16,
+    48,
+    14
+   ]
+  },
+  {
+   "map": "autumn",
+   "name": "Orchard",
+   "box": [
+    -36,
+    30,
+    -4,
+    64
+   ]
+  },
+  {
+   "map": "autumn",
+   "name": "Fields",
+   "box": [
+    -56,
+    14,
+    -20,
+    40
+   ]
+  },
+  {
+   "map": "winter",
+   "name": "Winter market",
+   "box": [
+    -20,
+    -20,
+    20,
+    20
+   ]
+  },
+  {
+   "map": "winter",
+   "name": "Observatory rock",
+   "box": [
+    -18,
+    -62,
+    18,
+    -21
+   ]
+  },
+  {
+   "map": "winter",
+   "name": "Frozen lake",
+   "box": [
+    18,
+    2,
+    62,
+    42
+   ]
+  },
+  {
+   "map": "winter",
+   "name": "Lodge",
+   "box": [
+    -58,
+    -14,
+    -22,
+    20
+   ]
+  },
+  {
+   "map": "winter",
+   "name": "Sledge run",
+   "box": [
+    28,
+    -60,
+    62,
+    -8
+   ]
+  }
+ ]
+}

@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes as C
 import ctypes.util
 import json
+import math
 import re
 import struct
 import sys
@@ -169,33 +170,48 @@ def render_glyph(files, gid, out, color=(255, 255, 255), opacity=255, seconds=10
     manifest = json.loads(files[kit.MANIFEST])
     if gid not in manifest["glyphs"]:
         raise kit.KitError(f"no glyph {gid!r}; the pack has {', '.join(manifest['glyphs'])}")
-    g = manifest["glyphs"][gid]
-    w, h, px = kit.read_png(files[f"assets/{kit.NS}/textures/{g['texture']}"])
-    world, gl = g["kind"] == "world", context()
-    if g["kind"] == "sky":
+    kind = manifest["glyphs"][gid]["kind"]
+    if kind == "sky":
         raise kit.KitError("a sky needs a camera; look at it in the game")
-    if world:
-        size = (720, 720)
+    face_on = (*(shape or (blocks, blocks)), blocks) if kind == "world" else None
+    render_line(files, [(gid, color, opacity)], out, seconds=seconds, size=(720, 720) if face_on else size, gui_scale=gui_scale, background=background, face_on=face_on, nudge=nudge)
+
+
+def _view(camera, size, fov=70.0):
+    """(projection, view) as column-major lists. camera = x, y, z, yaw, pitch with the angles of the game."""
+    f, near, far = 1 / math.tan(math.radians(fov) / 2), 0.05, 1024.0
+    projection = [f * size[1] / size[0], 0, 0, 0, 0, f, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]
+    a, b = math.radians(camera[3] + 180), math.radians(camera[4])
+    ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+    rows = ((ca, 0, sa), (sa * sb, cb, -ca * sb), (-sa * cb, sb, ca * cb))
+    return projection, [rows[r][c] if r < 3 and c < 3 else float(r == c) for c in range(4) for r in range(4)]
+
+
+def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=100.0, size=(1280, 720), gui_scale=3, background=(96, 128, 112), face_on=None, nudge=0.0, daylight=255):
+    """Draw stamped glyphs over each other, first one lowest. items: (glyph id, colour, opacity 0..255). shift: distance by which the server moved the line (minimap). camera: (x, y, z) for the screen; (x, y, z, yaw, pitch)
+    draws the glyphs of a text display at the camera. background: a colour or a PNG of the size of the picture. Returns RGBA bytes, upper row first."""
+    manifest, gl = json.loads(files[kit.MANIFEST]), context()
     p = gl.program(*(kit.flatten(files, f"{kit.CORE}core/rendertype_text.{s}") for s in ("vsh", "fsh")))
     W, H = size
-    gw, gh = W / gui_scale, H / gui_scale
+    gw, gh = math.ceil(W / gui_scale), math.ceil(H / gui_scale)
     ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
-    if world:                                                          # quad of `blocks` size in front of a perspective camera
-        near = [12.0 / blocks, 0, 0, 0, 0, 12.0 / blocks, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0]
-        s, v = (shape or (blocks, blocks))[0] / 2, (shape or (blocks, blocks))[1] / 2
-        corners = [(-s, v, -6.0), (-s, -v, -6.0), (s, -v, -6.0), (s, v, -6.0)]
-        projection = near
+    view = ident
+    if face_on:                                                        # quad in front of a perspective camera
+        projection = [12.0 / face_on[2], 0, 0, 0, 0, 12.0 / face_on[2], 0, 0, 0, 0, 0, -1, 0, 0, 0, 0]
+    elif len(camera) == 5:
+        projection, view = _view(camera, size)
     else:
-        projection = [2 / gw, 0, 0, 0, 0, -2 / gh, 0, 0, 0, 0, -0.001, 0, -1, 1, 0, 1]
-        corners = [(10, 10, 0), (10, 10 + h, 0), (10 + w, 10 + h, 0), (10 + w, 10, 0)]
+        projection = [2 * gui_scale / W, 0, 0, 0, 0, -2 * gui_scale / H, 0, 0, 0, 0, -0.001, 0, -1, 1, 0, 1]
     far = 3.4e38
+    block = [math.floor(v) for v in camera[:3]]
     blocks_ = {
-        "DynamicTransforms": struct.pack("16f", *ident) + struct.pack("4f", 1, 1, 1, 1) + struct.pack("4f", 0, 0, 0, 0) + struct.pack("16f", *ident),
+        "DynamicTransforms": struct.pack("16f", *view) + struct.pack("4f", 1, 1, 1, 1) + struct.pack("4f", 0, 0, 0, 0) + struct.pack("16f", *ident),
         "Projection": struct.pack("16f", *projection),
-        "Globals": struct.pack("4i3f4x2f2f2i", 0, 64, 0, 0, 0, 0, 0, W, H, 1.0, seconds / 1200.0 % 1.0, 0, 0),
+        "Globals": struct.pack("4i3f4x2f2f2i", *block, 0, *(b - v for b, v in zip(block, camera)), W, H, 1.0, seconds / 1200.0 % 1.0, 0, 0),
         "Fog": struct.pack("10f", 0, 0, 0, 0, far, far, far, far, far, far) + bytes(8),
     }
     gl("glUseProgram", p)
+    made = []
     for i, (name, data) in enumerate(blocks_.items()):
         index = gl("glGetUniformBlockIndex", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_uint)
         if index != 0xFFFFFFFF:
@@ -204,6 +220,7 @@ def render_glyph(files, gid, out, color=(255, 255, 255), opacity=255, seconds=10
             gl("glBindBufferBase", 0x8A11, i, buffer.value)
             gl("glBufferData", 0x8A11, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
             gl("glUniformBlockBinding", p, index, i)
+            made.append(("glDeleteBuffers", buffer))
 
     def texture(unit, tw, th, data):
         t = C.c_uint()
@@ -213,52 +230,81 @@ def render_glyph(files, gid, out, color=(255, 255, 255), opacity=255, seconds=10
         gl("glTexImage2D", 0x0DE1, 0, 0x8058, tw, th, 0, 0x1908, 0x1401, C.cast(C.c_char_p(bytes(data)), C.c_void_p) if data else None)
         for key in (0x2800, 0x2801):
             gl("glTexParameteri", 0x0DE1, key, 0x2600)
+        made.append(("glDeleteTextures", t))
         return t.value
-    target = texture(5, W, H, None)
-    sheet = bytearray(256 * 256 * 4)                                    # the game packs glyphs into 256 x 256 sheets
-    for y in range(h):
-        sheet[(y * 256) * 4:(y * 256 + w) * 4] = px[y * w * 4:(y + 1) * w * 4]
-    texture(0, 256, 256, sheet)
-    texture(2, 16, 16, b"\xff" * 1024)
+    scene = None
+    if not isinstance(background, (tuple, list)):
+        bw, bh, px = kit.read_png(background)
+        if (bw, bh) != (W, H):
+            raise kit.KitError(f"the background is {bw}x{bh}, the picture {W}x{H}")
+        scene = b"".join(bytes(px[y * W * 4:(y + 1) * W * 4]) for y in range(H - 1, -1, -1))
+        background = (0, 0, 0)
+    target = texture(5, W, H, scene)
+    light = bytearray(b"\xff" * 1024)
+    for y in range(16):
+        light[y * 64:y * 64 + 4] = bytes((*((daylight,) * 3 if isinstance(daylight, int) else daylight), 255))      # no lamp, full sky
+    texture(2, 16, 16, light)
     for name, unit in (("Sampler0", 0), ("Sampler2", 2)):
         where = gl("glGetUniformLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
         if where >= 0:
             gl("glUniform1i", where, unit)
     frame = C.c_uint()
     gl("glGenFramebuffers", 1, C.cast(C.pointer(frame), C.c_void_p))
+    made.append(("glDeleteFramebuffers", frame))
     gl("glBindFramebuffer", 0x8D40, frame.value)
     gl("glFramebufferTexture2D", 0x8D40, 0x8CE0, 0x0DE1, target, 0)
     gl("glViewport", 0, 0, W, H)
-    gl("glClearColor", *(c / 255 for c in background), 1.0)
-    gl("glClear", 0x4000)
+    if scene is None:
+        gl("glClearColor", *(c / 255 for c in background), 1.0)
+        gl("glClear", 0x4000)
     gl("glEnable", 0x0BE2)
     gl("glBlendFuncSeparate", 0x0302, 0x0303, 1, 0x0303)
-    uv = [(0.01 / 256, 0.01 / 256), (0.01 / 256, (h - 0.01) / 256), ((w - 0.01) / 256, (h - 0.01) / 256), ((w - 0.01) / 256, 0.01 / 256)]
-    data = b"".join(struct.pack("3f4f2f2h", *map(float, corners[i]), *((c + nudge) / 255 for c in (*color, opacity)), *uv[i], 240, 240) for i in range(4))
     array, buffer = C.c_uint(), C.c_uint()
     gl("glGenVertexArrays", 1, C.cast(C.pointer(array), C.c_void_p))
     gl("glBindVertexArray", array.value)
     gl("glGenBuffers", 1, C.cast(C.pointer(buffer), C.c_void_p))
     gl("glBindBuffer", 0x8892, buffer.value)
-    gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
-    for name, count, kind, normal, at in (("Position", 3, 0x1406, 0, 0), ("Color", 4, 0x1406, 0, 12), ("UV0", 2, 0x1406, 0, 28), ("UV2", 2, 0x1402, -1, 36)):
-        where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
-        if where < 0:
-            continue
-        gl("glEnableVertexAttribArray", where)
-        if normal < 0:
-            gl("glVertexAttribIPointer", where, count, kind, 40, C.c_void_p(at))
+    made += [("glDeleteBuffers", buffer), ("glDeleteVertexArrays", array)]
+    for gid, color, opacity in items:
+        g = manifest["glyphs"][gid]
+        w, h, px = kit.read_png(files[f"assets/{kit.NS}/textures/{g['texture']}"])
+        sheet = bytearray(256 * 256 * 4)                                # the game packs glyphs into 256 x 256 sheets
+        for y in range(h):
+            sheet[(y * 256) * 4:(y * 256 + w) * 4] = px[y * w * 4:(y + 1) * w * 4]
+        texture(0, 256, 256, sheet)
+        if face_on:
+            s, v = face_on[0] / 2, face_on[1] / 2
+            corners = [(-s, v, -6.0), (-s, -v, -6.0), (s, -v, -6.0), (s, v, -6.0)]
+        elif len(camera) == 5:
+            corners = [(-0.1, 0.1, 0.0), (-0.1, -0.1, 0.0), (0.1, -0.1, 0.0), (0.1, 0.1, 0.0)]
         else:
-            gl("glVertexAttribPointer", where, count, kind, normal, 40, C.c_void_p(at))
-    gl("glDrawArrays", 0x0006, 0, 4)
+            x = gw // 2 + shift
+            corners = [(x, 10, 0), (x, 10 + h, 0), (x + w, 10 + h, 0), (x + w, 10, 0)]
+        uv = [(0.01 / 256, 0.01 / 256), (0.01 / 256, (h - 0.01) / 256), ((w - 0.01) / 256, (h - 0.01) / 256), ((w - 0.01) / 256, 0.01 / 256)]
+        data = b"".join(struct.pack("3f4f2f2h", *map(float, corners[i]), *((c + nudge) / 255 for c in (*color, opacity)), *uv[i], 240, 240) for i in range(4))
+        gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
+        for name, count, kind, normal, at in (("Position", 3, 0x1406, 0, 0), ("Color", 4, 0x1406, 0, 12), ("UV0", 2, 0x1406, 0, 28), ("UV2", 2, 0x1402, -1, 36)):
+            where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
+            if where < 0:
+                continue
+            gl("glEnableVertexAttribArray", where)
+            if normal < 0:
+                gl("glVertexAttribIPointer", where, count, kind, 40, C.c_void_p(at))
+            else:
+                gl("glVertexAttribPointer", where, count, kind, normal, 40, C.c_void_p(at))
+        gl("glDrawArrays", 0x0006, 0, 4)
     pixels = C.create_string_buffer(W * H * 4)
     gl("glPixelStorei", 0x0D05, 1)
     gl("glReadPixels", 0, 0, W, H, 0x1908, 0x1401, C.cast(pixels, C.c_void_p))
     error = gl("glGetError", restype=C.c_uint)
+    for name, value in made:
+        gl(name, 1, C.cast(C.pointer(value), C.c_void_p))
     if error:
-        raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing {gid}")
-    rows = [pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1)]
-    Path(out).write_bytes(kit.write_png(W, H, b"".join(rows)))
+        raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing {', '.join(i[0] for i in items)}")
+    rows = b"".join(pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1))
+    if out is not None:
+        Path(out).write_bytes(kit.write_png(W, H, rows))
+    return rows
 
 
 def main() -> int:

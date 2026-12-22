@@ -19,6 +19,9 @@ flat in vec4 mck_raw;
 flat in ivec4 mck_fx;
 flat in ivec2 mck_place;
 flat in vec2 mck_size;
+flat in vec4 mck_a;
+flat in vec4 mck_b;
+flat in vec4 mck_c;
 
 out vec4 fragColor;
 
@@ -48,7 +51,7 @@ void main() {
         if (color.a < 0.1) discard;
     }
 #ifndef MCK_SEE_THROUGH
-    if (mck_fx.z != 6) color = apply_fog(color, fog_spherical_distance(mck_world), fog_cylindrical_distance(mck_world),
+    if (mck_fx.z != 6 && mck_fx.z != 11 && mck_fx.z != 12) color = apply_fog(color, fog_spherical_distance(mck_world), fog_cylindrical_distance(mck_world),
         FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 #endif
     fragColor = color;

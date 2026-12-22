@@ -1,0 +1,25 @@
+{
+ "namespace": "wardrobe",
+ "words": {
+  "title": "Wardrobe",
+  "clothes": "Clothes",
+  "random": "Surprise me",
+  "swap": "Swap both colours",
+  "armour": "Wear over armour: on or off",
+  "off": "Take everything off",
+  "done": "Done",
+  "turn": "Turn around",
+  "skin": "Skin",
+  "eyes": "Eyes",
+  "hair": "Hair",
+  "hat": "Hat",
+  "top": "Top",
+  "bottom": "Trousers",
+  "shoes": "Shoes",
+  "own": "Keep my own skin",
+  "highboots": "High boots",
+  "tee": "T-shirt",
+  "wellies": "Rubber boots",
+  "bald": "No hair"
+ }
+}

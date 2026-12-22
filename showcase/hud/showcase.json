@@ -1,0 +1,140 @@
+{
+ "id": "hud",
+ "skill": "mc-shader",
+ "source": "showcase/shader",
+ "title": {
+  "en": "Minimap, waypoints and a wardrobe",
+  "vi": "Minimap, waypoint và tủ đồ nhân vật"
+ },
+ "tagline": {
+  "en": "Three things that normally need a mod: a map that turns with you, arrows that lead the way, and a character you dress in a menu.",
+  "vi": "Ba món bình thường phải cài mod mới có: bản đồ xoay theo người chơi, mũi tên dẫn đường, và menu tự phối đồ cho nhân vật."
+ },
+ "what": {
+  "en": "The minimap is drawn from your own map file and scrolls smoothly, because the shader reads the position on the player's side. A marker with a light beam and moving arrows leads to a place. In the wardrobe players choose skin tone, eyes, hair, hat, clothes and shoes; the figure on the stage changes at once, and everybody on the server sees the result.",
+  "vi": "Bản đồ nhỏ vẽ từ chính file map của bạn và trượt rất mượt, vì shader tự đọc vị trí ngay trên máy người chơi. Điểm đến có biểu tượng, cột sáng và mũi tên chạy trên mặt đường. Trong tủ đồ, người chơi chọn màu da, mắt, tóc, mũ, áo quần và giày; nhân vật trên sân khấu đổi ngay, và cả server đều nhìn thấy."
+ },
+ "prompt": {
+  "en": "Add a minimap, waypoints and a menu where players choose skin tone, hair and clothes. No mods.",
+  "vi": "Thêm minimap, waypoint và menu cho người chơi tự chọn màu da, tóc, quần áo. Không dùng mod."
+ },
+ "files": [
+  {
+   "file": "minimap-waypoints.zip",
+   "label": {
+    "en": "Minimap, world map and waypoints for the four islands: resource pack, data pack, README",
+    "vi": "Bản đồ nhỏ, bản đồ lớn và điểm dẫn đường cho bốn hòn đảo: resource pack, datapack, hướng dẫn"
+   },
+   "size": "257 KB"
+  },
+  {
+   "file": "wardrobe.zip",
+   "label": {
+    "en": "Wardrobe with a turning figure: resource pack, data pack, README",
+    "vi": "Tủ đồ có nhân vật xoay để xem trước: resource pack, datapack, hướng dẫn"
+   },
+   "size": "159 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/shader/minimap-walk.mp4",
+   "alt": {
+    "en": "A walk to the pagoda: the minimap turns, the arrows lead the way",
+    "vi": "Đi bộ tới ngôi chùa: bản đồ nhỏ xoay theo, mũi tên dẫn đường"
+   }
+  },
+  {
+   "file": "media/shader/minimap.webp",
+   "alt": {
+    "en": "Minimap in a wooden ring over the spring island, a dotted way leads to the pagoda",
+    "vi": "Bản đồ nhỏ trong khung gỗ trên đảo mùa xuân, đường chấm đỏ dẫn tới ngôi chùa"
+   }
+  },
+  {
+   "file": "media/shader/minimap-world.webp",
+   "alt": {
+    "en": "Full-screen map of the spring island in a wooden frame with named places",
+    "vi": "Bản đồ toàn màn hình của đảo mùa xuân trong khung gỗ, có tên từng địa điểm"
+   }
+  },
+  {
+   "file": "media/shader/waypoint.webp",
+   "alt": {
+    "en": "Marker with name and distance, light beam and arrows on the path",
+    "vi": "Biểu tượng kèm tên và khoảng cách, cột sáng và mũi tên trên mặt đường"
+   }
+  },
+  {
+   "file": "media/shader/wardrobe.webp",
+   "alt": {
+    "en": "Wardrobe menu: a gardener on a small stage, beside it clothes and colours to choose",
+    "vi": "Menu tủ đồ: người thợ vườn đứng trên sân khấu nhỏ, bên cạnh là quần áo và màu sắc để chọn"
+   }
+  },
+  {
+   "file": "media/shader/wardrobe-looks.webp",
+   "alt": {
+    "en": "Sailor, gardener and ranger on the spring island, dressed by the wardrobe",
+    "vi": "Thủy thủ, thợ vườn và kiểm lâm trên đảo mùa xuân, mặc đồ từ tủ đồ"
+   }
+  },
+  {
+   "file": "media/shader/wardrobe.mp4",
+   "alt": {
+    "en": "Every click changes the figure at once",
+    "vi": "Bấm tới đâu nhân vật đổi đồ tới đó"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Put the resource pack of the zip into the client or into `server.properties`.",
+   "Put the data pack into `world/datapacks` and run `/reload`.",
+   "The README in each zip lists the commands and shows how to use your own map."
+  ],
+  "vi": [
+   "Thêm resource pack trong file zip vào game, hoặc khai báo trong `server.properties`.",
+   "Chép datapack vào `world/datapacks` rồi chạy `/reload`.",
+   "README trong mỗi file zip có danh sách lệnh và cách dùng với map của bạn."
+  ]
+ },
+ "how": {
+  "en": [
+   "Walking sends nothing: the shader scrolls the map from the camera position. Only the direction and the markers come from the server.",
+   "The path of the arrows is computed from the map, round walls and water.",
+   "Clothes are four items in the armour slots. One dye colour carries up to six choices, and the menu figure reads the same number.",
+   "\"Wear over armour\" keeps the real armour with its protection and changes only its look."
+  ],
+  "vi": [
+   "Lúc đi bộ server không phải gửi gì: shader tự trượt bản đồ theo vị trí camera. Server chỉ gửi hướng nhìn và các điểm đánh dấu.",
+   "Đường mũi tên được tính từ map, tự vòng qua tường và nước.",
+   "Quần áo là bốn món nằm ở ô giáp. Một mã màu nhuộm chứa tới sáu lựa chọn, và nhân vật trong menu đọc đúng mã đó.",
+   "\"Mặc ngoài giáp\" giữ nguyên giáp thật cùng chỉ số, chỉ đổi vẻ ngoài."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Real Minecraft 1.21.11 client on a Paper server: GUI scale 2, 3 and 4, a narrow window, F1, both outside views, by day and by night.",
+   "Both packs also work joined into one."
+  ],
+  "vi": [
+   "Chạy thật trên Minecraft 1.21.11 và server Paper: GUI scale 2, 3, 4, cửa sổ hẹp, F1, hai góc nhìn thứ ba, ban ngày và ban đêm.",
+   "Hai pack gộp chung thành một cũng chạy."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Not tried yet with real graphics cards, Sodium, Iris or two players at once.",
+   "Clothes give no protection of their own.",
+   "Open the wardrobe only after the player accepted the resource pack.",
+   "With the data pack alone, players closer than about 3 blocks can see each other's marker."
+  ],
+  "vi": [
+   "Chưa thử trên card đồ họa thật, với Sodium, Iris hay hai người chơi cùng lúc.",
+   "Bản thân quần áo không có chỉ số giáp.",
+   "Chỉ nên mở tủ đồ sau khi người chơi đã nhận resource pack.",
+   "Nếu chỉ dùng datapack, hai người đứng cách nhau dưới khoảng 3 block có thể thấy điểm đánh dấu của nhau."
+  ]
+ }
+}

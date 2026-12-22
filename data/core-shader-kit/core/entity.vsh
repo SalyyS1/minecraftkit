@@ -16,6 +16,7 @@ in vec3 Normal;
 uniform sampler2D Sampler1;
 #endif
 uniform sampler2D Sampler2;
+uniform sampler2D Sampler0;
 
 out vec3 mck_world;
 out vec2 mck_uv;
@@ -26,15 +27,25 @@ out vec4 mck_back;
 out vec4 mck_light;
 out vec4 mck_overlay;
 flat out vec3 mck_tint;
+flat out ivec4 mck_ward;       // wardrobe: the colour as sent and the part + 1, 0 for everything else
+out vec2 mck_shade;           // light on the front and the back of a face, without the tint
+
+vec3 mck_at;
+#moj_import <mck:entity_hooks_vertex.glsl>
 
 void main() {
-    gl_Position = ProjMat * (ModelViewMat * vec4(Position, 1.0));
-    mck_world = Position;
+    mck_at = Position;
+    mck_ward = ivec4(0);
+    mck_shade = vec2(1.0);
+    mck_entity_hook();
+    gl_Position = ProjMat * (ModelViewMat * vec4(mck_at, 1.0));
+    mck_world = mck_at;
     mck_tint = Color.rgb;
 #if defined(PER_FACE_LIGHTING)
     vec2 facing = minecraft_compute_light(Light0_Direction, Light1_Direction, Normal);
     mck_front = minecraft_mix_light_separate(facing, Color);
     mck_back = minecraft_mix_light_separate(-facing, Color);
+    mck_shade = vec2(minecraft_mix_light_separate(facing, vec4(1.0)).r, minecraft_mix_light_separate(-facing, vec4(1.0)).r);
 #elif defined(NO_CARDINAL_LIGHTING)
     mck_front = Color;
 #else

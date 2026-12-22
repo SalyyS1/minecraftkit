@@ -16,11 +16,15 @@ in vec4 mck_back;
 in vec4 mck_light;
 in vec4 mck_overlay;
 flat in vec3 mck_tint;
+flat in ivec4 mck_ward;
+in vec2 mck_shade;
 
 out vec4 fragColor;
 
+#moj_import <mck:entity_hooks_fragment.glsl>
+
 void main() {
-    vec4 texel = texture(Sampler0, mck_uv);
+    vec4 texel = mck_ward.a > 0 ? mck_entity_hook_color() : texture(Sampler0, mck_uv);
 #ifdef ALPHA_CUTOUT
     if (texel.a < ALPHA_CUTOUT) discard;
 #endif
@@ -29,6 +33,7 @@ void main() {
 #else
     vec4 shade = mck_front;
 #endif
+    if (mck_ward.a > 0) shade = vec4(vec3(gl_FrontFacing ? mck_shade.x : mck_shade.y), 1.0);
     vec4 color = texel * shade * ColorModulator;
 #ifndef NO_OVERLAY
     color.rgb = mix(mck_overlay.rgb, color.rgb, mck_overlay.a);   // red flash when hurt
@@ -39,7 +44,7 @@ void main() {
     vec2 at = mck_uv * vec2(textureSize(Sampler0, 0));
     vec4 exact = texelFetch(Sampler0, ivec2(at), 0);
     int code = int(round(exact.a * 255.0));
-    if (code >= 245 && code <= 253) {
+    if (mck_ward.a == 0 && code >= 245 && code <= 253) {
         color = mck_item_effect(code, exact, color, mck_tint, mck_light.rgb * 0.85, at);
 #ifndef NO_OVERLAY
         color.rgb = mix(mck_overlay.rgb, color.rgb, mck_overlay.a);

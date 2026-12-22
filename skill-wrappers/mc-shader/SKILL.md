@@ -21,6 +21,7 @@ A server cannot install a mod, but it can send a resource pack and trigger what 
    - `commands PACK` for test commands; `Kit(PACK)` in Python for finished text components
    - own look: read "Avoiding the generated look" there; every drawn effect takes your own pixel art sheet from the JSON file
    - give the server owner the commands and a Paper snippet for each effect, with its limits and an off switch.
+   - for a minimap, a world map, waypoints with a guiding path, or a wardrobe where players choose skin tone, hair and clothes: load `KIT/references/minimap-waypoints-wardrobe.md` (`scripts/hud_map.py`, `scripts/wardrobe_kit.py`).
 4. **Scenery** (wind, water, sky, colour): follow sections 2 to 9 of `shaders-and-rendering.md`. Extract that version's sources from a client jar and read them first; never write names, uniforms or inputs from memory. Pack the result as a module so that it shares one build with the server effects.
 5. More than one resource pack (dialogs, items, effects): keep each in its own folder and join them last with `build FINAL --merge A --merge B --zip FINAL.zip`. Two core shader files of the same name never load together.
    Without a plugin: `hud PACK DATAPACK --config hud.json` makes a live HUD from scores, `dimension DATAPACK ns:name --mood void` a dimension with a painted sky. Give every effect a plain look for players without the pack (`Kit.either`, guide section 11).

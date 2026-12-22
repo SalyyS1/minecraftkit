@@ -18,6 +18,7 @@ an item tint, a glowing team, a boss bar flag, a dimension attribute. No mod is 
   core_shader_kit.py overlay void --strength 0.7 --tint '#C8A060' --plain "Sandstorm"      ready title component
   core_shader_kit.py dimension DATAPACK orbit:nebula --mood void     a dimension with a painted sky
   core_shader_kit.py render PACK NAME out.png          draw an overlay, effect or bar offline
+Minimap, waypoints: hud_map.py. Clothes and character menu: wardrobe_kit.py. Both write their part through this tool.
 
 Python: from core_shader_kit import build, check, Kit
         kit = Kit(build(["text_effects", "hud_anchor"], "pack"))
@@ -75,7 +76,10 @@ SLOTS = {
     "bottom_left": (0, 1, 4, -4), "bottom": (0.5, 1, 0, -4), "bottom_right": (1, 1, -4, -4),
     "corner": (0, 0, 0, 0),
 }
-KINDS = {"image": 1, "bar": 2, "dial": 3, "overlay": 4, "world": 5, "sky": 6}
+KINDS = {"image": 1, "bar": 2, "dial": 3, "overlay": 4, "world": 5, "sky": 6, "map": 7, "pin": 8, "sheet": 9, "coords": 10, "waypoint": 11, "beam": 12,
+         "route": 13, "doll": 14}
+MAP_KINDS, WAY_KINDS = ("map", "pin", "sheet", "coords"), ("waypoint", "beam", "route")
+SHIFT = {**{chr(0xF800 + i): 1 << i for i in range(23)}, **{chr(0xF820 + i): -(1 << i) for i in range(23)}}      # carries the view of the minimap, see hud_map.py
 OVERLAYS = {
     "fade": "solid colour, #RRGGBB; opacity from the title fade", "low_health": "red heartbeat vignette",
     "freeze": "ice crystals from the edges", "burn": "flames at the bottom and sides",
@@ -121,7 +125,7 @@ PLAIN_KEY = "mck.skin"                                              # only the p
 
 SPACES = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
 MINUS, PLUS = 0xE901, 0xE911                                       # U+E901.. are -1, -2, -4 ... U+E911.. are +1, +2, +4 ...
-FIRST = {"overlay": 0xE920, "world": 0xE940, "sky": 0xE950, "bar": 0xE960, "dial": 0xE980, "image": 0xE9A0}
+FIRST = {**dict.fromkeys(("map", "pin", "sheet", "coords", "waypoint", "beam", "route", "doll"), 0xEC00), "overlay": 0xE920, "world": 0xE940, "sky": 0xE950, "bar": 0xE960, "dial": 0xE980, "image": 0xE9A0}
 
 _HEARTS = [f"heart/{a}{b}{c}{d}" for a in ("", "poisoned_", "withered_", "absorbing_", "frozen_") for b in ("", "hardcore_")
            for c in ("full", "half") for d in ("", "_blinking")]
@@ -184,11 +188,29 @@ FEATURES = {
         "trigger": "text_display near the player with the glyph sky_NAME; text_opacity -128..-1 = opacity, interpolated by the client",
         "limits": "Everybody who receives the display sees it: hide it from others with a plugin, or keep it in the arena. Fog and light do not change; add sky_moods or arena_light with a boss bar.",
         "core": TEXT_CORE},
+    "minimap": {
+        "about": "A round or square minimap from a .schem of your map, with markers, compass, coordinates, day and night, and a full-screen world map. Made by hud_map.py.",
+        "trigger": "one line of glyphs in the action bar or a boss bar; the way the player looks is the distance the line is moved (hud_map.shift)",
+        "limits": "The picture is as old as the pack. The client scrolls it by itself; its turning is one tick behind the player.",
+        "options": {"spec": "see `hud_map.py example`"},
+        "core": TEXT_CORE},
+    "waypoints": {
+        "about": "Marker of constant size that is seen through walls and waits at the screen edge, light beam, arrows on the ground along a route. Made by hud_map.py.",
+        "trigger": "text_display near the player with the glyphs way_ID, beam_ID, route_ID; way_quest and others take the target from colour and opacity",
+        "limits": "Drawn in the world: F1 does not hide them. Names are part of the pack.",
+        "options": {"spec": "see `hud_map.py example`"},
+        "core": TEXT_CORE},
     "item_effects": {
         "about": "Pixels of an item or armour texture that glow, shimmer, flow, burn or dissolve.",
         "trigger": "alpha 245..253 in the texture (stamp_item) and the item's tint (custom_model_data colour or dyed_color)",
         "limits": "Inventory icons are cached: they only move if the texture is animated (stamp_item(animated=True)). Item textures and worn armour, not mobs.",
         "core": [f"core/{n}.{s}" for n in ("rendertype_item_entity_translucent_cull", "entity") for s in ("vsh", "fsh")]},
+    "wardrobe": {
+        "about": "Clothes, hair, eyes, skin tone and hats for real players, worn in the armour slots over the own skin, and a turning figure for menus. Made by wardrobe_kit.py.",
+        "trigger": "dyed_color of the worn item holds six choices of 4 bits; the figure in a dialog or title reads the same colour",
+        "limits": "Uses the armour slots: the clothes replace the look of armour, not its protection (see the guide). Flat boxes, no skirts or brims.",
+        "options": {"spec": "see `wardrobe_kit.py example`"},
+        "core": TEXT_CORE + ["core/entity.vsh", "core/entity.fsh"]},
     "glow_colors": {
         "about": "Glowing outlines that are a moving rainbow, electric blue or ember.",
         "trigger": "team colour black, dark_blue or dark_gray, or glow_color_override 0, 170, 5592405 on a display",
@@ -217,7 +239,7 @@ FEATURES = {
         "options": {"pieces": ["hearts", "food"]},
         "core": []},
 }
-TEXT_FEATURES = {k for k, v in FEATURES.items() if v["core"] is TEXT_CORE}
+TEXT_FEATURES = {k for k, v in FEATURES.items() if set(TEXT_CORE) <= set(v["core"])}
 
 
 # ---------------------------------------------------------------- small helpers
@@ -282,7 +304,7 @@ def read_png(source) -> tuple[int, int, bytearray]:
         return im.width, im.height, bytearray(im.tobytes())
 
 
-def stamp(art, kind="image", slot=0, style=0, offset=(0, 0), size=None) -> tuple[int, int, bytes]:
+def stamp(art, kind="image", slot=0, style=0, offset=(0, 0), size=None, ext=()) -> tuple[int, int, bytes]:
     """Add the marker rows to a picture. art: path, PNG bytes or (width, height, rgba). Returns (width, height, PNG)."""
     w, h, px = read_png(art)
     dw, dh = size or (w, h // 2 if kind in ("bar", "dial") else h)
@@ -299,7 +321,9 @@ def stamp(art, kind="image", slot=0, style=0, offset=(0, 0), size=None) -> tuple
             wide += px[y * w * 4:(y + 1) * w * 4] + bytes((full - w) * 4)
         px, dw = wide, dw + full - w
     marks = [(77, 67, 75), (KINDS[kind], slot, style), (offset[0] + 128, offset[1] + 128, 0),
-             (dw & 255, dh & 255, dw >> 8 << 4 | dh >> 8)]
+             (dw & 255, dh & 255, dw >> 8 << 4 | dh >> 8), *ext]
+    if len(marks) * 2 > full:
+        raise KitError(f"this {kind} needs art of at least {len(marks) * 2} pixels in width for its marker pixels")
     row = bytearray(full * 4)
     for i, m in enumerate(marks):
         for x in (i, full - 1 - i):
@@ -545,6 +569,15 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         raise KitError(f"no shaders for {mc}; this kit has {', '.join(VERSIONS)}. Core shaders fit exactly one version")
     modules, copied = [_module(m) for m in modules], files or {}
     features = _normalise(features, empty=bool(modules or files))
+    own = {}                                                          # slots that the drawn features bring along
+    if features.get("minimap", {}).get("spec") is not None:
+        import hud_map
+        own["map_text"] = hud_map.map_slot(features["minimap"]["spec"])
+    if features.get("wardrobe", {}).get("spec") is not None:
+        own.update(wardrobe=[0.5, 0, -148, 53], wardrobe_board=[0.5, 0, 0, 53])      # a dialog hangs its buttons from the title
+    if own:
+        anchor = features.get("hud_anchor", {})
+        features = _normalise({**features, "hud_anchor": {**anchor, "slots": {**own, **anchor.get("slots", {})}}})
     colors, slots = _palette(palette), _slots(features.get("hud_anchor", {}).get("slots"))
     slot_names, files, core = list(slots), {}, set()
 
@@ -584,19 +617,33 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         for path in TEXT_CORE:
             put(CORE + path, (DATA / path).read_text(encoding="utf-8"))
         text = ["xp_level"]
-    stamps = [f for f in ("images", "gauges", "overlays", "world_fx", "sky_display") if f in features]
+    stamps = [f for f in ("images", "gauges", "overlays", "world_fx", "sky_display", "minimap", "waypoints", "wardrobe") if f in features]
     if core - {"core/lightmap.fsh", "core/gui.vsh", "core/gui.fsh"} or text:
         glsl("base.glsl")
 
     if text:
         glsl("text_vertex.glsl"), glsl("text_fragment.glsl")
         put(INCLUDE + "palette.glsl", _palette_glsl(colors, slots, features))
-        vertex, fragment = [], []
+        vertex, fragment, kinds = [], [], {}
         if stamps:
             vertex.append(("stamps_vertex", "mck_stamps_vertex();"))
             fragment.append("stamps_fragment")
         if {"overlays", "world_fx"} & set(features):
             fragment.append("sheets_fragment")
+        guides = {"minimap", "waypoints"} & set(features)
+        if guides:
+            vertex.append(("map_common_vertex", ""))
+            fragment.append("map_common_fragment")
+            kinds[1] = "mck_image_color()"
+        if "minimap" in features:
+            fragment.append("map_fragment")
+            kinds.update({7: "mck_map_color()", 8: "mck_pin_color()", 9: "mck_sheet_color()", 10: "mck_coords_color()"})
+        if "waypoints" in features:
+            fragment.append("waypoint_fragment")
+            kinds.update({11: "mck_waypoint_color()", 12: "mck_beam_color()"})
+        if guides:
+            both = [n for n, f in (("mck_place.x > 0 ? mck_pin_color()", "minimap"), ("mck_guide_color()", "waypoints")) if f in features]
+            kinds[13] = " : ".join(both) if len(both) == 2 else both[0] + (" : vec4(0.0)" if "?" in both[0] else "")
         if "sky_display" in features:
             vertex.append(("sky_display_vertex", "if (mck_kind == 6) mck_sky_display_vertex();"))
         if "hud_anchor" in features:
@@ -604,7 +651,6 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         if "text_effects" in features:
             vertex.append(("text_effects_vertex", "if (mck_kind == 0) mck_text_effects_vertex();"))
             fragment.append("text_effects_fragment")
-        kinds = {}
         if "images" in features:
             kinds[1] = "mck_image_color()"
         if "gauges" in features:
@@ -626,6 +672,15 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         if "sky_display" in features:
             kinds[6] = "mck_sky_display_color()"
             fragment.append("sky_display_fragment")
+        if "minimap" in features:
+            vertex.append(("map_vertex", "MAP if (mck_gui && (mck_kind >= 7 && mck_kind <= 9 || mck_kind == 13)) mck_map_vertex();\n    if (mck_gui && mck_kind == 10) mck_coords_vertex();"))
+        if "waypoints" in features:
+            vertex.append(("waypoint_vertex", "MAP if (!mck_gui && mck_kind >= 11 && mck_kind <= 13) mck_waypoint_vertex();"))
+        if "wardrobe" in features:
+            vertex.append(("doll_vertex", "if (mck_kind == 14) mck_doll_vertex();"))
+            fragment.append("doll_fragment")
+            glsl("wardrobe.glsl")
+            kinds[1], kinds[14] = "mck_image_color()", "mck_doll_color()"
         for name in [v[0] for v in vertex] + fragment:
             if name != "module_overlays":
                 glsl(name + ".glsl")
@@ -635,15 +690,23 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
 """ if "xp_level" in hide else ""
         put(INCLUDE + "text_features_vertex.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
             + "".join(f"#moj_import <{NS}:{n}.glsl>\n" for n, _ in vertex)
-            + "\nvoid mck_text_features_vertex() {\n" + level + "".join(f"    {call}\n" for _, call in vertex) + "}\n")
+            + "\nvoid mck_text_features_vertex() {\n" + level + "".join(
+                f"#ifndef MCK_INTENSITY\n    {call[4:]}\n#endif\n" if call.startswith("MAP ") else f"    {call}\n" for _, call in vertex if call) + "}\n")
         plain = "mck_text_effects_color()" if "text_effects" in features else "mck_glyph(mck_uv) * mck_color"
         put(INCLUDE + "text_features_fragment.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
             + "".join(f"#moj_import <{NS}:{n}.glsl>\n" for n in fragment)
             + f"\nvec4 mck_text_color() {{ return {plain}; }}\n\nvec4 mck_kind_color() {{\n"
             + "".join(f"    if (mck_fx.z == {k}) return {v};\n" for k, v in kinds.items()) + "    return vec4(0.0);\n}\n")
 
-    if "item_effects" in features:
+    if "core/entity.fsh" in core or "item_effects" in features:
         glsl("item_effects.glsl")
+        dress = "wardrobe" in features
+        if dress:
+            glsl("wardrobe.glsl"), glsl("entity_wardrobe_vertex.glsl"), glsl("entity_wardrobe_fragment.glsl")
+        put(INCLUDE + "entity_hooks_vertex.glsl", "#version 330\n// Generated by core_shader_kit.py.\n" + (f"#moj_import <{NS}:entity_wardrobe_vertex.glsl>\n" if dress else "")
+            + "void mck_entity_hook() { " + ("mck_entity_vertex(); " if dress else "") + "}\n")
+        put(INCLUDE + "entity_hooks_fragment.glsl", "#version 330\n// Generated by core_shader_kit.py.\n" + (f"#moj_import <{NS}:entity_wardrobe_fragment.glsl>\n" if dress else "")
+            + "vec4 mck_entity_hook_color() { return " + ("mck_entity_ward()" if dress else "vec4(0.0)") + "; }\n")
     if "glow_colors" in features:
         glsl("glow_colors.glsl")
     if {"sky_moods", "sky_display"} & set(features):
@@ -688,7 +751,7 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         if gid in glyphs:
             raise KitError(f"two glyphs are called {gid!r}")
         if char is None:
-            char = next(c for c in range(FIRST[kind], 0xF8FF) if c not in used)
+            char = next(c for c in range(FIRST[kind], 0xF800) if c not in used)
         code = ord(char) if isinstance(char, str) else char
         if code in used:
             raise KitError(f"glyphs {gid!r} and {used[code]!r} both use U+{code:04X}; give one of them another \"char\"")
@@ -706,9 +769,9 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         w, h, px = read_png(entry["png"])
         art = (w, h - 2, bytes(px[w * 4:-w * 4]))
         style = entry.get("style", 0)
-        w, h, png = stamp(art, entry["kind"], slot_index(entry["slot"], entry["id"]), style, entry["offset"], entry["size"])
+        w, h, png = stamp(art, entry["kind"], slot_index(entry["slot"], entry["id"]), style, entry["offset"], entry["size"], entry.get("ext", ()))
         glyph(entry["id"], entry["kind"], png, entry["height"], entry["ascent"], entry["advance"], entry["char"],
-              **{k: entry[k] for k in ("slot", "offset", "size", "style") if k in entry})
+              **{k: entry[k] for k in ("slot", "offset", "size", "style", "ext", "map") if k in entry})
     blank = (10, 2, bytes(80))
     sheets: dict[tuple, tuple] = {}
 
@@ -761,8 +824,34 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         w, h, png = stamp(art, "image", slot_index(slot, g["id"]), 0, offset, tuple(g["size"]) if g.get("size") else None)
         glyph(g["id"], "image", png, h, min(h, h // 2 - 2), w + 1, g.get("char"), slot=slot, offset=offset, size=(max(size[0], w) if not g.get("size") else size[0], size[1]))
 
+    for feature in ("minimap", "waypoints"):                          # hud_map.py draws them, the line keeps the size of its text
+        spec = features.get(feature, {}).get("spec")
+        if spec is None:
+            continue
+        import hud_map
+        for g in hud_map.glyphs(spec)[feature == "waypoints"]:
+            w, h, png = stamp(g["art"], g["kind"], slot_index(g["slot"], g["id"]), g["style"], g["offset"], g["size"], g["ext"])
+            small = g["kind"] in ("waypoint", "beam")                 # drawn about 10 pixels high, so that a display stays small
+            glyph(g["id"], g["kind"], png, 10 if small else h, 4 if small else min(h, h // 2 - 2), int(w * 10 / h + 0.5) + 1 if small else w + 1, g.get("char"),
+                  slot=g["slot"], offset=g["offset"], size=g["size"], style=g["style"], ext=g["ext"], **({"map": g["map"]} if g.get("map") else {}))
+
+    if features.get("wardrobe", {}).get("spec") is not None:
+        import wardrobe_kit
+        extra, more = wardrobe_kit.assets(features["wardrobe"]["spec"])
+        for path, data in extra.items():                              # ordinary files: a later merge copies them
+            put(path, data)
+        copied = {**copied, **extra}
+        for g in more:
+            w, h, png = stamp(g["art"], g["kind"], slot_index(g["slot"], g["id"]), g.get("style", 0), g["offset"], g["size"])
+            small = g["kind"] == "doll"
+            tall = 10 if small else g.get("height", h)
+            glyph(g["id"], g["kind"], png, tall, 4 if small else g.get("ascent", min(h, h // 2 - 2)), int(w * tall / h + 0.5) + 1, g.get("char"),
+                  slot=g["slot"], offset=g["offset"], size=g["size"], style=g.get("style", 0))
+
     if text:
         space = {chr(MINUS + i): -v for i, v in enumerate(SPACES)} | {chr(PLUS + i): v for i, v in enumerate(SPACES)}
+        if "minimap" in features:
+            space.update(SHIFT)
         providers = [{"type": "space", "advances": space}]
         providers += [{"type": "bitmap", "file": f"{NS}:{g['texture']}", "height": g["height"], "ascent": g["ascent"], "chars": [g["char"]]}
                       for g in glyphs.values()]
@@ -775,7 +864,7 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
     manifest = {"tool": "core_shader_kit", "minecraft": mc, "font": FONT, "features": {}, "palette": colors,
                 "slots": {k: list(v) for k, v in slots.items()}, "modules": [m["name"] for m in modules], "glyphs": glyphs}
     for name, options in features.items():
-        manifest["features"][name] = {k: {e: "in this pack" for e in v} if k == "sheets" else v for k, v in options.items() if k not in ("gauges", "images")}
+        manifest["features"][name] = {k: {e: "in this pack" for e in v} if k == "sheets" else v for k, v in options.items() if k not in ("gauges", "images", "spec")}
     manifest["files"] = sorted([*files, MANIFEST])
     if copied:
         manifest["copied"] = sorted(copied)
@@ -1034,6 +1123,18 @@ class Kit:
         say = lambda a, b, c, text: [f"title {selector} times {a} {b} {c}", f"title {selector} subtitle \"\"", f"title {selector} title {snbt(text)}"]
         return [(0, say(rise, hold + 5, 0, first)), (rise + hold, say(0, 1, fall, last))]
 
+    def minimap(self, yaw=180.0, map_id=None, **more) -> dict:
+        """One picture of the minimap or world map as a component for the action bar or a boss bar, see hud_map.component()."""
+        self.need("minimap")
+        import hud_map
+        return hud_map.component(self, map_id, yaw, **more)
+
+    def figure(self, choice=None, view="front") -> dict:
+        """The turning figure of the wardrobe for a dialog or title. choice: a look of wardrobe_kit.look()."""
+        self.need("wardrobe")
+        import wardrobe_kit
+        return wardrobe_kit.figure(self, choice or wardrobe_kit.look(), view)
+
     def world_nbt(self, name: str, color="#F2B134", radius=3.0, flat=True, tag="mck_fx", see_through=False, size=None, plain=True) -> str:
         """Entity data of the text display. flat lies on the ground (the glyph's top points away from the display's yaw).
         size=(width, height) in blocks instead of radius, for wall and lane. plain: what players without the pack see: True for
@@ -1071,7 +1172,20 @@ class Kit:
                 out.append((f"text {e}", "title @s actionbar " + snbt(self.text(e.capitalize() + " text", e, param=param))))
         if "hud_anchor" in f:
             out += [(f"hud {s}", "title @s actionbar " + snbt(self.hud(s, s))) for s in self.slots]
+        if "minimap" in f:
+            for name in dict.fromkeys(g["map"] for g in self.glyphs.values() if g.get("map")):
+                out += [(f"minimap {name}", "title @s actionbar " + snbt(self.minimap(180, name))), (f"world map {name}", "title @s actionbar " + snbt(self.minimap(180, name, world=True)))]
+        if "waypoints" in f:
+            import hud_map
+            out += [(f"waypoint {gid[4:]}", "execute anchored eyes positioned ^ ^ ^ run summon text_display ~ ~ ~ " + hud_map.carrier_nbt(self, gid[4:], "mck_way"))
+                    for gid, g in self.glyphs.items() if g["kind"] == "waypoint" and "beam_" + gid[4:] in self.glyphs]
+        if "wardrobe" in f and "figure_front_bare" in self.glyphs:
+            import wardrobe_kit
+            out.append(("wardrobe figure", "title @s title " + snbt(self.figure())))
+            out += [(f"wardrobe {part}", f"item replace entity @s armor.{part} with " + wardrobe_kit.item(part, wardrobe_kit.code(part, wardrobe_kit.look()))) for part in wardrobe_kit.PARTS]
         for gid, g in self.glyphs.items():
+            if g["kind"] in (*MAP_KINDS, *WAY_KINDS, "doll") or gid in ("map_frame", "wardrobe_stage", "wardrobe_board"):
+                continue
             if g["kind"] in ("bar", "dial"):
                 out.append((f"{g['kind']} {gid}", "title @s actionbar " + snbt(self.gauge(gid, 0.6, 0.8))))
             elif g["kind"] == "overlay":
@@ -1258,7 +1372,7 @@ def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", 
 # ---------------------------------------------------------------- check
 
 _IMPORT = re.compile(r"^[ \t]*#moj_import\s+<([a-z0-9_.-]+):([^>]+)>[ \t]*$", re.M)
-_DEFINE = re.compile(r"^(?:vec[234]|ivec[234]|mat[234]|float|int|bool|void)\s+(\w+)\s*\(", re.M)
+_DEFINE = re.compile(r"^(?:vec[234]|ivec[234]|mat[234](?:x[234])?|float|int|bool|void)\s+(\w+)\s*\(", re.M)
 _STUBS = {"globals.glsl", "dynamictransforms.glsl", "projection.glsl", "chunksection.glsl", "light.glsl", "fog.glsl"}
 
 
@@ -1396,7 +1510,7 @@ def check(pack, compile=False, against=()) -> list[str]:
         for name in sorted(used):
             if name in ("MCK_INTENSITY", "MCK_SEE_THROUGH"):
                 continue
-            if not re.search(rf"(?:\b(?:vec[234]|ivec[234]|mat[234]|float|int|bool|void|sampler2D)\s+|#define\s+|,\s*){name}\b", code):
+            if not re.search(rf"(?:\b(?:vec[234]|ivec[234]|mat[234](?:x[234])?|float|int|bool|void|sampler2D)\s+|#define\s+|,\s*){name}\b", code):
                 problems.append(f"{path}: {name} is used but never defined")
     for name in sorted({p[:-4] for p in shaders if p in owned}):
         try:
@@ -1479,6 +1593,8 @@ def _load_config(path) -> dict:
             for entry in (options or {}).get("images", []) + (options or {}).get("gauges", []):
                 if entry.get("art"):
                     entry["art"] = str(path.parent / entry["art"])
+            for entry in ((options or {}).get("spec") or {}).get("maps", []):
+                entry["map"] = str(path.parent / entry["map"])
             for entry in (options or {}).get("sheets", {}).values():
                 for key in ("sheet", "times"):
                     if entry.get(key):

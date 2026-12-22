@@ -135,9 +135,11 @@ class ComposeTest(unittest.TestCase):
     def test_every_combination_is_complete_and_has_no_duplicate_symbol(self):
         # Text features share generated files, so all of their combinations are tried; the others are independent
         # of the text files and are tried in all combinations among themselves.
-        text = [n for n in FEATURES if n in kit.TEXT_FEATURES]
+        late = [n for n in FEATURES if n in ("minimap", "waypoints", "wardrobe")]          # these only add files: alone, together, and beside everything else
+        text = [n for n in FEATURES if n in kit.TEXT_FEATURES and n not in late]
+        added = [(*rest, *names) for names in kit.all_combinations(late) for rest in ((), tuple(text))]
         other = [n for n in FEATURES if n not in kit.TEXT_FEATURES]
-        for names in [*kit.all_combinations(text), *kit.all_combinations(other), tuple(FEATURES)]:
+        for names in [*kit.all_combinations(text), *kit.all_combinations(other), *added, tuple(FEATURES)]:
             files, _ = compose(pick(names))
             self.assertEqual(check(files), [], names)
 
