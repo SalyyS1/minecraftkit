@@ -12,7 +12,7 @@ body:
         - Hosting Panel / 2FA / SFTP Bridge
         - Companion Bridge Plugin / Fabric Client Mod
         - /mc:* Agent Skills / CLI Installer
-        - GitHub Pages Web Showcase / Explorers
+        - Website
     validations:
       required: true
   - type: textarea

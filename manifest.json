@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "minecraftkit",
-  "version": "12.0.0",
+  "version": "13.0.0",
   "research_date": "2026-07-15",
   "catalog": {
     "plugin_count": 10,
@@ -10,8 +10,6 @@
     "all_namespace_types": 5345,
     "all_namespace_members": 41887,
     "parse_errors": 0,
-    "addon_ideas": 30,
-    "decompiled_files_inventoried": 11490,
     "minecraft_domains": 15,
     "upstream_sources": 103,
     "minecraft_versions": 901,
@@ -112,33 +110,17 @@
     }
   ],
   "artifacts": {
-    "data/source-inventory.json": {
-      "bytes": 2410538,
-      "sha256": "146c6cfe9feb4a5ccaa7cd5f936bd605f06230a54356924c60c9541e41a5f415"
-    },
     "data/api-index.json": {
-      "bytes": 39997103,
-      "sha256": "d090d7b8f2cbaf0c0eab4aeb007493b4401106ad0c38c79eb37aeb8c70b62b90"
+      "bytes": 4933128,
+      "sha256": "14d425cf912d8edf505d88186e53d677e750d9f78cc36d3344e9ac2fb4f8b22f"
     },
     "data/api-coverage.json": {
       "bytes": 3610,
       "sha256": "8adcfb0c4bf688fe19447fd74d06388a9b3a5ec7c3fb71c136f07cdb79ee8348"
     },
-    "data/docs-manifest.json": {
-      "bytes": 176438,
-      "sha256": "fab41c89eefb8e7c0dc411fea0d47ff7748a5a7f6a40d921060e696f535d66ac"
-    },
     "data/plugin-insights.json": {
       "bytes": 18686,
       "sha256": "fdba9d7d33ac966d40fd57bdcd6481535e7b27316edd520d05e2303d6aaf6329"
-    },
-    "data/feature-catalog.json": {
-      "bytes": 8211,
-      "sha256": "3040382f620e3e1c825611f407b64f2aa498830fe594b61dcacf91f8c921f13a"
-    },
-    "data/addon-ideas.json": {
-      "bytes": 18400,
-      "sha256": "c72db5bc64d522570e8c0302317d64b490261f8f9078c59132d8a3e525ec4014"
     },
     "data/minecraft-domain-catalog.json": {
       "bytes": 5476,
@@ -172,61 +154,17 @@
       "bytes": 17495,
       "sha256": "e93246e1f6f1a146263151d34201cef87598ba7589acd4487a03225c6101c74e"
     },
-    "web/data/manifest.js": {
-      "bytes": 2117,
-      "sha256": "f2c44436cb33c8724bbb772121f8b5fbf57d7ed848ccd396a3224c9a724cc8be"
-    },
-    "web/data/insights.js": {
-      "bytes": 47760,
-      "sha256": "e734a34f06014d1523b0e94a076e62691a6aea2af87b34b3785796799de51583"
-    },
-    "web/data/ecosystem.js": {
-      "bytes": 375811,
-      "sha256": "a4fc0a5e6cb51993a4ce82d478a6cda1d3c2f5c877d10eb143417b31f9de543e"
-    },
-    "web/index.html": {
-      "bytes": 10007,
-      "sha256": "697062513a9e9c6813ffb49b22b6f2aa20c7b809edf56a4a82819ae5e7ccd086"
-    },
-    "web/styles.css": {
-      "bytes": 23865,
-      "sha256": "ee4ef80ff9662d82e926eeca44adc2e938012db949ba8a42c4ad29475e8f2e44"
-    },
-    "web/ecosystem.html": {
-      "bytes": 11116,
-      "sha256": "f27d564cb3f21ace3aadab43cffaa5556f55bbb6ac16fa31df15d4117140203f"
-    },
-    "web/ecosystem.css": {
-      "bytes": 25145,
-      "sha256": "1e2aeaccfb9fc58a9a72fab0603dbdd971c949f042fad18d72618d25abe4eabc"
-    },
-    "web/ecosystem-app.js": {
-      "bytes": 13826,
-      "sha256": "8b341650755e83f19658a1a4b87e7e218011e32374b7c4e6dd5ba10a724522fe"
-    },
-    "web/ecosystem-renderers.js": {
-      "bytes": 17710,
-      "sha256": "8d51b1ce5f08a61f36bb198661b2c222d18eb289bcf525d39b6f73cbe728eb1c"
-    },
     "docs/plugin-engineering-handbook.md": {
       "bytes": 20950,
       "sha256": "0a54551b9702fea5376e2ffcc7334d2e8ecedbfc13cec5a2a2bbfb8b1702cbea"
     },
     "scripts/install-global.ps1": {
-      "bytes": 23064,
-      "sha256": "128750ea83973b4261be4bf9bfe85829aeca55defaea3eff183de7358c8ddb97"
+      "bytes": 34397,
+      "sha256": "2b27b69f9986648e4a4de4959761dd272d8555c7001e5973375cb3e1adc92574"
     },
     "scripts/install-from-github.ps1": {
       "bytes": 28015,
       "sha256": "b9487afe910cd091a706cf127412442a1e63e03c728a37b0d893f184b3eff8d8"
-    },
-    "tests/test_install_layout.py": {
-      "bytes": 23385,
-      "sha256": "2a629e65d539b0a9744a2b12d9b14a6b1da318f3a570bc6fd65171c4aaf01479"
-    },
-    "tests/test_github_bootstrap_installer.py": {
-      "bytes": 16607,
-      "sha256": "516820324343dd7684b1b9899d3665ba1f91312cf105f34977637917fe2f68d5"
     }
   },
   "install_targets": {

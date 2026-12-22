@@ -2,6 +2,10 @@ startCommand:
   type: stdio
   configSchema:
     type: object
-    properties: {}
+    properties:
+      tools:
+        type: string
+        default: core
+        description: "For experts, all tools always work: tools to list directly. core, all, or groups separated by commas, for example core,hosting."
   commandFunction: |-
-    (config) => ({ command: 'python3', args: ['-B', 'scripts/mcp_server.py'] })
+    (config) => ({ command: 'python3', args: ['-B', 'scripts/mcp_server.py', '--tools', config.tools || 'core'] })
