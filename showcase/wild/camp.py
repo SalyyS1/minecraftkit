@@ -190,6 +190,7 @@ def wagon(m, z, cloth, broken=False):
             m.set(x, y + 3, z - 2, c)
         else:                                                                 # the side is rolled up into an awning
             m.set(x, y + 4, z - 2, c)
+            m.set(x, y + 3, z - 2, c)                                         # one block of gap above the counter: seen, but not climbed
             m.set(x, y + 3, z - 3, c)
     for x in (-2, 2):                                                         # posts of the awning
         for h in range(y, y + 3):
@@ -224,32 +225,31 @@ def merchant(lang, kind):
     name, cloth = names[kind]
     y = wagon(m, 1, cloth)
     if kind == "cloth":
-        goods = (("loom[facing=north]", -3, 0), ("red_wool", -3, 1), ("yellow_wool", -3, 2), ("light_blue_wool", -2, 2))
+        goods = (("loom[facing=east]", -3, 0), ("red_wool", -3, 1), ("yellow_wool", -3, 2))
         trader(m, 0, y, 1, 180, name[lang], (1, "white_wool", 8), (1, "red_dye", 6), (1, "blue_dye", 6), (3, "leather_boots", 1), (5, "saddle", 1), (2, "lead", 2))
         shelf, counter = ("string", "red_dye", "white_dye"), ("potted_red_tulip", "red_carpet", "white_candle[candles=2,lit=true]")
     elif kind == "herbs":
-        goods = (("brewing_stand[has_bottle_0=true]", -3, 0), ("water_cauldron[level=2]", -3, 1), ("composter[level=8]", -3, 2), ("decorated_pot", -2, 2))
+        goods = (("brewing_stand[has_bottle_0=true]", -3, 0), ("water_cauldron[level=2]", -3, 1), ("composter[level=8]", -3, 2))
         trader(m, 0, y, 1, 180, name[lang], (1, "sweet_berries", 8), (1, "brown_mushroom", 6), (2, "honey_bottle", 3), (3, "golden_carrot", 3), (4, "glow_berries", 12), (12, "golden_apple", 1))
         shelf, counter = ("honey_bottle", "sugar", "glass_bottle"), ("potted_fern", "potted_blue_orchid", "green_candle[candles=3,lit=true]")
     else:
-        goods = (("cartography_table", -3, 0), ("chiseled_bookshelf[facing=east,slot_0_occupied=true,slot_1_occupied=true,slot_4_occupied=true]", -3, 1), ("bookshelf", -3, 2), ("barrel[facing=up]", -2, 2))
+        goods = (("cartography_table", -3, 0), ("chiseled_bookshelf[facing=east,slot_0_occupied=true,slot_1_occupied=true,slot_4_occupied=true]", -3, 1), ("bookshelf", -3, 2))
         trader(m, 0, y, 1, 180, name[lang], (2, "compass", 1), (1, "paper", 12), (4, "spyglass", 1), (3, "clock", 1), (6, "name_tag", 1), (8, "ender_pearl", 2))
         shelf, counter = ("compass", "paper", "spyglass"), ("decorated_pot", "potted_dead_bush", "candle[candles=2,lit=true]")
         sk.chest(m, 4, G, -4, "camp_maps", "north")
         m.set(3, G, -4, "spruce_sign[rotation=8]", data=sign(lang, ("The shrine in the", "river. Take one.", "I will not go", "there again."), ("Bản đồ tới đền", "dưới sông.", "Cứ lấy. Tôi không", "quay lại đó đâu.")))
     for b, x, z in goods:
         m.set(x, y, z, b)
-    m.set(3, y, 2, f"{'red' if kind != 'herbs' else 'green'}_bed[part=head,facing=east]")
-    m.set(2, y, 2, f"{'red' if kind != 'herbs' else 'green'}_bed[part=foot,facing=east]")
+    m.set(3, y, 2, f"{'red' if kind != 'herbs' else 'green'}_bed[part=head,facing=south]")
+    m.set(3, y, 1, f"{'red' if kind != 'herbs' else 'green'}_bed[part=foot,facing=south]")
     m.set(-3, y + 1, 2, "spruce_shelf[facing=north]", data=mb.shelf_data(*shelf))
     for x, b in zip((-1, 0, 1), counter):
         if x:                                                                 # the middle stays free for the trader
             m.set(x, y, -1, "spruce_slab[type=double]")
             m.set(x, y + 1, -1, b)
-    m.set(2, y, 0, "spruce_fence_gate[facing=east]")                          # keeps the trader at his counter
-    m.set(2, y, 1, "spruce_fence_gate[facing=east]")
-    m.set(-2, y, 0, "spruce_fence_gate[facing=east]")
-    m.set(-2, y, 1, "spruce_fence_gate[facing=east]")
+    for x in (-2, 2):                                                         # keeps the trader at his counter: he can jump over anything lower
+        for z in (0, 1, 2):
+            m.set(x, y, z, "spruce_fence_gate[facing=east]")
     for x, z, b in ((-6, 0, "hay_block"), (-6, 1, "hay_block[axis=x]"), (-6, -1, "barrel[facing=up]"), (-5, -3, "barrel[facing=up]"), (6, -2, "decorated_pot")):
         if m.get(x, G - 1, z) != "air":
             m.set(x, G, z, b)

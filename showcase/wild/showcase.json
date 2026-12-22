@@ -1,0 +1,236 @@
+{
+ "id": "wild",
+ "skill": "mc-map",
+ "source": "showcase/wild",
+ "title": {
+  "en": "Wild places that generate by themselves",
+  "vi": "Công trình tự mọc giữa thế giới"
+ },
+ "tagline": {
+  "en": "A stone turtle in the river with a drowned shrine below it, a watchtower in four states, a traders' camp around a striped umbrella. One data pack puts them into every new world.",
+  "vi": "Rùa đá giữa sông cõng ngôi đền chìm bên dưới, tháp canh hoang với bốn dáng đổ nát, trại buôn quây quanh chiếc ô sọc. Chỉ một datapack là chúng tự có mặt trong thế giới mới."
+ },
+ "what": {
+  "en": "Three finished places with paths, furnished rooms, loot, traders, a puzzle door and a last keeper who still holds the gate. They follow the ground, stand on real foundations and differ from copy to copy. A chest in the tower leads to the camp, a chest in the camp leads to the shrine. The tool behind them turns your own build into such a place as well.",
+  "vi": "Ba công trình hoàn chỉnh có đường đi, phòng ốc đủ đồ đạc, rương đồ, thương nhân, cửa giải đố và người giữ cống cuối cùng vẫn chưa chịu rời đi. Chúng nương theo mặt đất, có móng xuống tận nền và mỗi lần xuất hiện một khác. Rương trên tháp chỉ đường tới trại buôn, rương ở trại buôn chỉ đường tới đền. Công cụ đi kèm cũng biến được công trình của chính bạn thành như vậy."
+ },
+ "prompt": {
+  "en": "Make places that appear by themselves when players explore: a sunken temple, a traders' camp, a ruined watchtower.",
+  "vi": "Làm cho tôi mấy công trình tự mọc khi người chơi đi khám phá: đền chìm dưới sông, trại buôn, tháp canh hoang."
+ },
+ "viewer": {
+  "type": "map",
+  "items": [
+   {
+    "file": "media/wild/shrine.bin",
+    "name": {
+     "en": "The Keepers' Shrine",
+     "vi": "Đền Giữ Nước"
+    },
+    "poster": "media/wild/shrine.webp",
+    "sky": "#c9dfe6",
+    "view": [
+     35,
+     16
+    ],
+    "zoom": 1.5
+   },
+   {
+    "file": "media/wild/shrine-inside.bin",
+    "name": {
+     "en": "Under the river",
+     "vi": "Bên dưới lòng sông"
+    },
+    "sky": "#22333a",
+    "view": [
+     20,
+     52
+    ],
+    "zoom": 1.2
+   },
+   {
+    "file": "media/wild/camp.bin",
+    "name": {
+     "en": "The Traders' Camp",
+     "vi": "Trại Buôn Dọc Đường"
+    },
+    "sky": "#e9e0c8",
+    "view": [
+     30,
+     26
+    ],
+    "zoom": 1.3
+   },
+   {
+    "file": "media/wild/tower-whole.bin",
+    "name": {
+     "en": "Tower, whole",
+     "vi": "Tháp còn nguyên"
+    },
+    "sky": "#cddbe6",
+    "view": [
+     30,
+     16
+    ],
+    "zoom": 1.5
+   },
+   {
+    "file": "media/wild/tower-split.bin",
+    "name": {
+     "en": "Tower, split",
+     "vi": "Tháp nứt đôi"
+    },
+    "sky": "#cddbe6",
+    "view": [
+     -60,
+     16
+    ],
+    "zoom": 1.5
+   },
+   {
+    "file": "media/wild/tower-fallen.bin",
+    "name": {
+     "en": "Tower, toppled",
+     "vi": "Tháp gãy đổ"
+    },
+    "sky": "#cddbe6",
+    "view": [
+     200,
+     28
+    ],
+    "zoom": 1.4
+   },
+   {
+    "file": "media/wild/tower-grown.bin",
+    "name": {
+     "en": "Tower, overgrown",
+     "vi": "Tháp cây mọc xuyên"
+    },
+    "sky": "#cddbe6",
+    "view": [
+     30,
+     18
+    ],
+    "zoom": 1.5
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "downloads/wild.zip",
+   "label": {
+    "en": "Data pack in English and in Vietnamese, README",
+    "vi": "Datapack bản tiếng Anh và bản tiếng Việt, kèm hướng dẫn"
+   },
+   "size": "597 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/wild/shrine.webp",
+   "alt": {
+    "en": "The stone turtle carries the shrine, the rooms lie below the river",
+    "vi": "Rùa đá cõng ngôi đền, còn các phòng nằm dưới lòng sông"
+   }
+  },
+  {
+   "file": "media/wild/hall.webp",
+   "alt": {
+    "en": "The hall in front of the puzzle door",
+    "vi": "Sảnh trước cánh cửa câu đố"
+   }
+  },
+  {
+   "file": "media/wild/log.webp",
+   "alt": {
+    "en": "The room of the last keeper: bed, books, a letter that begins the story",
+    "vi": "Phòng người canh đền cuối cùng: giường, sách và lá thư mở đầu câu chuyện"
+   }
+  },
+  {
+   "file": "media/wild/boss1.webp",
+   "alt": {
+    "en": "Lanh, the Last Keeper, in the ring of water",
+    "vi": "Lành, người canh đền cuối cùng, giữa vòng nước"
+   }
+  },
+  {
+   "file": "media/wild/camp.webp",
+   "alt": {
+    "en": "The merchants camp follows the ground, column by column",
+    "vi": "Trại buôn nằm theo mặt đất, từng cột một"
+   }
+  },
+  {
+   "file": "media/wild/counter.webp",
+   "alt": {
+    "en": "A trader behind the counter",
+    "vi": "Người bán hàng sau quầy"
+   }
+  },
+  {
+   "file": "media/wild/split.webp",
+   "alt": {
+    "en": "The watchtower that lost its front wall",
+    "vi": "Tháp canh mất nguyên mặt trước"
+   }
+  },
+  {
+   "file": "media/wild/grown.webp",
+   "alt": {
+    "en": "The same tower with a tree inside",
+    "vi": "Cũng tòa tháp đó, có cây mọc bên trong"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `wild-datapack-en.zip` (or `-vi`) into `world/datapacks`.",
+   "Restart the server. `/reload` is not enough for new structures.",
+   "Walk into land nobody has seen yet, or type `/trigger wild_find`."
+  ],
+  "vi": [
+   "Chép `wild-datapack-vi.zip` (hoặc bản `-en`) vào `world/datapacks`.",
+   "Khởi động lại server. Công trình mới thì `/reload` là chưa đủ.",
+   "Đi tới vùng đất chưa ai đặt chân, hoặc gõ `/trigger wild_find` để hỏi đường."
+  ]
+ },
+ "how": {
+  "en": [
+   "Every place is put together from small builds by the jigsaw system of the game: 53 pieces, no two shrines or camps alike.",
+   "Paths take the height of the ground column by column; every wagon and tent stands at the height it finds, on earth that narrows downwards.",
+   "Moss, cracks and missing stones are chosen by the game for each copy, but only where nothing hangs on them.",
+   "The puzzle door is a few commands instead of redstone: it works in all four directions and in every copy. Hall and clue always belong together.",
+   "`structure_kit.py` makes the same out of a single `.schem`, and checks it on slopes before you open the game."
+  ],
+  "vi": [
+   "Mỗi nơi được ghép từ nhiều khối nhỏ bằng hệ thống jigsaw của chính game: 53 mảnh, không có hai ngôi đền hay hai trại buôn nào giống hệt nhau.",
+   "Đường mòn bám theo mặt đất từng cột một; mỗi cỗ xe, mỗi túp lều đứng đúng độ cao nơi nó dừng, bên dưới là nền đất thu dần.",
+   "Rêu, vết nứt, chỗ khuyết đá do game chọn riêng cho từng bản, nhưng chỉ ở những viên không đỡ thứ gì khác.",
+   "Cửa giải đố dùng vài dòng lệnh thay cho redstone nên quay hướng nào cũng chạy đúng. Sảnh nào luôn đi với phòng chứa lời giải của sảnh đó.",
+   "`structure_kit.py` làm được điều tương tự từ một file `.schem`, và thử sẵn trên sườn dốc trước khi bạn mở game."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with the real client: a new world grew all three places by itself; the pictures show them where the game put them.",
+   "Finding a place shows its name and gives an advancement. The trader has goods, the mini boss fights, stays after `/reload` and leaves its reward."
+  ],
+  "vi": [
+   "Paper 1.21.11 với client thật: thế giới mới tự mọc ra đủ ba loại công trình; ảnh chụp đúng tại chỗ game đặt chúng.",
+   "Tìm ra một nơi thì hiện tên và được một tiến bộ. Người bán có hàng, mini boss đánh được, còn nguyên sau `/reload` và để lại phần thưởng."
+  ]
+ },
+ "limits": {
+  "en": [
+   "In our last run the puzzle door did not open when a script pulled the levers. Whether script or door is at fault is not known yet, so try the door before you count on it.",
+   "Only new chunks get these places. In land that players have already seen use `/place structure`.",
+   "Not tried with other terrain packs such as Terralith."
+  ],
+  "vi": [
+   "Ở lượt thử cuối, cửa câu đố không mở khi script gạt cần. Chưa rõ lỗi ở script hay ở cửa, nên hãy thử cửa trước khi trông cậy vào nó.",
+   "Chỉ vùng đất mới tạo mới có các công trình này. Ở nơi người chơi đã đi qua thì dùng `/place structure`.",
+   "Chưa thử chung với các gói địa hình như Terralith."
+  ]
+ }
+}

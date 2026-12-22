@@ -31,7 +31,7 @@ E = html.escape
 GROUPS = [
     ({"en": "Worlds and art", "vi": "Thế giới và mỹ thuật"}, [
         ("map", "spring", ["map-building.md", "map-detailing.md", "map-types.md"], {"en": "Maps", "vi": "Map"}),
-        # soon ("wild", "summer", ["wild-structures.md"], {"en": "Wild structures", "vi": "Công trình hoang dã"}),
+        ("wild", "summer", ["wild-structures.md"], {"en": "Wild structures", "vi": "Công trình hoang dã"}),
         ("sky", "winter", ["living-sky.md"], {"en": "Living sky", "vi": "Bầu trời sống"}),
         ("shader", "winter", ["core-shader-effects.md", "shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
         ("hud", "spring", ["minimap-waypoints-wardrobe.md"], {"en": "Minimap and wardrobe", "vi": "Minimap và tủ đồ"}),
