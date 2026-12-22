@@ -88,23 +88,85 @@ function stage(box) {
       stop = watch(pane, viewer);
     } catch (error) {
       console.error(error);
-      if (mine === turn) message.textContent = words.fail;
+      if (mine !== turn) return;
+      message.textContent = words.fail;
+      if (Object.keys(item.motion || {}).length) recorded(pane, bar, message, item);
     }
   };
   tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
   show(0);
 }
 
-function controls(bar, viewer, item) {
-  const add = (text, click, name) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = text;
-    if (name) b.setAttribute('aria-label', name);
-    b.addEventListener('click', click);
-    bar.append(b);
-    return b;
+const adder = bar => (text, click, name) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  if (name) b.setAttribute('aria-label', name);
+  b.addEventListener('click', click);
+  bar.append(b);
+  return b;
+};
+
+function save(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+function source(bar, item) {
+  if (!item.download) return;
+  const a = document.createElement('a');
+  a.href = item.download;
+  a.download = '';
+  a.textContent = item.download.split('/').pop();
+  bar.append(a);
+}
+
+// Without 3D the clips play as recorded pictures, and can still be saved as GIF.
+function recorded(pane, bar, message, item) {
+  const add = adder(bar), picture = new Image(), names = Object.keys(item.motion);
+  let clip;
+  picture.className = 'poster';
+  message.textContent = words.flat;
+  pane.querySelectorAll('.poster').forEach(p => p.remove());
+  pane.prepend(picture);
+  pane.parentElement.querySelector('.hint')?.remove();
+  const buttons = names.map(name => [name, add(item.clips[name], () => show(name))]);
+  const show = name => {
+    clip = name;
+    picture.src = item.motion[name];
+    picture.alt = item.clips[name];
+    buttons.forEach(([n, b]) => b.setAttribute('aria-pressed', String(n === name)));
   };
+  show(names.includes(item.clip) ? item.clip : names[0]);
+  if ('ImageDecoder' in window) {
+    const b = add('GIF', async () => {
+      b.disabled = true;
+      try {
+        const decoder = new ImageDecoder({ data: await (await fetch(item.motion[clip])).arrayBuffer(), type: 'image/webp' });
+        await decoder.tracks.ready;
+        const count = decoder.tracks.selectedTrack.frameCount, sheet = document.createElement('canvas'), pen = sheet.getContext('2d', { willReadFrequently: true }), frames = [];
+        for (let i = 0; i < count; i++) {
+          const { image } = await decoder.decode({ frameIndex: i });
+          if (!i) { sheet.width = image.displayWidth; sheet.height = image.displayHeight; }
+          pen.drawImage(image, 0, 0);
+          image.close();
+          frames.push(pen.getImageData(0, 0, sheet.width, sheet.height));
+        }
+        const { gif } = await import('./gif.js');
+        save(await gif(frames, 7, part => { b.textContent = `GIF ${Math.round(part * 100)}%`; }), `${item.file.split('/').pop().replace('.bbmodel', '')}-${clip}.gif`);
+      } catch (error) { console.error(error); }
+      b.disabled = false;
+      b.textContent = 'GIF';
+    }, words.gif);
+  }
+  source(bar, item);
+}
+
+function controls(bar, viewer, item) {
+  const add = adder(bar);
   if (item.clips) {
     const buttons = Object.entries(item.clips).map(([clip, text]) => [clip, add(text, () => { viewer.setClip(clip); mark(); })]);
     const mark = () => buttons.forEach(([clip, b]) => b.setAttribute('aria-pressed', String(viewer.clip?.name === clip)));
@@ -117,13 +179,19 @@ function controls(bar, viewer, item) {
     add('+', () => viewer.zoom(0.8), words.more);
     add('−', () => viewer.zoom(1.25), words.less);
   }
-  if (item.download) {
-    const a = document.createElement('a');
-    a.href = item.download;
-    a.download = '';
-    a.textContent = item.download.split('/').pop();
-    bar.append(a);
+  if (viewer.film) {
+    const label = 'GIF', b = add(label, async () => {
+      b.disabled = true;
+      try {
+        const { gif } = await import('./gif.js'), tell = (from, share) => part => { b.textContent = `${label} ${Math.round((from + part * share) * 100)}%`; };
+        const frames = await viewer.film({ progress: tell(0, 0.5) });
+        save(await gif(frames, 5, tell(0.5, 0.5)), `${item.file.split('/').pop().replace('.bbmodel', '')}-${viewer.clip?.name || 'turn'}.gif`);
+      } catch (error) { console.error(error); }
+      b.disabled = false;
+      b.textContent = label;
+    }, words.gif);
   }
+  source(bar, item);
 }
 
 // Home page: the island behind the headline follows the season.
