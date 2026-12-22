@@ -18,6 +18,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
+import pixel_font  # noqa: E402
 from site_markdown import code, inline, markdown
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -294,7 +295,7 @@ class Page:
         def s(node, key):
             return E(self.say(node[key]))
         def wide(word):
-            return f"{sum({'I': 0.62, 'M': 1.3, 'W': 1.4, 'G': 1.08, 'N': 1.08}.get(ch, 1) for ch in word):.2f}"
+            return f"{pixel_font.width(word, 'heavy') / 32 * 1.6 * 1.12:.2f}"         # the letters of site/fonts, enlarged by size-adjust
         seasons = {k: {"name": self.say(x["name"]), "wide": wide(self.say(x["name"])), "say": self.say(x["say"]), "paper": x["paper"], "color": x["color"]} for k, x in c["seasons"].items()}
         first, chips = next(iter(seasons.values())), "".join(f'<button type="button" data-season="{k}">{s(x, "chip")}</button>' for k, x in c["seasons"].items())
         words, scenes = "", ""
