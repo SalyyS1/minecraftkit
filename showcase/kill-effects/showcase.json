@@ -1,0 +1,300 @@
+{
+ "id": "kills",
+ "skill": "mc-model",
+ "source": "showcase/kill-effects",
+ "title": {
+  "en": "Five kill effects without a plugin",
+  "vi": "Năm kill effect không cần plugin"
+ },
+ "tagline": {
+  "en": "A shark out of solid ground, bone hands from a burning gate, a lotus that lets a soul go, a black hole, a sword from the sky. The body wears the skin of the player who fell.",
+  "vi": "Cá mập phóng lên từ mặt đất, tay xương thò ra từ cổng lửa, đóa sen tiễn linh hồn, hố đen, kiếm trời. Nhân vật trong hiệu ứng mang đúng skin của người vừa chết."
+ },
+ "what": {
+  "en": "When a player kills another, a scene of about five seconds plays on the spot. Each one tells a small story with a beginning, a hit and an exit, and leaves nothing behind. Players choose their effect in a menu. It is a resource pack and a data pack: no mod, no plugin.",
+  "vi": "Khi một người chơi hạ người khác, một cảnh dài khoảng năm giây diễn ra ngay tại chỗ. Mỗi hiệu ứng là một câu chuyện nhỏ có mở đầu, cao trào và kết thúc, xong là sạch sẽ không để lại gì. Người chơi tự chọn hiệu ứng trong menu. Tất cả chỉ gồm một resource pack và một datapack, không mod, không plugin."
+ },
+ "prompt": {
+  "en": "Make four more kill effects.",
+  "vi": "Làm thêm cho tôi nhiều kill effect hơn đi, tầm 4 cái nữa."
+ },
+ "viewer": {
+  "type": "model",
+  "items": [
+   {
+    "file": "models/kill_effect_shark.bbmodel",
+    "name": {
+     "en": "Ground Shark",
+     "vi": "Cá Mập Đất"
+    },
+    "poster": "media/kills/shark.webp",
+    "download": "models/kill_effect_shark.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "sky": "#14323c",
+    "ground": "",
+    "view": [
+     -30,
+     12
+    ],
+    "zoom": 1.1
+   },
+   {
+    "file": "models/kill_effect_gate.bbmodel",
+    "name": {
+     "en": "Gate of the Damned",
+     "vi": "Quỷ Môn Quan"
+    },
+    "poster": "media/kills/gate.webp",
+    "download": "models/kill_effect_gate.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "sky": "#2b1b21",
+    "ground": "",
+    "view": [
+     25,
+     14
+    ],
+    "zoom": 1.1
+   },
+   {
+    "file": "models/kill_effect_lotus.bbmodel",
+    "name": {
+     "en": "Lotus Farewell",
+     "vi": "Sen Siêu Thoát"
+    },
+    "poster": "media/kills/lotus.webp",
+    "download": "models/kill_effect_lotus.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "sky": "#141a2e",
+    "ground": "",
+    "view": [
+     -28,
+     16
+    ],
+    "zoom": 1.15
+   },
+   {
+    "file": "models/kill_effect_void.bbmodel",
+    "name": {
+     "en": "Black Hole",
+     "vi": "Hố Đen"
+    },
+    "poster": "media/kills/void.webp",
+    "download": "models/kill_effect_void.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "sky": "#2c1a45",
+    "ground": "",
+    "view": [
+     35,
+     6
+    ],
+    "zoom": 1.1
+   },
+   {
+    "file": "models/kill_effect_sword.bbmodel",
+    "name": {
+     "en": "Heaven's Blade",
+     "vi": "Thiên Kiếm"
+    },
+    "poster": "media/model/kill_effect_sword.jpg",
+    "download": "models/kill_effect_sword.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "sky": "#2c1a45",
+    "ground": "",
+    "view": [
+     50,
+     10
+    ],
+    "zoom": 1.1
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "downloads/kill-effects.zip",
+   "label": {
+    "en": "All five effects: resource pack, data pack, README",
+    "vi": "Đủ năm hiệu ứng: resource pack, datapack, hướng dẫn"
+   },
+   "size": "429 KB"
+  },
+  {
+   "file": "models/kill_effect_shark.bbmodel",
+   "label": {
+    "en": "Ground Shark, Blockbench model",
+    "vi": "Cá Mập Đất, model Blockbench"
+   },
+   "size": "1.0 MB"
+  },
+  {
+   "file": "models/kill_effect_gate.bbmodel",
+   "label": {
+    "en": "Gate of the Damned, Blockbench model",
+    "vi": "Quỷ Môn Quan, model Blockbench"
+   },
+   "size": "0.6 MB"
+  },
+  {
+   "file": "models/kill_effect_lotus.bbmodel",
+   "label": {
+    "en": "Lotus Farewell, Blockbench model",
+    "vi": "Sen Siêu Thoát, model Blockbench"
+   },
+   "size": "1.4 MB"
+  },
+  {
+   "file": "models/kill_effect_void.bbmodel",
+   "label": {
+    "en": "Black Hole, Blockbench model",
+    "vi": "Hố Đen, model Blockbench"
+   },
+   "size": "1.3 MB"
+  },
+  {
+   "file": "models/kill_effect_sword.bbmodel",
+   "label": {
+    "en": "Heaven's Blade, Blockbench model",
+    "vi": "Thiên Kiếm, model Blockbench"
+   },
+   "size": "0.7 MB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/kills/clip.mp4",
+   "alt": {
+    "en": "Shark, gate, lotus and black hole after real kills, filmed in the game",
+    "vi": "Cá mập, cổng quỷ, hoa sen và hố đen sau những cú hạ gục thật, quay trong game"
+   }
+  },
+  {
+   "file": "media/kills/shark.webp",
+   "alt": {
+    "en": "The shark opens its jaws around the victim",
+    "vi": "Cá mập há miệng quanh nạn nhân"
+   }
+  },
+  {
+   "file": "media/kills/gate.webp",
+   "alt": {
+    "en": "Two hands of bone close around the victim",
+    "vi": "Hai bàn tay xương khép lại quanh nạn nhân"
+   }
+  },
+  {
+   "file": "media/kills/lotus.webp",
+   "alt": {
+    "en": "The lotus opens and a lantern rises",
+    "vi": "Hoa sen nở và đèn hoa đăng bay lên"
+   }
+  },
+  {
+   "file": "media/kills/void.webp",
+   "alt": {
+    "en": "The black hole pulls the victim round",
+    "vi": "Hố đen hút nạn nhân xoay vòng"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `kill-effects-datapack.zip` into `world/datapacks` and run `/reload`.",
+   "Give `kill-effects-resourcepack.zip` to the players through `server.properties`.",
+   "Every player types `/trigger kill_effect` and chooses."
+  ],
+  "vi": [
+   "Chép `kill-effects-datapack.zip` vào `world/datapacks` rồi chạy `/reload`.",
+   "Cho người chơi tải `kill-effects-resourcepack.zip` qua `server.properties`.",
+   "Mỗi người gõ `/trigger kill_effect` rồi tự chọn hiệu ứng."
+  ]
+ },
+ "how": {
+  "en": [
+   "Up to 22 display entities play the clip of the Blockbench model. The client draws the movement between the steps, so it stays smooth.",
+   "The game itself says who killed whom: arrows, TNT or a fall after a hit count as well.",
+   "The body is a mannequin with the profile of the dead player.",
+   "The tool behind it, `clip_pack.py`, turns any animated `.bbmodel` into such packs."
+  ],
+  "vi": [
+   "Tối đa 22 display entity diễn lại chuyển động của model Blockbench. Máy người chơi tự vẽ phần chuyển tiếp nên rất mượt.",
+   "Chính game xác định ai hạ ai: bắn cung, TNT hay ngã chết sau khi trúng đòn đều được tính.",
+   "Nhân vật trong cảnh là một mannequin dùng hồ sơ của người vừa chết.",
+   "Công cụ đứng sau là `clip_pack.py`, biến mọi file `.bbmodel` có animation thành gói như thế này."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Minecraft 1.21.11 with real kills between two players, on Paper and on the plain Mojang server.",
+   "Sword, bow, void, water, two deaths in one moment, armour, `/reload` and a restart in the middle: always cleaned up.",
+   "Ten effects at once cost about 2 ms per tick."
+  ],
+  "vi": [
+   "Minecraft 1.21.11 với những cú hạ gục thật giữa hai người chơi, trên Paper và cả server gốc của Mojang.",
+   "Kiếm, cung, rơi void, dưới nước, hai người chết cùng lúc, đang mặc giáp, `/reload` và khởi động lại giữa chừng: lần nào cũng dọn sạch.",
+   "Mười hiệu ứng cùng lúc tốn khoảng 2 ms mỗi tick."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Own skins were not tested: the test server was offline and only showed the default ones.",
+   "The sounds are chosen by name; nobody has listened to them yet. They are easy to change in `effects.json`.",
+   "The pack brings an item shader. If your pack has one too, use the build without it, see the README.",
+   "At night the body is darker than the glowing effect."
+  ],
+  "vi": [
+   "Chưa thử với skin riêng: server thử nghiệm chạy offline nên chỉ thấy skin mặc định.",
+   "Âm thanh mới chọn theo tên, chưa ai nghe thử. Muốn đổi thì sửa trong `effects.json`.",
+   "Gói có kèm một item shader. Nếu pack của bạn cũng có thì dùng bản không kèm, xem README.",
+   "Ban đêm nhân vật tối hơn phần hiệu ứng phát sáng."
+  ]
+ }
+}

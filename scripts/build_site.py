@@ -34,6 +34,7 @@ GROUPS = [
         ("hud", "spring", ["minimap-waypoints-wardrobe.md"], {"en": "Minimap and wardrobe", "vi": "Minimap và tủ đồ"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
         ("interface", "autumn", [], {"en": "Pixel interface", "vi": "Giao diện pixel"}),
+        ("kills", "summer", [], {"en": "Kill effects", "vi": "Kill effect"}),
         ("cast", "winter", [], {"en": "NPCs and furniture", "vi": "NPC và nội thất"}),
         ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
         ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
@@ -75,7 +76,7 @@ Full terms: LICENSE (code) and LICENSE-ASSETS (maps, art, texts) at the address 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 """
 # "build" is a name that ignore rules and tools treat as generated output
-FOLDERS = {"build": "paper-plugin-template"}
+FOLDERS = {"build": "paper-plugin-template", "kills": "kill-effects"}
 MEDIA = {"build": "template"}
 THREE = {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 # Runs before the first paint: pick the season (by month unless chosen) and send Vietnamese visitors to their pages once.

@@ -120,6 +120,8 @@ A resource pack and a data pack are enough for furniture that players place, cli
 
 **Clicks.** Advancements `player_interacted_with_entity` and `player_hurt_entity` with `"nbt": "{Tags:[...]}"`. In the function: `advancement revoke` first, then `execute as @e[type=interaction,...] if data entity @s interaction`, and remove that data. Ask for two strikes to pick up; one strike happens by accident.
 
+**Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays: one per moving bone, only changed parts are sent, sampled every 1 to 3 ticks. Keep it to about 20 moving parts. `showcase/kill-effects/` uses it for kill effects, with a mannequin that wears the skin of the player who died. Two facts from there: a scale modifier on a player survives the respawn, remove it by hand; glowing item faces are still darker on the sides unless a shader stops it.
+
 **Sitting.** `ride <player> mount <display>`; sneaking stands up. Test a free seat with a function that runs `execute on passengers run return 1`.
 
 ## Budgets

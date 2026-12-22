@@ -115,6 +115,7 @@ REQUIRED = (
     "scripts/bbmodel_writer.py",
     "scripts/bot_pool_env.py",
     "scripts/build_site.py",
+    "scripts/clip_pack.py",
     "scripts/core_shader_gl.py",
     "scripts/core_shader_kit.py",
     "scripts/dialog_kit.py",

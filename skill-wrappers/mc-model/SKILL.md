@@ -16,6 +16,7 @@ Choose the runtime before the authoring format. A Blockbench project is not itse
 2. Load `KIT/references/models-and-animation.md` and exact tool/runtime source records.
 3. When authoring or restyling, load `KIT/references/model-craft-playbook.md` and follow its order of work: idea, blockout, shapes, bones, texture, cutout planes, animation. Write new models with `KIT/scripts/model_kit.py` (shapes, painted textures, eased clips, item model export). Copy the idea, not the shapes, from `site/src/*.py` of the repository.
    - A creature with phases and several attacks: also load `KIT/references/boss-craft.md`.
+   - A clip that plays in plain Minecraft without a plugin, for example a kill effect: `KIT/scripts/clip_pack.py`, example in `showcase/kill-effects/` of the repository.
    - Furniture players can place, sit on or switch without a plugin: section "Furniture In Vanilla" of `models-and-animation.md`.
 4. Define coordinate system, pivots, bone hierarchy, texture atlas, animation controllers/keyframes and export constraints.
 5. Map authored identifiers to runtime assets/code; version and validate both sides together.
