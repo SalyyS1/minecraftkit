@@ -14,6 +14,7 @@ Use this reference with `mc:model`. To design, shape, texture, rig or animate a 
 | playerAnimator | yes | client library | player pose layers |
 | EMF/ETF | yes | client mods + compatible packs | OptiFine-style entity model/texture features |
 | ModelEngine | no client mod, pack required | commercial server plugin + per-viewer projection | modeled server entities/bones/animations |
+| BetterModel | no client mod, pack required | open source Paper plugin, reads `.bbmodel` directly and writes the pack | animated NPCs, pets and bosses without a paid engine |
 
 Do not describe GeckoLib/AzureLib as server-only resource packs. Do not describe display animation as client skeletal rendering.
 
@@ -69,6 +70,57 @@ AzureLib is a separate GeckoLib-4-derived system with its own animator/controlle
 For the authorized ModelEngine R4.1.0 artifact, use the verified API catalog rather than implementation bodies. Prefer the public facade/provider, modeled entity/active model, animation handler, bone/behavior/render and viewer APIs. Bind through an owned adapter so plugin readiness, reload and absence do not leak across gameplay code.
 
 ModelEngine bones/viewer entities are projections. Rebuild them from stable server state after reload; clean forced viewers; profile packet volume, bones, culling and LOD. Match the paid artifact with its generated resource pack.
+
+## BetterModel In Short
+
+Checked with BetterModel 2.2.0 on Paper 1.21.11, Java 21. Versions from 3.0.0 on need Java 25.
+
+- Models go to `plugins/BetterModel/models`. At start the plugin writes `plugins/BetterModel/build.zip`, the resource pack for the players.
+- `/bettermodel test <model> <clip> <player> <x y z>` plays one clip once and removes the model. It also works from the console, which makes it the quickest check of a new file.
+- Files in format 4.10 with linear and `step` keys, bones scaled to 0, glow textures and cutout planes play as in the web viewer.
+- Every bone is one display entity per viewer. Five characters with 37 to 52 bones side by side are fine; a crowd needs simpler models.
+- The bone prefix `h_` lets the head follow the look direction.
+
+## Furniture In Vanilla
+
+A resource pack and a data pack are enough for furniture that players place, click, sit on and pick up. Worked example: `showcase/cast/build.py` (twelve pieces, 1.21.11).
+
+**Which entity does what**
+
+| Job | Use | Note |
+|---|---|---|
+| Look | `item_display`, one per part that moves or switches | no more parts than needed: each one is an entity |
+| Click, strike | `interaction`, width and height in blocks | make it 0.02 wider than the barrier inside, or the click hits the block |
+| Collision | barrier block | none where a player sits |
+| Light | `light` block, only if the block is air | `light_emission` in the model glows but lights nothing around it |
+| Memory of the blocks | `marker` with a tag at every barrier and light | lets the remove function clean up without coordinates |
+| Belonging together | the same number in one score on all entities of a piece | two pieces side by side stay apart |
+
+**Coordinates.** `model_kit.item_model(kit, bones, center=...)` writes a part, shrinks it into the -16..32 box and returns the factor.
+
+- The middle of the model box (8, 8, 8) sits exactly on the display entity. Put `center.y / 16` into `translation` and the factor into `scale`.
+- An item display draws its model turned by 180 degrees. So the north face of the model looks where the entity looks, and every `translation` and rotation must be turned as well: x and z change sign.
+- Export all parts of a piece with the same centre and factor. Then a `composite` item definition of the same parts is the inventory icon.
+- Model right, up, back equals `^-x ^y ^-z` when the function runs `rotated` to where the piece looks.
+
+**Movement**
+
+| Movement | Way | Server cost |
+|---|---|---|
+| Fire, falling snow, fairy lights | `flipbook`: texture strip with `.mcmeta` | none |
+| Door, lid, jaw, bell | sample the clip every 2 to 5 ticks, `data merge entity @s {start_interpolation:0,interpolation_duration:N,transformation:{...}}` | only while it moves |
+| Train on a ring | one display centred on the ring, a turn of 45 degrees every 15 ticks | one line per step |
+
+- The client interpolates rotations along the shortest way: a step must stay below 180 degrees.
+- Interpolating the *position* on a circle cuts the corners. Turn the part around the centre of the circle.
+- An animated texture has one clock for the whole world. It cannot start on a click; swap the item model instead.
+- Select moving pieces by a tag in the tick function, not all pieces.
+
+**Placing.** Item: `item_frame` with `entity_data={id:"minecraft:item_frame",Tags:[...],Invisible:1b}` and your `item_model`. An advancement on `item_used_on_block` with `match_tool` and `custom_data` runs a function as the player: read `Rotation[0]`, find the tagged frame, test the blocks with `#minecraft:replaceable`, summon, kill the frame. If there is no room, give the item back with the same loot table.
+
+**Clicks.** Advancements `player_interacted_with_entity` and `player_hurt_entity` with `"nbt": "{Tags:[...]}"`. In the function: `advancement revoke` first, then `execute as @e[type=interaction,...] if data entity @s interaction`, and remove that data. Ask for two strikes to pick up; one strike happens by accident.
+
+**Sitting.** `ride <player> mount <display>`; sneaking stands up. Test a free seat with a function that runs `execute on passengers run return 1`.
 
 ## Budgets
 

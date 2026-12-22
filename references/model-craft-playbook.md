@@ -144,6 +144,8 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 - Clips for a selection screen: `idle` (2 s loop), `spawn` (1.2 to 1.8 s, ends in the idle pose), and `preview`, which is `spawn` followed by two idles.
 - For a whole cast, write one shared base script (skeleton, colour ramps, borders, emblem) and finish one character before you start the others.
 
+**Character with an activity.** See the next section.
+
 **Living NPC.** City and tavern scenes from professional packs use idles of 5 to 30 seconds with 150 to 700 keys: the character works, checks something, looks around, then repeats. Add a short `see_player` or `interact` clip that starts from the idle pose.
 
 **Character with props.** Solve the arm from the real position of the prop, and check hand contact from two angles. Sample the whole clip for the head and hair passing through the props; single stills hide it.
@@ -152,9 +154,63 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 
 **Effects.** Mostly planes. Use 3 to 5 colours, bright at the core and darker at the ragged edge. Grow by scale, turn, then thin out. Do not fade evenly.
 
+## Characters With An Activity
+
+A villager that only breathes is furniture. Give each one a small story that repeats: a goal, a difficulty, a result, and a way back to the start. The five villagers in `site/src/npc_*.py` are worked examples.
+
+**Choose the character by its outline.** An animal with one large feature reads faster than a human in different clothes: horns, long ears, a cone hat, a very wide mouth. Then pick a job that uses that feature or argues with it. A guard with huge horns who cannot stay awake, a cat whose fish is larger than the tub.
+
+**Write the clip as a list of times first**, before any key:
+
+```text
+0.0 rest   0.5 cast   1.35 float lands   1.5-3.2 wait, nearly asleep   3.5 bite (surprise, 0.15 s)
+3.9 hook   4.2-6.5 fight: three pulls, each to the other side   7.1 the line gives, falls back   8.6 sad   10.0 rest
+```
+
+- One slow part and one very fast part. The wait makes the bite funny.
+- Repeat a beat two or three times and make each one larger: three nods, three pulls, a bubble that grows.
+- After the climax give one second in which the character only reacts.
+
+**Order of work inside a clip** (`Clip` in `scripts/model_kit.py` follows it):
+
+| Step | What | Why this order |
+|---|---|---|
+| 1 | body, chest, head | everything else hangs on them |
+| 2 | feet: `reach` to points on the floor | the hips may drop and lean, the feet do not slide |
+| 3 | hands: `reach` to points on the props | a hand that is keyed by angles drifts off its prop as soon as the back moves |
+| 4 | props: child bone of the hand if always held, `carry` or `place` if they leave it | a thrown prop is baked from the real hand position at that moment |
+| 5 | `dangle` for hats, ears, aprons, tails | lag needs the finished motion of the parent |
+
+**Rules that came from looking at the pictures**
+
+- Lead with the eyes. The head turns 0.1 to 0.2 seconds before the hand moves, and follows a thrown thing all the way.
+- Hits need two ticks of contact. With one tick the stick never seems to touch the drum.
+- Asleep means head to the side, not down: seen from the front, a hanging head hides the face behind the hat.
+- Keep the work low and the face free. A table at 12 units suits a bear of 34 units; at 15 the hat covered the face in every push.
+- Check the sign once per project: in the writer's plain space a positive X rotation looks up and leans back. Write a helper such as `bend` where positive means forward.
+- Straight legs cannot give way. Drop the hips by 0.7 units in every clip, then the knees have room.
+- A large prop in a small container: shrink it by scale while it is inside, or it comes out below the floor.
+- A blink takes 0.1 seconds. Blink on large head turns, twice after a surprise. Half-closed lids at rest already tell "tired".
+- Brows and a mouth plate cost three cubes and carry most of the expression.
+- Loops with IK may end in the same pose with other angles. `Clip.done` writes a `step` key on the last tick for that case.
+
+Look at 8 to 16 frames of every clip in one sheet: `python scripts/model_kit.py sheet model.bbmodel out.jpg work --frames 16 --view=-30:12`. Then sample each contact moment alone.
+
 ## Writing A .bbmodel From A Script
 
-Start from `scripts/bbmodel_writer.py`: it handles face UVs, atlas packing, glow textures and keyframe signs. Its docstring shows a full example, and `site/src/` in the repository holds complete models built with it. To see the result as a player would, with shadows and glow:
+Use `scripts/model_kit.py` for new work. It adds to `scripts/bbmodel_writer.py`:
+
+| Need | In the kit |
+|---|---|
+| Round and tapered shapes | `bevel` (box with cut edges), `drum`, `ring` (8 or 16 blocks), `skirt` (four leaning planes that meet), `cone` (eight-sided) |
+| Colours | `tone("b8433a")` makes a hue-shifted ramp; `ramp(...)` takes your own steps |
+| Paint | `cloth`, `wood`, `metal`, `bricks`, `rock`, `fur`, `soft`, `fringe`, `flame`, `stripes`, `edged`, `disc`, and `art([...rows])` for hand-drawn pixels |
+| Motion | `rot`, `pos`, `scale` with ease names, `sway`, `spin`, `show`, `blink`, `reach`, `carry`, `place`, `dangle` |
+| Vanilla item model | `item_model`, `flipbook`, `sheet_png` |
+
+Keys without an ease follow a curve that never overshoots, so holds stay still. Motion is sampled at 20 per second and thinned to linear keys: every key sits on a server tick.
+
+`scripts/bbmodel_writer.py` alone handles face UVs, atlas packing, glow textures and keyframe signs. Its docstring shows a full example, and `site/src/` in the repository holds complete models built with it. To see the result as a player would, with shadows and glow:
 
 ```text
 python <skill-root>/scripts/model_shots.py model.bbmodel sheet.png idle:0:35:14 attack:0.4:90:10

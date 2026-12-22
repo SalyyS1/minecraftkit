@@ -1,0 +1,592 @@
+{
+ "id": "cast",
+ "skill": "mc-model",
+ "source": "showcase/cast",
+ "title": {
+  "en": "Five villagers at work and a Christmas room",
+  "vi": "Năm dân làng bận rộn và căn phòng Giáng Sinh"
+ },
+ "tagline": {
+  "en": "Characters worth watching for a while, and twelve pieces of furniture that need no plugin.",
+  "vi": "Những nhân vật đứng ngắm mãi không chán, cùng mười hai món nội thất chạy được mà không cần plugin."
+ },
+ "what": {
+  "en": "A bear throws dough, a cat fights a fish that is larger than its washtub, a moon rabbit paints a star lantern and lets it fly, a toad drums until it rains, and a water buffalo falls asleep on guard. Each has its own activity of 8 to 10 seconds with hands that really hold the props. The second set is a Christmas room: twelve pieces from the tree to the running train, made as a resource pack and a data pack for vanilla 1.21.11. Players place them, click them, sit on them and pick them up again.",
+  "vi": "Bác gấu tung bột làm bánh, chú mèo giằng co với con cá to hơn cả chậu giặt, thỏ ngọc tô chiếc đèn ông sao rồi thả bay lên trời, cóc tía đánh trống gọi mưa như trong truyện cổ tích, còn lính trâu thì ngủ gật giữa ca gác. Mỗi nhân vật có một công việc riêng dài 8 đến 10 giây, tay cầm đúng vào đồ vật. Bộ thứ hai là căn phòng Giáng Sinh: mười hai món, từ cây thông đến đoàn tàu chạy vòng quanh, gồm một resource pack và một datapack cho bản 1.21.11 gốc. Người chơi tự đặt, bấm vào, ngồi lên rồi nhặt lại được."
+ },
+ "prompt": {
+  "en": "Make five village NPCs, each busy with a funny job of its own, and a set of Christmas furniture that players can place on my vanilla 1.21.11 server.",
+  "vi": "Làm cho tôi năm NPC trong làng, mỗi con bận một việc riêng thật vui, và một bộ nội thất Giáng Sinh đặt được trên máy chủ 1.21.11 không plugin."
+ },
+ "viewer": {
+  "type": "model",
+  "items": [
+   {
+    "file": "models/npc_baker.bbmodel",
+    "name": {
+     "en": "Bruno, bear baker",
+     "vi": "Bác Gấu thợ bánh"
+    },
+    "poster": "media/cast/npc_baker.webp",
+    "download": "models/npc_baker.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "At work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "greet": {
+      "en": "Greeting",
+      "vi": "Chào khách"
+     },
+     "special": {
+      "en": "Dough on the head",
+      "vi": "Bột rơi trúng đầu"
+     }
+    },
+    "sky": "#7a3f2c",
+    "ground": "#8f4d34",
+    "view": [
+     -28,
+     12
+    ]
+   },
+   {
+    "file": "models/npc_angler.bbmodel",
+    "name": {
+     "en": "Mimo, cat angler",
+     "vi": "Mèo Mướp câu cá"
+    },
+    "poster": "media/cast/npc_angler.webp",
+    "download": "models/npc_angler.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "At work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "greet": {
+      "en": "Greeting",
+      "vi": "Chào khách"
+     },
+     "special": {
+      "en": "The fish slaps back",
+      "vi": "Cá tát mèo"
+     }
+    },
+    "sky": "#1f5f6b",
+    "ground": "#2a7480",
+    "view": [
+     -50,
+     14
+    ]
+   },
+   {
+    "file": "models/npc_lantern.bbmodel",
+    "name": {
+     "en": "Nguyệt, lantern maker",
+     "vi": "Thỏ Nguyệt làm đèn"
+    },
+    "poster": "media/cast/npc_lantern.webp",
+    "download": "models/npc_lantern.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "At work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "greet": {
+      "en": "Greeting",
+      "vi": "Chào khách"
+     },
+     "special": {
+      "en": "Lanterns light up",
+      "vi": "Thắp dãy đèn"
+     }
+    },
+    "sky": "#2a2550",
+    "ground": "#373066",
+    "view": [
+     -32,
+     10
+    ]
+   },
+   {
+    "file": "models/npc_drummer.bbmodel",
+    "name": {
+     "en": "Cóc, rain drummer",
+     "vi": "Cóc Tía đánh trống"
+    },
+    "poster": "media/cast/npc_drummer.webp",
+    "download": "models/npc_drummer.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "At work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "greet": {
+      "en": "Greeting",
+      "vi": "Chào khách"
+     },
+     "special": {
+      "en": "Calls the rain",
+      "vi": "Gọi mưa"
+     }
+    },
+    "sky": "#3c5a2e",
+    "ground": "#4a6c38",
+    "view": [
+     -32,
+     14
+    ]
+   },
+   {
+    "file": "models/npc_guard.bbmodel",
+    "name": {
+     "en": "Trâu, sleepy guard",
+     "vi": "Lính Trâu ngủ gật"
+    },
+    "poster": "media/cast/npc_guard.webp",
+    "download": "models/npc_guard.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "At work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "greet": {
+      "en": "Greeting",
+      "vi": "Chào khách"
+     },
+     "special": {
+      "en": "Halt!",
+      "vi": "Đứng lại!"
+     }
+    },
+    "sky": "#27385e",
+    "ground": "#324672",
+    "view": [
+     -22,
+     8
+    ]
+   },
+   {
+    "file": "models/xmas_tree.bbmodel",
+    "name": {
+     "en": "Christmas tree",
+     "vi": "Cây thông Noel"
+    },
+    "poster": "media/cast/xmas_tree.webp",
+    "download": "models/xmas_tree.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#16324a",
+    "ground": "#234a66",
+    "view": [
+     -28,
+     10
+    ]
+   },
+   {
+    "file": "models/xmas_fireplace.bbmodel",
+    "name": {
+     "en": "Fireplace with stockings",
+     "vi": "Lò sưởi treo tất"
+    },
+    "poster": "media/cast/xmas_fireplace.webp",
+    "download": "models/xmas_fireplace.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#3b1f2b",
+    "ground": "#4d2a37",
+    "view": [
+     -24,
+     12
+    ]
+   },
+   {
+    "file": "models/xmas_sleigh.bbmodel",
+    "name": {
+     "en": "Santa's sleigh",
+     "vi": "Xe trượt tuyết"
+    },
+    "poster": "media/cast/xmas_sleigh.webp",
+    "download": "models/xmas_sleigh.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#1d4038",
+    "ground": "#29564b",
+    "view": [
+     -38,
+     16
+    ]
+   },
+   {
+    "file": "models/xmas_presents.bbmodel",
+    "name": {
+     "en": "Stack of presents",
+     "vi": "Chồng quà"
+    },
+    "poster": "media/cast/xmas_presents.webp",
+    "download": "models/xmas_presents.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#24305e",
+    "ground": "#2f3e74",
+    "view": [
+     -24,
+     16
+    ]
+   },
+   {
+    "file": "models/xmas_chair.bbmodel",
+    "name": {
+     "en": "Rocking chair",
+     "vi": "Ghế bập bênh"
+    },
+    "poster": "media/cast/xmas_chair.webp",
+    "download": "models/xmas_chair.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#40302a",
+    "ground": "#544038",
+    "view": [
+     -32,
+     14
+    ]
+   },
+   {
+    "file": "models/xmas_lamp.bbmodel",
+    "name": {
+     "en": "Candy cane lamp",
+     "vi": "Đèn kẹo gậy"
+    },
+    "poster": "media/cast/xmas_lamp.webp",
+    "download": "models/xmas_lamp.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#152747",
+    "ground": "#22385f",
+    "view": [
+     -20,
+     8
+    ]
+   },
+   {
+    "file": "models/xmas_globe.bbmodel",
+    "name": {
+     "en": "Snow globe",
+     "vi": "Quả cầu tuyết"
+    },
+    "poster": "media/cast/xmas_globe.webp",
+    "download": "models/xmas_globe.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#1c3a52",
+    "ground": "#28506e",
+    "view": [
+     -22,
+     14
+    ]
+   },
+   {
+    "file": "models/xmas_train.bbmodel",
+    "name": {
+     "en": "Toy train",
+     "vi": "Tàu hỏa đồ chơi"
+    },
+    "poster": "media/cast/xmas_train.webp",
+    "download": "models/xmas_train.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#4a2630",
+    "ground": "#5e323e",
+    "view": [
+     -25,
+     26
+    ]
+   },
+   {
+    "file": "models/xmas_wreath.bbmodel",
+    "name": {
+     "en": "Christmas wreath",
+     "vi": "Vòng nguyệt quế Noel"
+    },
+    "poster": "media/cast/xmas_wreath.webp",
+    "download": "models/xmas_wreath.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#5a2028",
+    "ground": "",
+    "view": [
+     -18,
+     6
+    ]
+   },
+   {
+    "file": "models/xmas_table.bbmodel",
+    "name": {
+     "en": "Feast table",
+     "vi": "Bàn tiệc Giáng Sinh"
+    },
+    "poster": "media/cast/xmas_table.webp",
+    "download": "models/xmas_table.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#33261f",
+    "ground": "#46352b",
+    "view": [
+     -26,
+     24
+    ]
+   },
+   {
+    "file": "models/xmas_nutcracker.bbmodel",
+    "name": {
+     "en": "Nutcracker",
+     "vi": "Tượng kẹp hạt dẻ"
+    },
+    "poster": "media/cast/xmas_nutcracker.webp",
+    "download": "models/xmas_nutcracker.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#1f2c58",
+    "ground": "#2b3a6e",
+    "view": [
+     -24,
+     8
+    ]
+   },
+   {
+    "file": "models/xmas_advent.bbmodel",
+    "name": {
+     "en": "Advent cupboard",
+     "vi": "Tủ lịch Mùa Vọng"
+    },
+    "poster": "media/cast/xmas_advent.webp",
+    "download": "models/xmas_advent.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "In motion",
+      "vi": "Chuyển động"
+     }
+    },
+    "sky": "#234036",
+    "ground": "#305447",
+    "view": [
+     -26,
+     10
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "christmas-furniture.zip",
+   "label": {
+    "en": "Christmas furniture: both packs, models, source",
+    "vi": "Nội thất Giáng Sinh: hai gói, model và mã nguồn"
+   },
+   "size": "392 KB"
+  },
+  {
+   "file": "five-npcs.zip",
+   "label": {
+    "en": "Five villagers: Blockbench files and source",
+    "vi": "Năm dân làng: file Blockbench và mã nguồn"
+   },
+   "size": "1221 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/cast/room.webp",
+   "alt": {
+    "en": "Lodge at night: tree with a train, burning fireplace with stockings between two nutcrackers, rocking chair, set table",
+    "vi": "Căn nhà gỗ ban đêm: cây thông có tàu chạy quanh, lò sưởi treo tất giữa hai tượng kẹp hạt dẻ, ghế bập bênh, bàn tiệc"
+   }
+  },
+  {
+   "file": "media/cast/villagers.webp",
+   "alt": {
+    "en": "All five villagers at work under cherry trees: the fish leaps, the lantern takes off, the guard jerks awake",
+    "vi": "Năm dân làng cùng làm việc dưới hàng anh đào: cá quẫy lên, đèn ông sao bay đi, lính gác giật mình tỉnh giấc"
+   }
+  },
+  {
+   "file": "media/cast/snow-night.webp",
+   "alt": {
+    "en": "The lodge from outside in falling snow, with a sleigh, candy cane lamps, a wreath and a nutcracker at the door",
+    "vi": "Căn nhà nhìn từ ngoài trong mưa tuyết, trước cửa có xe trượt, đèn kẹo gậy, vòng nguyệt quế và tượng lính"
+   }
+  },
+  {
+   "file": "media/cast/feast-table.webp",
+   "alt": {
+    "en": "Feast table with roast, pie, gingerbread house and three candles",
+    "vi": "Bàn tiệc với gà quay, bánh nướng, nhà bánh gừng và ba cây nến"
+   }
+  },
+  {
+   "file": "media/cast/tree-train.webp",
+   "alt": {
+    "en": "The toy train runs around the Christmas tree",
+    "vi": "Tàu đồ chơi chạy vòng quanh cây thông"
+   }
+  },
+  {
+   "file": "media/cast/advent.webp",
+   "alt": {
+    "en": "Advent cupboard with 24 numbered doors beside a stack of presents",
+    "vi": "Tủ lịch Mùa Vọng với 24 ô cửa đánh số, bên cạnh là chồng quà"
+   }
+  },
+  {
+   "file": "media/cast/christmas-room.mp4",
+   "alt": {
+    "en": "Twelve seconds in the furnished room: train, fire, advent cupboard, table",
+    "vi": "Mười hai giây trong căn phòng: tàu chạy, lửa cháy, tủ lịch mở cửa, bàn tiệc"
+   }
+  },
+  {
+   "file": "media/cast/villagers.mp4",
+   "alt": {
+    "en": "Nine seconds of the five villagers in the game",
+    "vi": "Chín giây ngắm năm dân làng ngay trong game"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Furniture: put christmas-furniture-data.zip into world/datapacks and give players christmas-furniture-resources.zip.",
+   "Run /function xmas:give/all, or craft the pieces.",
+   "Place with right-click, use with right-click, strike twice to pick up.",
+   "Villagers: copy the .bbmodel files into the models folder of BetterModel, or open them in Blockbench."
+  ],
+  "vi": [
+   "Nội thất: chép christmas-furniture-data.zip vào world/datapacks, gửi christmas-furniture-resources.zip cho người chơi.",
+   "Gõ /function xmas:give/all, hoặc tự chế tạo từng món.",
+   "Chuột phải để đặt, chuột phải để dùng, đánh hai lần để nhặt lại.",
+   "Dân làng: chép các file .bbmodel vào thư mục models của BetterModel, hoặc mở bằng Blockbench."
+  ]
+ },
+ "how": {
+  "en": [
+   "`scripts/model_kit.py` builds round and tapered shapes, paints them and writes the motion. Hands and feet are solved backwards from the prop and the floor, so nothing slides or floats.",
+   "Hats, ears, aprons and tails follow by themselves: a small spring simulation reads the motion of the body.",
+   "The furniture packs come from the same cubes and the same clips as the models on this page.",
+   "Fire, falling snow and fairy lights are animated textures and cost the server nothing. Only pieces that move at that moment are updated."
+  ],
+  "vi": [
+   "`scripts/model_kit.py` dựng khối tròn, khối vát, vẽ texture và ghi chuyển động. Tay và chân được tính ngược từ đồ vật và mặt đất nên không bị trượt hay lơ lửng.",
+   "Mũ, tai, tạp dề và đuôi tự đung đưa theo thân nhờ một phép mô phỏng lò xo nhỏ.",
+   "Hai gói nội thất lấy đúng những khối và animation của các model trên trang này.",
+   "Lửa, tuyết rơi và đèn nháy là texture động, máy chủ không tốn gì. Chỉ món nào đang chuyển động mới được cập nhật."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with a real 1.21.11 client: a survival player placed each of the twelve pieces with its item and used it by right-click, then took it back with two blows. No barrier or light block stayed behind.",
+   "Sitting down and standing up on the chair and in the sleigh. A table without room and a wreath on the floor are refused and the item is kept. In creative mode nothing drops.",
+   "All twelve recipes, made by a crafter block. The pack check reports no error and no warning.",
+   "All five villagers play work, greet and special in BetterModel 2.2.0 on Paper 1.21.11."
+  ],
+  "vi": [
+   "Trên Paper 1.21.11 với client 1.21.11 thật: người chơi sinh tồn tự đặt đủ mười hai món bằng vật phẩm, dùng thử bằng chuột phải rồi đánh hai lần để lấy lại. Không sót khối barrier hay khối ánh sáng nào.",
+   "Ngồi xuống và đứng dậy khỏi ghế bập bênh, xe trượt. Đặt bàn ở chỗ chật hoặc đặt vòng nguyệt quế xuống đất thì bị từ chối và vật phẩm vẫn còn. Ở chế độ sáng tạo không rơi thêm đồ.",
+   "Đủ mười hai công thức, chế bằng khối crafter. Công cụ kiểm tra gói không báo lỗi hay cảnh báo nào.",
+   "Cả năm dân làng chạy đúng các animation làm việc, chào và cảnh đặc biệt trong BetterModel 2.2.0 trên Paper 1.21.11."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Not tested with protection plugins, on Folia or with other versions than 1.21.11.",
+   "Without the resource pack the furniture shows as purple and black cubes, so make the pack required.",
+   "The seat of the rocking chair stays still while the chair rocks.",
+   "A villager has 37 to 52 bones. Good for a few characters in a square, too heavy for a crowd. The files were not opened in Blockbench itself."
+  ],
+  "vi": [
+   "Chưa thử với plugin bảo vệ khu vực, với Folia hay với phiên bản khác 1.21.11.",
+   "Người chơi không có resource pack sẽ thấy khối tím đen, nên hãy bắt buộc tải gói.",
+   "Khi ghế đung đưa, chỗ ngồi của người chơi vẫn đứng yên.",
+   "Mỗi dân làng có 37 đến 52 xương: hợp với vài nhân vật ở quảng trường, quá nặng nếu đặt cả đám đông. Chưa mở thử trong chính Blockbench."
+  ]
+ }
+}

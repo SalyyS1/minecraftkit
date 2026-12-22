@@ -34,6 +34,7 @@ GROUPS = [
         ("hud", "spring", ["minimap-waypoints-wardrobe.md"], {"en": "Minimap and wardrobe", "vi": "Minimap và tủ đồ"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
         ("interface", "autumn", [], {"en": "Pixel interface", "vi": "Giao diện pixel"}),
+        ("cast", "winter", [], {"en": "NPCs and furniture", "vi": "NPC và nội thất"}),
         ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
         ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
     ({"en": "Gameplay", "vi": "Lối chơi"}, [
