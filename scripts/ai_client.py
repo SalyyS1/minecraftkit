@@ -51,7 +51,7 @@ LOADER = (
 )
 MOD_NAME = "mckit-eyes-1.0.0.jar"
 MOD_URL = f"https://salyys1.github.io/minecraftkit/downloads/{MOD_NAME}"
-MOD_SHA256 = "60be458c81b32d31bd7ad01540f0d732dd65650cfa25ce4e5d615b33ae8ebd86"
+MOD_SHA256 = "2c330fc7814ac16d399e7dca4febcd3991f9ca6898718d715c84f12b96813184"
 PLAYER = "MCKitEyes"
 MARK = "-Dmckit.eyes.name="                                  # in the command line of our client, so that only ours is ever stopped
 # Lines the client must have; the user's own changes to all other options stay.
@@ -426,7 +426,8 @@ def java_command(a, folder: Path, java: str, path: list[Path]) -> list[str]:
     heap = max(420, a.memory - 600)                                     # the rest is memory outside the heap: textures, buffers, code
     line = [java, f"-Xmx{heap}m", "-Xms200m", "-Xss768k", "-XX:+UseSerialGC", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25", "-XX:MaxDirectMemorySize=256m",
             "-XX:ReservedCodeCacheSize=128m", "-XX:-UsePerfData",
-            MARK + a.name, f"-Dmckit.eyes.idle-exit={a.idle_exit}", f"-Dmckit.eyes.invisible={str(a.invisible).lower()}", "-Djava.awt.headless=true", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+            MARK + a.name, f"-Dmckit.eyes.idle-exit={a.idle_exit}", f"-Dmckit.eyes.invisible={str(a.invisible).lower()}",
+            f"-Dmckit.eyes.no-sounds={str(not a.sounds).lower()}", "-Djava.awt.headless=true", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
             f"-Djava.library.path={folder / 'natives'}", f"-Djna.tmpdir={folder / 'natives'}", f"-Dorg.lwjgl.system.SharedLibraryExtractPath={folder / 'natives'}", f"-Dio.netty.native.workdir={folder / 'natives'}",
             "-DFabricMcEmu= net.minecraft.client.main.Main ", "-Dfabric.skipMcProvider=false", "-Dminecraft.launcher.brand=mckit", "-Dminecraft.launcher.version=1"]
     if system() == "osx":
@@ -484,7 +485,7 @@ def launch(a, folder: Path) -> None:
         env.pop("WAYLAND_DISPLAY", None)
         env.update(LIBGL_ALWAYS_SOFTWARE="1", ALSOFT_DRIVERS="null")
         env.setdefault("LP_NUM_THREADS", str(drawing_threads()))
-    a.invisible = bool(screen)
+    a.invisible, a.sounds = bool(screen), "minecraft/sounds.json" in json.loads(index.read_text(encoding="utf-8"))["objects"]
     log = folder / "game.log"
     options = {"creationflags": 0x00000200 | 0x08000000} if os.name == "nt" else {"start_new_session": True}      # own group, no console window
     with log.open("wb") as out:

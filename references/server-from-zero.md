@@ -77,7 +77,8 @@ One plugin per job. All of these are free; sources, versions and licences are in
 | phone players | Geyser with Floodgate, needs ViaVersion | |
 | login in offline mode | AuthMe Reloaded | |
 | islands | BentoBox with BSkyBlock and Level | |
-| bosses, skills, quests | MythicMobs free edition, AuraSkills, Quests | MMOItems, 19.99 EUR |
+| bosses, skills | MythicMobs free edition, AuraSkills | MMOItems, 19.99 EUR |
+| quests | `mckit.py add quests` (no plugin), or Quests: it makes every start 30 seconds longer | |
 | own items | the pack this kit builds, or CraftEngine (beta) | ItemsAdder, Oraxen, 19.99 EUR each |
 | plots | PlotMe (small project) | PlotSquared, 15 EUR |
 

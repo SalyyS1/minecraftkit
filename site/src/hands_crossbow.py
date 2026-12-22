@@ -2,6 +2,8 @@
 
 Run: python3 -B hands_crossbow.py  ->  ../models/hands_crossbow.bbmodel
 """
+import math
+
 from hands_craft import *
 
 m = Kit("hands_crossbow", density=1)
@@ -15,7 +17,6 @@ m.cube("gun", "stirrup", (-2.5, 2.5, -27), (2.5, 6.5, -24), plain(BRASS, 2))
 m.cube("gun", "guard", (-.5, 0, -7), (.5, 1, -3), plain(BRASS, 2))
 m.cube("gun", "guard_front", (-.5, 0, -8), (.5, 3, -7), plain(BRASS, 2))
 # steel limbs, each of two straight pieces; the string is two thin rods from tip to rail
-TIP = 15
 for s, side in ((1, "r"), (-1, "l")):
     x = lambda a, b: (min(a * s, b * s), max(a * s, b * s))
     m.bone(f"limb_{side}", (2 * s, 5, -25), "gun", rot=(0, -14 * s, 0))
@@ -61,14 +62,13 @@ m.cube("fp_bundle", "tie", (F[0] + 3, F[1] - 3.5, F[2] - 1), (F[0] + 7, F[1] - .
 
 HIP, AIM = (-1.5, .5, -3), (4, 13, 3)
 at = lambda x, y, z: (x - F[0], y - F[1], z - F[2])
-import math
 
 
 def works(c, slide, *hand_free):
     """The box position drives string and lever: slide(t) in units, 0 = drawn (back), 9 = at the front."""
     for i, side, s in ((0, "r", 1), (1, "l", -1)):
         def ang(t, s=s):                                            # string end sits just behind the box front
-            dz = -(15.5 - 8 * 0) + 19.5 - slide(t)                  # from the tip back to the nock
+            dz = 4 - slide(t)                                       # from the tip back to the nock
             return (0, s * math.degrees(math.atan2(dz, 15)), 0)
         c.put(f"string_{side}", "rotation", c._grid(ang))
         c.put(f"limb_{side}", "rotation", c._grid(lambda t, s=s: (0, s * (slide(t) - 9) * .5, 0)))

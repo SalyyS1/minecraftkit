@@ -245,6 +245,7 @@ REPOSITORY_REQUIRED = (
     "tests/test_pack_kit.py",
     "tests/test_season_qa.py",
     "tests/test_season_server_kit.py",
+    "tests/test_server_setup.py",
     "tests/test_site.py",
     "tests/test_tool_contract.py",
     "tests/test_tool_gateway.py",

@@ -66,26 +66,30 @@
  },
  "tested": {
   "en": [
-   "A Vietnamese survival server on Paper 1.21.11: 17 of 17 plugins enabled, no error, every setting kept.",
-   "A test player saw the rank in chat and in the player list, used /home, /menu, a kit, a land claim and sold goods in the shop.",
-   "The same player tried /op, /give, /eco, /ban, /stop and changing ranks: all refused."
+   "Four servers made by the tool ran on Paper 1.21.11: Vietnamese survival with phone players (17 plugins), lobby with BedWars (15), SkyBlock (17), RPG (17). Every plugin was enabled, no error at the start.",
+   "A test player saw the rank in chat and in the player list, used /home, /menu, the daily kit and a land claim, bought an apple and sold goods.",
+   "The same player tried /op, /give, /eco, /ban, /stop and changing ranks: all refused.",
+   "Eight faults were put in on purpose; `check` found all eight."
   ],
   "vi": [
-   "Server sinh tồn tiếng Việt trên Paper 1.21.11: 17 trên 17 plugin chạy, không lỗi, giữ đúng mọi thiết lập.",
-   "Người chơi thử thấy rank trong chat và danh sách người chơi, dùng được /home, /menu, bộ đồ, khoanh đất và bán hàng ở shop.",
-   "Cũng người đó thử /op, /give, /eco, /ban, /stop và tự đổi rank: bị từ chối hết."
+   "Bốn server do công cụ dựng đều chạy trên Paper 1.21.11: sinh tồn tiếng Việt có người chơi điện thoại (17 plugin), sảnh kèm BedWars (15), SkyBlock (17), RPG (17). Plugin nào cũng chạy, khởi động không lỗi.",
+   "Người chơi thử thấy rank trong chat và danh sách người chơi, dùng được /home, /menu, quà hằng ngày, khoanh đất, mua táo và bán hàng.",
+   "Cũng người đó thử /op, /give, /eco, /ban, /stop và tự đổi rank: bị từ chối hết.",
+   "Cố tình cài vào tám lỗi, `check` tìm ra đủ tám."
   ]
  },
  "limits": {
   "en": [
    "No real phone has joined through Geyser yet; only that it starts and listens.",
    "Windows and macOS start files were written but not run.",
-   "Rented servers with a panel differ: some do not allow a second port, which phone players need."
+   "Rented servers with a panel differ: some do not allow a second port, which phone players need.",
+   "BedWars is installed, but you still have to build an arena."
   ],
   "vi": [
    "Chưa có điện thoại thật nào vào qua Geyser, mới xác nhận nó khởi động và lắng nghe.",
    "File khởi động cho Windows và macOS đã viết nhưng chưa chạy thử.",
-   "Server thuê qua panel mỗi nơi một khác: có nơi không cho mở cổng thứ hai, mà người chơi điện thoại lại cần cổng đó."
+   "Server thuê qua panel mỗi nơi một khác: có nơi không cho mở cổng thứ hai, mà người chơi điện thoại lại cần cổng đó.",
+   "BedWars đã cài sẵn nhưng bạn vẫn phải tự dựng đấu trường."
   ]
  }
 }

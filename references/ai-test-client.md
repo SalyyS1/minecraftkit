@@ -28,7 +28,7 @@ Linux without a screen needs `apt install xvfb libgl1-mesa-dri libglx-mesa0`. Li
 ## The loop
 
 ```text
-python3 scripts/ai_client.py start --server localhost     about half a minute; accepts the server's resource pack
+python3 scripts/ai_client.py start --server localhost     10 to 60 seconds; accepts the server's resource pack
 python3 scripts/ai_client.py command /shop
 python3 scripts/ai_client.py wait_for screen "Shop"
 python3 scripts/ai_client.py screen                       every item and button in words
@@ -40,6 +40,10 @@ python3 scripts/ai_client.py stop
 
 Leave the client running between changes. `connect` joins again in seconds, `reload_packs` loads a changed pack and prints
 its errors. After 30 minutes without a command it ends by itself (`--idle-exit`).
+
+Measured without a graphics card on ten shared processor cores: `state` 0.1 s, `click` 0.7 s, `shot` 0.3 to 1 s, joining again
+2 to 6 s, a film of 72 pictures 5 to 10 s. Between commands the invisible client draws one picture in two seconds, so it leaves
+the processor to the server. The very first start takes longer, because Fabric prepares the game once.
 
 ## Commands
 

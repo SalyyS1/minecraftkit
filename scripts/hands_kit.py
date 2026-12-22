@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""First-person weapons for vanilla Minecraft 1.21.11: writes a resource pack and a data pack, no mod, no plugin."""
+"""First-person weapons for vanilla Minecraft 1.21.11: writes a resource pack and a data pack, no mod, no plugin.
+
+    hands_kit.py new weapons.json            settings with five finished weapons; delete what is not wanted
+    hands_kit.py look weapons.json OUT       every scene as a picture strip, as the player sees it, without the game
+    hands_kit.py pack weapons.json OUT       OUT/hands-resourcepack.zip and OUT/hands-datapack.zip
+
+The smallest weapon is {"id": "pistol", "kind": "gun"}; kinds are gun, bow, melee and lance, everything else has a default.
+A weapon is a .bbmodel whose clips are its scenes: idle, draw, inspect, fire, reload, strike1 .. strike3, charge, smash, use.
+Bones fp_* (gloves, muzzle flash) are for the holder only, bones gui_* are the short version for the slot.
+In the game: restart once, then /function hands:give/all. All settings and how it works: references/weapons-in-hand-and-crates.md
+"""
 from __future__ import annotations
 
 import argparse
@@ -103,8 +113,7 @@ def render(model, textures, size=(480, 270), display=None, view="hand", fov=70, 
     """Picture of a model file, as the game shows it in the hand (view="hand") or flat like in a slot (view="gui")."""
     w, h = size
     d = display or {}
-    turn, k = matrix(d.get("rotation", (0, 0, 0))), np.array(d.get("scale", (1, 1, 1)), float)
-    # the game turns x first in the vertex, so the matrix is X * Y * Z
+    k = np.array(d.get("scale", (1, 1, 1)), float)             # rotation of a display: the matrix is X * Y * Z
     rx, ry, rz = d.get("rotation", (0, 0, 0))
     turn = matrix((rx, 0, 0)) @ matrix((0, ry, 0)) @ matrix((0, 0, rz))
     move = np.array(d.get("translation", (0, 0, 0)), float) / 16 + (HAND if view == "hand" else 0)
@@ -237,6 +246,7 @@ def settle(raw, folder):
     else:
         lo, hi = w["reach"]
         if not 0 <= lo < hi <= 64: raise Bad(f"{name}: reach is [nearest, farthest] in blocks, 0 to 64")
+        if kind == "lance" and w["hold_seconds"] < 5: raise Bad(f"{name}: hold_seconds is at least 5, the game needs the time to show how the arm gets tired")
         if not 0 <= w["ready"] <= 1: raise Bad(f"{name}: ready is 0 to 1, the part of the pause after which the next blow is allowed")
     w["sounds"] = {**KINDS[kind]["sounds"], **raw.get("sounds", {})}
     names = w.get("name") or name.replace("_", " ").capitalize()

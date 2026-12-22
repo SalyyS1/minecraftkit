@@ -107,7 +107,8 @@ def middle(lang, kind):
                     (-6, 1, "spruce_log[axis=z]"), (-6, 2, "spruce_log[axis=z]"), (6, 2, "jukebox")):
         if m.get(x, G, z) == "air" and abs(z) > 0:
             m.set(x, G, z, b)
-    sk.chest(m, 5, G, -2, "camp_maps", "west")                                # the way to the shrine is in every camp
+    x, z = next((x, z) for x, z in ((5, -2), (-6, -2), (6, -2), (-6, 4), (6, 4)) if all(m.get(x, G + h, z) == "air" for h in range(4)))
+    sk.chest(m, x, G, z, "camp_maps", "west" if x > 0 else "east")            # the way to the shrine is in every camp
     if m.get(-5, G + 1, -4) == "air":
         m.set(-5, G + 1, -4, "lantern")
     m.set(-2, G, 6 * side, "spruce_sign[rotation=%d]" % (8 if side > 0 else 0), data=sign(lang, ("Sit down.", "Soup is free,", "stories are", "one emerald."), ("Ngồi đi.", "Canh miễn phí,", "chuyện kể thì", "một ngọc.")))

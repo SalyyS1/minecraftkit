@@ -150,7 +150,7 @@ class Yaml(unittest.TestCase):
             self.assertTrue(found and found[0][0] == line and word in found[0][1], (text, found))
 
     def test_good_files_are_silent(self):
-        good = "a: 'it''s fine' # x\nurl: http://x.y:80/z\nt: |\n  any: thing: here\n\tx\nl:\n- k: 1\n  v: 2\n- k: 3\n  v: 4\nm: {a: 1, b: 2}\nlong: \"one\n  two\"\ntime: 12:30\nplain: word\n  goes on\n"
+        good = "a: 'it''s fine' # x\nurl: http://x.y:80/z\nt: |\n  any: thing: here\n\tx\nl:\n- k: 1\n  v: 2\n- k: 3\n  v: 4\nm: {a: 1, b: 2}\nlong: \"one\n  two\"\ntime: 12:30\nplain: word\n  goes on\nfrench: Bonus\u00a0:\u00a0[number]\n"
         self.assertEqual(s.yaml_problems(good), [])
 
     def test_every_reason_exists_in_vietnamese(self):

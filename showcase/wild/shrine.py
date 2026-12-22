@@ -291,7 +291,7 @@ def hall(lang, code):
     m.disc(0, y, 0, 2, "waxed_oxidized_cut_copper", ring=1)
     m.set(0, y, 0, "waxed_oxidized_chiseled_copper")
     for x, z in ((-5, -3), (5, -3), (-5, 3), (5, 3), (0, 0)):
-        lamp(m, x, y + 9 if (x, z) == (0, 0) else y + 9, z, 1 if x else 2)
+        lamp(m, x, y + 9, z, 3 if x else 2)
     # north wall: frame, door, levers
     s = d.Side(m, 0, y, -r, "south")
     s.fill(-6, 1, 0, 6, 1, 0, DARK)
@@ -608,7 +608,9 @@ def keeper(lang):
         a = (k + .5) * np.pi / 4
         px, pz = round(8.6 * np.sin(a)), round(8.6 * np.cos(a))
         pillar(m, px, y + 1, pz, 8)
-        m.set(round(7 * np.sin(a)), y + 7, round(7 * np.cos(a)), "air")
+        lx, lz = round(7.4 * np.sin(a)), round(7.4 * np.cos(a))
+        if m.get(lx, y + 1, lz) == "air" and m.get(lx, y, lz) != "air":        # a lantern at the foot of every post, on the rim
+            m.set(lx, y + 1, lz, f"{LAMP}[hanging=false]")
     for k in (1, 3, 5, 7):
         a = k * np.pi / 4
         lx, lz = round(5.2 * np.sin(a)), round(5.2 * np.cos(a))
@@ -627,7 +629,9 @@ def keeper(lang):
     m.box(-1, y + 1, -R - 3, 1, y + 1, -R - 3, "polished_deepslate")
     sk.vault(m, 0, y + 2, -R - 3, "shrine_vault", KEY, "south")
     m.set(-1, y + 2, -R - 3, "candle[candles=3,lit=true]")
-    m.set(1, y + 2, -R - 3, "candle[candles=1,lit=true]")
+    m.set(1, y + 2, -R - 3, "candle[candles=4,lit=true]")
+    for x in (-2, 2):
+        m.set(x, y + 4, -R - 2, f"{LAMP}[hanging=true]")
     sk.chest(m, 3, y + 1, -R - 3, "shrine_room", "west")
     m.set(-3, y + 1, -R - 3, "cyan_bed[part=head,facing=north]")
     m.set(-3, y + 1, -R - 2, "cyan_bed[part=foot,facing=north]")

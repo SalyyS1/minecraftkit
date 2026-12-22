@@ -26,7 +26,7 @@ How to host, update, back up and restore a Paper server. The facts were checked 
 6. **Health = server list ping.** An open port is not enough: a frozen server keeps its port open.
 7. **Keep patched files out of the data folder** with `-DbundlerRepoDir=/cache`. The server writes `libraries`, `versions` and `cache` there, about 150 MB that no backup needs.
 8. **Publish RCON on 127.0.0.1 only.**
-9. **Use a glibc image** (`eclipse-temurin:21-jre`). On Alpine the profiler inside spark does not run.
+9. **Use a glibc image** (`eclipse-temurin:21-jre`; servers made with `server_setup.py` need `25-jre`). On Alpine the profiler inside spark does not run.
 
 ```yaml
 services:
@@ -108,7 +108,7 @@ Write only the changed lines. Paper adds the rest at the first start and keeps y
 
 ## 7. Firewall and secrets
 
-- Open TCP 25565 and SSH, nothing else.
+- Open TCP 25565 and SSH, nothing else. With Geyser also 19132, TCP and UDP.
 - Docker's published ports bypass `ufw`. Bind to 127.0.0.1 or use the provider's firewall.
 - Behind a proxy the backend has `online-mode=false`. If a player can reach it directly, they can join as an operator. Bind it to a private address and use Velocity modern forwarding.
 - RCON sends its password unencrypted. Reach it through SSH only.

@@ -484,7 +484,7 @@ def yaml_problems(text: str) -> list[tuple[int, str]]:
         elif re.match(r"&[0-9a-fk-orA-FK-OR#]", value):
             out.append((number, "the text starts with a colour code; put it into quotes, otherwise it is lost"))
         elif value[0] not in "[{*&!":
-            if m and re.search(r":(\s|$)", without_comment(value)):
+            if m and re.search(r":([ \t]|$)", without_comment(value)):
                 return [*out, (number, "a second colon in the text; put the text into quotes")]
             finished = level if m else None
     if open_quote:
@@ -621,7 +621,7 @@ def settings(plan: dict) -> dict[str, list[tuple[str, str | None, dict]]]:
         "fancynpcs": [("plugins/FancyNpcs/config.yml", None, {"mute_version_notification": (True, "no messages in the chat")})],
         "decentholograms": [("plugins/DecentHolograms/config.yml", "config.yml", {"update-checker": (False, "no messages in the chat")})],
         "geyser": [("plugins/Geyser-Spigot/config.yml", None, {"java/auth-type": ("floodgate", "Bedrock players join with their Xbox account"), "motd/primary-motd": (plan["name"], "name in the Bedrock server list"), "gameplay/server-name": (plan["name"], "name in the Bedrock menu"), "notify-on-new-bedrock-update": (False, "no messages in the chat"), "config-version": (0, "")})],
-        "authme": [("plugins/AuthMe/config.yml", None, {"settings/messagesLanguage": ("vn" if vi else "en", "language"), "settings/perPlayerLocale": (False, "one language for all"), "settings/serverName": (plan["name"], "name in messages"), "settings/restrictions/loginTimeout": (60, "time to type the password on a phone"), "settings/restrictions/registerTimeout": (90, "time to think of a password"),
+        "authme": [("plugins/AuthMe/config.yml", None, {"settings/messagesLanguage": ("vn" if vi else "en", "language"), "settings/perPlayerLocale": (False, "one language for all"), "settings/serverName": (plan["name"], "name in messages"), "settings/useWelcomeMessage": (False, "the server has its own greeting"), "settings/restrictions/loginTimeout": (60, "time to type the password on a phone"), "settings/restrictions/registerTimeout": (90, "time to think of a password"),
                     "settings/restrictions/ProtectInventoryBeforeLogIn": (False, "needs a further plugin; nothing can be moved before the login anyway"), "settings/security/minPasswordLength": (6, "longer than the default 5"), "settings/security/passwordHash": ("BCRYPT", "slow to guess when the file is stolen"), "Protection/geoIpDatabase/enabled": (False, "needs an account elsewhere")})],
         "bentobox": [("plugins/BentoBox/config.yml", "config.yml", {"general/default-language": ("vi" if vi else "en-US", "language of the island menus")})],
         "auraskills": [("plugins/AuraSkills/config.yml", "config.yml", {"default_language": ("vi" if vi else "en", "language")})],
@@ -720,6 +720,7 @@ WHY_VI = {
     "groups are readable files, so that they can be checked and copied": "các nhóm là tệp đọc được, dễ kiểm tra và sao chép", "no chat spam for staff": "không làm phiền ban quản trị trong chat", "operators look like everybody, the rank shows who they are": "op hiện như mọi người, cấp bậc cho biết họ là ai",
     "no escape from a fight with /home": "không chạy trốn bằng /home khi đang đánh nhau", "no jumping back and forth": "không dịch chuyển qua lại liên tục", "homes of a member": "số nhà của thành viên", "homes of a VIP: comfort, no advantage in a fight": "số nhà của VIP: tiện hơn, không mạnh hơn khi đánh nhau",
     "after death back home, without a home to the spawn": "chết thì về nhà, chưa có nhà thì về spawn", "enough for the first purchase": "đủ mua món đầu tiên", "the rank in front of the name": "cấp bậc đứng trước tên", "greeting for new players": "lời chào người mới", "new players arrive at the normal spawn": "người mới xuất hiện ở spawn thường",
+    "the server has its own greeting": "server đã có lời chào riêng",
     "everybody arrives in the middle of the lobby": "ai vào cũng xuất hiện ở giữa sảnh",
     "tools at the first visit": "đồ nghề cho lần đầu vào", "the operator updates on purpose, not by a chat message": "tự cập nhật khi muốn, không cần tin nhắn nhắc", "messages in Vietnamese": "thông báo bằng tiếng Việt", "team first in the list": "ban quản trị đứng đầu danh sách",
     "minigames set the name colours themselves": "minigame tự đặt màu tên", "one server, no proxy": "chỉ một server, không có proxy", "language of the shop": "ngôn ngữ của cửa hàng", "how numbers are written": "cách viết số", "no messages in the chat": "không hiện thông báo trong chat", "short log": "nhật ký gọn",
@@ -1351,8 +1352,9 @@ def check_settings(folder: Path, names: set[str]) -> list[Finding]:
     out = []
     files = [*folder.glob("*.yml"), *(folder / "config").glob("*.yml"), *(p for p in (folder / "plugins").rglob("*.yml") if p.stat().st_size < 400_000)]
     for f in sorted(files):
-        if {"cache", "libs", "translations", "backups"} & set(f.relative_to(folder).parts[:-1]):
-            continue
+        inside = set(f.relative_to(folder).parts[:-1])
+        if {"cache", "libs", "translations", "backups"} & inside or {"locales", "languages", "LanguageFiles", "messages"} & inside and not re.search(r"(^|[-_])(vi|vn|en)([-_.]|$)", f.stem, re.I):
+            continue                                                    # translations nobody here uses; some plugins ship broken ones
         for number, what in yaml_problems(f.read_text(encoding="utf-8", errors="replace"))[:3]:
             out.append(Finding("BREAKS", f"{f.relative_to(folder).as_posix()}, line {number}", f"{what[0].upper()}{what[1:]}.", "Correct this line. Until then the plugin uses its default settings or does not start."))
     props = read_properties(folder)

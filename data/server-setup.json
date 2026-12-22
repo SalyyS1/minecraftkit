@@ -549,7 +549,8 @@
    "file": "Quests-5.3.2.jar",
    "size": 5304165,
    "url": "https://cdn.modrinth.com/data/T8iZG3U1/versions/fD1cWOQu/Quests-5.3.2.jar",
-   "hash": "sha512:9e901852419a3a1ac3fbcd120022d27936f35bece7692a5895e958e64ad844e75bb7d41edd139769a0e71f2800d7dfd5d3c623b17fcbbc6e3a6a126dc1265d71"
+   "hash": "sha512:9e901852419a3a1ac3fbcd120022d27936f35bece7692a5895e958e64ad844e75bb7d41edd139769a0e71f2800d7dfd5d3c623b17fcbbc6e3a6a126dc1265d71",
+   "note": "Switches on Paper's support for very old item names at every start: 30 seconds and more on a slow machine."
   },
   "voicechat": {
    "name": "Simple Voice Chat",
@@ -824,8 +825,8 @@
   },
   "rpg": {
    "title": {
-    "en": "RPG with skills, bosses and quests",
-    "vi": "Nhập vai có kỹ năng, boss và nhiệm vụ"
+    "en": "RPG with skills and bosses",
+    "vi": "Nhập vai có kỹ năng và boss"
    },
    "plugins": [
     "luckperms",
@@ -841,7 +842,6 @@
     "worldguard",
     "mythicmobs",
     "auraskills",
-    "quests",
     "economyshopgui",
     "deluxemenus",
     "fancynpcs",
@@ -851,8 +851,12 @@
    "mb_per_player": 80,
    "open": [
     {
-     "en": "Your own bosses and quests: MythicMobs and Quests start with examples only.",
-     "vi": "Boss và nhiệm vụ riêng: MythicMobs và Quests lúc đầu chỉ có mẫu ví dụ."
+     "en": "Your own bosses: MythicMobs starts with examples only.",
+     "vi": "Boss riêng: MythicMobs lúc đầu chỉ có mẫu ví dụ."
+    },
+    {
+     "en": "Quests: the project of this kit has quests without a plugin; for long quest lines add Quests.",
+     "vi": "Nhiệm vụ: bộ công cụ này có sẵn nhiệm vụ không cần plugin; muốn chuỗi nhiệm vụ dài thì thêm Quests."
     }
    ]
   },

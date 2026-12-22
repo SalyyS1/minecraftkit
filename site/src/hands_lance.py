@@ -14,7 +14,7 @@ m.bone("pole", (0, 0, 0), "rig")
 
 def spiral(f, p, u, v, w, hh):
     """Wide painted band that winds around the shaft."""
-    a = {"up": u, "east": w * 0 + (hh - 1 - v) * 1 + 3, "down": 7 + (w - 1 - u), "west": 10 + v}[f] if f not in ("north", "south") else 0
+    a = {"up": u, "east": hh - 1 - v + 3, "down": 7 + (w - 1 - u), "west": 10 + v}[f] if f not in ("north", "south") else 0
     on = (p[2] + a + 120) % 14 < 5
     r, x = (TEAL, 2) if on else (LACQUER, 2)
     return pick(r, x + (1 if f == "up" else -1 if f == "down" else 0))

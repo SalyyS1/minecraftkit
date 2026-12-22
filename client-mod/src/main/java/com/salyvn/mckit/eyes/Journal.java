@@ -21,6 +21,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.Logger;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
+import org.apache.logging.log4j.core.config.Configurator;
 import org.apache.logging.log4j.core.config.Property;
 
 /** What happened while nobody looked: messages of the server, and warnings of the client with the file that caused them. */
@@ -103,6 +104,10 @@ public final class Journal {
             }
         };
         appender.start();
+        if (Boolean.getBoolean("mckit.eyes.no-sounds")) {
+            // Without sound files the game writes 1800 warnings at every loading, one by one to the disk: up to a minute on a busy computer.
+            Configurator.setLevel(net.minecraft.client.sounds.SoundEngine.class.getName(), Level.ERROR);
+        }
         ((Logger) LogManager.getRootLogger()).get().addAppender(appender, Level.WARN, null);
     }
 
