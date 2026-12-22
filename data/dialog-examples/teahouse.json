@@ -1,0 +1,50 @@
+{
+ "namespace": "tea",
+ "languages": ["en", "vi"],
+ "language_score": "tea.lang",
+ "quiet_chat": true,
+ "style": "lacquer",
+ "theme": {"base": "royal", "deep": "burgundy", "accent": "blood"},
+ "widgets": true,
+ "characters": {
+  "host": {"theme": "royal", "skin": "fair", "hair": {"style": "bun", "color": "black"}, "clothes": {"style": "kimono", "color": "blood", "trim": "gold"}, "background": "temple", "lashes": true, "emblem": null, "eyes": "wood"},
+  "master": {"theme": "royal", "skin": "tan", "hair": {"style": "straight", "color": "white"}, "beard": "long", "headwear": "bamboo_hat", "clothes": {"style": "kimono", "color": "night", "trim": "linen"}, "background": "temple", "emblem": null}},
+ "pages": {
+  "host": {
+   "title": {"en": "Lotus Tea House", "vi": "Trà Quán Hoa Sen"},
+   "size": [300, 199],
+   "elements": [
+    {"type": "text", "x": 20, "y": 24, "text": {"en": "Rain on the roof, steam over the cups.", "vi": "Mưa trên mái ngói, khói vờn trên chén trà."}, "w": 260, "align": "center", "color": "gold:4"},
+    {"type": "line", "x": 30, "y": 40, "w": 240},
+    {"type": "portrait", "character": "host", "mood": "happy", "x": 16, "y": 57, "base": "minecraft:lily_pad"},
+    {"type": "bubble", "x": 83, "y": 57, "w": 201, "h": 72, "body": "page"},
+    {"type": "text", "x": 99, "y": 61, "text": "Mai", "font": "pixel", "color": "blood:2", "plain": false},
+    {"type": "typed", "x": 99, "y": 73, "w": 176, "h": 52, "text": {"en": "Welcome in from the rain. The kettle has just started to sing. Would you like tea, or a story with your tea?", "vi": "Mời bạn vào kẻo ướt. Ấm nước vừa reo đấy. Bạn dùng trà thôi, hay dùng trà kèm một câu chuyện?"}}],
+   "columns": 1,
+   "buttons": [
+    {"label": {"en": "Tea, please", "vi": "Cho tôi một ấm trà"}, "icon": "potion", "width": 262, "click": {"open": "menu"}},
+    {"label": {"en": "A story", "vi": "Kể tôi nghe đi"}, "icon": "scroll", "width": 262, "click": {"open": "master"}}],
+   "exit": {"label": {"en": "Another day", "vi": "Hẹn hôm khác"}, "width": 130, "click": {"close": true}}},
+  "master": {
+   "title": {"en": "Old Master Tùng", "vi": "Lão Tùng"},
+   "size": [300, 199],
+   "elements": [
+    {"type": "portrait", "character": "master", "x": 16, "y": 57, "base": "minecraft:lily_pad"},
+    {"type": "bubble", "x": 83, "y": 57, "w": 201, "h": 72, "body": "page"},
+    {"type": "text", "x": 99, "y": 61, "text": "Tùng", "font": "pixel", "color": "blood:2", "plain": false},
+    {"type": "typed", "x": 99, "y": 73, "w": 176, "h": 52, "text": {"en": "A carp once asked me the way to the sky. I told it: upstream. It has been a dragon for years now, and still sends rain.", "vi": "Có con cá chép từng hỏi lão đường lên trời. Lão bảo: cứ ngược dòng mà bơi. Nay nó hóa rồng rồi, vẫn hay gửi mưa về thăm."}}],
+   "columns": 1,
+   "buttons": [
+    {"label": {"en": "So that is his rain", "vi": "Thì ra mưa là của nó"}, "icon": "drop", "width": 262, "click": {"open": "host"}}],
+   "exit": {"label": {"en": "Bow and leave", "vi": "Cúi chào"}, "width": 130, "click": {"close": true}}},
+  "menu": {
+   "title": {"en": "Tea of the day", "vi": "Trà hôm nay"},
+   "size": [300, 206],
+   "elements": [
+    {"type": "live", "id": "coins", "x": 150, "y": 61, "score": "tea.coins", "font": "pixel", "suffix": {"en": " coins", "vi": " đồng"}, "color": "gold:4"},
+    {"type": "card", "x": 20, "y": 74, "w": 84, "h": 70, "look": "page", "click": {"run": "tea:pour {tea:0,price:5}"}, "plain": {"en": "» Green: 5 coins", "vi": "» Trà xanh: 5 đồng"}, "elements": [{"type": "icon", "icon": "leaf", "x": 36, "y": 12, "ramps": ["leaf", "wood"]}, {"type": "text", "x": 0, "y": 30, "text": {"en": "Green", "vi": "Trà xanh"}, "w": 84, "align": "center", "font": "pixel", "color": "blood:2"}, {"type": "text", "x": 0, "y": 48, "text": "5", "w": 84, "align": "center", "font": "pixel", "color": "gold:1"}]},
+    {"type": "card", "x": 108, "y": 74, "w": 84, "h": 70, "look": "page", "click": {"run": "tea:pour {tea:1,price:8}"}, "plain": {"en": "» Jasmine: 8 coins", "vi": "» Trà nhài: 8 đồng"}, "elements": [{"type": "icon", "icon": "blossom", "x": 36, "y": 12}, {"type": "text", "x": 0, "y": 30, "text": {"en": "Jasmine", "vi": "Trà nhài"}, "w": 84, "align": "center", "font": "pixel", "color": "blood:2"}, {"type": "text", "x": 0, "y": 48, "text": "8", "w": 84, "align": "center", "font": "pixel", "color": "gold:1"}]},
+    {"type": "card", "x": 196, "y": 74, "w": 84, "h": 70, "look": "page", "click": {"run": "tea:pour {tea:2,price:12}"}, "plain": {"en": "» Lotus: 12 coins", "vi": "» Trà sen: 12 đồng"}, "elements": [{"type": "icon", "icon": "sun", "x": 36, "y": 12}, {"type": "text", "x": 0, "y": 30, "text": {"en": "Lotus", "vi": "Trà sen"}, "w": 84, "align": "center", "font": "pixel", "color": "blood:2"}, {"type": "text", "x": 0, "y": 48, "text": "12", "w": 84, "align": "center", "font": "pixel", "color": "gold:1"}]}],
+   "buttons": [
+    {"label": {"en": "Back", "vi": "Quay lại"}, "icon": "left", "width": 110, "click": {"open": "host"}}]}}
+}

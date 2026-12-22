@@ -31,13 +31,13 @@ import omni_bb_renderer as obr  # noqa: E402
 
 
 BBB_MEDIA_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media"
+    "mckit-studio-output/rnd_media"
 )
 STUDIO_V50_ROOT = BBB_MEDIA_ROOT / "studio_v50"
 V64_VOXEL_ROOT = BBB_MEDIA_ROOT / "training_history" / "v64_voxel_bevel"
 VANILLA_OUT_DIR = BBB_MEDIA_ROOT / "vanilla_scale_v13"
-REVIEWS_DIR = Path("/root/omnisamp/rnd_lab/reviews")
-MC_TEX_DIR = Path("/root/omnisamp/rnd_lab/05_cinema_3d/mc_textures")
+REVIEWS_DIR = Path("mckit-studio-output/reviews")
+MC_TEX_DIR = Path("mckit-studio-output/05_cinema_3d/mc_textures")
 
 FONT_BOLD_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FONT_REG_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"

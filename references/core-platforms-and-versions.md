@@ -1,150 +1,113 @@
 # Core Platforms And Versions
 
-Use this reference with `mc:core`. It describes how MinecraftKit resolves versions and platform contracts; it is not a timeless “latest version” page.
+Use this with `mc:core`: which platform, which version, which API, and how to keep one feature working on several.
+The complete example is `showcase/core` in the source repository (SeasonCore): one logic module, one Paper and Folia plugin, one Fabric mod.
 
-## Source Precedence
+## Choose the platform
 
-Resolve unstable facts from pinned records in this order:
+| You need | Choose | Know before you start |
+|---|---|---|
+| Plugin for a survival, minigame or network server | **Paper** | plugins for Bukkit and Spigot run here too; not the other way round |
+| Hundreds of players spread over one large world | **Folia** | no main thread; most existing plugins do not run |
+| More server options on top of Paper | **Purpur** | build and test against Paper, then check on Purpur |
+| New blocks, items, dimensions in code | **Fabric** or **NeoForge** | players need the mod for new content |
+| Server-side change for vanilla clients with mod-level access | **Fabric** server mod | no Bukkit API, no Bukkit plugins |
+| Lobby, queue, server switching | **Velocity** | has no world; use modern forwarding and firewall the backends |
+| A game that is not vanilla Minecraft at all | **Minestom** | a library, you write the server |
+| Only recipes, loot, structures, dimensions, dialogs | **data pack** | no code, runs on all of the above except Velocity |
 
-1. Mojang launcher version metadata for Java Edition version identity, ordering, release time, runtime metadata and artifact hashes.
-2. A platform's canonical release/build/Maven feed for released artifacts and game targets.
-3. The platform's immutable source revision for API modules, build configuration and implementation evidence.
-4. Canonical project documentation for supported workflows and policy.
-5. Maintained implementations for facts Mojang does not publish, such as many protocol-number mappings.
-6. Community datasets only as corroboration or when the answer is explicitly labeled derived.
+Forge and NeoForge are different platforms since 1.20.2: mods for one do not load on the other. Sponge exists for its own API and
+plugins. Do not choose a platform because it is popular; choose it because the feature needs its API.
 
-Never let GitHub search rank, repository stars, a default branch, or a “latest release” badge override a project-specific artifact feed.
+## Choose the API layer
 
-## Pinned Baseline
+Public API first, then a maintained library, then packets, then server internals ([NMS](nms-and-mappings.md)). Each step down
+costs one more thing to repair at every Minecraft update. Write down which step you took and why.
 
-The bundled `data/minecraft-version-catalog.json` was observed on 2026-07-15 from Mojang's [version manifest v2](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json). At that observation:
+## Versions
 
-- latest release: `26.2`;
-- latest snapshot: `26.3-snapshot-3`;
-- both hydrated current records require Java 25;
-- the catalog contains the complete ordered manifest history, including release, snapshot, old beta and old alpha entries.
+Minecraft changed its numbering: after 1.21.11 comes 26.1. Do not sort versions as decimals or as plain text, and do not test with
+`startsWith("1.")`. Compare with a list of exact versions that you ran, or use the order of
+[Mojang's manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json).
 
-These are `VERIFIED_UPSTREAM` snapshot facts, not permanent claims. Query the bundled catalog for reproducible answers; refresh only through `scripts/sync_minecraft_versions.py` when current data is explicitly needed.
-
-Exact 26.2 protocol/pack-format and safe client path/count observations are separated in `data/minecraft-release-capabilities.json` and tied to the hydrated client SHA-1. They are not inferred from the version string.
-
-Do not sort Minecraft version IDs as SemVer or plain strings. Preserve Mojang manifest ordering: historical `1.x`, calendar-style `26.x`, snapshots, previews and old versions do not share one safe numeric grammar.
-
-## Relationship Model
-
-Treat the ecosystem as a graph:
-
-```text
-GameVersion
-  -> ProtocolVersion, JavaRuntime, AssetIndex, PackFormats, GameNameEpoch
-  <- TARGETS_GAME <- PlatformRelease
-  <- UNDERSTANDS  <- ProtocolLibraryRelease
-
-PlatformRelease
-  -> EXPOSES_API -> ApiSurface
-  -> FORKS / IMPLEMENTS / REQUIRES -> other concrete releases
-  -> SchedulerModel, RuntimeNamespace, ArtifactNamespace, RemappingPolicy
-
-CompatibilityAssertion
-  -> subject, relation, object, scope, evidence, confidence, observed_at, caveat
-```
-
-A fork edge does not imply drop-in compatibility. A downloadable artifact does not imply active support. A protocol translation edge does not imply feature fidelity.
-
-## Keep Support Labels Separate
-
-Use explicit labels:
-
-- `available`: an artifact/history entry exists;
-- `current`: an upstream feed presently names it;
-- `stable`: upstream marks it non-preview;
-- `tested`: upstream CI/source enumerates it;
-- `supported`: upstream promises support;
-- `compatible`: evidence connects two concrete releases;
-- `inferred`: MinecraftKit derived the relation;
-- `end_of_life`: upstream ended maintenance;
-- `unknown`: no trustworthy assertion exists.
-
-Never turn a version range in a download API into a support promise.
-
-## Platform Topology
-
-| Platform | Kind and relationship | Contract to record | Primary hazard |
+| Minecraft | Java | Paper API artifact | Names in Mojang's jar |
 |---|---|---|---|
-| Bukkit / CraftBukkit / Spigot | API, implementation and server lineage | exact Spigot API snapshot plus game target | Stash/Maven history and NMS namespaces differ |
-| Paper | Spigot/Bukkit-compatible fork with richer API | Paper build, game version, Java, API and scheduler | available old builds are not current support |
-| Folia | region-threaded Paper fork | exact Folia build, region ownership and `folia-supported` declaration | compatibility starts as unknown/conditional |
-| Purpur | configurable Paper fork | Purpur build plus inherited Paper/Spigot/Bukkit surfaces | patch license does not replace inherited licenses |
-| Fabric Loader + Fabric API | loader plus game-bound modular API | loader, Fabric API and exact game version separately | loader compatibility is not mod/API compatibility |
-| Forge | independent mod loader/API | exact `minecraft-forge` pair and channel | major numbers alone are ambiguous |
-| NeoForge | separate modern loader/API with Forge ancestry | exact NeoForge artifact, channel and target | similarity does not create Forge compatibility |
-| SpongeAPI + Sponge implementations | API implemented by Vanilla/Forge/Neo runtimes | API version and concrete implementation/game target | default branch may differ from newest release line |
-| Minestom | from-scratch server library | exact release and one targeted game/data revision | not Bukkit/NMS or drop-in vanilla |
-| Velocity / BungeeCord | proxies | proxy/API version, forwarding mode and backend graph | no gameplay API; forwarding security is material |
-| Adventure | UI/component abstraction | module/platform adapter plus client feature availability | native and legacy adapter behavior differs |
+| 1.20.5 to 1.21.11 | 21 | `1.21.11-R0.1-SNAPSHOT` | obfuscated |
+| 26.1 and later | 25 | `26.3.build.277-stable` | readable |
 
-Canonical repository identities and immutable observations live in `data/github-source-catalog.json` and `data/github-source-snapshot.json`.
+Ask the feeds, not a blog post:
 
-## Thread And Ownership Models
-
-Do not reduce execution to “sync versus async”:
-
-- Bukkit/Spigot/Paper: most world/entity mutation belongs to the server thread or the platform scheduler contract.
-- Folia: regions and entities have owners; use the appropriate region, entity, global-region or async scheduler. There is no universal main thread for gameplay state.
-- Proxies: callbacks may run on event-loop or library-managed threads; backend world state is not locally owned.
-- Packet libraries: decode/intercept callbacks may run outside a platform mutation context.
-- Client mods: render thread, networking thread and logical game thread are distinct.
-
-Record the owner for every mutable object and define how work crosses ownership boundaries.
-
-## Selection Workflow
-
-1. Resolve edition and exact game version through the Mojang catalog.
-2. Resolve Java runtime and the game's obfuscated/original-name epoch.
-3. Choose server, mod loader, proxy or standalone server-library topology.
-4. Resolve a concrete release from the project's authoritative feed, then pin its immutable source revision.
-5. Identify public API surface and scheduler model.
-6. Add client requirements, protocol translators and optional integrations.
-7. State support labels and missing evidence independently.
-8. Compile and runtime-test the exact matrix; fail closed on unknown versions.
-
-## Compatibility Matrix Template
-
-```text
-game: exact Mojang ID
-java: major + vendor constraints if relevant
-runtime: project + release/build + immutable revision
-api: artifact coordinates + API surface
-game_name_epoch: obfuscated | original-name
-platform_runtime_namespace: exact namespace for this platform release
-artifact_namespace: exact namespace produced by the build
-remapping_policy: none | platform-load-remap | build-remap | other evidenced rule
-scheduler: ownership model
-client: vanilla | loader/mod/version | Bedrock bridge
-proxy/translators: concrete releases + directed edges
-status: available/current/stable/tested/supported/compatible/unknown
-evidence: source ID + locator + observed_at
-fallback: disable, substitute, or reject
+```bash
+curl -s https://fill.papermc.io/v3/projects/folia                                   # versions of a PaperMC project
+curl -s https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/latest    # channel, sha256 and url
+curl -s https://meta.fabricmc.net/v2/versions/loader/1.21.11                        # Fabric loader for one version
 ```
 
-## Refresh And Validation
+The kit also bundles `data/minecraft-version-catalog.json`, an ordered offline copy with its date inside.
+A build with the channel `ALPHA` or `BETA` is not for a live server.
 
-Network refresh is an explicit maintenance action:
+Say precisely what you know: *exists* (there is a download), *compiles*, *starts*, *tested* (you used the feature), *supported*
+(the project promises it). One does not imply the next.
+
+## One feature, several platforms
 
 ```text
-python scripts/sync_minecraft_versions.py --detail <release> --detail <snapshot>
-python scripts/sync_github_sources.py
-python scripts/sync_github_sources.py --offline
+logic/    plain Java. No Minecraft import. All rules, all files, all tests.
+paper/    events, commands, boss bar, scheduler. No rules.
+fabric/   the same shell for Fabric.
 ```
 
-CI should validate pinned files offline. A refresh must preserve repository identity, resolve mutable branches to commit SHAs, retain license metadata and never download Minecraft binaries.
+The test for a good cut: `logic` compiles without any Minecraft dependency, and a platform module contains nothing you would want to
+unit-test. SeasonCore asks the logic for a `Moment` (season, progress, time left) and only draws it.
 
-## Primary References
+- Give time to the logic as a parameter (`at(long now)`). Then tests need no waiting and no mocking.
+- Make shared state immutable and replace it as a whole. The same class is then safe on Paper, Folia and Fabric.
+- Copy the logic classes into each jar: `from(project(":logic").sourceSets.main.get().output)`.
+- On Fabric 1.21.11 ship the result of `remapJar`, not of `jar`.
 
-- [Paper developer documentation](https://docs.papermc.io/paper/dev/)
-- [Folia support guide](https://docs.papermc.io/paper/dev/folia-support/)
-- [Fabric documentation](https://docs.fabricmc.net/)
-- [NeoForge documentation](https://docs.neoforged.net/)
-- [SpongeAPI](https://github.com/SpongePowered/SpongeAPI)
-- [Minestom unsupported-version policy](https://minestom.net/docs/compatibility/unsupported-versions)
-- [Velocity documentation](https://docs.papermc.io/velocity/)
+## Schedulers
+
+| Work | Paper | Folia | Fabric |
+|---|---|---|---|
+| Timer that touches no world | `getGlobalRegionScheduler()` | the same call | `ServerTickEvents.END_SERVER_TICK` |
+| Blocks at a place | `getRegionScheduler()` or `BukkitScheduler` | `getRegionScheduler()` | server thread |
+| An entity or player | `entity.getScheduler()` | the same call | server thread |
+| Files, network, database | `getAsyncScheduler()` | the same call | your own executor, then `server.execute(...)` |
+
+The first column works on both Paper and Folia, so a new plugin can use it from the start. The run methods of `BukkitScheduler` throw
+`UnsupportedOperationException` on Folia.
+
+`folia-supported: true` is only a flag that lets the plugin load. It checks nothing. Before you set it:
+
+1. No `BukkitScheduler`, no `teleport` without `Async`, no scoreboard API.
+2. Every world or entity access runs on the scheduler that owns it.
+3. Fields used by events of several players are immutable, `volatile` or concurrent: two players can run your event handler at
+   the same moment.
+4. You started it on Folia and used the feature.
+
+## Matrix for SeasonCore: only what was run
+
+| Server | Java | Compiled | Started | `/season`, `/season set` | Boss bar in the vanilla 1.21.11 client |
+|---|---|---|---|---|---|
+| Paper 1.21.11 build 133 | 21 | yes | yes | yes | yes |
+| Folia 1.21.11 build 14 | 21 | same jar | yes | yes | yes |
+| Fabric 1.21.11, loader 0.20.1, API 0.141.7 | 21 | yes | yes | yes | yes |
+| Paper 26.3 build 277 | 25 | no, 1.21.11 jar | yes | from the console | not looked at |
+| Paper 26.2 build 135 | 25 | no, 1.21.11 jar | yes | from the console | not looked at |
+| Purpur, NeoForge, Forge, Sponge | | not run | | | |
+
+The Folia test covers one player and commands from the console. It is not a load test.
+
+## Pitfalls
+
+- **Loom wants a newer Java than the game.** Fabric Loom 1.20 refuses to run in a Gradle on Java 21, although Minecraft 1.21.11
+  needs only Java 21. Put `toolchainVersion=25` into `gradle/gradle-daemon-jvm.properties` and keep the compile toolchain at 21.
+- **Two Loom plugins.** For obfuscated versions up to 1.21.11 use the id `net.fabricmc.fabric-loom-remap`.
+- **Old permission code.** In 1.21.11 `source.hasPermission(2)` is gone from Mojang's classes. Use
+  `requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))`.
+- **Boss bar colours.** There are seven fixed ones. Put the exact colour into the text.
+
+## Answer template
+
+State: Minecraft version, platform and build, Java, API artifact, scheduler that owns the work, client requirement, what was compiled,
+what was started, what was only read, and what happens on an unknown version.

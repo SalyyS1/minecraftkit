@@ -19,6 +19,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+import bot_pool_env
+
 
 # Compact 5x7 uppercase/ASCII bitmap glyph definitions (each row is a 5-bit mask).
 _FONT_5X7: dict[str, tuple[int, ...]] = {
@@ -241,8 +243,13 @@ def render_bot_snapshot_png(
     canvas.fill_rect(0, 45, width, 2, BORDER_ACCENT)
     canvas.draw_text(16, 15, title, ACCENT_EMERALD, scale=2, max_chars=56)
 
-    status_label = str(state.get("status", "CONNECTED")).upper()
-    status_color = ACCENT_EMERALD if status_label in ("CONNECTED", "PASSED", "AUTHENTICATED", "OK") else (
+    # Values nobody measured are drawn as "?", never as a healthy default.
+    def number(key: str, digits: int = 0) -> str:
+        value = state.get(key)
+        return "?" if value is None else f"{float(value):.{digits}f}"
+
+    status_label = str(state.get("status") or "UNKNOWN").upper()
+    status_color = ACCENT_EMERALD if status_label in ("CONNECTED", "PASS", "PASSED", "AUTHENTICATED", "OK") else (
         ACCENT_RED if "FAIL" in status_label or "ERR" in status_label else ACCENT_AMBER
     )
     badge_w = min(210, max(96, len(status_label) * 12 + 24))
@@ -255,37 +262,36 @@ def render_bot_snapshot_png(
     canvas.draw_rect(16, 62, 440, 148, BORDER_SUBTLE, 1)
     canvas.draw_text(28, 72, "BOT TELEMETRY & AUTH", ACCENT_CYAN, scale=1)
 
-    username = str(state.get("username", "MCKitBot"))
-    server = str(state.get("server", "127.0.0.1:25565"))
-    version = str(state.get("version", "1.21.4"))
+    username = str(state.get("username") or "?")
+    server = str(state.get("server") or "?")
+    version = str(state.get("version") or "?")
     tier = str(state.get("tier", "tier1-protocol"))
-    auth_state = str(state.get("auth_state", "AUTHENTICATED"))
-    pos = state.get("position", {"x": 0.0, "y": 64.0, "z": 0.0})
-    health = float(state.get("health", 20.0))
-    food = float(state.get("food", 20.0))
-    tps = float(state.get("tps", 20.0))
-    ram_mb = float(state.get("ram_mb", 42.0))
+    auth_state = str(state.get("auth_state") or "UNKNOWN")
+    pos = state.get("position") or {}
+    health = float(state.get("health") or 0.0)
+    food = float(state.get("food") or 0.0)
 
     canvas.draw_text(28, 92, f"BOT: {username}   TIER: {tier}", TEXT_PRIMARY, scale=1, max_chars=66)
     canvas.draw_text(28, 108, f"SRV: {server} (MC {version})", TEXT_MUTED, scale=1, max_chars=66)
-    canvas.draw_text(28, 124, f"AUTH: {auth_state}   RAM: {ram_mb:.1f} MB   TPS: {tps:.1f}", ACCENT_EMERALD, scale=1, max_chars=66)
+    canvas.draw_text(28, 124, f"AUTH: {auth_state}   RAM: {number('ram_mb', 1)} MB   TPS: {number('tps', 1)}", ACCENT_EMERALD, scale=1, max_chars=66)
     canvas.draw_text(
         28,
         140,
-        f"POS: X={float(pos.get('x', 0)):.1f} Y={float(pos.get('y', 64)):.1f} Z={float(pos.get('z', 0)):.1f}",
+        "POS: " + (f"X={float(pos['x']):.1f} Y={float(pos['y']):.1f} Z={float(pos['z']):.1f}"
+                   if {"x", "y", "z"} <= pos.keys() else "?"),
         TEXT_PRIMARY,
         scale=1,
         max_chars=66,
     )
 
     # Health & Food bars
-    canvas.draw_text(28, 162, f"HP {health:.0f}/20", ACCENT_RED, scale=1)
+    canvas.draw_text(28, 162, f"HP {number('health')}/20", ACCENT_RED, scale=1)
     canvas.fill_rect(96, 161, 140, 10, BG_SLOT)
     hp_w = int(140 * max(0.0, min(1.0, health / 20.0)))
     canvas.fill_rect(96, 161, hp_w, 10, ACCENT_RED)
     canvas.draw_rect(96, 161, 140, 10, BORDER_SUBTLE, 1)
 
-    canvas.draw_text(252, 162, f"FOOD {food:.0f}/20", ACCENT_AMBER, scale=1)
+    canvas.draw_text(252, 162, f"FOOD {number('food')}/20", ACCENT_AMBER, scale=1)
     canvas.fill_rect(330, 161, 112, 10, BG_SLOT)
     food_w = int(112 * max(0.0, min(1.0, food / 20.0)))
     canvas.fill_rect(330, 161, food_w, 10, ACCENT_AMBER)
@@ -297,7 +303,7 @@ def render_bot_snapshot_png(
     canvas.draw_text(
         28,
         184,
-        f"STAGES: {passed}/{len(stages)} PASSED   SCREEN-LOCK: NONE (HEADLESS)",
+        f"STAGES: {passed}/{len(stages)} PASSED",
         ACCENT_CYAN,
         scale=1,
         max_chars=66,
@@ -398,7 +404,7 @@ def render_bot_snapshot_png(
     for idx, line in enumerate(sb_lines[:9]):
         canvas.draw_text(720, 92 + idx * 16, _strip_mc_formatting(str(line)), TEXT_PRIMARY, scale=1, max_chars=34)
     if not sb_lines:
-        canvas.draw_text(720, 96, "(NO SIDEBAR ACTIVE)", TEXT_MUTED, scale=1)
+        canvas.draw_text(720, 96, "(NO LINES)" if sb.get("title") else "(NO SIDEBAR ACTIVE)", TEXT_MUTED, scale=1)
     actionbar = state.get("actionbar")
     if actionbar:
         canvas.draw_text(720, 246, f"ACT: {_strip_mc_formatting(str(actionbar))}", ACCENT_CYAN, scale=1, max_chars=34)
@@ -424,9 +430,10 @@ def render_bot_snapshot_png(
     for idx, stage in enumerate(stages[-5:]):
         if not isinstance(stage, dict):
             continue
-        ok = bool(stage.get("passed"))
-        tag = "PASS" if ok else "FAIL"
-        tag_color = ACCENT_EMERALD if ok else ACCENT_RED
+        tag, tag_color = {True: ("PASS", ACCENT_EMERALD), False: ("FAIL", ACCENT_RED)}.get(
+            stage.get("passed"), ("NOT RUN", ACCENT_AMBER))
+        if status_label == "SIMULATED":
+            tag, tag_color = f"SIMULATED {tag}", ACCENT_AMBER
         desc = _strip_mc_formatting(str(stage.get("name", stage.get("action", "stage"))))
         canvas.draw_text(494, y_cursor + 8 + idx * 15, f"[{tag}] {desc}", tag_color, scale=1, max_chars=68)
 
@@ -902,7 +909,7 @@ def render_load_test_chart_png(
     mem = load_report.get("memory_efficiency") or {}
     p95 = float(lat.get("p95", 0.0) or 0.0)
     max_lat = max(100.0, float(lat.get("max", 100.0) or 100.0))
-    min_tps = float(tps.get("min", 20.0) or 20.0)
+    min_tps = "NOT MEASURED" if tps.get("min") is None else f"{float(tps['min']):.2f}"
     samples = [float(v) for v in (lat.get("samples") or [])]
 
     canvas = PixelCanvas(width, height, BG_BASE)
@@ -910,7 +917,7 @@ def render_load_test_chart_png(
     canvas.fill_rect(1, 1, width - 2, 28, BG_PANEL)
     canvas.draw_text(12, 10, title, ACCENT_EMERALD, scale=1, max_chars=46)
     hdr_col = ACCENT_RED if grade in ("D", "F") else (ACCENT_AMBER if grade in ("B", "C") else ACCENT_EMERALD)
-    canvas.draw_text(width - 210, 10, f"GRADE {grade}  {bots} BOTS  TPS {min_tps:.1f}", hdr_col, scale=1)
+    canvas.draw_text(width - 210, 10, f"GRADE {grade}  {bots} BOTS  TPS {min_tps}", hdr_col, scale=1)
 
     gx, gy, gw, gh = 52, 44, width - 72, height - 92
     canvas.fill_rect(gx, gy, gw, gh, BG_PANEL)
@@ -929,9 +936,9 @@ def render_load_test_chart_png(
             col = ACCENT_RED if val > 1500.0 else (ACCENT_AMBER if val > 500.0 else ACCENT_CYAN)
             canvas.fill_rect(bx, by, bar_w, bh, col)
 
-    ram_mb = int(mem.get("headless_bot_ram_mb", bots * 42) or (bots * 42))
+    ram_mb = int(mem.get("headless_bot_ram_mb", bots * bot_pool_env.BOT_PROCESS_MB) or (bots * bot_pool_env.BOT_PROCESS_MB))
     saved_pct = float(mem.get("ram_saved_pct", 98.0) or 98.0)
-    footer = f"P95: {p95:.0f}MS   MIN TPS: {min_tps:.2f}   RAM: {ram_mb}MB ({saved_pct:.1f}% SAVED VS DESKTOP)"
+    footer = f"P95: {p95:.0f}MS   MIN TPS: {min_tps}   RAM: {ram_mb}MB ({saved_pct:.1f}% SAVED VS DESKTOP)"
     canvas.draw_text(12, height - 22, footer, TEXT_MUTED, scale=1, max_chars=78)
     return canvas.to_png_bytes()
 

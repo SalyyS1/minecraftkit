@@ -1,0 +1,1408 @@
+#!/usr/bin/env python3
+"""Compose server-driven core shaders for a vanilla 1.21.11 resource pack.
+
+The game loads one version of each core shader file, so two packs that both change text
+overwrite each other. This tool builds one conflict-free set from the features you pick.
+A server triggers every feature with things it can already send: a text colour, a glyph,
+an item tint, a glowing team, a boss bar flag, a dimension attribute. No mod is needed.
+
+  core_shader_kit.py list [FEATURE]                    features, triggers and limits
+  core_shader_kit.py build OUT --features a,b,c        write the pack part into folder OUT
+  core_shader_kit.py build OUT --config kit.json       same, with options (see `list --config`)
+  core_shader_kit.py build OUT --merge PACK --merge P2 join whole resource packs (with or without shaders) into one
+  core_shader_kit.py check PACK [--compile]            find missing files, conflicts, bad GLSL
+  core_shader_kit.py trigger --tint amber --effect wave --slot top_left --source actionbar
+  core_shader_kit.py text "Boss" --effect fire [...]   the ready text component as JSON
+  core_shader_kit.py commands PACK                     every trigger of a built pack as commands
+  core_shader_kit.py hud PACK DATAPACK --config hud.json   data pack that keeps a HUD up to date from scores (`list --hud`)
+  core_shader_kit.py overlay void --strength 0.7 --tint '#C8A060' --plain "Sandstorm"      ready title component
+  core_shader_kit.py dimension DATAPACK orbit:nebula --mood void     a dimension with a painted sky
+  core_shader_kit.py render PACK NAME out.png          draw an overlay, effect or bar offline
+
+Python: from core_shader_kit import build, check, Kit
+        kit = Kit(build(["text_effects", "hud_anchor"], "pack"))
+        kit.text("Boss", effect="fire")                -> dict, a text component
+All GLSL is original work in data/core-shader-kit. No Mojang file is read, copied or shipped.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import re
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "core-shader-kit"
+VERSIONS = {"1.21.11": {"resource_pack": [75, 0], "data_pack": [94, 1]}}
+NS, FONT = "mck", "mck:hud"
+CORE = "assets/minecraft/shaders/"
+INCLUDE = f"assets/{NS}/shaders/include/"
+MANIFEST = f"assets/{NS}/core-shader-kit.json"
+
+
+class KitError(ValueError):
+    """A request that cannot work, with the reason."""
+
+
+# ---------------------------------------------------------------- one table for every reserved value
+
+# Tints a trigger can carry. Only the first hex digit of each channel goes over the wire; the shader restores
+# the exact colour. Entry 0 is the text shadow.
+PALETTE = {
+    "shadow": "#171415", "white": "#FFFFFF", "black": "#000000", "dark_blue": "#0000AA", "dark_green": "#00AA00",
+    "dark_aqua": "#00AAAA", "dark_red": "#AA0000", "dark_purple": "#AA00AA", "gold": "#FFAA00", "gray": "#AAAAAA",
+    "dark_gray": "#555555", "blue": "#5555FF", "green": "#55FF55", "aqua": "#55FFFF", "red": "#FF5555",
+    "light_purple": "#FF55FF", "yellow": "#FFFF55",
+    "spring": "#F29BB2", "leaf": "#7FB069", "summer": "#1FA7A0", "sand": "#F2CC8F", "autumn": "#D9662B",
+    "amber": "#F2B134", "winter": "#7FB7E6", "night": "#26365E", "paper": "#FFF8EC",
+}
+# Red low digit of a trigger colour.
+EFFECTS = {"none": 0, "wave": 1, "shake": 2, "rainbow": 3, "shine": 4, "pulse": 5, "glitch": 6, "type": 7, "bounce": 8,
+           "gradient": 9, "outline": 10, "fire": 11, "frost": 12, "neon": 13, "swing": 14}
+SIZED = {"wave", "shake", "glitch", "bounce", "outline", "swing"}     # their parameter is the text scale
+# Blue low digit: 13 = text effect in place, else the line the server uses. 0, 5, 10 and 15 stay free, because the
+# sixteen vanilla colours end in them, so ordinary text can never be a trigger.
+EFFECT_DIGIT = 13
+SOURCES = {"actionbar": 1, "title": 2, "subtitle": 3, "bossbar1": 4, "bossbar2": 6, "bossbar3": 7, "bossbar4": 8}
+# Green low digit of a HUD trigger. Screen point (0..1) and GUI pixels to add. Up to 16.
+SLOTS = {
+    "top_left": (0, 0, 4, 4), "top": (0.5, 0, 0, 4), "top_right": (1, 0, -4, 4),
+    "left": (0, 0.5, 4, 0), "center": (0.5, 0.5, 0, 0), "right": (1, 0.5, -4, 0),
+    "bottom_left": (0, 1, 4, -4), "bottom": (0.5, 1, 0, -4), "bottom_right": (1, 1, -4, -4),
+    "corner": (0, 0, 0, 0),
+}
+KINDS = {"image": 1, "bar": 2, "dial": 3, "overlay": 4, "world": 5, "sky": 6}
+OVERLAYS = {
+    "fade": "solid colour, #RRGGBB; opacity from the title fade", "low_health": "red heartbeat vignette",
+    "freeze": "ice crystals from the edges", "burn": "flames at the bottom and sides",
+    "poison": "green swirl with bubbles", "cinematic": "black bars, strength = height",
+    "wipe": "petals close the screen, #RRGGBB, clock = title fade", "iris": "circle closes, #RRGGBB, clock = title fade",
+    "hurt": "arc towards the attacker, param = angle", "speed": "speed lines", "void": "dark tendrils",
+    "vignette": "still, soft edge in any tint", "wipe_hex": "growing hexagons, #RRGGBB, clock = title fade",
+    "wipe_blocks": "blocks drop into place, #RRGGBB, clock = title fade", "wipe_scan": "scan lines slide in, #RRGGBB, clock = title fade",
+    "wipe_ink": "ink blot from the middle, #RRGGBB, clock = title fade",
+}
+COLOR_OVERLAYS = {"fade", "wipe", "iris", "wipe_hex", "wipe_blocks", "wipe_scan", "wipe_ink"}     # their colour is #RRGGBB
+TINTED_OVERLAYS = {"low_health", "freeze", "poison", "cinematic", "speed", "void", "vignette"}   # strength plus an own tint
+PLAIN_OVERLAY = {"low_health": "Low health!", "freeze": "You are freezing!", "burn": "You are burning!", "poison": "Poisoned!", "hurt": "!"}
+MODULE_OVERLAY = 64                                                # first style number of overlays from modules
+WORLD = {
+    "circle": "round telegraph that fills", "cone": "90 degree telegraph", "lane": "straight telegraph",
+    "shockwave": "expanding ring", "portal": "opening swirl", "shield": "hexagon force field",
+    "runes": "magic circle that draws itself", "slash": "crescent sweep", "aura": "rising motes",
+    "tech": "turning technical ring", "wall": "rectangular hexagon field", "target": "four corner brackets around a square",
+}
+ITEM_ALPHA = {"glow": 253, "shimmer": 252, "energy": 251, "hologram": 250, "rainbow": 249, "dissolve": 248, "pulse": 247,
+              "flame": 246, "stars": 245}
+GLOW_TEAMS = {"black": "rainbow", "dark_blue": "electric blue", "dark_gray": "ember"}
+MOODS = {"blood_moon": 1, "void": 2, "storm": 3, "ember": 4, "aurora": 5, "golden_hour": 6}
+MOOD_BASE, MOOD_STEP = 1152, 16
+
+# What a player without the pack sees for a world effect: four lines of ordinary characters in the same square.
+_RING = ["● ● ●", "●       ●", "●       ●", "● ● ●"]
+_BOX = ["┌───┐", "│       │", "│       │", "└───┘"]
+PLAIN_WORLD = {"cone": ["● ● ● ●", "●  ●", " ", " "], "lane": _BOX, "target": _BOX, "wall": ["▒▒▒▒"] * 4, "slash": ["● ● ● ●", "●       ●", " ", " "]}
+PLAIN_KEY = "mck.skin"                                              # only the pack's language file knows this key
+
+SPACES = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+MINUS, PLUS = 0xE901, 0xE911                                       # U+E901.. are -1, -2, -4 ... U+E911.. are +1, +2, +4 ...
+FIRST = {"overlay": 0xE920, "world": 0xE940, "sky": 0xE950, "bar": 0xE960, "dial": 0xE980, "image": 0xE9A0}
+
+_HEARTS = [f"heart/{a}{b}{c}{d}" for a in ("", "poisoned_", "withered_", "absorbing_", "frozen_") for b in ("", "hardcore_")
+           for c in ("full", "half") for d in ("", "_blinking")]
+HIDE = {
+    "hearts": [f"hud/{n}" for n in _HEARTS] + [f"hud/heart/container{a}{b}" for a in ("", "_hardcore") for b in ("", "_blinking")],
+    "food": [f"hud/food_{a}{b}" for a in ("empty", "half", "full") for b in ("", "_hunger")],
+    "armor": [f"hud/armor_{a}" for a in ("empty", "half", "full")],
+    "air": ["hud/air", "hud/air_bursting", "hud/air_empty"],
+    "xp_bar": ["hud/experience_bar_background", "hud/experience_bar_progress"],
+    "xp_level": [],
+    "locator_bar": ["hud/locator_bar_background", "hud/locator_bar_arrow_up", "hud/locator_bar_arrow_down"]
+                   + [f"hud/locator_bar_dot/default_{i}" for i in range(4)] + ["hud/locator_bar_dot/bowtie"],
+    "hotbar": ["hud/hotbar", "hud/hotbar_selection", "hud/hotbar_offhand_left", "hud/hotbar_offhand_right"],
+    "crosshair": ["hud/crosshair"],
+    "effect_icons_frame": ["hud/effect_background", "hud/effect_background_ambient"],
+    **{f"bossbar_{c}": [f"boss_bar/{c}_background", f"boss_bar/{c}_progress"]
+       for c in ("white", "pink", "blue", "red", "green", "yellow", "purple")},
+}
+
+TEXT_CORE = [f"core/rendertype_text{a}{b}.{s}" for a in ("", "_intensity") for b in ("", "_see_through") for s in ("vsh", "fsh")]
+FEATURES = {
+    "text_effects": {
+        "about": "Letters that wave, shake, bounce, burn, shine or type themselves, in chat, titles, bars, lore, dialogs, name tags, signs and text displays.",
+        "trigger": "text colour from trigger(): first digits = tint, last digits = effect, parameter, D",
+        "limits": "Tints come from the palette. Set shadow_color too, or the shadow stays still. Outline works in the GUI only.",
+        "core": TEXT_CORE},
+    "hud_anchor": {
+        "about": "Moves an action bar, title, subtitle or boss bar line to a slot such as top_left, at any GUI scale.",
+        "trigger": "text colour from trigger(slot=, source=), or the helper kit.hud()",
+        "limits": "The line must have a total width of zero (kit.hud adds the spaces). Boss bars 1 to 4 only.",
+        "options": {"slots": {"NAME": "[screen x 0..1, screen y 0..1, pixels x, pixels y], at most 6 more"}},
+        "core": TEXT_CORE},
+    "images": {
+        "about": "Any picture as a glyph that places itself: logos, frames, dialog panels, icons. Size is free.",
+        "trigger": "glyph from kit.glyph(id) in any title, action bar, boss bar, dialog title or container title",
+        "limits": "Art up to 256 x 254 pixels per glyph; bigger panels are drawn larger or cut into tiles.",
+        "options": {"images": [{"id": "logo", "art": "logo.png", "slot": "top", "offset": [0, 0], "size": "[w, h], default art size"}]},
+        "core": TEXT_CORE},
+    "gauges": {
+        "about": "Bars and round cooldown dials with a smooth fill and a ghost that shows recent loss.",
+        "trigger": "glyph + colour #VVGG00: VV fill 00..FF, GG ghost",
+        "limits": "One update per sent text, so 20 steps per second at most.",
+        "options": {"gauges": [{"id": "boss", "kind": "bar or dial", "slot": "top", "offset": [0, 14], "size": [160, 8], "color": "#D9662B",
+                                "art": "optional PNG: empty picture above, full picture below"}]},
+        "core": TEXT_CORE},
+    "overlays": {
+        "about": "Full-screen effects from one glyph: " + ", ".join(OVERLAYS) + ".",
+        "trigger": "glyph + colour #SSPP00: SS strength, PP parameter. fade, iris and all wipes: #RRGGBB. A tint of its own: `overlay NAME --tint`",
+        "limits": "Drawn over the hotbar, under chat. A player with the HUD hidden (F1) sees none.",
+        "core": TEXT_CORE},
+    "world_fx": {
+        "about": "Effects at a place in the world, on a text display: " + ", ".join(WORLD) + ".",
+        "trigger": "text_display with the glyph; colour = tint, text_opacity -128..-1 = clock, interpolated by the client",
+        "limits": "Flat. Seen from the front only; add a second display for the back. Does not follow uneven ground.",
+        "core": TEXT_CORE},
+    "sky_display": {
+        "about": "A painted sky for chosen players at any time, faded in and out: " + ", ".join(MOODS) + ".",
+        "trigger": "text_display near the player with the glyph sky_NAME; text_opacity -128..-1 = opacity, interpolated by the client",
+        "limits": "Everybody who receives the display sees it: hide it from others with a plugin, or keep it in the arena. Fog and light do not change; add sky_moods or arena_light with a boss bar.",
+        "core": TEXT_CORE},
+    "item_effects": {
+        "about": "Pixels of an item or armour texture that glow, shimmer, flow, burn or dissolve.",
+        "trigger": "alpha 245..253 in the texture (stamp_item) and the item's tint (custom_model_data colour or dyed_color)",
+        "limits": "Inventory icons are cached: they only move if the texture is animated (stamp_item(animated=True)). Item textures and worn armour, not mobs.",
+        "core": [f"core/{n}.{s}" for n in ("rendertype_item_entity_translucent_cull", "entity") for s in ("vsh", "fsh")]},
+    "glow_colors": {
+        "about": "Glowing outlines that are a moving rainbow, electric blue or ember.",
+        "trigger": "team colour black, dark_blue or dark_gray, or glow_color_override 0, 170, 5592405 on a display",
+        "limits": "The vanilla outline is needed: the entity must glow.",
+        "core": ["core/rendertype_outline.vsh", "core/rendertype_outline.fsh"]},
+    "sky_moods": {
+        "about": "Painted skies with matching fog: " + ", ".join(MOODS) + ".",
+        "trigger": "dimension type or biome attribute visual/fog_end_distance = 1152 + 16 * number with fog_start_distance 0, or a boss bar with the CREATE_WORLD_FOG flag (plugin, fog only)",
+        "limits": "Attributes load at server start; /fillbiome changes them later. With the boss bar flag the game draws no sky at all, so combine it with sky_display. It has one mood per pack (option boss_mood) and pauses in rain.",
+        "options": {"boss_mood": "name, default blood_moon"},
+        "core": ["core/sky.vsh", "core/sky.fsh", "core/position_tex.vsh", "core/position_tex.fsh", "include/fog.glsl"]},
+    "arena_light": {
+        "about": "The light of the whole world slides to a colour and back.",
+        "trigger": "boss bar with the DARKEN_SCREEN flag (plugin), per player; 1 second in, 4 seconds out",
+        "limits": "One colour per pack (option color).",
+        "options": {"color": "#RRGGBB, default #FF5A4A"},
+        "core": ["core/lightmap.fsh"]},
+    "clean_sidebar": {
+        "about": "Removes the dark boxes behind the scoreboard sidebar.",
+        "trigger": "always on", "limits": "Assumes the default text background options.",
+        "core": ["core/gui.vsh", "core/gui.fsh"]},
+    "hide_hud": {
+        "about": "Hides vanilla HUD pieces: " + ", ".join(HIDE) + ".",
+        "trigger": "always on; bossbar_COLOR hides only bars of that colour, so a hidden bar can carry a glyph",
+        "limits": "For every player with the pack, not per player.",
+        "options": {"pieces": ["hearts", "food"]},
+        "core": []},
+}
+TEXT_FEATURES = {k for k, v in FEATURES.items() if v["core"] is TEXT_CORE}
+
+
+# ---------------------------------------------------------------- small helpers
+
+def _rgb(value) -> tuple[int, int, int]:
+    if isinstance(value, str):
+        m = re.fullmatch(r"#?([0-9a-fA-F]{6})", value)
+        if not m:
+            raise KitError(f"not a colour: {value!r} (use #RRGGBB)")
+        value = int(m[1], 16)
+    if isinstance(value, int):
+        return value >> 16 & 255, value >> 8 & 255, value & 255
+    r, g, b = value
+    return int(r), int(g), int(b)
+
+
+def _hex(rgb) -> str:
+    return "#%02X%02X%02X" % tuple(rgb)
+
+
+def _argb(rgb, alpha=255) -> int:
+    v = alpha << 24 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]
+    return v - (1 << 32) if v >= 1 << 31 else v                      # the game reads a signed number
+
+
+def write_png(width: int, height: int, rgba: bytes) -> bytes:
+    """RGBA bytes to PNG. Keeps the colour of nearly transparent pixels, which markers need."""
+    rows = b"".join(b"\0" + rgba[y * width * 4:(y + 1) * width * 4] for y in range(height))
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+def read_png(source) -> tuple[int, int, bytearray]:
+    """(width, height, RGBA) of a path, PNG bytes or such a triple. Files written by this kit need no library, others need Pillow."""
+    if isinstance(source, tuple):
+        return source[0], source[1], bytearray(source[2])
+    raw = source if isinstance(source, (bytes, bytearray)) else Path(source).read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise KitError(f"not a PNG: {source if not isinstance(source, (bytes, bytearray)) else 'data'}")
+    w, h, depth, kind, _, _, lace = struct.unpack(">IIBBBBB", raw[16:29])
+    if (depth, kind, lace) == (8, 6, 0):
+        at, data = 8, b""
+        while at < len(raw):
+            size, name = struct.unpack(">I4s", raw[at:at + 8])
+            data += raw[at + 8:at + 8 + size] if name == b"IDAT" else b""
+            at += size + 12
+        rows, out, stride = zlib.decompress(data), bytearray(), w * 4 + 1
+        if not any(rows[y * stride] for y in range(h)):
+            for y in range(h):
+                out += rows[y * stride + 1:(y + 1) * stride]
+            return w, h, out
+    try:
+        import io
+        from PIL import Image
+    except ImportError:
+        raise KitError("reading this PNG needs Pillow (pip install pillow)") from None
+    with Image.open(io.BytesIO(raw)) as im:
+        im = im.convert("RGBA")
+        return im.width, im.height, bytearray(im.tobytes())
+
+
+def stamp(art, kind="image", slot=0, style=0, offset=(0, 0), size=None) -> tuple[int, int, bytes]:
+    """Add the marker rows to a picture. art: path, PNG bytes or (width, height, rgba). Returns (width, height, PNG)."""
+    w, h, px = read_png(art)
+    dw, dh = size or (w, h // 2 if kind in ("bar", "dial") else h)
+    if not (0 < dw < 4096 and 0 < dh < 4096) or any(not -128 <= v <= 127 for v in offset):
+        raise KitError(f"size {dw}x{dh} must stay below 4096 and offset {tuple(offset)} within -128..127; add a slot for bigger offsets")
+    full = max(w, 8)
+    if full > 256 or h + 2 > 256:
+        raise KitError(f"art is {w}x{h}; one glyph holds at most 256 x 254 pixels. Draw it smaller and set size, or cut it")
+    if full != w:                                                    # markers need 4 pixels from each side
+        if kind != "image" or size:
+            raise KitError("art must be at least 8 pixels wide")
+        wide = bytearray()
+        for y in range(h):
+            wide += px[y * w * 4:(y + 1) * w * 4] + bytes((full - w) * 4)
+        px, dw = wide, dw + full - w
+    marks = [(77, 67, 75), (KINDS[kind], slot, style), (offset[0] + 128, offset[1] + 128, 0),
+             (dw & 255, dh & 255, dw >> 8 << 4 | dh >> 8)]
+    row = bytearray(full * 4)
+    for i, m in enumerate(marks):
+        for x in (i, full - 1 - i):
+            row[x * 4:x * 4 + 4] = bytes((*m, 5))
+    return full, h + 2, write_png(full, h + 2, bytes(row) + bytes(px) + bytes(row))
+
+
+def stamp_item(texture, effect: str, out=None, where=None, animated=False) -> bytes:
+    """Mark pixels of an item or armour texture. where(x, y, (r, g, b, a)) picks pixels, default every solid one.
+
+    animated=True doubles the picture into two equal frames and, with out, writes OUT.mcmeta. Only then do
+    inventory icons move: the game redraws an icon each frame only when its texture is animated."""
+    if effect not in ITEM_ALPHA:
+        raise KitError(f"unknown item effect {effect!r}; choose from {', '.join(ITEM_ALPHA)}")
+    w, h, px = read_png(texture)
+    for i in range(w * h):
+        r, g, b, a = px[i * 4:i * 4 + 4]
+        if a > 127 and (where is None or where(i % w, i // w, (r, g, b, a))):
+            px[i * 4 + 3] = ITEM_ALPHA[effect]
+        elif 245 <= a <= 253:
+            continue                                                 # stamped before with another effect
+    png = write_png(w, h * 2, bytes(px) * 2) if animated else write_png(w, h, bytes(px))
+    if out:
+        Path(out).write_bytes(png)
+        if animated:
+            Path(f"{out}.mcmeta").write_text('{"animation": {"frametime": 20, "width": %d, "height": %d}}\n' % (w, h))
+    return png
+
+
+def _bar_art(w, h, color) -> tuple[int, int, bytes]:
+    """Default bar: ink frame with cut corners, light from above."""
+    c, ink, out = _rgb(color), (0x1E, 0x1A, 0x24), bytearray()
+    for full in (0, 1):
+        for y in range(h):
+            for x in range(w):
+                rim = x in (0, w - 1) or y in (0, h - 1)
+                if (x in (0, w - 1)) and (y in (0, h - 1)):
+                    out += bytes(4)
+                elif rim:
+                    out += bytes((*ink, 255))
+                elif not full:
+                    out += bytes((*(int(v * (0.16 if y == 1 else 0.24)) + 12 for v in c), 225))
+                else:
+                    k = 1.28 if y == 1 else 0.74 if y == h - 2 else 1.0
+                    out += bytes((*(min(255, int(v * k + (18 if y == 1 else 0))) for v in c), 255))
+    return w, h * 2, bytes(out)
+
+
+def _dial_art(w, h, color) -> tuple[int, int, bytes]:
+    c, out = _rgb(color), bytearray()
+    for full in (0, 1):
+        for y in range(h):
+            for x in range(w):
+                dx, dy = x + 0.5 - w / 2, y + 0.5 - h / 2
+                d = (dx * dx + dy * dy) ** 0.5 / (w / 2)
+                px = 2 / w
+                if d > 1.0:
+                    out += bytes(4)
+                elif d > 1 - px or 0.56 - px < d < 0.56:
+                    out += bytes((0x1E, 0x1A, 0x24, 255))
+                elif d < 0.56 - px:
+                    out += bytes((0x1E, 0x1A, 0x24, 110))
+                elif not full:
+                    out += bytes((*(int(v * 0.22) + 14 for v in c), 225))
+                else:
+                    k = 1.0 - 0.35 * dy / (h / 2)
+                    out += bytes((*(max(0, min(255, int(v * k))) for v in c), 255))
+    return w, h * 2, bytes(out)
+
+
+# ---------------------------------------------------------------- compose
+
+def _normalise(features, empty=False) -> dict:
+    if isinstance(features, str):
+        features = [f for f in re.split(r"[,\s]+", features) if f]
+    chosen = {f: {} for f in features} if not isinstance(features, dict) else {k: dict(v or {}) for k, v in features.items()}
+    for name, options in chosen.items():
+        if name not in FEATURES:
+            raise KitError(f"unknown feature {name!r}; choose from {', '.join(FEATURES)}")
+        bad = set(options) - set(FEATURES[name].get("options", {}))
+        if bad:
+            raise KitError(f"{name} has no option {', '.join(sorted(bad))}; it knows {', '.join(FEATURES[name].get('options', {})) or 'none'}")
+    if not chosen and not empty:
+        raise KitError("choose at least one feature")
+    return {k: chosen[k] for k in FEATURES if k in chosen}            # fixed order, so output never depends on the request
+
+
+def _palette(extra) -> dict[str, str]:
+    palette = {**PALETTE, **{k: _hex(_rgb(v)) for k, v in (extra or {}).items()}}
+    if len(palette) > 64:
+        raise KitError("at most 64 tints")
+    seen = {}
+    for name, value in palette.items():
+        key = tuple(v >> 4 for v in _rgb(value))
+        if key in seen:
+            raise KitError(f"tints {seen[key]!r} and {name!r} ({value}) share their first hex digits, the shader could not tell them apart. "
+                           f"Change {value} by 16 in one channel, or give the new colour the name {seen[key]!r} to replace it")
+        seen[key] = name
+    return palette
+
+
+def _slots(extra) -> dict[str, tuple]:
+    slots = {**SLOTS, **{k: tuple(float(x) for x in v) for k, v in (extra or {}).items()}}
+    if len(slots) > 16:
+        raise KitError(f"{len(slots)} slots; at most 16, that is {16 - len(SLOTS)} of your own")
+    for name, s in slots.items():
+        if len(s) != 4 or not (0 <= s[0] <= 1 and 0 <= s[1] <= 1):
+            raise KitError(f"slot {name!r} must be [screen x 0..1, screen y 0..1, pixels x, pixels y]")
+    return slots
+
+
+def _f(v) -> str:
+    return repr(round(float(v), 5))
+
+
+def _palette_glsl(palette, slots, features) -> str:
+    colors = [_rgb(v) for v in palette.values()]
+    sources = " || ".join(f"low.b == {v}" for v in SOURCES.values())
+    return f"""#version 330
+// Generated by core_shader_kit.py: tints, slots and the test for trigger colours.
+const int MCK_PALETTE_SIZE = {len(colors)};
+const vec3 MCK_PALETTE[MCK_PALETTE_SIZE] = vec3[](
+    {(','+chr(10)+'    ').join('vec3(%s)' % ', '.join(_f(c / 255) for c in v) for v in colors)});
+const int MCK_PALETTE_KEY[MCK_PALETTE_SIZE] = int[]({', '.join(str((r >> 4) << 8 | (g >> 4) << 4 | b >> 4) for r, g, b in colors)});
+const int MCK_PALETTE_RAW[MCK_PALETTE_SIZE] = int[]({', '.join(str(r << 16 | g << 8 | b) for r, g, b in colors)});
+const int MCK_SLOT_COUNT = {len(slots)};
+const vec4 MCK_SLOTS[MCK_SLOT_COUNT] = vec4[](
+    {(','+chr(10)+'    ').join('vec4(%s)' % ', '.join(_f(c) for c in s) for s in slots.values())});
+
+// Palette index of a trigger colour, -1 for every other colour. The plain palette colours are not triggers.
+int mck_find_trigger(vec3 color) {{
+    ivec3 c = ivec3(round(color * 255.0));
+    ivec3 low = c & 15;
+    bool effect = {'low.b == %d && low.r <= %d' % (EFFECT_DIGIT, max(EFFECTS.values())) if 'text_effects' in features else 'false'};
+    bool hud = {'low.g < MCK_SLOT_COUNT && low.r <= %d && (%s)' % (max(EFFECTS.values()), sources) if 'hud_anchor' in features else 'false'};
+    if (!effect && !hud) return -1;
+    int key = (c.r >> 4) << 8 | (c.g >> 4) << 4 | c.b >> 4;
+    int raw = c.r << 16 | c.g << 8 | c.b;
+    for (int i = 0; i < MCK_PALETTE_SIZE; i++) if (MCK_PALETTE_KEY[i] == key) return MCK_PALETTE_RAW[i] == raw ? -1 : i;
+    return -1;
+}}
+"""
+
+
+def _module(module) -> dict:
+    """A user module: {"name", "files": {path: text or bytes}, "sky": "seasons_repaint", "sky_import": "seasons:x.glsl",
+    "overlays": {"dust": {"import": "myns:dust.glsl", "function": "myns_dust"}}}."""
+    if isinstance(module, (str, Path)):
+        root = Path(module)
+        spec = json.loads((root / "module.json").read_text(encoding="utf-8"))
+        spec["files"] = {f.relative_to(root).as_posix(): f.read_bytes() for f in sorted((root / "assets").rglob("*")) if f.is_file()}
+        return spec
+    return module
+
+
+def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files=None) -> tuple[dict[str, bytes], dict]:
+    """The whole pack part in memory: ({path: bytes}, manifest). build() writes it."""
+    if mc not in VERSIONS:
+        raise KitError(f"no shaders for {mc}; this kit has {', '.join(VERSIONS)}. Core shaders fit exactly one version")
+    modules, copied = [_module(m) for m in modules], files or {}
+    features = _normalise(features, empty=bool(modules or files))
+    colors, slots = _palette(palette), _slots(features.get("hud_anchor", {}).get("slots"))
+    slot_names, files, core = list(slots), {}, set()
+
+    def put(path, data):
+        data = data.encode() if isinstance(data, str) else bytes(data)
+        if path in files and files[path] != data:
+            raise KitError(f"two parts want different versions of {path}")
+        files[path] = data
+
+    def glsl(name):
+        put(INCLUDE + name, (DATA / "include" / name).read_text(encoding="utf-8"))
+
+    for name in features:
+        core.update(FEATURES[name]["core"])
+    skies = [m for m in modules if m.get("sky")]
+    if skies:
+        core.update(("core/sky.vsh", "core/sky.fsh"))
+    for path in sorted(core):
+        source = DATA / ("include/fog_with_moods.glsl" if path == "include/fog.glsl" else path)
+        put(CORE + path, source.read_text(encoding="utf-8"))
+    added = [(n, o) for m in modules for n, o in m.get("overlays", {}).items()]
+    for n, o in added:
+        if n in OVERLAYS or not {"import", "function"} <= set(o):
+            raise KitError(f"module overlay {n!r} needs an unused name, an import and a function")
+    if added and "overlays" not in features:
+        raise KitError("a module adds overlays, so the feature overlays must be on")
+    text = [f for f in features if f in TEXT_FEATURES]
+    hide = features.get("hide_hud", {}).get("pieces", [])
+    if "hide_hud" in features and not hide:
+        raise KitError("hide_hud needs pieces: " + ", ".join(HIDE))
+    for piece in hide:
+        if piece not in HIDE:
+            raise KitError(f"cannot hide {piece!r}; choose from {', '.join(HIDE)}")
+        for sprite in HIDE[piece]:
+            put(f"assets/minecraft/textures/gui/sprites/{sprite}.png", write_png(1, 1, bytes(4)))
+    if "xp_level" in hide and not text:
+        for path in TEXT_CORE:
+            put(CORE + path, (DATA / path).read_text(encoding="utf-8"))
+        text = ["xp_level"]
+    stamps = [f for f in ("images", "gauges", "overlays", "world_fx", "sky_display") if f in features]
+    if core - {"core/lightmap.fsh", "core/gui.vsh", "core/gui.fsh"} or text:
+        glsl("base.glsl")
+
+    if text:
+        glsl("text_vertex.glsl"), glsl("text_fragment.glsl")
+        put(INCLUDE + "palette.glsl", _palette_glsl(colors, slots, features))
+        vertex, fragment = [], []
+        if stamps:
+            vertex.append(("stamps_vertex", "mck_stamps_vertex();"))
+            fragment.append("stamps_fragment")
+        if "sky_display" in features:
+            vertex.append(("sky_display_vertex", "if (mck_kind == 6) mck_sky_display_vertex();"))
+        if "hud_anchor" in features:
+            vertex.append(("hud_anchor_vertex", "if (mck_kind == 0) mck_hud_anchor_vertex();"))
+        if "text_effects" in features:
+            vertex.append(("text_effects_vertex", "if (mck_kind == 0) mck_text_effects_vertex();"))
+            fragment.append("text_effects_fragment")
+        kinds = {}
+        if "images" in features:
+            kinds[1] = "mck_image_color()"
+        if "gauges" in features:
+            kinds[2], kinds[3] = "mck_gauge_color(false)", "mck_gauge_color(true)"
+            fragment.append("gauges_fragment")
+        if "overlays" in features:
+            kinds[4] = "mck_overlay_color()"
+            fragment.append("overlays_fragment")
+            if added:                                                 # vec4 f(vec2 pixel, vec2 screen, vec4 color): pixel in GUI pixels, color as sent
+                put(INCLUDE + "module_overlays.glsl", "#version 330\n// Generated by core_shader_kit.py: overlays of modules.\n"
+                    + "".join(f"#moj_import <{i}>\n" for i in dict.fromkeys(o["import"] for _, o in added)) + "vec4 mck_module_overlay() {\n"
+                    + "    vec2 size = max(mck_size, vec2(1.0)), pixel = floor(mck_local * size) + 0.5;\n"
+                    + "".join(f"    if (mck_fx.w == {MODULE_OVERLAY + i}) return {o['function']}(pixel, size, mck_raw);\n" for i, (_, o) in enumerate(added)) + "    return vec4(0.0);\n}\n")
+                fragment.append("module_overlays")
+                kinds[4] = f"mck_fx.w >= {MODULE_OVERLAY} ? mck_module_overlay() : mck_overlay_color()"
+        if "world_fx" in features:
+            kinds[5] = "mck_world_fx_color()"
+            fragment.append("world_fx_fragment")
+        if "sky_display" in features:
+            kinds[6] = "mck_sky_display_color()"
+            fragment.append("sky_display_fragment")
+        for name in [v[0] for v in vertex] + fragment:
+            if name != "module_overlays":
+                glsl(name + ".glsl")
+        level = """    // The number above the experience bar and its black outline.
+    if (mck_gui && mck_pos.y > mck_screen.y - 38.0 && mck_pos.y < mck_screen.y - 25.0 && abs(mck_pos.x - mck_screen.x / 2.0) < 40.0
+        && (Color.rgb == vec3(0.0) || ivec3(round(Color.rgb * 255.0)) == ivec3(128, 255, 32))) mck_pos.x = -9999.0;
+""" if "xp_level" in hide else ""
+        put(INCLUDE + "text_features_vertex.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
+            + "".join(f"#moj_import <{NS}:{n}.glsl>\n" for n, _ in vertex)
+            + "\nvoid mck_text_features_vertex() {\n" + level + "".join(f"    {call}\n" for _, call in vertex) + "}\n")
+        plain = "mck_text_effects_color()" if "text_effects" in features else "mck_glyph(mck_uv) * mck_color"
+        put(INCLUDE + "text_features_fragment.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
+            + "".join(f"#moj_import <{NS}:{n}.glsl>\n" for n in fragment)
+            + f"\nvec4 mck_text_color() {{ return {plain}; }}\n\nvec4 mck_kind_color() {{\n"
+            + "".join(f"    if (mck_fx.z == {k}) return {v};\n" for k, v in kinds.items()) + "    return vec4(0.0);\n}\n")
+
+    if "item_effects" in features:
+        glsl("item_effects.glsl")
+    if "glow_colors" in features:
+        glsl("glow_colors.glsl")
+    if {"sky_moods", "sky_display"} & set(features):
+        glsl("moods.glsl"), glsl("mood_colors.glsl")
+    boss_mood = features.get("sky_moods", {}).get("boss_mood", "blood_moon")
+    if "sky_moods" in features:
+        if boss_mood not in MOODS:
+            raise KitError(f"unknown mood {boss_mood!r}; choose from {', '.join(MOODS)}")
+        put(INCLUDE + "mood_signal.glsl", (DATA / "include/mood_signal.glsl").read_text(encoding="utf-8").replace(
+            "#version 330\n", f"#version 330\n#define MCK_BOSS_MOOD {MOODS[boss_mood]}   // {boss_mood}\n", 1))
+        for name in ("sky_moods_vertex", "sky_moods_fragment"):
+            glsl(name + ".glsl")
+    if "core/sky.fsh" in core:
+        moods = "sky_moods" in features
+        put(INCLUDE + "sky_hooks_vertex.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
+            + (f"#moj_import <{NS}:sky_moods_vertex.glsl>\n" if moods else "")
+            + f"vec3 mck_sky_vertex(vec3 at) {{ return {'mck_sky_moods_vertex(at)' if moods else 'at'}; }}\n")
+        put(INCLUDE + "sky_hooks_fragment.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
+            + "".join(f"#moj_import <{m['sky_import']}>\n" for m in skies)
+            + (f"#moj_import <{NS}:moods.glsl>\n#moj_import <{NS}:sky_moods_fragment.glsl>\n" if moods else "")
+            + "vec3 mck_sky_color(vec3 color, vec3 dir) {\n" + "".join(f"    color = {m['sky']}(color, dir);\n" for m in skies)
+            + ("    color = mck_sky_moods(color, dir);\n" if moods else "") + "    return color;\n}\n")
+    if "arena_light" in features:
+        c = _rgb(features["arena_light"].get("color", "#FF5A4A"))
+        put(INCLUDE + "arena_light.glsl", "#version 330\n// Generated by core_shader_kit.py.\nconst vec3 MCK_ARENA_COLOR = vec3(%s);\n"
+            % ", ".join(_f(v / 255) for v in c))
+
+    # --- modules bring their own files, the kit guards against two versions of one file
+    for m in modules:
+        for path, data in m.get("files", {}).items():
+            if path == "pack.mcmeta":
+                continue
+            if m.get("sky") and path in (CORE + "core/sky.vsh", CORE + "core/sky.fsh"):
+                raise KitError(f"module {m['name']} repaints the sky through a hook and must not also ship {path}")
+            put(path, data)
+
+    # --- glyphs
+    glyphs: dict[str, dict] = {}
+    used: dict[int, str] = {}
+
+    def glyph(gid, kind, png, height, ascent, advance, char=None, **extra):
+        if gid in glyphs:
+            raise KitError(f"two glyphs are called {gid!r}")
+        if char is None:
+            char = next(c for c in range(FIRST[kind], 0xF8FF) if c not in used)
+        code = ord(char) if isinstance(char, str) else char
+        if code in used:
+            raise KitError(f"glyphs {gid!r} and {used[code]!r} both use U+{code:04X}; give one of them another \"char\"")
+        used[code] = gid
+        texture = f"font/{re.sub(r'[^a-z0-9_/.-]', '_', gid.lower())}.png"
+        put(f"assets/{NS}/textures/{texture}", png)
+        glyphs[gid] = {"kind": kind, "char": chr(code), "texture": texture, "height": height, "ascent": ascent, "advance": advance, **extra}
+
+    def slot_index(name, owner):
+        if name not in slot_names:
+            raise KitError(f"{owner}: unknown slot {name!r}; choose from {', '.join(slot_names)} or add it under hud_anchor slots")
+        return slot_names.index(name)
+
+    for entry in imported:                                            # finished glyphs of other parts keep their character
+        w, h, px = read_png(entry["png"])
+        art = (w, h - 2, bytes(px[w * 4:-w * 4]))
+        style = entry.get("style", 0)
+        w, h, png = stamp(art, entry["kind"], slot_index(entry["slot"], entry["id"]), style, entry["offset"], entry["size"])
+        glyph(entry["id"], entry["kind"], png, entry["height"], entry["ascent"], entry["advance"], entry["char"],
+              **{k: entry[k] for k in ("slot", "offset", "size", "style") if k in entry})
+    blank = (10, 2, bytes(80))
+    if "overlays" in features:
+        for i, name in enumerate(OVERLAYS):
+            w, h, png = stamp(blank, "overlay", 0, i, (0, 0), (10, 2))
+            glyph(name, "overlay", png, h, 4, w + 1, FIRST["overlay"] + i)
+        for i, (name, _) in enumerate(added):
+            w, h, png = stamp(blank, "overlay", 0, MODULE_OVERLAY + i, (0, 0), (10, 2))
+            glyph(name, "overlay", png, h, 4, w + 1, FIRST["overlay"] + 24 + i)
+    if "world_fx" in features:
+        for i, name in enumerate(WORLD):
+            w, h, png = stamp((10, 8, bytes(320)), "world", 0, i)
+            glyph(name, "world", png, 40, 18, 41, FIRST["world"] + i)
+    if "sky_display" in features:
+        for name, number in MOODS.items():
+            w, h, png = stamp((10, 8, bytes(320)), "sky", 0, number)
+            glyph(f"sky_{name}", "sky", png, 40, 18, 41, FIRST["sky"] + number - 1)
+    for g in features.get("gauges", {}).get("gauges", []):
+        kind = g.get("kind", "bar")
+        if kind not in ("bar", "dial") or "id" not in g:
+            raise KitError(f"a gauge needs an id and the kind bar or dial: {g}")
+        size = tuple(g.get("size", (80, 7) if kind == "bar" else (18, 18)))
+        art = read_png(g["art"]) if g.get("art") else (_bar_art if kind == "bar" else _dial_art)(*size, g.get("color", "#D9662B"))
+        slot, offset = g.get("slot", "top_left"), tuple(g.get("offset", (0, 0)))
+        w, h, png = stamp(art, kind, slot_index(slot, g["id"]), 0, offset, size)
+        glyph(g["id"], kind, png, h, min(h, h // 2 - 2), w + 1, g.get("char"), slot=slot, offset=offset, size=size)
+    for g in features.get("images", {}).get("images", []):
+        if "id" not in g or "art" not in g:
+            raise KitError(f"an image needs an id and art: {g}")
+        slot, offset = g.get("slot", "top_left"), tuple(g.get("offset", (0, 0)))
+        art = read_png(g["art"])
+        size = tuple(g.get("size") or art[:2])
+        w, h, png = stamp(art, "image", slot_index(slot, g["id"]), 0, offset, tuple(g["size"]) if g.get("size") else None)
+        glyph(g["id"], "image", png, h, min(h, h // 2 - 2), w + 1, g.get("char"), slot=slot, offset=offset, size=(max(size[0], w) if not g.get("size") else size[0], size[1]))
+
+    if text:
+        space = {chr(MINUS + i): -v for i, v in enumerate(SPACES)} | {chr(PLUS + i): v for i, v in enumerate(SPACES)}
+        providers = [{"type": "space", "advances": space}]
+        providers += [{"type": "bitmap", "file": f"{NS}:{g['texture']}", "height": g["height"], "ascent": g["ascent"], "chars": [g["char"]]}
+                      for g in glyphs.values()]
+        providers.append({"type": "reference", "id": "minecraft:default"})
+        put(f"assets/{NS}/lang/en_us.json", json.dumps({PLAIN_KEY: "%1$s"}) + "\n")   # every language falls back to en_us
+        put(f"assets/{NS}/font/hud.json", json.dumps({"providers": providers}, indent=1) + "\n")
+
+    for path, data in copied.items():
+        put(path, data)
+    manifest = {"tool": "core_shader_kit", "minecraft": mc, "font": FONT, "features": {}, "palette": colors,
+                "slots": {k: list(v) for k, v in slots.items()}, "modules": [m["name"] for m in modules], "glyphs": glyphs}
+    for name, options in features.items():
+        manifest["features"][name] = {k: v for k, v in options.items() if k not in ("gauges", "images")}
+    manifest["files"] = sorted([*files, MANIFEST])
+    if copied:
+        manifest["copied"] = sorted(copied)
+    put(MANIFEST, json.dumps(manifest, indent=1, default=list) + "\n")
+    return files, json.loads(files[MANIFEST])
+
+
+def _join(files: dict[str, bytes], owner: dict[str, str], path: str, data: bytes, part) -> None:
+    """Add one file of a pack. Lists that the game itself would add up are added up, anything else must be equal."""
+    if files.get(path, data) == data:
+        files[path] = data
+        owner.setdefault(path, str(part))
+        return
+    clash = KitError(f"{owner[path]} and {part} contain different versions of {path}; only one can load. Rename one of them")
+    if not path.endswith(".json"):
+        raise clash
+    a, b = json.loads(files[path]), json.loads(data)
+    if re.fullmatch(r"assets/[^/]+/lang/[^/]+\.json", path) or re.fullmatch(r"assets/[^/]+/sounds\.json", path):
+        for key, value in b.items():
+            if a.get(key, value) != value:
+                raise KitError(f"{owner[path]} and {part} both define {key!r} in {path}")
+        a.update(b)
+    elif re.fullmatch(r"assets/[^/]+/font/.+\.json", path) or re.fullmatch(r"assets/[^/]+/atlases/.+\.json", path):
+        key = "providers" if "/font/" in path else "sources"
+        a[key] = a.get(key, []) + [x for x in b.get(key, []) if x not in a.get(key, [])]
+    else:
+        raise clash
+    files[path] = (json.dumps(a, ensure_ascii=False, indent=1) + "\n").encode()
+
+
+def merge(parts, extra=None) -> dict:
+    """Arguments for build(): everything in these resource packs (folders or zips) as one pack. Shader parts of this kit are
+    composed again, all other files are copied. The order does not matter, except for pack.mcmeta and pack.png: first one wins."""
+    features, palette, imported, seen = _normalise(extra) if extra else {}, {}, [], {}
+    slots = dict(features.get("hud_anchor", {}).get("slots", {}))
+    files, owner = {}, {}
+    for part in parts:
+        content = _pack_files(part)
+        if "pack.mcmeta" not in content and MANIFEST not in content:
+            raise KitError(f"{part} is not a resource pack (no pack.mcmeta). Name the folder that contains assets/")
+        m = json.loads(content[MANIFEST]) if MANIFEST in content else None
+        own = set(m["files"]) - set(m.get("copied", [])) if m else set()
+        for path, data in sorted(content.items()):
+            if path in own:
+                continue
+            if path.startswith(CORE):
+                raise KitError(f"{part} contains {path}, which is not from this kit. Turn it into a module and pass it with --module")
+            if path in ("pack.mcmeta", "pack.png") and path in files:
+                continue
+            _join(files, owner, path, data, part)
+        if m is None:
+            continue
+        if m["modules"]:
+            raise KitError(f"{part} contains the module {m['modules'][0]}; merge the parts first and pass the module to the final build")
+        for name, options in m["features"].items():
+            mine = features.setdefault(name, {})
+            for key, value in options.items():
+                if key == "slots":
+                    continue
+                if key == "pieces":
+                    value = sorted({*mine.get(key, []), *value})
+                elif mine.get(key, value) != value:
+                    raise KitError(f"{name}: two parts want {key} = {mine[key]!r} and {value!r}")
+                mine[key] = value
+        for name, value in m["slots"].items():
+            if tuple(slots.get(name, SLOTS.get(name, value))) != tuple(value):
+                raise KitError(f"two parts define the slot {name!r} differently")
+            if name not in SLOTS:
+                slots[name] = value
+        for name, value in m["palette"].items():
+            if palette.get(name, value) != value:
+                raise KitError(f"two parts define the tint {name!r} differently")
+            palette[name] = value
+        for gid, g in m["glyphs"].items():
+            if g["kind"] in ("overlay", "world", "sky"):
+                continue
+            entry = {"id": gid, **g, "png": content[f"assets/{NS}/textures/{g['texture']}"]}
+            if seen.get(gid) not in (None, entry):
+                raise KitError(f"two parts have a different glyph called {gid!r}")
+            if gid not in seen:
+                seen[gid] = entry
+                imported.append(entry)
+    if slots:
+        features.setdefault("hud_anchor", {})["slots"] = slots
+    return {"features": features, "palette": {k: v for k, v in palette.items() if PALETTE.get(k) != v}, "imported": imported, "files": files}
+
+
+def build(features, out, mc="1.21.11", *, palette=None, modules=(), imported=(), files=None, standalone=False) -> dict:
+    """Write the chosen features into the resource pack folder `out` and return the manifest.
+
+    features: ["text_effects", ...] or {"hud_anchor": {"slots": {...}}, ...}. palette: extra tints {"brand": "#12AB9F"}.
+    modules: your own shader folders with a module.json. Files of an earlier build in `out` are replaced;
+    core shader files that somebody else put there are an error, because only one version can load."""
+    files, manifest = compose(features, mc, palette, modules, imported, files)
+    out = Path(out)
+    old = out / MANIFEST
+    before = set(json.loads(old.read_text(encoding="utf-8"))["files"]) if old.is_file() else set()
+    for f in sorted((out / CORE).rglob("*")) if (out / CORE).is_dir() else []:
+        rel = f.relative_to(out).as_posix()
+        if f.is_file() and rel not in before and files.get(rel) != f.read_bytes():
+            raise KitError(f"{f} is not from this kit. Two versions of a core shader cannot load together: "
+                           "remove it, or turn it into a module (see core-shader-effects.md)")
+    for rel in before - set(files):
+        (out / rel).unlink(missing_ok=True)
+    for rel, data in files.items():
+        (out / rel).parent.mkdir(parents=True, exist_ok=True)
+        (out / rel).write_bytes(data)
+    if standalone and not (out / "pack.mcmeta").exists():
+        v = VERSIONS[mc]["resource_pack"]
+        (out / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "Server effects", "min_format": v, "max_format": v}}, indent=1) + "\n")
+    return manifest
+
+
+# ---------------------------------------------------------------- triggers
+
+def trigger(tint="white", effect="none", param=0, slot=None, source="actionbar", *, palette=None, slots=None) -> str:
+    """The #RRGGBB a server sends. With slot: a HUD line (its parameter is not used)."""
+    palette, slots = palette or PALETTE, list(slots or SLOTS)
+    for what, value, table in (("tint", tint, palette), ("effect", effect, EFFECTS), ("source", source, SOURCES)) + ((("slot", slot, slots),) if slot else ()):
+        if value not in table:
+            raise KitError(f"unknown {what} {value!r}; choose from {', '.join(table)}")
+    if effect == "gradient" and isinstance(param, str):
+        param = list(palette).index(param) if param in palette else 99
+    if slot is None and not 0 <= int(param) <= 15:
+        raise KitError("the parameter is one hex digit, 0..15" + (" (the second tint must be one of the first 16 palette entries)" if effect == "gradient" else ""))
+    r, g, b = _rgb(palette[tint])
+    low = (EFFECTS[effect], slots.index(slot), SOURCES[source]) if slot else (EFFECTS[effect], int(param), EFFECT_DIGIT)
+    out = _hex((r & 240 | low[0], g & 240 | low[1], b & 240 | low[2]))
+    if out == palette[tint]:
+        raise KitError(f"{out} is the plain colour {tint!r}, so it cannot also be a trigger; use another tint, slot or source")
+    return out
+
+
+_WIDTHS: dict[str, int] = {}
+
+
+def text_width(text: str, bold=False, glyphs=None) -> int:
+    """Pixels a line takes in the default font, plus this kit's spaces and glyphs."""
+    if not _WIDTHS:
+        table = json.loads((DATA / "default-font-widths.json").read_text(encoding="utf-8"))["widths"]
+        _WIDTHS.update({c: int(w) for w, chars in table.items() for c in chars})
+        _WIDTHS.update({chr(MINUS + i): -v for i, v in enumerate(SPACES)} | {chr(PLUS + i): v for i, v in enumerate(SPACES)})
+    total = 0
+    for c in text:
+        if glyphs and c in glyphs:
+            total += glyphs[c]
+        elif c in _WIDTHS:
+            total += _WIDTHS[c] + (1 if bold and ord(c) < MINUS else 0)
+        else:
+            total += 9 if ord(c) >= 0x2E80 else 5
+    return total
+
+
+def space(pixels: int) -> str:
+    """Invisible characters (font mck:hud) that move the next letter by so many pixels, also to the left."""
+    if abs(pixels) > 1023:
+        raise KitError("a space is at most 1023 pixels")
+    return "".join(chr((MINUS if pixels < 0 else PLUS) + i) for i in range(9, -1, -1) if abs(pixels) >> i & 1)
+
+
+class Kit:
+    """Ready text components and commands for a built pack: Kit(manifest) or Kit("folder of the pack")."""
+
+    def __init__(self, manifest):
+        if isinstance(manifest, (str, Path)):
+            file = Path(manifest) / MANIFEST
+            if not file.is_file():
+                raise KitError(f"{manifest} was not built by this kit ({MANIFEST} is missing)")
+            manifest = json.loads(file.read_text(encoding="utf-8"))
+        self.m, self.palette, self.slots, self.glyphs = manifest, manifest["palette"], list(manifest["slots"]), manifest["glyphs"]
+        self._advance = {g["char"]: g["advance"] for g in self.glyphs.values()}
+
+    def need(self, feature):
+        if feature not in self.m["features"]:
+            raise KitError(f"this pack was built without {feature}")
+
+    def trigger(self, tint="white", effect="none", param=0, slot=None, source="actionbar") -> str:
+        return trigger(tint, effect, param, slot, source, palette=self.palette, slots=self.slots)
+
+    def _styled(self, text, tint, effect, param, slot, source, font=None) -> dict:
+        shade = self.trigger("shadow", effect, param, slot, source)
+        return {"text": text, "color": self.trigger(tint, effect, param, slot, source), "shadow_color": _argb(_rgb(shade)), **({"font": font} if font else {})}
+
+    def text(self, text: str, effect="wave", tint="white", param=None, where="chat") -> dict:
+        """Text that stays where the game puts it. where="title" or "subtitle" makes moves as big as the letters."""
+        self.need("text_effects")
+        if effect == "type":                                          # letter by letter, driven by the opacity of a title
+            n = max(1, len(text) - 1)
+            return {"text": "", "extra": [self._styled(c, tint, effect, round(i * 14 / n), None, None or "actionbar") for i, c in enumerate(text)]}
+        if param is None:
+            param = {"title": 4, "subtitle": 2}.get(where, 0) if effect in SIZED else 0
+        return self._styled(text, tint, effect, param, None, "actionbar")
+
+    def hud(self, text: str, slot="top_left", source="actionbar", tint="white", effect="none", align=None, x=0, bold=False) -> dict:
+        """Text at a screen slot. Its total width is zero, so several can stand in one line. align: left, center, right."""
+        self.need("hud_anchor")
+        side = self.m["slots"][slot][0] if slot in self.slots else 0
+        align = align or ("left" if side < 0.34 else "right" if side > 0.66 else "center")
+        w = text_width(text, bold, self._advance)
+        before = x + {"left": 0, "center": -(w // 2), "right": -w}[align]
+        # Only the spaces need the pack's font, so without the pack the text stays readable.
+        part = self._styled(text, tint, effect, 0, slot, source)
+        parts = [{"text": space(before), "font": FONT}, {**part, "bold": True} if bold else part, {"text": space(-w - before), "font": FONT}]
+        return {"text": "", "extra": [q for q in parts if q["text"]]}
+
+    @staticmethod
+    def either(skin, plain="") -> dict:
+        """One component with two looks: skin for players who have the pack, plain for everybody else. The client decides, so
+        the server never has to know. Works in titles, bars, chat, items, dialogs and text displays. Lists become one line."""
+        whole = lambda v: {"text": "", "extra": list(v)} if isinstance(v, (list, tuple)) else v if isinstance(v, dict) else {"text": str(v)}
+        return {"translate": PLAIN_KEY, "fallback": "%2$s", "with": [whole(skin), whole(plain)]}
+
+    def glyph(self, gid: str, color="#FFFFFF") -> dict:
+        """An image, gauge or overlay glyph with zero width."""
+        if gid not in self.glyphs:
+            raise KitError(f"no glyph {gid!r} in this pack; it has {', '.join(self.glyphs) or 'none'}")
+        g = self.glyphs[gid]
+        return {"text": g["char"] + space(-g["advance"]), "font": FONT, "color": _hex(_rgb(color)), "shadow_color": 0}
+
+    def gauge(self, gid: str, fill: float, ghost: float | None = None) -> dict:
+        """fill and ghost 0..1."""
+        v = round(max(0.0, min(1.0, fill)) * 255)
+        return self.glyph(gid, (v, max(v, round(max(0.0, min(1.0, ghost if ghost is not None else fill)) * 255)), 0))
+
+    def overlay(self, name: str, strength=1.0, param=0, color=None, tint=None, plain=None) -> dict:
+        """color: for fade, iris and the wipes. tint: another colour for the overlays in TINTED_OVERLAYS.
+        plain: text for players without the pack, True for a short default. None returns the bare glyph."""
+        self.need("overlays")
+        if tint is not None:
+            if name not in TINTED_OVERLAYS and name in OVERLAYS:
+                raise KitError(f"{name} has no tint; these have one: {', '.join(sorted(TINTED_OVERLAYS))}")
+            r, g, b = _rgb(tint)
+            color = (0, 0, max(1, (r * 31 + 127) // 255 << 11 | (g * 63 + 127) // 255 << 5 | (b * 31 + 127) // 255))     # 0 means: own colour
+            color = (round(max(0.0, min(1.0, strength)) * 255), color[2] >> 8, color[2] & 255)
+        elif color is None:
+            color = (round(max(0.0, min(1.0, strength)) * 255), int(param) & 255, 0)
+        glyph = self.glyph(name, color)
+        return glyph if plain is None else self.either(glyph, PLAIN_OVERLAY.get(name, "") if plain is True else plain)
+
+    def world_nbt(self, name: str, color="#F2B134", radius=3.0, flat=True, tag="mck_fx", see_through=False, size=None, plain=True) -> str:
+        """Entity data of the text display. flat lies on the ground (the glyph's top points away from the display's yaw).
+        size=(width, height) in blocks instead of radius, for wall and lane. plain: what players without the pack see: True for
+        a frame of ordinary characters, a component or text of your own, None for the bare glyph (boxes without the pack)."""
+        if name not in self.glyphs or self.glyphs[name]["kind"] not in ("world", "sky"):
+            raise KitError(f"no world effect {name!r} in this pack")
+        g, tone = self.glyphs[name], _hex(_rgb(color))
+        text = {"text": space(-1) + g["char"], "font": FONT, "color": tone, "shadow_color": 0}
+        turn = "[-0.7071068f,0f,0f,0.7071068f]" if flat else "[0f,0f,0f,1f]"
+        w, h = size or (radius * 2, radius * 2)
+        move = "[0f,0f,0f]"
+        if plain is not None and g["kind"] == "sky":
+            text = self.either(text, "" if plain is True else plain)
+        elif plain is not None:                                       # both looks are four lines high, so they share one place
+            text["text"] = " \n" + text["text"] + "\n \n "
+            if plain is True:
+                plain = {"text": "\n".join(PLAIN_WORLD.get(name, _RING)), "color": tone, "shadow_color": 0}
+            text = self.either(text, plain)
+            move = f"[0f,0f,{h / 2:g}f]" if flat else f"[0f,{-h / 2:g}f,0f]"
+        return (f"{{Tags:[\"{tag}\"],text:{snbt(text)},background:0,text_opacity:-128b,brightness:{{sky:15,block:15}},see_through:{int(see_through)}b,"
+                f"line_width:4000,transformation:{{translation:{move},left_rotation:{turn},right_rotation:[0f,0f,0f,1f],scale:[{w:g}f,{h:g}f,{min(w, h):g}f]}}}}")
+
+    def world(self, name: str, color="#F2B134", radius=3.0, flat=True, at="~ ~0.03 ~", tag="mck_fx", ticks=20, see_through=False, size=None, plain=True) -> list[str]:
+        """[summon, play]. Run play two or three ticks later: the client must have drawn the start value once."""
+        return [f"summon text_display {at} {self.world_nbt(name, color, radius, flat, tag, see_through, size, plain)}",
+                f"data merge entity @n[type=text_display,tag={tag}] {{start_interpolation:0,interpolation_duration:{ticks},text_opacity:-1}}"]
+
+    def commands(self) -> list[tuple[str, str]]:
+        """(what, command) for everything in the pack."""
+        out = []
+        f = self.m["features"]
+        if "text_effects" in f:
+            for e in list(EFFECTS)[1:]:
+                param = "gold" if e == "gradient" else None
+                out.append((f"text {e}", "title @s actionbar " + snbt(self.text(e.capitalize() + " text", e, param=param))))
+        if "hud_anchor" in f:
+            out += [(f"hud {s}", "title @s actionbar " + snbt(self.hud(s, s))) for s in self.slots]
+        for gid, g in self.glyphs.items():
+            if g["kind"] in ("bar", "dial"):
+                out.append((f"{g['kind']} {gid}", "title @s actionbar " + snbt(self.gauge(gid, 0.6, 0.8))))
+            elif g["kind"] == "overlay":
+                part = self.overlay(gid, color="#F29BB2", plain=True) if gid in COLOR_OVERLAYS else self.overlay(gid, 0.8, 64 if gid == "hurt" else 0, plain=True)
+                out += [(f"overlay {gid} times", "title @s times 15 30 20"), (f"overlay {gid}", "title @s title " + snbt(part))]
+            elif g["kind"] in ("world", "sky"):
+                out += list(zip((f"{g['kind']} {gid}", f"{g['kind']} {gid} play"), self.world(gid, flat=g["kind"] == "world" and gid not in ("wall", "slash", "portal", "shield"))))
+            else:
+                out.append((f"image {gid}", "title @s actionbar " + snbt(self.glyph(gid))))
+        if "glow_colors" in f:
+            for color, look in GLOW_TEAMS.items():
+                out += [(f"glow {look}", f"team add mck_{color}"), (f"glow {look}", f"team modify mck_{color} color {color}"),
+                        (f"glow {look}", f"team join mck_{color} @s"), (f"glow {look}", "effect give @s glowing 30 0 true")]
+        return out
+
+
+def snbt(value) -> str:
+    """Text components as the game's commands want them. Private characters are written as \\uXXXX."""
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":"))
+
+
+def mood_attributes(mood: str) -> dict:
+    """Environment attributes for a dimension type or biome."""
+    if mood not in MOODS:
+        raise KitError(f"unknown mood {mood!r}; choose from {', '.join(MOODS)}")
+    return {"minecraft:visual/fog_start_distance": 0.0, "minecraft:visual/fog_end_distance": float(MOOD_BASE + MOOD_STEP * MOODS[mood])}
+
+
+HUD_FIELDS = {"gauge": {"max", "steps", "ghost"}, "number": {"slot", "tint", "effect", "align", "x", "before", "after"}, "glyph": {"color"},
+              "text": {"slot", "tint", "effect", "align", "x", "bold"}, "overlay": {"max", "from", "to", "strength", "tint", "param", "steps"},
+              "alert": {"slot", "tint", "effect", "align", "x", "bold", "max", "above", "below"}}
+
+
+def live_hud(kit: "Kit", spec: dict, out=None) -> dict[str, bytes]:
+    """A data pack that keeps a HUD up to date from scores, without a plugin. The functions come from pack_kit.py, which owns that
+    engine; this only turns the glyphs and texts of a built pack into its parts. Needs Pillow. spec, see EXAMPLE_HUD:
+
+      namespace, every (ticks), plain ("O2 {score:my.o2} %", what players without the pack read)
+      parts, each with id, source (score:OBJECTIVE, health, food, air, xp), channel (actionbar or bossbar0..3) and one of
+        gauge: id      max, steps, ghost (part of the bar shown as recently lost)
+        number: places slot, tint, effect, align, before, after    fixed number of digits, blanks in front
+        glyph: id  |  text: "..."                                    never change
+        overlay: name  from (value where it starts), to (value of full strength), strength, tint
+        alert: "..."   above or below: the value at which the text shows"""
+    import pack_kit
+    bad = set(spec) - {"namespace", "parts", "every", "plain", "folder"}
+    if bad or not spec.get("parts"):
+        raise KitError(f"a HUD has namespace, parts, every, plain and folder; {'unknown: ' + ', '.join(sorted(bad)) if bad else 'parts is empty'}")
+    ns, folder, parts, seen = spec.get("namespace", "hud"), spec.get("folder", "hud"), [], set()
+    empty = {"text": ""}
+    for part in spec["parts"]:
+        sort = next((k for k in HUD_FIELDS if k in part), None)
+        pid = str(part.get("id") or (part.get(sort) if sort in ("gauge", "glyph", "overlay") else ""))
+        where = f"HUD part {pid or part}"
+        if sort is None or not pid or pid in seen:
+            raise KitError(f"{where}: needs an id of its own and one of {', '.join(HUD_FIELDS)}")
+        odd = set(part) - HUD_FIELDS[sort] - {sort, "id", "source", "channel"}
+        if odd:
+            raise KitError(f"{where} ({sort}): unknown {', '.join(sorted(odd))}; it knows {', '.join(sorted(HUD_FIELDS[sort]))}")
+        seen.add(pid)
+        channel, moving = part.get("channel", "actionbar"), sort not in ("glyph", "text")
+        line = "actionbar" if channel == "actionbar" else f"bossbar{int(channel[7:]) + 1}" if re.fullmatch(r"bossbar[0-3]", channel) else None
+        if line is None:
+            raise KitError(f"{where}: channel is actionbar or bossbar0 to bossbar3")
+        if moving and not re.fullmatch(r"health|food|air|xp|score:[A-Za-z0-9_.+-]+", part.get("source", "")):
+            raise KitError(f"{where}: source is health, food, air, xp or score:OBJECTIVE")
+        look = {k: part[k] for k in ("slot", "tint", "effect", "align", "x", "bold") if k in part}
+        ready = {"id": re.sub(r"[^a-z0-9_]", "_", pid.lower()), "channel": channel, **({"source": part["source"]} if moving else {})}
+        most = part.get("max", {"health": 20, "food": 20, "air": 300, "xp": 1}.get(part.get("source"), 100))
+        steps = part.get("steps", most if isinstance(most, int) and 1 < most <= 100 else 100)
+        if sort == "gauge":
+            ghost = part.get("ghost", 0)
+            ready.update(states=[kit.gauge(pid if part[sort] is True else part[sort], i / steps, i / steps + ghost if i else 0) for i in range(steps + 1)], max=most)
+        elif sort == "overlay":
+            first, full, power = part.get("from", most), part.get("to", 0), part.get("strength", 0.8)
+            if first == full:
+                raise KitError(f"{where}: from and to must differ")
+            at = lambda i: max(0.0, min(1.0, (i / steps * most - first) / (full - first)))
+            ready.update(states=[kit.overlay(part[sort], power * at(i), part.get("param", 0), tint=part.get("tint")) if at(i) > 0 else empty for i in range(steps + 1)], max=most)
+        elif sort == "alert":
+            if ("above" in part) == ("below" in part):
+                raise KitError(f"{where}: give either above or below")
+            show = (lambda v: v >= part["above"]) if "above" in part else (lambda v: v <= part["below"])
+            text = kit.hud(part[sort], source=line, **look)
+            ready.update(states=[text if show(i / steps * most) else empty for i in range(steps + 1)], max=most)
+        elif sort == "number":
+            places, before, after = int(part[sort]), part.get("before", ""), part.get("after", "")
+            if not 1 <= places <= 8:
+                raise KitError(f"{where}: 1 to 8 places")
+            slot, w = look.get("slot", "top_left"), text_width(before) + text_width(after) + 6 * places
+            side = kit.m["slots"].get(slot, (0,))[0]
+            align = look.get("align") or ("left" if side < 0.34 else "right" if side > 0.66 else "center")
+            lead = part.get("x", 0) + {"left": 0, "center": -(w // 2), "right": -w}[align]
+            style = kit._styled("", look.get("tint", "white"), look.get("effect", "none"), 0, slot, line, FONT)
+            style.pop("text")
+            ready.update(digits=[[space(6), *"0123456789"]] * places, style=style, before=space(lead) + before, after=after + space(-w - lead))
+        elif sort == "glyph":
+            ready["component"] = kit.glyph(part[sort], part.get("color", "#FFFFFF"))
+        else:
+            ready["component"] = kit.hud(part[sort], source=line, **look)
+        parts.append(ready)
+    show, draw, plain = [], [], []
+    for i, bit in enumerate(re.split(r"\{([^}]*)\}", spec.get("plain", ""))):
+        if i % 2 == 0:
+            plain += [{"text": bit}] if bit else []
+        elif bit.startswith("score:"):
+            plain.append({"score": {"name": "@s", "objective": bit[6:]}})
+        elif bit in ("health", "food", "air"):                        # numbers of the player become a score, because text can only read whole scores
+            path = {"health": "Health", "food": "foodLevel", "air": "Air"}[bit]
+            show.append(f"scoreboard objectives add {ns}.{bit} dummy")
+            draw.append(f"execute store result score @s {ns}.{bit} run data get entity @s {path}")
+            plain.append({"score": {"name": "@s", "objective": f"{ns}.{bit}"}})
+        else:
+            raise KitError(f"plain: {{{bit}}} is unknown; use {{score:OBJECTIVE}}, {{health}}, {{food}} or {{air}}")
+    channels = sorted({q["channel"] for q in parts})
+    other = {"text": "", "extra": plain} if plain else empty
+    texts = {c: other if c == ("actionbar" if "actionbar" in channels else channels[0]) else empty for c in channels}
+    try:
+        engine = pack_kit.Kit(ns, f"HUD {ns}")
+        engine.hud(parts, every=spec.get("every", 5), folder=folder, on_show=show, on_draw=draw, plain=texts, skin_key=PLAIN_KEY)
+        engine.finish()
+    except pack_kit.KitError as e:
+        raise KitError(str(e)) from None
+    files = {k: v if isinstance(v, bytes) else str(v).encode() for k, v in engine.dat.items()}
+    if out is not None:
+        for rel, data in files.items():
+            (Path(out) / rel).parent.mkdir(parents=True, exist_ok=True)
+            (Path(out) / rel).write_bytes(data)
+    return files
+
+
+# Each look also works without the pack: fog, sky, light and stars are ordinary attributes and nothing moves with the time.
+MOOD_LOOK = {  # fog, sky, light colour, light strength, stars, sun angle, moon angle (0 overhead, 180 below the world)
+    "blood_moon": ("#4d0a0f", "#2a0508", "#ff9a88", 0.55, 0.4, 180, 40), "void": ("#0f051c", "#080312", "#b9a0ff", 0.5, 0.9, 180, 180),
+    "storm": ("#4d5761", "#5c6670", "#aab6c8", 0.6, 0.0, 180, 180), "ember": ("#9e3812", "#6b2410", "#ffb48a", 0.7, 0.0, 180, 180),
+    "aurora": ("#0a1c2e", "#071426", "#9ad8ff", 0.45, 0.8, 180, 180), "golden_hour": ("#f5ad70", "#c9a7b4", "#ffd9b0", 0.9, 0.0, 70, 180),
+}
+
+
+def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", spawn=(0.5, 65, 0.5), changes=None) -> dict[str, str]:
+    """A complete small dimension as a data pack: dimension, its type, its biome and functions to enter and build a floor.
+    name: namespace:path. changes: attributes to set or replace, for example {"minecraft:visual/fog_color": "#203040"}."""
+    ns, _, path = name.partition(":")
+    if not re.fullmatch(r"[a-z0-9_.-]+:[a-z0-9_./-]+", name):
+        raise KitError(f"dimension name {name!r} must look like mynamespace:nebula, lower case")
+    attributes = {**mood_attributes(mood)}
+    fog, sky, light, strength, stars, sun, moon = MOOD_LOOK[mood]
+    v = "minecraft:visual/"
+    attributes.update({v + "fog_color": fog, v + "sky_color": sky, v + "sky_light_color": light, v + "sky_light_factor": strength,
+                       v + "star_brightness": stars, v + "sun_angle": float(sun), v + "moon_angle": float(moon), v + "cloud_color": "#00000000"})
+    attributes.update(changes or {})
+    x, y, z = spawn
+    bx, by, bz = int(x // 1), int(y // 1) - 1, int(z // 1)
+    fmt = VERSIONS["1.21.11"]["data_pack"]
+    here = f"execute in {name} run "
+    files = {
+        "pack.mcmeta": {"pack": {"description": f"Dimension {name}", "min_format": fmt, "max_format": fmt}},
+        f"data/{ns}/dimension/{path}.json": {"type": name, "generator": {"type": "minecraft:flat", "settings": {
+            "biome": name, "layers": [{"block": "minecraft:air", "height": 1}], "structure_overrides": []}}},
+        f"data/{ns}/dimension_type/{path}.json": {
+            "ambient_light": 0.1, "coordinate_scale": 1.0, "has_ceiling": False, "has_skylight": True, "has_fixed_time": True, "height": 256, "logical_height": 256,
+            "min_y": 0, "infiniburn": "#minecraft:infiniburn_overworld", "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0, "attributes": attributes},
+        f"data/{ns}/worldgen/biome/{path}.json": {
+            "has_precipitation": False, "temperature": 0.5, "downfall": 0.0, "effects": {"water_color": "#3f76e4"}, "attributes": {},
+            "carvers": [], "spawners": {}, "spawn_costs": {}, "features": []},
+        f"data/{ns}/function/{path}/enter.mcfunction": "\n".join([
+            "# Takes the player who runs it there. The floor is laid once the place is loaded.", here + f"forceload add {bx - 16} {bz - 16} {bx + 16} {bz + 16}",
+            f"tag @s add {ns}.travel", f"function {ns}:{path}/arrive", ""]),
+        f"data/{ns}/function/{path}/arrive.mcfunction": "\n".join([
+            f"execute in {name} unless loaded {bx - 12} {by} {bz - 12} run return run schedule function {ns}:{path}/arrive 5t replace",
+            f"execute in {name} unless loaded {bx + 12} {by} {bz + 12} run return run schedule function {ns}:{path}/arrive 5t replace",
+            here + f"fill {bx - 12} {by} {bz - 12} {bx + 12} {by} {bz + 12} {floor} keep", here + f"tp @a[tag={ns}.travel] {x} {y} {z}", f"tag @a remove {ns}.travel", ""]),
+    }
+    files = {k: d if isinstance(d, str) else json.dumps(d, indent=1) + "\n" for k, d in files.items()}
+    if out is not None:
+        for rel, data in files.items():
+            if rel == "pack.mcmeta" and (Path(out) / rel).exists():
+                continue
+            (Path(out) / rel).parent.mkdir(parents=True, exist_ok=True)
+            (Path(out) / rel).write_text(data, encoding="utf-8")
+    return files
+
+
+# ---------------------------------------------------------------- check
+
+_IMPORT = re.compile(r"^[ \t]*#moj_import\s+<([a-z0-9_.-]+):([^>]+)>[ \t]*$", re.M)
+_DEFINE = re.compile(r"^(?:vec[234]|ivec[234]|mat[234]|float|int|bool|void)\s+(\w+)\s*\(", re.M)
+_STUBS = {"globals.glsl", "dynamictransforms.glsl", "projection.glsl", "chunksection.glsl", "light.glsl", "fog.glsl"}
+
+
+def flatten(files: dict[str, bytes], path: str, seen=None) -> str:
+    """One shader with its imports inlined, each file once, as the game does it. Vanilla includes come from stubs."""
+    top = seen is None
+    seen = set() if seen is None else seen
+    text = files[path].decode("utf-8")
+
+    def swap(m):
+        inner = f"assets/{m[1]}/shaders/include/{m[2]}"
+        if inner in seen:
+            return ""
+        seen.add(inner)
+        if inner in files:
+            return flatten(files, inner, seen)
+        if m[1] == "minecraft" and m[2] in _STUBS:
+            return (DATA / "stubs" / m[2]).read_text(encoding="utf-8").replace("#version 330\n", "")
+        raise KitError(f"{path} imports <{m[1]}:{m[2]}>, which is not in the pack")
+    text = re.sub(r"^#version.*\n", "", text, count=1)
+    text = _IMPORT.sub(swap, text)
+    return "#version 330\n" + text if top else text
+
+
+def symbols(source: str) -> tuple[list[str], set[str]]:
+    """(functions defined, kit names used) in a flattened shader, comments removed."""
+    code = re.sub(r"//.*|/\*.*?\*/", "", source)
+    return _DEFINE.findall(code), set(re.findall(r"\b(?:mck_|MCK_)\w+", code))
+
+
+def _pack_files(pack) -> dict[str, bytes]:
+    pack = Path(pack)
+    if pack.is_file():
+        import zipfile
+        with zipfile.ZipFile(pack) as z:
+            return {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+    if not pack.is_dir():
+        raise KitError(f"{pack} is not a pack folder or zip")
+    return {f.relative_to(pack).as_posix(): f.read_bytes() for f in sorted(pack.rglob("*")) if f.is_file()}
+
+
+def write_zip(target, files: dict[str, bytes]) -> None:
+    """A zip whose bytes depend on the content only."""
+    import zipfile
+    Path(target).parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in sorted(files):
+            z.writestr(zipfile.ZipInfo(name, (2025, 1, 1, 0, 0, 0)), files[name], zipfile.ZIP_DEFLATED)
+
+
+def check(pack, compile=False, against=()) -> list[str]:
+    """Problems in a built pack (folder, zip or {path: bytes}), empty when it is fine.
+
+    against: other packs in the stack; core shader files that both contain are reported.
+    compile: also run every program through the OpenGL driver (needs EGL, for example Mesa)."""
+    files = pack if isinstance(pack, dict) else _pack_files(pack)
+    problems = []
+    if MANIFEST not in files:
+        return [f"no {MANIFEST}: the pack was not built by this kit"]
+    manifest = json.loads(files[MANIFEST])
+    problems += [f"missing file {f}" for f in manifest["files"] if f not in files]
+    shaders = [p for p in files if p.startswith(CORE) and p.endswith((".vsh", ".fsh"))]
+    owned = set(manifest["files"])
+    problems += [f"{p} was not made by the kit; it wins or loses by pack order" for p in files if p.startswith(CORE) and p not in owned]
+    for path in shaders:
+        try:
+            source = flatten(files, path)
+        except KitError as e:
+            problems.append(str(e))
+            continue
+        defined, used = symbols(source)
+        problems += [f"{path}: {n} is defined twice" for n in sorted({d for d in defined if defined.count(d) > 1})]
+        code = re.sub(r"//.*|/\*.*?\*/", "", source)
+        for name in sorted(used):
+            if name in ("MCK_INTENSITY", "MCK_SEE_THROUGH"):
+                continue
+            if not re.search(rf"(?:\b(?:vec[234]|ivec[234]|mat[234]|float|int|bool|void|sampler2D)\s+|#define\s+|,\s*){name}\b", code):
+                problems.append(f"{path}: {name} is used but never defined")
+    fonts = [p for p in files if re.fullmatch(r"assets/[^/]+/font/.+\.json", p)]
+    for path in fonts:
+        chars = {}
+        for provider in json.loads(files[path])["providers"]:
+            if provider["type"] != "bitmap":
+                continue
+            ns, _, tex = provider["file"].partition(":")
+            if ns != "minecraft" and f"assets/{ns}/textures/{tex}" not in files:
+                problems.append(f"{path}: texture {provider['file']} is missing")
+            for c in "".join(provider["chars"]):
+                if c != "\0" and chars.setdefault(c, tex) != tex:
+                    problems.append(f"{path}: U+{ord(c):04X} is used by {chars[c]} and {tex}")
+    for gid, g in manifest["glyphs"].items():
+        path = f"assets/{NS}/textures/{g['texture']}"
+        if path in files:
+            w, h, px = read_png(files[path])
+            for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+                if bytes(px[(y * w + x) * 4:(y * w + x) * 4 + 4]) != bytes((77, 67, 75, 5)):
+                    problems.append(f"{path}: marker pixels are gone. An image optimiser that drops hidden colours does this; leave this folder out")
+                    break
+    for other in against:
+        theirs = _pack_files(other)
+        problems += [f"{other} also contains {p}; only one can load. Build both parts together with merge" for p in sorted(shaders) if p in theirs]
+    if compile:
+        from core_shader_gl import compile_pack
+        problems += compile_pack(files)
+    return problems
+
+
+def all_combinations(names=None):
+    names = [n for n in (names or FEATURES)]
+    for n in range(1, len(names) + 1):
+        yield from itertools.combinations(names, n)
+
+
+# ---------------------------------------------------------------- command line
+
+EXAMPLE_HUD = {                                                      # fits EXAMPLE
+    "namespace": "station", "every": 5, "plain": "Health {health}   Oxygen {score:station.o2} %",
+    "parts": [
+        {"id": "health", "gauge": "health", "source": "health", "max": 20},
+        {"id": "dash", "gauge": "dash", "source": "score:station.dash", "max": 60},
+        {"id": "oxygen", "number": 3, "slot": "top_right", "source": "score:station.o2", "tint": "aqua", "before": "O2 ", "after": "%"},
+        {"id": "air", "overlay": "vignette", "source": "score:station.o2", "max": 100, "from": 30, "to": 0, "tint": "#101828"},
+        {"id": "warn", "alert": "LOW OXYGEN", "slot": "above_hotbar", "source": "score:station.o2", "max": 100, "below": 15, "tint": "red", "effect": "pulse"}]}
+EXAMPLE = {                                                          # builds as it is; add "art": "my.png" to use your own pictures
+    "features": {
+        "text_effects": {}, "overlays": {}, "world_fx": {}, "sky_display": {},
+        "hud_anchor": {"slots": {"above_hotbar": [0.5, 1, 0, -50]}},
+        "gauges": {"gauges": [{"id": "health", "kind": "bar", "slot": "bottom_left", "offset": [0, 0], "size": [92, 9], "color": "#D94B33"},
+                              {"id": "dash", "kind": "dial", "slot": "bottom_right", "offset": [0, 0], "size": [24, 24], "color": "#1FA7A0"}]},
+        "hide_hud": {"pieces": ["bossbar_white", "bossbar_yellow"]}},      # white for plugins, yellow for the bars of `hud`
+    "palette": {"brand": "#12CB9F"}, "modules": []}
+
+def _describe(name) -> str:
+    f = FEATURES[name]
+    text = f"{name}\n  {f['about']}\n  Trigger: {f['trigger']}\n  Limits:  {f['limits']}"
+    return text + (f"\n  Options: {json.dumps(f['options'])}" if f.get("options") else "")
+
+
+def _load_config(path) -> dict:
+    """{"features": {...}, "palette": {...}, "modules": [...]}; art and module paths are relative to the file."""
+    path = Path(path)
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise KitError(f"cannot read {path}: {e}") from None
+    if "features" not in config:
+        raise KitError(f'{path} needs "features"')
+    if isinstance(config["features"], dict):
+        for options in config["features"].values():
+            for entry in (options or {}).get("images", []) + (options or {}).get("gauges", []):
+                if entry.get("art"):
+                    entry["art"] = str(path.parent / entry["art"])
+    config["modules"] = [path.parent / m for m in config.get("modules", [])]
+    return config
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("list", help="features, triggers and limits")
+    p.add_argument("feature", nargs="?")
+    p.add_argument("--config", action="store_true", help="print an example configuration")
+    p.add_argument("--hud", action="store_true", help="print an example for the hud command")
+    p = sub.add_parser("build", help="write a pack part")
+    p.add_argument("out")
+    p.add_argument("--features", help="comma separated names, or all")
+    p.add_argument("--config", help="JSON file with features, palette and modules")
+    p.add_argument("--merge", action="append", default=[], metavar="PACK", help="resource pack (folder or zip) to include completely; repeat it")
+    p.add_argument("--zip", metavar="FILE", help="also write the finished pack as a zip")
+    p.add_argument("--module", action="append", default=[], metavar="DIR", help="folder with module.json and assets")
+    p.add_argument("--mc", default="1.21.11")
+    p.add_argument("--standalone", action="store_true", help="also write pack.mcmeta")
+    p = sub.add_parser("check", help="verify a built pack (folder or zip)")
+    p.add_argument("pack")
+    p.add_argument("--compile", action="store_true", help="compile with the local OpenGL driver through EGL")
+    p.add_argument("--against", action="append", default=[], metavar="PACK", help="another pack that players load too")
+    p = sub.add_parser("trigger", help="the colour to send")
+    q = sub.add_parser("text", help="a finished text component")
+    q.add_argument("text")
+    for x in (p, q):
+        x.add_argument("--tint", default="white", help="one of " + ", ".join(PALETTE) + ", or a tint of --pack")
+        x.add_argument("--effect", default="none", choices=EFFECTS)
+        x.add_argument("--param", default=None)
+        x.add_argument("--slot")
+        x.add_argument("--source", default="actionbar", choices=SOURCES)
+        x.add_argument("--pack", help="built pack, for its own tints and slots")
+    p = sub.add_parser("overlay", help="a finished title component for a screen effect")
+    p.add_argument("name")
+    p.add_argument("--strength", type=float, default=0.8)
+    p.add_argument("--param", type=int, default=0, help="hurt: angle, 0 front, 64 right, 128 behind")
+    p.add_argument("--color", help="#RRGGBB for fade, iris and the wipes")
+    p.add_argument("--tint", help="#RRGGBB for " + ", ".join(sorted(TINTED_OVERLAYS)))
+    p.add_argument("--plain", help="text for players without the pack")
+    p.add_argument("--pack", help="built pack, needed for overlays of a module")
+    p = sub.add_parser("hud", help="a data pack that keeps a HUD up to date from scores, no plugin")
+    p.add_argument("pack", help="built resource pack with the gauges and slots")
+    p.add_argument("out", help="data pack folder; other files in it stay")
+    p.add_argument("--config", required=True, help="JSON, see `list --hud`")
+    p = sub.add_parser("dimension", help="a data pack with a dimension, its type and its biome")
+    p.add_argument("out")
+    p.add_argument("name", help="namespace:path")
+    p.add_argument("--mood", default="void", choices=MOODS)
+    p.add_argument("--floor", default="minecraft:smooth_stone", help="block of the 25 x 25 floor")
+    p = sub.add_parser("commands", help="commands for every effect of a built pack")
+    p.add_argument("pack")
+    p = sub.add_parser("render", help="draw one glyph effect to a PNG without the game (needs EGL)")
+    p.add_argument("pack")
+    p.add_argument("name")
+    p.add_argument("out")
+    p.add_argument("--color", default="#CC4000")
+    p.add_argument("--opacity", type=int, default=255, help="0..255; for world effects 128 is the start of the clock and 255 the end")
+    p.add_argument("--time", type=float, default=100.0, help="seconds")
+    a = parser.parse_args(argv)
+    try:
+        if a.cmd == "list":
+            if a.hud:
+                print(json.dumps(EXAMPLE_HUD, indent=1))
+            elif a.config:
+                print(json.dumps(EXAMPLE, indent=2))
+            elif a.feature and a.feature not in FEATURES:
+                raise KitError(f"unknown feature {a.feature!r}; choose from {', '.join(FEATURES)}")
+            else:
+                print("\n\n".join(_describe(f) for f in ([a.feature] if a.feature else FEATURES)))
+        elif a.cmd == "build":
+            config = _load_config(a.config) if a.config else {"features": {}}
+            chosen = config["features"] if isinstance(config["features"], dict) else {f: {} for f in config["features"]}
+            for f in (x.strip() for x in (a.features or "").split(",") if x.strip()):
+                chosen.update({n: chosen.get(n, {}) for n in FEATURES if n != "hide_hud"} if f == "all" else {f: chosen.get(f, {})})
+            args = {"features": chosen, "palette": config.get("palette")}
+            if a.merge:
+                if any(Path(m).resolve() == Path(a.out).resolve() for m in a.merge):
+                    raise KitError("OUT must be another folder than the parts, so that you can run the same line again")
+                merged = merge(a.merge, chosen or None)
+                args = {**merged, "palette": {**merged["palette"], **(config.get("palette") or {})}}
+            m = build(out=a.out, mc=a.mc, modules=[*config.get("modules", []), *a.module], standalone=a.standalone, **args)
+            print(f"{a.out}: {len(m['files'])} files, features {', '.join(m['features'])}")
+            if a.zip:
+                write_zip(a.zip, _pack_files(a.out))
+                print(a.zip)
+            for gid, g in m["glyphs"].items():
+                print(f"  {g['kind']:8}{gid:16}\\u{ord(g['char']):04X}  advance {g['advance']}")
+        elif a.cmd == "check":
+            problems = check(a.pack, a.compile, a.against)
+            print("\n".join(problems) if problems else f"{a.pack}: ok" + (", every shader compiles" if a.compile else ""))
+            return 1 if problems else 0
+        elif a.cmd in ("trigger", "text"):
+            param = int(a.param) if a.param and a.param.isdigit() else a.param
+            files_manifest = json.loads(compose(["text_effects", "hud_anchor"])[0][MANIFEST]) if not a.pack else a.pack
+            kit = Kit(files_manifest)
+            if a.cmd == "trigger":
+                print(kit.trigger(a.tint, a.effect, param or 0, a.slot, a.source))
+            else:
+                print(snbt(kit.hud(a.text, a.slot, a.source, a.tint, a.effect) if a.slot else kit.text(a.text, a.effect, a.tint, param)))
+        elif a.cmd == "overlay":
+            kit = Kit(a.pack or json.loads(compose(["overlays"])[0][MANIFEST]))
+            if a.name in COLOR_OVERLAYS and not a.color:
+                raise KitError(f"{a.name} needs --color")
+            print(snbt(kit.overlay(a.name, a.strength, a.param, a.color, a.tint, a.plain)))
+        elif a.cmd == "hud":
+            spec = json.loads(Path(a.config).read_text(encoding="utf-8"))
+            files = live_hud(Kit(a.pack), spec, a.out)
+            ns, folder = spec.get("namespace", "hud"), spec.get("folder", "hud")
+            print(f"{a.out}: {len(files)} files. /reload, then /function {ns}:{folder}/show and /function {ns}:{folder}/hide as a player.")
+            print("Your functions or plugin fill: " + (", ".join(sorted({p["source"][6:] for p in spec["parts"] if p.get("source", "").startswith("score:")})) or "nothing"))
+        elif a.cmd == "dimension":
+            dimension(a.name, a.mood, a.out, a.floor)
+            ns, _, path = a.name.partition(":")
+            print(f"{a.out}: restart the server, then /function {ns}:{path}/enter. The painted sky needs the feature sky_moods in the resource pack.")
+        elif a.cmd == "commands":
+            for what, command in Kit(a.pack).commands():
+                print(f"# {what}\n{command}")
+        elif a.cmd == "render":
+            from core_shader_gl import render_glyph
+            render_glyph(_pack_files(a.pack), a.name, a.out, _rgb(a.color), a.opacity, a.time)
+            print(a.out)
+    except (KitError, OSError, json.JSONDecodeError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

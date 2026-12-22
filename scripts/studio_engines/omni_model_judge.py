@@ -115,16 +115,16 @@ STYLE_SCHOOL_DIAGNOSTIC_SPECS: Dict[str, Dict[str, Any]] = {
 }
 
 DEFAULT_CATALOG_PATH = Path(
-    "/root/omnisamp/rnd_lab/training_corpus/analysis_full/models_catalog.json"
+    "mckit-studio-output/training_corpus/analysis_full/models_catalog.json"
 )
 DEFAULT_CORPUS_EXTRACTED_DIR = Path(
-    "/root/omnisamp/rnd_lab/training_corpus/extracted"
+    "mckit-studio-output/training_corpus/extracted"
 )
 DEFAULT_PRIORS_PATH = Path(
-    "/root/omnisamp/rnd_lab/training_corpus/analysis_full/corpus_archetype_priors.json"
+    "mckit-studio-output/training_corpus/analysis_full/corpus_archetype_priors.json"
 )
 DEFAULT_SPRITE_PRIORS_PATH = Path(
-    "/root/omnisamp/rnd_lab/training_corpus/analysis_full/corpus_priors.json"
+    "mckit-studio-output/training_corpus/analysis_full/corpus_priors.json"
 )
 
 ARCHETYPES: Tuple[str, ...] = (
@@ -1480,7 +1480,7 @@ def build_corpus_archetype_priors(
 def load_archetype_priors(
     priors_path: Union[str, Path] = DEFAULT_PRIORS_PATH,
 ) -> Dict[str, Any]:
-    # The tuned priors exist only on the author's machine; elsewhere the path may not even be readable.
+    # Tuned priors are optional: without a readable file the built-in ones below apply.
     try:
         data = json.loads(Path(priors_path).read_text(encoding="utf-8"))
         if isinstance(data, dict) and isinstance(data.get("archetypes"), dict):

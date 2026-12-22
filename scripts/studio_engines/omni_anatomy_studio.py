@@ -32,7 +32,7 @@ import omni_skin_shader as oss
 
 
 DEFAULT_TRAINING_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/training_history"
+    "mckit-studio-output/rnd_media/training_history"
 )
 
 

@@ -1,299 +1,175 @@
 # Database, Configuration, And Runtime
 
-Use this reference with `mc:build` for YAML/JSON files, JDBC, pooling, migrations, backups, asynchronous I/O, scheduler handoff and shutdown. Database servers, production database files and operator secrets remain external to the plugin JAR.
+Settings files, player data and the threads between them. Load
+[Plugin build and shipping](plugin-build-and-shipping.md) first. Working code: `showcase/rpg/common`
+(`ConfigReader`, `PluginFiles`, `Database`, `PlayerSessions`) with tests.
 
 ## Contents
 
-- [Authority and ownership](#authority-and-ownership)
-- [Configuration formats](#configuration-formats)
-- [Validation, migration, and atomic writes](#validation-migration-and-atomic-writes)
-- [Database and driver choices](#database-and-driver-choices)
-- [Pool and timeout policy](#pool-and-timeout-policy)
-- [Async I/O and game-state handoff](#async-io-and-game-state-handoff)
-- [Database migrations and backups](#database-migrations-and-backups)
-- [Shutdown and recovery](#shutdown-and-recovery)
-- [Security and observability](#security-and-observability)
+- [Which storage](#which-storage)
+- [Configuration](#configuration)
+- [SQLite in one class](#sqlite-in-one-class)
+- [MySQL, MariaDB, PostgreSQL](#mysql-mariadb-postgresql)
+- [Player data: load, change, save](#player-data-load-change-save)
+- [Migrations and backups](#migrations-and-backups)
+- [Shutdown](#shutdown)
+- [Security](#security)
+- [Pitfalls](#pitfalls)
+- [Tests](#tests)
 
-## Authority And Ownership
+## Which Storage
 
-- **Platform contract:** Paper/Purpur/Folia scheduler APIs define where game state may be touched. JDBC/database libraries do not override that ownership.
-- **Kit recommendation:** filesystem, network and database operations run on a bounded plugin-owned executor or documented async scheduler; results return through the correct global, region or entity scheduler.
-- **Project decision:** database engine, driver delivery, pool, schema, durability, backup objectives and degraded behavior depend on deployment evidence.
-
-Keep four artifacts distinct:
-
-1. migration/config templates in source control and the plugin JAR;
-2. driver/pool/parser libraries provisioned at runtime or bundled lawfully;
-3. database server/process managed outside the plugin;
-4. mutable configuration, SQLite files, credentials, backups and user data in operator-owned external storage.
-
-## Configuration Formats
-
-| Format | Good fit | Production cautions |
+| Data | Use | Reason |
 |---|---|---|
-| YAML (`.yml` or `.yaml`) | operator-edited settings and Paper-native configuration | indentation/types, aliases/tags, comment preservation, ambiguous scalar coercion |
-| JSON | machine-generated strict data, caches/manifests, resource/data-pack assets | no comments, duplicate keys, number bounds, schema/version migration |
+| Settings that an owner edits | YAML | comments; everybody knows it |
+| Positions or toggles the plugin writes itself | a separate YAML or JSON file | rewriting never destroys the owner's comments |
+| Player data, one server | SQLite | Paper ships the driver; transactions; one file to back up |
+| Player data, several servers | MySQL, MariaDB or PostgreSQL | several writers |
+| A few values on an item or entity | `PersistentDataContainer` | moves with the object |
 
-`.yml` and `.yaml` are filename extensions for the same YAML language; `plugin.yml` and `paper-plugin.yml` are exact platform filenames. Paper's [configuration guide](https://docs.papermc.io/paper/dev/plugin-configurations/) documents its YAML helpers. JSON or another format is an application choice and requires its own parser and lifecycle.
+Never put a database file, password or real player data into the jar or the repository.
 
-Every mutable file should declare or imply:
+## Configuration
+
+Read files into one immutable object and check everything at that moment. Game code sees only that object.
+
+- Collect **all** problems, then fail once: `classes.yml: classes.winter.skills.frost_lance.mana needs a number`.
+- Check ranges and references too: a quest that names an unknown NPC, a skill id without code, two equal combos.
+- Load with `YamlConfiguration.load(...)`. It throws on a broken file. `JavaPlugin.reloadConfig()` only logs and
+  continues with defaults.
+- Never rewrite the owner's file to add a missing key. For language files, start from the texts in the jar and put the
+  owner's texts on top, so new texts of an update appear by themselves.
+- Reload: read and check first, replace after. On a mistake the old object stays.
+- YAML traps: `no`, `on` and `off` become booleans; `#D9662B` without quotes is a comment; `1.10` is the number 1.1.
+
+Write files that the plugin owns in one step, off the main thread. After a crash the old or the new file is there,
+never half of one:
+
+```java
+Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+Files.writeString(temporary, content);
+Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+```
+
+The temporary file must be in the same folder. An atomic move between two disks fails.
+
+## SQLite In One Class
+
+One file, one connection, one thread. SQLite has a single writer anyway, and a queue gives something more valuable than
+speed: a load after a quick reconnect always sees the save from the quit before it.
+
+```java
+Class.forName("org.sqlite.JDBC");                       // Paper has the driver, nothing to shade
+connection = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
+// PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON
+thread = Executors.newSingleThreadExecutor();
+
+public <T> CompletableFuture<T> submit(Work<T> work) {
+    CompletableFuture<T> future = new CompletableFuture<>();
+    try {
+        thread.execute(() -> {
+            try { future.complete(transaction(connection, work)); }
+            catch (Throwable failure) { future.completeExceptionally(failure); }
+        });
+    } catch (RejectedExecutionException closed) { future.completeExceptionally(closed); }
+    return future;
+}
+```
+
+Each unit of work is one transaction: commit at the end, roll back on any exception. Use the same driver version in
+tests as the server (`testRuntimeOnly("org.xerial:sqlite-jdbc:3.49.1.0")` for Paper 1.21.11).
+
+## MySQL, MariaDB, PostgreSQL
+
+- Use a pool. HikariCP (7.1.0 in December 2026) is the usual one and is not part of Paper: shade and relocate it, or
+  load it as a library.
+- Paper 1.21.11 ships MySQL Connector/J 9.2.0. It has no PostgreSQL driver.
+- Start with `maximumPoolSize` 4 to 8. More connections than the database can serve make everything slower.
+- Set `connectionTimeout`, a socket timeout, and a limit for waiting work. A dead database must end in an error message,
+  not in a growing queue.
+- Two servers may hold the same player for a moment during a switch. Use a version column or a lock row, and let the new
+  server wait until the old one has saved.
+- Retry only network errors, a few times, with a pause. A wrong password does not get better.
+
+## Player Data: Load, Change, Save
 
 ```text
-format/schema version
-stable namespaced identifiers
-required and optional keys
-types, ranges, lengths, enum values and cross-field invariants
-unknown-key policy
-default provenance
-migration path and downgrade behavior
-secret source (never an artifact default)
+join   -> load on the database thread -> back through player.getScheduler() -> keep in memory
+play   -> change memory only, mark dirty
+timer  -> save dirty players (every 60 s)
+quit   -> save if dirty, forget
+stop   -> save dirty players, wait up to 10 s, close
 ```
 
-**Kit recommendations:**
+Rules that prevent lost progress:
 
-- Parse into an immutable typed snapshot; do not let gameplay code walk mutable parser trees.
-- Reject duplicate JSON keys and unsafe YAML tags. Configure alias, nesting, input-size and collection-size limits in the chosen parser.
-- Treat unknown keys deliberately: fail for machine-owned files; warn and preserve when forward-compatible operator configuration needs it.
-- Keep shipped defaults separate from the operator file. Merge missing defaults in memory and avoid rewriting a valid file merely to reformat it or destroy comments.
-- Do not assume `${ENV_VAR}` interpolation. Implement an explicit, allowlisted secret/environment resolver if the product requires it, and redact resolved values.
-- Validate all cross-file references before swapping the active snapshot.
+1. **Loading failed is not "new player".** Without data the feature is off and nothing is saved.
+2. The load comes back after the player left: `entity.getScheduler()` drops the task by itself. Check
+   `player.isConnected()` as well.
+3. Give the saver an immutable copy. The game changes the original while the thread writes.
+4. A failed save marks the player dirty again.
+5. Things that belong together go into one transaction: "quest finished" and "petals paid" in the same save. After a
+   crash the player has both or neither.
 
-## Validation, Migration, And Atomic Writes
+## Migrations And Backups
 
-Apply configuration transactionally:
-
-1. read bounded bytes without modifying the active file;
-2. parse with safe limits;
-3. validate schema and semantics;
-4. migrate a copy one version at a time;
-5. prepare dependent resources (pool, caches, adapters);
-6. atomically swap the in-memory snapshot;
-7. close replaced resources;
-8. persist only when a migration/default materialization is intentional.
-
-On any failure, retain the previous working snapshot and report the file plus safe validation path; never print secrets or the complete document.
-
-Java example for same-directory atomic replacement of already-validated bytes:
+SQLite has a free version number in the file:
 
 ```java
-static void atomicReplace(Path target, byte[] validatedBytes) throws IOException {
-    Path absolute = target.toAbsolutePath().normalize();
-    Path directory = Objects.requireNonNull(absolute.getParent());
-    Files.createDirectories(directory);
-    Path temp = Files.createTempFile(
-        directory,
-        "." + absolute.getFileName(),
-        ".tmp"
-    );
-    boolean moved = false;
-    try {
-        try (FileChannel channel = FileChannel.open(
-            temp,
-            StandardOpenOption.WRITE,
-            StandardOpenOption.TRUNCATE_EXISTING
-        )) {
-            ByteBuffer buffer = ByteBuffer.wrap(validatedBytes);
-            while (buffer.hasRemaining()) {
-                channel.write(buffer);
-            }
-            channel.force(true);
-        }
-        try {
-            Files.move(
-                temp,
-                absolute,
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING
-            );
-            moved = true;
-        } catch (AtomicMoveNotSupportedException unsupported) {
-            throw new IOException("Atomic replacement is unavailable", unsupported);
-        }
-    } finally {
-        if (!moved) {
-            Files.deleteIfExists(temp);
-        }
-    }
-}
+int version = query("PRAGMA user_version");
+for (int next = version; next < MIGRATIONS.size(); next++)
+    transaction: run MIGRATIONS.get(next), then "PRAGMA user_version=" + (next + 1)
 ```
 
-Create the temporary file on the target filesystem. Test replacement semantics on every supported OS/filesystem. `force(true)` plus atomic rename reduces risk but is not a universal durability guarantee; directory metadata flush semantics vary. If atomic move is unavailable, choose and document a backup/journal recovery protocol rather than silently falling back to an in-place write. See Java [`Files.move`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html#move(java.nio.file.Path,java.nio.file.Path,java.nio.file.CopyOption...)).
+- Only append to the list. Never edit a script that was released.
+- Refuse to start when the file is newer than the plugin. An old plugin would damage it.
+- On MySQL most `ALTER TABLE` statements commit at once and cannot be rolled back. Make each step safe to run again.
+- Before a step that deletes or rewrites data, make a copy: `VACUUM INTO 'backup.db'` works on an open SQLite file.
+  Copying the `.db` file alone misses what is still in the `-wal` file.
+- A backup counts after you have restored it once.
 
-## Database And Driver Choices
+## Shutdown
 
-| Deployment | Suitable when | Driver/pool notes |
-|---|---|---|
-| PostgreSQL/MySQL/MariaDB server | multiple servers/nodes, larger datasets, remote administration | external server; vendor JDBC driver; bounded pool; network/TLS/timeouts |
-| SQLite file | one server/process, simple local operations, operator accepts file-level concurrency/recovery | external data file; SQLite JDBC/native engine library may be bundled/provisioned; usually one/few connections and one writer path |
-| Operator-provided `DataSource`/driver | managed hosting exposes an explicit supported contract | verify classloader visibility, version and lifecycle; fail clearly when absent |
+`onDisable` runs on the main thread and the server waits for it.
 
-Do not package PostgreSQL/MySQL/MariaDB server software or a live database in the plugin. An SQLite JDBC artifact may contain the SQLite engine as a native library; that is a driver/runtime choice, not permission to package the mutable `.db` file.
+1. Cancel timers and unregister listeners, so nothing new starts.
+2. Queue the last saves.
+3. `thread.shutdown()`, then `awaitTermination(10, SECONDS)`. Log an error when it is not enough.
+4. Close the connection or pool.
 
-A driver is not always excluded. Choose one delivery strategy per supported deployment:
+The entity, region and async schedulers do not run your tasks after the plugin is disabled. A save that is started there
+is lost; use your own thread and wait for it.
 
-- Paper `plugin.yml` `libraries`: runtime download/classpath with Paper's documented constraints;
-- shaded in the plugin: offline/self-contained, but larger artifact, native/service-resource and license obligations;
-- external/operator provider: smallest artifact, but only valid with a documented classloader and version contract;
-- Paper Plugin loader: custom resolution under an experimental Paper Plugin contract.
+## Security
 
-If shading a JDBC driver, preserve `META-INF/services/java.sql.Driver`, native resources and license notices, then test from the final JAR. If using `runtimeOnly`, remember a normal Gradle JAR does not embed or provision it.
+- `PreparedStatement` for every value. A table or column name from a config needs a fixed list of allowed names.
+- The database user may change its own schema and nothing else.
+- Never log a JDBC URL with a password, not in an exception either.
+- Player names in a MiniMessage text go through `Placeholder.unparsed`. Otherwise a name or an anvil text can carry tags.
+- Build file names from UUIDs, never from player input.
 
-Official driver sources include [pgJDBC](https://jdbc.postgresql.org/), [MySQL Connector/J](https://dev.mysql.com/doc/connector-j/en/), [MariaDB Connector/J](https://mariadb.com/kb/en/about-mariadb-connector-j/), and [Xerial SQLite JDBC](https://github.com/xerial/sqlite-jdbc). Pin an exact compatible release and verify its license/checksum.
+## Pitfalls
 
-## Pool And Timeout Policy
-
-Use a JDBC `DataSource`; a bounded pool such as [HikariCP](https://github.com/brettwooldridge/HikariCP) is a common project choice, not a Paper requirement. For SQLite, measure whether a pool helps; many connections do not create many concurrent writers.
-
-Kotlin example with all values supplied by validated configuration:
-
-```kotlin
-fun openDataSource(config: DatabaseConfig): HikariDataSource {
-    require(config.maxConnections > 0)
-    require(config.minimumIdle in 0..config.maxConnections)
-    require(!config.jdbcUrl.contains('\n'))
-
-    val hikari = HikariConfig().apply {
-        poolName = "ExamplePlugin-database"
-        jdbcUrl = config.jdbcUrl
-        username = config.username
-        password = config.password
-        maximumPoolSize = config.maxConnections
-        minimumIdle = config.minimumIdle
-        connectionTimeout = config.connectTimeout.toMillis()
-        validationTimeout = config.validationTimeout.toMillis()
-        idleTimeout = config.idleTimeout.toMillis()
-    }
-    return HikariDataSource(hikari)
-}
-```
-
-Validate library-specific minimum/maximum values before construction. Size the pool from database capacity and measured concurrent queries, not player count alone. Bound the plugin executor too; an unbounded queue in front of a small pool converts overload into stale work and memory growth.
-
-Set multiple limits:
-
-- pool acquisition/connection timeout;
-- driver network/connect/socket timeout where supported;
-- JDBC statement/query timeout and transaction deadline;
-- bounded retry count with jitter only for transient/idempotent work;
-- overall feature deadline and cancellation/lifecycle check.
-
-Do not retry authentication, syntax, constraint or migration-checksum failures. Never log the full JDBC URL when it can contain credentials.
-
-## Async I/O And Game-State Handoff
-
-Model ownership, not merely `sync` versus `async`:
-
-| Work/result | Owner |
+| Symptom | Cause |
 |---|---|
-| SQL, files, HTTP, compression, pure computation | bounded async executor/scheduler |
-| block/chunk/location mutation | region scheduler for that location |
-| entity/player mutation | that entity's scheduler, including retirement handling |
-| time/weather/global rules/console-owned state | global-region scheduler |
+| Lag spike on join | SQL on the main thread |
+| Progress lost after a fast reconnect | load and save ran on different threads |
+| Quest reward paid twice after a crash | reward and quest state saved separately |
+| `SQLITE_BUSY` | a second connection to the same file |
+| Server hangs on stop | waiting without a time limit |
+| `IllegalStateException: async` | Bukkit call inside `thenAccept`; go through the entity scheduler |
 
-Java example for Paper/Folia targets exposing `EntityScheduler`:
+## Tests
 
-```java
-private CompletableFuture<PlayerSnapshot> loadSnapshot(UUID playerId) {
-    return CompletableFuture
-        .supplyAsync(() -> repository.load(playerId), ioExecutor)
-        .orTimeout(readTimeout.toMillis(), TimeUnit.MILLISECONDS);
-}
+With a temporary folder and the real driver, no server is needed:
 
-void loadAndApply(Player player) {
-    UUID expectedId = player.getUniqueId(); // capture on the owning context
-    loadSnapshot(expectedId).whenComplete((snapshot, failure) -> {
-        if (failure != null) {
-            logStorageFailure(expectedId, failure); // no Bukkit state here
-            return;
-        }
-        boolean accepted = player.getScheduler().execute(
-            plugin,
-            () -> {
-                if (player.isOnline() && player.getUniqueId().equals(expectedId)) {
-                    applySnapshot(player, snapshot);
-                }
-            },
-            () -> { }, // retired callback: no world/entity mutation
-            1L
-        );
-        if (!accepted) {
-            recordDiscardedResult(expectedId);
-        }
-    });
-}
-```
+- 200 queued writes, close, open again: all 200 are there;
+- an exception in the second statement removes the first one;
+- each migration runs once and keeps the data; a newer file is refused;
+- save and load in a loop always returns the last save;
+- the config files inside the jar are valid, and two broken values give two messages;
+- all language files have the same keys.
 
-Kotlin example for a location-owned result:
-
-```kotlin
-fun loadAndApply(targetOnOwnerThread: Location) {
-    val target = targetOnOwnerThread.clone()
-    val targetWorld = requireNotNull(target.world) { "Target world is unavailable" }
-    val lookup = BlockKey(
-        targetWorld.uid,
-        target.blockX,
-        target.blockY,
-        target.blockZ,
-    )
-
-    CompletableFuture
-        .supplyAsync({ repository.loadBlockPlan(lookup) }, ioExecutor)
-        .orTimeout(readTimeout.toMillis(), TimeUnit.MILLISECONDS)
-        .whenComplete { plan, failure ->
-            if (failure != null) {
-                logStorageFailure(lookup, failure)
-            } else {
-                server.regionScheduler.execute(this, target) {
-                    val currentWorld = server.getWorld(lookup.worldId)
-                    if (currentWorld != null && currentWorld === targetWorld) {
-                        applyBlockPlan(currentWorld, lookup, plan)
-                    }
-                }
-            }
-        }
-}
-```
-
-The examples are target-specific patterns, not universal APIs. Compile against the selected Paper artifact. A scheduler adapter should cover older/other targets and encode lifecycle behavior. Never call Bukkit/Paper getters from the I/O callback except the documented thread-safe scheduler entry point; re-resolve state inside the owner callback.
-
-## Database Migrations And Backups
-
-Treat schema migrations as immutable release resources:
-
-- monotonic ID/version, description, exact checksum and supported engine;
-- one migration owner at a time; use a database lock/advisory-lock strategy for shared deployments;
-- applied-migration table with success/checksum; refuse edited or partially applied history;
-- forward-only by default; a rollback is a separately tested migration/restore plan;
-- explicit transaction boundary, noting that DDL transaction semantics differ by engine;
-- prepared statements and bounded batches for data rewrites;
-- readiness remains false until required migrations succeed.
-
-Back up before destructive/data-format migrations. For a remote database, use a vendor-consistent backup/snapshot. For SQLite, quiesce/checkpoint and use a SQLite-aware backup method; do not copy a live file blindly. Define and test recovery point/time objectives, encryption, retention, access control and an actual restore drill.
-
-Run long migrations outside tick/region callbacks. On enable, either complete a bounded bootstrap before exposing features or enter a clear `STARTING/DEGRADED` state while async initialization proceeds. Do not accept writes before schema readiness.
-
-## Shutdown And Recovery
-
-Shutdown order:
-
-1. mark `STOPPING` and reject new work;
-2. unregister entry points/services and cancel producers;
-3. wait a bounded interval for tracked idempotent operations;
-4. cancel/record remaining work and rollback open transactions;
-5. close the `DataSource`/pool;
-6. shut down plugin executors and confirm no threads remain;
-7. persist safe diagnostics/checkpoints without blocking indefinitely.
-
-Do not synchronously save every player on the tick/region thread during disable. Persist continuously or enqueue idempotent writes earlier, then keep the disable drain short and bounded. Test process termination, database loss, partial migration, duplicate reward/write, reconnect, server transfer and restart recovery.
-
-## Security And Observability
-
-- Use least-privilege database accounts, TLS/authentication appropriate to the deployment, prepared statements and allowlists for dynamic identifiers.
-- Keep credentials in operator secret storage or restricted external config; exclude them from defaults, Git, logs, metrics, exceptions, SBOMs and diagnostics.
-- Normalize paths under the plugin data directory, reject traversal/symlink escape, and set restrictive file permissions where supported.
-- Encrypt sensitive backups and document key rotation. Do not invent application encryption without a key-management plan.
-- Record schema version, migration duration, pool active/idle/wait counts, acquisition/query latency, timeout/error class, async queue depth and dropped work.
-- Use low-cardinality metric labels; never label by player UUID, SQL text, connection URL or secret.
-- Health/readiness must distinguish database unavailable, migration pending, pool saturated and platform handoff rejected.
-
-Primary platform sources: [Paper configuration](https://docs.papermc.io/paper/dev/plugin-configurations/) and [Paper/Folia scheduler ownership](https://docs.papermc.io/paper/dev/folia-support/).
+Sources: [Paper: using databases](https://docs.papermc.io/paper/dev/using-databases/),
+[Paper: configuration](https://docs.papermc.io/paper/dev/plugin-configurations/),
+[SQLite WAL](https://www.sqlite.org/wal.html), [HikariCP](https://github.com/brettwooldridge/HikariCP).

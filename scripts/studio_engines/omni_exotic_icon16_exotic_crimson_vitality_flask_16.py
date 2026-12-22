@@ -36,13 +36,13 @@ FRAMETIME_TICKS = 3
 GIF_SIZE = 256
 
 DEFAULT_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v110_exotic_icons16"
     "/exotic_crimson_vitality_flask_16"
 )
 
 DEFAULT_DROPIN_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/icons_16"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/icons_16"
 )
 
 RGB = Tuple[int, int, int]

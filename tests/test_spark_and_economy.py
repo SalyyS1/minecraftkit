@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import bot_pool_env  # noqa: E402
 import mcp_server  # noqa: E402
 
 
@@ -73,7 +74,7 @@ class SparkAndEconomyTests(unittest.TestCase):
         self.assertIn("ECON-ARB-001", codes)
         self.assertIn("ECON-NEG-002", codes)
         self.assertEqual(bad["concurrent_race_qa_plan"]["bot_count"], 6)
-        self.assertEqual(bad["concurrent_race_qa_plan"]["estimated_ram_mb"], 6 * 42)
+        self.assertEqual(bad["concurrent_race_qa_plan"]["estimated_ram_mb"], 6 * bot_pool_env.BOT_PROCESS_MB)
 
         good = self._call(
             "mc_bot_simulate_economy_stress",

@@ -16,59 +16,48 @@ def generate_plugin_release_notes(
     fixes: list[str] | None = None,
     qa_passed_stages: int = 0,
     qa_total_stages: int = 0,
-    folia_ready: bool = True,
-    exploit_audit_grade: str = "A",
+    folia_ready: bool | None = None,
+    exploit_audit_grade: str = "",
     language: str = "bilingual",
 ) -> dict[str, Any]:
     name = (plugin_name or "MyPlugin").strip() or "MyPlugin"
     ver = (version or "1.0.0").strip() or "1.0.0"
-    vers = ", ".join(mc_versions or ["1.21.4", "1.21.11", "26.3"])
-    plats = ", ".join(platforms or ["Paper", "Folia", "Purpur"])
-    hi = highlights or ["Improved stability and autonomous QA coverage."]
-    fx = fixes or ["Fixed edge cases verified by headless bot regression stages."]
     lang = (language or "bilingual").strip().lower()
+    # Only what the caller supplied is printed; nothing is claimed on their behalf.
+    facts = {
+        "en": [("Supported platforms", ", ".join(platforms or [])), ("Minecraft", ", ".join(mc_versions or []))],
+        "vi": [("Nền tảng hỗ trợ", ", ".join(platforms or [])), ("Minecraft", ", ".join(mc_versions or []))],
+    }
+    claims: list[str] = []
+    if qa_total_stages > 0:
+        claims.append(f"Bot test steps passed: `{qa_passed_stages}/{qa_total_stages}`")
+    if folia_ready is not None:
+        claims.append(f"Folia: `{'READY' if folia_ready else 'PAPER-ONLY'}`")
+    if exploit_audit_grade:
+        claims.append(f"Exploit audit grade: `{exploit_audit_grade}`")
+    qa_badge = " · ".join(claims)
 
-    qa_badge = (
-        f"Verified `{qa_passed_stages}/{qa_total_stages}` Autonomous Bot Stages · "
-        f"Folia: `{'READY' if folia_ready else 'PAPER-ONLY'}` · Anti-Exploit Grade: `{exploit_audit_grade}`"
-    )
+    def section(code: str, suffix: str, quality: str, new: str, fixed: str) -> str:
+        lines = [f"## {name} v{ver}{suffix}"]
+        known = [f"**{label}:** {value}" for label, value in facts[code] if value]
+        if known:
+            lines.append(" | ".join(known))
+        if qa_badge:
+            lines.append(f"> **{quality}:** {qa_badge}")
+        for heading, items in ((new, highlights), (fixed, fixes)):
+            if items:
+                lines += ["", f"### {heading}", *[f"- {item}" for item in items]]
+        return "\n".join(lines) + "\n"
 
-    en_lines = [
-        f"## {name} v{ver}",
-        f"**Supported Platforms:** {plats} | **Minecraft:** {vers}",
-        f"> **MinecraftKit QA Proof:** {qa_badge}",
-        "",
-        "### Highlights",
-        *[f"- {item}" for item in hi],
-        "",
-        "### Bug Fixes & Hardening",
-        *[f"- {item}" for item in fx],
-    ]
-
-    vi_lines = [
-        f"## {name} v{ver} (Tiếng Việt)",
-        f"**Nền tảng hỗ trợ:** {plats} | **Minecraft:** {vers}",
-        f"> **Chứng nhận kiểm thử tự động MinecraftKit:** {qa_badge}",
-        "",
-        "### Điểm nổi bật",
-        *[f"- {item}" for item in hi],
-        "",
-        "### Sửa lỗi & Tối ưu",
-        *[f"- {item}" for item in fx],
-    ]
-
-    if lang == "en":
-        md = "\n".join(en_lines) + "\n"
-    elif lang == "vi":
-        md = "\n".join(vi_lines) + "\n"
-    else:
-        md = "\n".join(en_lines) + "\n\n---\n\n" + "\n".join(vi_lines) + "\n"
-
-    discord_announcement = (
-        f"🚀 **{name} v{ver} is live!** ({plats} · MC {vers})\n"
-        f"✅ QA Proof: {qa_badge}\n"
-        + "\n".join(f"• {item}" for item in hi[:5])
-    )
+    english = section("en", "", "Tests", "Highlights", "Bug fixes")
+    vietnamese = section("vi", " (Tiếng Việt)", "Kiểm thử", "Điểm nổi bật", "Sửa lỗi")
+    md = {"en": english, "vi": vietnamese}.get(lang, f"{english}\n---\n\n{vietnamese}")
+    where = " · ".join(value for _label, value in facts["en"] if value)
+    discord_announcement = "\n".join([
+        f"**{name} v{ver} is live!**" + (f" ({where})" if where else ""),
+        *([qa_badge] if qa_badge else []),
+        *[f"• {item}" for item in (highlights or [])[:5]],
+    ])
 
     return {
         "ok": True,

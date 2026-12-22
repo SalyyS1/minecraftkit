@@ -133,6 +133,19 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 
 **Furniture.** Follow vanilla block sizes. Add thickness changes, legs that taper or lean, and one lived-in detail. Texture should carry the wood grain and nails.
 
+**Chunky class cast (player classes, city NPCs, queue models).** A proven recipe for a set that reads at small size:
+
+- Proportions: legs 6 units, torso 12 x 12 x 6, arms 5 x 12 x 5, head 8 x 7 x 8. About 28 to 35 units tall, 55 to 80 cubes, 7 to 15 bones, one 128 x 128 texture at 1 texel per unit.
+- One oversized item owns the outline: a hood, a horned helmet, a beard, a shield. It is made of thick boxes, not planes.
+- Everything that flares is a box turned 22.5 degrees around Z: pauldrons, skirt panels, cuffs, hat brims. Beards and hair are 5 to 10 small boxes at different turns.
+- Clothing edges sit on a shell 0.2 units larger than the body, with cutouts. Add the same shell turned inside out (swap `from` and `to`), so the inner side shows through the gaps.
+- Paint flat patches 2 to 3 texels wide with 1-texel borders in the accent metal. Emblems are 5 to 9 texels. Repeat one motif, such as nested squares, on every armour piece.
+- Rest pose has attitude: hands on the weapon, a turned head, uneven feet. A straight T-stance looks unfinished.
+- Clips for a selection screen: `idle` (2 s loop), `spawn` (1.2 to 1.8 s, ends in the idle pose), and `preview`, which is `spawn` followed by two idles.
+- For a whole cast, write one shared base script (skeleton, colour ramps, borders, emblem) and finish one character before you start the others.
+
+**Living NPC.** City and tavern scenes from professional packs use idles of 5 to 30 seconds with 150 to 700 keys: the character works, checks something, looks around, then repeats. Add a short `see_player` or `interact` clip that starts from the idle pose.
+
 **Character with props.** Solve the arm from the real position of the prop, and check hand contact from two angles. Sample the whole clip for the head and hair passing through the props; single stills hide it.
 
 **Film in one model.** Move a `camera` and a `camera_target` bone, and cut with `step` keys on both at once. Fake light with glow parts, painted pools of light and warm duplicates that are swapped in by scale.

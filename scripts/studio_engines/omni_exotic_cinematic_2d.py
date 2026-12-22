@@ -31,16 +31,16 @@ SCHEMA_VERSION = "6.4"
 WAVE_ID = "v11.0_exotic_2d"
 
 V110_EXOTIC_2D_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v110_exotic_2d"
 )
 
 DROPIN_SPRITES_2D_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/sprites_2d"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/sprites_2d"
 )
 
 REVIEW_REPORT_PATH = Path(
-    "/root/omnisamp/rnd_lab/reviews/v110_exotic_2d_sprites.json"
+    "mckit-studio-output/reviews/v110_exotic_2d_sprites.json"
 )
 
 EXOTIC_2D_SLUGS: Tuple[str, ...] = (

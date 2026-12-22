@@ -44,13 +44,13 @@ from PIL import Image
 RGBA = Tuple[int, int, int, int]
 
 DEFAULT_PACK_ROOT = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/ui_resourcepack"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/ui_resourcepack"
 )
 DEFAULT_PROOF_PATH = Path(
-    "/root/omnisamp/rnd_lab/reviews/ex_v12_portraits_dialog_proof.png"
+    "mckit-studio-output/reviews/ex_v12_portraits_dialog_proof.png"
 )
 DEFAULT_REPORT_PATH = Path(
-    "/root/omnisamp/rnd_lab/reviews/ex_v12_portraits_dialog_report.json"
+    "mckit-studio-output/reviews/ex_v12_portraits_dialog_report.json"
 )
 
 # Shared core palette (0% #000000, binary alpha only)

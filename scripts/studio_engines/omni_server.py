@@ -24,13 +24,17 @@ import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 import zlib
 
-import httpx
 import nbtlib
 from nbtlib import Byte, ByteArray, Compound, Int, IntArray, List as NbtList, Long, LongArray, Short, String
 import numpy as np
 import yaml
 
-USER_AGENT = "OmniServer/3.0 (ops@omnisamp.gg)"
+try:
+    import httpx
+except ModuleNotFoundError:  # only the server-jar and plugin downloads need it
+    httpx = None  # type: ignore[assignment]
+
+USER_AGENT = "MinecraftKit (https://github.com/SalyyS1/minecraftkit)"
 FILL_V3_BASE = "https://fill.papermc.io/v3"
 PURPUR_V2_BASE = "https://api.purpurmc.org/v2"
 MODRINTH_V2_BASE = "https://api.modrinth.com/v2"

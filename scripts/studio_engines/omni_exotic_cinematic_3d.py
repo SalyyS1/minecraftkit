@@ -32,14 +32,14 @@ import omni_skin_shader as oss
 
 
 STAGING_STUDIO_V50 = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50"
 )
 DROPIN_MODELS_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/models"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/models"
 )
 REPORT_JSON_PATH = Path(
-    "/root/omnisamp/rnd_lab/reviews/v110_exotic_3d_models.json"
+    "mckit-studio-output/reviews/v110_exotic_3d_models.json"
 )
 
 

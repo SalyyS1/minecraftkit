@@ -34,13 +34,13 @@ DISPLAY_NAME = "Nightblade Shade Twin Daggers"
 
 STAGING_DIR = (
     Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/studio_v50/weapons"
     )
     / SLUG
 )
 DROPIN_MODELS_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/models"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/models"
 )
 
 # Canonical Nightblade Shade palette

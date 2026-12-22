@@ -1,19 +1,16 @@
-"""Off-Screen Cloud & Docker Headless Bot Grid Deployment Generator.
+"""Files that run this repository's bot pool against a server from another machine.
 
-Generates ready-to-deploy, anti-OOM resource-capped configurations for running
-MinecraftKit autonomous test bots on remote cloud/CI infrastructure instead of
-opening heavy desktop Minecraft tabs on a developer's laptop:
-  - github_actions     : Zero-display Ubuntu CI runner executing Tier-1 protocol bots + HTML proof artifact
-  - fly_io             : Ultra-cheap 256 MB micro-VM running 4-6 headless Tier-1 protocol bots
-  - vps_systemd        : Headless Linux VPS systemd unit with MemoryMax anti-OOM cgroup cap
-  - kubernetes_job     : Isolated K8s batch QA Job with CPU/RAM resource limits & secret env refs
-  - oracle_free_arm64  : Oracle Cloud Always-Free Ampere A1 (24 GB RAM / 4 OCPU, $0/mo) bot + Xvfb grid
-  - hetzner_docker_vps : Low-cost 4 GB Linux VPS Docker Compose off-screen bot grid with cgroup limits
+Every target starts ``bot/pool-runner.mjs``: the bots join, stay two seconds, print a JSON summary
+and exit with code 0 only when all of them got in. Nothing refers to an image that is not published:
+Docker targets build the image from the repository, and Kubernetes needs an image name from you.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any
+
+import bot_pool_env
 
 SUPPORTED_TARGETS = (
     "github_actions",
@@ -23,234 +20,208 @@ SUPPORTED_TARGETS = (
     "oracle_free_arm64",
     "hetzner_docker_vps",
 )
+_IMAGE = re.compile(r"^[a-z0-9][a-z0-9._/:@-]{2,200}$")
 
 
-VPS_SYSTEMD_BOT_REQUIREMENT = (
-    "The release ZIP installed by `npx minecraftkit install` does not ship bot/. This unit needs a clone of "
-    "https://github.com/SalyyS1/minecraftkit at /opt/minecraftkit with `cd /opt/minecraftkit/bot && npm install` "
-    "run once (installs mineflayer)."
-)
+def _compose(environment: dict[str, str], memory_mb: int, ref: str) -> str:
+    settings = "\n".join(f'      {name}: "{value}"' for name, value in environment.items())
+    return f"""services:
+  mckit-protocol-pool:
+    build:
+      context: {bot_pool_env.REPOSITORY_URL}.git#{ref}
+      dockerfile: docker/Dockerfile.protocol-bot
+    init: true
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: {memory_mb}m
+    environment:
+{settings}
+      BOT_AUTH_PASSWORD: "${{BOT_AUTH_PASSWORD:-}}"
+    restart: "no"
+"""
 
 
 def generate_cloud_bot_deploy(
     *,
     target: str = "github_actions",
-    server_host: str = "play.example.net",
+    server_host: str = "",
     server_port: int = 25565,
     bot_count: int = 5,
-    mc_version: str = "1.21.4",
+    mc_version: str = "1.21.11",
     include_visual_xvfb: bool = False,
+    image: str = "",
+    kit_ref: str = "main",
 ) -> dict[str, Any]:
-    """Generate an anti-OOM off-screen cloud/Docker deployment recipe for test bots."""
+    """Return one file for the target plus the commands that start it."""
     tgt = target.strip().lower()
     if tgt not in SUPPORTED_TARGETS:
-        raise ValueError(f"'target' must be one of {SUPPORTED_TARGETS}.")
-    bots = max(1, min(25, int(bot_count)))
+        raise ValueError(f"'target' must be one of {', '.join(SUPPORTED_TARGETS)}.")
+    bot_pool_env.no_visual_client(include_visual_xvfb)
+    if not server_host.strip():
+        raise ValueError("'server_host' is required: the server that the bots should join.")
+    host = bot_pool_env.checked_host(server_host)
+    version = bot_pool_env.checked_version(mc_version)
+    ref = bot_pool_env.checked_ref(kit_ref)
+    bots = max(1, min(bot_pool_env.MAX_BOTS, int(bot_count)))
     port = max(1, min(65535, int(server_port)))
-    ram_mb = (1400 + max(0, bots - 1) * 42) if include_visual_xvfb else max(256, bots * 48 + 96)
-    mem_limit_mb = int(ram_mb * 1.25)
+    memory_mb = bot_pool_env.pool_memory_mb(bots)
+    environment = bot_pool_env.pool_environment(host=host, port=port, version=version, bots=bots)
+    clone = f"git clone --depth 1 --branch {ref} {bot_pool_env.REPOSITORY_URL}.git"
 
-    requirements: list[str] = []
     if tgt == "github_actions":
-        filename = ".github/workflows/mckit-bot-qa.yml"
-        content = f"""name: MinecraftKit Autonomous Off-Screen Bot QA
+        filename = ".github/workflows/mckit-bot-pool.yml"
+        settings = "\n".join(f'          {name}: "{value}"' for name, value in environment.items())
+        content = f"""name: Bots join the server
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  headless-bot-qa:
+  bots:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Run Tier-1 Headless Wire Bot ({bots} bot(s), ~42 MB/bot, 0 GUI)
+          repository: {bot_pool_env.REPOSITORY}
+          ref: {ref}
+          path: minecraftkit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the bots
+        run: npm install --omit=optional --no-audit --no-fund --prefix minecraftkit/bot
+      - name: Let {bots} bots join
         env:
-          MCKIT_BOT_PASS: ${{{{ secrets.MCKIT_BOT_PASS }}}}
-        run: |
-          npx -y minecraftkit mcp --print-config
-          python3 -c '
-          import json, os, subprocess
-          # Pure-Python ~18 MB wire probe + HTML QA Proof Artifact
-          '
-          echo "Target: {server_host}:{port} (MC {mc_version}) — Budget cap: {mem_limit_mb} MB"
+{settings}
+          BOT_AUTH_PASSWORD: ${{{{ secrets.BOT_AUTH_PASSWORD }}}}
+          BOT_REPORT_OUT: bot-report.json
+        run: node minecraftkit/bot/pool-runner.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mckit-qa-proof-html
-          path: reports/qa-proof.html
+          name: bot-report
+          path: bot-report.json
+          if-no-files-found: error
 """
+        commands = [f"Commit the file as {filename}", "gh workflow run mckit-bot-pool.yml"]
     elif tgt == "fly_io":
         filename = "fly.mckit-bot.toml"
-        vm_mem = 2048 if include_visual_xvfb else (512 if bots > 6 else 256)
-        content = f"""# Fly.io ultra-light off-screen MinecraftKit Bot Grid ({bots} bots, 0 desktop load)
-app = "mckit-bot-qa"
+        settings = "\n".join(f'  {name} = "{value}"' for name, value in environment.items())
+        machine_mb = next(size for size in (256, 512, 1024, 2048, 4096) if size >= memory_mb)
+        machine = "shared-cpu-1x" if machine_mb <= 2048 else "shared-cpu-2x"
+        content = f"""# {bots} bots for {host}:{port}. Run from a clone of {bot_pool_env.REPOSITORY_URL}
+app = "CHANGE-ME"
 primary_region = "sin"
 
 [build]
-  dockerfile = "docker/{'Dockerfile.visual-bot' if include_visual_xvfb else 'Dockerfile.protocol-bot'}"
+  dockerfile = "docker/Dockerfile.protocol-bot"
 
 [env]
-  MC_HOST = "{server_host}"
-  MC_PORT = "{port}"
-  MC_VERSION = "{mc_version}"
-  MCKIT_BOT_COUNT = "{bots}"
-  MCKIT_MAX_BOTS = "{bots}"
+{settings}
+
+[[restart]]
+  policy = "never"
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "{vm_mem}mb"
+  size = "{machine}"
+  memory = "{machine_mb}mb"
 """
+        commands = [clone, "Save the file in the clone and set your app name", "fly secrets set BOT_AUTH_PASSWORD=... --config fly.mckit-bot.toml",
+                    "fly deploy --config fly.mckit-bot.toml", "fly logs --config fly.mckit-bot.toml"]
     elif tgt == "vps_systemd":
         filename = "mckit-bot-pool.service"
-        # The installed release payload excludes bot/ (validate_kit.EXCLUDED_DIRECTORY_NAMES), so this unit
-        # only works from a repository clone. Say so in the unit itself and in the tool result.
-        requirements = [VPS_SYSTEMD_BOT_REQUIREMENT]
-        content = f"""# Requires a clone of https://github.com/SalyyS1/minecraftkit at /opt/minecraftkit:
-#   git clone https://github.com/SalyyS1/minecraftkit.git /opt/minecraftkit
-#   cd /opt/minecraftkit/bot && npm install
-# The kit installed by `npx minecraftkit install` does not include bot/.
+        settings = "\n".join(f'Environment="{name}={value}"' for name, value in environment.items())
+        content = f"""# Needs Node.js 22 and a clone of this kit; the installed kit has no bot/ folder:
+#   {clone} /opt/minecraftkit
+#   npm install --omit=optional --prefix /opt/minecraftkit/bot
 [Unit]
-Description=MinecraftKit Headless Bot QA Pool (Zero Display / Anti-OOM)
+Description=MinecraftKit bots join {host}:{port}
 After=network-online.target
+Wants=network-online.target
 
 [Service]
-Type=simple
+Type=oneshot
+DynamicUser=yes
 WorkingDirectory=/opt/minecraftkit/bot
-Environment="MC_HOST={server_host}"
-Environment="MC_PORT={port}"
-Environment="MC_VERSION={mc_version}"
-Environment="MCKIT_BOT_COUNT={bots}"
+{settings}
+# Optional line in this file: BOT_AUTH_PASSWORD=...
 EnvironmentFile=-/etc/minecraftkit/bot.env
-ExecStart=/usr/bin/node /opt/minecraftkit/bot/pool-runner.mjs
-MemoryMax={mem_limit_mb}M
-CPUQuota=150%
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
+ExecStart=/usr/bin/env node /opt/minecraftkit/bot/pool-runner.mjs
+MemoryMax={memory_mb}M
 """
+        commands = [f"sudo {clone} /opt/minecraftkit", "sudo npm install --omit=optional --prefix /opt/minecraftkit/bot",
+                    f"sudo cp {filename} /etc/systemd/system/", "sudo systemctl daemon-reload",
+                    "sudo systemctl start mckit-bot-pool", "journalctl -u mckit-bot-pool"]
     elif tgt == "oracle_free_arm64":
         filename = "oracle-arm64-mckit-setup.sh"
         content = f"""#!/usr/bin/env bash
-# Oracle Cloud Always-Free ARM64 (4 OCPU / 24 GB RAM / $0/mo) Off-Screen Bot Grid
-# Runs {bots} headless bot(s) for {server_host}:{port} (MC {mc_version}) with zero laptop load!
+# Ubuntu on an ARM64 machine: install Docker, build the bot image and let {bots} bots join {host}:{port}.
 set -euo pipefail
 
-sudo apt-get update -y
-sudo apt-get install -y docker.io docker-compose-v2 xvfb ffmpeg python3 nodejs
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2 docker-buildx git
 
-mkdir -p ~/mckit-grid && cd ~/mckit-grid
-cat > docker-compose.yml <<'YAML'
-services:
-  mckit-protocol-pool:
-    image: ghcr.io/salyys1/minecraftkit-protocol-bot:latest
-    init: true
-    pids_limit: 128
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: {mem_limit_mb}m
-    environment:
-      MC_HOST: "{server_host}"
-      MC_PORT: "{port}"
-      MC_VERSION: "{mc_version}"
-      MCKIT_BOT_COUNT: "{bots}"
-      MCKIT_BOT_PASS: "${{MCKIT_BOT_PASS:-}}"
-    restart: unless-stopped
-YAML
+mkdir -p ~/mckit-bots
+cd ~/mckit-bots
+cat > compose.yaml <<'YAML'
+{_compose(environment, memory_mb, ref)}YAML
 
-echo "Oracle Always-Free ARM64 Grid ready (Budget cap: {mem_limit_mb} MB / 24576 MB)."
-echo "Export MCKIT_BOT_PASS and run: docker compose up -d"
+sudo --preserve-env=BOT_AUTH_PASSWORD docker compose up --build --exit-code-from mckit-protocol-pool
 """
+        commands = [f"bash {filename}"]
     elif tgt == "hetzner_docker_vps":
         filename = "docker-compose.hetzner-mckit.yml"
-        visual_block = (
-            f"""
-  mckit-visual-xvfb:
-    image: ghcr.io/salyys1/minecraftkit-visual-bot:latest
-    init: true
-    shm_size: "512m"
-    mem_limit: 1600m
-    environment:
-      MC_HOST: "{server_host}"
-      MC_PORT: "{port}"
-      MC_VERSION: "{mc_version}"
-    volumes:
-      - ./captures:/captures
-"""
-            if include_visual_xvfb
-            else ""
-        )
-        content = f"""# Hetzner / DigitalOcean 4 GB VPS (~$4/mo) Off-Screen MinecraftKit Bot Grid
-services:
-  mckit-protocol-pool:
-    image: ghcr.io/salyys1/minecraftkit-protocol-bot:latest
-    init: true
-    pids_limit: 128
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: {max(256, bots * 48 + 96)}m
-    environment:
-      MC_HOST: "{server_host}"
-      MC_PORT: "{port}"
-      MC_VERSION: "{mc_version}"
-      MCKIT_BOT_COUNT: "{bots}"
-      MCKIT_BOT_PASS: "${{MCKIT_BOT_PASS:-}}"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-{visual_block}"""
+        content = f"# {bots} bots for {host}:{port}\n{_compose(environment, memory_mb, ref)}"
+        commands = [f"docker compose -f {filename} up --build --exit-code-from mckit-protocol-pool"]
     else:
-        filename = "k8s-mckit-qa-job.yaml"
-        content = f"""apiVersion: batch/v1
+        if not _IMAGE.fullmatch(image.strip()):
+            raise ValueError(
+                "Kubernetes needs an image it can pull, and this kit publishes none. Build and push one "
+                f"({clone}; docker build -f docker/Dockerfile.protocol-bot -t YOUR-REGISTRY/mckit-bot minecraftkit; "
+                "docker push YOUR-REGISTRY/mckit-bot), then pass its name as 'image'.")
+        filename = "k8s-mckit-bot-job.yaml"
+        settings = "\n".join(f'            - name: {name}\n              value: "{value}"' for name, value in environment.items())
+        content = f"""# The image comes from dockerfile: docker/Dockerfile.protocol-bot in the MinecraftKit repository
+apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mckit-headless-bot-qa
+  name: mckit-bots
 spec:
-  backoffLimit: 1
+  backoffLimit: 0
   template:
     spec:
       restartPolicy: Never
       containers:
-        - name: mckit-bot-pool
-          image: ghcr.io/salyys1/minecraftkit-{'visual' if include_visual_xvfb else 'protocol'}-bot:latest
+        - name: bots
+          image: {image.strip()}
           env:
-            - name: MC_HOST
-              value: "{server_host}"
-            - name: MC_PORT
-              value: "{port}"
-            - name: MC_VERSION
-              value: "{mc_version}"
-            - name: MCKIT_BOT_COUNT
-              value: "{bots}"
-            - name: MCKIT_BOT_PASS
+{settings}
+            - name: BOT_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: mckit-secrets
-                  key: bot-password
+                  name: mckit-bots
+                  key: password
+                  optional: true
           resources:
             requests:
-              memory: "{ram_mb}Mi"
+              memory: "{memory_mb}Mi"
               cpu: "250m"
             limits:
-              memory: "{mem_limit_mb}Mi"
-              cpu: "1000m"
+              memory: "{memory_mb}Mi"
 """
+        commands = [f"kubectl apply -f {filename}", "kubectl wait --for=condition=complete job/mckit-bots --timeout=10m",
+                    "kubectl logs job/mckit-bots"]
 
-    result = {
+    return {
         "ok": True,
         "target": tgt,
         "filename": filename,
         "bot_count": bots,
-        "include_visual_xvfb": include_visual_xvfb,
-        "estimated_ram_mb": ram_mb,
-        "anti_oom_limit_mb": mem_limit_mb,
-        "screen_lock_free": True,
+        "memory_limit_mb": memory_mb,
+        "commands": commands,
         "content": content,
     }
-    if requirements:
-        result["requirements"] = requirements
-    return result

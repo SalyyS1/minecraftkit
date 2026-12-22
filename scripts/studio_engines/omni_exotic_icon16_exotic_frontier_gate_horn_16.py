@@ -32,13 +32,13 @@ DISPLAY_NAME = "Frontier Gate Warhorn"
 SCENE_REF = "Scene 4/8 - Frontier Alarm Relic"
 
 STAGE_ICON_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v110_exotic_icons16"
     "/exotic_frontier_gate_horn_16"
 )
 
 DROPIN_ICONS_16_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/icons_16"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/icons_16"
 )
 
 RGB = Tuple[int, int, int]

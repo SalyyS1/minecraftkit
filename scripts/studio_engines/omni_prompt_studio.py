@@ -40,48 +40,48 @@ import omni_voxel_sculptor as ovs
 
 SCHEMA_VERSION = "11.0"
 DEFAULT_BENCHMARK_CORPUS = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v55.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v55.json"
 )
 BENCHMARK_CORPUS_V64 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v64.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v64.json"
 )
 BENCHMARK_CORPUS_V66 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v66_120.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v66_120.json"
 )
 BENCHMARK_CORPUS_V68 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v68_200.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v68_200.json"
 )
 BENCHMARK_CORPUS_V692 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v692_240.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v692_240.json"
 )
 BENCHMARK_CORPUS_V70 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v70_280.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v70_280.json"
 )
 BENCHMARK_CORPUS_V74 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v74_300.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v74_300.json"
 )
 BENCHMARK_CORPUS_V77 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v77_320.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v77_320.json"
 )
 BENCHMARK_CORPUS_V79 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v79_350.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v79_350.json"
 )
 BENCHMARK_CORPUS_V96 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v96_360.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v96_360.json"
 )
 BENCHMARK_CORPUS_V110 = Path(
-    "/root/omnisamp/rnd_lab/reviews/bilingual_prompts_v110_400.json"
+    "mckit-studio-output/reviews/bilingual_prompts_v110_400.json"
 )
 DEFAULT_SHOWCASE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v55_prompts"
 )
 DEFAULT_SHOWCASE_DIR_V64 = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v64_prompts"
 )
 DEFAULT_SHOWCASE_DIR_V692 = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v692_style_prompts"
 )
 

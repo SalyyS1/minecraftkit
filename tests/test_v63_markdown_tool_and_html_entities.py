@@ -54,6 +54,8 @@ class MarkdownProofAndTriplePngV63Tests(unittest.TestCase):
     def test_qa_html_report_embeds_triple_png_when_entity_worlds_provided(self) -> None:
         rep = qa_report_html.generate_qa_html_report(
             title="Triple PNG QA Proof",
+            stages=[{"name": "Join", "status": "pass"}],
+            tps_samples=[{"tps_1m": 19.8, "mspt": 16.5}, {"tps_1m": 19.9, "mspt": 15.0}],
             tps=19.8,
             mspt=16.5,
             entity_worlds=[
@@ -61,7 +63,7 @@ class MarkdownProofAndTriplePngV63Tests(unittest.TestCase):
             ],
         )
         self.assertEqual(rep["snapshot_count"], 3)
-        self.assertIn("Entity Lag Breakdown Bar Chart", rep["html"])
+        self.assertIn("Entities per world", rep["html"])
         self.assertGreaterEqual(rep["html"].count("data:image/png;base64,"), 3)
 
     def test_bridge_chunks_endpoint_supported(self) -> None:

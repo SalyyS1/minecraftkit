@@ -738,7 +738,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--sync-price", action="store_true", help="Also sync price via POST resources/batch/.")
 
     p_sync_all = subparsers.add_parser("sync-all", help="Sync all *-bundle directories that define bbb_resource_id.")
-    p_sync_all.add_argument("--releases-dir", default="/root/omnisamp/releases", help="Root releases directory containing *-bundle folders.")
+    p_sync_all.add_argument("--releases-dir", default="releases", help="Root releases directory containing *-bundle folders.")
     p_sync_all.add_argument("--sync-price", action="store_true", help="Also sync price via POST resources/batch/.")
     p_sync_all.add_argument("--allow-moderation-defer", action="store_true", help="Exit 0 when resources are locked by BuiltByBit moderation queue (HTTP 403).")
 

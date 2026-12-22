@@ -31,7 +31,7 @@ import omni_pixelpack as pp
 
 
 DEFAULT_STAGING_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v66_marketplace"
 )
 

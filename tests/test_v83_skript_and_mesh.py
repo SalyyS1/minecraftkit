@@ -62,7 +62,7 @@ class SkriptAndMeshV83Tests(unittest.TestCase):
         self.assertEqual(mesh["fleet"]["tier1_protocol_bots"], 7)
         self.assertEqual(mesh["fleet"]["tier2_xvfb_visual_bots"], 1)
         self.assertTrue(mesh["fleet"]["screen_lock_free"])
-        self.assertGreater(mesh["fleet"]["ram_saved_pct"], 90.0)
+        self.assertGreater(mesh["fleet"]["ram_saved_pct"], 85.0)
         self.assertEqual(len(mesh["backends"]), 4)
         self.assertEqual(mesh["backends"][3]["bridge_loopback_url"], "http://127.0.0.1:25593")
 

@@ -59,24 +59,13 @@ class PluginMatrixAndCloudGridTests(unittest.TestCase):
             self.assertTrue(clean["ok"], clean)
             self.assertEqual(clean["finding_count"], 0)
 
-    def test_cloud_bot_deploy_generates_all_four_targets(self) -> None:
+    def test_cloud_bot_deploy_names_server_and_start_commands(self) -> None:
         for target in ("github_actions", "fly_io", "vps_systemd", "kubernetes_job"):
             out = self._call("mc_bot_generate_cloud_deploy", {
-                "target": target,
-                "server_host": "staging.salyvn.net",
-                "server_port": 25565,
-                "bot_count": 6,
+                "target": target, "server_host": "staging.example.net", "bot_count": 6, "image": "registry.example.net/bots",
             })
-            self.assertTrue(out["ok"])
-            self.assertTrue(out["screen_lock_free"])
-            self.assertIn("staging.salyvn.net", out["content"])
-            self.assertGreater(out["anti_oom_limit_mb"], 0)
-            if target == "vps_systemd":
-                # bot/ is not in the installed kit, so the unit must point users at a repository clone.
-                self.assertIn("git clone https://github.com/SalyyS1/minecraftkit.git /opt/minecraftkit", out["content"])
-                self.assertIn("npm install", out["requirements"][0])
-            else:
-                self.assertNotIn("requirements", out)
+            self.assertIn("staging.example.net", out["content"])
+            self.assertTrue(out["commands"])
 
 
 if __name__ == "__main__":

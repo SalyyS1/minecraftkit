@@ -39,12 +39,12 @@ ACT_SCALE = 3  # 128x72 -> 384x216 nearest-neighbor
 DARK_SLATE_BG: pfx.ColorRGB = (22, 24, 34)
 
 STAGE_ROOT_DEFAULT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v115_exotic_pixelfx"
 )
 
 DROPIN_ROOT_DEFAULT = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/pixelfx_vfx"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/pixelfx_vfx"
 )
 
 ORDER_SLUGS: Tuple[str, ...] = (

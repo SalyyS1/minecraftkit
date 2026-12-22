@@ -3525,7 +3525,7 @@ def render_v694_training_archives(
 
 
 if __name__ == "__main__":
-    base = Path("/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/training_history")
+    base = Path("mckit-studio-output/rnd_media/training_history")
     summary = render_v694_training_archives(base / "v694_killeffects", base / "v694_scenes")
     print(json.dumps({
         "killeffects": {k: v for k, v in summary["killeffects"].items() if k != "assets"},

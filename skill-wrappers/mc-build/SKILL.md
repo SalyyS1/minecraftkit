@@ -5,23 +5,34 @@ description: "Build, package, test, release, ship, or publish production Minecra
 
 # Minecraft Plugin Build And Shipping
 
-Treat a release as one exact artifact built for an explicit compatibility contract. Keep official platform behavior separate from MinecraftKit recommendations and project-specific choices.
+Produce one tested jar for a stated server version, and publish exactly that file.
 
 ## Workflow
 
-1. Record target Minecraft and Java versions, Paper/Purpur/Folia builds, source language, build tool, public API, storage engine, dependency providers, distribution channels and reload policy. Never invent a universal current version.
-2. Locate the shared `minecraftkit` root: use sibling `../minecraftkit` after global install, or `../..` from this source wrapper.
-3. Verify that the selected root contains `SKILL.md` and `references/plugin-build-and-shipping.md`. If neither candidate is valid, stop and report both attempted paths; require a canonical MinecraftKit install/source checkout instead of reconstructing guidance from memory.
-4. Always load `<minecraftkit-root>/references/plugin-build-and-shipping.md`. Load these direct root references only when relevant:
-   - `references/kotlin-java-gradle.md` for language, Gradle, dependency and paperweight decisions;
-   - `references/database-config-and-runtime.md` for YAML/JSON, JDBC, pools, migrations and runtime ownership;
-   - `references/release-publishing-checklist.md` for SemVer, CI, immutable artifacts and marketplaces;
-   - `references/core-platforms-and-versions.md`, `references/nms-and-mappings.md`, or `references/resource-and-data-packs.md` for those exact boundaries.
-5. Design public API, adapters, lifecycle, scheduler ownership, persistence, observability and failure behavior before implementation.
-6. Build once, test that artifact's checksum across the declared matrix, then publish the same bytes everywhere.
+1. Write down the server and its version, Java level, language, storage, other required plugins and where it will be
+   published. Look versions up; never write one from memory.
+2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from this source wrapper.
+   It must contain `SKILL.md` and `references/plugin-build-and-shipping.md`. If neither does, stop and name both paths.
+3. Load `<minecraftkit-root>/references/plugin-build-and-shipping.md`. Then only what the task needs:
+   - `references/kotlin-java-gradle.md`: build files, current versions, Kotlin, shading, NMS toolchain, CI;
+   - `references/database-config-and-runtime.md`: config files, SQL, player data, threads, shutdown;
+   - `references/release-publishing-checklist.md`: version numbers, checksums, marketplaces;
+   - `references/core-platforms-and-versions.md`, `references/nms-and-mappings.md`,
+     `references/resource-and-data-packs.md`: only for those subjects.
+4. New project: copy `showcase/paper-plugin-template` when the source checkout has it, and build it once before you
+   change anything. Existing project: keep its structure and build it first.
+5. Write the feature. Keep rules free of Bukkit types and test them.
+6. Build, list the content of the jar, start it on the real server version, and use it.
+7. Publish that file with its SHA-256.
 
-## Output Contract
+## Report
 
-Return the resolved compatibility matrix; language/build and descriptor choices; dependency/runtime map; platform and scheduler adapters; configuration/database lifecycle; test evidence; artifact checksum/SBOM/changelog; publishing plan; and all `UNVERIFIED` target-specific facts.
+State the versions, what the jar contains, how each dependency reaches the server, the test results, the checksum, and
+everything that is `UNVERIFIED`.
 
-Do not expose credentials, package a database server or production data, redistribute Minecraft binaries, promise reload safety without tests, or claim Folia support from a descriptor flag alone. Use author/nametag `SalyVn / Salyyy` where project metadata is requested.
+## Rules
+
+- No passwords, tokens or player data in source, jar or log.
+- Never redistribute Minecraft or server jars.
+- `folia-supported: true` needs a test on Folia. A reload promise needs a reload test.
+- Use `SalyVn / Salyyy` as author where a kit project asks for one.

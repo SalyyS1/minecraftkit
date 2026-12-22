@@ -1,21 +1,24 @@
 ---
 name: mc-nms
-description: "Work safely with Minecraft server internals, NMS, Mojang/Spigot/Yarn/Parchment mappings, paperweight-userdev, remapping, reflection, version modules, CraftBukkit and internals migration. Use whenever NMS, internals, mapping, Mojmap, Yarn, Parchment, paperweight, reflection, or remap is mentioned."
+description: "Use Minecraft server internals safely: NMS, CraftBukkit, Mojang mappings, paperweight-userdev, dev bundles, one module per version, startup checks, fallbacks, and moving internals to 26.x. Use whenever NMS, internals, mapping, Mojmap, Yarn, Parchment, paperweight, reflection, or remap is mentioned."
 ---
 
 # Minecraft NMS And Mappings
 
-Use internals only after proving the required capability is absent from a stable API. Bind code to an exact runtime and mapping namespace.
+First prove that the public API cannot do it. Search the API jar of the exact version; memory is often years behind.
 
 ## Workflow
 
-1. Record Minecraft/Paper version, Java version, mapping namespace, build tool and deployment targets.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/nms-and-mappings.md` and the pinned version/source record.
-4. Prefer Paper API, Adventure, registry/data-component APIs or packets before NMS.
-5. When unavoidable, use supported paperweight-userdev/version-module boundaries and isolate internal symbols behind an adapter.
-6. Compile and runtime-test every supported version; fail closed on unknown mappings/signatures.
+1. Record every exact Minecraft version to support, the platform build and the Java version.
+2. Find the shared `minecraftkit` root: `../minecraftkit` next to this skill after installation, or `../..` in the source repository.
+3. Read `references/nms-and-mappings.md`.
+4. If the API can do it, use the API and stop.
+5. Otherwise build: an interface without server classes, one paperweight module per version, a plugin module that cannot see server classes.
+6. Choose the implementation by exact version, load it by name, run a self-test at startup, and fall back with one clear log line.
+7. Compile against every dev bundle and start every listed server. Also start one that is not listed.
 
-## Scope And Security
+Working example in the source repository: `showcase/nms` (NmsBridge, 1.21.11 and 26.3).
 
-This route handles legitimate server internals. Do not redistribute Minecraft server/client JARs, proprietary mappings/assets, bypass licensing, or fabricate cross-version stability. Avoid unconstrained reflection and never swallow linkage errors silently.
+## Limits
+
+Do not publish Mojang or Paper jars, dev bundles, mappings or decompiled source. Do not promise a version that was not started. Do not hide linkage errors.

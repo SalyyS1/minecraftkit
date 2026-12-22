@@ -1,0 +1,271 @@
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+try:
+    import numpy as np
+except ImportError:
+    raise unittest.SkipTest("numpy is not installed")
+
+import map_builder as mb
+import map_details as d
+from map_builder import Map
+
+
+def field(size=64, height=50, ground=10, seed=3):
+    m = Map(size, height, size, seed=seed)
+    m.box(m.x0, 0, m.z0, m.x0 + size - 1, ground, m.z0 + size - 1, "grass_block")
+    return m
+
+
+class FramesTest(unittest.TestCase):
+    def test_direction_marks(self):
+        self.assertEqual(d.face("oak_stairs[facing=!]", "south"), "oak_stairs[facing=north]")
+        self.assertEqual(d.face("oak_log[axis=>]", "south"), "oak_log[axis=x]")
+        self.assertEqual(d.face("oak_log[axis=@]", "south"), "oak_log[axis=z]")
+        self.assertEqual(d.face("vine[!=true]", "east"), "vine[west=true]")
+        self.assertEqual(d.face("oak_sign[rotation=@]", "west"), "oak_sign[rotation=4]")
+
+    def test_side_turns_like_a_module(self):
+        """A part written with Side and the same part stamped with a turn give the same blocks."""
+        for look, turn in d.TURN.items():
+            direct = Map(9, 6, 9)
+            d.Side(direct, 0, 1, 0, look)(2, 1, 1, "oak_stairs[facing=>]")
+            part, turned = Map(9, 6, 9), Map(9, 6, 9)
+            d.Side(part, 0, 1, 0, "south")(2, 1, 1, "oak_stairs[facing=>]")
+            turned.stamp(part, 0, 0, 0, turn)
+            self.assertEqual([direct.palette[i] for i in direct.a.ravel()], [turned.palette[i] for i in turned.a.ravel()], look)
+
+    def test_families_and_materials(self):
+        self.assertEqual(d.fam("brick"), "bricks")
+        self.assertEqual(d.fam("prismarine_brick", "wall"), "prismarine_wall")
+        fade = d.gradient("stone", "andesite", y0=0, y1=20, blur=0)
+        self.assertEqual((d.pick(fade, 0, 1, 0), d.pick(fade, 0, 19, 0)), ("stone", "andesite"))
+        rock = d.strata(("stone", 3), ("tuff", 3), warp=0)
+        self.assertEqual({d.pick(rock, 0, y, 0) for y in range(20)}, {"stone", "tuff"})
+        stripes = d.bands(("white_concrete", 2), ("red_concrete", 2))
+        self.assertEqual([d.pick(stripes, 0, y, 0)[:3] for y in range(5)], ["whi", "whi", "red", "red", "whi"])
+
+    def test_every_style_names_real_blocks(self):
+        for name, s in d.STYLES.items():
+            for part in ("stairs", "slab", "fence", "door", "trapdoor", "shelf"):
+                self.assertIn(d.fam(s.wood, part), mb.BLOCKS, name)
+            for plant in s.plants:
+                self.assertIn(plant, mb.BLOCKS, name)
+
+
+class HouseTest(unittest.TestCase):
+    def check(self, module, look="south", name="home", ignore=()):
+        m = field()
+        d.place(m, module, 0, 0, look, name=name)
+        m.finish()
+        self.assertEqual(m.problems(), [])
+        spots = {k: v for k, v in m.marks.items()}
+        self.assertIn(name, spots)
+        reached = m.walkable((28, 11, 28), spots)
+        self.assertEqual([k for k, ok in reached.items() if not ok and k not in ignore], [])
+        return m
+
+    def test_houses_of_every_style_can_be_entered(self):
+        for i, style in enumerate(d.STYLES):
+            with self.subTest(style=style):
+                self.check(d.house(3, 2, 2, style, roof=("gable", "hip", "cross", "pagoda")[i % 4], profile=("straight", "steep", "bell")[i % 3], jetty=i % 2 == 0, rooms=("living", "bedroom"), seed=i), ("south", "west", "north", "east")[i % 4])
+
+    def test_split_floor_balcony_dormers_and_porch(self):
+        self.check(d.house(4, 3, 2, "harbour", dormers=2, balcony=True, rooms=(("kitchen", "living"), "study"), seed=2))
+        self.check(d.house(3, 2, 1, "nordic", profile="bell", wing=3, rooms=("workshop",), seed=3))
+
+    def test_towers_and_pagoda_can_be_climbed(self):
+        self.check(d.tower(6, 5, "stone", taper=.05, cap="beacon"))
+        self.check(d.tower(5, 3, "stone"))
+        self.check(d.pagoda(4, 7))
+        self.check(d.greenhouse(3))
+
+    def test_all_rooms_get_furniture_and_stay_passable(self):
+        for i, room in enumerate(d.ROOMS):
+            with self.subTest(room=room):
+                m = Map(21, 12, 21, seed=i)
+                m.box(-6, 0, -5, 6, 6, 5, "stone_bricks", hollow=True)
+                m.set(0, 1, 5, "oak_door[half=lower,facing=north]")
+                m.set(0, 2, 5, "oak_door[half=upper,facing=north]")
+                m.box(-7, 0, 6, 7, 0, 9, "stone_bricks")
+                placed = d.furnish(m, -5, 1, -4, 5, 4, room, seed=i)
+                self.assertGreaterEqual(placed, 6)
+                m.finish()
+                self.assertEqual(m.problems(), [])
+                self.assertTrue(m.walkable((0, 1, 8), {"in": (0, 1, 4)})["in"])
+                self.assertEqual(d.detail_report(m, (0, 1, 8))["empty_rooms"], 0)
+
+    def test_stilts_stop_at_the_bottom_of_the_water(self):
+        m = field(ground=2)
+        m.box(-31, 3, -31, 30, 8, 30, "water")
+        for x in (-32, 31):
+            m.box(x, 3, -32, x, 8, 31, "stone")
+        for z in (-32, 31):
+            m.box(-32, 3, z, 31, 8, z, "stone")
+        d.place(m, d.house(2, 2, 1, "reed", stilts=True, canopy=False, rooms=("bunks",)), 0, 0, y=11, clear=False)
+        self.assertIn("log", m.name(4, 4, 4))
+        self.assertEqual(m.name(2, 4, 2), "water")
+
+    def test_roof_covers_everything_inside(self):
+        m = Map(31, 30, 31)
+        r = d.Roof(m, 10)
+        r.gable(-8, -6, 8, 6, "x", "steep").gable(-3, 0, 3, 9, "z", "straight")
+        r.build("dark_oak", "spruce")
+        covered = (m.a > 0).any(0)
+        self.assertTrue(covered[9:22, 7:24].all())
+        self.assertTrue(covered[24, 15])
+
+
+class NatureTest(unittest.TestCase):
+    def test_trees_are_connected_and_repeatable(self):
+        def grow():
+            m = field(96, 80)
+            for i, kind in enumerate(d.SPECIES):
+                d.grand_tree(m, -36 + i * 10, 11, (i % 3) * 20 - 20, kind, .9, seed=i)
+            d.fir(m, 36, 11, 30, 1.0, snow=.5)
+            d.palm(m, -36, 11, 36)
+            return m
+        m = grow()
+        self.assertTrue(np.array_equal(m.a, grow().a))
+        self.assertGreater(d.thin_leaves(m), 0)
+        d.sweep(m, (0, 11, 44))
+        self.assertEqual(d.loose_pieces(m, (0, 11, 44)), [])
+
+    def test_stream_and_pond_do_not_leak(self):
+        m = Map(64, 40, 64, seed=2)
+        m.terrain(20 - m.gx / 12, [("grass_block", 1), ("dirt", 3), ("stone", 99)])
+        d.pond(m, -20, 0, 6, 5, depth=3, level=20)
+        d.stream(m, [(-16, 20, 0), (-4, 19, 4), (8, 18, 2), (20, 17, 6)], 3)
+        d.seal_water(m)
+        d.firm_ground(m)
+        m.finish()
+        self.assertEqual([p for p in m.problems() if "water" in p or "fall" in p], [])
+        self.assertIn("water[level=8]", m.palette + ["water[level=8]"])
+
+    def test_road_adds_stairs_and_keeps_the_way_open(self):
+        m = Map(64, 40, 64, seed=2)
+        top = d.grade_road(m, 10 + m.gx / 4.0, [(-28, 0), (28, 0)], 5)
+        m.terrain(top, [("grass_block", 1), ("stone", 99)])
+        d.road(m, [(-28, 0), (28, 0)], 5, "stone_bricks", "gravel", stairs="stone_brick")
+        m.finish()
+        self.assertTrue(any(p.startswith("stone_brick_stairs") for p in m.palette))
+        self.assertTrue(m.walkable((-27, m.ground(-27, 0), 0), {"end": (27, m.ground(27, 0), 0)})["end"])
+
+    def test_parkour_jumps_are_possible(self):
+        m = Map(64, 60, 64, seed=5)
+        jumps = d.parkour(m, (-25, 20, -20), [(0, 30, 0), (24, 32, 20)])
+        for (x1, y1, z1), (x2, y2, z2) in zip(jumps, jumps[1:]):
+            self.assertLessEqual(max(abs(x2 - x1), abs(z2 - z1)), 4)
+            self.assertLess(np.hypot(x2 - x1, z2 - z1), 4.6)
+            self.assertLessEqual(y2 - y1, 1)
+
+    def test_free_spots_avoid_marks_roofs_and_each_other(self):
+        m = field()
+        m.marks["door"] = (0, 11, 0)
+        m.box(10, 11, 10, 20, 14, 20, "bricks")
+        spots = d.free_spots(m, np.ones((64, 64), bool), 12, gap=8)
+        self.assertGreater(len(spots), 5)
+        for x, z in spots:
+            self.assertGreaterEqual(np.hypot(x, z), 6)
+            self.assertFalse(9 <= x <= 21 and 9 <= z <= 21)
+
+
+class PropsTest(unittest.TestCase):
+    def test_props_have_support_in_every_direction(self):
+        makers = [d.well, d.cart, d.market_stall, d.signpost, d.notice_board, d.flagpole, d.crates, d.laundry, d.beehives, d.tent, d.picnic, d.woodpile, d.statue, d.leaderboard, d.crate_stand, d.portal_gate, d.lamp_post, d.bench, d.pergola]
+        for i, make in enumerate(makers):
+            for look in d.TURN:
+                with self.subTest(prop=make.__name__, look=look):
+                    m = field(40, 30)
+                    make(m, 0, 0, look)
+                    m.finish()
+                    self.assertGreater(int((m.a[11:] > 0).sum()), 0)
+                    self.assertEqual(m.problems(), [])
+                    self.assertEqual(d.loose_pieces(m, (15, 11, 15)), [])
+
+    def test_portals_leave_room_for_a_player(self):
+        for shape in ("arch", "moon", "ruin", "beam"):
+            m = field(40, 30)
+            d.portal_gate(m, 0, 0, "south", shape, label="Test")
+            m.finish()
+            self.assertTrue(all(m.walkable((0, 11, 12), m.marks).values()), shape)
+
+    def test_entities_become_a_function(self):
+        m = field(40, 30)
+        d.npc_spot(m, 3, 3, "west", "Mira", hold="shears")
+        d.creature(m, 0, 11, 0, "cat", 90)
+        d.item(m, 1, 12, 1, "bread")
+        d.label(m, 0, 14, 0, 'Say "hi"')
+        with tempfile.TemporaryDirectory() as tmp:
+            m.save_entities(Path(tmp) / "decor.mcfunction", (0, 11, 10), "test_tag")
+            lines = (Path(tmp) / "decor.mcfunction").read_text().splitlines()
+        self.assertEqual(len([line for line in lines if line.startswith("execute align xyz run summon ")]), 4)
+        self.assertTrue(lines[1].startswith("kill @e[tag=test_tag"))
+        self.assertTrue(all(line.count("{") == line.count("}") for line in lines))
+        self.assertTrue(re.search(r"summon minecraft:cat ~0.5 ~0 ~-9.5 .*Rotation:\[90f,0f\]", "\n".join(lines)))
+
+
+class ReportTest(unittest.TestCase):
+    def test_bare_map_gets_a_work_list(self):
+        m = field(64, 40)
+        m.box(-10, 10, -10, 10, 20, 0, "stone_bricks", hollow=True)
+        m.box(0, 11, 0, 0, 12, 0, "air")
+        m.set(20, 25, 20, "oak_planks")
+        r = d.detail_report(m, (0, 11, 20))
+        text = d.report_text(r)
+        for word in ("plain grass_block", "flat wall", "room with", "dark room", "hangs in the air", "without any block light"):
+            self.assertIn(word, text)
+        self.assertEqual((r["rooms"], r["empty_rooms"], r["dark_rooms"], r["loose_pieces"]), (1, 1, 1, 1))
+
+    def test_copies_are_found_even_when_turned(self):
+        m = field(96, 40)
+        for i, (x, z) in enumerate(((-30, -30), (0, -30), (30, -30), (0, 20))):
+            d.place(m, d.house(3, 2, 1, "harvest", seed=1), x, z, ("south", "west", "north", "east")[i])
+        self.assertGreaterEqual(d.detail_report(m, (40, 11, 40))["repeats"], 1)
+
+    def test_block_light(self):
+        m = Map(21, 9, 9)
+        m.box(-10, 0, -4, 10, 0, 4, "stone")
+        m.set(0, 1, 0, "lantern")
+        m.box(3, 1, -4, 3, 8, 4, "stone")
+        light = d.block_light(m)
+        self.assertEqual([int(light[1, 4, 10 + x]) for x in (0, -1, -5, 4)], [15, 14, 10, 0])
+
+    def test_command_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m = field(32, 24)
+            d.leaderboard(m, 0, 0)
+            m.save_schem(Path(tmp) / "a.schem")
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", ["map_details.py", "report", f"{tmp}/a.schem", "--at", "0,11,10", "--json", f"{tmp}/r.json"]), contextlib.redirect_stdout(out):
+                d.main()
+            self.assertIn("walkable_ground=", out.getvalue())
+            self.assertIn("findings", json.loads(Path(tmp, "r.json").read_text()))
+            with mock.patch.object(sys, "argv", ["map_details.py", "report", f"{tmp}/a.schem", "--at", "0,2,0"]), contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+                d.main()
+            self.assertIn("nobody can stand", err.getvalue())
+
+
+class GuideTest(unittest.TestCase):
+    def test_worked_example_of_the_guide_is_clean(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root / "references" / "map-building.md").read_text(encoding="utf-8")
+        code = text.split("## Worked example")[1].split("```python")[1].split("```")[0].replace("<minecraftkit-root>", root.as_posix())
+        with tempfile.TemporaryDirectory() as tmp, contextlib.chdir(tmp), contextlib.redirect_stdout(io.StringIO()) as out:
+            exec(compile(code, "map-building.md", "exec"), {})
+            self.assertGreater(Path("spawn.schem").stat().st_size, 1000)
+            self.assertIn("summon minecraft:mannequin", Path("decor.mcfunction").read_text())
+        self.assertTrue(out.getvalue().startswith("[] []"), out.getvalue()[:400])
+
+
+if __name__ == "__main__":
+    unittest.main()

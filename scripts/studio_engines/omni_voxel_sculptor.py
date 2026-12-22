@@ -38,11 +38,11 @@ import omni_weapon_polish as owp
 
 NAMESPACE = "omnisamp"
 DEFAULT_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v54_voxel3d"
 )
 V64_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v64_voxel_bevel"
 )
 V54_ASSET_IDS: Tuple[str, ...] = (

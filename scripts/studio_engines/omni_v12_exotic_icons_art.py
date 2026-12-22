@@ -2780,7 +2780,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument(
         "--proof",
         type=Path,
-        default=Path("/root/omnisamp/rnd_lab/reviews/ex_v12_icons_proof_4x.png"),
+        default=Path("mckit-studio-output/reviews/ex_v12_icons_proof_4x.png"),
         help="Path for the 4x nearest-neighbor proof sheet PNG.",
     )
     parser.add_argument(

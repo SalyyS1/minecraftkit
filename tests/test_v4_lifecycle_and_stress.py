@@ -75,27 +75,23 @@ class V4LifecycleAndStressTests(unittest.TestCase):
         self.assertTrue(payload["screen_lock_free"])
         self.assertGreaterEqual(payload["latency_ms"]["p95"], 0.0)
 
-    def test_full_lifecycle_orchestrator_chains_all_5_phases_and_writes_html(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            out_html = Path(td) / "lifecycle-proof.html"
+    def test_lifecycle_with_an_unreachable_server_is_incomplete_not_passed(self) -> None:
+        with socket.socket() as held, tempfile.TemporaryDirectory() as td:
+            held.bind(("127.0.0.1", 0))  # bound but not listening: connections are refused
+            out_html = Path(td) / "report.html"
             res = self._call_raw("mc_qa_run_full_lifecycle", {
                 "project_name": "SalyRPG v4",
-                "server_host": "play.salyvn.net",
-                "bot_count": 10,
-                "host_ram_gb": 8.0,
+                "server_host": "127.0.0.1",
+                "server_port": held.getsockname()[1],
                 "plugins": ["MythicLib-1.6.jar", "MMOItems-6.10.jar", "LuckPerms-5.4.jar"],
-                "panel_domain": "panel.salyvn.net",
-                "preset": "rpg_shop_gui",
                 "html_output_path": str(out_html),
             })
-            self.assertEqual(len(res["content"]), 2)
             self.assertEqual(res["content"][1]["type"], "image")
             payload = json.loads(res["content"][0]["text"])
-            self.assertTrue(payload["ok"], payload)
-            self.assertEqual(payload["verdict"], "PASS")
-            self.assertTrue(payload["preview_attached_as_mcp_image"])
-            self.assertTrue(out_html.is_file())
-            self.assertIn("SalyRPG v4", out_html.read_text(encoding="utf-8"))
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["verdict"], "INCOMPLETE")
+            self.assertEqual([row["status"] for row in payload["checks"]], ["PASS", "NOT_RUN"])
+            self.assertIn("INCOMPLETE (1/2)", out_html.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

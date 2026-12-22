@@ -24,19 +24,17 @@ MAPPINGS_PROP = {
 }
 OFFLINE_PROP = {
     "type": "boolean",
-    "description": "Skip network lookups and use the pinned 2026-12-03 snapshot (default false: fetch live).",
+    "description": "Skip network lookups and use the versions stored with the kit (default false).",
 }
 
 TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     {
         "name": "mc_mod_resolve_toolchain",
-        "title": "Resolve Current Fabric / NeoForge Mod Toolchain Versions",
+        "title": "Find mod build versions",
         "description": (
-            "Resolve the versions a Fabric or NeoForge mod needs for a Minecraft release: Java (Mojang piston-meta), "
-            "Fabric Loader, Loom plugin id and version, Fabric API, Yarn availability, NeoForge build, ModDevGradle, "
-            "Parchment and the Gradle wrapper used by the official template. Fetched live from meta.fabricmc.net, "
-            "maven.fabricmc.net, maven.neoforged.net and Mojang, with a dated pinned fallback; every value reports "
-            "its source URL and whether it was live or pinned."
+            "Find the matching Java, loader, Gradle plugin, mappings and API versions for a Fabric or NeoForge "
+            "mod on a Minecraft version. Looks them up online and falls back to stored values. Returns each "
+            "version with its source."
         ),
         "inputSchema": {
             "type": "object",
@@ -48,14 +46,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_mod_generate_scaffold",
-        "title": "Generate a Fabric / NeoForge Mod Project Scaffold",
+        "title": "Create a Fabric or NeoForge project",
         "description": (
-            "Generate a minimal mod project modelled on the official FabricMC example mod or NeoForge MDK "
-            "(ModDevGradle): settings/build.gradle, gradle.properties, wrapper properties, fabric.mod.json or "
-            "neoforge.mods.toml, common + client entrypoints, optional mixin configs and a CI workflow. Unobfuscated "
-            "26.1+ targets use the non-remapping Loom plugin and plain implementation dependencies. Returns file "
-            "contents, or writes them when output_dir is given (refuses to overwrite unless overwrite=true). The "
-            "binary Gradle wrapper jar is not generated."
+            "Create a small Fabric or NeoForge mod project with build files, metadata, entry points and a CI "
+            "workflow. Returns the files, or writes them to output_dir. The Gradle wrapper jar is not included; "
+            "run 'gradle wrapper' once."
         ),
         "inputSchema": {
             "type": "object",
@@ -64,14 +59,14 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "mc_version": MC_PROP,
                 "mod_id": {"type": "string", "description": "Mod id (Fabric: ^[a-z][a-z0-9_-]{1,63}$, NeoForge: ^[a-z][a-z0-9_]{1,63}$)."},
                 "package": {"type": "string", "description": "Java base package (default com.example.<mod_id>)."},
-                "mod_name": {"type": "string"},
-                "mod_version": {"type": "string", "default": "1.0.0"},
-                "license": {"type": "string", "default": "All-Rights-Reserved"},
-                "author": {"type": "string"},
+                "mod_name": {"type": "string", "description": "Name shown to players."},
+                "mod_version": {"type": "string", "default": "1.0.0", "description": "Version of the mod."},
+                "license": {"type": "string", "default": "All-Rights-Reserved", "description": "License id written into the metadata."},
+                "author": {"type": "string", "description": "Author written into the metadata."},
                 "mappings": MAPPINGS_PROP,
-                "include_mixins": {"type": "boolean", "default": True},
+                "include_mixins": {"type": "boolean", "default": True, "description": "Add a mixin config and example."},
                 "output_dir": {"type": "string", "description": "Optional directory to write the project into."},
-                "overwrite": {"type": "boolean", "default": False},
+                "overwrite": {"type": "boolean", "default": False, "description": "Replace existing files in output_dir."},
                 "offline": OFFLINE_PROP,
             },
             "required": ["loader", "mc_version", "mod_id"],
@@ -81,21 +76,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_mod_inspect_jar",
-        "title": "Inspect a Built Mod Jar (Metadata, Mixins, Side Safety, Java Level)",
+        "title": "Check a built mod jar",
         "description": (
-            "Statically inspect a Fabric, NeoForge or Forge mod jar: validate fabric.mod.json / neoforge.mods.toml "
-            "against the published specs, check referenced entrypoints, mixin configs, class tweakers, access "
-            "transformers and nested jars exist, flag mixin classes referenced directly by ordinary code, common "
-            "mixins targeting client classes, classes reachable from common entrypoints that reference "
-            "net.minecraft.client / com.mojang.blaze3d, and bytecode newer than the Minecraft version's Java. With "
-            "minecraft_jar (26.1+), also verifies @Mixin targets and injector method names exist."
+            "Check a Fabric, NeoForge or Forge mod jar for wrong metadata, missing entry points, client classes "
+            "used on the server and a Java level that is too new. Returns a verdict and findings."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "jar_path": {"type": "string", "description": "Path to the mod jar."},
-                "minecraft_jar": {"type": "string", "description": "Optional Minecraft client or server jar for target checks."},
-                "max_findings": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100},
+                "minecraft_jar": {"type": "string", "description": "Optional Minecraft jar (26.1 or newer) to check mixin targets against."},
+                "max_findings": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100, "description": "Most findings to return."},
             },
             "required": ["jar_path"],
             "additionalProperties": False,

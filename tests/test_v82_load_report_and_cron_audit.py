@@ -56,7 +56,7 @@ class LoadTestAndCronV82Tests(unittest.TestCase):
         )
         self.assertTrue(good["ok"])
         self.assertEqual(good["grade"], "A")
-        self.assertGreater(good["memory_efficiency"]["ram_saved_pct"], 95.0)
+        self.assertGreater(good["memory_efficiency"]["ram_saved_pct"], 90.0)
 
     def test_crontab_auditor_catches_all_five_rules_without_leaking_secrets(self) -> None:
         bad = backup_cron_auditor.audit_crontab_backups(BAD_CRON)

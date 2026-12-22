@@ -1,40 +1,110 @@
-# Unified SalyVn / SalyyS1 Minecraft Toolchain Suite (`mc:suite`)
+# The SalyyS1 Command-Line Tools
 
-MinecraftKit unifies all 10 open-source SalyyS1 Minecraft engineering tools behind `mc_suite_catalog`, `mc_suite_orchestrate`, and `mc_run_qa_pipeline`.
+How to combine the separate Minecraft tools of github.com/SalyyS1 in one project. Everything marked "ran" was run on 22 December 2026 with the versions below, Java 21, offline. A complete working example is `showcase/suite/` in the kit's repository.
 
-## Integrated Repositories
+## 1. Which tool for which job
 
-| Tool | Role | Category |
-| --- | --- | --- |
-| `mcstage` | Real Paper/Folia/Purpur integration runner with crash-guard MCS001-MCS017, Folia lag/recovery, RCON fault injection, JUnit & SARIF | `runtime-testing` |
-| `shadersmith` | GLSL core/post-effect validator, std140 UBO layout checker & 26.3 migrator | `shaders` |
-| `packmigrate` | Deterministic 1.20..26.3 CustomModelData & overlay migrator with perceptual dedup | `resource-pack` |
-| `packmerge` | Deterministic resource pack union compiler (item models, fonts, sounds, lang, atlases) | `resource-pack` |
-| `glyphsmith` | Bitmap font glyph solver, negative-space shift compiler & lockfile auditor | `resource-pack` |
-| `pluginscope` | Static plugin JAR packaging, Paper API compatibility & stack conflict auditor + MCP | `static-audit` |
-| `serverdoctor` | Offline server log, config, JVM flags, GC, crash & Spark diagnostics + MCP | `diagnostics` |
-| `foliascan` | Folia regionized multithreading bytecode taint-flow scanner + browser JAR scanner | `static-audit` |
-| `rp-engine` | Resource pack build delivery, custom models, emotes & animations runtime engine | `resource-pack` |
-| `texlab` | Pixel art Minecraft resource pack texture editor with AI MCP integration | `textures` |
+| You have | Tool | Command that ran | Finds or makes |
+|---|---|---|---|
+| Small pictures that should appear in chat or menus | glyphsmith 0.6.0 | `glyphsmith build glyphs.yml --out icons --lock lock.json --snippets strings.txt` | a font pack and strings to paste |
+| A pack with fonts | glyphsmith | `glyphsmith audit pack.zip --strict` | broken providers, codepoint clashes |
+| A pack from before 1.21.4 with `custom_model_data` overrides | packmigrate 0.5.0 | `packmigrate OLD --versions 1.21.11 --strip-overrides --out NEW --write` | `assets/<ns>/items/*.json` |
+| Several packs, one download | packmerge 0.5.0 | `packmerge LOW HIGH --zip all.zip --versions 1.21.11 --strict` | one zip and its SHA-1 |
+| A pack with shaders | shadersmith 0.6.0 | `shadersmith check PACK --mc 1.21.11 --strict` | wrong uniforms, samplers, file names |
+| Any pack | pluginscope 0.7.0 | `pluginscope pack all.zip --pack-format 75 --no-fetch` | missing models and textures |
+| A plugin jar | pluginscope | `pluginscope jar X.jar --target-java 21` | descriptor, shading, Java level |
+| A plugin jar and the API jar | pluginscope | `pluginscope compat X.jar --api paper-api.jar` | calls that do not exist in that version |
+| A plugins folder | pluginscope | `pluginscope stack plugins/` | missing dependencies, two plugins with one command |
+| A plugin that should run on Folia | foliascan 1.1.0 | `foliascan X.jar` | thread problems; exit code 1 when Folia would refuse it |
+| A server folder or a log | serverdoctor 1.0.0 | `serverdoctor config DIR`, `serverdoctor log latest.log --plugins DIR` | risky settings, the plugin behind an error |
 
-Place downloaded release JARs in `~/.minecraftkit/tools/<tool>.jar` or set `<TOOL>_JAR` env vars for instant local execution via `mc_suite_orchestrate`.
+Each command starts with `java --enable-native-access=ALL-UNNAMED -jar <file>.jar`. The flag only silences a Java warning.
 
-## Built-In Pure-Python Turnkey MCP Engines (Zero External JARs Needed)
+Three names of the suite cannot be used from a download today:
 
-MinecraftKit also vendors pure-Python studio, bytecode audit, world patching, Spark decoding, and marketplace publishing engines directly under `scripts/studio_engines/`:
-
-| MCP Tool | 1-Call Recipe |
+| Name | State |
 |---|---|
-| `mc_studio_generate_3d_asset` | `{"asset_id": "abyssal_sovereign_boss", "render_gifs": true}` or `{"action": "list"}` |
-| `mc_studio_prompt_to_3d` | `{"prompt": "Ho ly chin duoi long trang tuyet", "max_rounds": 3, "export_geckolib": false}` |
-| `mc_studio_voxel_sculpt_3d` | `{"action": "generate", "asset_id": "shrine_kitsune_mask_3dpixel"}` or `{"action": "carve_triview", "front_grid": [...], "side_grid": [...], "top_grid": [...], "palette_map": {...}}` |
-| `mc_studio_judge_model` | `{"mode": "3d", "model_path": "model.bbmodel"}` or `{"mode": "2d", "sheet_path": "sprite.png"}` |
-| `mc_studio_export_bb_plugin` | `{"action": "plugin", "out_dir": "dist"}` or `{"action": "both", "bbmodel_path": "model.bbmodel"}` |
-| `mc_studio_render_blockbench_gifs` | `{"model_path": "model.bbmodel", "mode": "both", "clip": "attack"}` |
-| `mc_studio_audit_3d_geometry` | `{"model_path": "model.bbmodel", "texture_path": "tex.png"}` |
-| `mc_studio_generate_2d_or_ui_pack` | `{"mode": "sprite", "archetype": "sword", "theme": "solar_gold"}` or `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}` |
-| `mc_studio_compile_multiversion_pack` | `{"assets_dir": "/path/to/assets", "namespace": "omnisamp"}` |
-| `mc_devtest_audit_plugin_jar` | `{"jar_path": "build/libs/Plugin.jar", "yaml_dir": "src/main/resources", "sarif_out": "audit.sarif"}` |
-| `mc_world_patch_anvil_mca` | `{"region_path": "world/region/r.0.0.mca", "action": "patch", "replace_blocks": {"minecraft:dirt": "minecraft:stone"}, "dry_run": true}` |
-| `mc_ops_diagnose_spark_binary` | `{"profile_path": "profile.sparkprofile", "top_hotspots": 15}` |
-| `mc_publish_compile_bundle` | `{"markdown_path": "listing.md", "name": "MyPlugin", "version": "1.2.0", "out_dir": "dist/release"}` |
+| mcstage | Release v0.56.0 has no jar attached. The source is public and has to be built. Not verified here |
+| texlab | Repository without release, README or licence. Not verified |
+| rp-engine | github.com/SalyyS1/rp-engine answers 404 to visitors. Do not send users there |
+
+Say so when a user asks for them. Do not invent their commands.
+
+## 2. Getting the tools
+
+Every tool is one jar on its release page. The file name has the version for glyphsmith, shadersmith, pluginscope, foliascan and serverdoctor, but not for packmerge and packmigrate, so a file called `packmerge.jar` does not tell you what it is. Pin a SHA-256. `showcase/suite/tools.json` has version, file name and checksum of all seven, and `pipeline.py --fetch` downloads and compares them.
+
+For the kit's MCP tool `mc_suite_orchestrate`, put the jars into `~/.minecraftkit/tools/` as `<tool>.jar`, or set `<TOOL>_JAR`. `mc_suite_catalog` shows what it found.
+
+## 3. Order that works
+
+1. **Make the parts.** glyphsmith for icons, packmigrate for old packs, shadersmith for effects. Each writes its own folder.
+2. **Check each part** with the tool that knows it, while the error still points to one folder.
+3. **Merge once** with packmerge. The list goes from lowest to highest priority.
+4. **Check the merged zip**, not only the parts: clashes appear only here.
+5. **Check the plugins**: `jar`, then `compat` against the API jar of the exact server version, then `stack` on the whole folder.
+6. **Run it on a real server.** The tools read files. They do not see a slow event handler or a leak. Use `end-to-end-qa-pipeline.md`.
+7. **Read the log** with serverdoctor when the run went wrong.
+
+## 4. Small complete example
+
+`glyphs/glyphs.yml`, next to a 9x9 `art/spring.png`:
+
+```yaml
+namespace: seasons
+font: seasons:icons
+description: Season chat icons
+versions: 1.21.11
+codepoints: U+F0000
+shifts: 64
+glyphs:
+  season.spring:
+    image: art/spring.png
+    height: 9
+    ascent: 8
+```
+
+```sh
+J="java --enable-native-access=ALL-UNNAMED -jar"
+$J glyphsmith-0.6.0.jar build glyphs/glyphs.yml --out icons --lock glyphs/lock.json --snippets strings.txt
+$J packmigrate.jar old-pack --versions 1.21.11 --strip-overrides --out tokens --write
+$J packmerge.jar tokens icons --zip pack.zip --versions 1.21.11 --description "Four Seasons" --strict
+$J glyphsmith-0.6.0.jar audit pack.zip --strict
+$J pluginscope-0.7.0.jar pack pack.zip --pack-format 75 --no-fetch --fail-on warning
+```
+
+The last lines of the merge:
+
+```
+0 error(s), 0 warning(s), 0 note(s)
+Zipped 19 file(s) to four-seasons-pack.zip
+resource-pack-sha1=...
+```
+
+Put that SHA-1 into `resource-pack-sha1` of `server.properties`; players then download the pack again only when it changed. The same input gives the same zip byte for byte, which the example checks.
+
+In chat the icon is `{"text":"\uDB80\uDC00","font":"seasons:icons"}`; `strings.txt` lists every icon as raw text, escape, MiniMessage and JSON. Commit `lock.json`: it keeps the codepoints stable when you add icons later.
+
+## 5. Pitfalls that really happened
+
+- **Exit code 1 can be a normal answer.** foliascan returns 1 for every plugin without `folia-supported: true`. For a Paper-only server that is information, not an error. Decide the expected code per step.
+- **Exit code 0 can mean "nothing was checked".** `pluginscope pack --mc 1.21.11 --no-fetch` passes but prints P014: without its downloaded table it does not know the format of 1.21.11 and skips those checks. Use `--pack-format 75`.
+- **Version options differ.** shadersmith wants `--mc`, packmigrate and packmerge want `--versions`, pluginscope wants `--target`, `--mc` or `--pack-format` depending on the subcommand. Read `<tool> <subcommand> --help` before writing a script; examples in older texts (`packmigrate audit --to`, `packmerge merge -o`, `shadersmith check --target`) do not exist in these versions.
+- **packmigrate changes nothing without `--write`.** It prints a plan. With `--out` the old pack stays untouched.
+- **Overrides stay in the model file** unless you add `--strip-overrides`; pluginscope then reports P042.
+- **`shadersmith new` writes `posteffect-commands.txt`** next to `assets`. Do not ship it. It also says that 1.21.11 has no `/posteffect` command: the effect is in the pack, but on 1.21.11 only a mod can start it.
+- **A false warning:** serverdoctor 1.0.0 reports C012, "A Paper config has no version key", for files that Paper 1.21.11 wrote itself. It does not know the key `_version`. Ignore it.
+- **Another one:** serverdoctor reported L031, a disconnect during the configuration phase, for a normal exception in `PlayerJoinEvent`. The stack trace contains the word, but no player was disconnected. Compare with `lost connection` lines.
+- **Static tools passed a plugin that freezes the server.** `pluginscope jar`, `pluginscope compat` and `foliascan` found no main-thread sleep and no listener leak in the broken demo plugin.
+- The tools keep caches in the user's home folder. In CI set `-Duser.home=<work folder>`, so a run does not depend on an earlier one.
+
+## 6. Test recipe
+
+1. Run the pipeline twice into two folders and compare the zip checksums.
+2. Break something on purpose, for example delete one texture, and check that the run fails and names the file.
+3. Load the zip in the client and read the log for `Missing` and `Failed to load`.
+4. Record tool versions and checksums with the result.
+
+## 7. Minecraft 26.x
+
+The help texts name formats up to 26.3 (pack format 97), and shadersmith and packmigrate accept 26.3 as a target. Only 1.21.11 was run here. For 26.x add its paper-api jar to `compat`, and test the result in that client before you promise anything.

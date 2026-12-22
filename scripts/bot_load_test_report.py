@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+import bot_pool_env
+
 
 def _pct(sorted_vals: list[float], p: float) -> float:
     if not sorted_vals:
@@ -27,30 +29,33 @@ def generate_bot_load_test_report(
     bot_ram_mb_total: int | None = None,
 ) -> dict[str, Any]:
     """Compute p50/p95/p99 join latency, TPS drop correlation, grade, and badge JSON."""
+    if not join_latencies_ms:
+        raise ValueError("'join_latencies_ms' is required: pass the join times you measured, "
+                         "for example with mc_bot_stress_benchmark.")
     n = max(1, int(bot_count))
-    lats = sorted(max(0.0, float(v)) for v in (join_latencies_ms or [140.0, 180.0, 210.0, 250.0]))
-    tps_list = [max(0.0, min(20.0, float(v))) for v in (tps_samples or [20.0, 19.9, 19.8, 19.9])]
+    lats = sorted(max(0.0, float(v)) for v in join_latencies_ms)
+    tps_list = [max(0.0, min(20.0, float(v))) for v in (tps_samples or [])]
     failed = max(0, int(failed_joins))
-    ram_mb = int(bot_ram_mb_total) if bot_ram_mb_total is not None else n * 42
+    ram_mb = int(bot_ram_mb_total) if bot_ram_mb_total is not None else n * bot_pool_env.BOT_PROCESS_MB
     desktop_mb = n * 2600
 
     p50 = _pct(lats, 50.0)
     p95 = _pct(lats, 95.0)
     p99 = _pct(lats, 99.0)
     max_lat = round(lats[-1], 2) if lats else 0.0
-    min_tps = round(min(tps_list), 2) if tps_list else 20.0
-    avg_tps = round(sum(tps_list) / len(tps_list), 2) if tps_list else 20.0
+    min_tps = round(min(tps_list), 2) if tps_list else None
+    avg_tps = round(sum(tps_list) / len(tps_list), 2) if tps_list else None
     fail_rate_pct = round((failed / float(n)) * 100.0, 2)
 
     findings: list[dict[str, str]] = []
-    if min_tps < 16.0:
+    if min_tps is not None and min_tps < 16.0:
         findings.append({
             "rule_id": "LOAD-001",
             "severity": "error",
             "detail": f"Server TPS collapsed to {min_tps:.2f} under {n}-bot stress.",
             "remediation": "Profile with Spark + mc_ops_audit_paper_config; stagger bot join interval or split worlds across Folia regions.",
         })
-    elif min_tps < 18.5:
+    elif min_tps is not None and min_tps < 18.5:
         findings.append({
             "rule_id": "LOAD-001",
             "severity": "warning",
@@ -90,6 +95,7 @@ def generate_bot_load_test_report(
         "tps": {"min": min_tps, "avg": avg_tps, "samples": tps_list[:60]},
         "memory_efficiency": {
             "headless_bot_ram_mb": ram_mb,
+            "estimated": bot_ram_mb_total is None,
             "equivalent_desktop_ram_mb": desktop_mb,
             "ram_saved_pct": ram_saved_pct,
             "screen_lock_free": True,
@@ -98,7 +104,7 @@ def generate_bot_load_test_report(
         "badge_json": {
             "schemaVersion": 1,
             "label": f"bot load ({n}x)",
-            "message": f"grade {grade} · p95 {p95:.0f}ms · min TPS {min_tps:.1f}",
+            "message": f"grade {grade} · p95 {p95:.0f}ms · " + (f"min TPS {min_tps:.1f}" if min_tps is not None else "TPS not measured"),
             "color": color,
         },
     }

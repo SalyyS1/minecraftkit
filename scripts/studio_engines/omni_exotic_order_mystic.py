@@ -30,11 +30,11 @@ import omni_skin_shader as oss
 
 SLUG = "exotic_mystic_rift_focus_3d"
 STAGING_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50/weapons/exotic_mystic_rift_focus_3d"
 )
 DROPIN_MODELS_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/models"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/models"
 )
 
 # Palette RGB

@@ -44,12 +44,12 @@ import omni_model_judge as omj
 import omni_pixelpack as pp
 
 DEFAULT_STAGE_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/studio_v50/gui_hud_fonts"
+    "mckit-studio-output/rnd_media/studio_v50/gui_hud_fonts"
 )
 DEFAULT_DROPIN_ROOT = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/ui_resourcepack"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/ui_resourcepack"
 )
-DEFAULT_REVIEWS_DIR = Path("/root/omnisamp/rnd_lab/reviews")
+DEFAULT_REVIEWS_DIR = Path("mckit-studio-output/reviews")
 DEFAULT_REPORT_PATH = DEFAULT_REVIEWS_DIR / "v140_exotic_mcmodels_ui_report.json"
 
 RGBA = Tuple[int, int, int, int]

@@ -1,151 +1,148 @@
 # Packets And Protocols
 
-Use this reference with `mc:protocol`. A packet claim is valid only for an exact edition, protocol, connection state, direction, codec schema and library revision.
+Use this with `mc:protocol`. A packet statement is only true for one Minecraft version, one phase and one direction.
+The complete example is `showcase/protocol` in the source repository (PacketScope): a read-only packet meter and per-viewer outlines.
 
-## Escalation Rule
+## Choose the highest layer that can do it
 
-Prefer the highest semantic layer that can implement the feature:
-
-1. public platform API and events;
-2. Adventure, registry, data-component or resource/data-pack surface;
-3. a typed packet-library wrapper;
-4. a version-pinned protocol codec;
-5. isolated NMS/network internals as a last resort.
-
-Packets expose representation and timing, not stable gameplay semantics. Sending bytes successfully does not prove the client reached a valid state.
-
-## Packet Identity
-
-Do not key by packet display name or numeric ID alone. Use at least:
-
-```text
-edition + protocol_id + connection_state + direction + wire_id + codec_schema_hash
-```
-
-Keep symbolic aliases per source because ProtocolLib, PacketEvents, ViaVersion, MCProtocolLib and Prismarine datasets can name the same wire structure differently. One protocol ID may map to multiple launcher-visible game versions.
-
-States commonly include handshake, status, login, configuration and play. Never decode a play packet under a login/configuration schema.
-
-## Surface Selection
-
-| Need | Preferred source | Important boundary |
+| Need | Use | Why not lower |
 |---|---|---|
-| Bukkit/Paper interception | ProtocolLib | pin release/build; structure indices are not semantic contracts |
-| Cross-platform wrapper/interception | PacketEvents | pin module/platform and protocol coverage; callback ownership differs |
-| Newer clients to older servers | ViaVersion | directed translator; feature fidelity is not guaranteed |
-| Older clients to newer servers | ViaBackwards | directed, often lossy transformations |
-| 1.7/1.8 bridge | ViaRewind plus required Via projects | legacy behavior and extra security/dependency surface |
-| Standalone Java client/server | MCProtocolLib | one concrete game line; current work may be snapshot-first |
-| Generated/community schemas | minecraft-data + ProtoDef | derived, potentially lagging and mixed-provenance data |
-| Proxy topology | Velocity or BungeeCord API | forwarding/auth and backend trust boundary matter |
+| Fake blocks, equipment, potion effect, hurt tilt, weather, time for one player | Paper API (`sendMultiBlockChange`, `sendEquipmentChange`, ...) | no packet code to update |
+| Hologram for one player | display entity + `Player.showEntity` | the server handles tracking |
+| Send or change packets in a plugin that must run on many versions | [PacketEvents](https://github.com/retrooper/packetevents) or [ProtocolLib](https://github.com/dmulloy2/ProtocolLib) | they carry the version differences |
+| One exact Paper version, a packet the API cannot send | paperweight and vanilla packet classes, see [NMS](nms-and-mappings.md) | typed classes, checked by the compiler |
+| Look at raw frames, count bytes | your own Netty handler | nothing else sees the encoded size |
+| Own data between your mod and your plugin | plugin messages (`Player.sendPluginMessage`) or payload types on Fabric | vanilla ignores unknown channels |
+| Other client versions on one server | [ViaVersion](https://github.com/ViaVersion/ViaVersion) (newer clients), [ViaBackwards](https://github.com/ViaVersion/ViaBackwards) (older clients), [ViaRewind](https://github.com/ViaVersion/ViaRewind) (1.7 and 1.8) | each covers one direction; none is lossless |
+| A client or server without Minecraft | [MCProtocolLib](https://github.com/GeyserMC/MCProtocolLib), [minecraft-data](https://github.com/PrismarineJS/minecraft-data) | pin one game version |
 
-Use pinned repository records for exact current releases. Do not derive “supports every version between A and B” from an enum endpoint.
+## Four words to get right
 
-## Protocol Graph
+- **Direction.** *Clientbound* goes to the client, *serverbound* comes from it. The same id means different packets in each.
+- **Phase.** handshake, then status or login, then configuration, then play. Ids start at 0 again in every phase.
+  A player can go back from play to configuration while online.
+- **Id.** Renumbered in almost every version. Never write ids into code: ask the running server.
 
-Model game and protocol as many-to-many assertions:
+  ```java
+  GameProtocols.CLIENTBOUND_TEMPLATE.details().listPackets((type, id) -> names.put(id, type.id().getPath()));
+  ConfigurationProtocols.SERVERBOUND_TEMPLATE.details().listPackets(...);
+  ```
 
-```text
-GameVersion --USES_PROTOCOL--> ProtocolVersion
-LibraryRelease --UNDERSTANDS--> ProtocolVersion
-TranslatorRelease --TRANSLATES--> TranslationEdge
-PacketSchema --BELONGS_TO--> ProtocolVersion + state + direction
-```
+- **Bundle.** The server can wrap several clientbound play packets in a `ClientboundBundlePacket`. On the wire it does not
+  exist as a packet: it is a `bundle_delimiter`, the packets, and another `bundle_delimiter`. The client applies all
+  of them in one frame. Use it for spawn plus metadata plus team, so no half-finished entity is visible.
 
-When Mojang does not publish a protocol number, corroborate it with two maintained implementations where practical. Otherwise label the single-source assertion `DERIVED_SOURCE`.
+### The phase does not switch in both directions at once
 
-## Translation Edges
+| Direction | Leaves play after | Returns to play after |
+|---|---|---|
+| clientbound | `start_configuration` | `finish_configuration` |
+| serverbound | `configuration_acknowledged` | `finish_configuration` |
 
-Store Via-style support as a directed edge, never a badge:
+Between `start_configuration` and `configuration_acknowledged` the client still sends play packets. So keep one phase
+per direction. `PhaseTracker` in the showcase is 30 lines and has tests.
 
-- translator release and dependency chain;
-- source and destination protocols;
-- serverbound/clientbound behavior;
-- affected registries, entities, items, sounds, UI and world geometry;
-- fidelity: exact, substituted, dropped, unsupported or unknown;
-- immutable evidence and observed timestamp.
-
-ViaVersion, ViaBackwards and ViaRewind solve different directions/scopes. Do not reverse an edge automatically.
-
-## Wrapper Design
-
-A packet adapter should expose domain meaning and hide library/version layout:
+## The pipeline of a Paper 1.21.11 connection
 
 ```text
-Feature service
-  -> semantic operation (show projection, receive action, update camera)
-  -> version/library adapter
-  -> typed packet(s) and ordering
-  -> per-viewer session/cleanup registry
+from the client:  decrypt -> splitter -> decompress -> [tap] decoder -> ... -> packet_handler
+to the client:    packet_handler -> ... -> unbundler -> encoder -> [tap] compress -> prepender -> encrypt
 ```
 
-The adapter owns:
+The order in the pipeline is one list; inbound data runs from head to tail, outbound from tail to head.
+Names are constants in `net.minecraft.network.HandlerNames`. `decrypt` and `encrypt` exist on online-mode servers only,
+`compress` and `decompress` when the threshold in `server.properties` is not -1.
 
-- protocol/version gate;
-- packet order and required registry/entity dependencies;
-- entity/window/transaction ID allocation;
-- conversion from network callbacks to platform ownership context;
-- teardown on disconnect, respawn, world change, plugin reload and failed partial send;
-- fallback or explicit unsupported result.
+| Place your handler | You see |
+|---|---|
+| before `decoder` (inbound), before `encoder` (outbound) | one `ByteBuf` per packet: VarInt id + fields, not compressed |
+| before `packet_handler` | packet objects; bundles still in one piece |
 
-Never expose raw numeric field positions as the feature-level API.
+## A safe tap
 
-## Thread And Lifecycle Rules
+```java
+channel.eventLoop().execute(() -> {
+    ChannelPipeline pipeline = channel.pipeline();
+    if (pipeline.get(IN) == null && pipeline.get(HandlerNames.DECODER) != null) {
+        pipeline.addBefore(HandlerNames.DECODER, IN, new Tap(...));
+    }
+});
+```
 
-- Decode on the library's allowed context; move gameplay mutation to the owning platform scheduler.
-- Under Folia, schedule by region/entity ownership rather than a fictional global main thread.
-- Keep per-connection state bounded and remove it on every terminal path.
-- Define packet ordering around spawn, metadata, passengers, equipment, teleport and removal.
-- Treat cancellation as a state transition: downstream packets/server state may still require repair.
-- Register and unregister listeners idempotently across reload/disable.
+```java
+@Override public void channelRead(ChannelHandlerContext context, Object message) throws Exception {
+    if (message instanceof ByteBuf frame) meter.count(Frames.peekId(frame), frame.readableBytes());
+    super.channelRead(context, message);      // always the same object, always exactly once
+}
+```
 
-## Defensive Decoding
+1. **Two handlers, not one.** The place before `decoder` sees inbound frames; the place before `encoder` sees outbound frames.
+   No single position sees both as plain frames.
+2. **Read with `getByte(index)`,** never `readByte()`. Moving the reader index breaks the next handler.
+3. **Do not keep, retain or release the buffer.** Pass it on. Copy numbers, not data.
+4. **Install and remove on the event loop** of that connection, and look for your own name first, so a reload cannot add it twice.
+5. **During a phase change** vanilla replaces `decoder` with `inbound_config` for a moment. If the name is missing, do nothing.
+6. **One handler object per connection.** It holds the phase, so it must not be `@Sharable`.
+7. **Remove it when the plugin stops.** Otherwise the old class loader stays in every open connection.
 
-Treat every client field as untrusted:
+## Threads
 
-- cap byte arrays, strings, lists, NBT depth/size and decompressed output;
-- validate enum IDs, resource locations, registry references and state;
-- reject non-finite coordinates/rotations and invalid VarInt/length combinations;
-- authorize semantic actions server-side after parsing;
-- keep raw capture opt-in, bounded, redacted and short-lived;
-- never log session/auth tokens or complete sensitive login/custom payloads.
+| Code | Thread | May do |
+|---|---|---|
+| Netty handler, most packet library callbacks | event loop of the connection | count, compare, copy small values |
+| Bukkit events, commands on Paper | main thread | worlds, entities, inventories |
+| `connection.send(packet)` | any | hands over to the event loop |
 
-Version detection and client brand are not authorization.
+Blocking in a handler stops every player on that event loop. To act on a packet, copy the values and schedule a task
+(on Folia: the scheduler of the entity), then check everything again there: the player may be gone.
+For a meter, `ConcurrentHashMap` with `LongAdder` is enough, and swapping the whole map once per second avoids locks.
 
-## Projection Example
+## Sending: an outline that one player sees
 
-A safe fake-entity/hologram feature needs more than a spawn packet:
+The API can only make an entity glow for everybody. Per viewer:
 
-1. Allocate a collision-safe per-viewer entity ID and UUID.
-2. Send spawn and metadata in the target protocol's required order.
-3. Keep authoritative hit/action routing on the server.
-4. Recreate on respawn/world/translation-boundary changes as needed.
-5. Remove on range exit, disconnect, disable and error rollback.
-6. Provide a display/entity/chat fallback when the client/protocol cannot represent the feature.
+```java
+EntityDataAccessor<Byte> FLAGS = new EntityDataAccessor<>(0, EntityDataSerializers.BYTE);   // slot 0: shared flags
+byte real = entity.getEntityData().get(FLAGS);
+DataValue<Byte> glow = SynchedEntityData.DataValue.create(FLAGS, (byte) (real | 1 << 6));
+connection.send(new ClientboundSetEntityDataPacket(entity.getId(), List.of(glow)));
+```
 
-CursorCs demonstrated this composition through a clean-room review: a server-owned session, per-player fake display packets, Java camera packets, a Geyser camera path and explicit lifecycle cleanup. This is `DERIVED_SOURCE`; MinecraftKit does not redistribute its proprietary implementation.
+- Start from the real flags. Sending only `1 << 6` would end sneaking, fire and invisibility on that client.
+- The client keeps the bit until the server sends the flags again, for example when the entity catches fire. Repeat about
+  twice per second, or change the outgoing packet.
+- The colour is the colour of the entity's team. A `PlayerTeam` built on a `new Scoreboard()` and sent with
+  `ClientboundSetPlayerTeamPacket` exists only on that client. Leave entities alone that are in a real team.
+- Undo everything: real flags, then `createRemovePacket(team)`.
 
-## Testing Matrix
+## Fake entities
 
-Test at least:
+If you must send an entity that does not exist on the server: take the id from the server's own counter
+(`Bukkit.getUnsafe().nextEntityId()`), send spawn, metadata, equipment and passengers in one bundle, repeat it when the
+player comes back into range, and send the remove packet on range exit, quit and disable. Clicks on it arrive with that id,
+so look it up in your own table and check distance and permission. Prefer a real display entity where it can do the job.
 
-- exact native client/server pair;
-- every declared translated client edge;
-- join, login/configuration/play transitions;
-- reconnect, respawn, dimension/world change and proxy transfer;
-- missing registry/data dependency and malformed/boundary payloads;
-- listener cancellation and partial-send rollback;
-- Folia or other alternate scheduler model when claimed;
-- bandwidth/allocation pressure and cleanup leak checks.
+## Untrusted input
 
-Codec implementations should have fixture round trips. Cross-source schema conflicts must remain visible rather than silently picking one.
+Every serverbound field can be forged. Limit sizes before allocating, reject NaN and infinite coordinates, and check
+permission on the server after decoding. Do not log chat, custom payloads or login packets: they carry private messages and
+session data. PacketScope counts names and sizes and never looks at the content. Client brand and version are hints, not proof.
 
-## Primary References
+## Pitfalls
 
-- [ProtocolLib](https://github.com/dmulloy2/ProtocolLib)
-- [PacketEvents](https://github.com/retrooper/packetevents)
-- [ViaVersion](https://github.com/ViaVersion/ViaVersion)
-- [ViaBackwards](https://github.com/ViaVersion/ViaBackwards)
-- [ViaRewind](https://github.com/ViaVersion/ViaRewind)
-- [MCProtocolLib](https://github.com/GeyserMC/MCProtocolLib)
-- [minecraft-data](https://github.com/PrismarineJS/minecraft-data)
+- **The meter measures itself.** With an open sidebar, `set_score` was the busiest clientbound packet: about 19 per second and
+  2.5 kB per second. Send only lines that changed, and tell the reader.
+- **Sizes are not traffic.** Next to the codec you see sizes before compression.
+- **A command that refuses `/execute as`.** Check the executor in `executes`, not in `requires`; requirements are tested before
+  `as` applies.
+- **A version check that is too kind.** Packet classes link late. A plugin with typed packets should stop at startup on any
+  Minecraft version it was not built for.
+
+## Test recipe
+
+1. Unit tests: VarInt peek on good, empty and endless input, with the reader index unchanged; phase tracking in both directions;
+   rates over the window.
+2. Real client: join, open the meter, walk, summon mobs, and compare with what you expect (one `client_tick_end` per tick,
+   `bundle_delimiter` always an even number in total).
+3. Open it twice, quit while it is open, stop the server while it is open. No error in either log.
+4. If you support translated clients, repeat it with each of them.

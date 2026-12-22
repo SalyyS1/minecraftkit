@@ -71,18 +71,16 @@ class DatapackAndCiGenTests(unittest.TestCase):
             {
                 "plugin_name": "OZbanghoi",
                 "build_tool": "gradle",
-                "platforms": ["paper", "folia", "purpur"],
-                "mc_version": "1.21.4",
-                "bot_preset": "folia_stress",
+                "platforms": ["paper"],
                 "concurrent_bots": 8,
+                "accept_eula": True,
             },
         )
-        self.assertEqual(res["filename"], ".github/workflows/mckit-autonomous-qa.yml")
-        self.assertEqual(res["estimated_bot_ram_mb"], 8 * 42)
-        self.assertTrue(res["screen_lock_free"])
-        self.assertIn("OZbanghoi", res["yaml"])
-        self.assertIn("./gradlew build --no-daemon", res["yaml"])
-        self.assertIn("upload-sarif", res["yaml"])
+        workflow = res["files"][res["filename"]]
+        self.assertIn("OZbanghoi", workflow)
+        self.assertIn("./gradlew build --no-daemon", workflow)
+        self.assertIn("upload-sarif", workflow)
+        self.assertEqual(json.loads(res["files"][res["scenario_file"]])["cast"]["count"], 8)
 
 
 if __name__ == "__main__":

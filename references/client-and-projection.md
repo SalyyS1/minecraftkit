@@ -1,96 +1,129 @@
 # Client And Projection
 
-Use this reference with `mc:client`. Begin by stating whether the feature requires an installed client mod or must work on an unmodified Java/Bedrock client.
+Use this with `mc:client`. First question for every request: must it work on an unmodified client, or may players install a mod?
+The complete server-side example is `showcase/client` in the source repository (SeasonLens): each player sees their own season on the same island.
 
-## Four Different Systems
+## Decision table
 
-| System | Exists on server | Installed client code | Typical tools |
-|---|---:|---:|---|
-| real entity/display | yes | no | Paper/Bukkit display APIs |
-| fake/virtual per-viewer object | no authoritative vanilla entity | no | PacketEvents, ProtocolLib, Polymer virtual entities |
-| resource-pack projection | server selects/delivers assets; client renders | no mod, pack required | Adventure/Paper pack requests, generated packs |
-| client mod | server may synchronize state | yes | Fabric/NeoForge/Forge APIs, GeckoLib, render mods |
+| You want | Unmodified client | How | Cost |
+|---|---|---|---|
+| Other blocks for one player | yes | `Player.sendMultiBlockChange(Map<Position, BlockData>)` | you must resend after chunk load |
+| Text, item or block floating in the air for one player | yes | display entity, hidden by default, `showEntity` | a real entity you must remove |
+| Particles, weather, time, border, boss bar, sidebar for one player | yes | `spawnParticle`, `setPlayerWeather`, `setPlayerTime`, Adventure | almost none |
+| Other colours of grass, leaves and water for one player | yes | biome packet, needs [NMS](nms-and-mappings.md) | one server version per module |
+| New models, textures, sounds | yes, with a resource pack | item model in a display entity, see `mc:pack` and `mc:model` | player can refuse the pack |
+| Outline for one player | yes | metadata packet, see [packets](packets-and-protocols.md) | one server version per module |
+| Entity without any server entity | yes | PacketEvents, ProtocolLib; on Fabric servers [Polymer](https://github.com/Patbox/polymer) | ids, order, range and clicks are your job |
+| New keys, own screens, real new blocks, shaders in code | no | Fabric or NeoForge mod, see `references/mod-development.md` | everybody must install it |
+| Bedrock players | separate client | [Geyser](https://github.com/GeyserMC/Geyser) translates part of the above | test it, or offer a simpler view |
 
-Do not return client-mod code for a vanilla-client server request. Do not describe a fake packet entity as a persistent server entity.
+## The rule behind all of it
 
-## Authority Boundary
+The server decides, the client only draws. Never read a fact back from a projection: which item is sold, who was hit and
+where a player may stand come from the real world.
 
-Server state owns gameplay identity, authorization, collision/hit decisions, inventory/economy changes and persistence. Client projections own presentation such as display IDs, bones, interpolated transforms, camera pose, shader state, glyphs and model paths.
+For fake blocks this has a hard consequence: **keep the collision the same.** The server checks movement against the real
+world. A fake wall can be walked through, a fake floor makes the player fall and jump back, a fake hole traps them.
 
-Never use an entity packet ID, display UUID, bone name, glyph or CustomModelData slot as durable gameplay identity.
+| Real block | Safe fake block |
+|---|---|
+| full cube (grass block, leaves) | another full cube: snow block, podzol, wool, other leaves |
+| no collision (air, flower, short grass) | no collision: `snow[layers=1]`, leaf litter, petals, air |
+| water | water only. Fake ice lets the client walk where the server sees swimming |
+| slab, stairs, path, farmland, fence | leave it |
 
-## Real Displays
+`snow[layers=1]` has no collision; two layers already have. SeasonLens has a unit test that runs every season over
+thousands of positions and compares the result with these two lists.
 
-Paper/Bukkit display entities are useful for text, items and blocks with client-side transform interpolation. Design:
+## Fake blocks in practice
 
-- persistence policy and explicit removal for temporary displays;
-- transformation/pivot/interpolation timing;
-- tracking distance, culling and per-viewer visibility;
-- world/chunk unload and plugin disable cleanup;
-- authoritative interaction target separate from visual transforms;
-- update coalescing and packet/entity budgets.
-
-Client interpolation is visual only; combat, collision and timing use server state.
-
-## Fake And Virtual Entities
-
-A per-viewer projection needs:
-
-1. collision-safe entity ID and UUID allocation;
-2. exact protocol spawn/metadata/equipment/passenger/move/remove ordering;
-3. viewer session ownership and visibility policy;
-4. join, respawn, world/dimension change, teleport, range and proxy-transfer resynchronization;
-5. interaction mapping back to a current server-owned target plus range/permission/state checks;
-6. teardown on disconnect, disable and partial-send failure.
-
-Packet callbacks may run on network/library threads. Move gameplay work to the correct platform owner; under Folia, use region/entity ownership.
-
-Polymer provides a Fabric-server ecosystem for vanilla-client custom content and virtual entities. It is not a Paper plugin. PacketEvents and ProtocolLib are lower-level Paper/proxy choices when public display APIs cannot express the feature.
-
-## Camera And Per-Viewer Effects
-
-Treat camera state as a session with explicit enter/exit and recovery:
-
-```text
-idle -> requesting -> active -> restoring -> closed
-                  \-> failed -> restoring
+```java
+Map<BlockPosition, BlockData> changes = new HashMap<>();
+changes.put(Position.block(x, y, z), Bukkit.createBlockData("minecraft:snow[layers=1]"));
+player.sendMultiBlockChange(changes);       // grouped into one packet per 16 x 16 x 16 section
 ```
 
-Restore on death, respawn, teleport, world change, disconnect, plugin disable, timeout and unexpected target removal. Provide an escape/timeout and avoid trapping input.
+The client forgets or loses your blocks in these cases:
 
-The clean-room CursorCs review found two version-sensitive paths: reflected Java camera packets and a Geyser camera-position flow, plus fake per-player text displays. It exposes a small `CursorCsApi` service rather than requiring consumers to know the transport. This is a useful `DERIVED_SOURCE` architecture pattern, but the proprietary method bodies/resources are excluded.
+| What happens | What you do |
+|---|---|
+| Chunk is sent (join, walking, teleport, respawn) | `PlayerChunkLoadEvent` (Paper): scan and send again for this chunk |
+| Chunk leaves the client | `PlayerChunkUnloadEvent`: forget your record, send nothing |
+| Player clicks a fake block | the server answers with the real one: send yours again one tick later |
+| Real block changes | the server sends the real one. Accept it, unless you want to paint the new block too |
+| World change, quit | forget everything, remove your entities |
+| Player turns it off, plugin stops | send the real blocks: `block.getBlockData()` at that moment, not a copy from earlier |
 
-## Geyser And Bedrock
+Keep a record of what each client shows, by chunk. It is the only way to undo exactly what you did.
 
-Bedrock is a separate client capability class, not another Java protocol number. Java resource packs, item models, dialogs, display behavior, fonts and shaders may not translate. Resolve Geyser/Floodgate session state through supported APIs and define a Bedrock-native or simple text/entity fallback.
+## Pipeline that stays fast
 
-Never infer account authorization from brand or edition alone.
+```text
+main thread   take ChunkSnapshot (a few per tick)
+async         read the snapshot, decide what changes (pure logic, no Bukkit calls except the snapshot)
+main thread   queue the changes, sorted by distance from the player
+every tick    grow the circle, send what it passed, at most N blocks
+```
 
-## Client Mod Design
+- The queue gives the animation and the limit in one step: a circle that grows by `speed` blocks per tick, and a budget.
+  When the budget is too small, the wave gets slower and nothing is lost.
+- Do not let the circle run past chunks that are not scanned yet, or it has holes.
+- Give every start a number. An async result with an old number is thrown away, for example after a quick second command.
+- Cover a radius around the player, not the whole view distance, and undo chunks that fall behind (with one chunk of slack).
+  The record costs memory per player.
+- `BlockData` parsing is slow: parse each text once and keep it.
 
-For a required client mod, pin game, loader, mod/API, Java and server handshake versions. Separate:
+## Holograms for one player
 
-- logical server state and validation;
-- network schema with bounded payloads;
-- client game-thread state;
-- render-thread resources and cleanup;
-- reloadable resource/model state;
-- optional renderer compatibility.
+```java
+TextDisplay title = world.spawn(spot, TextDisplay.class, display -> {
+    display.setVisibleByDefault(false);     // before it is tracked, so nobody else ever receives it
+    display.setPersistent(false);           // never saved, so a crash leaves nothing behind
+    display.setBillboard(Display.Billboard.CENTER);
+    display.text(Component.text("Winter"));
+});
+player.showEntity(plugin, title);
+```
 
-Fail gracefully when the mod/version is missing. Never make a stealth client, session/token extractor, anti-cheat bypass or remote-code loader.
+- Say it honestly: this is a real server entity that only one client receives. Commands such as `/kill @e` can find it.
+- Smooth motion: set a transformation, `setInterpolationDelay(0)` and `setInterpolationDuration(20)`. One update per second
+  is enough for a turning icon; the client fills in the frames.
+- Turn at most a quarter per step. A half turn is ambiguous, and a full turn is no movement at all.
+- Remove it on quit, world change, distance and plugin stop.
 
-## Performance Budget
+## Camera
 
-Track per-viewer spawned projections, metadata/transform updates per second, bytes per second, model/display elements, view distance and cleanup lag. Use visibility culling, LOD/update tiers and shared immutable frames. Avoid per-bone per-tick updates for every viewer.
+`setSpectatorTarget`, or a mount on an invisible display entity, are enough for a short scene. Treat it as a session with one
+exit path that always runs: end, sneak, damage, death, teleport, quit, plugin stop, and a time limit. Restore game mode, location
+and flight as they were. Never leave a player without a way out.
 
-## Validation Matrix
+## Client mods
 
-Test exact native Java client, each translated Java protocol, clean client cache/pack rejection, separate Bedrock client, join/reconnect, respawn, world change, teleport, tracking enter/leave, reload/disable and malformed interactions. Assert session/entity-ID cleanup after every case.
+Pin Minecraft, loader, API and Java. Keep network payloads small and checked on both sides. Client code belongs in a client
+entrypoint, otherwise a dedicated server crashes on a missing class. If the server lacks your plugin, the mod must stay quiet.
+Not built here: hidden clients, anti-cheat bypasses, session or token access, code loading.
 
-## Primary References
+## Pitfalls
 
-- [Paper display entities](https://docs.papermc.io/paper/dev/display-entities/)
-- [Polymer](https://github.com/Patbox/polymer)
-- [PacketEvents](https://github.com/retrooper/packetevents)
-- [ProtocolLib](https://github.com/dmulloy2/ProtocolLib)
-- [Geyser](https://github.com/GeyserMC/Geyser)
+- **A command that refuses `/execute as`.** `requires(source -> source.getExecutor() instanceof Player)` fails for
+  `/execute as Mira run lens winter`, because requirements are tested while parsing, before `as` applies. Check permission
+  in `requires` and the executor in `executes`.
+- **Leaves that ignore the season.** Oak, jungle, acacia, dark oak, mangrove leaves and grass take the colour of the *biome*.
+  Cherry, azalea and pale oak leaves have a fixed colour. Vanilla has no orange leaves: SeasonLens uses wool and
+  terracotta, mixed per block. A smooth noise alone gave large flat red surfaces.
+- **A title that hides the view.** A text display at scale 1, five blocks away, covered the middle of the screen. Use a
+  smaller scale, and let owners switch it off.
+- **Particles outlive the switch.** Falling leaves stay for several seconds after the season changed. Wait before a screenshot.
+- **Bukkit in unit tests.** `Tag` and `Material.isOccluding()` need a running server. Turn blocks into a small enum of roles at
+  the edge, and test the rules with roles.
+- **Undo from a snapshot.** If you restore the block data from the time of the scan, a player who built in between sees old
+  blocks. Read the real block at the moment of the undo.
+
+## Test recipe
+
+1. Unit tests without a server: collision lists, order and budget of the wave, exact undo with negative coordinates.
+2. Real client, one player: on, switch season in the middle of a wipe, walk 10 chunks away and back, teleport, click a fake
+   block, change world, off. After "off" the view must be equal to a screenshot from before.
+3. Prove that the world did not change: `/execute if block <x y z> <real block>` while the client shows something else.
+4. Two players with different settings at the same time.
+5. Read both logs: no error from your plugin, no warning about chunks or entities.

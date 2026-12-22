@@ -12,6 +12,7 @@ import re
 from typing import Any
 
 import bot_engine
+import bot_pool_env
 import protocol_version_matrix
 
 
@@ -95,7 +96,7 @@ def fingerprint_server_stack(
             "version": mc_ver,
             "protocol_version": proto_num,
             "preset": recommended_preset,
-            "estimated_ram_mb_per_bot": 42,
+            "estimated_ram_mb_per_bot": bot_pool_env.BOT_PROCESS_MB,
         },
         "protocol_warnings": proto_matrix["warnings"],
     }

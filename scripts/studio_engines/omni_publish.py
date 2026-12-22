@@ -28,7 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import bbb_publisher  # noqa: E402
 import omni_lint  # noqa: E402
 
-HTTP_USER_AGENT = "OmniSMP/OmniPublish/3.0 (+https://github.com/OmniSMP)"
+HTTP_USER_AGENT = "MinecraftKit (+https://github.com/SalyyS1/minecraftkit)"
 PUBLISH_STATE_SCHEMA_VERSION = 2
 
 MODRINTH_API_BASE = "https://api.modrinth.com/v2"
@@ -53,7 +53,7 @@ CURSEFORGE_MAX_FILE_BYTES = 500 * 1024 * 1024
 POLYMART_MAX_FILE_BYTES = 500 * 1024 * 1024
 GITHUB_MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024
 BBB_MAX_V2_RAW_BYTES = 45 * 1024 * 1024
-DEFAULT_SHOWCASE_DIR = Path("/root/omnisamp/wiki/site/showcase")
+DEFAULT_SHOWCASE_DIR = Path("mckit-studio-output/showcase")
 PROXY_SAFE_MAX_BYTES = int(1.85 * 1024 * 1024)  # 1,939,865 bytes (1.85 MiB)
 
 DISCORD_MAX_TOTAL_CHARS = 6000
@@ -805,8 +805,8 @@ def load_bundle(bundle_dir: Path | str) -> ReleaseBundle:
     price = float(metadata.get("price", 0.0))
     currency = str(metadata.get("currency") or "USD").strip()
     wiki_url = str(metadata.get("wiki_url") or tags_wiki or publish_cfg.get("wiki_url") or "").strip()
-    hub_url = str(metadata.get("hub_url") or "https://omnisamp.github.io/").strip()
-    support_url = str(metadata.get("support_url") or "https://discord.gg/Pk2ahrtgAG").strip()
+    hub_url = str(metadata.get("hub_url") or "").strip()
+    support_url = str(metadata.get("support_url") or "").strip()
     supported_versions = str(metadata.get("supported_versions") or "1.20.4 - 26.3+").strip()
     platforms = [str(p).strip() for p in metadata.get("platforms", ["Paper", "Purpur", "Folia"]) if str(p).strip()]
     java_req = int(metadata.get("java_requirement", 21))
@@ -1542,36 +1542,12 @@ def _render_blocks_bbcode(
                 return True
         return False
 
-    # Append a concise YAML quickstart code block inside a spoiler if source has no fenced code block.
-    has_code = _has_code_block(blocks)
-    if append_sample_yaml and not has_code:
-        custom_yaml = bundle.metadata.get("sample_yaml")
-        if isinstance(custom_yaml, str) and custom_yaml.strip():
-            yaml_sample = custom_yaml.strip()
-        elif _is_server_setup(bundle):
-            yaml_sample = "\n".join(
-                [
-                    "# plugins/OmniPlatform/config.yml (Bundled Server Setup Config)",
-                    "ui:",
-                    "  mode: AUTO # AUTO | DIALOG (1.21.6+) | CHEST",
-                    f"language: {bundle.languages[0] if bundle.languages else 'en'}",
-                    "economy:",
-                    "  provider: VAULT",
-                ]
-            )
-        else:
-            safe_folder = re.sub(r"[^A-Za-z0-9_-]+", "", bundle.name) or "OmniPlugin"
-            yaml_sample = "\n".join(
-                [
-                    f"# plugins/{safe_folder}/config.yml",
-                    "ui:",
-                    "  mode: AUTO # AUTO | DIALOG (1.21.6+) | CHEST",
-                    f"language: {bundle.languages[0] if bundle.languages else 'en'}",
-                ]
-            )
+    # Append the author's own sample configuration when the listing itself shows no code.
+    custom_yaml = bundle.metadata.get("sample_yaml")
+    if append_sample_yaml and isinstance(custom_yaml, str) and custom_yaml.strip() and not _has_code_block(blocks):
         code_tag = "[CODE=yaml]" if dialect == "builtbybit" else "[CODE]"
         rendered_parts.append(
-            f'[SPOILER="Sample YAML Configuration (Zero Hardcoding)"]\n{code_tag}\n{yaml_sample}\n[/CODE]\n[/SPOILER]'
+            f'[SPOILER="Sample Configuration"]\n{code_tag}\n{custom_yaml.strip()}\n[/CODE]\n[/SPOILER]'
         )
 
     joined_so_far = "\n\n".join(rendered_parts)
@@ -1591,13 +1567,17 @@ def _render_blocks_bbcode(
         and not has_tos
         and bool(bundle.metadata.get("include_default_tos", True))
     ):
-        support_link = bundle.support_url or "https://discord.gg/Pk2ahrtgAG"
+        support_target = (
+            f"open a ticket in [URL='{bundle.support_url}']Support Discord[/URL]"
+            if bundle.support_url
+            else "contact the author"
+        )
         tos_block = "\n".join(
             [
                 '[SPOILER="Terms of Service & Refund Policy"]',
                 "[LIST]",
                 "[*][B]100% DRM-Free License:[/B] Ships unobfuscated with zero license keys and zero external phone-home checks.",
-                f"[*][B]Technical-Issue-First Support:[/B] For setup questions or bug reports on supported Paper, Purpur, or Folia builds, open a ticket in [URL='{support_link}']Support Discord[/URL] with your server log.",
+                f"[*][B]Technical-Issue-First Support:[/B] For setup questions or bug reports on supported Paper, Purpur, or Folia builds, {support_target} with your server log.",
                 "[*][B]Fair Refund Policy:[/B] Digital downloads are normally final once downloaded, but if a verified critical defect prevents core functionality on a supported server build and cannot be resolved promptly, a fair resolution or refund will be provided.",
                 "[*][B]Usage Rights:[/B] Deploy across servers you own or administrate. Do not resell, leak, or redistribute compiled JARs or setup archives.",
                 "[/LIST]",
@@ -2159,33 +2139,21 @@ def _compile_modrinth_markdown(bundle: ReleaseBundle, notes: Optional[List[str]]
             f"![Platforms](https://img.shields.io/badge/platforms-{platforms_label}-2563EB?style=flat-square)",
             f"![Minecraft](https://img.shields.io/badge/minecraft-{mc_label}-16A34A?style=flat-square)",
             f"![Java](https://img.shields.io/badge/java-{bundle.java_requirement}%2B-EA580C?style=flat-square)",
-            "![DRM](https://img.shields.io/badge/DRM-Free-0F766E?style=flat-square)",
         ]
     )
+    if "drm-free" in bundle.listing_md.lower():
+        badges += " ![DRM](https://img.shields.io/badge/DRM-Free-0F766E?style=flat-square)"
 
-    tiers = bundle.version_tiers or [
-        "1.20.4 - 1.21.4 LTS",
-        "1.21.6 - 1.21.11 Modern + Dialogs",
-        "26.1 - 26.3 Latest",
-    ]
     matrix_rows = [
         "## Version Compatibility Matrix",
         "",
-        "| Support Tier | Platforms | Java Runtime | Player UI Mode |",
-        "| :--- | :--- | :--- | :--- |",
+        "| Minecraft | Platforms | Java Runtime |",
+        "| :--- | :--- | :--- |",
     ]
     plat_str = ", ".join(bundle.platforms)
-    for tier in tiers:
-        if "26." in tier:
-            java_col = "Java 25+"
-            ui_col = "Mojang Native Dialogs + Chest GUI"
-        elif "1.21.6" in tier or "Dialog" in tier:
-            java_col = "Java 21 LTS"
-            ui_col = "Mojang Native Dialogs + Chest GUI"
-        else:
-            java_col = f"Java {bundle.java_requirement} LTS"
-            ui_col = "HexColor Chest GUI (Auto-Fallback)"
-        matrix_rows.append(f"| {tier} | {plat_str} | {java_col} | {ui_col} |")
+    for tier in bundle.version_tiers or [bundle.supported_versions]:
+        java_col = "Java 25+" if tier.startswith("26.") else f"Java {bundle.java_requirement}+"
+        matrix_rows.append(f"| {tier} | {plat_str} | {java_col} |")
     matrix_block = "\n".join(matrix_rows)
 
     # Pull leading hero image above the fold right beneath title and badges, placing
@@ -2251,15 +2219,13 @@ def _compile_github_release_markdown(bundle: ReleaseBundle) -> str:
         status = "PASS" if art.checksum_verified else "UNVERIFIED"
         lines.append(f"| `{art.filename}` | {art.size_bytes} | `{art.sha256}` | {status} |")
 
-    lines.extend(
-        [
-            "",
-            "## Documentation & Support",
-            "",
-            f"- **Operator Wiki:** {bundle.wiki_url}",
-            f"- **Support Discord:** {bundle.support_url}",
-        ]
-    )
+    support_lines = [
+        f"- **{label}:** {url}"
+        for label, url in (("Operator Wiki", bundle.wiki_url), ("Support Discord", bundle.support_url))
+        if url
+    ]
+    if support_lines:
+        lines.extend(["", "## Documentation & Support", "", *support_lines])
     return "\n".join(lines).strip() + "\n"
 
 
@@ -2397,7 +2363,6 @@ def _compile_discord_embed(
     if not highlights:
         highlights = [
             f"- Supports {', '.join(bundle.platforms)} ({bundle.supported_versions})",
-            "- Zero-hardcode YAML with Dual UI (Chest GUI + Native Dialogs)",
         ]
 
     links: List[str] = []
@@ -2431,7 +2396,7 @@ def _compile_discord_embed(
         },
         {
             "name": "Links",
-            "value": _truncate_markdown_safe(" | ".join(links) if links else bundle.hub_url, DISCORD_MAX_FIELD_VALUE),
+            "value": _truncate_markdown_safe(" | ".join(links) if links else (bundle.hub_url or "No links"), DISCORD_MAX_FIELD_VALUE),
             "inline": False,
         },
         {"name": "SHA-256", "value": _truncate_markdown_safe(sha_value, DISCORD_MAX_FIELD_VALUE), "inline": False},
@@ -2439,18 +2404,21 @@ def _compile_discord_embed(
 
     embed: Dict[str, Any] = {
         "title": title,
-        "url": bundle.wiki_url or bundle.bbb_url or bundle.hub_url,
         "description": description,
         "color": DISCORD_EMBED_COLOR,
         "fields": fields[:DISCORD_MAX_FIELDS],
-        "footer": {"text": _truncate_markdown_safe("OmniFactory Release Pipeline | SHA-256 Verified", DISCORD_MAX_FOOTER)},
+        "footer": {"text": _truncate_markdown_safe(f"{bundle.name} {bundle.version}", DISCORD_MAX_FOOTER)},
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+
+    main_link = bundle.wiki_url or bundle.bbb_url or bundle.hub_url
+    if main_link:
+        embed["url"] = main_link
 
     _auto_budget_discord_embed(embed, DISCORD_MAX_TOTAL_CHARS)
 
     payload: Dict[str, Any] = {
-        "username": "OmniSMP Releases",
+        "username": f"{bundle.name} Releases",
         "embeds": [embed],
     }
 
@@ -5346,7 +5314,9 @@ def build_discord_announcement(
         if re.match(r"^https?://", cover_image, re.IGNORECASE):
             embed["image"] = {"url": cover_image}
         else:
-            embed["image"] = {"url": f"https://omnisamp.github.io/showcase/{cover_image.lstrip('/')}"}
+            # Discord loads images from the web only; a relative path needs the listing's own site.
+            if bundle.hub_url:
+                embed["image"] = {"url": f"{bundle.hub_url.rstrip('/')}/{cover_image.lstrip('/')}"}
 
     coupon_clean = coupon.strip() if coupon else ""
     if coupon_clean:
@@ -5512,7 +5482,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_seo.add_argument("--out", help="Optional output JSON report path.")
     p_seo.add_argument(
         "--showcase-dir",
-        help="Optional local showcase assets directory (default: /root/omnisamp/wiki/site/showcase).",
+        help="Optional local showcase assets directory (default: mckit-studio-output/showcase).",
     )
     p_seo.add_argument(
         "--source",

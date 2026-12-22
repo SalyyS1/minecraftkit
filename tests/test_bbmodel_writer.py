@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 import sys
 import tempfile
 import unittest
@@ -52,21 +51,6 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(metrics["clips"][0]["open_tracks"], 0)
         self.assertEqual(metrics["density_match"], 1.0)
         self.assertEqual(metrics["texel_density"], 2.0)
-
-
-@unittest.skipUnless((ROOT / "site").is_dir(), "the website is not part of release archives")
-class SiteTests(unittest.TestCase):
-    def test_local_links_exist(self) -> None:
-        for page in (ROOT / "site").glob("*.html"):
-            text = page.read_text(encoding="utf-8")
-            for link in re.findall(r'(?:href|src|data-model)="([^"#:]+)"', text):
-                if not link.startswith("/"):
-                    self.assertTrue((ROOT / "site" / link).is_file(), f"{page.name}: {link}")
-
-    def test_both_languages_are_present(self) -> None:
-        for name in ("index.html", "docs.html", "showcase.html"):
-            text = (ROOT / "site" / name).read_text(encoding="utf-8")
-            self.assertEqual(text.count('<span lang="vi">'), text.count('<span lang="en">'), name)
 
 
 if __name__ == "__main__":

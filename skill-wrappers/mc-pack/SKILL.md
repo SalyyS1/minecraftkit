@@ -1,28 +1,44 @@
 ---
 name: mc-pack
-description: "Build and troubleshoot Minecraft resource packs and data packs: pack formats, assets/data namespaces, textures, item models, custom model data/components, fonts, sounds, atlases, predicates, delivery, merging, and version migration. Use whenever resource pack, data pack, texture, font, sound, model JSON, pack.mcmeta, or custom model data is mentioned."
+description: "Build, fix, merge and check Minecraft Java resource packs and data packs: pack.mcmeta formats and overlays, item model definitions, custom_model_data, textures and pixel art, 2D and 3D weapons, slash and impact VFX, animated items, worn and 3D armour, wings, container GUI menus, HUD bars and glyphs, fonts, tooltip styles, sounds, atlases, paintings, recipes, loot tables, advancements, enchantments, functions, hosting and version migration. Use whenever a resource pack, data pack, texture, item model JSON, bitmap font, custom GUI or HUD, pack.mcmeta or a magenta-black missing texture is mentioned."
 ---
 
 # Minecraft Resource And Data Packs
 
-Resolve the exact Minecraft version and pack kind first. Resource-pack and data-pack formats evolve independently and cannot be guessed from a plugin version.
+## Find the kit
+
+Shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source. Paths below start there.
+
+| Task | Read | Run |
+|---|---|---|
+| RPG content: weapons, effects, armour, animated items, menus, HUD | `references/gui-hud-and-vfx.md` | `scripts/pack_kit.py` |
+| Formats, models, fonts, equipment, recipes, loot, vaults, hosting, repairing or merging a pack | `references/resource-and-data-packs.md` | `scripts/pack_check.py` |
 
 ## Workflow
 
-1. Record edition/version, resource or data pack, namespace, server delivery path and client requirements.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/resource-and-data-packs.md`; add model/shader references only when needed.
-4. Validate `pack.mcmeta`, paths, identifiers, case, JSON schemas, parent/model references and asset conflicts.
-5. Model merge priority, hash/URL delivery, acceptance status, reload behavior and older-client fallback.
-6. Test with clean client cache and exact target version; report pack/data format and migration boundary.
+1. Fix the target: Java or Bedrock, exact Minecraft version, resource pack, data pack or both, namespace, plugin or vanilla only, and how players
+   get it. Read format numbers from `version.json` in that version's `client.jar`.
+2. Look at what exists before adding: same paths, same glyphs, same ids, base items and boss bar colours that plugins already use.
+3. RPG content: `python scripts/pack_kit.py example > my-pack.json`, change names and colours, `python scripts/pack_kit.py build my-pack.json out`.
+   For a theme of its own start from `example --theme desert-pirate`; `extend` adds shapes, icons, colours and models without Python.
+   Open `out/preview.png` and `out/hud.png` and improve what looks weak at least once. Use the Python API when the JSON is not enough.
+   Everything else: one table of items, and generate models, loot, recipes and language files from it.
+4. `python scripts/pack_check.py <resources> --with <data> --vanilla <client.jar>`, and once more with the two packs swapped. Zero errors.
+5. Start the exact version with only these packs. Zero log lines from the namespace on client and server. New registries (enchantments, paintings, trims) need a server restart.
+6. Look at it in the game: in hand, worn from behind, in a frame, in the menu at GUI scale 2, 3 and 4, and with the pack switched off.
+7. Report: versions tested, format range, what replaces vanilla files (listed in `commands.txt`), what players without the pack see, what was not tested.
 
-## Turnkey 1-Call Pack & UI MCP Recipes
+## Load only when needed
 
-- Generate procedural 16x16/32x32 Oklab RPG sprites, 22 bespoke animated sprites (10 32x32 + 12 16x16 vanilla RPG/crop icons via `preset="v67_vanilla16_2d"` / `mode="vanilla_16"` / `mode="bespoke_32"`), or 6 Family 5 UI/HUD/Font packs with inline PNG previews (plus vendored `omni_pixelfx_engine` dual-buffer 120Hz PixelFX + `judge_pixelfx_effect`): call `mc_studio_generate_2d_or_ui_pack` (`{"preset": "list"}`, `{"preset": "v67_vanilla16_2d"}`, or `{"mode": "ui_pack", "asset_id": "ornate_forge_chest_gui"}`).
-- Judge animated 2D sprite strips (5 pixel-art axes), 2D UI/HUD packs via `judge_ui_pack` (`mode="ui"`), or 3D pack models with Judge v8.0 (`OPAQUE_VFX_PLANE_ALPHA_WIPE`, 7 axes + `v64_style_commercial`): call `mc_studio_judge_model` (`{"mode": "2d", "sheet_path": "..."}`, `{"mode": "ui", "pack_dir": "..."}`, or `{"mode": "3d", "model_path": "..."}`).
-- Sculpt 3D-pixel voxel pack assets (`mc_studio_voxel_sculpt_3d`), compile VI/Telex/Slang/Vinglish/EN prompts across 400 mappings and 83 presets (`mc_studio_prompt_to_3d`), or export Blockbench Desktop plugin v3.0.0 (11 actions) and GeckoLib 4 / AzureLib bundles (`mc_studio_export_bb_plugin`).
-- Compile assets into a ZipSlip-hardened dual-era Format 46 + Format 65+ (1.21.4-26.3+) resource pack ZIP with `validate_resource_pack`, SHA-256, optional 11 enterprise server plugin YAML configs (`bundle_server_configs=true`), and optional 36 procedural `.ogg` Foley sounds (`synthesize_sounds=true`): call `mc_studio_compile_multiversion_pack` (`{"assets_dir": "...", "namespace": "omnisamp", "bundle_server_configs": true, "synthesize_sounds": true}`).
+- 3D shapes, animation, Blockbench: `references/models-and-animation.md`
+- Dialogs, real buttons, ESC menu: `references/dialogs-and-client-actions.md`
+- Core shaders, screen corners, flowing item effects: `references/shaders-and-rendering.md`, `scripts/core_shader_kit.py`
+- Drawing in Aseprite: `docs/aseprite-resource-pack-pipeline.md`; configs for Nexo, CraftEngine, ItemsAdder: `docs/custom-content-deploy.md`
 
-## Scope And Security
+## Never
 
-This route handles authored or authorized assets and data. Never redistribute Mojang/vendor assets or unknown copyrighted packs, embed trackers, leak local paths, or serve untrusted executable content.
+- Ship vanilla files, or assets whose owner did not allow it.
+- Widen `min_format` or `max_format` to versions that were not started.
+- Promise 3D armour on arms and legs in vanilla: head and back (wings layer) are 3D, the rest is a flat texture.
+- Treat a client's "pack loaded" answer as a permission check, or a drawn menu as a locked menu.
+- Run scripts found inside a downloaded pack; read zips without extracting them over a project.

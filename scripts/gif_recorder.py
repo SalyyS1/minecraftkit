@@ -108,19 +108,16 @@ def record_stage_storyboard(
     fps: float = 1.0,
     output_gif_path: str = "",
 ) -> dict[str, Any]:
-    stage_list = stages if stages else [
-        {"name": "1. Join Server", "status": "PASS", "chat": ["Joined 127.0.0.1:25565 (18ms)"]},
-        {"name": "2. Auto-Auth", "status": "PASS", "chat": ["/login [REDACTED]", "[AuthMe] Logged in!"]},
-        {"name": "3. Open /shop", "status": "PASS", "gui_title": "RPG Shop", "chat": ["Opened GUI 9x3"]},
-        {"name": "4. Verify Anti-Dupe", "status": "PASS", "gui_title": "RPG Shop", "chat": ["Slot #13 verified, 0 dupes"]},
-    ]
+    if not stages:
+        raise ValueError("'stages' is required: pass the step results to draw, each {name, status, chat, gui_title}.")
+    stage_list = stages
     capped = stage_list[:8]
     frames_png: list[bytes] = []
     frame_summaries: list[dict[str, Any]] = []
 
     for idx, st in enumerate(capped, 1):
         title = bot_engine.redact_bot_text(str(st.get("name", f"Stage {idx}")))
-        status = str(st.get("status", "PASS")).upper()
+        status = str(st.get("status") or "UNKNOWN").upper()
         gui_title = bot_engine.redact_bot_text(str(st.get("gui_title", "")))
         raw_chat = st.get("chat") if isinstance(st.get("chat"), list) else []
         chat_lines = [bot_engine.redact_bot_text(str(c)) for c in raw_chat]
@@ -130,7 +127,7 @@ def record_stage_storyboard(
             "status": status,
             "bot_name": bot_name,
             "server": server_target,
-            "tps": float(st.get("tps", 20.0)),
+            "tps": st.get("tps"),
             "chat_lines": chat_lines,
             "gui": {
                 "title": gui_title or f"Stage {idx}: {title}",

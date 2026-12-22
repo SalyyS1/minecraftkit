@@ -44,26 +44,26 @@ import omni_skin_shader as oss
 
 
 DEFAULT_STAGING_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v95_clean_humanoids"
 )
 LEGACY_V80_BOSS_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50/bosses"
 )
 LEGACY_V80_ARCHIVE_PATHS: Dict[str, Path] = {
     "valkyrie_celestial_paladin_boss": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v78b_scene_weap_preview/bosses"
         "/valkyrie_celestial_paladin_boss/valkyrie_celestial_paladin_boss.bbmodel"
     ),
     "celestial_nine_tailed_empress_boss": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v77_feathered_masters"
         "/celestial_nine_tailed_empress_boss.bbmodel"
     ),
     "shogun_samurai_boss": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v78b_boss_hybrid_preview"
         "/shogun_samurai_boss.bbmodel"
     ),

@@ -40,26 +40,26 @@ import omni_skin_shader as oss
 
 
 DEFAULT_STAGING_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/training_history/v95_clean_creatures"
 )
 
 V80_STUDIO_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50"
 )
 
 LEGACY_V80_ARCHIVE_PATHS: Dict[str, Path] = {
     "nine_tail_kitsune_pet": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v68_polish/nine_tail_kitsune_pet.bbmodel"
     ),
     "infernal_elder_dragon": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v78b_boss_hybrid_preview/infernal_elder_dragon.bbmodel"
     ),
     "crimson_phoenix_boss": Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+        "mckit-studio-output"
         "/rnd_media/training_history/v76_boss_preview/crimson_phoenix_boss.bbmodel"
     ),
 }

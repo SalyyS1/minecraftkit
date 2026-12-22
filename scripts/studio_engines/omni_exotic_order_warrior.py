@@ -32,12 +32,12 @@ SLUG = "exotic_warrior_solar_greatsword_3d"
 TITLE = "Solar Vanguard Greatsword"
 
 STAGING_WEAPON_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50/weapons"
     f"/{SLUG}"
 )
 DROPIN_MODELS_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/models"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/models"
 )
 
 # Canonical palette RGB for Solar Vanguard Greatsword

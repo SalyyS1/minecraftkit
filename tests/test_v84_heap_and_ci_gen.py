@@ -45,14 +45,12 @@ class HeapAndCiWorkflowV84Tests(unittest.TestCase):
         self.assertEqual(good["findings"], [])
 
     def test_bot_ci_workflow_generator_gradle_and_maven(self) -> None:
-        g = bot_ci_workflow_gen.generate_bot_ci_workflow(plugin_name="SalyRPG", build_tool="gradle", concurrent_bots=4)
-        self.assertTrue(g["ok"])
-        self.assertEqual(g["filename"], ".github/workflows/mckit-bot-qa.yml")
-        self.assertIn("./gradlew shadowJar", g["workflow_yaml"])
-        self.assertIn("secrets.MCKIT_BOT_PASS", g["workflow_yaml"])
-
-        m = bot_ci_workflow_gen.generate_bot_ci_workflow(plugin_name="QuestCore", build_tool="maven", concurrent_bots=2)
-        self.assertIn("mvn -B package", m["workflow_yaml"])
+        for tool, command in (("gradle", "./gradlew build"), ("maven", "mvn -B package")):
+            made = bot_ci_workflow_gen.generate_bot_ci_workflow(plugin_name="SalyRPG", build_tool=tool, accept_eula=True)
+            self.assertEqual(made["filename"], ".github/workflows/mckit-bot-qa.yml")
+            self.assertIn(command, made["files"][made["filename"]])
+        with self.assertRaisesRegex(ValueError, "EULA"):
+            bot_ci_workflow_gen.generate_bot_ci_workflow()
 
     def test_mcp_roundtrip_93_and_94(self) -> None:
         server = MinecraftKitMcpServer(root=ROOT)
@@ -69,7 +67,7 @@ class HeapAndCiWorkflowV84Tests(unittest.TestCase):
             "jsonrpc": "2.0",
             "id": 94,
             "method": "tools/call",
-            "params": {"name": "mc_bot_generate_ci_matrix_workflow", "arguments": {"plugin_name": "SalyRPG", "concurrent_bots": 3}},
+            "params": {"name": "mc_bot_generate_ci_matrix_workflow", "arguments": {"plugin_name": "SalyRPG", "concurrent_bots": 3, "accept_eula": True}},
         })) or "{}")
         self.assertFalse(r94["result"]["isError"])
         self.assertTrue(json.loads(r94["result"]["content"][0]["text"])["ok"])

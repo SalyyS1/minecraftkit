@@ -67,7 +67,7 @@ def plan_disaster_recovery(
     restore_drill = [
         {"step": 1, "action": "restic restore latest --target /tmp/mckit-restore-drill"},
         {"step": 2, "action": "mcstage check-world /tmp/mckit-restore-drill/world --require-unlocked --sarif restore-world.sarif"},
-        {"step": 3, "action": "mc_bot_run_stages (tier1-protocol, 42 MB RAM) against ephemeral staging server restoring /tmp/mckit-restore-drill"},
+        {"step": 3, "action": "mc_bot_run_stages (tier1-protocol, about 160 MB RAM) against ephemeral staging server restoring /tmp/mckit-restore-drill"},
         {"step": 4, "action": "rm -rf /tmp/mckit-restore-drill && record drill pass timestamp"},
     ]
 

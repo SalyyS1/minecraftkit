@@ -1,11 +1,8 @@
-"""Self-contained dark-mode HTML QA Proof Report Generator for MinecraftKit.
+"""One-file HTML report of test results.
 
-Produces a zero-dependency, offline-viewable single `.html` artifact bundling:
-- Server & bot fleet resource summary (Tier-1 headless protocol vs Tier-2 Xvfb)
-- Live TPS / MSPT / Heap telemetry badges
-- Stage-by-stage pass/fail execution ledger
-- Redacted auth/chat transcript (passwords, tokens, TOTP seeds guaranteed scrubbed)
-- Inline base64 PNG off-screen bot HUD snapshots (rendered automatically when omitted)
+The page shows exactly the results it is given. Anything that was not supplied is printed as
+"not measured", a step without a result counts as not run, and a report without steps has the
+verdict NOT_RUN. Passwords, tokens and TOTP seeds are removed from every text.
 """
 
 from __future__ import annotations
@@ -26,15 +23,27 @@ def _esc(val: Any) -> str:
     return html.escape(text, quote=True)
 
 
+_PASSED = ("pass", "passed", "ok", "true")
+_FAILED = ("fail", "failed", "error", "false")
+_COLORS = {"PASS": "#34d399", "FAIL": "#f87171", "INCOMPLETE": "#fbbf24", "NOT_RUN": "#94a3b8", "SIMULATED": "#fbbf24"}
+_BADGE_COLORS = {"PASS": "brightgreen", "FAIL": "red", "INCOMPLETE": "yellow", "NOT_RUN": "lightgrey", "SIMULATED": "yellow"}
+
+
+def step_status(step: dict[str, Any]) -> str:
+    """PASS, FAIL or NOT_RUN; a missing or unknown status never counts as passed."""
+    value = str(step.get("status", step.get("passed", ""))).strip().lower()
+    return "PASS" if value in _PASSED else "FAIL" if value in _FAILED else "NOT_RUN"
+
+
 def generate_qa_html_report(
     *,
-    title: str = "MinecraftKit Autonomous QA Proof Report",
-    server_target: str = "127.0.0.1:25565",
-    mc_version: str = "1.21.4",
-    bot_tier: str = "tier1-protocol",
-    bot_ram_mb: float = 42.0,
-    tps: float = 20.0,
-    mspt: float = 12.4,
+    title: str = "Minecraft test report",
+    server_target: str = "",
+    mc_version: str = "",
+    bot_tier: str = "",
+    bot_ram_mb: float | None = None,
+    tps: float | None = None,
+    mspt: float | None = None,
     stages: list[dict[str, Any]] | None = None,
     chat_log: list[str] | None = None,
     snapshots_base64: list[dict[str, str]] | None = None,
@@ -43,31 +52,28 @@ def generate_qa_html_report(
     include_tps_chart: bool = True,
     auto_render_snapshot: bool = True,
     output_path: str = "",
+    simulated: bool = False,
+    note: str = "",
 ) -> dict[str, Any]:
-    """Build a self-contained dark-mode HTML QA report with inline PNG snapshots."""
+    """Build the page. ``note`` is shown under the title, e.g. why a run is not complete."""
     stage_rows = list(stages or [])
-    if not stage_rows:
-        stage_rows = [
-            {"name": "Headless Protocol Join", "status": "pass", "elapsed_ms": 140, "detail": "Offline login + configuration complete (~18-42 MB RAM)"},
-            {"name": "Auto-Auth (AuthMe/nLogin)", "status": "pass", "elapsed_ms": 320, "detail": "/login [REDACTED_PASSWORD] accepted"},
-            {"name": "Plugin GUI & Command Check", "status": "pass", "elapsed_ms": 480, "detail": "Verified 27-slot RPG Shop GUI & zero SEVERE errors"},
-        ]
-
-    passed = sum(1 for s in stage_rows if str(s.get("status", "pass")).lower() in ("pass", "passed", "ok", "true"))
+    statuses = [step_status(row) for row in stage_rows]
+    passed, failed, not_run = (statuses.count(name) for name in ("PASS", "FAIL", "NOT_RUN"))
     total = len(stage_rows)
-    failed = total - passed
-    verdict = "PASS" if failed == 0 else "FAIL"
-    verdict_color = "#34d399" if failed == 0 else "#f87171"
+    if simulated:
+        verdict = "SIMULATED"
+    elif failed:
+        verdict = "FAIL"
+    elif not passed:
+        verdict = "NOT_RUN"
+    else:
+        verdict = "INCOMPLETE" if not_run else "PASS"
+    verdict_color = _COLORS[verdict]
 
-    transcript = [
-        hosting_bridge.redact_secrets(bot_engine.redact_bot_text(str(line)))
-        for line in (chat_log or [
-            "[AuthMe] Please login with /login <password>",
-            "[Bot] /login [REDACTED_PASSWORD]",
-            "[AuthMe] Successfully logged in!",
-            "[MCKit] Opened RPG Shop GUI (27 slots) — 0 SEVERE logs.",
-        ])
-    ]
+    def shown(value: float | None, digits: int, unit: str = "") -> str:
+        return "not measured" if value is None else f"{value:.{digits}f}{unit}"
+
+    transcript = [hosting_bridge.redact_secrets(bot_engine.redact_bot_text(str(line))) for line in (chat_log or [])]
 
     embedded_snaps: list[tuple[str, str]] = []
     for idx, snap in enumerate(snapshots_base64 or []):
@@ -76,54 +82,45 @@ def generate_qa_html_report(
             embedded_snaps.append((caption, snap["png_base64"].strip()))
 
     preview_b64 = ""
-    if not embedded_snaps and auto_render_snapshot:
+    if not embedded_snaps and auto_render_snapshot and stage_rows:
         rendered_png = visual_capture.render_bot_snapshot_png({
-            "username": "MCKitQA",
-            "host": server_target,
-            "authenticated": True,
+            "status": verdict,
+            "server": server_target,
+            "version": mc_version,
+            "tier": bot_tier or "?",
             "tps": tps,
-            "mspt": mspt,
-            "gui_title": f"{title[:28]} ({verdict})",
-            "chat_tail": transcript[-4:],
-            "stage_summary": f"{passed}/{total} stages passed",
-        })
+            "ram_mb": bot_ram_mb,
+            "chat": transcript[-9:],
+            "stages": [{"name": row.get("name"), "passed": {"PASS": True, "FAIL": False}.get(status), "detail": row.get("detail", "")}
+                       for row, status in zip(stage_rows, statuses)],
+        }, title=f"TEST RESULTS: {verdict}")
         preview_b64 = base64.b64encode(rendered_png).decode("ascii")
-        embedded_snaps.append((f"Off-Screen Bot HUD Snapshot ({bot_tier})", preview_b64))
+        embedded_snaps.append(("Summary card drawn from the results below", preview_b64))
     elif embedded_snaps:
         preview_b64 = embedded_snaps[0][1]
 
-    if include_tps_chart:
-        chart_samples = list(tps_samples or [])
-        if not chart_samples:
-            chart_samples = [
-                {"tps_1m": max(1.0, min(20.0, tps - 0.1)), "mspt": mspt + 1.2},
-                {"tps_1m": max(1.0, min(20.0, tps)), "mspt": mspt},
-                {"tps_1m": max(1.0, min(20.0, tps - 0.05)), "mspt": mspt + 0.4},
-                {"tps_1m": max(1.0, min(20.0, tps)), "mspt": mspt},
-            ]
-        tps_png = visual_capture.render_tps_sparkline_png(chart_samples)
-        tps_b64 = base64.b64encode(tps_png).decode("ascii")
-        embedded_snaps.append((f"TPS / MSPT Telemetry Sparkline ({tps:.1f} TPS · {mspt:.1f} mspt)", tps_b64))
+    if include_tps_chart and tps_samples:
+        tps_png = visual_capture.render_tps_sparkline_png(list(tps_samples))
+        embedded_snaps.append((f"TPS and MSPT, {len(tps_samples)} samples", base64.b64encode(tps_png).decode("ascii")))
 
     if entity_worlds:
         ent_png = visual_capture.render_entity_bar_chart_png({"worlds": list(entity_worlds)})
         ent_b64 = base64.b64encode(ent_png).decode("ascii")
-        embedded_snaps.append(("Entity Lag Breakdown Bar Chart (Bridge /api/v1/entities)", ent_b64))
+        embedded_snaps.append(("Entities per world", ent_b64))
 
     generated_at = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     stage_html_parts: list[str] = []
-    for idx, st in enumerate(stage_rows, start=1):
-        ok = str(st.get("status", "pass")).lower() in ("pass", "passed", "ok", "true")
-        badge_cls = "ok" if ok else "err"
-        badge_txt = "PASS" if ok else "FAIL"
-        elapsed = st.get("elapsed_ms", 0)
+    for idx, (st, status) in enumerate(zip(stage_rows, statuses), start=1):
+        badge_cls = {"PASS": "ok", "FAIL": "err"}.get(status, "skip")
+        badge_txt = status.replace("_", " ")
+        elapsed = "-" if st.get("elapsed_ms") is None else f"{st['elapsed_ms']} ms"
         stage_html_parts.append(
             "<tr>"
             f"<td>{idx}</td>"
             f"<td><strong>{_esc(st.get('name', 'Stage'))}</strong></td>"
             f"<td><span class='badge {badge_cls}'>{badge_txt}</span></td>"
-            f"<td>{_esc(elapsed)} ms</td>"
+            f"<td>{_esc(elapsed)}</td>"
             f"<td>{_esc(st.get('detail', ''))}</td>"
             "</tr>"
         )
@@ -138,7 +135,12 @@ def generate_qa_html_report(
             "</figure>"
         )
 
-    chat_html = "\n".join(f"<div class='chat-line'>{_esc(line)}</div>" for line in transcript)
+    chat_html = "\n".join(f"<div class='chat-line'>{_esc(line)}</div>" for line in transcript) or "No chat was supplied."
+    facts = [("Server", server_target), ("Minecraft", mc_version), ("Bot", bot_tier)]
+    meta = " · ".join(f"{label}: <code>{_esc(value)}</code>" for label, value in facts if value)
+    if simulated:
+        note = f"SIMULATED: no player joined a server. {note}".strip()
+    note_html = f"<p class='note'>{_esc(note)}</p>" if note else ""
 
     html_doc = f"""<!doctype html>
 <html lang="en">
@@ -165,6 +167,8 @@ def generate_qa_html_report(
     th {{ color:#8aa4bf; font-weight:600; }}
     .badge {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.75rem; font-weight:700; }}
     .badge.ok {{ background:rgba(52,211,153,0.16); color:#34d399; }}
+    .badge.skip {{ background:rgba(148,163,184,0.16); color:#cbd5e1; }}
+    .note {{ margin:8px 0 0; color:#fbbf24; }}
     .badge.err {{ background:rgba(248,113,113,0.16); color:#f87171; }}
     .snap-grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }}
     .snap-card {{ margin:0; background:#08101a; border:1px solid #1e3147; border-radius:10px; padding:10px; }}
@@ -180,20 +184,21 @@ def generate_qa_html_report(
     <header class="hero">
       <div>
         <h1>{_esc(title)}</h1>
-        <div class="meta">Target: <code>{_esc(server_target)}</code> · MC {_esc(mc_version)} · Tier: <code>{_esc(bot_tier)}</code> · Generated {_esc(generated_at)}</div>
+        <div class="meta">{meta}{" · " if meta else ""}Written {_esc(generated_at)}</div>
+        {note_html}
       </div>
-      <div class="verdict">{verdict} ({passed}/{total})</div>
+      <div class="verdict">{verdict.replace("_", " ")} ({passed}/{total})</div>
     </header>
 
     <section class="kpis">
-      <div class="kpi"><span>Server TPS</span><strong>{tps:.1f}</strong></div>
-      <div class="kpi"><span>Mean MSPT</span><strong>{mspt:.1f} ms</strong></div>
-      <div class="kpi"><span>Bot RAM Footprint</span><strong>{bot_ram_mb:.0f} MB</strong></div>
-      <div class="kpi"><span>Screen Lock</span><strong>0 Tabs (Headless)</strong></div>
+      <div class="kpi"><span>Server TPS</span><strong>{shown(tps, 1)}</strong></div>
+      <div class="kpi"><span>Mean MSPT</span><strong>{shown(mspt, 1, " ms")}</strong></div>
+      <div class="kpi"><span>Bot memory</span><strong>{shown(bot_ram_mb, 0, " MB")}</strong></div>
+      <div class="kpi"><span>Steps not run</span><strong>{not_run}</strong></div>
     </section>
 
     <section class="card">
-      <h2>Stage Execution Ledger</h2>
+      <h2>Steps</h2>
       <table>
         <thead><tr><th>#</th><th>Stage</th><th>Status</th><th>Elapsed</th><th>Detail</th></tr></thead>
         <tbody>{''.join(stage_html_parts)}</tbody>
@@ -201,16 +206,16 @@ def generate_qa_html_report(
     </section>
 
     <section class="card">
-      <h2>Off-Screen Visual Snapshots ({len(embedded_snaps)})</h2>
+      <h2>Pictures ({len(embedded_snaps)})</h2>
       <div class="snap-grid">{''.join(snap_html_parts)}</div>
     </section>
 
     <section class="card">
-      <h2>Redacted Bot &amp; Auth Transcript</h2>
+      <h2>Chat (passwords removed)</h2>
       <div class="chat">{chat_html}</div>
     </section>
 
-    <footer>Generated locally by Salyyy MinecraftKit · Zero telemetry · Passwords &amp; tokens scrubbed automatically.</footer>
+    <footer>Written by MinecraftKit from the results it was given. "Not measured" means that nobody supplied a value.</footer>
   </div>
 </body>
 </html>
@@ -223,19 +228,19 @@ def generate_qa_html_report(
         target.write_text(html_doc, encoding="utf-8")
         written_path = str(target)
 
-    badge_color = "brightgreen" if (failed == 0 and tps >= 19.0) else ("yellow" if failed == 0 else "red")
     badge_json = {
         "schemaVersion": 1,
-        "label": "MinecraftKit Bot QA",
-        "message": f"{verdict} {passed}/{total} · {tps:.1f} TPS",
-        "color": badge_color,
+        "label": "MinecraftKit tests",
+        "message": f"{verdict.replace('_', ' ')} {passed}/{total}" + (f" · {tps:.1f} TPS" if tps is not None else ""),
+        "color": _BADGE_COLORS[verdict],
     }
 
     return {
-        "ok": failed == 0,
+        "ok": verdict == "PASS",
         "verdict": verdict,
         "passed_stages": passed,
         "failed_stages": failed,
+        "not_run_stages": not_run,
         "total_stages": total,
         "snapshot_count": len(embedded_snaps),
         "badge_json": badge_json,

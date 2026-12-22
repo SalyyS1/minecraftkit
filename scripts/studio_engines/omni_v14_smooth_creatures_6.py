@@ -30,7 +30,7 @@ import uuid
 import numpy as np
 from PIL import Image
 
-FACTORY_DIR = Path("/root/omnisamp/tools/omni-factory")
+FACTORY_DIR = Path(__file__).resolve().parent
 if str(FACTORY_DIR) not in sys.path:
     sys.path.insert(0, str(FACTORY_DIR))
 
@@ -41,7 +41,7 @@ import omni_model_judge as omj
 
 
 OUTPUT_BOSSES_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78"
+    "mckit-studio-output"
     "/rnd_media/studio_v50/bosses"
 )
 

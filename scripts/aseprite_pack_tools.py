@@ -110,36 +110,38 @@ def draw_sprite(
 TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     {
         "name": "mc_aseprite_status",
-        "title": "Aseprite Install Check (Headless CLI Locator)",
+        "title": "Check for Aseprite",
         "description": (
-            "Locate a scripting-capable Aseprite executable (ASEPRITE_PATH, PATH, default and Steam install "
-            "paths) and report its version, or explain why none is usable (LibreSprite runs JavaScript, not Lua)."
+            "Look for an installed Aseprite that can run scripts. Use it before the other Aseprite tools; "
+            "returns path and version, or why none was found."
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {"aseprite_binary": {"type": "string"}},
+            "properties": {"aseprite_binary": {"type": "string", "description": "Path of the Aseprite program, if it is not found by itself."}},
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": True},
     },
     {
         "name": "mc_aseprite_draw_sprite",
-        "title": "Draw / Edit Pixel Art in Aseprite from a JSON Spec (Headless Lua)",
+        "title": "Draw pixel art with Aseprite",
         "description": (
-            "Validate a pixel-art spec (canvas size or source .aseprite, palette chars -> #RRGGBB[AA], layers, "
-            "frame durations, row-string pixel patches where space = unchanged, Aseprite tags), generate a Lua "
-            "script and run it with `aseprite -b --script`. Writes the .aseprite plus a vertical sheet PNG + JSON "
-            "for mc_aseprite_export_pack_asset and returns an inline upscaled PNG preview. "
-            "emit_script_only=true returns the Lua without needing Aseprite."
+            "Draw or edit a pixel-art sprite from a JSON description by running Aseprite. Writes the .aseprite "
+            "file, a sheet PNG and its JSON, and returns a preview. emit_script_only=true returns the Lua script "
+            "and needs no Aseprite."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "spec": {"type": "object"},
-                "output": {"type": "string", "description": "Target .aseprite path."},
-                "emit_script_only": {"type": "boolean", "default": False},
-                "preview_scale": {"type": "integer", "default": 8, "minimum": 0, "maximum": MAX_PREVIEW_SCALE},
-                "aseprite_binary": {"type": "string"},
+                "spec": {"type": "object", "description": (
+                    "Drawing: width, height, palette {character: #RRGGBB}, layers, durations_ms, tags and draw "
+                    "[{layer, frame, x, y, rows}]. A space in a row leaves the pixel unchanged; 'source' edits "
+                    "an existing file."
+                )},
+                "output": {"type": "string", "description": "Path of the .aseprite file to write."},
+                "emit_script_only": {"type": "boolean", "default": False, "description": "Return the script without running Aseprite."},
+                "preview_scale": {"type": "integer", "default": 8, "minimum": 0, "maximum": MAX_PREVIEW_SCALE, "description": "Enlargement of the preview; 0 for none."},
+                "aseprite_binary": {"type": "string", "description": "Path of the Aseprite program, if it is not found by itself."},
             },
             "required": ["spec", "output"],
             "additionalProperties": False,
@@ -148,40 +150,37 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_aseprite_export_pack_asset",
-        "title": "Export Aseprite Art into a Vanilla Resource Pack (PNG + mcmeta + Item Model)",
+        "title": "Export sprites into a resource pack",
         "description": (
-            "Export a .aseprite file (or a pre-exported sheet PNG + Aseprite --data JSON) into a plain pack folder: "
-            "item (texture + models/item + 1.21.4+ items/ definition), texture, gui_sprite (gui.scaling), "
-            "font_glyph (bitmap provider merged into font/<id>.json), equipment (per-layer-type textures + "
-            "equipment/<id>.json) or trim_pattern (26.3+ palette mcmeta, or armor_trims atlas entry for 1.21.11-26.2). Frame durations become mcmeta "
-            "frametime/frames in ticks; a chosen tag's direction (pingpong, reverse) becomes the frame order. "
-            "Writes pack.mcmeta for the target version when missing."
+            "Put a sprite into a resource pack folder as an item, texture, GUI sprite, font glyph, equipment or "
+            "armor trim, with the matching JSON files. Takes an .aseprite file (needs Aseprite) or a sheet PNG "
+            "with its JSON. Returns the files written."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "kind": {"type": "string", "enum": list(aseprite_pack_exporter.KINDS)},
-                "pack_dir": {"type": "string"},
-                "namespace": {"type": "string"},
-                "name": {"type": "string"},
-                "source": {"type": "string"},
-                "sheet_png": {"type": "string"},
-                "sheet_json": {"type": "string"},
-                "layer_pngs": {"type": "object"},
-                "tag": {"type": "string"},
-                "interpolate": {"type": "boolean", "default": False},
-                "item_parent": {"type": "string", "enum": ["generated", "handheld"], "default": "generated"},
-                "gui_scaling": {"type": "object"},
-                "font": {"type": "string", "default": "default"},
-                "glyph_chars": {"type": "array", "items": {"type": "string"}},
-                "glyph_ascent": {"type": "integer"},
-                "glyph_height": {"type": "integer"},
-                "equipment_layers": {"type": "object"},
-                "mc_version": {"type": "string", "default": aseprite_pack_exporter.DEFAULT_MC_VERSION},
-                "description": {"type": "string"},
-                "overwrite": {"type": "boolean", "default": False},
-                "aseprite_binary": {"type": "string"},
-                "validate": {"type": "boolean", "default": True},
+                "kind": {"type": "string", "enum": list(aseprite_pack_exporter.KINDS), "description": "What the sprite becomes in the pack."},
+                "pack_dir": {"type": "string", "description": "Resource pack folder to write into; created if missing."},
+                "namespace": {"type": "string", "description": "Resource namespace, e.g. myserver."},
+                "name": {"type": "string", "description": "Resource name without ending; may contain folders."},
+                "source": {"type": "string", "description": "Input .aseprite file."},
+                "sheet_png": {"type": "string", "description": "Exported sheet, used with sheet_json instead of 'source'."},
+                "sheet_json": {"type": "string", "description": "Aseprite data file that belongs to sheet_png."},
+                "layer_pngs": {"type": "object", "description": "For equipment and trims: PNG path by layer type, e.g. {humanoid: path}."},
+                "tag": {"type": "string", "description": "Aseprite tag that sets the order of the frames."},
+                "interpolate": {"type": "boolean", "default": False, "description": "Blend between animation frames."},
+                "item_parent": {"type": "string", "enum": ["generated", "handheld"], "default": "generated", "description": "Parent model: generated for flat items, handheld for tools."},
+                "gui_scaling": {"type": "object", "description": "Scaling for gui_sprite: {type: stretch, tile or nine_slice, width, height, border}."},
+                "font": {"type": "string", "default": "default", "description": "Font id for font_glyph."},
+                "glyph_chars": {"type": "array", "items": {"type": "string"}, "description": "Characters for font_glyph, one string per glyph row."},
+                "glyph_ascent": {"type": "integer", "description": "Glyph ascent; not higher than the height."},
+                "glyph_height": {"type": "integer", "description": "Glyph height in pixels."},
+                "equipment_layers": {"type": "object", "description": "Aseprite layer name to equipment layer type, when the names differ."},
+                "mc_version": {"type": "string", "default": aseprite_pack_exporter.DEFAULT_MC_VERSION, "description": "Minecraft version the pack is for."},
+                "description": {"type": "string", "description": "Text for a new pack.mcmeta."},
+                "overwrite": {"type": "boolean", "default": False, "description": "Replace existing files."},
+                "aseprite_binary": {"type": "string", "description": "Path of the Aseprite program, if it is not found by itself."},
+                "validate": {"type": "boolean", "default": True, "description": "Check the pack afterwards."},
             },
             "required": ["kind", "pack_dir", "namespace", "name"],
             "additionalProperties": False,
@@ -190,16 +189,14 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_pack_validate_textures",
-        "title": "Validate Resource Pack Textures, mcmeta, Item Models, Fonts & Equipment",
+        "title": "Check a resource pack folder",
         "description": (
-            "Offline check of a pack folder: PNG headers, animation mcmeta grid/frame indices, gui.scaling, "
-            "palette mcmeta, power-of-two item/block textures, items/ -> models/ -> textures references, bitmap "
-            "font grids (ascent <= height, glyphs <= 256px), equipment layer textures and the pack.mcmeta "
-            "format-65 rules."
+            "Check a resource pack folder: PNG files, animations, GUI scaling, item definitions, models, fonts, "
+            "equipment and pack.mcmeta. Returns errors and warnings with file paths."
         ),
         "inputSchema": {
             "type": "object",
-            "properties": {"pack_dir": {"type": "string"}},
+            "properties": {"pack_dir": {"type": "string", "description": "Resource pack folder that contains pack.mcmeta."}},
             "required": ["pack_dir"],
             "additionalProperties": False,
         },

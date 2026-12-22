@@ -24,32 +24,34 @@ def _scrub(raw: str) -> str:
 def build_discord_qa_webhook(
     *,
     server_name: str = "MyMinecraftServer",
-    verdict: str = "PASS",
+    verdict: str = "",
     passed_stages: int = 0,
     total_stages: int = 0,
     tps: float | None = None,
     mspt_ms: float | None = None,
-    bot_ram_mb: int = 42,
+    bot_ram_mb: int | None = None,
     stage_lines: list[str] | None = None,
     report_url: str = "",
     fail_mention_role_id: str = "",
 ) -> dict[str, Any]:
     """Generate a secret-redacted Discord Webhook Rich Embed payload for QA/CI alerts."""
-    norm_verdict = str(verdict or "PASS").strip().upper()
-    if norm_verdict not in {"PASS", "WARN", "FAIL"}:
-        norm_verdict = "FAIL" if passed_stages < total_stages else "PASS"
+    norm_verdict = str(verdict or "").strip().upper()
+    if norm_verdict not in {"PASS", "WARN", "FAIL", "INCOMPLETE", "NOT_RUN"}:
+        norm_verdict = "NOT_RUN" if total_stages <= 0 else "FAIL" if passed_stages < total_stages else "PASS"
+    if norm_verdict == "PASS" and passed_stages < total_stages:
+        raise ValueError(f"verdict is PASS, but only {passed_stages} of {total_stages} stages passed.")
 
-    color_map = {"PASS": 0x22C55E, "WARN": 0xF59E0B, "FAIL": 0xEF4444}
-    emoji_map = {"PASS": "[PASS]", "WARN": "[WARN]", "FAIL": "[FAIL]"}
+    color_map = {"PASS": 0x22C55E, "WARN": 0xF59E0B, "FAIL": 0xEF4444, "INCOMPLETE": 0xF59E0B, "NOT_RUN": 0x64748B}
 
     clean_server = _scrub(server_name)[:80] or "MyMinecraftServer"
     clean_stages = [_scrub(s)[:140] for s in (stage_lines or [])[:12]]
 
     fields: list[dict[str, Any]] = [
-        {"name": "Verdict", "value": f"{emoji_map[norm_verdict]} `{norm_verdict}`", "inline": True},
+        {"name": "Verdict", "value": f"`{norm_verdict}`", "inline": True},
         {"name": "Stages", "value": f"`{int(passed_stages)}/{int(total_stages)}` passed", "inline": True},
-        {"name": "Bot Footprint", "value": f"`{max(1, int(bot_ram_mb))} MB` (0 GUI)", "inline": True},
     ]
+    if bot_ram_mb is not None:
+        fields.append({"name": "Bot memory", "value": f"`{int(bot_ram_mb)} MB`", "inline": True})
     if tps is not None:
         tps_val = f"`{float(tps):.2f}`" + (f" ({float(mspt_ms):.1f}ms MSPT)" if mspt_ms is not None else "")
         fields.append({"name": "Server TPS / MSPT", "value": tps_val, "inline": True})
@@ -64,7 +66,7 @@ def build_discord_qa_webhook(
         "title": f"MinecraftKit QA · {clean_server}",
         "color": color_map[norm_verdict],
         "fields": fields,
-        "footer": {"text": "MinecraftKit Autonomous Bot QA · Screen-Lock Free · Secrets Redacted"},
+        "footer": {"text": "Results as supplied to MinecraftKit · secrets removed"},
     }
     if report_url and report_url.strip().startswith(("https://", "http://")):
         embed["url"] = _scrub(report_url.strip())

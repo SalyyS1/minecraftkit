@@ -16,14 +16,14 @@ class TestOrchestratorProofAndRollback(unittest.TestCase):
     def test_passing_lifecycle_emits_badge_and_markdown_proof(self) -> None:
         res = e2e_qa_orchestrator.run_full_qa_lifecycle(
             project_name="DragonSMP",
-            preset="itemsadder_nexo_pack",
+            plugins=["Vault"],
             patched_config_path="/plugins/ItemsAdder/config.yml",
         )
         self.assertTrue(res["ok"])
         self.assertEqual(res["verdict"], "PASS")
         self.assertEqual(res["badge_json"]["schemaVersion"], 1)
         self.assertEqual(res["badge_json"]["color"], "brightgreen")
-        self.assertIn("MinecraftKit Autonomous Bot QA Proof", res["markdown_proof"])
+        self.assertIn("Minecraft bot test: `PASS` (1/1)", res["markdown_proof"])
         self.assertFalse(res["rollback_recovery_plan"]["triggered"])
 
     def test_failing_lifecycle_triggers_sftp_rollback_plan(self) -> None:

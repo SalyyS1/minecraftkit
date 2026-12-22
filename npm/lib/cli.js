@@ -13,8 +13,8 @@ export function buildBotPlan({ bots = 10, ramGb = 8, visual = false } = {}) {
   const count = Math.max(1, Math.min(25, bots));
   const hostGb = Math.max(2, Math.min(256, ramGb));
   const tier0Mb = count * 18;
-  const tier1Mb = count * 42;
-  const recommendedMb = visual ? 1400 + Math.max(0, count - 1) * 42 : tier1Mb;
+  const tier1Mb = count * 160;
+  const recommendedMb = visual ? 1400 + Math.max(0, count - 1) * 160 : tier1Mb;
   const desktopTabsMb = count * 2600;
   const budgetMb = Math.round(hostGb * 1024 * 0.65);
   const fitsLocal = recommendedMb <= budgetMb;

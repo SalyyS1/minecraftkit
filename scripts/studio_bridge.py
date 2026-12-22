@@ -25,7 +25,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from studio_engines import load_engine, resolve_engine_dir
+from studio_engines import load_engine
 
 STUDIO_BRIDGE_VERSION = "11.2.0"
 
@@ -226,16 +226,11 @@ JUDGE_ARCHETYPES_ENUM: tuple[str, ...] = (
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "mc_studio_generate_3d_asset",
-        "title": "Generate Flagship Studio 3D Blockbench Model or UI Pack & GIF Preview (83 Presets)",
+        "title": "Build a ready-made 3D model",
         "description": (
-            "Generate any of the 83 flagship studio catalog presets (77 corpus-calibrated 3D Minecraft models "
-            "across 6 Exotic Order weapons, 4 Exotic scenes/catapult, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships incl. "
-            "celestial_blade_dancer_heroine and silverfang_fenrir_guardian, bosses, dragons, hybrids, 6 Creator Style Schools, "
-            "Next-Gen watertight masters, R8 alpha-cutout feathered masters, Centennial v7.9 masters, glossy Solaris/Astral/Seraphic "
-            "weapons, furniture/crates/crops/fishing, pets/mounts/cosmetics, 9 Kill Effects, and 9 3D Scenes + 6 Family 5 GUI/HUD/Font packs) "
-            "as validated .bbmodel, optional vanilla 3D MC .json, Oklab textures + emissives, optional 10-Plugin Ecosystem "
-            "YAML/JSON configs, and pure-Python turntable/action GIFs with an inline PNG contact sheet. Pass action='list' to "
-            "inspect all 83 catalog presets. Automatically enforces 0 OBB overlaps and 0 coplanar Z-fights."
+            "Build one of the kit's ready-made models (weapons, creatures, furniture, pets, effects, scenes) or "
+            "UI packs as .bbmodel with textures and preview GIFs. Use action='list' to see all presets. Returns "
+            "file paths, geometry checks and a preview. Needs the Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
@@ -244,61 +239,61 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["generate", "list"],
                     "default": "generate",
-                    "description": "Use 'list' to inspect all 83 flagship studio catalog presets, or 'generate' to build one.",
+                    "description": "'list' shows the presets, 'generate' builds one.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(STUDIO_CATALOG_ENUM),
                     "default": "solaris_greatsword_3d",
-                    "description": "One of the 83 flagship studio catalog presets (77 3D models incl. Exotic Order weapons/scenes, Clean-Skin v9.6b, Centennial v7.9, KillFX & Scenes + 6 UI packs).",
+                    "description": "Preset to build.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Target output directory. Creates an isolated temp directory when omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "palette_override": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
-                    "description": "Optional material-key to #RRGGBB hex override map.",
+                    "description": "Replace colours: {material key: #RRGGBB}.",
                 },
                 "watertight_remake": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Run Remaker v2 watertight CSG welding + R8 motion/texel craft post-pass on the generated .bbmodel.",
+                    "description": "Also join floating cubes and adjust the animation timing.",
                 },
                 "compile_ecosystem_configs": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Also compile the 10-plugin ecosystem YAML/JSON bundle (Nexo, MythicCrucible, CosmeticsCore, HexoUI, MotionMaker, KillEffects, ModelEngine 4, ItemsAdder, CraftEngine, MythicMobs) into out_dir/ecosystem_configs.",
+                    "description": "Also write sample configs for common server plugins into out_dir/ecosystem_configs.",
                 },
                 "ecosystem_namespace": {
                     "type": "string",
                     "default": "omnistudio",
-                    "description": "Namespace for optional 10-plugin ecosystem config compilation.",
+                    "description": "Namespace used in those sample configs.",
                 },
                 "render_gifs": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Render 360-degree turntable GIF, action GIF, and 6-frame contact PNG.",
+                    "description": "Render a turntable GIF, an action GIF and a contact sheet.",
                 },
                 "gif_size": {
                     "type": "integer",
                     "default": 384,
                     "minimum": 128,
                     "maximum": 640,
-                    "description": "Square pixel resolution of rendered GIF frames (128..640).",
+                    "description": "Width and height of the GIFs in pixels.",
                 },
                 "gif_frames": {
                     "type": "integer",
                     "default": 24,
                     "minimum": 8,
                     "maximum": 60,
-                    "description": "Frame count per GIF (8..60).",
+                    "description": "Frames per GIF.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Embed the generated contact-sheet PNG directly in the MCP response.",
+                    "description": "Attach the contact sheet to the answer.",
                 },
             },
             "additionalProperties": False,
@@ -307,60 +302,64 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_render_blockbench_gifs",
-        "title": "Render Pure-Python Blockbench (.bbmodel / .json) Turntable & Action GIFs",
+        "title": "Render a model as GIF",
         "description": (
-            "Render any Blockbench .bbmodel (4.x/5.x) or Minecraft 3D item/block .json model into "
-            "a 360-degree turntable GIF, keyframe action GIF, or multi-stage growth GIF plus a 6-frame "
-            "contact PNG without Blender. Embeds the contact PNG inline when attach_preview=true."
+            "Render a Blockbench .bbmodel or Minecraft model JSON as a turntable GIF, an animation GIF or a "
+            "growth-stage GIF, without Blockbench. Returns file paths and a contact sheet. Needs the Python "
+            "packages numpy and pillow."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "model_path": {
                     "type": "string",
-                    "description": "Path to .bbmodel or MC 3D .json (required unless mode='stages').",
+                    "description": "Model file; required unless mode is stages.",
                 },
                 "stage_paths": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Ordered list of MC 3D .json stage paths when mode='stages'.",
+                    "description": "Model JSON files in order, for mode='stages'.",
                 },
                 "mode": {
                     "type": "string",
                     "enum": ["both", "turntable", "action", "stages"],
                     "default": "both",
-                    "description": "Render mode: 'both', 'turntable', 'action', or 'stages'.",
+                    "description": "What to render.",
                 },
                 "clip": {
                     "type": "string",
                     "default": "attack",
-                    "description": "Animation clip name for action mode (falls back cleanly if absent).",
+                    "description": "Animation to play in the action GIF.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Output folder for GIFs and contact PNG. Uses a temp folder if omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "frames": {
                     "type": "integer",
                     "default": 24,
                     "minimum": 8,
                     "maximum": 60,
+                    "description": "Frames per GIF.",
                 },
                 "fps": {
                     "type": "integer",
                     "default": 16,
                     "minimum": 4,
                     "maximum": 60,
+                    "description": "Frames per second.",
                 },
                 "size": {
                     "type": "integer",
                     "default": 384,
                     "minimum": 128,
                     "maximum": 640,
+                    "description": "Width and height in pixels.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
+                    "description": "Attach the preview picture to the answer.",
                 },
             },
             "additionalProperties": False,
@@ -369,41 +368,44 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_audit_3d_geometry",
-        "title": "Audit 3D Model Geometry (15-Axis OBB SAT, Z-Fight, Inflate & Texture Realism)",
+        "title": "Check a model's geometry",
         "description": (
-            "Run 15-axis 3D OBB SAT interpenetration, coplanar Z-fighting, concentric inflate layering, "
-            "vanilla MC JSON bounds/rotation validation, and optional Oklab/Jappa texture realism grading "
-            "on a .bbmodel or MC 3D .json file or raw JSON string. Returns offending cube pairs and fix hints."
+            "Check a .bbmodel or Minecraft model JSON for overlapping cubes, flickering faces and sizes or "
+            "rotations that Minecraft rejects. Returns the cube pairs at fault and how to fix them. Needs the "
+            "Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "model_path": {
                     "type": "string",
-                    "description": "Path to a .bbmodel or MC 3D .json file.",
+                    "description": "Model file on disk.",
                 },
                 "model_json": {
                     "type": "string",
-                    "description": "Raw JSON string of a .bbmodel or MC 3D model when not reading from disk.",
+                    "description": "Model as JSON text, instead of model_path.",
                 },
                 "model_format": {
                     "type": "string",
                     "enum": ["auto", "bbmodel", "mc_json"],
                     "default": "auto",
+                    "description": "Format of the model; auto detects it.",
                 },
                 "texture_path": {
                     "type": "string",
-                    "description": "Optional PNG texture path to grade with Oklab/Jappa realism scoring.",
+                    "description": "Optional texture PNG to grade.",
                 },
                 "penetration_threshold": {
                     "type": "number",
                     "default": 0.08,
                     "minimum": 0.001,
                     "maximum": 2.0,
+                    "description": "Overlap in model units that is still accepted.",
                 },
                 "include_hidden": {
                     "type": "boolean",
                     "default": False,
+                    "description": "Also check hidden cubes.",
                 },
             },
             "additionalProperties": False,
@@ -412,16 +414,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_generate_2d_or_ui_pack",
-        "title": "Generate 2D Oklab/Bespoke Animated Sprites (22 Flagship) or 6 Family 5 UI/HUD/Font Packs",
+        "title": "Generate a pixel-art sprite or UI pack",
         "description": (
-            "Generate procedural 16x16 or 32x32 Oklab split-bevel RPG sprites (mode='sprite'), any of "
-            "the 22 bespoke animated sprites (10 flagship 32x32 via mode='bespoke_32' or 'v64_flagship_2d_pack' "
-            "+ 12 locked-silhouette 16x16 vanilla RPG/crop icons via mode='vanilla_16' or 'v67_vanilla16_pack'), "
-            "OR complete Family 5 UI/HUD/Font packs (mode='ui_pack': ornate_forge_chest_gui, "
-            "mmorpg_bossbar_skill_hud, pixel_rank_badges_pack, exotic_pregame_sanctuary_menu_pack, "
-            "exotic_cinematic_hud_dialogue_pack, exotic_six_orders_skill_stat_pack) with real MC font/*.json negative-space glyphs "
-            "and inline PNG preview (alongside vendored omni_pixelfx_engine dual-buffer 120Hz PixelFX engine). "
-            "Pass preset='list' to enumerate all archetypes, 22 bespoke sprites, and 6 UI packs."
+            "Generate a 16x16 or 32x32 item sprite, one of the kit's animated sprites, or a ready-made GUI, HUD "
+            "or font pack. Use preset='list' to see all choices. Returns file paths and a preview. Needs the "
+            "Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
@@ -437,68 +434,71 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "v67_vanilla16_pack",
                     ],
                     "default": "sprite",
-                    "description": "Generation mode: procedural 'sprite', 'bespoke_32', 'vanilla_16', 'v64_flagship_2d_pack', 'v67_vanilla16_pack', or 'ui_pack'.",
+                    "description": (
+                        "sprite draws from archetype and theme; bespoke_32 and vanilla_16 use sprite_id; ui_pack "
+                        "uses asset_id; the two *_pack modes write all animated sprites."
+                    ),
                 },
                 "preset": {
                     "type": "string",
-                    "description": (
-                        "Pass 'list' to list all sprite archetypes, 22 bespoke animated sprites, and 6 UI packs; "
-                        "'<archetype>:<theme>'; a bespoke sprite ID; 'v67_vanilla16_2d'; or 'v64_anim_2d'."
-                    ),
+                    "description": "'list' shows all choices; or '<archetype>:<theme>', or a sprite id.",
                 },
                 "sprite_id": {
                     "type": "string",
                     "enum": list(BESPOKE_2D_ALL_ENUM),
-                    "description": "One of the 22 bespoke animated sprite IDs (10 32x32 + 12 16x16 vanilla RPG/crop icons).",
+                    "description": "Animated sprite for bespoke_32 and vanilla_16.",
                 },
                 "archetype": {
                     "type": "string",
                     "enum": list(SPRITE_ARCHETYPES_ENUM),
                     "default": "sword",
-                    "description": "2D RPG sprite archetype for mode='sprite'.",
+                    "description": "Item type for mode='sprite'.",
                 },
                 "theme": {
                     "type": "string",
                     "enum": list(SPRITE_THEMES_ENUM),
                     "default": "solar_gold",
-                    "description": "Oklab Jappa palette theme for mode='sprite'.",
+                    "description": "Colours for mode='sprite'.",
                 },
                 "size": {
                     "type": "integer",
                     "enum": [16, 32],
                     "default": 16,
-                    "description": "Canvas size in pixels (16 or 32) for mode='sprite'.",
+                    "description": "Width and height for mode='sprite'.",
                 },
                 "frames": {
                     "type": "integer",
                     "default": 1,
                     "minimum": 1,
                     "maximum": 16,
-                    "description": "Animation frame count for mode='sprite' (>1 emits .png.mcmeta).",
+                    "description": "Animation frames for mode='sprite'; more than 1 also writes .mcmeta.",
                 },
                 "frametime": {
                     "type": "integer",
                     "default": 3,
                     "minimum": 1,
                     "maximum": 20,
+                    "description": "Ticks per animation frame.",
                 },
                 "seed": {
                     "type": "integer",
                     "default": 0,
+                    "description": "Number that varies the drawing.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(UI_PACK_ENUM),
                     "default": "ornate_forge_chest_gui",
-                    "description": "Family 5 UI/HUD/Font pack ID for mode='ui_pack'.",
+                    "description": "UI pack for mode='ui_pack'.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Target output folder. Creates a temp directory if omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
+                    "description": "Attach the preview picture to the answer.",
                 },
             },
             "additionalProperties": False,
@@ -507,73 +507,66 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_compile_multiversion_pack",
-        "title": "Compile & Validate Dual-Era Minecraft Resource Pack ZIP (1.21.4 - 26.3+) + 11 Server Configs + 46 OGG Sounds",
+        "title": "Zip assets into a resource pack",
         "description": (
-            "Compile a generated studio or custom asset folder into a ZipSlip-hardened dual-era "
-            "Minecraft resource pack ZIP (Format 46 MC 1.21.4 + Format 65+ MC 1.21.9-26.3 overlays, "
-            "items/*.json, font/*.json, ModelEngine blueprints, optional 11 turnkey enterprise server YAML configs "
-            "for MythicMobs/ModelEngine v4/MCPets/Nexo/ItemsAdder/CraftEngine/CustomCrops/BetterHUD/TAB/HMCCosmetics "
-            "via bundle_server_configs=true, optional 10-Plugin Ecosystem YAML/JSON suite via compile_ecosystem_bundle=true, "
-            "and optional 46 procedural .ogg Foley sounds + sounds.json via synthesize_sounds=true), then run "
-            "validate_resource_pack and return ok, sha256, file_count, and diagnostics."
+            "Zip a folder of generated or own assets into a resource pack that loads on 1.21.4 and newer, and "
+            "check it. Can add sample sounds and plugin configs. Returns the zip path, SHA-1, SHA-256 and any "
+            "errors. Needs the Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "assets_dir": {
                     "type": "string",
-                    "description": "Directory containing studio-generated or custom pack assets.",
+                    "description": "Folder with models, sprites or an assets/ tree.",
                 },
                 "out_zip": {
                     "type": "string",
-                    "description": "Destination .zip path (defaults to <assets_dir>/compiled_pack.zip).",
+                    "description": "Zip file to write (default <pack_name>.zip inside assets_dir).",
                 },
                 "namespace": {
                     "type": "string",
                     "default": "omnisamp",
+                    "description": "Resource namespace for the items.",
                 },
                 "pack_name": {
                     "type": "string",
                     "default": "OmniStudio-ResourcePack",
+                    "description": "Name of the pack.",
                 },
                 "version": {
                     "type": "string",
                     "default": "1.0.0",
+                    "description": "Version of the pack.",
                 },
                 "description": {
                     "type": "string",
                     "default": "Dual-Era Minecraft Resource Pack (MC 1.21.4-26.3+)",
+                    "description": "Text for pack.mcmeta.",
                 },
                 "include_plugin_snippets": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Return ready-to-paste Nexo, ItemsAdder, and ModelEngine YAML snippets.",
+                    "description": "Return Nexo, ItemsAdder and ModelEngine config snippets.",
                 },
                 "bundle_server_configs": {
                     "type": "boolean",
                     "default": False,
-                    "description": (
-                        "Compile and bundle all 11 enterprise server plugin YAML configs (MythicMobs Mobs+Skills, "
-                        "ModelEngine v4, MCPets, Nexo, ItemsAdder, CraftEngine, CustomCrops, BetterHUD, TAB, "
-                        "HMCCosmetics + README_INSTALL.txt) into the ZIP and configs_out_dir."
-                    ),
+                    "description": "Add sample server plugin configs to the zip and write them to a folder.",
                 },
                 "configs_out_dir": {
                     "type": "string",
-                    "description": "Optional output directory for compiled enterprise YAML server configs.",
+                    "description": "Folder for the sample configs (default: next to the zip).",
                 },
                 "synthesize_sounds": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Synthesize and bundle 46 procedural .ogg Foley sounds + assets/<namespace>/sounds.json.",
+                    "description": "Add generated .ogg sounds and sounds.json (needs ffmpeg).",
                 },
                 "compile_ecosystem_bundle": {
                     "type": "boolean",
                     "default": False,
-                    "description": (
-                        "Compile the full 10-Plugin Ecosystem YAML/JSON suite (Nexo 128-pack, MythicCrucible, "
-                        "CosmeticsCore, HexoUI, MotionMaker, KillEffects, Scenes, ModelEngine 4) into configs/ecosystem/."
-                    ),
+                    "description": "Add the larger set of sample plugin configs under configs/ecosystem/.",
                 },
             },
             "required": ["assets_dir"],
@@ -583,42 +576,42 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_devtest_audit_plugin_jar",
-        "title": "Audit Plugin JAR Bytecode (Folia Thread-Safety, Sync I/O) & YAML Materials",
+        "title": "Check a plugin jar",
         "description": (
-            "Run pure-Python JVM bytecode + invokedynamic/LambdaMetafactory call-graph auditing "
-            "(FOLIA-001..008, IO-001..003) on a plugin .jar or project directory, plus optional "
-            "Bukkit 1.21.4-26.3 Material validation on YAML UI configs. Returns severity counts, "
-            "top findings with class/method/remediation, and optional SARIF 2.1.0 output."
+            "Read the bytecode of a plugin jar and report calls that break on Folia and file or network access "
+            "on the main thread. Can also check material names in YAML files. Returns the top findings with "
+            "class, method and fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "jar_path": {
                     "type": "string",
-                    "description": "Path to a compiled plugin .jar file.",
+                    "description": "Plugin jar.",
                 },
                 "project_dir": {
                     "type": "string",
-                    "description": "Project directory to scan for .jar files and/or YAML configs.",
+                    "description": "Project folder to search for jars and YAML files.",
                 },
                 "yaml_dir": {
                     "type": "string",
-                    "description": "Optional directory or file of YAML UI configs for 1.21.4-26.3 Material validation.",
+                    "description": "YAML file or folder whose material names are checked.",
                 },
                 "use_javap": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Enable optional javap disassembler enrichment when JDK is installed.",
+                    "description": "Also use javap when a JDK is installed.",
                 },
                 "sarif_out": {
                     "type": "string",
-                    "description": "Optional output file path to write SARIF 2.1.0 JSON report.",
+                    "description": "Write a SARIF report to this file.",
                 },
                 "max_findings": {
                     "type": "integer",
                     "default": 50,
                     "minimum": 1,
                     "maximum": 500,
+                    "description": "Most findings to return.",
                 },
             },
             "additionalProperties": False,
@@ -627,34 +620,34 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_world_patch_anvil_mca",
-        "title": "Inspect or Atomically Patch Anvil .mca Region Files (Dry-Run Safe)",
+        "title": "Inspect or edit region files",
         "description": (
-            "Inspect or safely patch Minecraft Anvil .mca region files (chunk inventory, block counts, "
-            "block replacement, box fill, chunk deletion, orphaned block-entity pruning, and zlib/LZ4 "
-            "recompression). Defaults to dry_run=true and automatically creates a .bak backup before "
-            "writing live patches."
+            "Show what is inside .mca region files, or replace blocks, fill a box or delete chunks in them. "
+            "Edits are only previewed unless dry_run=false; stop the server first. Returns statistics or the "
+            "changes made. Needs the Python packages numpy, nbtlib and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "region_path": {
                     "type": "string",
-                    "description": "Path to a single .mca file or a world region/ directory.",
+                    "description": "One .mca file or a region folder.",
                 },
                 "action": {
                     "type": "string",
                     "enum": ["inspect", "patch"],
                     "default": "inspect",
+                    "description": "inspect only reads; patch edits.",
                 },
                 "dry_run": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Preview patch changes without modifying disk (default true).",
+                    "description": "true (default) previews the edit without writing.",
                 },
                 "replace_blocks": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
-                    "description": "Mapping of old block ID to new block ID for action='patch'.",
+                    "description": "Blocks to replace: {old id: new id}.",
                 },
                 "box": {
                     "type": "array",
@@ -665,7 +658,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "fill_block": {
                     "type": "string",
-                    "description": "Block ID to fill inside box (for example 'minecraft:stone').",
+                    "description": "Block to fill the box with.",
                 },
                 "delete_chunks": {
                     "type": "array",
@@ -675,26 +668,28 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "minItems": 2,
                         "maxItems": 2,
                     },
-                    "description": "List of [chunk_x, chunk_z] pairs to remove from the region.",
+                    "description": "Chunks to delete, as [chunk x, chunk z] pairs.",
                 },
                 "compression": {
                     "type": "string",
                     "enum": ["keep", "zlib", "lz4"],
                     "default": "keep",
+                    "description": "Compression for written chunks; lz4 needs the Python package lz4.",
                 },
                 "compact": {
                     "type": "boolean",
                     "default": False,
+                    "description": "Remove unused space from the file.",
                 },
-                "center_x": {"type": "integer", "default": 0},
-                "center_z": {"type": "integer", "default": 0},
-                "radius": {"type": "integer", "default": 32, "minimum": 1, "maximum": 512},
-                "y_min": {"type": "integer"},
-                "y_max": {"type": "integer"},
+                "center_x": {"type": "integer", "default": 0, "description": "Centre of the inspected area, block x."},
+                "center_z": {"type": "integer", "default": 0, "description": "Centre of the inspected area, block z."},
+                "radius": {"type": "integer", "default": 32, "minimum": 1, "maximum": 512, "description": "Radius of the inspected area in blocks."},
+                "y_min": {"type": "integer", "description": "Lowest y to read or edit."},
+                "y_max": {"type": "integer", "description": "Highest y to read or edit."},
                 "create_backup": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Write a .bak backup before mutating a single .mca file when dry_run=false.",
+                    "description": "Copy each file to .bak before writing; existing backups are kept.",
                 },
             },
             "required": ["region_path"],
@@ -704,24 +699,24 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_ops_diagnose_spark_binary",
-        "title": "Decode Binary .sparkprofile Protobuf & Diagnose CPU Hotspots",
+        "title": "Read a Spark profile file",
         "description": (
-            "Decode a binary gzipped .sparkprofile protobuf (SamplerData.threads call tree), "
-            "Spark JSON export, or Paper/Folia latest.log to pinpoint top CPU hotspot threads, "
-            "methods, plugins, TPS/MSPT stalls, and concrete Paper/Folia tuning recommendations."
+            "Read a .sparkprofile file, a Spark JSON export or a server log and report the busiest threads, "
+            "methods and plugins with tuning advice. Needs the Python packages numpy, nbtlib and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "profile_path": {
                     "type": "string",
-                    "description": "Path to a .sparkprofile, Spark .json, or server .log file.",
+                    "description": "The .sparkprofile, .json or .log file.",
                 },
                 "top_hotspots": {
                     "type": "integer",
                     "default": 15,
                     "minimum": 1,
                     "maximum": 100,
+                    "description": "Most entries to return per list.",
                 },
             },
             "required": ["profile_path"],
@@ -731,18 +726,18 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_publish_compile_bundle",
-        "title": "Compile Single-Source Markdown Release Bundle for All Minecraft Marketplaces",
+        "title": "Format a plugin listing for each marketplace",
         "description": (
-            "Compile a single-source Markdown release spec (bundle_dir, markdown_path, or inline markdown_text "
-            "plus metadata) into BuiltByBit BBCode, SpigotMC BBCode, Hangar MD (with Paper Hangar policy guard), "
-            "Modrinth MD, GitHub Releases MD, and a <= 6000-char Discord Webhook embed payload plus SEO audit."
+            "Turn one Markdown listing into the formats of BuiltByBit, SpigotMC, Hangar, Modrinth, GitHub and "
+            "Discord and check their limits. Nothing is published. Returns texts or file paths, and problems. "
+            "Needs the Python package pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "bundle_dir": {
                     "type": "string",
-                    "description": "Existing release bundle directory containing listing.md, metadata.json, and tags.json.",
+                    "description": "Folder with listing.md, metadata.json and tags.json.",
                 },
                 "markdown_path": {
                     "type": "string",
@@ -752,33 +747,36 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "description": "Inline Markdown listing content.",
                 },
-                "name": {"type": "string", "default": "OmniPlugin"},
-                "slug": {"type": "string"},
-                "title": {"type": "string"},
-                "tag_line": {"type": "string"},
-                "version": {"type": "string", "default": "1.0.0"},
-                "price": {"type": "number", "default": 0.0, "minimum": 0.0},
-                "currency": {"type": "string", "default": "USD"},
+                "name": {"type": "string", "default": "OmniPlugin", "description": "Product name."},
+                "slug": {"type": "string", "description": "Short name for links."},
+                "title": {"type": "string", "description": "Listing title."},
+                "tag_line": {"type": "string", "description": "One-line summary."},
+                "version": {"type": "string", "default": "1.0.0", "description": "Release version."},
+                "price": {"type": "number", "default": 0.0, "minimum": 0.0, "description": "Price; 0 is free."},
+                "currency": {"type": "string", "default": "USD", "description": "Currency code."},
                 "tags": {
                     "type": "array",
                     "items": {"type": "string"},
+                    "description": "Search tags.",
                 },
-                "wiki_url": {"type": "string"},
-                "support_url": {"type": "string"},
-                "supported_versions": {"type": "string", "default": "1.21.4 - 1.21.11"},
+                "wiki_url": {"type": "string", "description": "Documentation link."},
+                "support_url": {"type": "string", "description": "Support link."},
+                "supported_versions": {"type": "string", "default": "1.21.4 - 1.21.11", "description": "Supported Minecraft versions."},
                 "platforms": {
                     "type": "array",
                     "items": {"type": "string"},
                     "default": ["Paper", "Folia", "Purpur"],
+                    "description": "Supported server software.",
                 },
-                "changelog_md": {"type": "string"},
+                "changelog_md": {"type": "string", "description": "Changelog in Markdown."},
                 "out_dir": {
                     "type": "string",
-                    "description": "Optional directory to write compiled platform files.",
+                    "description": "Folder for the files; without it nothing is written.",
                 },
                 "run_seo_audit": {
                     "type": "boolean",
                     "default": True,
+                    "description": "Also score the listing text.",
                 },
             },
             "additionalProperties": False,
@@ -787,36 +785,29 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_prompt_to_3d",
-        "title": "Compile VI/Telex/Slang/Vinglish/EN Prompt (400 Mappings, 83 Presets) to Self-Critiqued 3D Blockbench Model",
+        "title": "Build a model from a sentence",
         "description": (
-            "Compile any natural Vietnamese, Telex, Slang, Vinglish, or English prompt (SCHEMA_VERSION 11.0, "
-            "400 bilingual prompt mappings across all 83 studio presets including 6 Exotic Order weapons, 4 Exotic scenes/catapult, "
-            "3 Exotic UI packs, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships such as celestial_blade_dancer_heroine and "
-            "silverfang_fenrir_guardian, bosses, dragons, R8 alpha-cutout feathered masters, Centennial v7.9 masters, Next-Gen "
-            "watertight masters, glossy weapons, 9 Kill Effects, 9 3D Scenes, and 6 Creator Style Schools) into a Judge v8.0/v7.2 "
-            "self-critiqued .bbmodel with 5-state commercial or 7-clip Crop Physics animations, optional Oklch Chroma skin variants, "
-            "turntable/action GIFs, and optional GeckoLib 4 / AzureLib export. Guarantees 0 OBB overlaps and 0 Z-fights with inline preview."
+            "Pick and adjust the ready-made model that best fits an English or Vietnamese sentence. It matches "
+            "keywords to presets and does not design new shapes. Returns the .bbmodel, a quality score and a "
+            "preview. Needs the Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "prompt": {
                     "type": "string",
-                    "description": "Natural Vietnamese, Telex, Slang, Vinglish, or English prompt describing the 3D asset.",
+                    "description": "What you want, e.g. 'a golden greatsword'.",
                 },
                 "style_school": {
                     "type": "string",
                     "enum": list(STYLE_SCHOOLS_ENUM),
                     "default": "auto",
-                    "description": (
-                        "Optional Creator Style School override ('auto' infers from prompt; or choose "
-                        "cinematic_boss, vanilla_plus, ornate_fantasy, chibi_plush, anime_figurine, animated_relic_64x)."
-                    ),
+                    "description": "Art style; auto takes it from the sentence.",
                 },
                 "ensure_commercial_anims": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Ensure full 5-state boss/pet/mount or 7-clip Crop Physics animations in the exported .bbmodel.",
+                    "description": "Add the usual set of animations if any are missing.",
                 },
                 "chroma_variants": {
                     "type": "array",
@@ -824,54 +815,54 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                         "type": "string",
                         "enum": list(CHROMA_VARIANTS_ENUM),
                     },
-                    "description": "Optional list of Oklch Chroma skin variants to synthesize (e.g. ['crimson', 'frost', 'jade', 'void']).",
+                    "description": "Also write recoloured versions.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Target output directory. Creates an isolated temp directory when omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "max_rounds": {
                     "type": "integer",
                     "default": 3,
                     "minimum": 1,
                     "maximum": 5,
-                    "description": "Maximum closed-loop self-critique refinement rounds (1..5).",
+                    "description": "Most improvement rounds (1-5).",
                 },
                 "target_score": {
                     "type": "number",
                     "default": 88.0,
                     "minimum": 50.0,
                     "maximum": 100.0,
-                    "description": "Early-stop judge score threshold (50.0..100.0).",
+                    "description": "Stop improving at this score.",
                 },
                 "render_gifs": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Render 360-degree turntable GIF, action GIF, and 6-frame contact PNG.",
+                    "description": "Render a turntable GIF, an action GIF and a contact sheet.",
                 },
                 "gif_size": {
                     "type": "integer",
                     "default": 384,
                     "minimum": 128,
                     "maximum": 640,
-                    "description": "Square pixel resolution of rendered GIF frames (128..640).",
+                    "description": "Width and height of the GIFs in pixels.",
                 },
                 "gif_frames": {
                     "type": "integer",
                     "default": 24,
                     "minimum": 8,
                     "maximum": 60,
-                    "description": "Frame count per GIF (8..60).",
+                    "description": "Frames per GIF.",
                 },
                 "export_geckolib": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Also export a validated GeckoLib 4 / AzureLib (.geo.json + .animation.json) bundle.",
+                    "description": "Also export GeckoLib files.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Embed the generated contact-sheet PNG directly in the MCP response.",
+                    "description": "Attach the contact sheet to the answer.",
                 },
             },
             "required": ["prompt"],
@@ -881,13 +872,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_voxel_sculpt_3d",
-        "title": "Sculpt 3D-Pixel Voxel Models (6 Presets or Custom Tri-View Blueprint Carving)",
+        "title": "Build a voxel model",
         "description": (
-            "Sculpt articulated 3D-pixel voxel Minecraft models with exact greedy rectangular cuboid "
-            "decomposition (0 OBB overlaps, 0 Z-fights), 1px UV gutter padding, and continuous 3D voxel AO. "
-            "Supports action='list' (enumerate 6 presets), action='generate' (build any preset with optional "
-            "palette_override), or action='carve_triview' (carve custom Front/Side/Top ASCII blueprints into "
-            ".bbmodel, MC 3D .json, blueprint PNG, turntable/action GIFs, and inline preview)."
+            "Build a voxel-style model from a preset, or carve one from front, side and top drawings made of "
+            "text rows. Use action='list' to see the presets. Returns the model files, a score and a preview. "
+            "Needs the Python packages numpy, pillow and pyyaml."
         ),
         "inputSchema": {
             "type": "object",
@@ -896,86 +885,83 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["generate", "list", "carve_triview"],
                     "default": "generate",
-                    "description": "Use 'list', 'generate' (preset), or 'carve_triview' (custom 2D blueprints).",
+                    "description": "'list' shows the presets, 'generate' builds one, 'carve_triview' uses your drawings.",
                 },
                 "asset_id": {
                     "type": "string",
                     "enum": list(VOXEL_ASSETS_ENUM),
                     "default": "shrine_kitsune_mask_3dpixel",
-                    "description": "3D-pixel voxel preset ID for action='generate'.",
+                    "description": "Preset for action='generate'.",
                 },
                 "name": {
                     "type": "string",
                     "default": "custom_triview_3dpixel",
-                    "description": "Model name for action='carve_triview'.",
+                    "description": "Model name for carve_triview.",
                 },
                 "front_grid": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "H x W ASCII rows for Front (XY) blueprint in action='carve_triview'.",
+                    "description": "Front view, one string per row from the top.",
                 },
                 "side_grid": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "H x D ASCII rows for Side (ZY) blueprint in action='carve_triview'.",
+                    "description": "Side view, one string per row from the top.",
                 },
                 "top_grid": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "D x W ASCII rows for Top (XZ) blueprint in action='carve_triview'.",
+                    "description": "Top view, one string per row, front row first.",
                 },
                 "palette_map": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
-                    "description": (
-                        "Map of single-character blueprint symbols to material names (e.g. 'porcelain_white') "
-                        "or #RRGGBB hex colors for action='carve_triview'."
-                    ),
+                    "description": "Colour of each character: #RRGGBB or a material name.",
                 },
                 "palette_override": {
                     "type": "object",
                     "additionalProperties": {"type": "string"},
-                    "description": "Optional material-key to #RRGGBB hex override map.",
+                    "description": "Replace preset colours: {material key: #RRGGBB}.",
                 },
                 "voxel_scale": {
                     "type": "number",
                     "default": 0.75,
                     "minimum": 0.2,
                     "maximum": 4.0,
-                    "description": "Blockbench units per voxel for action='carve_triview'.",
+                    "description": "Size of one voxel in model units.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Target output directory. Creates an isolated temp directory when omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "render_gifs": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Render turntable GIF, action GIF, and 6-frame contact PNG.",
+                    "description": "Render a turntable GIF, an action GIF and a contact sheet.",
                 },
                 "gif_size": {
                     "type": "integer",
                     "default": 384,
                     "minimum": 128,
                     "maximum": 640,
-                    "description": "Square pixel resolution of rendered GIF frames (128..640).",
+                    "description": "Width and height of the GIFs in pixels.",
                 },
                 "gif_frames": {
                     "type": "integer",
                     "default": 24,
                     "minimum": 8,
                     "maximum": 60,
-                    "description": "Frame count per GIF (8..60).",
+                    "description": "Frames per GIF.",
                 },
                 "run_judge": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Run omni_model_judge 7-axis evaluation on the sculpted model.",
+                    "description": "Also score the model.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Embed the generated contact or blueprint PNG directly in the MCP response.",
+                    "description": "Attach the preview picture to the answer.",
                 },
             },
             "additionalProperties": False,
@@ -984,15 +970,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_judge_model",
-        "title": "Judge 3D Blockbench Models (Judge v8.0 Clean-Skin + OPAQUE_VFX_PLANE_ALPHA_WIPE + v7.2 + R8), 2D Sprites, or UI Packs (judge_ui_pack)",
+        "title": "Score a model, sprite or UI pack",
         "description": (
-            "Evaluate a 3D .bbmodel / MC 3D .json (mode='3d') with Judge v8.0/v7.2/v7.1 across 7 corpus-calibrated axes "
-            "plus human_calibrated_v80_score, v80_clean_skin_audit (brick jam / overlap ratio, smooth skin continuity, "
-            "anatomical proportion & silhouette clarity), OPAQUE_VFX_PLANE_ALPHA_WIPE thin-plane cutout audit, "
-            "human_calibrated_score, human_calibrated_v72_score, v72_critic_calibrated_audit (floating/welded, UV anisotropy, "
-            "texel-density CV, Molang hygiene, floor-clipping), v64_style_commercial diagnostics, and R8 craft_score, "
-            "OR an animated 2D sprite sheet PNG + .mcmeta (mode='2d') across 5 pixel-art axes, "
-            "OR a 2D GUI/HUD/badge pack directory via judge_ui_pack (mode='ui') across 5 Oklab and pixel-art craft axes."
+            "Score a 3D model, an animated sprite or a UI pack folder with fixed rules for shape, texture, "
+            "animation and geometry. Use the score to compare versions, not as proof of beauty. Returns scores "
+            "and what to improve. Needs the Python packages numpy and pillow."
         ),
         "inputSchema": {
             "type": "object",
@@ -1001,68 +983,68 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["3d", "2d", "ui"],
                     "default": "3d",
-                    "description": "Evaluation mode: '3d' for .bbmodel/.json, '2d' for sprite strip PNG, or 'ui' for 2D UI pack directory via judge_ui_pack.",
+                    "description": "'3d' for a model, '2d' for a sprite sheet, 'ui' for a pack folder.",
                 },
                 "model_path": {
                     "type": "string",
-                    "description": "Path to .bbmodel or MC 3D .json (for mode='3d').",
+                    "description": "Model file for mode='3d'.",
                 },
                 "pack_dir": {
                     "type": "string",
-                    "description": "Path to 2D GUI/HUD/badge pack directory (for mode='ui').",
+                    "description": "Pack folder for mode='ui'.",
                 },
                 "sheet_path": {
                     "type": "string",
-                    "description": "Path to animated 2D sprite strip PNG (for mode='2d').",
+                    "description": "Sprite sheet PNG for mode='2d'.",
                 },
                 "mcmeta_path": {
                     "type": "string",
-                    "description": "Optional path to .png.mcmeta file (for mode='2d').",
+                    "description": "The sheet's .mcmeta file for mode='2d'.",
                 },
                 "archetype": {
                     "type": "string",
                     "enum": list(JUDGE_ARCHETYPES_ENUM),
-                    "description": "Optional 3D archetype override; auto-inferred when omitted.",
+                    "description": "Kind of model; detected when left out.",
                 },
                 "expected_palette": {
                     "oneOf": [
                         {"type": "string"},
                         {"type": "object", "additionalProperties": True},
                     ],
-                    "description": "Optional palette hint string or structured palette spec for mode='3d'.",
+                    "description": "Colours the model should have.",
                 },
                 "prompt_hints": {
                     "type": "string",
-                    "description": "Optional prompt or description hint for archetype and palette scoring.",
+                    "description": "Description the model should match.",
                 },
                 "target_style_school": {
                     "type": "string",
                     "enum": list(STYLE_SCHOOLS_ENUM),
-                    "description": "Optional Creator Style School target for Judge v6.4 v64_style_commercial grading.",
+                    "description": "Art style to score against.",
                 },
                 "strict_commercial": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Enforce strict Judge v6.4 commercial animation and style checks (mode='3d').",
+                    "description": "Apply stricter animation and style rules.",
                 },
                 "render_size": {
                     "type": "integer",
                     "default": 224,
                     "minimum": 96,
                     "maximum": 512,
-                    "description": "Multiview rasterizer resolution for mode='3d' (96..512).",
+                    "description": "Size of the test renders in pixels.",
                 },
                 "anim_frames": {
                     "type": "integer",
                     "default": 36,
                     "minimum": 8,
                     "maximum": 60,
-                    "description": "Animation sample frame count for mode='3d' (8..60).",
+                    "description": "Animation frames to sample.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Embed a 2x2 multiview contact PNG (mode='3d') or upscaled sprite PNG (mode='2d').",
+                    "description": "Attach a preview picture.",
                 },
             },
             "additionalProperties": False,
@@ -1071,13 +1053,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_export_bb_plugin",
-        "title": "Export Blockbench Desktop Plugin v3.0.0 (11 Actions) and/or GeckoLib 4 / AzureLib Bundle",
+        "title": "Export a Blockbench plugin or GeckoLib files",
         "description": (
-            "Export the installable Blockbench Desktop plugin v3.0.0 (omni_studio_bb_plugin.js with 11 "
-            "interactive actions including omni_weld_and_fix_pivots, traveling wave, limb IK footplant, "
-            "UV bleed guard, OBB/Z-fight inspector, preset importer, alpha cutout plane, ball-socket joint, "
-            "Oklch palette swap, inverted-hull outline, and curve baker / MEG tagger) and/or convert any "
-            ".bbmodel into a validated GeckoLib 4 / AzureLib bundle (.geo.json, .animation.json, textures)."
+            "Write the kit's Blockbench plugin as a .js file to install, or convert a .bbmodel into GeckoLib "
+            "files (.geo.json, .animation.json, textures). Returns file paths and install steps."
         ),
         "inputSchema": {
             "type": "object",
@@ -1086,19 +1065,19 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["plugin", "geckolib", "both"],
                     "default": "plugin",
-                    "description": "Export 'plugin' (.js), 'geckolib' bundle, or 'both'.",
+                    "description": "'plugin' writes the .js file, 'geckolib' converts a model, 'both' does both.",
                 },
                 "out_dir": {
                     "type": "string",
-                    "description": "Destination output directory. Creates an isolated temp directory when omitted.",
+                    "description": "Folder for the files; a new temp folder when left out.",
                 },
                 "bbmodel_path": {
                     "type": "string",
-                    "description": "Path to source .bbmodel file (required for action='geckolib' or 'both').",
+                    "description": "Model for 'geckolib' and 'both'.",
                 },
                 "model_name": {
                     "type": "string",
-                    "description": "Optional clean identifier override for exported GeckoLib files.",
+                    "description": "File name for the GeckoLib files.",
                 },
             },
             "additionalProperties": False,
@@ -1107,70 +1086,69 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "mc_studio_remake_model",
-        "title": "Remake / Rebuild / Refactor Any .bbmodel (Remaker v3: clean_dejam, CSG Weld, Socket Embed, R8 Motion & Texel UV Craft)",
+        "title": "Repair a Blockbench model",
         "description": (
-            "Diagnose or automatically refactor any Blockbench .bbmodel via Remaker v3: clean_dejam mode with "
-            "dejam_overlapping_bricks (preserves smooth Clean-Skin atlas while removing brick-jam intersections), "
-            "CSG floating-cube welding (0.0% floating, 100% welded), hinge ball-socket embedding, child-horn air-gap fixing, "
-            "zero coplanar Z-fights, R8 traveling-wave follow-through + 4-phase combat hitstop + root bounce + MEG 4 canonical "
-            "tick-snapping (0 Molang expressions), and flipbook-safe texel-density UV normalization. Scores Before vs After "
-            "with Judge v7.1, Judge v7.2 (human_calibrated_v72_score), Judge v8.0 (human_calibrated_v80_score, "
-            "v80_clean_skin_audit), and R8 craft_score, plus optional Before/After contact preview PNG."
+            "Find or fix problems in a .bbmodel: floating cubes, overlaps, flickering faces, wrong pivots and "
+            "uneven texture scale. The source file is not changed. Returns what was done and scores before and "
+            "after. Needs the Python packages numpy and pillow."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "bbmodel_path": {
                     "type": "string",
-                    "description": "Path to the source .bbmodel file to diagnose or remake.",
+                    "description": "Model to check or repair.",
                 },
                 "output_path": {
                     "type": "string",
-                    "description": "Optional destination path for the refactored .bbmodel (writes to temp dir if omitted).",
+                    "description": "File for the repaired model; a new temp folder when left out.",
                 },
                 "mode": {
                     "type": "string",
                     "enum": ["diagnose", "full_refactor", "weld_only", "clean_dejam"],
                     "default": "full_refactor",
-                    "description": "Use 'diagnose' (read-only audit), 'weld_only' (CSG weld + sockets), 'clean_dejam' (Remaker v3 brick de-jamming + tight socket weld preserving smooth skin atlas), or 'full_refactor' (weld + sockets + chamfer + biomechanics + R8 craft + UV normalization).",
+                    "description": (
+                        "'diagnose' only reports, 'weld_only' joins floating cubes, 'clean_dejam' also removes "
+                        "overlaps, 'full_refactor' does everything."
+                    ),
                 },
                 "dejam_bricks": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Run Remaker v3 dejam_overlapping_bricks pass inside full_refactor mode (always enabled in clean_dejam mode).",
+                    "description": "Also remove overlaps in full_refactor.",
                 },
                 "apply_r8_motion_craft": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Apply R8 traveling-wave follow-through, 4-phase combat hitstop, root bounce, and MEG 4 canonical tick-snapping.",
+                    "description": "Smooth the animations and align them to ticks.",
                 },
                 "normalize_uvs": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Normalize UV texel density (automatically preserves flipbook / mcmeta animated textures).",
+                    "description": "Even out the texture scale; animated textures are left alone.",
                 },
                 "soften_planes": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Enable optional alpha-cutout silhouette plane softening pass.",
+                    "description": "Soften the edges of flat planes with transparency.",
                 },
                 "preserve_existing_atlas": {
                     "type": "boolean",
-                    "description": "Optional explicit override: true preserves existing texture atlas; false forces repack; omit for automatic flipbook-safe detection.",
+                    "description": "true keeps the texture layout, false packs it anew; leave out to decide automatically.",
                 },
                 "render_preview_dir": {
                     "type": "string",
-                    "description": "Optional directory to render Before and After studio PNGs + side-by-side contact PNG.",
+                    "description": "Folder for before and after pictures.",
                 },
                 "run_judge": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Run Judge v7.1 + Judge v7.2 scoring on Before and After models.",
+                    "description": "Score the model before and after.",
                 },
                 "attach_preview": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Embed the Before/After comparison PNG in the MCP response when render_preview_dir is provided.",
+                    "description": "Attach the comparison picture; needs render_preview_dir.",
                 },
             },
             "required": ["bbmodel_path"],
@@ -1270,20 +1248,20 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
         all_assets = obs.list_assets()
         assets_3d = [item for item in all_assets if item.get("asset_id") in ASSETS_3D_ENUM]
         assets_ui = [item for item in all_assets if item.get("asset_id") in UI_PACK_ENUM]
-        families: dict[str, list[dict[str, Any]]] = {}
+        # Full entries appear once, under "assets"; the groupings list ids only.
+        families: dict[str, list[str]] = {}
         for item in all_assets:
-            families.setdefault(str(item.get("family", "other")), []).append(item)
+            families.setdefault(str(item.get("family", "other")), []).append(str(item["asset_id"]))
         return {
             "ok": True,
             "action": "list",
             "count": len(all_assets),
             "count_3d": len(assets_3d),
             "count_ui": len(assets_ui),
-            "engine_dir": str(resolve_engine_dir()),
             "families": families,
             "assets": all_assets,
-            "assets_3d": assets_3d,
-            "ui_packs": assets_ui,
+            "assets_3d": [item["asset_id"] for item in assets_3d],
+            "ui_packs": [item["asset_id"] for item in assets_ui],
         }, [], False
 
     if action != "generate":
@@ -2219,8 +2197,9 @@ def _handle_compile_multiversion_pack(args: dict[str, Any]) -> tuple[dict[str, A
             out_dir=eco_root,
             namespace=namespace,
         )
-        for rel_file in eco_res.get("files") or []:
-            fpath = eco_root / rel_file
+        for file_info in eco_res.get("files") or []:
+            rel_file = file_info["rel_path"]
+            fpath = Path(file_info["abs_path"])
             if fpath.is_file():
                 files_map[f"configs/ecosystem/{rel_file}"] = fpath.read_bytes()
         ecosystem_bundle_summary = eco_res
@@ -2402,6 +2381,17 @@ def _handle_devtest_audit_plugin_jar(args: dict[str, Any]) -> tuple[dict[str, An
     return payload, [], False
 
 
+def _backup_beside(path: Path) -> Path:
+    """Copy a file to ``<name>.bak`` (then ``.bak1``, ``.bak2``, ...) without replacing an older backup."""
+    target = path.with_name(f"{path.name}.bak")
+    number = 0
+    while target.exists():
+        number += 1
+        target = path.with_name(f"{path.name}.bak{number}")
+    shutil.copy2(path, target)
+    return target
+
+
 def _handle_world_patch_anvil_mca(args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
     osv = load_engine("omni_server")
 
@@ -2468,11 +2458,9 @@ def _handle_world_patch_anvil_mca(args: dict[str, Any]) -> tuple[dict[str, Any],
             raise ValueError("'delete_chunks' must be a list of [cx, cz] pairs.")
         delete_chunks = [(int(pair[0]), int(pair[1])) for pair in delete_chunks_arg]
 
-    backup_path: str | None = None
-    if not dry_run and create_backup and region_path.is_file():
-        bak = region_path.with_suffix(region_path.suffix + ".bak")
-        shutil.copy2(region_path, bak)
-        backup_path = str(bak)
+    backup_paths: list[str] = []
+    if not dry_run and create_backup:
+        backup_paths = [str(_backup_beside(path)) for path in osv._resolve_region_files(region_path)]
 
     patch_result = osv.patch_mca(
         region_path,
@@ -2491,7 +2479,8 @@ def _handle_world_patch_anvil_mca(args: dict[str, Any]) -> tuple[dict[str, Any],
         "action": "patch",
         "dry_run": dry_run,
         "region_path": str(region_path),
-        "backup_path": backup_path,
+        "backup_path": backup_paths[0] if backup_paths else None,
+        "backup_paths": backup_paths,
         "result": patch_result,
     }, [], False
 
@@ -2566,8 +2555,8 @@ def _handle_publish_compile_bundle(args: dict[str, Any]) -> tuple[dict[str, Any]
             version = _opt_str(args, "version", "1.0.0") or "1.0.0"
             price = float(args.get("price", 0.0))
             currency = _opt_str(args, "currency", "USD") or "USD"
-            wiki_url = _opt_str(args, "wiki_url") or f"https://github.com/omnisamp/{slug}/wiki"
-            support_url = _opt_str(args, "support_url") or f"https://github.com/omnisamp/{slug}/issues"
+            wiki_url = _opt_str(args, "wiki_url") or ""
+            support_url = _opt_str(args, "support_url") or ""
             supported_versions = _opt_str(args, "supported_versions", "1.21.4 - 1.21.11") or "1.21.4 - 1.21.11"
             platforms = args.get("platforms") or ["Paper", "Folia", "Purpur"]
             tags = args.get("tags") or ["minecraft", "paper", "folia", "plugin", slug]
@@ -2588,7 +2577,6 @@ def _handle_publish_compile_bundle(args: dict[str, Any]) -> tuple[dict[str, Any]
                 "platforms": list(platforms),
                 "java_requirement": 21,
                 "languages": ["English"],
-                "version_tiers": ["1.21.4", "1.21.8", "1.21.11"],
             }
             (resolved_bundle_dir / "listing.md").write_text(listing_md, encoding="utf-8")
             (resolved_bundle_dir / "metadata.json").write_text(
@@ -3599,7 +3587,7 @@ def call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], lis
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="MinecraftKit v11.2.0 Studio Bridge CLI")
+    parser = argparse.ArgumentParser(description="Call the studio, plugin check, world and listing tools without an MCP client.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list-tools", help="List all studio bridge MCP tool names.")
@@ -3612,13 +3600,13 @@ def main(argv: list[str] | None = None) -> int:
     p_remake.add_argument("--bbmodel-path", required=True, help="Input .bbmodel path.")
     p_remake.add_argument("--output-path", default=None, help="Output .bbmodel path.")
     p_remake.add_argument("--mode", choices=["diagnose", "full_refactor", "weld_only", "clean_dejam"], default="full_refactor")
-    p_remake.add_argument("--dejam-bricks", action="store_true", help="Enable Remaker v3 brick de-jamming inside full_refactor.")
-    p_remake.add_argument("--no-r8", action="store_true", help="Disable R8 motion & texel craft pass.")
+    p_remake.add_argument("--dejam-bricks", action="store_true", help="Also remove overlapping cubes in full_refactor.")
+    p_remake.add_argument("--no-r8", action="store_true", help="Do not smooth the animations.")
     p_remake.add_argument("--no-normalize-uvs", action="store_true", help="Disable texel-density UV normalization.")
     p_remake.add_argument("--soften-planes", action="store_true", help="Enable alpha-cutout plane softening.")
     p_remake.add_argument("--preserve-atlas", choices=["auto", "true", "false"], default="auto")
     p_remake.add_argument("--render-preview-dir", default=None, help="Optional directory for Before/After PNG preview.")
-    p_remake.add_argument("--no-judge", action="store_true", help="Skip Judge v7.1/v7.2/v8.0 scoring.")
+    p_remake.add_argument("--no-judge", action="store_true", help="Do not score the model.")
 
     ns = parser.parse_args(argv)
     if ns.command == "list-tools":

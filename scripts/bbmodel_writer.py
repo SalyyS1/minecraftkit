@@ -62,8 +62,8 @@ class Model:
         return name
     def cube(s, bone, name, lo, hi, paint, rot=None, origin=None, glow=False, skip=()):
         """rot = (axis, degrees). paint(face, p, u, v, w, h) -> rgba; p is the unrotated model position.
-        glow=True draws at full brightness. skip names faces that can never be seen."""
-        assert all(b >= a for a, b in zip(lo, hi)), name
+        glow=True draws at full brightness.
+        Swap lo and hi to turn the cube inside out: its faces then show the inner side of a shell. skip names faces that can never be seen."""
         r = [0, 0, 0]
         if rot: r["xyz".index(rot[0])] = rot[1]
         o = list(origin) if origin else [(a + b) / 2 for a, b in zip(lo, hi)]
@@ -71,12 +71,12 @@ class Model:
                  allow_mirror_modeling=True, autouv=0, color=0, type="cube", uuid=s.id(),
                  **{"from": list(lo), "to": list(hi)}, origin=o, rotation=r, faces={})
         size = [b - a for a, b in zip(lo, hi)]
-        flat = [i for i in range(3) if size[i] < 1e-6]
+        flat = [i for i in range(3) if abs(size[i]) < 1e-6]
         for f, (wa, ha, su, sv) in FACES.items():
             if f in skip or (flat and NORMAL[f] not in flat):
                 c["faces"][f] = {"uv": [0, 0, 0, 0], "texture": None}
                 continue
-            w, hh = (max(1, round(size[a] * s.density)) for a in (wa, ha))
+            w, hh = (max(1, round(abs(size[a]) * s.density)) for a in (wa, ha))
             img = np.zeros((hh, w, 4), np.uint8)
             na = NORMAL[f]
             for v in range(hh):

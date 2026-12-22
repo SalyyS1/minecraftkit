@@ -1,23 +1,22 @@
 ---
 name: mc-suite
-description: "Discover and orchestrate all 10 integrated SalyyS1 Minecraft engineering tools: mcstage, shadersmith, packmigrate, packmerge, glyphsmith, pluginscope, serverdoctor, foliascan, rp-engine, and texlab. Use whenever chaining multiple SalyVn Minecraft CLI tools, SARIF audits, shader/pack migrations, or real-server matrix testing."
+description: "Choose, install and chain the SalyyS1 Minecraft command-line tools: glyphsmith (icon fonts), packmigrate (old CustomModelData packs), packmerge (merge packs), shadersmith (pack shaders), pluginscope (plugin jars), foliascan (Folia readiness), serverdoctor (server logs and configs), and the unreleased mcstage, texlab and rp-engine. Use whenever one of these tools is named, or several checks should run as one reproducible pipeline with SARIF or JSON output."
 ---
 
-# Unified SalyVn Minecraft Toolchain Suite (`mc-suite`)
+# SalyyS1 Tool Suite
 
-Coordinate the complete 10-tool SalyyS1 Minecraft open-source toolchain from one MCP/CLI interface.
+Seven of the ten tools are ready to download and work offline. Say plainly which ones are not.
 
 ## Workflow
 
-1. Locate the shared `minecraftkit` root (`../minecraftkit` after global install, or `../..` from source) and verify `SKILL.md` and `references/unified-salyvn-toolchain.md`.
-2. Call `mc_suite_catalog` to inspect local tool availability (`~/.minecraftkit/tools/` or env vars) and supported SARIF/MCP modes.
-3. Build or run safe argv commands with `mc_suite_orchestrate` across `mcstage`, `shadersmith`, `packmigrate`, `packmerge`, `glyphsmith`, `pluginscope`, `serverdoctor`, `foliascan`, `rp-engine`, and `texlab`. Author credit: `SalyVn / Salyyy`.
+1. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
+2. Load `<minecraftkit-root>/references/unified-salyvn-toolchain.md`. It has the job table, the commands that were run, and the known wrong or misleading results.
+3. Record the exact Minecraft version, the input files and what the user wants at the end: a pack, a verdict, or a report.
+4. Check which jars are present with `mc_suite_catalog`, or look in `~/.minecraftkit/tools/`. Ask before downloading. Pin version and SHA-256.
+5. Run `<tool> <subcommand> --help` for the installed version before writing options. Never write them from memory.
+6. Give each step an expected exit code and a text that must appear. Check the parts, merge once, then check the merged result.
+7. Show the real output. Separate real problems from expected findings and from the false warnings listed in the reference.
 
-## Built-In Pure-Python Turnkey MCP Tools
+## Scope
 
-Use these 1-call tools without needing external JARs or Blender:
-
-- 3D Studio & Packs: `mc_studio_generate_3d_asset`, `mc_studio_prompt_to_3d`, `mc_studio_voxel_sculpt_3d`, `mc_studio_judge_model`, `mc_studio_export_bb_plugin`, `mc_studio_render_blockbench_gifs`, `mc_studio_audit_3d_geometry`, `mc_studio_generate_2d_or_ui_pack`, `mc_studio_compile_multiversion_pack`.
-- JAR Bytecode & YAML Audit: `mc_devtest_audit_plugin_jar` (`FOLIA-001..008`, `IO-001..003`, Bukkit 1.21.4-26.3 Materials, SARIF 2.1.0).
-- World & Server Ops: `mc_world_patch_anvil_mca` (dry-run safe atomic `.mca` inspect/patch with `.bak` backup), `mc_ops_diagnose_spark_binary` (binary `.sparkprofile` protobuf flamegraph decoder).
-- Marketplace Publishing: `mc_publish_compile_bundle` (single-source Markdown -> BuiltByBit/SpigotMC BBCode, policy-guarded Hangar MD, Modrinth MD, GitHub Releases MD, <= 6000-char Discord embed + SEO audit).
+These tools read files; they do not prove behaviour. Send plugins on to `mc-qa` for a run on a real server, packs to `mc-pack` and shaders to `mc-shader` for the look in the game. Model and texture generators belong to `mc-model`.

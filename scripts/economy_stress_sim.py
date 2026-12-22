@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import bot_pool_env
+
 
 def audit_economy_and_plan_stress(
     *,
@@ -106,7 +108,7 @@ def audit_economy_and_plan_stress(
         "findings": findings,
         "concurrent_race_qa_plan": {
             "bot_count": bots,
-            "estimated_ram_mb": bots * 42,
+            "estimated_ram_mb": bots * bot_pool_env.BOT_PROCESS_MB,
             "screen_lock_free": True,
             "stages": race_stages,
         },

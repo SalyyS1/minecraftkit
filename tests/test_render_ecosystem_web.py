@@ -20,7 +20,7 @@ def write_json(path: Path, payload: object) -> bytes:
 
 
 def domain_catalog() -> dict:
-    ids = ["bot", "build", "client", "core", "dialog", "model", "nms", "ops", "pack", "protocol", "qa", "rpg", "shader", "suite"]
+    ids = ["bot", "build", "client", "core", "dialog", "map", "model", "nms", "ops", "pack", "protocol", "qa", "rpg", "shader", "suite"]
     return {
         "schema_version": 1,
         "domains": [
@@ -231,7 +231,7 @@ class EcosystemWebRenderTests(unittest.TestCase):
             self.assertTrue(first_bytes.startswith(prefix))
             payload = json.loads(first_bytes[len(prefix):-2])
             self.assertEqual(payload["summary"]["sourceCount"], 2)
-            self.assertEqual(len(payload["domains"]), 14)
+            self.assertEqual(len(payload["domains"]), 15)
             self.assertEqual(payload["versions"]["versionCount"], 4)
             self.assertEqual(payload["releaseCapabilities"]["releases"][0]["protocol"], 776)
             self.assertEqual(payload["sources"][0]["github"]["default_branch_head"]["sha"], "1" * 40)

@@ -135,7 +135,7 @@ class BotVisualHostingSuiteTests(unittest.TestCase):
         self.assertNotIn(secret, content[0]["text"])
         body = json.loads(content[0]["text"])
         self.assertTrue(body["ok"])
-        self.assertEqual(body["summary"]["auth_state"], "AUTHENTICATED")
+        self.assertEqual(body["summary"]["auth_state"], "SIMULATED")
         self.assertEqual(body["summary"]["failed"], 0)
 
     def test_totp_rfc6238_vector_and_hosting_redaction(self) -> None:
@@ -197,6 +197,7 @@ class BotVisualHostingSuiteTests(unittest.TestCase):
             "sftp_user": "mcdev",
             "bot_count": 10,
             "needs_visual_render": True,
+            "simulate": True,
             "initial_bot_state": {
                 "chat": ["[Server] Welcome to OZbanghoi"],
                 "tps": 20.0,
@@ -211,7 +212,9 @@ class BotVisualHostingSuiteTests(unittest.TestCase):
         self.assertEqual(qa_res["content"][1]["type"], "image")
         body = json.loads(qa_res["content"][0]["text"])
         self.assertTrue(body["ok"])
-        self.assertEqual(len(body["pipeline_steps"]), 5)
+        self.assertEqual(body["verdict"], "SIMULATED")
+        self.assertEqual([step["status"] for step in body["pipeline_steps"]],
+                         ["ESTIMATED", "PLANNED", "PLANNED", "SIMULATED", "PLANNED"])
 
     def test_profile_vault_masks_secrets_and_roundtrips(self) -> None:
         import tempfile
@@ -245,6 +248,7 @@ class BotVisualHostingSuiteTests(unittest.TestCase):
             "host": "127.0.0.1",
             "username": "FreeTester",
             "password": "MyPassword77",
+            "simulate": True,
             "initial_state": {"chat": ["[AuthMe] Please /login <pass>"]},
         })
         self.assertEqual(len(start["content"]), 2)

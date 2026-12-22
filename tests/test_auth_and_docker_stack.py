@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import bot_pool_env  # noqa: E402
 import mcp_server  # noqa: E402
 
 
@@ -67,16 +68,14 @@ class AuthAndDockerStackTests(unittest.TestCase):
                 "mc_version": "1.21.4",
                 "concurrent_bots": 10,
                 "include_velocity": True,
-                "include_visual_bot": True,
             },
         )
         self.assertTrue(res["ok"])
-        self.assertTrue(res["screen_lock_free"])
-        self.assertEqual(res["bot_pool_mem_limit_mb"], 10 * 42 + 128)
+        self.assertEqual(res["bot_pool_mem_limit_mb"], bot_pool_env.pool_memory_mb(10))
+        self.assertIn('MC_HOST: "mc-server"', res["yaml"])
         self.assertIn('TYPE: "FOLIA"', res["yaml"])
         self.assertIn("velocity-proxy:", res["yaml"])
         self.assertIn("127.0.0.1:25590:25590", res["yaml"])
-        self.assertIn("mem_limit: 1600m", res["yaml"])
 
 
 if __name__ == "__main__":

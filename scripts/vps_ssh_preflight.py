@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import bot_pool_env
+
 
 def plan_vps_deployment(
     *,
@@ -26,7 +28,7 @@ def plan_vps_deployment(
         mode = "standalone"
 
     os_reserve_mb = 1024 if ram_gb >= 6 else 512
-    bot_protocol_mb = bots * 42
+    bot_protocol_mb = bots * bot_pool_env.BOT_PROCESS_MB
     visual_container_mb = 1400 if enable_visual_docker_bot else 0
     total_ram_mb = int(ram_gb * 1024)
     available_for_mc_mb = total_ram_mb - os_reserve_mb - bot_protocol_mb - visual_container_mb

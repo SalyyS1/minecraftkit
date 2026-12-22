@@ -1,0 +1,103 @@
+{
+ "namespace": "dunes",
+ "title": "Sunken Dunes",
+ "extend": {
+  "ramps": {"sunset": ["#3A1024", "#6E1F2B", "#B0402B", "#E2743A", "#F7B05E", "#FFE8AE"]},
+  "themes": {
+   "dune": {"base": "pirate", "deep": "wood", "deep_level": 1, "accent": "teal", "page": "sand"},
+   "parchment": {"base": "pirate", "deep": "sand", "deep_level": 2, "accent": "blood"}},
+  "icons": {"palm": {"rows": ["..44.44..", ".4433443.", "44.333.33", "4..32...3", "...32....", "..32.....", "..32.....", ".aabba...", "........."], "ramps": ["leaf", "sand"]}},
+  "emblems": {"blades": {"rows": ["5...4", ".5.4.", "..a..", ".4.3.", "b...b"], "ramps": ["silver", "gold"]}},
+  "motifs": {"grain": {"sizes": [["5..4.", "..5..", ".4..5"], ["5.4", ".5."], ["4"]]}},
+  "weapons": {
+   "boarding_axe": {"pose": "edge_heavy", "emblem_at": [21, 0.4], "parts": [
+     {"rod": {"from": 1, "to": 26, "wrap": "metal", "every": 7}},
+     {"poly": {"points": [[23.6, 0.6], [25.6, 4.2], [24.4, 7.6], [20, 8.8], [14.2, 9.2], [16.4, 5.4], [18.4, 3.4], [18.8, 0.6]], "ramp": "blade"}},
+     {"poly": {"points": [[22.8, -0.6], [22.2, -3.6], [19.6, -7.6], [20, -3.2], [19.2, -0.6]], "ramp": "blade", "level": 3.4}},
+     {"rod": {"from": 18.4, "to": 24, "ramp": "metal", "width": 1.4}},
+     {"ball": {"at": [21.2, 0], "size": 2.3}}, {"ball": {"at": [1.4, 0], "size": 1.8, "ramp": "metal"}}]}},
+  "helmets": {
+   "headscarf": {"parts": [
+     {"box": [3.1, 8.2, 3.1, 9.8, 4.6, 9.8], "ramp": "main", "level": 3},
+     {"box": [4.4, 12.6, 4.4, 7.2, 0.9, 7.2], "ramp": "main", "level": 3},
+     {"box": [2.9, 8.0, 2.9, 10.2, 1.2, 10.2], "ramp": "trim", "level": 3},
+     {"box": [10.4, 6.6, 12.4, 2.4, 2.2, 1.2], "ramp": "main", "level": 4},
+     {"box": [10.6, 2.6, 12.8, 1.2, 4.6, 0.8], "ramp": "main", "level": 3, "turn": ["z", 12, 11, 7, 13]},
+     {"box": [12.2, 3.2, 12.8, 1.2, 4, 0.8], "ramp": "main", "level": 2, "turn": ["z", 26, 12, 7, 13]},
+     {"box": [6.9, 9.6, 2.4, 2.2, 2.2, 0.8], "ramp": "gem", "level": 4, "glow": 9},
+     {"box": [12.9, 4.6, 7.2, 0.6, 1.8, 1.8], "ramp": "trim", "level": 4, "both": true}]}},
+  "drawings": {"scarab": {"rows": ["....dd....", "...dccb...", "b.444433.b", "bb544333bb", "..dcccbb..", "b5544c433b", ".5544c433.", "b5444c433b", ".5444c332.", "b.444c33.b", "b..43c2..b", "....33...."], "ramps": ["ramp", "cap"], "outline": true}}
+ },
+ "effects": {
+  "sand_cut": {"kind": "slash", "ramp": "sand", "accent": "gold", "motif": "grain", "roll": 24, "sound": "minecraft:entity.player.attack.sweep"},
+  "bone_cross": {"kind": "cross", "ramp": "bone", "accent": "blood", "motif": "shard", "scale": 1.1, "sound": "minecraft:entity.player.attack.crit"},
+  "tide_smash": {"kind": "smash", "ramp": "teal", "accent": "bone", "motif": "drop", "ticks": 2, "sound": "minecraft:item.mace.smash_ground"},
+  "axe_chop": {"kind": "slash", "ramp": "sunset", "accent": "gold", "motif": "ember", "roll": 72, "scale": 1.1, "sound": "minecraft:entity.player.attack.strong"},
+  "sun_lance": {"kind": "lance", "ramp": "gold", "accent": "sunset", "motif": "ember", "sound": "minecraft:item.trident.throw"},
+  "dust_devil": {"kind": "column", "ramp": "sand", "accent": "bone", "motif": "skull", "count": 14, "ticks": 2, "sound": "minecraft:entity.breeze.shoot"},
+  "powder_shot": {"kind": "shot", "ramp": "magma", "accent": "bone", "motif": "shard", "count": 12, "scale": 0.7, "sound": "minecraft:entity.generic.explode"},
+  "coin_burst": {"kind": "burst", "ramp": "gold", "accent": "gold", "motif": "coin", "sound": "minecraft:entity.experience_orb.pickup"},
+  "eye_storm": {"kind": "spin", "ramp": "violet", "accent": "gold", "motif": "bolt", "sound": "minecraft:entity.illusioner.cast_spell"},
+  "curse_ring": {"kind": "circle", "ramp": "teal", "accent": "bone", "motif": "skull", "count": 8, "ticks": 2, "seconds": 2, "sound": "minecraft:block.respawn_anchor.charge"},
+  "fuse": {"kind": "gather", "ramp": "magma", "accent": "gold", "motif": "ember", "count": 12, "scale": 0.45, "sound": "minecraft:entity.tnt.primed"}
+ },
+ "weapons": {
+  "dune_reaver": {"kind": "scimitar", "blade": "silver", "grip": "burgundy", "gem": "teal", "glow": ["teal"], "effect": "sand_cut", "title": "Dune Reaver", "lore": "A corsair's scimitar. It never rusts.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "cutthroat": {"kind": "dagger", "style": "wave", "blade": "bone", "gem": "blood", "effect": "bone_cross", "title": "Cutthroat", "lore": "Quick, quiet, unpaid.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "drowned_anchor": {"kind": "anchor", "blade": "verdigris", "emblem": "skull", "effect": "tide_smash", "title": "Drowned Anchor", "lore": "Torn from a ship the sand swallowed.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "boarding_axe": {"kind": "boarding_axe", "blade": "steel", "metal": "brass", "gem": "blood", "emblem": "blades", "effect": "axe_chop", "title": "Boarding Axe", "lore": "Knocks first.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "sun_trident": {"kind": "trident", "blade": "gold", "metal": "sunset", "gem": "teal", "glow": ["gold"], "effect": "sun_lance", "title": "Sun Trident", "lore": "Forged at noon.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "bonecaller": {"kind": "staff", "style": "ring", "blade": "teal", "emblem": "skull", "glow": ["teal", "bone"], "effect": "dust_devil", "charge": "curse_ring", "charge_ticks": 30, "title": "Bonecaller", "lore": "Hold to wake the dust.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "last_word": {"kind": "pistol", "blade": "steel", "metal": "brass", "gem": "blood", "effect": "powder_shot", "charge": "fuse", "charge_ticks": 14, "title": "The Last Word", "lore": "It is short and loud.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "horizon_bow": {"kind": "crossbow", "blade": "bone", "grip": "burgundy", "metal": "brass", "gem": "teal", "effect": "coin_burst", "title": "Horizon Crossbow", "lore": "Every hit pays.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "captains_log": {"kind": "spellbook", "blade": "burgundy", "gem": "obsidian", "emblem": "eye", "glow": ["bone"], "effect": "eye_storm", "title": "Captain's Log", "lore": "The last page keeps changing.", "tooltip": "dune", "colour": "#F2CC8F"},
+  "wreck_shield": {"kind": "shield", "style": "round", "blade": "wood", "grip": "straw", "metal": "brass", "gem": "burgundy", "emblem": "skull", "effect": "coin_burst", "title": "Wreck Shield", "lore": "Once the lid of a treasure chest.", "tooltip": "dune", "colour": "#F2CC8F"}
+ },
+ "armour": {
+  "corsair": {"style": "cloth", "main": "burgundy", "trim": "brass", "gem": "teal", "helmet": "tricorne", "wings": "cape", "emblem": "skull", "glow": "gold", "tooltip": "dune", "colour": "#F2CC8F",
+   "names": {"helmet": "Captain's Tricorne", "chestplate": "Corsair Coat", "leggings": "Corsair Breeches", "boots": "Dune Boots"}},
+  "deckhand": {"style": "cloth", "main": "teal", "trim": "sand", "gem": "gold", "helmet": "headscarf", "wings": "tattered", "tooltip": "dune", "colour": "#F2CC8F", "title": "Deckhand"},
+  "sultan": {"style": "scale", "main": "linen", "trim": "gold", "gem": "violet", "helmet": "turban", "wings": "royal", "emblem": "sun", "glow": "gold", "tooltip": "dune", "colour": "#F2CC8F", "title": "Sultan"}
+ },
+ "animated": {
+  "cursed_doubloon": {"draw": "medal", "colours": {"ramp": "gold", "cap": "brass", "accent": "skull"}, "title": "Cursed Doubloon", "tooltip": "dune"},
+  "djinn_lamp": {"draw": "lamp", "colours": {"accent": "teal"}, "title": "Djinn Lamp", "tooltip": "dune"},
+  "sand_timer": {"draw": "hourglass", "title": "Sands of the Deep", "tooltip": "dune"},
+  "fire_rum": {"draw": "flask", "colours": {"ramp": "sunset", "cap": "wood"}, "title": "Fire Rum", "tooltip": "dune"},
+  "tide_scarab": {"image": {"draw": "scarab", "colours": {"ramp": "teal", "cap": "gold"}}, "make": "shine", "title": "Tide Scarab", "tooltip": "dune"},
+  "watching_eye": {"draw": "eyeball", "colours": {"ramp": "teal"}, "title": "Watching Eye", "tooltip": "dune"},
+  "star_compass": {"draw": "compass", "colours": {"ramp": "burgundy", "cap": "brass"}, "title": "Smuggler's Compass", "tooltip": "dune"}
+ },
+ "icons": {
+  "skill_bones": {"draw": "rune", "colours": {"ramp": "burgundy", "cap": "brass", "accent": "bones"}, "title": "Buried Here", "tooltip": "dune"},
+  "skill_anchor": {"draw": "rune", "colours": {"ramp": "teal", "cap": "brass", "accent": "anchor"}, "title": "Port Mirage", "tooltip": "dune"},
+  "skill_palm": {"draw": "rune", "colours": {"ramp": "sunset", "cap": "brass", "accent": "palm"}, "title": "Oasis", "tooltip": "dune"}
+ },
+ "buttons": {
+  "buy": {"text": "Buy", "icon": "coin", "width": 3, "theme": "dune"}, "sell": {"text": "Sell", "icon": "bag", "width": 3, "theme": "dune", "ramp": "burgundy"},
+  "prev": {"icon": "left", "theme": "dune"}, "next": {"icon": "right", "theme": "dune"}
+ },
+ "tooltips": {"dune": "dune"},
+ "menus": {
+  "bazaar": {"rows": 6, "title": {"en_us": "Mirage Bazaar", "vi_vn": "Chợ Ảo Ảnh"}, "theme": "dune", "body": "deep", "slots": "none",
+   "widgets": [{"slots": [0, 0, 6, 4]}, {"panel": [118, 15, 51, 76], "body": "deep"}, {"slots": [7, 1], "state": "chosen"}, {"icon": "coin", "x": 124, "y": 62}, {"label": "250", "x": 138, "y": 63, "ramp": "gold"}, {"icon": "skull", "x": 124, "y": 76}, {"bar": [137, 77, 27, 7], "fill": 0.7, "ramp": "blood"}, {"line": [8, 97, 160]}],
+   "items": {"0": "dune_reaver", "1": "cutthroat", "2": "drowned_anchor", "3": "boarding_axe", "4": "sun_trident", "5": "bonecaller", "9": "last_word", "10": "horizon_bow", "11": "captains_log", "12": "wreck_shield", "13": "corsair_helmet", "14": "sultan_helmet", "18": "cursed_doubloon", "19": "djinn_lamp", "20": "sand_timer", "21": "fire_rum", "22": "tide_scarab", "23": "watching_eye", "27": "corsair_chestplate", "28": "corsair_leggings", "29": "corsair_boots", "30": "star_compass", "16": "dune_reaver", "45": "button/prev", "46": "button/buy", "49": "button/sell", "53": "button/next"}},
+  "treasure_map": {"rows": 6, "title": {"en_us": "Treasure Map", "vi_vn": "Bản Đồ Kho Báu"}, "theme": "dune", "body": "deep", "slots": "none",
+   "widgets": [{"picture": {"map": [162, 108], "ground": "sand", "water": "teal", "seed": 21, "dunes": true, "land": 0.68, "look": "dune",
+     "marks": [{"icon": "palm", "x": 58, "y": 34}, {"icon": "palm", "x": 98, "y": 78}, {"icon": "skull", "x": 82, "y": 56}], "route": [[27, 81], [45, 45], [81, 27], [117, 63], [135, 27]]}, "x": 7, "y": 17},
+    {"slots": [1, 4], "theme": "parchment"}, {"slots": [2, 2], "theme": "parchment"}, {"slots": [4, 1], "theme": "parchment"}, {"slots": [6, 3], "theme": "parchment"}, {"slots": [7, 1], "state": "chosen", "theme": "parchment"}],
+   "items": {"37": "skill_anchor", "20": "skill_palm", "13": "tide_scarab", "33": "sand_timer", "16": "skill_bones"}},
+  "chest": {"rows": 3, "title": {"en_us": "Sunken Chest", "vi_vn": "Rương Đắm"}, "theme": "dune", "body": "deep", "slots": "none",
+   "widgets": [{"slots": [1, 0, 7, 3]}, {"icon": "anchor", "x": 11, "y": 21}, {"icon": "anchor", "x": 156, "y": 21}, {"icon": "bones", "x": 11, "y": 57}, {"icon": "bones", "x": 156, "y": 57}],
+   "items": {"3": ["cursed_doubloon", 12], "10": "djinn_lamp", "13": "sun_trident", "16": "fire_rum", "23": "watching_eye"}}
+ },
+ "hud": {"theme": "dune", "parts": [
+  {"id": "health", "gauge": [82, 9], "icon": "skull", "ramp": "blood", "ticks": 4, "x": -92, "bottom": 41, "source": "health"},
+  {"id": "stamina", "gauge": [82, 9], "icon": "flame", "ramp": "sunset", "ticks": 4, "mirror": true, "x": 1, "bottom": 41, "source": "food"},
+  {"id": "mana", "gauge": [130, 7], "icon": "eye", "ramp": "teal", "x": -70, "bottom": 52, "source": "score:mana", "max": 100},
+  {"id": "compass", "compass": 132, "x": -66, "top": 3, "source": "yaw"},
+  {"id": "chart", "picture": {"map": [64, 64], "ground": "sand", "seed": 9, "dunes": true, "look": "dune", "marks": [{"icon": "skull", "x": 40, "y": 24}], "route": [[18, 46], [28, 32], [40, 26]]}, "corner": "top_right"},
+  {"id": "gold_icon", "picture": {"rows": ["..5555...", ".544443..", "54455432.", "54543432.", "54533432.", "54443332.", ".333332..", "..2222...", "........."], "ramps": ["gold"], "w": 16, "h": 16}, "corner": "bottom_right", "offset": [-32, -1]},
+  {"id": "gold", "number": 5, "ramp": "gold", "corner": "bottom_right", "offset": [-3, -5], "source": "score:gold"}]},
+ "shader_features": {"hide_hud": {"pieces": ["hearts", "food"]}}
+}

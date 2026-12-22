@@ -1,0 +1,51 @@
+{
+ "namespace": "crypt",
+ "languages": ["en"],
+ "quiet_chat": true,
+ "style": "stone",
+ "theme": "undead",
+ "widgets": true,
+ "characters": {
+  "keeper": {"kind": "skeleton", "theme": "undead", "headwear": "hood", "clothes": {"style": "robe", "color": "obsidian", "trim": "moss"}, "background": "dungeon", "eyes": "moss"},
+  "widow": {"kind": "undead", "theme": "undead", "hair": {"style": "long", "color": "white"}, "clothes": {"style": "robe", "color": "burgundy", "trim": "bone"}, "background": "night", "lashes": true}},
+ "pages": {
+  "keeper": {
+   "title": "The Keeper",
+   "size": [300, 199],
+   "elements": [
+    {"type": "portrait", "character": "keeper", "x": 16, "y": 57, "base": "minecraft:bone"},
+    {"type": "bubble", "x": 83, "y": 57, "w": 201, "h": 72},
+    {"type": "text", "x": 99, "y": 61, "text": "The Keeper", "font": "pixel", "color": "moss:4", "plain": false},
+    {"type": "typed", "x": 99, "y": 73, "w": 176, "h": 52, "text": "You are early. Most guests arrive after they stop breathing. Four relics hold the last door. Bring them, or stay. We have room."},
+    {"type": "text", "x": 20, "y": 26, "text": "Something scrapes over stone. A lantern wakes.", "w": 260, "align": "center", "color": "bone:3"}],
+   "columns": 1,
+   "buttons": [
+    {"label": "Show me the relics", "icon": "key", "width": 262, "click": {"open": "relics"}},
+    {"label": "Who else is here?", "icon": "skull", "width": 262, "click": {"open": "widow"}}],
+   "exit": {"label": "Back away slowly", "width": 130, "click": {"close": true}}},
+  "widow": {
+   "title": "The Widow",
+   "size": [300, 199],
+   "elements": [
+    {"type": "portrait", "character": "widow", "mood": "worried", "x": 16, "y": 57, "base": "minecraft:bone"},
+    {"type": "bubble", "x": 83, "y": 57, "w": 201, "h": 72},
+    {"type": "text", "x": 99, "y": 61, "text": "The Widow", "font": "pixel", "color": "moss:4", "plain": false},
+    {"type": "typed", "x": 99, "y": 73, "w": 176, "h": 52, "text": "He promised to come back before the candles went out. That was two hundred years ago. Would you look at the candles for me?"}],
+   "columns": 1,
+   "buttons": [
+    {"label": "They are still burning", "icon": "flame", "width": 262, "click": {"open": "keeper"}}],
+   "exit": {"label": "Leave", "width": 130, "click": {"close": true}}},
+  "relics": {
+   "title": "The Four Relics",
+   "size": [300, 206],
+   "elements": [
+    {"type": "text", "x": 20, "y": 26, "text": "The door listens. It counts what you carry.", "w": 260, "align": "center", "color": "bone:3"},
+    {"type": "line", "x": 24, "y": 42, "w": 252},
+    {"type": "state", "x": 20, "y": 70, "score": "crypt.relic_0", "states": [{"elements": [{"type": "card", "w": 62, "h": 56, "look": "locked"}, {"type": "icon", "icon": "lock", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "?", "w": 62, "align": "center", "font": "pixel", "color": "ink:4"}], "plain": "· a sealed relic"}, {"elements": [{"type": "card", "w": 62, "h": 56, "look": "chosen"}, {"type": "icon", "icon": "skull", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "Jaw", "w": 62, "align": "center", "font": "pixel", "color": "moss:4"}], "plain": "+ Jaw", "tooltip": "Jaw: it hums when you are close to the next door"}], "preview": 1},
+    {"type": "state", "x": 86, "y": 70, "score": "crypt.relic_1", "states": [{"elements": [{"type": "card", "w": 62, "h": 56, "look": "locked"}, {"type": "icon", "icon": "lock", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "?", "w": 62, "align": "center", "font": "pixel", "color": "ink:4"}], "plain": "· a sealed relic"}, {"elements": [{"type": "card", "w": 62, "h": 56, "look": "chosen"}, {"type": "icon", "icon": "eye", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "Eye", "w": 62, "align": "center", "font": "pixel", "color": "moss:4"}], "plain": "+ Eye", "tooltip": "Eye: it hums when you are close to the next door"}], "preview": 1},
+    {"type": "state", "x": 152, "y": 70, "score": "crypt.relic_2", "states": [{"elements": [{"type": "card", "w": 62, "h": 56, "look": "locked"}, {"type": "icon", "icon": "lock", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "?", "w": 62, "align": "center", "font": "pixel", "color": "ink:4"}], "plain": "· a sealed relic"}, {"elements": [{"type": "card", "w": 62, "h": 56, "look": "chosen"}, {"type": "icon", "icon": "bones", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "Hand", "w": 62, "align": "center", "font": "pixel", "color": "moss:4"}], "plain": "+ Hand", "tooltip": "Hand: it hums when you are close to the next door"}], "preview": 0},
+    {"type": "state", "x": 218, "y": 70, "score": "crypt.relic_3", "states": [{"elements": [{"type": "card", "w": 62, "h": 56, "look": "locked"}, {"type": "icon", "icon": "lock", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "?", "w": 62, "align": "center", "font": "pixel", "color": "ink:4"}], "plain": "· a sealed relic"}, {"elements": [{"type": "card", "w": 62, "h": 56, "look": "chosen"}, {"type": "icon", "icon": "heart", "x": 25, "y": 12}, {"type": "text", "x": 0, "y": 36, "text": "Heart", "w": 62, "align": "center", "font": "pixel", "color": "moss:4"}], "plain": "+ Heart", "tooltip": "Heart: it hums when you are close to the next door"}], "preview": 0},
+    {"type": "bar", "x": 70, "y": 136, "w": 160, "h": 8, "score": "crypt.found", "max": 4, "steps": 4, "ticks": 4, "ramp": "moss", "label": "Relics", "preview": 2}],
+   "buttons": [
+    {"label": "Back", "icon": "left", "width": 110, "click": {"open": "keeper"}}]}}
+}

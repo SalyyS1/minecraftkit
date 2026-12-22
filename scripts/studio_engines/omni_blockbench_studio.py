@@ -8669,7 +8669,7 @@ def _commercial_asset_kind(spec: AssetSpec) -> str:
 
 
 DEFAULT_EXOTIC_FONT_DIR = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/ui_resourcepack/assets/exotic/font"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/ui_resourcepack/assets/exotic/font"
 )
 
 

@@ -2783,7 +2783,7 @@ def export_v695_dragons_phoenix(
 
 if __name__ == "__main__":
     default_out = Path(
-        "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/"
+        "mckit-studio-output/"
         "rnd_media/training_history/v695_dragons_phoenix"
     )
     res = export_v695_dragons_phoenix(default_out, size=480)

@@ -8,7 +8,9 @@ points to an existing directory; otherwise loads directly from this vendored
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -92,25 +94,48 @@ def resolve_engine_dir() -> Path:
     return VENDORED_DIR
 
 
+# Import name -> pip package, for every third-party module the engines use.
+PIP_PACKAGES: dict[str, str] = {
+    "numpy": "numpy",
+    "PIL": "pillow",
+    "yaml": "pyyaml",
+    "nbtlib": "nbtlib",
+    "lz4": "lz4",
+    "httpx": "httpx",
+}
+
+
+def _missing_packages(engine_file: Path) -> list[str]:
+    """Return the pip packages that this engine, or an engine it imports, needs but cannot find."""
+    needed: set[str] = set()
+    seen: set[Path] = set()
+    pending = [engine_file]
+    while pending:
+        path = pending.pop()
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        for name in re.findall(r"^(?:import|from) (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE):
+            if name in PIP_PACKAGES:
+                needed.add(name)
+            else:
+                pending.append(path.with_name(f"{name}.py"))
+    return [package for name, package in PIP_PACKAGES.items()
+            if name in needed and importlib.util.find_spec(name) is None]
+
+
 def load_engine(module_name: str) -> Any:
-    """Lazily import a studio engine module with actionable missing-dependency errors."""
+    """Import a studio engine on first use; name every missing pip package in one message."""
     engine_dir = str(resolve_engine_dir())
     if engine_dir not in sys.path:
         sys.path.insert(0, engine_dir)
     try:
         return importlib.import_module(module_name)
     except ModuleNotFoundError as exc:
-        missing = exc.name or str(exc)
-        pip_map = {
-            "PIL": "pillow",
-            "yaml": "pyyaml",
-            "numpy": "numpy",
-            "nbtlib": "nbtlib",
-            "lz4": "lz4",
-            "httpx": "httpx",
-        }
-        pkg = pip_map.get(missing.split(".")[0], missing)
+        missing = (exc.name or str(exc)).split(".")[0]
+        packages = _missing_packages(Path(engine_dir) / f"{module_name}.py") or [PIP_PACKAGES.get(missing, missing)]
+        plural = "s" if len(packages) > 1 else ""
         raise RuntimeError(
-            f"Studio engine '{module_name}' requires optional Python dependency '{missing}'. "
-            f"Install it with: pip install {pkg}"
+            f"This tool needs the Python package{plural} {', '.join(packages)}, which the MCP server's Python "
+            f"does not have. Install with: pip install {' '.join(packages)}"
         ) from exc

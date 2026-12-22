@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import bot_pool_env  # noqa: E402
 import mcp_server  # noqa: E402
 
 
@@ -81,7 +82,7 @@ class GifRecorderAndVpsPreflightTests(unittest.TestCase):
         )
         payload = json.loads(res["content"][0]["text"])
         self.assertTrue(payload["ok"])
-        self.assertEqual(payload["memory_budget_mb"]["tier1_protocol_bots_mb"], 420)
+        self.assertEqual(payload["memory_budget_mb"]["tier1_protocol_bots_mb"], 10 * bot_pool_env.BOT_PROCESS_MB)
         self.assertEqual(payload["memory_budget_mb"]["tier2_visual_docker_mb"], 1400)
         self.assertIn("-XX:+UseZGC", payload["recommended_jvm_command"])
         self.assertTrue(any("ufw deny 25566/tcp" in r for r in payload["ufw_firewall_plan"]))

@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import fabric_capture_bridge  # noqa: E402
 import mcp_server  # noqa: E402
 
 
@@ -32,24 +33,15 @@ class FabricCaptureAndPermissionsTests(unittest.TestCase):
         self.assertFalse(res["isError"], res)
         return json.loads(res["content"][0]["text"])
 
-    def test_fabric_capture_recipe_enforces_xvfb_and_memory_cap(self) -> None:
+    def test_capture_script_needs_the_users_client(self) -> None:
+        with self.assertRaisesRegex(ValueError, "client_command"):
+            fabric_capture_bridge.build_fabric_capture_recipe()
         res = self._call(
             "mc_bot_generate_fabric_capture_script",
-            {
-                "server_host": "127.0.0.1",
-                "server_port": 25565,
-                "mc_version": "1.21.4",
-                "resolution": "1280x720",
-                "memory_limit_mb": 1536,
-                "record_mp4": True,
-            },
+            {"client_command": "./gradlew runClient", "resolution": "1280x720", "memory_limit_mb": 1536},
         )
-        self.assertTrue(res["ok"])
-        self.assertTrue(res["screen_lock_free"])
-        self.assertEqual(res["memory_limit_mb"], 1536)
-        self.assertIn("Xvfb :99", res["runner_script"])
-        self.assertIn("x11grab", res["runner_script"])
-        self.assertIn("mckit-fabric-capture/v1", res["manifest_json"])
+        self.assertIn("setsid bash -c './gradlew runClient'", res["runner_script"])
+        self.assertIn("-Xmx1536m", res["runner_script"])
 
     def test_permissions_auditor_catches_wildcards_default_true_escalation_and_cycles(self) -> None:
         bad = self._call(

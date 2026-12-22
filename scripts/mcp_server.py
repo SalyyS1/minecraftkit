@@ -5,8 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
+import shutil
 import sys
+import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -75,6 +78,7 @@ import spark_heap_auditor  # noqa: E402
 import spark_profile_auditor  # noqa: E402
 import spigot_bukkit_auditor  # noqa: E402
 import systemd_generator  # noqa: E402
+import tool_contract  # noqa: E402
 import toolchain_bridge  # noqa: E402
 import velocity_config_auditor  # noqa: E402
 import visual_capture  # noqa: E402
@@ -368,15 +372,11 @@ class CatalogStore:
 TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     {
         "name": "mc_search_api",
-        "title": "Search Minecraft & RPG Plugin APIs",
+        "title": "Search plugin APIs",
         "description": (
-            "Search 41,800+ offline classes, interfaces, enums, methods, fields, and constructors "
-            "across indexed Minecraft RPG and utility plugins (ModelEngine, MMOItems, MMOCore, "
-            "MMOInventory, MMOProfiles, MythicCrucible, MythicDungeons, MythicEnchants, MythicRPG, CoreTools), "
-            "plus the server-ecosystem catalog of 20 plugins indexed from SHA-256-pinned public Maven artifacts "
-            "(LuckPerms, Vault, PlaceholderAPI, WorldGuard, WorldEdit, Citizens, EssentialsX, CoreProtect, MythicMobs, "
-            "ProtocolLib, PacketEvents, Geyser, Floodgate, Skript, Multiverse-Core, AuraSkills, BetterModel, "
-            "CraftEngine, DecentHolograms, FancyHolograms)."
+            "Search the offline index of plugin classes, methods, fields and constructors by name. Use it to "
+            "check that an API exists before writing code against it; returns matching symbols with their "
+            "signatures."
         ),
         "inputSchema": {
             "type": "object",
@@ -405,7 +405,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'.",
+                    "description": (
+                        "Catalog to use: 'rpg' (RPG plugins, with architecture notes), 'ecosystem' (common "
+                        "server plugins such as LuckPerms, Vault and WorldGuard) or 'all'. Default: all."
+                    ),
                 },
                 "limit": {
                     "type": "integer",
@@ -420,12 +423,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_list_plugins",
-        "title": "List Indexed Plugins & Architecture Insights",
+        "title": "List indexed plugins",
         "description": (
-            "List the 10 indexed Minecraft RPG plugins with exact versions, bytecode class-file "
-            "targets, type/member counts, API boundaries, architectural patterns, and integration risks; "
-            "with catalog='ecosystem' list the 20 server plugins (pinned Maven artifacts, plugin.yml name, "
-            "license, and bytecode-verified entry points, events, and services)."
+            "List the plugins in the offline API index with version, required Java level, API boundaries and "
+            "integration risks. Use it to see what mc_search_api and mc_inspect_type cover, or pass 'plugin' for "
+            "one entry."
         ),
         "inputSchema": {
             "type": "object",
@@ -441,7 +443,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'rpg' for listings; a 'plugin' lookup searches all catalogs unless one is given.",
+                    "description": (
+                        "Catalog to use: 'rpg' (RPG plugins, with architecture notes), 'ecosystem' (common "
+                        "server plugins such as LuckPerms, Vault and WorldGuard) or 'all'. Default: rpg, or all "
+                        "when 'plugin' is given."
+                    ),
                 },
             },
             "additionalProperties": False,
@@ -450,10 +456,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_search_sources",
-        "title": "Search Curated Upstream Minecraft GitHub Sources",
+        "title": "Search reviewed GitHub repositories",
         "description": (
-            "Search 103 reviewed upstream Minecraft, Paper, Folia, Fabric, NeoForge, Velocity, "
-            "protocol, shader, model, and pack GitHub repositories with pinned commit SHAs and licenses."
+            "Search a reviewed list of Minecraft GitHub repositories (servers, loaders, protocol, shaders, "
+            "models, packs). Use it to find a trustworthy upstream; returns repository, pinned commit, license "
+            "and why it is listed."
         ),
         "inputSchema": {
             "type": "object",
@@ -468,7 +475,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "domain": {
                     "type": "string",
                     "enum": ["build", "client", "core", "dialog", "model", "nms", "pack", "protocol", "rpg", "shader"],
-                    "description": "Optional mc:* domain filter.",
+                    "description": "Optional topic filter.",
                 },
                 "priority": {
                     "type": "string",
@@ -497,10 +504,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_version_capabilities",
-        "title": "Query Minecraft Version & Protocol/Pack Capabilities",
+        "title": "Look up a Minecraft version",
         "description": (
-            "Query Mojang version history (901 releases and snapshots), Java runtime requirements, "
-            "and profiled protocol numbers, resource-pack formats, data-pack formats, and shader/dialog counts."
+            "Look up a Minecraft version in the offline catalog: release date, Java requirement and, for "
+            "profiled versions, protocol number and pack formats. Without 'version' it lists recent versions."
         ),
         "inputSchema": {
             "type": "object",
@@ -527,10 +534,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_route_skill",
-        "title": "Route Task to /mc:* Engineering Skill & Checklist",
+        "title": "Pick the right skill for a task",
         "description": (
-            "Recommend the primary and secondary /mc:* engineering routes, reference handbooks, "
-            "and verification checklist for a Minecraft development task."
+            "Match a task description to the kit's /mc:* skills. Call it first when you are not sure where to "
+            "start; returns the best skill, related skills, reference files and a checklist."
         ),
         "inputSchema": {
             "type": "object",
@@ -551,11 +558,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_folia_migration_advisor",
-        "title": "Folia Region-Threading Migration Advisor",
+        "title": "Check code for Folia problems",
         "description": (
-            "Audit a Java/Kotlin plugin snippet or Bukkit/Paper API symbol for Folia "
-            "regionized multithreading incompatibilities and return exact EntityScheduler, "
-            "RegionScheduler, GlobalRegionScheduler, AsyncScheduler, and teleportAsync replacements."
+            "Find Bukkit scheduler, teleport and world calls in a Java or Kotlin snippet that break on Folia's "
+            "region threads. Returns each problem with the scheduler call that replaces it."
         ),
         "inputSchema": {
             "type": "object",
@@ -572,13 +578,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_diagnose_server_log",
-        "title": "Diagnose Paper/Folia Server Crash & Watchdog Logs",
+        "title": "Explain a server log",
         "description": (
-            "Analyze Minecraft Paper, Folia, Purpur, or Velocity console logs and stack traces "
-            "to pinpoint off-region thread violations, Java classfile version mismatches, "
-            "paper-plugin.yml classloader/shading conflicts, tick-thread stalls, and Paper 26.3 / Java 25 "
-            "diagnostics (WorldFolderMigration, VanillaWorldMigration, resource-pack-id missing, "
-            "JEP 472 --enable-native-access warnings, Display/SET_CAMERA flight kicks, and plugin config validation warnings)."
+            "Read a Paper, Folia, Purpur or Velocity log excerpt and explain known problems such as wrong-thread "
+            "access, wrong Java version, class loading conflicts and stalled ticks. Returns each diagnosis with "
+            "suspect plugins and fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -595,11 +599,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_inspect_type",
-        "title": "Inspect Indexed Plugin Class Hierarchy & Bytecode Contract",
+        "title": "Inspect one plugin class",
         "description": (
-            "Inspect the complete bytecode contract of an indexed Minecraft RPG plugin class, "
-            "interface, enum, or record, returning its superclass, implemented interfaces, "
-            "indexed subtypes, constructors, methods, fields, and minimum Java runtime."
+            "Show one class from the offline plugin index: superclass, interfaces, constructors, methods, fields "
+            "and required Java version. Use it after mc_search_api when you need exact signatures."
         ),
         "inputSchema": {
             "type": "object",
@@ -633,7 +636,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "catalog": {
                     "type": "string",
                     "enum": ["rpg", "ecosystem", "all"],
-                    "description": "Which bytecode catalog to use: 'rpg' (10 deep RPG plugins), 'ecosystem' (20 SHA-256-pinned server plugins such as LuckPerms, Vault, PlaceholderAPI, WorldGuard, MythicMobs), or 'all'. Defaults to 'all'; RPG matches rank first for ambiguous simple names.",
+                    "description": (
+                        "Catalog to use: 'rpg' (RPG plugins, with architecture notes), 'ecosystem' (common "
+                        "server plugins such as LuckPerms, Vault and WorldGuard) or 'all'. Default: all, with "
+                        "RPG matches first."
+                    ),
                 },
             },
             "required": ["type_name"],
@@ -643,12 +650,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_gradle_build",
-        "title": "Audit Minecraft Gradle Build & Plugin Descriptor",
+        "title": "Check a Gradle build script",
         "description": (
-            "Audit a Gradle build script (build.gradle.kts / build.gradle) and optional "
-            "paper-plugin.yml or plugin.yml descriptor for accidental server/plugin API bundling, "
-            "un-relocated shadowJar dependencies, Paperweight mapping era mismatches, Java toolchain "
-            "incompatibilities, and isolated classloader join-classpath hazards."
+            "Check a plugin's Gradle script, and optionally its plugin.yml, for bundled server APIs, libraries "
+            "that are not relocated, wrong mappings and wrong Java version. Returns a status and a list of "
+            "findings with severity and fix."
         ),
         "inputSchema": {
             "type": "object",
@@ -673,13 +679,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_paper_plugin_yml",
-        "title": "Audit Paper Plugin Descriptor & Dependency Graph",
+        "title": "Check paper-plugin.yml",
         "description": (
-            "Validate paper-plugin.yml (and optional dual plugin.yml) across Paper 1.19 through 26.3+ "
-            "for unquoted YAML float truncation (e.g. 1.20 parsed as 1.2), illegal legacy plugin.yml root keys "
-            "(commands, depend, softdepend, loadbefore, libraries), bootstrapper/loader/main class collisions, "
-            "bootstrap vs server dependency graph ordering conflicts, isolated ConfiguredPluginClassLoader "
-            "join-classpath hazards, and Folia region-threading declarations."
+            "Check a paper-plugin.yml for keys that only plugin.yml allows, version numbers YAML reads as "
+            "decimals, load-order conflicts and missing Folia support. Returns the parsed metadata, dependency "
+            "order and findings."
         ),
         "inputSchema": {
             "type": "object",
@@ -704,12 +708,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_generate_pack_overlay",
-        "title": "Generate Multi-Version pack.mcmeta & Overlays Manifest",
+        "title": "Generate pack.mcmeta for several versions",
         "description": (
-            "Generate a client- and server-validated pack.mcmeta JSON and overlays.entries layout for "
-            "Minecraft resource packs and data packs spanning 1.20.1 through 26.3+ (enforcing pre-minor "
-            "supported_formats clamping at 64/81, 1.21.9+ and 26.x min_format/max_format [major, minor] "
-            "tuples, OverlayMetadataSection directory naming rules, and optional breaking-epoch splits)."
+            "Generate the pack.mcmeta, with overlays if wanted, for a resource pack or data pack that must load "
+            "on a range of Minecraft versions. Returns the JSON, the folder layout and the format changes inside "
+            "the range."
         ),
         "inputSchema": {
             "type": "object",
@@ -757,14 +760,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_server_properties",
-        "title": "Audit server.properties, Netty Threads & Packet Compression",
+        "title": "Check server.properties",
         "description": (
-            "Audit Minecraft server.properties alongside optional config/paper-global.yml, spigot.yml, "
-            "and JVM flags for network-compression-threshold CPU/bandwidth hazards, Velocity/BungeeCord "
-            "forwarding & online-mode authentication mismatches, Netty EventLoop thread starvation or "
-            "oversubscription, quadratic view/simulation-distance chunk budgets, RCON plaintext exposure, "
-            "resource-pack SHA-1/UUID contracts, Paper 26.3 schema drift, Java 25 --enable-native-access "
-            "flags, Display/SET_CAMERA allow-flight cinematics safety, and JVM GC flags."
+            "Check server.properties, and optionally paper-global.yml, spigot.yml and JVM flags, for proxy login "
+            "mistakes, open RCON, bad compression and view-distance settings. Returns findings and recommended "
+            "values for your player and core count."
         ),
         "inputSchema": {
             "type": "object",
@@ -806,11 +806,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "type": "integer",
                     "minimum": 8,
                     "maximum": 30,
-                    "description": "Optional target JVM major version (e.g. 25 for Paper 26.3) to audit Java 25 JEP 472 --enable-native-access flags.",
+                    "description": "Java version the server runs on, to check flags that newer versions need.",
                 },
                 "uses_camera_cinematics": {
                     "type": "boolean",
-                    "description": "Set true when plugins use Display/ArmorStand SET_CAMERA anchors, PacketEvents WrapperPlayServerCamera, or ADVENTURE-mode flight cinematics (default false).",
+                    "description": "Set true when plugins move the player's camera; checks the flight-kick setting.",
                 },
             },
             "required": ["server_properties"],
@@ -820,14 +820,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_validate_item_components",
-        "title": "Validate Paper 1.20.5-26.3+ Item Data Components & Client Item Definitions",
+        "title": "Validate item components",
         "description": (
-            "Validate Minecraft and Paper 1.20.5 through 26.3+ structured item data components, component "
-            "patches, and optional client assets/<namespace>/items/<id>.json definitions. Detects legacy pre-1.20.5 "
-            "NBT tags, 1.21.4+ typed custom_model_data channel mismatches, 1.21.5+/26.3 tooltip_display vs removed "
-            "show_in_tooltip fields, food/consumable/use_remainder splits, equippable.asset_id renames, "
-            "max_damage + max_stack_size mutual exclusion, JSON-escaped text strings, and out-of-bounds client "
-            "custom_model_data selector indices."
+            "Validate item data components, or an item model definition, for a Minecraft version from 1.20.5 on. "
+            "Use it for items written by hand or migrated from old NBT; returns findings with the correct form."
         ),
         "inputSchema": {
             "type": "object",
@@ -848,7 +844,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                         {"type": "string"},
                         {"type": "object"},
                     ],
-                    "description": "Optional companion client item model definition (assets/<namespace>/items/<id>.json) to cross-check item_model and custom_model_data channel indices.",
+                    "description": (
+                        "Optional assets/<namespace>/items/<id>.json content, to check that its "
+                        "custom_model_data indexes match the item."
+                    ),
                 },
             },
             "required": ["payload"],
@@ -858,15 +857,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_diagnose_crash_report",
-        "title": "Diagnose Minecraft Server & Client Crash Reports",
+        "title": "Explain a crash report",
         "description": (
-            "Parse and triage Minecraft server and client crash reports (Vanilla, Paper, Folia, Fabric, "
-            "Forge, NeoForge). Analyzes crash headers, thread stacks, ticking entities (coordinates, NBT, "
-            "type), ticking block entities (tile location, container state), mixin application conflicts, "
-            "classloader NoSuchMethodError/NoClassDefFoundError linkage faults, JVM OOM/Metaspace exhaustion, "
-            "corrupted chunk I/O boundaries, and Paper 26.3 / Java 25 failures (WorldFolderMigration I/O, "
-            "JEP 472 restricted native access, and legacy v1_* CraftBukkit NMS). Returns structured root cause categorization, offending "
-            "mod/plugin attribution, stack trace origin, remediation steps, and optional OASIS SARIF v2.1.0 output."
+            "Read a Minecraft server or client crash report and find the likely cause, such as a ticking entity, "
+            "a mixin conflict, a missing method or lack of memory. Returns the category, the plugin or mod to "
+            "blame and the steps to fix it."
         ),
         "inputSchema": {
             "type": "object",
@@ -882,7 +877,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report in the response (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "required": ["crash_report"],
@@ -892,12 +887,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_datapack",
-        "title": "Audit Minecraft 1.20.5-26.3+ Datapack Structure & Components",
+        "title": "Check datapack files passed as text",
         "description": (
-            "Audit Minecraft 1.20.5 through 26.3+ datapacks for pack.mcmeta format compliance (supporting single "
-            "int or [min, max] range format), recipe item data components syntax (replacing legacy result count/item "
-            "pairs with components patches), predicate & loot table damage type / item sub-predicate migrations, "
-            "cyclical tag references, namespace naming collisions, and function command syntax."
+            "Check datapack files that you pass as text: pack format, recipes, predicates, tag loops and "
+            "function commands. Use mc_audit_datapack_integrity for a folder on disk. Returns a status and a "
+            "list of findings with severity and fix."
         ),
         "inputSchema": {
             "type": "object",
@@ -926,17 +920,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_spark_flamegraph",
-        "title": "Audit Spark & JFR Flamegraph Stacks and Async Pool Starvation",
+        "title": "Analyze a flame graph",
         "description": (
-            "Parse and classify Minecraft Spark and JFR CPU/wall-clock profiles in either collapsed "
-            "flamegraph format ('frame1;frame2;leaf 120') or indented call-tree format ('|-- 42.5% pkg.Class.method()'). "
-            "Computes deduplicated inclusive and exclusive (self) frame weights, demangles JDK 21+ hidden lambdas, "
-            "attributes hotspots back to initiating plugins (including indexed RPG plugins such as ModelEngine, "
-            "MMOItems, MMOCore, and MythicDungeons), classifies 7 tick bottleneck categories (sync chunk I/O, "
-            "sync JDBC/HTTP I/O, entity AI/collision, hopper/block-entity ticks, Netty codecs, worldgen structure "
-            "search, and plugin reflection), and distinguishes genuine async worker pool starvation (HikariCP pool "
-            "exhaustion, socket stalls, lock convoys, nested future deadlocks) from benign idle worker parking. "
-            "Supports optional OASIS SARIF v2.1.0 output."
+            "Find what uses the tick time in a Spark or JFR profile given as text (collapsed stacks or an "
+            "indented call tree). Returns the top methods, each plugin's share and findings such as blocking I/O "
+            "on the main thread."
         ),
         "inputSchema": {
             "type": "object",
@@ -953,7 +941,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "required": ["profile"],
@@ -963,16 +951,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_analyze_folia_scheduler_trace",
-        "title": "Verify 4-Domain Folia Scheduler Thread Affinity & Trace Safety",
+        "title": "Check a stack trace for Folia thread errors",
         "description": (
-            "Verify Folia regionized multithreading contracts across single stack traces, multi-thread JVM dumps, "
-            "or scheduled execution traces. Classifies each trace into Folia's 4 scheduler domains (REGION, ENTITY, "
-            "GLOBAL, ASYNC) plus NETTY network I/O and evaluates the state-ownership matrix to catch off-region "
-            "world/entity/inventory mutations (FOLIA-TRC-001), GlobalRegionScheduler chunk/block/entity escapes "
-            "(FOLIA-TRC-002), cross-region player/entity iteration and synchronous teleport calls (FOLIA-TRC-003), "
-            "Netty packet-thread world access (FOLIA-TRC-004), blocking CompletableFuture.join/get deadlocks on "
-            "tick threads (FOLIA-TRC-005), legacy BukkitScheduler calls (FOLIA-TRC-006), and missing EntityScheduler "
-            "retired callbacks (FOLIA-TRC-007). Returns remediation snippets and optional OASIS SARIF v2.1.0 output."
+            "Read a stack trace or thread dump and tell which Folia scheduler each thread belongs to and which "
+            "calls are not allowed there. Returns violations and replacement code."
         ),
         "inputSchema": {
             "type": "object",
@@ -984,11 +966,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "declared_domain": {
                     "type": "string",
                     "enum": ["auto", "region", "entity", "global", "async", "netty"],
-                    "description": "Explicit scheduler domain override when analyzing an isolated snippet without thread headers (default 'auto').",
+                    "description": "Scheduler the code runs on, when the trace has no thread names (default auto).",
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "required": ["trace"],
@@ -998,15 +980,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_packet_codec",
-        "title": "Audit Netty StreamCodec, CustomPacketPayload & Wire-Byte Budgets",
+        "title": "Check a custom packet",
         "description": (
-            "Audit Minecraft 1.20.5 through 26.3+ custom packet codecs, Netty handlers, PacketEvents/ProtocolLib "
-            "listeners, and Paper/Velocity plugin messaging channels. Computes exact LEB128 VarInt and worst-case "
-            "UTF-8/collection wire-byte budgets against ServerboundCustomPayloadPacket (32,767 B), "
-            "ClientboundCustomPayloadPacket (1,048,576 B), and proxy messaging caps, and evaluates NETTY-001 through "
-            "NETTY-008: unbounded serverbound decode DoS, wire-budget overflow, Netty EventLoop world/blocking calls, "
-            "ByteBuf reference-count leaks, invalid ResourceLocation channel keys, asymmetric encode/decode field order, "
-            "CONFIGURATION vs PLAY phase mismatches, and plain FriendlyByteBuf usage with RegistryAccess codecs."
+            "Check custom packet code or a list of packet fields for size limits, unbounded reads, buffer leaks "
+            "and work on the network thread. Returns the calculated size in bytes and findings."
         ),
         "inputSchema": {
             "type": "object",
@@ -1070,7 +1047,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "additionalProperties": False,
@@ -1079,14 +1056,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_sql_persistence",
-        "title": "Audit HikariCP Pool Sizing, SQLite WAL & Folia Async Persistence",
+        "title": "Check plugin database code",
         "description": (
-            "Audit Minecraft Paper, Folia, and Velocity plugin SQL persistence layers and HikariCP configurations "
-            "across SQL-001 through SQL-007: synchronous JDBC calls on main/region tick threads, HikariCP maxLifetime "
-            "vs MySQL wait_timeout socket resets and fleet max_connections exhaustion, SQLite multi-connection "
-            "SQLITE_BUSY contention without WAL, unclosed Connection/PreparedStatement resource leaks, SQL string "
-            "interpolation injection, direct Bukkit/Folia world/entity mutation inside async DB completion callbacks, "
-            "and missing MySQL/MariaDB server prepared-statement cache properties."
+            "Check a plugin's SQL code or HikariCP settings for queries on the main thread, unclosed "
+            "connections, SQL injection and bad pool settings. Use mc_audit_database_pool for a server's config "
+            "file. Returns a status and a list of findings with severity and fix."
         ),
         "inputSchema": {
             "type": "object",
@@ -1113,11 +1087,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "folia": {
                     "type": "boolean",
-                    "description": "Whether the plugin targets Folia regionized multithreading (default true).",
+                    "description": "The plugin targets Folia (default true).",
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "additionalProperties": False,
@@ -1126,16 +1100,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_profile_chunk_io_barriers",
-        "title": "Profile Moonrise Async Chunk I/O Barriers, Queue Saturation & Ticket Leaks",
+        "title": "Check chunk loading",
         "description": (
-            "Profile Paper 1.21.4 through 26.3+ Moonrise and Folia async chunk I/O pipelines, plugin chunk "
-            "tickets, and worldgen worker saturation across CHUNK-IO-001 through CHUNK-IO-008: synchronous "
-            "tick-thread chunk loads, CompletableFuture.join/get barrier self-deadlocks, unbounded plugin chunk "
-            "ticket memory retention, M/M/c queueing saturation under RTP or pregen bursts, sync-chunk-writes "
-            "fsync and region-file-compression bottlenecks, Folia 16x16 region-section neighborhood escapes, "
-            "synchronous locateNearestStructure/Biome scans, and full-chunk BlockState snapshot materialization. "
-            "Computes Sakasegawa M/M/c expected barrier latency, utilization rho, and resident chunk RAM budgets, "
-            "with optional OASIS SARIF v2.1.0 output."
+            "Check plugin code and settings for synchronous chunk loads and chunk tickets that are never "
+            "released, and estimate whether the chunk workers keep up with your load. Returns the estimate and "
+            "findings."
         ),
         "inputSchema": {
             "type": "object",
@@ -1150,7 +1119,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "workload": {
                     "type": "object",
-                    "description": "Optional server and chunk workload parameters for M/M/c barrier latency and RAM modeling.",
+                    "description": "Server size and chunk load used for the estimate.",
                     "properties": {
                         "cpu_cores": {"type": "integer", "minimum": 1},
                         "worker_threads": {"type": "integer", "minimum": 1},
@@ -1170,11 +1139,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 },
                 "folia": {
                     "type": "boolean",
-                    "description": "Whether the target runtime uses Folia regionized multithreading (default true).",
+                    "description": "The server runs Folia (default true).",
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "additionalProperties": False,
@@ -1183,15 +1152,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_correlate_spark_jfr_traces",
-        "title": "Correlate Spark Profiles, JFR Event Streams & GC/Safepoint Timelines",
+        "title": "Match lag spikes with GC, locks and I/O",
         "description": (
-            "Cross-correlate Spark CPU/wall/alloc flamegraphs with JDK Flight Recorder (JFR) event streams and "
-            "unified HotSpot GC/safepoint/tick-spike logs across CORR-001 through CORR-007: CPU-only sampling "
-            "off-CPU blind spots, STW GC evacuation/allocation-stall and Safepoint TTSP pause masking, "
-            "cross-thread JavaMonitorEnter lock convoys and cycles, background FileForce/SocketRead to tick-barrier "
-            "causal chains, outside-TLAB allocation churn driving GC pauses, JDK 21/25 virtual-thread carrier "
-            "pinning, and Folia region thread Gini skew. Computes exact sweep-line interval overlap attribution "
-            "and optional OASIS SARIF v2.1.0 output."
+            "Compare a Spark profile, JFR events and a GC or tick log from the same period to see what caused "
+            "the lag spikes. Pass at least two of them for a useful answer; returns overlap times and findings."
         ),
         "inputSchema": {
             "type": "object",
@@ -1223,11 +1187,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "type": "number",
                     "minimum": 5.0,
                     "maximum": 1000.0,
-                    "description": "Target server tick budget in milliseconds (default 50.0 for 20 TPS).",
+                    "description": "Allowed time per tick in milliseconds (default 50, which is 20 TPS).",
                 },
                 "sarif": {
                     "type": "boolean",
-                    "description": "Whether to include an OASIS SARIF v2.1.0 report under sarif_report (default false).",
+                    "description": "Also return the findings as a SARIF report for code scanning.",
                 },
             },
             "additionalProperties": False,
@@ -1236,20 +1200,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_plan_resources",
-        "title": "Plan Resource-Optimized Headless Minecraft Bot Fleet",
+        "title": "Plan test bot memory",
         "description": (
-            "Calculate the optimal off-screen bot tier (Tier-1 Headless Protocol ~42 MB/bot vs Hybrid 1 Visual "
-            "Docker/Xvfb + N-1 Protocol vs Cloud Grid), RAM/CPU savings versus opening desktop Minecraft tabs, "
-            "and anti-OOM governor caps."
+            "Estimate the memory that a number of test bots needs and whether this computer can run them. "
+            "Returns a recommended setup, limits and which programs are installed."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "bot_count": {"type": "integer", "minimum": 1, "maximum": 200, "description": "Number of concurrent test bots (default 10)."},
                 "host_ram_gb": {"type": "number", "minimum": 0.5, "maximum": 1024.0, "description": "Available host RAM in GB (default 8.0)."},
-                "needs_shader_or_3d_render": {"type": "boolean", "description": "True if testing GLSL shaders or 3D client rendering."},
-                "needs_resource_pack_visuals": {"type": "boolean", "description": "True if verifying custom models/textures visually."},
-                "prefer_cloud_docker": {"type": "boolean", "description": "Prefer Cloud Docker Xvfb Grid architecture."},
+                "needs_shader_or_3d_render": {"type": "boolean", "description": "Shaders or 3D rendering must be tested."},
+                "needs_resource_pack_visuals": {"type": "boolean", "description": "Textures or models must be checked by eye."},
+                "prefer_cloud_docker": {"type": "boolean", "description": "Prefer running the bots in Docker on another machine."},
             },
             "additionalProperties": False,
         },
@@ -1257,10 +1220,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_ping_server",
-        "title": "Probe Minecraft Server Status via Native SLP Protocol",
+        "title": "Ping a Java server",
         "description": (
-            "Perform a lightweight pure-Python Minecraft Java Edition Server List Ping (SLP) TCP handshake "
-            "to inspect server version, protocol, online/max players, MOTD, and latency without launching a client."
+            "Ask a Java Edition server for its status, as the multiplayer list does. Returns version, protocol "
+            "number, player count, message of the day and latency."
         ),
         "inputSchema": {
             "type": "object",
@@ -1277,12 +1240,12 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_run_stages",
-        "title": "Run Headless Minecraft Test Bot Stages with Off-Screen Visual Capture",
+        "title": "Run a test bot through steps",
         "description": (
-            "Launch a screen-lock-free headless test bot (auto-register/login for AuthMe/nLogin/LimboAuth with "
-            "strict password redaction), run freeform or stage-driven assertions (join, auth, accept_pack, command, "
-            "move, click_slot, assert_chat, assert_no_chat, assert_gui, assert_scoreboard, assert_tps, capture), "
-            "and return an off-screen PNG visual snapshot directly into the chat."
+            "Join a server with a real headless player, run a list of steps and report what happened at each "
+            "one. Needs Node.js 22 and the packages of the kit's bot folder. Without them, or without a server, "
+            "the verdict is NOT_RUN with the reason. mode='simulate' rehearses the steps without a server and "
+            "marks everything SIMULATED."
         ),
         "inputSchema": {
             "type": "object",
@@ -1290,13 +1253,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "host": {"type": "string", "description": "Minecraft server host/IP (default 127.0.0.1)."},
                 "port": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "Server port (default 25565)."},
                 "username": {"type": "string", "description": "Bot username (default MCKitTester)."},
-                "version": {"type": "string", "description": "Target Minecraft version (default 1.21.4)."},
+                "version": {"type": "string", "description": "Minecraft version; detected from the server when left out."},
                 "password": {"type": "string", "description": "Optional auth password for /register and /login (always redacted from outputs)."},
-                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"], "description": "Bot execution tier (default tier1-protocol)."},
-                "mode": {"type": "string", "enum": ["auto", "live-node", "simulate"], "description": "Execution backend mode (default auto)."},
-                "stages": {"type": "array", "items": {"type": "object"}, "description": "Ordered stage steps to execute."},
-                "initial_state": {"type": "object", "description": "Optional initial observed/mock state (chat, open_gui, scoreboard, entities, tps)."},
-                "capture_snapshot": {"type": "boolean", "description": "Return off-screen PNG visual snapshot in MCP image block (default true)."},
+                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"], "description": "Only tier1-protocol (a bot without graphics) can be run by this tool."},
+                "mode": {"type": "string", "enum": ["auto", "live-node", "simulate"], "description": "auto and live-node join the server; simulate contacts nothing."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": (
+                    "Steps in order, each {name, action, ...}. Actions include join, auth, command, move, "
+                    "click_slot, accept_pack, assert_chat, assert_gui, assert_scoreboard, assert_tps and capture."
+                )},
+                "initial_state": {"type": "object", "description": (
+                    "Starting state: chat (list of lines), title, scoreboard, open_gui {title, slots}, entities, "
+                    "tps. Only for mode='simulate'."
+                )},
+                "capture_snapshot": {"type": "boolean", "description": "Attach a picture of the bot's state (default true)."},
             },
             "additionalProperties": False,
         },
@@ -1304,18 +1273,20 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_inspect_session",
-        "title": "Render Off-Screen Visual QA Card for Bot HUD, GUI, Chat & Minimap",
+        "title": "Draw a bot state as a picture",
         "description": (
-            "Render a crisp off-screen PNG visual snapshot (HUD telemetry, 9x4 Chest/Inventory GUI slots with lore, "
-            "2D entity minimap, scoreboard, and redacted chat/stage verdicts) directly into the AI chat without "
-            "stealing desktop screen focus."
+            "Draw a status card (chat, inventory window, scoreboard, nearby entities) from the state you pass "
+            "in. It shows data, not a game screenshot; returns a PNG."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "state": {"type": "object", "description": "Bot telemetry, open_gui slots, chat lines, scoreboard, entities, and stage results."},
-                "title": {"type": "string", "description": "Optional header title for the rendered PNG snapshot card."},
-                "include_base64_in_json": {"type": "boolean", "description": "Also embed base64 string inside JSON response (default false; always returned as MCP image block)."},
+                "state": {"type": "object", "description": (
+                    "Bot state: username, health, tps, chat, scoreboard {title, lines}, open_gui {title, slots}, "
+                    "entities."
+                )},
+                "title": {"type": "string", "description": "Heading of the picture."},
+                "include_base64_in_json": {"type": "boolean", "description": "Also put the PNG in the JSON text (default false)."},
             },
             "required": ["state"],
             "additionalProperties": False,
@@ -1324,19 +1295,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_docker_grid",
-        "title": "Generate Resource-Capped Off-Screen Docker/Xvfb Bot Test Grid",
+        "title": "Generate a Docker Compose file for bots",
         "description": (
-            "Generate a ready-to-run docker-compose.yml for running headless protocol bots alongside optional "
-            "off-screen Xvfb visual Fabric clients with hard RAM/CPU cgroup caps."
+            "Generate a docker-compose file that lets test bots join your server once and print a summary. Run "
+            "it from a clone of the MinecraftKit repository, where the image is built. Returns the file text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "server_host": {"type": "string", "description": "Target Minecraft server host (default host.docker.internal)."},
                 "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "Server port (default 25565)."},
-                "protocol_bots": {"type": "integer", "minimum": 0, "maximum": 50, "description": "Number of Tier-1 headless protocol bots (default 8)."},
-                "visual_bots": {"type": "integer", "minimum": 0, "maximum": 8, "description": "Number of Tier-2 Xvfb visual client containers (default 1)."},
-                "mc_version": {"type": "string", "description": "Target Minecraft version (default 1.21.4)."},
+                "protocol_bots": {"type": "integer", "minimum": 0, "maximum": 50, "description": "Number of bots, 1 to 25 (default 8)."},
+                "visual_bots": {"type": "integer", "minimum": 0, "maximum": 8, "description": "Must be 0: the kit has no Minecraft client to put into a container."},
+                "mc_version": {"type": "string", "description": "Minecraft version (default 1.21.11)."},
             },
             "additionalProperties": False,
         },
@@ -1344,23 +1315,23 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_hosting_connect_plan",
-        "title": "Configure Headless Hosting/VPS Panel Connection & RFC 6238 TOTP 2FA",
+        "title": "Prepare a hosting panel connection",
         "description": (
-            "Validate hosting panel domain, panel type (Pterodactyl, Pelican, Crafty, PufferPanel, Multicraft, generic), "
-            "credentials, and RFC 6238 TOTP 2FA secret/code with strict secret redaction and zero visible browser windows."
+            "Check panel address, login method and 2FA settings for a hosting panel and list the API addresses "
+            "it uses. Nothing is sent unless probe_reachability is true; secrets are never returned."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "domain": {"type": "string", "description": "Hosting panel domain or HTTPS URL."},
-                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"]},
+                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"], "description": "Hosting panel software."},
                 "username": {"type": "string", "description": "Panel username or email."},
                 "has_password": {"type": "boolean", "description": "Whether password auth is configured."},
                 "has_api_key": {"type": "boolean", "description": "Whether a Client API key is configured."},
                 "totp_secret": {"type": "string", "description": "Optional Base32 TOTP secret or otpauth:// URI (redacted in outputs)."},
                 "totp_code": {"type": "string", "description": "Optional 6- or 8-digit one-time 2FA code."},
                 "server_id": {"type": "string", "description": "Target server identifier on the hosting panel."},
-                "probe_reachability": {"type": "boolean", "description": "Send a headless HEAD probe to verify panel reachability (default false)."},
+                "probe_reachability": {"type": "boolean", "description": "Send one request to see whether the panel answers (default false)."},
             },
             "required": ["domain"],
             "additionalProperties": False,
@@ -1369,22 +1340,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_hosting_server_action",
-        "title": "Execute Headless Hosting Panel Server Action (Power, Console, Status)",
+        "title": "Control a server through its panel",
         "description": (
-            "Run or dry-run headless server operations on Pterodactyl/Pelican/Crafty/PufferPanel hosting panels "
-            "(status, resources, start, stop, restart, kill, command, backups) without stealing desktop screen focus."
+            "Read status, start, stop, restart, send a console command or list files through a hosting panel's "
+            "API. By default it only shows the request; set dry_run=false to send it."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "domain": {"type": "string", "description": "Hosting panel domain or URL."},
-                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"]},
+                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"], "description": "Hosting panel software."},
                 "server_id": {"type": "string", "description": "Panel server identifier."},
-                "action": {"type": "string", "enum": ["status", "resources", "start", "stop", "restart", "kill", "command", "backups", "list_files"]},
+                "action": {"type": "string", "enum": ["status", "resources", "start", "stop", "restart", "kill", "command", "backups", "list_files"], "description": "What to do."},
                 "api_key": {"type": "string", "description": "Optional Client API key (defaults to MCKIT_PANEL_TOKEN env var; always redacted)."},
                 "command": {"type": "string", "description": "Console command when action='command'."},
                 "directory": {"type": "string", "description": "Remote directory path when action='list_files' (default '/')."},
-                "dry_run": {"type": "boolean", "description": "Preview exact HTTP request without sending (default true)."},
+                "dry_run": {"type": "boolean", "description": "true (default) shows the request without sending it."},
             },
             "required": ["domain", "server_id", "action"],
             "additionalProperties": False,
@@ -1393,11 +1364,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_sftp_operations",
-        "title": "Headless SFTP Server File, Config Patch, Log Tail & Atomic JAR Deploy",
+        "title": "Work with server files over SFTP",
         "description": (
-            "Connect to a Minecraft VPS or hosting SFTP endpoint via IP/host, port, username, and password/key "
-            "to list directories, tail latest.log with stacktrace highlighting, safely patch configs with .bak "
-            "backups, or atomically deploy plugin JARs."
+            "List and read files, follow the log, edit a config with a backup, or upload a plugin jar over SFTP. "
+            "By default it only shows the plan; dry_run=false needs the Python package paramiko."
         ),
         "inputSchema": {
             "type": "object",
@@ -1407,13 +1377,13 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "username": {"type": "string", "description": "SFTP username."},
                 "password": {"type": "string", "description": "Optional SFTP password (redacted from outputs)."},
                 "private_key_path": {"type": "string", "description": "Optional path to SSH private key."},
-                "operation": {"type": "string", "enum": ["list", "read", "tail_log", "patch_config", "rollback_config", "deploy_jar", "verify_jar", "stat_world", "list_crashes"]},
+                "operation": {"type": "string", "enum": ["list", "read", "tail_log", "patch_config", "rollback_config", "deploy_jar", "verify_jar", "stat_world", "list_crashes"], "description": "What to do. patch_config keeps a backup that rollback_config restores."},
                 "remote_path": {"type": "string", "description": "Remote POSIX path (default '/')."},
                 "local_path": {"type": "string", "description": "Local file path for deploy_jar."},
                 "tail_lines": {"type": "integer", "minimum": 1, "maximum": 500, "description": "Number of lines for tail_log (default 80)."},
                 "patch_find": {"type": "string", "description": "Exact target text to replace in patch_config."},
                 "patch_replace": {"type": "string", "description": "Replacement text in patch_config."},
-                "dry_run": {"type": "boolean", "description": "Plan and validate operation without mutating remote server (default true)."},
+                "dry_run": {"type": "boolean", "description": "true (default) shows the plan without connecting."},
             },
             "required": ["host", "username", "operation"],
             "additionalProperties": False,
@@ -1422,11 +1392,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_suite_catalog",
-        "title": "Inspect Integrated SalyyS1 Minecraft Toolchain Suite",
+        "title": "List companion command-line tools",
         "description": (
-            "Query all 10 integrated SalyyS1 Minecraft engineering tools (mcstage, shadersmith, packmigrate, "
-            "packmerge, glyphsmith, pluginscope, serverdoctor, foliascan, rp-engine, texlab), check local "
-            "installation status, and get exact CLI/SARIF/MCP invocation recipes."
+            "List the separate SalyyS1 command-line tools for Minecraft (server tests, shaders, packs, static "
+            "checks) and whether each is installed here. Returns purpose, repository and an example command."
         ),
         "inputSchema": {
             "type": "object",
@@ -1440,10 +1409,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_suite_orchestrate",
-        "title": "Build or Run Integrated SalyyS1 Toolchain Commands",
+        "title": "Run a companion command-line tool",
         "description": (
-            "Construct or execute commands against any integrated SalyyS1 Minecraft CLI tool (mcstage, shadersmith, "
-            "packmigrate, packmerge, glyphsmith, pluginscope, serverdoctor, foliascan) with argv safety."
+            "Build the command line for one of the tools in mc_suite_catalog, or run it with execute=true if it "
+            "is installed. Returns the command and, after a run, its output."
         ),
         "inputSchema": {
             "type": "object",
@@ -1461,19 +1430,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bridge_plugin_query",
-        "title": "Query Companion mckit-bridge-plugin Server QA Telemetry",
+        "title": "Read live data from the bridge plugin",
         "description": (
-            "Query the optional localhost token-authenticated mckit-bridge-plugin running on your test Paper/Folia "
-            "server for live TPS/MSPT, JVM heap, active player/GUI state, loaded plugins, and grouped exception traces."
+            "Read TPS, memory, entities, chunks, players or errors from a test server that runs the kit's bridge "
+            "plugin. Returns the data and a chart for some endpoints."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "base_url": {"type": "string", "description": "Bridge plugin base URL (default http://127.0.0.1:25590)."},
-                "token": {"type": "string", "description": "X-MCKit-Token auth secret."},
-                "endpoint": {"type": "string", "enum": ["health", "metrics", "tps-history", "entities", "chunks", "memory", "gc", "system", "threads", "players", "errors", "plugins", "gui", "worlds"], "description": "Bridge endpoint to query (default health)."},
+                "base_url": {"type": "string", "description": "Address of the bridge plugin (default http://127.0.0.1:25590)."},
+                "token": {"type": "string", "description": "Access token from the plugin's config; never returned."},
+                "endpoint": {"type": "string", "enum": ["health", "metrics", "tps-history", "entities", "chunks", "memory", "gc", "system", "threads", "players", "errors", "plugins", "gui", "worlds"], "description": "What to read (default health)."},
                 "player": {"type": "string", "description": "Optional player username when endpoint='gui'."},
-                "attach_chart": {"type": "boolean", "description": "When endpoint is 'tps-history', 'entities', 'chunks', or 'memory', attach an inline dark-mode PNG chart to chat (default true)."},
+                "attach_chart": {"type": "boolean", "description": "Attach a chart for tps-history, entities, chunks and memory (default true)."},
                 "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "description": "HTTP timeout in seconds (default 3.0)."},
             },
             "additionalProperties": False,
@@ -1482,18 +1451,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_run_qa_pipeline",
-        "title": "Run End-to-End Automated Minecraft QA Pipeline (Audit + Deploy + Bot + Visual + Triage)",
+        "title": "Run bot steps and plan the other checks",
         "description": (
-            "Orchestrate a full Minecraft QA cycle in one call: bot fleet resource planning -> static plugin & "
-            "shader/pack audit plans (pluginscope, foliascan, shadersmith, packmigrate, glyphsmith) -> SFTP/Panel/"
-            "mcstage deployment plan -> headless bot stage test execution with off-screen PNG visual snapshot "
-            "returned directly in chat -> serverdoctor post-test diagnostics."
+            "Run the bot steps on your server like mc_bot_run_stages and list the commands for static checks, "
+            "deployment and log checks. Those other phases are marked PLANNED and are not run. Returns the bot's "
+            "verdict and the commands."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
+                "simulate": {"type": "boolean", "default": False, "description": "true rehearses without any server; every result is marked SIMULATED."},
                 "project_name": {"type": "string", "description": "Plugin or server project name."},
-                "target_mc_version": {"type": "string", "description": "Target Minecraft version (default 26.3)."},
+                "target_mc_version": {"type": "string", "description": "Minecraft version; the bot detects it when left out."},
                 "plugin_jar": {"type": "string", "description": "Optional path to built plugin JAR."},
                 "resource_pack_dir": {"type": "string", "description": "Optional path to resource pack directory."},
                 "server_host": {"type": "string", "description": "Test server host (default 127.0.0.1)."},
@@ -1501,13 +1470,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "bot_username": {"type": "string", "description": "Bot username (default MCKitQABot)."},
                 "bot_password": {"type": "string", "description": "Optional bot auth password (redacted)."},
                 "bot_count": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Planned bot concurrency (default 1)."},
-                "needs_visual_render": {"type": "boolean", "description": "Whether 3D/shader visual client rendering is needed."},
+                "needs_visual_render": {"type": "boolean", "description": "You also need to look at shaders or models; the result says how."},
                 "panel_domain": {"type": "string", "description": "Optional hosting panel domain."},
-                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"]},
+                "panel_type": {"type": "string", "enum": ["pterodactyl", "pelican", "crafty", "pufferpanel", "multicraft", "generic"], "description": "Hosting panel software."},
                 "sftp_host": {"type": "string", "description": "Optional SFTP host/IP."},
                 "sftp_user": {"type": "string", "description": "Optional SFTP username."},
-                "stages": {"type": "array", "items": {"type": "object"}, "description": "Bot QA stages to run."},
-                "initial_bot_state": {"type": "object", "description": "Optional mock/observed bot state for deterministic stage QA."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": (
+                    "Steps in order, each {name, action, ...}. Actions include join, auth, command, move, "
+                    "click_slot, accept_pack, assert_chat, assert_gui, assert_scoreboard, assert_tps and capture."
+                )},
+                "initial_bot_state": {"type": "object", "description": (
+                    "Starting state: chat (list of lines), title, scoreboard, open_gui {title, slots}, entities, "
+                    "tps. Only with simulate=true."
+                )},
             },
             "additionalProperties": False,
         },
@@ -1515,19 +1490,32 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_profile_vault",
-        "title": "Manage Masked Local Hosting, VPS, SFTP & Bot Profiles",
+        "title": "Store connection profiles",
         "description": (
-            "Save, list, inspect (masked), or delete named local server/hosting/SFTP/2FA profiles in "
-            "~/.minecraftkit/profiles.json (chmod 0600). Supports env:VAR_NAME secret indirection and "
-            "strictly masks inline passwords, API keys, and TOTP seeds."
+            "Save, list, read or delete named connection settings in ~/.minecraftkit/profiles.json so that you "
+            "do not repeat them. Secrets are masked in answers but stored as given; write env:NAME to keep them "
+            "in an environment variable instead."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list", "get", "save", "delete"]},
-                "name": {"type": "string", "description": "Profile name (e.g. salyvn-rpg-prod)."},
-                "fields": {"type": "object", "description": "Profile fields for action='save'."},
-                "vault_path": {"type": "string", "description": "Optional custom vault JSON file path."},
+                "action": {"type": "string", "enum": ["list", "get", "save", "delete"], "description": "What to do."},
+                "name": {"type": "string", "description": "Profile name, e.g. my-server."},
+                "fields": {
+                    "type": "object",
+                    "description": "Settings to store for action=save.",
+                    "properties": {
+                        **{name: {"type": "string"} for name in (
+                            "description", "mc_host", "mc_version", "bot_username", "bot_password", "panel_type",
+                            "panel_domain", "panel_username", "password", "api_key", "totp_secret", "server_id",
+                            "sftp_host", "sftp_username", "sftp_password", "sftp_key_path", "bridge_url", "bridge_token",
+                        )},
+                        "mc_port": {"type": "integer"},
+                        "sftp_port": {"type": "integer"},
+                    },
+                    "additionalProperties": False,
+                },
+                "vault_path": {"type": "string", "description": "Use this file instead of the default one."},
             },
             "required": ["action"],
             "additionalProperties": False,
@@ -1536,21 +1524,26 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_session_start",
-        "title": "Start Interactive Multi-Turn Freeform Headless Bot Session",
+        "title": "Connect a bot and keep it online",
         "description": (
-            "Launch a governed persistent headless bot session (~42 MB RAM, zero screen lock) for freeform "
-            "multi-turn exploration, auto-authenticating when prompts appear and returning an initial PNG snapshot."
+            "Join a server with a real headless player that stays online for mc_bot_session_action, for up to "
+            "five idle minutes. Needs Node.js 22 and the packages of the kit's bot folder. Fails with the reason "
+            "when something is missing. Returns session_id, state and a picture."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host": {"type": "string"},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535},
-                "username": {"type": "string"},
-                "version": {"type": "string"},
-                "password": {"type": "string"},
-                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"]},
-                "initial_state": {"type": "object"},
+                "simulate": {"type": "boolean", "default": False, "description": "true rehearses without any server; every result is marked SIMULATED."},
+                "host": {"type": "string", "description": "Server host name or IP address (default 127.0.0.1)."},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "description": "Server port (default 25565)."},
+                "username": {"type": "string", "description": "Player name of the bot."},
+                "version": {"type": "string", "description": "Minecraft version; detected from the server when left out."},
+                "password": {"type": "string", "description": "Password for a login plugin; used at once if the server asks, never returned."},
+                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"], "description": "Only tier1-protocol (a bot without graphics) is supported."},
+                "initial_state": {"type": "object", "description": (
+                    "Starting state: chat (list of lines), title, scoreboard, open_gui {title, slots}, entities, "
+                    "tps. Only with simulate=true."
+                )},
             },
             "additionalProperties": False,
         },
@@ -1558,22 +1551,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_session_action",
-        "title": "Send Freeform Action to Active Headless Bot Session",
+        "title": "Act with a connected bot",
         "description": (
-            "Drive a running headless bot session interactively (command, chat, move, click_slot, close_gui, snapshot) "
-            "and attach an updated off-screen PNG visual snapshot directly to chat."
+            "Let the bot of an open session send a command or chat line, walk, click a slot or close a window. "
+            "Returns whether it worked, the new state as the server sent it, and a picture."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "session_id": {"type": "string"},
-                "action": {"type": "string", "enum": ["command", "chat", "move", "click_slot", "close_gui", "snapshot"]},
-                "message": {"type": "string"},
-                "slot": {"type": "integer", "minimum": 0, "maximum": 200},
-                "position": {"type": "object"},
-                "mock_reply": {"type": "string"},
-                "mock_gui": {"type": "object"},
-                "capture_snapshot": {"type": "boolean"},
+                "session_id": {"type": "string", "description": "Id from mc_bot_session_start."},
+                "action": {"type": "string", "enum": ["command", "chat", "move", "click_slot", "close_gui", "snapshot"], "description": "What the bot does."},
+                "message": {"type": "string", "description": "Command or chat text."},
+                "slot": {"type": "integer", "minimum": 0, "maximum": 200, "description": "Slot number for click_slot."},
+                "position": {"type": "object", "description": "Target {x, z} to walk to."},
+                "mock_reply": {"type": "string", "description": "Only with simulate=true: chat line to answer with."},
+                "mock_gui": {"type": "object", "description": "Only with simulate=true: window {title, slots} to open."},
+                "capture_snapshot": {"type": "boolean", "description": "Attach a picture (default true)."},
             },
             "required": ["session_id", "action"],
             "additionalProperties": False,
@@ -1582,16 +1575,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_session_stop",
-        "title": "Stop Freeform Bot Session or Inspect Governed Bot Pool",
+        "title": "Disconnect a bot",
         "description": (
-            "Disconnect an active freeform bot session and release its governed memory slot, or pass action='status' "
-            "to inspect all active sessions and total RAM usage."
+            "Let the bot of a session leave the server, or list the open sessions with action=status. Returns "
+            "how many are left."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["stop", "status"]},
-                "session_id": {"type": "string"},
+                "action": {"type": "string", "enum": ["stop", "status"], "description": "stop (default) or status."},
+                "session_id": {"type": "string", "description": "Id from mc_bot_session_start; needed for stop."},
             },
             "additionalProperties": False,
         },
@@ -1599,17 +1592,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_capture_timelapse",
-        "title": "Export Multi-Frame Bot Session Timelapse MP4 via ffmpeg",
+        "title": "Save session pictures as video",
         "description": (
-            "Write all off-screen PNG frames captured during a freeform bot session and assemble an MP4 timelapse "
-            "video via ffmpeg (returning the latest keyframe PNG inline in chat)."
+            "Save the state pictures of a bot session as PNG files and join them into an MP4. They are drawn "
+            "from the bot's data, not filmed in the game. The video needs ffmpeg. Returns the file paths."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "session_id": {"type": "string"},
-                "output_dir": {"type": "string", "description": "Directory for PNG frames and MP4 timelapse."},
-                "fps": {"type": "integer", "minimum": 1, "maximum": 30},
+                "session_id": {"type": "string", "description": "Id from mc_bot_session_start."},
+                "output_dir": {"type": "string", "description": "Folder for the files (default ~/.minecraftkit/timelapses/<session_id>)."},
+                "fps": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Pictures per second (default 2)."},
             },
             "required": ["session_id"],
             "additionalProperties": False,
@@ -1618,17 +1611,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_visual_diff",
-        "title": "Pixel-Exact Visual Regression Diff Between Two Bot Snapshots",
+        "title": "Compare two bot states as pictures",
         "description": (
-            "Compare two bot UI/HUD states (baseline vs candidate) pixel-by-pixel, computing changed pixel percentage "
-            "and bounding box while returning an amber-boxed, red-highlighted visual diff PNG directly into chat."
+            "Draw two bot states and mark the pixels that differ. Use it to see what changed in a window or "
+            "scoreboard between builds; returns the changed share and a marked PNG."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "baseline_state": {"type": "object", "description": "Baseline bot snapshot state."},
-                "candidate_state": {"type": "object", "description": "Candidate/new build bot snapshot state."},
-                "channel_tolerance": {"type": "integer", "minimum": 0, "maximum": 64},
+                "baseline_state": {"type": "object", "description": "Earlier state, in the form mc_bot_inspect_session takes."},
+                "candidate_state": {"type": "object", "description": "New state to compare."},
+                "channel_tolerance": {"type": "integer", "minimum": 0, "maximum": 64, "description": "Colour difference (0-255) that still counts as equal."},
             },
             "required": ["baseline_state", "candidate_state"],
             "additionalProperties": False,
@@ -1637,17 +1630,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_ping_bedrock",
-        "title": "Ping Bedrock / GeyserMC Server via Pure-Python UDP RakNet",
+        "title": "Ping a Bedrock or Geyser server",
         "description": (
-            "Perform a zero-client UDP RakNet Unconnected Ping (0x01 -> 0x1C) against any Bedrock or GeyserMC/Floodgate "
-            "crossplay server, returning MOTD, protocol version, Bedrock version, online/max players, gamemode, and latency."
+            "Ask a Bedrock Edition or Geyser server for its status over UDP. Returns version, player count, "
+            "message of the day and latency."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "host": {"type": "string", "description": "Server hostname or IP."},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 19132},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 3.0},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 19132, "description": "Server port."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 3.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
             "additionalProperties": False,
@@ -1656,10 +1649,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_stage_preset",
-        "title": "Generate Autonomous Bot QA Stage Preset for Common Plugin Stacks",
+        "title": "Get ready-made bot steps",
         "description": (
-            "Generate ready-to-run headless bot QA stage plans tailored for AuthMe/nLogin lobbies, RPG /shop GUIs, "
-            "ItemsAdder/Nexo/Oraxen resource packs, MythicMobs dungeons, or 10-bot Folia region stress tests."
+            "Get a ready list of bot test steps for a common case such as a login lobby, shop window, resource "
+            "pack or dungeon. Pass the result to mc_bot_run_stages."
         ),
         "inputSchema": {
             "type": "object",
@@ -1683,11 +1676,12 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                         "geyser_bedrock_crossplay",
                         "bedwars_minigame_arena",
                     ],
+                    "description": "Which case.",
                 },
-                "command_override": {"type": "string"},
-                "gui_pattern_override": {"type": "string"},
-                "chat_pattern_override": {"type": "string"},
-                "min_tps": {"type": "number", "minimum": 1.0, "maximum": 20.0},
+                "command_override": {"type": "string", "description": "Command to use instead of the preset's."},
+                "gui_pattern_override": {"type": "string", "description": "Window title pattern to expect."},
+                "chat_pattern_override": {"type": "string", "description": "Chat pattern to expect."},
+                "min_tps": {"type": "number", "minimum": 1.0, "maximum": 20.0, "description": "Lowest TPS that passes."},
             },
             "required": ["preset"],
             "additionalProperties": False,
@@ -1696,20 +1690,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_hosting_console_stream_plan",
-        "title": "Headless Hosting Panel Live Console WebSocket Plan (Pterodactyl / Pelican)",
+        "title": "Prepare a panel console connection",
         "description": (
-            "Build (or live-fetch with API key) a screen-lock-free Pterodactyl/Pelican live console WebSocket auth "
-            "and command plan with strict JWT token and API key redaction."
+            "Describe how to open the live console of a Pterodactyl or Pelican server: address, login message "
+            "and commands. With fetch_live_token=true it asks the panel for a token to check access. Tokens are "
+            "never returned."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "domain": {"type": "string"},
-                "panel_type": {"type": "string", "enum": list(hosting_bridge.SUPPORTED_PANELS)},
-                "server_id": {"type": "string"},
-                "api_key": {"type": "string"},
-                "command": {"type": "string"},
-                "fetch_live_token": {"type": "boolean", "default": False},
+                "domain": {"type": "string", "description": "Panel address, e.g. panel.example.com."},
+                "panel_type": {"type": "string", "enum": list(hosting_bridge.SUPPORTED_PANELS), "description": "Hosting panel software."},
+                "server_id": {"type": "string", "description": "Server identifier shown in the panel."},
+                "api_key": {"type": "string", "description": "Panel client API key. Leave out to use the MCKIT_PANEL_TOKEN environment variable. Never returned."},
+                "command": {"type": "string", "description": "Console command to include in the plan."},
+                "fetch_live_token": {"type": "boolean", "default": False, "description": "Ask the panel for a console token (default false)."},
             },
             "required": ["domain"],
             "additionalProperties": False,
@@ -1718,22 +1713,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_suite_generate_mcstage_suite",
-        "title": "Generate Synced MCStage v0.9.0 Scenario & GitHub Actions QA Workflow",
+        "title": "Generate an mcstage test file",
         "description": (
-            "Generate a production mcstage.yml (with bot-probe MCS018, companion mckit-bridge-plugin TPS/GUI assertions "
-            "MCS019, Folia barrier checks, and heap bounds) paired with a ready-to-paste GitHub Actions QA workflow."
+            "Generate an mcstage.yml that starts your plugin on real servers and checks it, plus a GitHub "
+            "Actions workflow. Running it needs the separate mcstage tool. Returns both files as text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugin_name": {"type": "string"},
-                "plugin_glob": {"type": "string"},
-                "mc_versions": {"type": "array", "items": {"type": "string"}},
-                "include_folia": {"type": "boolean", "default": True},
-                "include_bridge": {"type": "boolean", "default": True},
-                "bridge_player": {"type": "string"},
-                "expect_gui_title": {"type": "string"},
-                "include_shaders": {"type": "boolean", "default": False},
+                "plugin_name": {"type": "string", "description": "Plugin name used in the generated text."},
+                "plugin_glob": {"type": "string", "description": "Path pattern of the built jar, e.g. build/libs/*.jar."},
+                "mc_versions": {"type": "array", "items": {"type": "string"}, "description": "Minecraft versions to test."},
+                "include_folia": {"type": "boolean", "default": True, "description": "Also test on Folia."},
+                "include_bridge": {"type": "boolean", "default": True, "description": "Add checks that use the kit's bridge plugin."},
+                "bridge_player": {"type": "string", "description": "Player whose open window is checked."},
+                "expect_gui_title": {"type": "string", "description": "Window title that must be open."},
+                "include_shaders": {"type": "boolean", "default": False, "description": "Add a shader check step."},
             },
             "additionalProperties": False,
         },
@@ -1741,19 +1736,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_login_handshake_probe",
-        "title": "Pure-Python Wire-Level Offline Login -> Configuration Handshake Probe (~18 MB RAM)",
+        "title": "Test the login of an offline-mode server",
         "description": (
-            "Execute a zero-dependency pure-Python Minecraft Java Edition (1.20.2 - 1.21.4+) TCP Login Start -> "
-            "Set Compression (zlib) -> Login Success -> Login Acknowledged -> Configuration probe with zero GUI and zero Node/client install."
+            "Log in to an offline-mode Java server up to the configuration phase and leave again. Use it to find "
+            "out why players cannot join; returns the phase reached, the disconnect reason and timing."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host": {"type": "string"},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "username": {"type": "string", "default": "MCKitProtoBot"},
-                "protocol_version": {"type": "integer", "default": 769},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0},
+                "host": {"type": "string", "description": "Server host name or IP address."},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "username": {"type": "string", "default": "MCKitProtoBot", "description": "Player name the probe logs in with."},
+                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
             "additionalProperties": False,
@@ -1762,21 +1757,24 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_export_stage_yaml",
-        "title": "Export Autonomous Bot QA Stages to Reusable YAML Recipe",
+        "title": "Export bot steps as YAML",
         "description": (
-            "Serialize a bot QA target + preset or custom stage list into a clean, password-redacted .mckit-stages.yml "
-            "recipe ready to commit to your plugin repository or share on GitHub Issues."
+            "Turn bot steps or a preset into a .mckit-stages.yml file to keep in your repository. Passwords are "
+            "replaced by an environment variable. Returns the file text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "name": {"type": "string"},
-                "host": {"type": "string"},
-                "port": {"type": "integer", "default": 25565},
-                "version": {"type": "string", "default": "1.21.4"},
-                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"], "default": "tier1-protocol"},
-                "preset": {"type": "string"},
-                "stages": {"type": "array", "items": {"type": "object"}},
+                "name": {"type": "string", "description": "Title of the recipe."},
+                "host": {"type": "string", "description": "Server host name or IP address."},
+                "port": {"type": "integer", "default": 25565, "description": "Server port."},
+                "version": {"type": "string", "default": "1.21.4", "description": "Minecraft version, e.g. 1.21.11."},
+                "tier": {"type": "string", "enum": ["tier1-protocol", "tier2-docker-visual"], "default": "tier1-protocol", "description": "tier1-protocol is a bot without graphics; tier2-docker-visual is a real client in Docker."},
+                "preset": {"type": "string", "description": "Preset from mc_bot_generate_stage_preset; used when 'stages' is missing."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": (
+                    "Steps in order, each {name, action, ...}. Actions include join, auth, command, move, "
+                    "click_slot, accept_pack, assert_chat, assert_gui, assert_scoreboard, assert_tps and capture."
+                )},
             },
             "additionalProperties": False,
         },
@@ -1784,20 +1782,20 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_rcon_execute",
-        "title": "Headless Source RCON TCP Command Executor & Dry-Run Planner",
+        "title": "Run a console command over RCON",
         "description": (
-            "Execute or dry-run a Minecraft server console command over pure-Python Source RCON TCP "
-            "with zero desktop screen lock, payload-size bounds, and strict password/token redaction."
+            "Send one console command to a server over RCON. By default it only shows the plan; set "
+            "dry_run=false and give the password to send it. Returns the server's reply."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host": {"type": "string"},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575},
-                "password": {"type": "string"},
-                "command": {"type": "string", "default": "list"},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0},
-                "dry_run": {"type": "boolean", "default": True},
+                "host": {"type": "string", "description": "Server host name or IP address."},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575, "description": "RCON port (default 25575)."},
+                "password": {"type": "string", "description": "Password; never returned."},
+                "command": {"type": "string", "default": "list", "description": "Console command without the slash."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0, "description": "Seconds to wait for an answer."},
+                "dry_run": {"type": "boolean", "default": True, "description": "true (default) only describes what would be done; false does it."},
             },
             "required": ["host"],
             "additionalProperties": False,
@@ -1806,28 +1804,29 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_qa_generate_html_report",
-        "title": "Self-Contained Executive HTML QA Proof Report Generator",
+        "title": "Build an HTML test report",
         "description": (
-            "Generate a zero-dependency, offline-viewable dark-mode HTML QA proof artifact embedding "
-            "stage pass/fail ledger, TPS/MSPT/RAM metrics, redacted auth/chat transcript, and inline "
-            "base64 PNG off-screen bot snapshots (also returned inline as an MCP image)."
+            "Build a one-file HTML page from test results that you supply. It runs no tests; values you leave "
+            "out are shown as not measured, and without steps the verdict is NOT_RUN. Returns the HTML, or "
+            "writes it to output_path."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "title": {"type": "string", "default": "MinecraftKit Autonomous QA Proof Report"},
-                "server_target": {"type": "string", "default": "127.0.0.1:25565"},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "bot_tier": {"type": "string", "default": "tier1-protocol"},
-                "bot_ram_mb": {"type": "number", "default": 42.0},
-                "tps": {"type": "number", "default": 20.0},
-                "mspt": {"type": "number", "default": 12.4},
-                "stages": {"type": "array", "items": {"type": "object"}},
-                "chat_log": {"type": "array", "items": {"type": "string"}},
-                "snapshots_base64": {"type": "array", "items": {"type": "object"}},
-                "entity_worlds": {"type": "array", "items": {"type": "object"}},
-                "auto_render_snapshot": {"type": "boolean", "default": True},
-                "output_path": {"type": "string"},
+                "tps_samples": {"type": "array", "items": {"type": "object"}, "description": "Measured samples for the chart, each {tps_1m, mspt}."},
+                "title": {"type": "string", "description": "Page heading."},
+                "server_target": {"type": "string", "description": "Server address shown in the report."},
+                "mc_version": {"type": "string", "description": "Minecraft version, e.g. 1.21.11."},
+                "bot_tier": {"type": "string", "description": "Bot type shown in the report."},
+                "bot_ram_mb": {"type": "number", "description": "Measured bot memory in MB."},
+                "tps": {"type": "number", "description": "Measured TPS."},
+                "mspt": {"type": "number", "description": "Measured milliseconds per tick."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": "Step results, each {name, status: PASS or FAIL, elapsed_ms, detail}."},
+                "chat_log": {"type": "array", "items": {"type": "string"}, "description": "Chat lines to include; passwords are removed."},
+                "snapshots_base64": {"type": "array", "items": {"type": "object"}, "description": "Pictures to embed, each {png_base64, caption}."},
+                "entity_worlds": {"type": "array", "items": {"type": "object"}, "description": "Entity counts per world for the chart."},
+                "auto_render_snapshot": {"type": "boolean", "default": True, "description": "Draw a status card when no picture is given."},
+                "output_path": {"type": "string", "description": "Write the page to this file."},
             },
             "additionalProperties": False,
         },
@@ -1835,23 +1834,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_hosting_backup_verify",
-        "title": "Headless Hosting Panel & Local VPS Backup Integrity Verifier",
+        "title": "Check that backups are recent",
         "description": (
-            "Audit Pterodactyl/Pelican/Crafty remote backup snapshots or a local VPS backup directory "
-            "for recency compliance (max_age_hours) and truncated/0-byte archive detection without "
-            "opening any browser window."
+            "Check a local backup folder, or the backups listed by a hosting panel, for age and suspiciously "
+            "small files. It does not open the archives. Returns the newest backup and any problems."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "domain": {"type": "string"},
-                "panel_type": {"type": "string", "enum": list(hosting_bridge.SUPPORTED_PANELS), "default": "pterodactyl"},
-                "server_id": {"type": "string"},
-                "api_key": {"type": "string"},
-                "local_backup_dir": {"type": "string"},
-                "max_age_hours": {"type": "number", "minimum": 0.1, "default": 24.0},
-                "min_size_bytes": {"type": "integer", "minimum": 0, "default": 1024},
-                "dry_run": {"type": "boolean", "default": True},
+                "domain": {"type": "string", "description": "Panel address, e.g. panel.example.com."},
+                "panel_type": {"type": "string", "enum": list(hosting_bridge.SUPPORTED_PANELS), "default": "pterodactyl", "description": "Hosting panel software."},
+                "server_id": {"type": "string", "description": "Server identifier shown in the panel."},
+                "api_key": {"type": "string", "description": "Panel client API key. Leave out to use the MCKIT_PANEL_TOKEN environment variable. Never returned."},
+                "local_backup_dir": {"type": "string", "description": "Folder with backup files on this computer."},
+                "max_age_hours": {"type": "number", "minimum": 0.1, "default": 24.0, "description": "Newest backup may be at most this old."},
+                "min_size_bytes": {"type": "integer", "minimum": 0, "default": 1024, "description": "Smaller files count as damaged."},
+                "dry_run": {"type": "boolean", "default": True, "description": "For panels: true (default) shows the request without sending it."},
             },
             "additionalProperties": False,
         },
@@ -1859,22 +1857,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_play_command_probe",
-        "title": "Pure-Python Offline Wire Bot (Login -> Config -> Play -> Commands)",
+        "title": "Join a server and run commands",
         "description": (
-            "Run a ~18 MB RAM zero-GUI pure-Python Minecraft Java wire bot through Handshake, Login, "
-            "SetCompression, Configuration (KeepAlive + ResourcePackPush auto-accept + Finish), and PLAY "
-            "phase to dispatch commands (e.g. /login, /shop, /tps) and capture SystemChat replies with "
-            "strict password redaction."
+            "Join an offline-mode Java server with a small built-in bot, send commands and collect the chat "
+            "replies. Needs no Node.js or game client. Returns commands sent, chat lines and the disconnect "
+            "reason."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host": {"type": "string"},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "username": {"type": "string", "default": "MCKitPlayBot"},
-                "protocol_version": {"type": "integer", "default": 769},
-                "commands": {"type": "array", "items": {"type": "string"}},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0},
+                "host": {"type": "string", "description": "Server host name or IP address."},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "username": {"type": "string", "default": "MCKitPlayBot", "description": "Player name the probe logs in with."},
+                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "commands": {"type": "array", "items": {"type": "string"}, "description": "Commands to send, e.g. /list."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
             "additionalProperties": False,
@@ -1883,19 +1880,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_pack_verify_parity",
-        "title": "Client/Server Resource Pack & Plugin Item Model Parity Checker",
+        "title": "Match plugin items with the resource pack",
         "description": (
-            "Cross-check server plugin item definitions (MMOItems, ItemsAdder, Nexo, Oraxen) against "
-            "client resource pack files (assets/<ns>/items/*.json and legacy custom_model_data overrides) "
-            "to catch missing models and broken ResourceLocations before deploy (PARITY-001..PARITY-004)."
+            "Check that every item model a server plugin uses exists in the resource pack. Use it before "
+            "deploying MMOItems, ItemsAdder, Nexo or Oraxen items. Returns a status and a list of findings with "
+            "severity and fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_items": {"type": "array", "items": {"type": "object"}},
-                "resource_pack_dir": {"type": "string"},
-                "client_item_definitions": {"type": "object"},
-                "client_models": {"type": "array", "items": {"type": "string"}},
+                "server_items": {"type": "array", "items": {"type": "object"}, "description": "Items, each {id, item_model} or {id, material, custom_model_data}."},
+                "resource_pack_dir": {"type": "string", "description": "Resource pack folder that contains assets/."},
+                "client_item_definitions": {"type": "object", "description": "Item definitions by id, when there is no folder."},
+                "client_models": {"type": "array", "items": {"type": "string"}, "description": "Model ids that exist, when there is no folder."},
             },
             "required": ["server_items"],
             "additionalProperties": False,
@@ -1904,18 +1901,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_plugin_matrix",
-        "title": "Cross-Plugin Conflict, Dependency & Folia Matrix Auditor",
+        "title": "Check plugins for conflicts",
         "description": (
-            "Audit a Minecraft server plugin list or plugins/ directory before deployment to catch "
-            "duplicate JARs (MATRIX-001), competing auth/pack/permission engines (CONFLICT-AUTH/PACK/PERM), "
-            "missing RPG dependencies like MythicLib/Vault/MythicMobs (MATRIX-002), and Folia cautions."
+            "Check a plugin list or plugins folder for duplicates, plugins that do the same job, missing "
+            "dependencies and Folia problems. Returns a status and a list of findings with severity and fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugins": {"type": "array", "items": {"type": "string"}},
-                "plugins_dir": {"type": "string"},
-                "platform": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper"},
+                "plugins": {"type": "array", "items": {"type": "string"}, "description": "Plugin names or jar file names."},
+                "plugins_dir": {"type": "string", "description": "Folder with plugin jars."},
+                "platform": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper", "description": "Server software."},
             },
             "additionalProperties": False,
         },
@@ -1923,22 +1919,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_cloud_deploy",
-        "title": "Off-Screen Cloud & Docker Bot Grid Deployment Generator",
+        "title": "Generate a file that runs bots elsewhere",
         "description": (
-            "Generate anti-OOM resource-capped off-screen cloud/VPS deployment templates "
-            "(github_actions, fly_io 256MB micro-VM, vps_systemd MemoryMax, kubernetes_job, "
-            "oracle_free_arm64 $0/mo 24GB ARM64, hetzner_docker_vps 4GB VPS) so "
-            "autonomous Minecraft test bots run off your local laptop with zero desktop load."
+            "Generate a GitHub Actions workflow, Fly.io config, systemd service, Kubernetes job or Docker setup "
+            "that lets the kit's bots join your server once. Returns the file and the commands to start it."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "enum": list(cloud_grid_templates.SUPPORTED_TARGETS), "default": "github_actions"},
-                "server_host": {"type": "string", "default": "play.example.net"},
-                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "include_visual_xvfb": {"type": "boolean", "default": False},
+                "image": {"type": "string", "description": "Bot image that your cluster can pull; needed for kubernetes_job only."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "target": {"type": "string", "enum": list(cloud_grid_templates.SUPPORTED_TARGETS), "default": "github_actions", "description": "Where the bots should run."},
+                "server_host": {"type": "string", "description": "Server the bots join; must be reachable from there. Only name servers you run yourself."},
+                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5, "description": "Number of bots."},
+                "mc_version": {"type": "string", "default": "1.21.11", "description": "Minecraft version, e.g. 1.21.11."},
+                "include_visual_xvfb": {"type": "boolean", "default": False, "description": "Must be false: the kit has no Minecraft client to put into a container."},
             },
             "additionalProperties": False,
         },
@@ -1946,21 +1942,20 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_stress_benchmark",
-        "title": "Bounded Concurrent Multi-Bot Handshake Stress Benchmark",
+        "title": "Measure server response under load",
         "description": (
-            "Run N <= 25 concurrent pure-Python headless SLP or offline-login probes against a test "
-            "server (~18 MB/bot, zero desktop focus lock) to measure p50/p95/p99 latency, success "
-            "rate, and server headroom."
+            "Send up to 25 status or offline-login requests at the same time and measure response times. Use it "
+            "only on servers you run; returns success rate and latency percentiles."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "host": {"type": "string"},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5},
-                "mode": {"type": "string", "enum": ["slp", "offline_login"], "default": "slp"},
-                "protocol_version": {"type": "integer", "default": 769},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 3.0},
+                "host": {"type": "string", "description": "Server host name or IP address."},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5, "description": "Simultaneous connections, at most 25."},
+                "mode": {"type": "string", "enum": ["slp", "offline_login"], "default": "slp", "description": "slp asks for the status; offline_login logs in."},
+                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 3.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
             "additionalProperties": False,
@@ -1969,28 +1964,32 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_qa_run_full_lifecycle",
-        "title": "End-to-End 5-Phase Autonomous Minecraft QA Lifecycle & Proof Generator",
+        "title": "Test a plugin or server and report",
         "description": (
-            "Chain Resource Governor fleet planning, Cross-Plugin Conflict Matrix audit, Headless "
-            "Hosting Panel preflight, Autonomous Bot Stage QA, and Self-Contained Dark-Mode HTML "
-            "Proof generation into one unified screen-lock-free MCP call returning an inline PNG snapshot."
+            "Run every check your input allows: a plugin list for conflicts, a jar on a temporary Paper server, "
+            "and a real bot on a running server. The verdict is PASS only if all of it ran and passed; what "
+            "could not run is listed. Returns the checks and an HTML page."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "project_name": {"type": "string", "default": "MyRPGServer"},
-                "server_host": {"type": "string", "default": "127.0.0.1"},
-                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "platform": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper"},
-                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5},
-                "host_ram_gb": {"type": "number", "minimum": 2.0, "default": 8.0},
-                "needs_visual_shaders": {"type": "boolean", "default": False},
-                "plugins": {"type": "array", "items": {"type": "string"}},
-                "panel_domain": {"type": "string"},
-                "panel_type": {"type": "string", "default": "pterodactyl"},
-                "preset": {"type": "string", "default": "rpg_shop_gui"},
-                "html_output_path": {"type": "string"},
+                "plugin_jar": {"type": "string", "description": "Path of a plugin jar to check."},
+                "accept_eula": {"type": "boolean", "default": False, "description": "true: the jar also runs on a temporary Paper server on this computer (minutes, downloads Paper once), and you accept https://aka.ms/MinecraftEULA for the test server."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": "Bot steps to run on the server, in the form of mc_bot_run_stages."},
+                "bot_password": {"type": "string", "description": "Password for a login plugin; never returned."},
+                "project_name": {"type": "string", "description": "Name shown in the report."},
+                "server_host": {"type": "string", "description": "Running server that a bot may join. Only name servers you run yourself."},
+                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "mc_version": {"type": "string", "description": "Minecraft version; detected from the server when left out."},
+                "platform": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper", "description": "Server software."},
+                "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 1, "description": "More than 1 also lets that many bots join at the same time."},
+                "host_ram_gb": {"type": "number", "minimum": 2.0, "default": 8.0, "description": "Memory of the computer that would run the bots."},
+                "needs_visual_shaders": {"type": "boolean", "default": False, "description": "Shaders or models must be looked at; reported as not run, because no client is started."},
+                "plugins": {"type": "array", "items": {"type": "string"}, "description": "Plugin names to check for conflicts."},
+                "panel_domain": {"type": "string", "description": "Hosting panel address to include in the plan."},
+                "panel_type": {"type": "string", "default": "pterodactyl", "description": "Hosting panel software."},
+                "preset": {"type": "string", "description": "Bot steps from mc_bot_generate_stage_preset; without it the bot joins, stays and measures TPS."},
+                "html_output_path": {"type": "string", "description": "Write the report page to this file."},
             },
             "additionalProperties": False,
         },
@@ -1998,18 +1997,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_server_exploits",
-        "title": "Minecraft Plugin Anti-Dupe, Economy & Security Exploit Auditor",
+        "title": "Check plugin code for exploits",
         "description": (
-            "Statically audit Java/Kotlin Minecraft plugin source for classic production server dupes "
-            "and security exploits: InventoryClick/Drag GUI dupes (EXPLOIT-001), NaN/negative economy "
-            "money glitches (EXPLOIT-002), unchecked withdrawPlayer (EXPLOIT-003), console command "
-            "injection (EXPLOIT-004), and unsafe Java/SnakeYAML deserialization (EXPLOIT-005)."
+            "Check Java or Kotlin plugin source for item duplication in windows, money bugs, command injection "
+            "and unsafe deserialization. It matches known patterns, so review each hit. Returns a status and a "
+            "list of findings with severity and fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "source": {"type": "string"},
-                "filename": {"type": "string", "default": "PluginListener.java"},
+                "source": {"type": "string", "description": "Source code of one file."},
+                "filename": {"type": "string", "default": "PluginListener.java", "description": "File name used in the findings."},
             },
             "required": ["source"],
             "additionalProperties": False,
@@ -2018,10 +2016,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_kit_self_doctor",
-        "title": "MinecraftKit Environment & Autonomous QA Readiness Doctor",
+        "title": "Check this computer for the kit",
         "description": (
-            "Diagnose local runtimes (Python, Node, Java, Docker, ffmpeg, xvfb-run, paramiko), "
-            "~/.minecraftkit/profiles.json chmod 0600 permissions, and catalog integrity with an A-D grade."
+            "Check which programs the kit can use here (Python, Node.js, Java, Docker, ffmpeg and others) and "
+            "whether its files are complete. Run it first when a tool fails. Returns each check and a grade."
         ),
         "inputSchema": {
             "type": "object",
@@ -2032,19 +2030,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_world_audit_integrity",
-        "title": "Pure-Python Minecraft World, Anvil .mca & Rollback Safety Auditor",
+        "title": "Check a world folder for damage",
         "description": (
-            "Audit a Minecraft world directory with zero JVM required: verifies level.dat GZIP header "
-            "& level.dat_old fallback (WORLD-001), session.lock (WORLD-002), Anvil .mca 4096-byte sector "
-            "alignment & 1024-slot chunk pointers (WORLD-003), corrupt playerdata/*.dat (WORLD-004), "
-            "and oversized region hotspots (WORLD-005)."
+            "Check a world folder for a damaged level.dat, region files or player data and for very large "
+            "regions. It only reads. Returns a grade and a list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "world_dir": {"type": "string"},
-                "require_session_lock_cleared": {"type": "boolean", "default": False},
-                "max_region_mb": {"type": "number", "minimum": 1.0, "default": 64.0},
+                "world_dir": {"type": "string", "description": "World folder that contains level.dat."},
+                "require_session_lock_cleared": {"type": "boolean", "default": False, "description": "Report a session.lock as a problem (server should be stopped)."},
+                "max_region_mb": {"type": "number", "minimum": 1.0, "default": 64.0, "description": "Report region files larger than this."},
             },
             "required": ["world_dir"],
             "additionalProperties": False,
@@ -2053,21 +2049,20 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_proxy_topology",
-        "title": "Velocity / Paper / Geyser-Floodgate Proxy Forwarding Security Auditor",
+        "title": "Check proxy forwarding between servers",
         "description": (
-            "Audit multi-server Velocity/Paper/Geyser proxy forwarding topology for legacy forwarding "
-            "(PROXY-001), weak/placeholder secrets (PROXY-002), secret or enabled mismatches (PROXY-003), "
-            "exposed wildcard backend online-mode=false UUID spoofing (PROXY-004), and Geyser/Floodgate "
-            "offline auth hazards (PROXY-005). Always redacts raw secrets."
+            "Check Velocity, Paper and Geyser configs together for forwarding mistakes that let players fake "
+            "their identity. Use mc_ops_audit_velocity_config for the proxy file alone. Returns a grade and a "
+            "list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "velocity_toml": {"type": "string", "default": ""},
-                "forwarding_secret": {"type": "string", "default": ""},
-                "paper_global_yml": {"type": "string", "default": ""},
-                "backend_server_properties": {"type": "string", "default": ""},
-                "geyser_config_yml": {"type": "string", "default": ""},
+                "velocity_toml": {"type": "string", "default": "", "description": "Contents of velocity.toml."},
+                "forwarding_secret": {"type": "string", "default": "", "description": "Contents of forwarding.secret; never returned."},
+                "paper_global_yml": {"type": "string", "default": "", "description": "Contents of the backend's paper-global.yml."},
+                "backend_server_properties": {"type": "string", "default": "", "description": "Contents of the backend's server.properties."},
+                "geyser_config_yml": {"type": "string", "default": "", "description": "Contents of Geyser's config.yml."},
             },
             "additionalProperties": False,
         },
@@ -2075,17 +2070,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_datapack_integrity",
-        "title": "Minecraft 1.21+ / 26.x Datapack Integrity & Performance Auditor",
+        "title": "Check a datapack folder",
         "description": (
-            "Audit a Minecraft datapack directory before deploying to Paper/Folia: flags deprecated 1.20 "
-            "plural folders on pack_format >= 48 (DP-001), pack.mcmeta version mismatches (DP-002), "
-            "malformed JSON files (DP-003), and unfiltered @e selectors or legacy NBT syntax in .mcfunction (DP-004)."
+            "Check a datapack folder for old folder names, a wrong pack format, broken JSON and slow selectors "
+            "in functions. Returns a grade and a list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "datapack_dir": {"type": "string"},
-                "target_mc_version": {"type": "string", "default": "1.21.4"},
+                "datapack_dir": {"type": "string", "description": "Datapack folder that contains pack.mcmeta."},
+                "target_mc_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version the files are for, e.g. 1.21.11."},
             },
             "required": ["datapack_dir"],
             "additionalProperties": False,
@@ -2094,23 +2088,25 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_ci_workflow",
-        "title": "GitHub Actions Autonomous Minecraft Plugin & Bot QA Workflow Generator",
+        "title": "Generate a plugin test workflow",
         "description": (
-            "Generate a ready-to-commit .github/workflows/mckit-autonomous-qa.yml combining Gradle/Maven build, "
-            "anti-OOM Tier-1 headless bot budget guard, mcstage real-server matrix, dark-mode HTML QA proof upload, "
-            "and SARIF v2.1.0 Code Scanning upload."
+            "Generate a GitHub Actions workflow that builds your plugin, starts a real Paper server on the "
+            "runner, lets bots play a scenario and fails when a check fails. Returns the workflow and the "
+            "scenario file."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugin_name": {"type": "string", "default": "MyPlugin"},
-                "build_tool": {"type": "string", "enum": ["gradle", "maven"], "default": "gradle"},
-                "platforms": {"type": "array", "items": {"type": "string"}},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "bot_preset": {"type": "string", "default": "rpg_shop_gui"},
-                "concurrent_bots": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
-                "include_sarif": {"type": "boolean", "default": True},
-                "include_html_proof": {"type": "boolean", "default": True},
+                "accept_eula": {"type": "boolean", "default": False, "description": "Must be true: you accept https://aka.ms/MinecraftEULA for the test server."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "plugin_name": {"type": "string", "default": "MyPlugin", "description": "Plugin name used in the generated text."},
+                "build_tool": {"type": "string", "enum": ["gradle", "maven"], "default": "gradle", "description": "Build tool of the plugin project: gradle or maven."},
+                "platforms": {"type": "array", "items": {"type": "string"}, "description": "Only paper; for other servers use mc_suite_generate_mcstage_suite."},
+                "mc_version": {"type": "string", "default": "1.21.11", "description": "Must be the version the runner starts (1.21.11)."},
+                "bot_preset": {"type": "string", "description": "Not supported: the runner uses a scenario file, which is generated for you."},
+                "concurrent_bots": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "Bots in the generated scenario."},
+                "include_sarif": {"type": "boolean", "default": True, "description": "Also check the bytecode and upload the findings to code scanning."},
+                "include_html_proof": {"type": "boolean", "default": True, "description": "Upload the report as an artifact."},
             },
             "additionalProperties": False,
         },
@@ -2118,45 +2114,44 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_record_stage_gif",
-        "title": "Off-Screen Bot Stage Storyboard PNG & Animated GIF Recorder",
+        "title": "Draw test steps as a storyboard",
         "description": (
-            "Render a multi-stage autonomous bot QA walkthrough (join -> auto-auth -> command -> GUI -> assert) "
-            "into a stitched off-screen PNG storyboard attached directly to chat as MCP image/png, plus optional "
-            "ffmpeg palettegen animated GIF export. Automatically redacts all AuthMe/nLogin passwords."
+            "Draw step results as a storyboard picture and, with ffmpeg and output_gif_path, an animated GIF. It "
+            "draws the data you pass, not game footage. Returns the PNG."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "bot_name": {"type": "string", "default": "MCKitQA"},
-                "server_target": {"type": "string", "default": "127.0.0.1:25565"},
-                "stages": {"type": "array", "items": {"type": "object"}},
-                "fps": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 1.0},
-                "output_gif_path": {"type": "string", "default": ""},
+                "bot_name": {"type": "string", "default": "MCKitQA", "description": "Bot name shown in the picture."},
+                "server_target": {"type": "string", "default": "127.0.0.1:25565", "description": "Server address shown in the picture."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": "Step results, each {name, status, chat, gui_title}."},
+                "fps": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 1.0, "description": "GIF pictures per second."},
+                "output_gif_path": {"type": "string", "default": "", "description": "Write an animated GIF to this file."},
             },
+            "required": ["stages"],
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": False},
     },
     {
         "name": "mc_ops_vps_ssh_preflight",
-        "title": "Headless VPS / Dedicated Minecraft Server Anti-OOM & Firewall Hardening Planner",
+        "title": "Plan memory and firewall for a VPS",
         "description": (
-            "Compute optimal Paper/Folia JVM heap & G1GC/Generational-ZGC flags leaving anti-OOM headroom "
-            "for OS + Tier-1 headless bot fleets + optional Docker Xvfb visual bots, plus ufw firewall rules "
-            "(isolating offline backends, RCON, and loopback mckit-bridge-plugin) and SFTP deployment checklist."
+            "Work out Java memory and flags for a VPS and the firewall rules it needs. It does not connect to "
+            "anything. Returns the start command, firewall commands and an SFTP checklist."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "vps_ram_gb": {"type": "number", "minimum": 1.0, "default": 8.0},
-                "vps_vcpu": {"type": "integer", "minimum": 1, "default": 4},
-                "proxy_mode": {"type": "string", "enum": ["standalone", "velocity-network", "bungeecord-network"], "default": "standalone"},
-                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "bridge_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25590},
-                "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575},
-                "rcon_enabled": {"type": "boolean", "default": False},
-                "concurrent_bots": {"type": "integer", "minimum": 0, "maximum": 25, "default": 5},
-                "enable_visual_docker_bot": {"type": "boolean", "default": False},
+                "vps_ram_gb": {"type": "number", "minimum": 1.0, "default": 8.0, "description": "Memory of the VPS in GB."},
+                "vps_vcpu": {"type": "integer", "minimum": 1, "default": 4, "description": "Number of CPU cores."},
+                "proxy_mode": {"type": "string", "enum": ["standalone", "velocity-network", "bungeecord-network"], "default": "standalone", "description": "Whether the server stands alone or behind a proxy."},
+                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Minecraft port."},
+                "bridge_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25590, "description": "Port of the kit's bridge plugin."},
+                "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575, "description": "RCON port."},
+                "rcon_enabled": {"type": "boolean", "default": False, "description": "RCON is switched on."},
+                "concurrent_bots": {"type": "integer", "minimum": 0, "maximum": 25, "default": 5, "description": "Number of bots to plan for."},
+                "enable_visual_docker_bot": {"type": "boolean", "default": False, "description": "Also reserve memory for a real client in Docker."},
             },
             "additionalProperties": False,
         },
@@ -2164,23 +2159,27 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_fabric_capture_script",
-        "title": "Off-Screen Fabric 1.21.4+ Xvfb Visual Capture & Orbit Recipe Generator",
+        "title": "Generate a client recording script",
         "description": (
-            "Generate a memory-capped off-screen Xvfb + Fabric mckit-client-mod capture manifest and shell "
-            "runner for real shader/CustomModelData/ModelEngine/GUI PNG+MP4 verification with zero desktop "
-            "window focus hijacking."
+            "Generate a Linux script that starts your own Minecraft client on a virtual screen, takes "
+            "screenshots and records a video. You must supply client_command, because the kit cannot ship a "
+            "client. The script fails if the client stops or draws nothing. Returns the script."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_host": {"type": "string", "default": "127.0.0.1"},
-                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "resolution": {"type": "string", "default": "1280x720"},
-                "bridge_socket_port": {"type": "integer", "minimum": 1024, "maximum": 65535, "default": 25595},
-                "captures": {"type": "array", "items": {"type": "object"}},
-                "record_mp4": {"type": "boolean", "default": True},
-                "memory_limit_mb": {"type": "integer", "minimum": 1024, "maximum": 4096, "default": 1600},
+                "client_command": {"type": "string", "description": "Required: the command that starts your client and joins the server, e.g. a Gradle runClient or launcher command."},
+                "server_host": {"type": "string", "default": "127.0.0.1", "description": "Server address, given to the client as MC_HOST."},
+                "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port, given to the client as MC_PORT."},
+                "mc_version": {"type": "string", "default": "1.21.11", "description": "Minecraft version, e.g. 1.21.11."},
+                "resolution": {"type": "string", "default": "1280x720", "description": "Picture size, e.g. 1280x720."},
+                "bridge_socket_port": {"type": "integer", "minimum": 1024, "maximum": 65535, "default": 25595, "description": "Not used; kept for older callers."},
+                "captures": {"type": "array", "items": {"type": "object"}, "description": (
+                    "Steps in order: {action: wait, seconds}, {action: screenshot, output: name.png} or {action: "
+                    "key, key: F1}."
+                )},
+                "record_mp4": {"type": "boolean", "default": True, "description": "Also record a video."},
+                "memory_limit_mb": {"type": "integer", "minimum": 1024, "maximum": 4096, "default": 1600, "description": "Java heap limit for the client in MB."},
             },
             "additionalProperties": False,
         },
@@ -2188,17 +2187,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_permissions_rbac",
-        "title": "LuckPerms / Vault / plugin.yml RBAC & Privilege-Escalation Security Auditor",
+        "title": "Check permissions for leaks",
         "description": (
-            "Audit plugin.yml permission defaults and LuckPerms group hierarchies for wildcard '*' leaks "
-            "(PERM-001), admin permissions with default: true (PERM-002), non-admin -> admin inheritance "
-            "escalation (PERM-003), cyclic group loops (PERM-004), and unguarded op/stop nodes (PERM-005)."
+            "Check plugin.yml permissions and LuckPerms groups for wildcards, admin rights given to everyone, "
+            "inheritance from admin groups and loops. Returns a grade and a list of findings, each with a "
+            "severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugin_yml": {"type": "string", "default": ""},
-                "groups": {"type": "object"},
+                "plugin_yml": {"type": "string", "default": "", "description": "Contents of plugin.yml."},
+                "groups": {"type": "object", "description": "Groups by name, each {permissions: [...], parents: [...]}."},
             },
             "additionalProperties": False,
         },
@@ -2206,18 +2205,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_diagnose_auth_plugin",
-        "title": "AuthMe / nLogin / OpeNLogin Security & Autonomous Bot-QA Auditor",
+        "title": "Check a login plugin's config",
         "description": (
-            "Audit AuthMe/nLogin/OpeNLogin/LimboAuth config.yml for weak password hashing (AUTH-001), "
-            "pre-auth chat/movement bypasses (AUTH-002), IP caps blocking multi-bot stress tests (AUTH-003), "
-            "excessive session timeouts (AUTH-004), and emit a redacted auto-auth bot profile."
+            "Check an AuthMe, nLogin, OpeNLogin or LimboAuth config for weak password hashing, actions allowed "
+            "before login and limits that block test bots. Returns a grade, findings and login settings for a "
+            "bot."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_yml": {"type": "string"},
-                "plugin_type": {"type": "string", "default": "authme"},
-                "staging_bot_testing": {"type": "boolean", "default": True},
+                "config_yml": {"type": "string", "description": "Contents of the plugin's config.yml."},
+                "plugin_type": {"type": "string", "default": "authme", "description": "authme, nlogin, openlogin or limboauth."},
+                "staging_bot_testing": {"type": "boolean", "default": True, "description": "Also report settings that block test bots."},
             },
             "required": ["config_yml"],
             "additionalProperties": False,
@@ -2226,21 +2225,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_generate_docker_stack",
-        "title": "Full-Stack Anti-OOM Minecraft Server + Headless Bot Grid Docker Compose Generator",
+        "title": "Generate a Docker Compose test server",
         "description": (
-            "Generate a complete docker-compose.mckit-full.yml pairing Paper/Folia/Purpur + loopback "
-            "mckit-bridge-plugin + optional Velocity proxy + memory-capped Tier-1 protocol bot pool + "
-            "optional single Tier-2 Xvfb visual capture bot (zero desktop tabs, zero focus lock)."
+            "Generate a docker-compose file with a Paper, Folia or Purpur server in offline mode, optional "
+            "Velocity, and bots that join it once. For local tests only; run it from a clone of the MinecraftKit "
+            "repository. Returns the file text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_type": {"type": "string", "enum": ["PAPER", "FOLIA", "PURPUR"], "default": "PAPER"},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "server_memory": {"type": "string", "default": "2G"},
-                "concurrent_bots": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
-                "include_velocity": {"type": "boolean", "default": False},
-                "include_visual_bot": {"type": "boolean", "default": True},
+                "server_type": {"type": "string", "enum": ["PAPER", "FOLIA", "PURPUR"], "default": "PAPER", "description": "Server software."},
+                "mc_version": {"type": "string", "default": "1.21.11", "description": "Minecraft version, e.g. 1.21.11."},
+                "server_memory": {"type": "string", "default": "2G", "description": "Server memory, e.g. 2G."},
+                "concurrent_bots": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8, "description": "Number of bots to plan for."},
+                "include_velocity": {"type": "boolean", "default": False, "description": "Add a Velocity proxy that uses your files from ./velocity."},
+                "include_visual_bot": {"type": "boolean", "default": False, "description": "Must be false: the kit has no Minecraft client to put into a container."},
             },
             "additionalProperties": False,
         },
@@ -2248,18 +2247,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_spark_profile",
-        "title": "Spark / Paper Timings Tick-Lag & Bottleneck Root-Cause Auditor",
+        "title": "Classify lag from a profile summary",
         "description": (
-            "Analyze Spark profiler or Paper Timings text/summaries to classify tick-loop bottlenecks: "
-            "entity AI (TICK-ENTITY), synchronous chunk/region I/O (TICK-CHUNK), GC STW pauses (TICK-GC), "
-            "blocking SQL/HTTP I/O on tick threads (TICK-BLOCKING-IO), and hotspot plugins (TICK-PLUGIN)."
+            "Sort the hot spots of a Spark or Timings text summary into entity AI, chunk loading, garbage "
+            "collection, blocking I/O or a plugin. Use mc_audit_spark_flamegraph for full stacks and "
+            "mc_ops_diagnose_spark_binary for files. Returns a grade and a list of findings, each with a "
+            "severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "profile_text": {"type": "string"},
-                "tps": {"type": "number", "default": 20.0},
-                "mspt": {"type": "number", "default": 25.0},
+                "profile_text": {"type": "string", "description": "Text copied from Spark or Timings."},
+                "tps": {"type": "number", "default": 20.0, "description": "Measured TPS."},
+                "mspt": {"type": "number", "default": 25.0, "description": "Measured milliseconds per tick."},
             },
             "required": ["profile_text"],
             "additionalProperties": False,
@@ -2268,19 +2268,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_simulate_economy_stress",
-        "title": "RPG Economy Arbitrage, Craft-Loop & Multi-Bot Dupe-Race Stress Planner",
+        "title": "Find money loops in shop prices",
         "description": (
-            "Audit shop buy/sell prices and crafting recipes for direct or crafting infinite-money arbitrage "
-            "(ECON-ARB-001) and negative/zero price exploits (ECON-NEG-002), and output a bounded concurrent "
-            "multi-bot race-condition QA stage plan."
+            "Check shop prices and recipes for ways to earn endless money and for zero or negative prices. "
+            "Returns a grade, the loops found and test steps for duplicate-purchase bugs."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "shop_items": {"type": "array", "items": {"type": "object"}},
-                "recipes": {"type": "array", "items": {"type": "object"}},
-                "tax_pct": {"type": "number", "minimum": 0.0, "maximum": 95.0, "default": 0.0},
-                "concurrent_bots": {"type": "integer", "minimum": 2, "maximum": 16, "default": 4},
+                "shop_items": {"type": "array", "items": {"type": "object"}, "description": "Items, each {id, buy_price, sell_price}."},
+                "recipes": {"type": "array", "items": {"type": "object"}, "description": "Recipes, each {output, output_qty, ingredients: {id: amount}}."},
+                "tax_pct": {"type": "number", "minimum": 0.0, "maximum": 95.0, "default": 0.0, "description": "Sales tax in percent."},
+                "concurrent_bots": {"type": "integer", "minimum": 2, "maximum": 16, "default": 4, "description": "Number of bots to plan for."},
             },
             "required": ["shop_items"],
             "additionalProperties": False,
@@ -2289,17 +2288,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_database_pool",
-        "title": "HikariCP / MySQL / MariaDB / SQLite / Redis Database Pool Auditor",
+        "title": "Check a database config",
         "description": (
-            "Audit Minecraft plugin database configurations for weak/default passwords (DB-001, redacted), "
-            "multi-server connection pool exhaustion (DB-002), dangerous connection-timeout/max-lifetime "
-            "(DB-003), unencrypted remote SQL (DB-004), and split-brain SQLite across proxy networks (DB-005)."
+            "Check a plugin's database config for weak passwords, too many connections, bad timeouts, "
+            "unencrypted remote access and SQLite shared between servers. Returns a grade and a list of "
+            "findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string"},
-                "network_server_count": {"type": "integer", "minimum": 1, "default": 1},
+                "config_text": {"type": "string", "description": "Contents of the config file; passwords are never returned."},
+                "network_server_count": {"type": "integer", "minimum": 1, "default": 1, "description": "Number of servers that use the same database."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2308,26 +2307,25 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_qa_generate_release_notes",
-        "title": "Bilingual (EN/VI) Modrinth / Hangar / SpigotMC / Discord Release Notes & QA Proof Generator",
+        "title": "Write plugin release notes",
         "description": (
-            "Generate ready-to-publish bilingual (English + Vietnamese) Modrinth/Hangar/SpigotMC Markdown "
-            "changelogs and Discord announcements embedding MinecraftKit autonomous bot QA stage badges, "
-            "Folia readiness, and anti-exploit grades."
+            "Write release notes in English, Vietnamese or both for Modrinth, Hangar, SpigotMC and Discord. Only "
+            "facts you pass are printed; anything left out is not mentioned. Returns Markdown and a Discord text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugin_name": {"type": "string"},
-                "version": {"type": "string"},
-                "mc_versions": {"type": "array", "items": {"type": "string"}},
-                "platforms": {"type": "array", "items": {"type": "string"}},
-                "highlights": {"type": "array", "items": {"type": "string"}},
-                "fixes": {"type": "array", "items": {"type": "string"}},
-                "qa_passed_stages": {"type": "integer", "minimum": 0, "default": 0},
-                "qa_total_stages": {"type": "integer", "minimum": 0, "default": 0},
-                "folia_ready": {"type": "boolean", "default": True},
-                "exploit_audit_grade": {"type": "string", "default": "A"},
-                "language": {"type": "string", "enum": ["bilingual", "en", "vi"], "default": "bilingual"},
+                "plugin_name": {"type": "string", "description": "Plugin name used in the generated text."},
+                "version": {"type": "string", "description": "Version of the plugin release."},
+                "mc_versions": {"type": "array", "items": {"type": "string"}, "description": "Supported Minecraft versions."},
+                "platforms": {"type": "array", "items": {"type": "string"}, "description": "Supported server software."},
+                "highlights": {"type": "array", "items": {"type": "string"}, "description": "New features, one per entry."},
+                "fixes": {"type": "array", "items": {"type": "string"}, "description": "Fixed bugs, one per entry."},
+                "qa_passed_stages": {"type": "integer", "minimum": 0, "default": 0, "description": "Test steps that passed."},
+                "qa_total_stages": {"type": "integer", "minimum": 0, "default": 0, "description": "Test steps that ran."},
+                "folia_ready": {"type": "boolean", "description": "State whether Folia is supported; left out, nothing is said."},
+                "exploit_audit_grade": {"type": "string", "description": "Grade you got from mc_audit_server_exploits, if any."},
+                "language": {"type": "string", "enum": ["bilingual", "en", "vi"], "default": "bilingual", "description": "Language of the text."},
             },
             "required": ["plugin_name", "version"],
             "additionalProperties": False,
@@ -2336,18 +2334,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_shader_pack",
-        "title": "Minecraft 1.21.4+ / 26.3 Vanilla Core & Iris/OptiFine GLSL Shader Auditor",
+        "title": "Check a GLSL shader file",
         "description": (
-            "Audit GLSL .fsh/.vsh shader source for Minecraft 1.21+ core-profile breaks: missing/legacy "
-            "#version (SHD-001), deprecated OpenGL 2.x built-ins like gl_ModelViewMatrix/texture2D (SHD-002), "
-            "unguarded discard (SHD-003), std140 vec3 UBO alignment bugs (SHD-004), and heavy loops (SHD-005)."
+            "Check one GLSL shader file for a missing #version, removed OpenGL functions, uniform layout "
+            "mistakes and heavy loops. Returns a grade and a list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "source": {"type": "string"},
-                "filename": {"type": "string", "default": "rendertype_entity_cutout.fsh"},
-                "target_mc_version": {"type": "string", "default": "1.21.4"},
+                "source": {"type": "string", "description": "Shader source code."},
+                "filename": {"type": "string", "default": "rendertype_entity_cutout.fsh", "description": "File name; its ending tells vertex from fragment shaders."},
+                "target_mc_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version the files are for, e.g. 1.21.11."},
             },
             "required": ["source"],
             "additionalProperties": False,
@@ -2356,18 +2353,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_compare_stage_runs",
-        "title": "Autonomous Bot QA Stage Replay Regression Comparator",
+        "title": "Compare two test runs",
         "description": (
-            "Compare baseline vs candidate autonomous bot QA stage run JSON results to flag PASS->FAIL "
-            "regressions, latency spikes above max_latency_increase_pct, and newly introduced server errors "
-            "with Markdown + JSON diff output."
+            "Compare the step results of two bot runs and report steps that now fail, became slower or log new "
+            "errors. Returns the differences and a Markdown table."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "baseline_stages": {"type": "array", "items": {"type": "object"}},
-                "candidate_stages": {"type": "array", "items": {"type": "object"}},
-                "max_latency_increase_pct": {"type": "number", "minimum": 1.0, "default": 30.0},
+                "baseline_stages": {"type": "array", "items": {"type": "object"}, "description": "Results of the earlier run, each {name, status, elapsed_ms, server_errors}."},
+                "candidate_stages": {"type": "array", "items": {"type": "object"}, "description": "Results of the new run in the same form."},
+                "max_latency_increase_pct": {"type": "number", "minimum": 1.0, "default": 30.0, "description": "Slowdown in percent that is still accepted."},
             },
             "required": ["baseline_stages", "candidate_stages"],
             "additionalProperties": False,
@@ -2376,20 +2372,20 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_probe_protocol_matrix",
-        "title": "Minecraft Java / ViaVersion / Bedrock-Geyser Protocol Compatibility Matrix",
+        "title": "Check which clients can join",
         "description": (
-            "Compute native vs ViaVersion/ViaBackwards/Geyser protocol compatibility across Minecraft "
-            "1.20.4 through 26.3, reporting exact wire protocol numbers, pack_format/datapack_format, "
-            "item_model overlay warnings, and recommended bot handshake protocol."
+            "Tell from version tables which client versions can join a server version, with or without "
+            "ViaVersion, ViaBackwards and Geyser. No server is contacted. Returns protocol numbers and pack "
+            "formats."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_version": {"type": "string", "default": "1.21.4"},
-                "client_versions": {"type": "array", "items": {"type": "string"}},
-                "has_viaversion": {"type": "boolean", "default": False},
-                "has_viabackwards": {"type": "boolean", "default": False},
-                "has_geyser": {"type": "boolean", "default": False},
+                "server_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version of the server."},
+                "client_versions": {"type": "array", "items": {"type": "string"}, "description": "Client versions to check."},
+                "has_viaversion": {"type": "boolean", "default": False, "description": "ViaVersion is installed."},
+                "has_viabackwards": {"type": "boolean", "default": False, "description": "ViaBackwards is installed."},
+                "has_geyser": {"type": "boolean", "default": False, "description": "Geyser is installed."},
             },
             "additionalProperties": False,
         },
@@ -2397,11 +2393,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_suite_full_ecosystem_doctor",
-        "title": "Unified SalyVn MinecraftKit & 10-Tool Ecosystem Readiness Scorecard",
+        "title": "Check the kit and companion tools",
         "description": (
-            "Run a comprehensive health check spanning local runtimes (Python, Node, Java, Docker, FFmpeg), "
-            "companion bridge-plugin & Fabric client-mod readiness, /mc:* skills, and all 10 integrated "
-            "SalyyS1 Minecraft CLI repos."
+            "Check this computer's programs, the kit's skills, the bridge plugin, the client mod and all "
+            "companion tools at once. Use mc_kit_self_doctor for a quick check. Returns what is ready and what "
+            "is missing."
         ),
         "inputSchema": {
             "type": "object",
@@ -2412,22 +2408,22 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_fingerprint_server",
-        "title": "1-Call Live Server Stack Fingerprinter (Java SLP + Bedrock UDP + Bridge + Bot Config)",
+        "title": "Identify a server",
         "description": (
-            "Fingerprint a live Minecraft server in one zero-GUI call (~15 MB RAM): probes Java TCP SLP, "
-            "optional Bedrock/Geyser RakNet UDP, and optional mckit-bridge-plugin health, then outputs the "
-            "detected brand (Paper/Folia/Purpur/Velocity), protocol ID, and ready-to-run headless bot config."
+            "Ping a Java server, and optionally its Bedrock port and bridge plugin, to find out its software and "
+            "version. Returns the findings and matching bot settings, or an error when the server does not "
+            "answer."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "host": {"type": "string", "description": "Server hostname or IP (default 127.0.0.1)."},
-                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565},
-                "probe_bedrock": {"type": "boolean", "default": False},
-                "bedrock_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 19132},
-                "bridge_url": {"type": "string", "description": "Optional loopback mckit-bridge-plugin URL."},
-                "bridge_token": {"type": "string", "description": "Optional X-MCKit-Token for bridge check."},
-                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 2.5},
+                "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
+                "probe_bedrock": {"type": "boolean", "default": False, "description": "Also ping the Bedrock port."},
+                "bedrock_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 19132, "description": "Bedrock UDP port."},
+                "bridge_url": {"type": "string", "description": "Address of the kit's bridge plugin, if installed."},
+                "bridge_token": {"type": "string", "description": "Access token of the bridge plugin; never returned."},
+                "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 2.5, "description": "Seconds to wait for an answer."},
             },
             "additionalProperties": False,
         },
@@ -2435,18 +2431,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_export_markdown_proof",
-        "title": "Secret-Redacted Markdown Bot QA Proof Exporter",
+        "title": "Format test results as Markdown",
         "description": (
-            "Render a paste-ready GitHub PR/Issue/Discord Markdown QA proof table from autonomous bot "
-            "stage results with guaranteed password, /login, /register, and token scrubbing."
+            "Turn step results that you supply into a Markdown table for a pull request or Discord. Passwords "
+            "and tokens are removed. Returns the text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "default": "127.0.0.1:25565"},
-                "tier": {"type": "string", "default": "tier1-protocol"},
-                "stages": {"type": "array", "items": {"type": "object"}},
-                "extra_secrets": {"type": "array", "items": {"type": "string"}},
+                "target": {"type": "string", "default": "127.0.0.1:25565", "description": "Server address shown in the table."},
+                "tier": {"type": "string", "default": "tier1-protocol", "description": "Bot type shown in the table."},
+                "stages": {"type": "array", "items": {"type": "object"}, "description": "Step results, each {name, status: PASS or FAIL, elapsed_ms, detail}."},
+                "extra_secrets": {"type": "array", "items": {"type": "string"}, "description": "Further words to remove from the text."},
             },
             "additionalProperties": False,
         },
@@ -2454,18 +2450,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_validate_stage_yaml",
-        "title": "Autonomous Bot Stage YAML/JSON Pre-Flight Security & Anti-OOM Validator",
+        "title": "Check a bot step file",
         "description": (
-            "Validate a MinecraftKit autonomous bot Stage YAML or JSON recipe before execution, catching "
-            "hardcoded plaintext passwords (STAGE-SEC-001), unknown actions (STAGE-ACT-001), missing "
-            "required params (STAGE-REQ-001), broken regex patterns (STAGE-REGEX-001), and desktop/visual "
-            "fleet RAM overflow (STAGE-OOM-001)."
+            "Check a bot step file for plain-text passwords, unknown actions, missing values, broken patterns "
+            "and too many bots for the memory. Run it before mc_bot_run_stages. Returns a grade and a list of "
+            "findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "yaml_text": {"type": "string", "description": "Bot stage recipe YAML or JSON string."},
-                "host_ram_gb": {"type": "number", "minimum": 1.0, "default": 8.0},
+                "yaml_text": {"type": "string", "description": "Contents of the YAML or JSON file."},
+                "host_ram_gb": {"type": "number", "minimum": 1.0, "default": 8.0, "description": "Memory of the computer that runs the bots."},
             },
             "required": ["yaml_text"],
             "additionalProperties": False,
@@ -2474,13 +2469,11 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_pack_audit_bundle",
-        "title": "Resource Pack Bundle Auditor (pack.mcmeta, 1.21.4+ items/, font/ Glyph Collisions)",
+        "title": "Check resource pack JSON passed as text",
         "description": (
-            "Audit an entire Minecraft resource pack file map (pack.mcmeta, assets/<ns>/items/*.json, "
-            "assets/<ns>/font/*.json, models/item/*.json) offline in pure Python, catching pack_format "
-            "mismatches (PACK-001), illegal uppercase resource paths (PACK-002), broken 1.21.4+ client "
-            "item model wrappers (PACK-003), bitmap font ascent>height & duplicate Unicode glyph codepoint "
-            "collisions (PACK-004), and deprecated overrides arrays (PACK-005)."
+            "Check resource pack JSON files that you pass as text: pack format, file names, item definitions and "
+            "font glyph conflicts. Use mc_pack_validate_textures for a folder with images. Returns a grade and a "
+            "list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
@@ -2489,7 +2482,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                     "type": "object",
                     "description": "Mapping of relative pack file path (e.g. 'pack.mcmeta', 'assets/myrpg/items/blade.json') to JSON string or object.",
                 },
-                "target_mc_version": {"type": "string", "default": "1.21.4"},
+                "target_mc_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version the files are for, e.g. 1.21.11."},
             },
             "required": ["files"],
             "additionalProperties": False,
@@ -2498,19 +2491,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_paper_config",
-        "title": "Paper / Purpur / Spigot / Folia Config Performance & Anti-Lag Auditor",
+        "title": "Check server configs for lag",
         "description": (
-            "Audit server.properties, bukkit.yml, spigot.yml, and paper-world-defaults.yml offline for "
-            "sync-chunk-writes stalls (CFG-001), oversized simulation/view distances (CFG-002), uncapped "
-            "mob spawns & hopper checks (CFG-003), treasure-map sync freezes & disabled anti-xray (CFG-004), "
-            "and compression/Folia chunk safety (CFG-005), returning an A-F score and copy-paste patches."
+            "Check server.properties, bukkit.yml, spigot.yml and Paper world settings for values that cause lag "
+            "at your player count. Returns a grade, findings and lines to paste."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string", "description": "Combined or individual server.properties / spigot.yml / bukkit.yml / paper-world-defaults.yml text."},
-                "expected_players": {"type": "integer", "minimum": 1, "default": 50},
-                "is_folia": {"type": "boolean", "default": False},
+                "config_text": {"type": "string", "description": "Contents of one or more of these files, one after the other."},
+                "expected_players": {"type": "integer", "minimum": 1, "default": 50, "description": "Players online at peak."},
+                "is_folia": {"type": "boolean", "default": False, "description": "The server runs Folia."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2519,18 +2510,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_velocity_config",
-        "title": "Velocity (velocity.toml) & BungeeCord Proxy Security & Forwarding Auditor",
+        "title": "Check a proxy config",
         "description": (
-            "Audit velocity.toml or BungeeCord config.yml offline for legacy/none forwarding spoofing "
-            "(VEL-001), unguarded offline-mode proxies (VEL-002), weak inline forwarding secrets (VEL-003, "
-            "strictly redacted), publicly exposed backend IPs (VEL-004), and kick-existing-players/"
-            "compression/failover misconfigurations (VEL-005)."
+            "Check a velocity.toml or BungeeCord config.yml for unsafe forwarding, offline mode without a login "
+            "plugin, weak secrets and exposed backends. Returns a grade, findings and lines to paste."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string", "description": "Raw velocity.toml or BungeeCord config.yml content."},
-                "has_auth_plugin": {"type": "boolean", "default": False},
+                "config_text": {"type": "string", "description": "Contents of velocity.toml or config.yml; secrets are never returned."},
+                "has_auth_plugin": {"type": "boolean", "default": False, "description": "A login plugin protects the proxy."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2539,24 +2528,24 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_generate_systemd_unit",
-        "title": "Hardened Linux systemd Service & Anti-OOM Unit Generator for Minecraft VPS",
+        "title": "Generate a systemd service",
         "description": (
-            "Generate production-hardened Linux systemd unit files and install commands for Paper, Folia, "
-            "Purpur, and Velocity servers with Generational ZGC or Aikar G1GC flags, MemoryHigh/MemoryMax "
-            "anti-OOM ceilings, and ProtectSystem=strict non-root sandboxing."
+            "Generate a systemd service for a Paper, Folia, Purpur or Velocity server with Java flags, memory "
+            "limits and a restricted user. Linux only; nothing is installed. Returns the unit file and install "
+            "commands."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "service_name": {"type": "string", "default": "mc-paper"},
-                "server_type": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper"},
-                "work_dir": {"type": "string", "default": "/srv/minecraft/paper"},
-                "jar_name": {"type": "string", "default": "paper.jar"},
-                "user": {"type": "string", "default": "minecraft"},
-                "heap_gb": {"type": "integer", "minimum": 1, "maximum": 256, "default": 8},
-                "gc_engine": {"type": "string", "enum": ["zgc", "g1gc"], "default": "zgc"},
-                "java_bin": {"type": "string", "default": "/usr/bin/java"},
-                "include_prestart_backup": {"type": "boolean", "default": True},
+                "service_name": {"type": "string", "default": "mc-paper", "description": "Name of the service."},
+                "server_type": {"type": "string", "enum": ["paper", "folia", "purpur", "velocity"], "default": "paper", "description": "Server software."},
+                "work_dir": {"type": "string", "default": "/srv/minecraft/paper", "description": "Server folder on the target machine."},
+                "jar_name": {"type": "string", "default": "paper.jar", "description": "Name of the server jar."},
+                "user": {"type": "string", "default": "minecraft", "description": "Linux user that runs the server."},
+                "heap_gb": {"type": "integer", "minimum": 1, "maximum": 256, "default": 8, "description": "Java heap in GB."},
+                "gc_engine": {"type": "string", "enum": ["zgc", "g1gc"], "default": "zgc", "description": "Garbage collector."},
+                "java_bin": {"type": "string", "default": "/usr/bin/java", "description": "Path of the java program."},
+                "include_prestart_backup": {"type": "boolean", "default": True, "description": "Check that the server jar exists before each start. No backup is made."},
             },
             "additionalProperties": False,
         },
@@ -2564,22 +2553,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_plan_disaster_recovery",
-        "title": "Anvil-Safe Minecraft Backup, RPO/RTO & Automated Restore-Drill Planner",
+        "title": "Plan backups and restore tests",
         "description": (
-            "Generate a crash-consistent live Minecraft backup & disaster recovery plan (RCON save-off -> "
-            "save-all flush -> encrypted restic S3/R2/B2/SFTP snapshot -> trap save-on), RPO/RTO storage "
-            "sizing, and an automated restore-verification drill using mcstage check-world + headless bot QA."
+            "Generate a backup script that pauses world saving correctly and uploads with restic, plus storage "
+            "estimates and restore test steps. Nothing is run. Returns the script and the plan."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_name": {"type": "string", "default": "MyRPGServer"},
-                "world_size_gb": {"type": "number", "minimum": 0.1, "default": 12.0},
-                "retention_days": {"type": "integer", "minimum": 1, "maximum": 365, "default": 14},
-                "backup_interval_hours": {"type": "integer", "minimum": 1, "maximum": 168, "default": 6},
-                "offsite_target": {"type": "string", "enum": ["s3", "r2", "b2", "sftp"], "default": "s3"},
-                "rcon_host": {"type": "string", "default": "127.0.0.1"},
-                "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575},
+                "server_name": {"type": "string", "default": "MyRPGServer", "description": "Server name shown in the result."},
+                "world_size_gb": {"type": "number", "minimum": 0.1, "default": 12.0, "description": "Size of the world folders in GB."},
+                "retention_days": {"type": "integer", "minimum": 1, "maximum": 365, "default": 14, "description": "Days to keep backups."},
+                "backup_interval_hours": {"type": "integer", "minimum": 1, "maximum": 168, "default": 6, "description": "Hours between backups."},
+                "offsite_target": {"type": "string", "enum": ["s3", "r2", "b2", "sftp"], "default": "s3", "description": "Where backups are uploaded."},
+                "rcon_host": {"type": "string", "default": "127.0.0.1", "description": "RCON address used by the script."},
+                "rcon_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25575, "description": "RCON port used by the script."},
             },
             "additionalProperties": False,
         },
@@ -2587,17 +2575,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_geyser_config",
-        "title": "GeyserMC & Floodgate Bedrock Crossplay Security & Bandwidth Auditor",
+        "title": "Check a Geyser or Floodgate config",
         "description": (
-            "Audit GeyserMC and Floodgate config.yml offline for insecure auth-type: offline (GEY-001), "
-            "publicly routed Java remote.address (GEY-002), empty Floodgate username-prefix collisions "
-            "(GEY-003), UDP compression misconfiguration (GEY-004), and production debug-mode overhead (GEY-005)."
+            "Check a Geyser or Floodgate config for offline login, a public backend address, an empty name "
+            "prefix and debug mode. Returns a grade, findings and lines to paste."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string", "description": "Raw GeyserMC and/or Floodgate config.yml content."},
-                "behind_velocity_or_bungee": {"type": "boolean", "default": True},
+                "config_text": {"type": "string", "description": "Contents of config.yml."},
+                "behind_velocity_or_bungee": {"type": "boolean", "default": True, "description": "Geyser runs with a proxy."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2606,20 +2593,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_audit_anti_cheat_compat",
-        "title": "GrimAC / Vulcan / Matrix / Polar Anti-Cheat, RPG Skill & QA Bot Compatibility Auditor",
+        "title": "Check anti-cheat compatibility",
         "description": (
-            "Audit anti-cheat stacks offline for stacked movement-check conflicts (AC-001), missing "
-            "PacketEvents dependencies (AC-002), MythicMobs/MMOCore/ModelEngine skill false kicks (AC-003), "
-            "Geyser/Floodgate Bedrock exemption gaps (AC-004), and QA bot LuckPerms bypass perms (AC-005)."
+            "Check a plugin list for several anti-cheats at once, a missing PacketEvents, RPG skills that cause "
+            "false kicks and missing Bedrock exemptions. Returns a grade, findings and permissions for test bots."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugins": {"type": "array", "items": {"type": "string"}},
-                "has_bedrock_geyser": {"type": "boolean", "default": False},
-                "floodgate_exempt_configured": {"type": "boolean", "default": False},
-                "bot_bypass_configured": {"type": "boolean", "default": False},
-                "config_text": {"type": "string", "default": ""},
+                "plugins": {"type": "array", "items": {"type": "string"}, "description": "Installed plugin names."},
+                "has_bedrock_geyser": {"type": "boolean", "default": False, "description": "Bedrock players can join through Geyser."},
+                "floodgate_exempt_configured": {"type": "boolean", "default": False, "description": "Bedrock players are already exempt."},
+                "bot_bypass_configured": {"type": "boolean", "default": False, "description": "Test bots already have bypass permissions."},
+                "config_text": {"type": "string", "default": "", "description": "Contents of the anti-cheat config."},
             },
             "required": ["plugins"],
             "additionalProperties": False,
@@ -2628,18 +2614,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_jvm_gc_log",
-        "title": "JVM G1GC / ZGC / Shenandoah GC Log Auditor & Pause Chart",
+        "title": "Check a garbage collection log",
         "description": (
-            "Audit Java 17/21 -Xlog:gc* logs offline for >50ms stop-the-world pauses (GC-001), "
-            "G1 humongous allocations/evacuation failures (GC-002), Full GC / ZGC Allocation Stalls (GC-003), "
-            "Metaspace churn (GC-004), and elevated GC overhead (GC-005) with inline PNG pause timeline chart."
+            "Read a Java -Xlog:gc* log and report long pauses, full collections, allocation stalls and high "
+            "overhead. Returns pause statistics, findings and a chart."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "log_text": {"type": "string"},
-                "tick_budget_ms": {"type": "number", "default": 50.0},
-                "attach_chart": {"type": "boolean", "default": True},
+                "log_text": {"type": "string", "description": "Contents of the GC log."},
+                "tick_budget_ms": {"type": "number", "default": 50.0, "description": "Pauses longer than this are reported (default 50)."},
+                "attach_chart": {"type": "boolean", "default": True, "description": "Attach a PNG chart to the answer."},
             },
             "required": ["log_text"],
             "additionalProperties": False,
@@ -2648,17 +2633,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_audit_mythic_mmo_yaml",
-        "title": "MythicMobs & MMOItems/MythicCrucible YAML Lag & Exploit Auditor",
+        "title": "Check MythicMobs and MMOItems files",
         "description": (
-            "Audit MythicMobs skill/mob and MMOItems/Crucible YAML offline for sub-5-tick ~onTimer loops (RPG-001), "
-            "oversized @EIR/@PIR >64-block chunk scans (RPG-002), >500 particle packet floods (RPG-003), "
-            "extreme/negative combat or economy stats (RPG-004), and unthrottled spam triggers missing Cooldown (RPG-005)."
+            "Check MythicMobs, MythicCrucible or MMOItems YAML for timers that run too often, huge target "
+            "ranges, particle floods, extreme numbers and missing cooldowns. Returns a grade and a list of "
+            "findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "yaml_text": {"type": "string"},
-                "ecosystem": {"type": "string", "default": "auto"},
+                "yaml_text": {"type": "string", "description": "Contents of the YAML file."},
+                "ecosystem": {"type": "string", "default": "auto", "description": "Plugin the file belongs to; auto detects it."},
             },
             "required": ["yaml_text"],
             "additionalProperties": False,
@@ -2667,24 +2652,24 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_qa_generate_discord_webhook_payload",
-        "title": "Secret-Redacted Discord Webhook Rich Embed QA Alert Builder",
+        "title": "Build a Discord webhook message",
         "description": (
-            "Generate a ready-to-POST Discord Webhook Rich Embed JSON payload summarizing autonomous bot QA stages, "
-            "TPS/MSPT telemetry, RAM footprint, and fail-role mentions with strict password/API-key redaction."
+            "Build the JSON for a Discord webhook message from test results that you supply. Nothing is sent. "
+            "Without results the verdict is NOT_RUN. Returns the payload with secrets removed."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_name": {"type": "string", "default": "MyMinecraftServer"},
-                "verdict": {"type": "string", "default": "PASS"},
-                "passed_stages": {"type": "integer", "default": 0},
-                "total_stages": {"type": "integer", "default": 0},
-                "tps": {"type": "number"},
-                "mspt_ms": {"type": "number"},
-                "bot_ram_mb": {"type": "integer", "default": 42},
-                "stage_lines": {"type": "array", "items": {"type": "string"}},
-                "report_url": {"type": "string", "default": ""},
-                "fail_mention_role_id": {"type": "string", "default": ""},
+                "server_name": {"type": "string", "default": "MyMinecraftServer", "description": "Server name shown in the result."},
+                "verdict": {"type": "string", "description": "PASS, WARN, FAIL, INCOMPLETE or NOT_RUN; worked out from the counts when left out."},
+                "passed_stages": {"type": "integer", "default": 0, "description": "Test steps that passed."},
+                "total_stages": {"type": "integer", "default": 0, "description": "Test steps that ran."},
+                "tps": {"type": "number", "description": "Measured TPS."},
+                "mspt_ms": {"type": "number", "description": "Measured milliseconds per tick."},
+                "bot_ram_mb": {"type": "integer", "description": "Memory used by the bots in MB."},
+                "stage_lines": {"type": "array", "items": {"type": "string"}, "description": "One line of text per step."},
+                "report_url": {"type": "string", "default": "", "description": "Link to the full report."},
+                "fail_mention_role_id": {"type": "string", "default": "", "description": "Discord role to mention when the result is a failure."},
             },
             "additionalProperties": False,
         },
@@ -2692,19 +2677,19 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_plan_proxy_migration",
-        "title": "BungeeCord / Waterfall to Velocity Modern Forwarding Migration Planner",
+        "title": "Plan a move from BungeeCord to Velocity",
         "description": (
-            "Generate a zero-downtime migration playbook from BungeeCord/Waterfall to Velocity modern forwarding, "
-            "including velocity.toml, paper-global.yml, plugin replacements, UFW backend-lock commands, and rollback plan."
+            "Write a migration plan from BungeeCord or Waterfall to Velocity with modern forwarding. Returns "
+            "config snippets, plugin replacements, firewall commands, steps and a way back."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "source_proxy": {"type": "string", "default": "waterfall"},
-                "backend_servers": {"type": "array", "items": {"type": "string"}},
-                "plugins": {"type": "array", "items": {"type": "string"}},
-                "has_bedrock_geyser": {"type": "boolean", "default": False},
-                "mc_version": {"type": "string", "default": "1.21.4"},
+                "source_proxy": {"type": "string", "default": "waterfall", "description": "Current proxy: bungeecord or waterfall."},
+                "backend_servers": {"type": "array", "items": {"type": "string"}, "description": "Backends as name:host:port."},
+                "plugins": {"type": "array", "items": {"type": "string"}, "description": "Plugins installed on the proxy."},
+                "has_bedrock_geyser": {"type": "boolean", "default": False, "description": "Bedrock players can join through Geyser."},
+                "mc_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version, e.g. 1.21.11."},
             },
             "additionalProperties": False,
         },
@@ -2712,38 +2697,40 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_load_test_report",
-        "title": "Multi-Bot Stress Test Latency & TPS Correlation Report + PNG Chart",
+        "title": "Summarize a load test",
         "description": (
-            "Analyze multi-bot stress benchmark latencies (p50/p95/p99), TPS drops, failure rates, and RAM savings vs "
-            "desktop Minecraft tabs, emitting an A-F grade, shields.io badge JSON, and inline PNG latency chart."
+            "Summarize join times and TPS that you measured during a load test, e.g. with "
+            "mc_bot_stress_benchmark. Returns percentiles, a grade, findings and a chart; TPS counts only if you "
+            "pass it."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_name": {"type": "string", "default": "MyMinecraftServer"},
-                "bot_count": {"type": "integer", "default": 10},
-                "join_latencies_ms": {"type": "array", "items": {"type": "number"}},
-                "tps_samples": {"type": "array", "items": {"type": "number"}},
-                "failed_joins": {"type": "integer", "default": 0},
-                "bot_ram_mb_total": {"type": "integer"},
-                "attach_chart": {"type": "boolean", "default": True},
+                "server_name": {"type": "string", "default": "MyMinecraftServer", "description": "Server name shown in the result."},
+                "bot_count": {"type": "integer", "default": 10, "description": "Number of bots."},
+                "join_latencies_ms": {"type": "array", "items": {"type": "number"}, "description": "Join times in milliseconds."},
+                "tps_samples": {"type": "array", "items": {"type": "number"}, "description": "TPS values measured during the test."},
+                "failed_joins": {"type": "integer", "default": 0, "description": "Number of failed joins."},
+                "bot_ram_mb_total": {"type": "integer", "description": "Memory used by all bots in MB."},
+                "attach_chart": {"type": "boolean", "default": True, "description": "Attach a PNG chart to the answer."},
             },
+            "required": ["join_latencies_ms"],
             "additionalProperties": False,
         },
         "annotations": {"readOnlyHint": True},
     },
     {
         "name": "mc_ops_audit_crontab_backups",
-        "title": "Minecraft VPS Crontab & Backup Shell Script Safety Auditor",
+        "title": "Check a backup script",
         "description": (
-            "Audit Linux crontab and backup shell scripts offline for hot world backups missing save-off/save-all flush (CRON-001), "
-            "over-frequent schedules (CRON-002), hardcoded RCON/S3/Restic secrets (CRON-003), missing pruning (CRON-004), "
-            "and missing offsite/integrity verification (CRON-005)."
+            "Check a crontab or backup shell script for copying a world while it is being saved, plain-text "
+            "secrets, no clean-up and no copy elsewhere. Returns a grade and a list of findings, each with a "
+            "severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "script_text": {"type": "string"},
+                "script_text": {"type": "string", "description": "Contents of the crontab or script."},
             },
             "required": ["script_text"],
             "additionalProperties": False,
@@ -2752,15 +2739,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_skript_code",
-        "title": "Skript (.sk) TPS Performance & Command-Injection Security Auditor",
+        "title": "Check a Skript file",
         "description": (
-            "Audit Skript (.sk) scripts offline for sub-5-tick/on-any-move loops (SK-001), world-wide entity/block scans (SK-002), "
-            "unsanitized console command OP injection (SK-003), unbounded persistent list variables (SK-004), and sync SQL/HTTP (SK-005)."
+            "Check a Skript (.sk) file for loops that run too often, scans of all entities or blocks, unsafe "
+            "console commands and lists that grow forever. Returns a grade and a list of findings, each with a "
+            "severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "skript_text": {"type": "string"},
+                "skript_text": {"type": "string", "description": "Contents of the .sk file."},
             },
             "required": ["skript_text"],
             "additionalProperties": False,
@@ -2769,21 +2757,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_plan_multiserver_mesh",
-        "title": "Velocity + N-Backend Multi-Server Autonomous Bot QA Mesh Planner",
+        "title": "Plan bot tests across a network",
         "description": (
-            "Plan an anti-OOM autonomous bot QA mesh across a Velocity proxy and N Paper/Folia backends with staggered joins, "
-            "/server transfer stages, companion bridge loopback URLs, RAM savings vs desktop tabs, and cloud offload advice."
+            "Plan how to spread test bots over a Velocity proxy and its backend servers. Nothing is contacted. "
+            "Returns bots per server, memory needs and test steps."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "proxy_host": {"type": "string", "default": "play.example.net"},
-                "proxy_port": {"type": "integer", "default": 25565},
-                "backends": {"type": "array", "items": {"type": "string"}},
-                "bots_per_backend": {"type": "integer", "default": 2},
-                "include_visual_xvfb": {"type": "boolean", "default": False},
-                "has_bedrock_geyser": {"type": "boolean", "default": False},
-                "mc_version": {"type": "string", "default": "1.21.4"},
+                "proxy_host": {"type": "string", "default": "play.example.net", "description": "Proxy address."},
+                "proxy_port": {"type": "integer", "default": 25565, "description": "Proxy port."},
+                "backends": {"type": "array", "items": {"type": "string"}, "description": "Names of the backend servers."},
+                "bots_per_backend": {"type": "integer", "default": 2, "description": "Bots per server (1-8)."},
+                "include_visual_xvfb": {"type": "boolean", "default": False, "description": "Also plan one container that runs a real client without a screen (needs far more memory)."},
+                "has_bedrock_geyser": {"type": "boolean", "default": False, "description": "Bedrock players can join through Geyser."},
+                "mc_version": {"type": "string", "default": "1.21.4", "description": "Minecraft version, e.g. 1.21.11."},
             },
             "additionalProperties": False,
         },
@@ -2791,18 +2779,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_spark_heap_summary",
-        "title": "Spark /spark heapsummary Memory Leak & Retainer Auditor",
+        "title": "Check a heap summary for leaks",
         "description": (
-            "Audit Spark /spark heapsummary output offline for leaked CraftPlayer references (HEAP-001), "
-            ">35% heap single-class retainers (HEAP-002), excessive LevelChunk retention (HEAP-003), "
-            "ArmorStand/Display/ModelEngine entity leaks (HEAP-004), and unclosed JDBC/HikariCP handles (HEAP-005)."
+            "Read the text of a Spark heap summary and report objects that suggest a memory leak: players, "
+            "chunks, display entities or database connections that are kept. Returns a grade and a list of "
+            "findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "heap_text": {"type": "string"},
-                "online_players": {"type": "integer", "default": 20},
-                "total_heap_mb": {"type": "number", "default": 4096.0},
+                "heap_text": {"type": "string", "description": "Text copied from /spark heapsummary."},
+                "online_players": {"type": "integer", "default": 20, "description": "Players online when it was taken."},
+                "total_heap_mb": {"type": "number", "default": 4096.0, "description": "Java heap size in MB."},
             },
             "required": ["heap_text"],
             "additionalProperties": False,
@@ -2811,21 +2799,23 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_generate_ci_matrix_workflow",
-        "title": "GitHub Actions Autonomous Headless Bot QA Workflow Generator",
+        "title": "Generate a test workflow for your scenario",
         "description": (
-            "Generate a ready-to-commit .github/workflows/mckit-bot-qa.yml running Tier-1 headless protocol bots "
-            "(~42 MB RAM, 0 GUI) against an ephemeral Paper/Folia server with secret-safe AuthMe handling and HTML/PNG artifact uploads."
+            "Generate the same workflow as mc_bot_generate_ci_workflow for a bot scenario file that you keep in "
+            "your repository. Without stage_file it adds a general scenario. Returns the workflow text."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "plugin_name": {"type": "string", "default": "MyPlugin"},
-                "build_tool": {"type": "string", "default": "gradle"},
-                "mc_version": {"type": "string", "default": "1.21.4"},
-                "server_type": {"type": "string", "default": "paper"},
-                "stage_file": {"type": "string", "default": ".mckit-stages.yml"},
-                "concurrent_bots": {"type": "integer", "default": 2},
-                "upload_html_proof": {"type": "boolean", "default": True},
+                "accept_eula": {"type": "boolean", "default": False, "description": "Must be true: you accept https://aka.ms/MinecraftEULA for the test server."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "plugin_name": {"type": "string", "default": "MyPlugin", "description": "Plugin name used in the generated text."},
+                "build_tool": {"type": "string", "default": "gradle", "description": "Build tool of the plugin project: gradle or maven."},
+                "mc_version": {"type": "string", "default": "1.21.11", "description": "Must be the version the runner starts (1.21.11)."},
+                "server_type": {"type": "string", "default": "paper", "description": "Only paper is supported."},
+                "stage_file": {"type": "string", "description": "Your scenario .json in the format of bot/scenario-runner.mjs."},
+                "concurrent_bots": {"type": "integer", "default": 2, "description": "Bots in the generated scenario."},
+                "upload_html_proof": {"type": "boolean", "default": True, "description": "Add a report upload."},
             },
             "additionalProperties": False,
         },
@@ -2833,17 +2823,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_worldguard_regions",
-        "title": "WorldGuard regions.yml Grief-Prevention & Flag-Inheritance Auditor",
+        "title": "Check WorldGuard regions",
         "description": (
-            "Audit WorldGuard regions.yml offline for missing spawn anti-grief deny flags (WG-001), "
-            "__global__ build:allow on hubs (WG-002), use:deny NPC traps (WG-003), console-command flags (WG-004), "
-            "and priority:0 overlap hazards (WG-005)."
+            "Check a WorldGuard regions.yml for spawn areas without protection, building allowed everywhere, "
+            "blocked NPC clicks and overlapping regions with the same priority. Returns a grade and a list of "
+            "findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "yaml_text": {"type": "string"},
-                "is_hub_world": {"type": "boolean", "default": False},
+                "yaml_text": {"type": "string", "description": "Contents of regions.yml."},
+                "is_hub_world": {"type": "boolean", "default": False, "description": "The world is a hub where nobody should build."},
             },
             "required": ["yaml_text"],
             "additionalProperties": False,
@@ -2852,16 +2842,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_audit_economy_config",
-        "title": "EssentialsX / ShopGUI+ / AuctionHouse Arbitrage & Anti-Dupe Auditor",
+        "title": "Check economy and shop configs",
         "description": (
-            "Audit economy and shop YAML configs offline for infinite-money buyPrice<=sellPrice arbitrage loops (ECO-001), "
-            "negative taxes or IEEE-754 max-money overflows (ECO-002), alt-farm starting balances (ECO-003), "
-            "disabled economy logs (ECO-004), and zero purchase cooldown packet races (ECO-005)."
+            "Check EssentialsX, ShopGUI+ or AuctionHouse configs for items that sell for more than they cost, "
+            "negative taxes, missing logs and no purchase delay. Returns a grade and a list of findings, each "
+            "with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string"},
+                "config_text": {"type": "string", "description": "Contents of the YAML file."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2870,15 +2860,15 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_bukkit_spigot_yml",
-        "title": "bukkit.yml & spigot.yml Anti-Lag & Forwarding Auditor",
+        "title": "Check bukkit.yml and spigot.yml",
         "description": (
-            "Audit bukkit.yml and spigot.yml offline for high monster spawn limits (SPG-001), wide entity activation ranges (SPG-002), "
-            "small item merge radii (SPG-003), oversized mob-spawn-range (SPG-004), and legacy bungeecord:true spoofing risk (SPG-005)."
+            "Check bukkit.yml and spigot.yml for high spawn limits, wide activation ranges, small merge radii "
+            "and unsafe BungeeCord mode. Returns a grade and a list of findings, each with a severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "config_text": {"type": "string"},
+                "config_text": {"type": "string", "description": "Contents of one or both files."},
             },
             "required": ["config_text"],
             "additionalProperties": False,
@@ -2887,16 +2877,17 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_ops_audit_plugin_yml",
-        "title": "plugin.yml & paper-plugin.yml Manifest Security & Folia Auditor",
+        "title": "Check plugin.yml",
         "description": (
-            "Audit plugin.yml / paper-plugin.yml offline for missing api-version (PLG-001), missing folia-supported flag (PLG-002), "
-            "unguarded commands (PLG-003), default:true admin permissions (PLG-004), and missing main class (PLG-005)."
+            "Check a plugin.yml or paper-plugin.yml for a missing main class, api-version or Folia flag and for "
+            "commands and permissions open to everyone. Returns a grade and a list of findings, each with a "
+            "severity and a fix."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "manifest_text": {"type": "string"},
-                "target_folia": {"type": "boolean", "default": False},
+                "manifest_text": {"type": "string", "description": "Contents of plugin.yml or paper-plugin.yml."},
+                "target_folia": {"type": "boolean", "default": False, "description": "The plugin must run on Folia."},
             },
             "required": ["manifest_text"],
             "additionalProperties": False,
@@ -2905,21 +2896,21 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_bot_plan_soak_test",
-        "title": "Overnight / 24h Autonomous Bot Soak-Test & Heap-Leak Slope Planner",
+        "title": "Plan a long-running bot test",
         "description": (
-            "Plan a multi-hour anti-OOM headless bot soak test (~42 MB/bot, 0 GUI) with Bridge /api/v1/memory & TPS sampling "
-            "guardrails, heap-growth leak thresholds, and Oracle Always-Free 24GB ARM64 cloud offload."
+            "Plan a test of several hours that looks for memory leaks: bots, sampling and limits for memory "
+            "growth and TPS. Nothing is run. Returns the schedule and the limits."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "server_host": {"type": "string", "default": "127.0.0.1"},
-                "server_port": {"type": "integer", "default": 25565},
-                "duration_hours": {"type": "integer", "default": 8},
-                "concurrent_bots": {"type": "integer", "default": 6},
-                "sample_interval_sec": {"type": "integer", "default": 60},
-                "max_heap_growth_mb_per_hour": {"type": "number", "default": 25.0},
-                "min_tps_floor": {"type": "number", "default": 19.0},
+                "server_host": {"type": "string", "default": "127.0.0.1", "description": "Server host name or IP address."},
+                "server_port": {"type": "integer", "default": 25565, "description": "Server port."},
+                "duration_hours": {"type": "integer", "default": 8, "description": "Length of the test in hours."},
+                "concurrent_bots": {"type": "integer", "default": 6, "description": "Number of bots to plan for."},
+                "sample_interval_sec": {"type": "integer", "default": 60, "description": "Seconds between measurements."},
+                "max_heap_growth_mb_per_hour": {"type": "number", "default": 25.0, "description": "Memory growth that counts as a leak."},
+                "min_tps_floor": {"type": "number", "default": 19.0, "description": "Lowest acceptable TPS."},
             },
             "additionalProperties": False,
         },
@@ -2927,17 +2918,18 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_qa_generate_executive_scorecard",
-        "title": "Unified Executive Release-Readiness Scorecard (GO/NO-GO + PNG Dashboard)",
+        "title": "Combine grades into a release decision",
         "description": (
-            "Aggregate multiple MinecraftKit audit & autonomous bot QA grades into a single GO / CONDITIONAL-GO / NO-GO "
-            "release decision with Markdown PR table, shields.io badge JSON, and an auto-attached inline PNG scorecard dashboard."
+            "Combine the grades of several checks into one GO, CONDITIONAL-GO or NO-GO decision. It uses only "
+            "the grades you pass, and every check needs one. Returns the decision, blockers, a Markdown table "
+            "and a picture."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "release_name": {"type": "string", "default": "Server Release"},
-                "checks": {"type": "array", "items": {"type": "object"}},
-                "attach_chart": {"type": "boolean", "default": True},
+                "release_name": {"type": "string", "default": "Server Release", "description": "Name of the release."},
+                "checks": {"type": "array", "items": {"type": "object"}, "description": "Checks, each {name, grade: A-F, detail}."},
+                "attach_chart": {"type": "boolean", "default": True, "description": "Attach a PNG chart to the answer."},
             },
             "required": ["checks"],
             "additionalProperties": False,
@@ -2946,21 +2938,24 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "mc_pack_deploy_custom_content",
-        "title": "Nexo / CraftEngine / ItemsAdder Custom Content Generator & Safe Deployer",
+        "title": "Create and deploy Nexo, CraftEngine or ItemsAdder items",
         "description": (
-            "Turn a vanilla resource pack folder plus a small item spec (items, note-block blocks, furniture, "
-            "CraftEngine ModelEngine furniture) into documented Nexo items/ + pack/external_packs/ and CraftEngine "
-            "resources/<pack>/ configs (ItemsAdder contents/<namespace>/ on request), then plan (diff), apply (backup + atomic write) or roll back on a local "
-            "server folder or over SFTP, with optional RCON reload (nexo reload / ce reload all / iazip)."
+            "Turn a resource pack folder and a list of items into config files for Nexo, CraftEngine or "
+            "ItemsAdder. 'generate' returns the files, 'plan' compares them with the server, 'apply' writes them "
+            "with a backup and 'rollback' restores it."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["generate", "plan", "apply", "rollback"], "default": "plan"},
-                "spec": {"type": "object", "description": "{pack: {name, namespace, author?, version?, description?}, items: [{id, kind?: item|block|furniture, display_name?, material?, lore?, texture? | model?, hardness?, hitbox?: solid|none, seat?: [x,y,z], modelengine_model?}]}"},
+                "action": {"type": "string", "enum": ["generate", "plan", "apply", "rollback"], "default": "plan", "description": "What to do. Only apply and rollback change files."},
+                "spec": {"type": "object", "description": (
+                    "Content to create: {pack: {name, namespace}, items: [{id, kind: item, block or furniture, "
+                    "display_name, material, lore, texture or model, hardness, hitbox, seat, "
+                    "modelengine_model}]}."
+                )},
                 "pack_dir": {"type": "string", "description": "Local vanilla resource pack folder containing assets/."},
-                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine", "itemsadder"]}, "description": "Default ['nexo', 'craftengine']."},
-                "target": {"type": "string", "enum": ["local", "sftp"], "default": "local"},
+                "platforms": {"type": "array", "items": {"type": "string", "enum": ["nexo", "craftengine", "itemsadder"]}, "description": "Plugins to write for (default nexo and craftengine)."},
+                "target": {"type": "string", "enum": ["local", "sftp"], "default": "local", "description": "Local folder or SFTP server."},
                 "server_root": {"type": "string", "description": "Local server folder (target=local)."},
                 "sftp": {
                     "type": "object",
@@ -2974,6 +2969,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                         "remote_root": {"type": "string", "description": "Remote server folder (default '/')."},
                     },
                     "additionalProperties": False,
+                    "description": "SFTP connection for target=sftp; needs the Python package paramiko.",
                 },
                 "backup_id": {"type": "string", "description": "Backup id returned by apply (action=rollback)."},
                 "reload": {
@@ -2986,6 +2982,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                         "dry_run": {"type": "boolean", "default": True},
                     },
                     "additionalProperties": False,
+                    "description": "Optional reload command over RCON after apply; dry_run is true unless you change it.",
                 },
             },
             "additionalProperties": False,
@@ -3967,7 +3964,7 @@ class MinecraftKitMcpServer:
 
     def __init__(self, root: Path | None = None) -> None:
         self.store = CatalogStore(root or SCRIPTS_DIR.parent)
-        self.bot_hub = bot_session_hub.BotSessionHub(max_sessions=16, idle_timeout_seconds=300.0)
+        self.bot_hub = bot_session_hub.BotSessionHub(kit_root=self.store.root)
         self._handlers = {
             "mc_search_api": self._tool_search_api,
             "mc_list_plugins": self._tool_list_plugins,
@@ -4076,6 +4073,7 @@ class MinecraftKitMcpServer:
             self._handlers[aseprite_tool] = self._aseprite_handler(aseprite_tool)
         for studio_tool in studio_bridge.TOOL_NAMES:
             self._handlers[studio_tool] = self._studio_handler(studio_tool)
+        self._schemas = {tool["name"]: tool["inputSchema"] for tool in TOOL_DEFINITIONS}
 
     @staticmethod
     def _aseprite_handler(tool_name: str) -> Any:
@@ -4165,18 +4163,12 @@ class MinecraftKitMcpServer:
                 "version": self.store.kit_version(),
             },
             "instructions": (
-                "Offline Minecraft engineering knowledge server backed by Salyyy Minecraft Kit catalogs. "
-                "Use mc_route_skill first to select the right mc:* engineering domain, mc_version_capabilities "
-                "to pin exact Minecraft/protocol/pack formats, mc_search_sources for reviewed upstream GitHub "
-                "repositories, mc_list_plugins / mc_search_api / mc_inspect_type for verified RPG plugin bytecode "
-                "hierarchies and signatures, mc_generate_pack_overlay, mc_validate_item_components, and mc_audit_datapack "
-                "for multi-version pack.mcmeta, Paper 26.3 item components, and datapack recipe/tag validation, "
-                "and mc_audit_gradle_build / mc_audit_paper_plugin_yml / mc_audit_server_properties / "
-                "mc_audit_packet_codec / mc_audit_sql_persistence / mc_profile_chunk_io_barriers / "
-                "mc_folia_migration_advisor / mc_analyze_folia_scheduler_trace / mc_audit_spark_flamegraph / "
-                "mc_correlate_spark_jfr_traces / mc_diagnose_server_log / mc_diagnose_crash_report for static build, "
-                "descriptor, network/Netty wire codecs, HikariCP/SQLite persistence, Moonrise chunk I/O barriers, "
-                "4-domain Folia scheduler affinity, Spark/JFR trace correlation, and crash-log/report verification."
+                "Tools for Minecraft Java servers, plugins, mods and packs. Start with mc_route_skill when the task is "
+                "broad. Look facts up instead of guessing: mc_version_capabilities for versions and pack formats, "
+                "mc_search_api and mc_inspect_type for plugin APIs, mc_search_sources for upstream repositories. "
+                "The mc_audit_* and mc_*_audit_* tools check text or files you pass and change nothing. Tools that can "
+                "change a server have dry_run, which is true by default. Results marked 'simulated' did not involve a "
+                "real server. When a tool fails, mc_kit_self_doctor shows which programs are missing."
             ),
         }
 
@@ -4391,12 +4383,16 @@ class MinecraftKitMcpServer:
             return self._error_response(msg_id, INVALID_PARAMS, "Tool 'arguments' must be a JSON object.")
 
         try:
-            outcome = handler(arguments)
+            outcome = handler(tool_contract.check_arguments(self._schemas[name], arguments))
+            text, is_error = tool_contract.finish_text(outcome.text, outcome.is_error)
+            images = outcome.images
         except Exception as error:  # noqa: BLE001
-            outcome = ToolOutcome(f"{type(error).__name__}: {error}", is_error=True)
+            text, is_error, images = tool_contract.describe_exception(error), True, ()
+            if text.startswith(tool_contract.INTERNAL_ERROR_PREFIX):
+                traceback.print_exc(file=sys.stderr)
 
-        content_blocks: list[dict[str, Any]] = [{"type": "text", "text": outcome.text}]
-        for b64_data, mime_type in outcome.images:
+        content_blocks: list[dict[str, Any]] = [{"type": "text", "text": text}]
+        for b64_data, mime_type in images:
             content_blocks.append({
                 "type": "image",
                 "data": b64_data,
@@ -4407,7 +4403,7 @@ class MinecraftKitMcpServer:
             msg_id,
             {
                 "content": content_blocks,
-                "isError": outcome.is_error,
+                "isError": is_error,
             },
         )
 
@@ -11034,26 +11030,24 @@ class MinecraftKitMcpServer:
         return ToolOutcome(_pretty_json(payload))
 
     def _tool_bot_run_stages(self, args: dict[str, Any]) -> ToolOutcome:
-        capture = bool(args.get("capture_snapshot", True))
         payload = bot_engine.run_bot_stages(
             host=str(args.get("host", "127.0.0.1")),
             port=int(args.get("port", 25565)),
             username=str(args.get("username", "MCKitTester")),
-            version=str(args.get("version", "1.21.4")),
+            version=str(args.get("version", "")),
             password=str(args.get("password", "")),
             tier=str(args.get("tier", "tier1-protocol")),
             mode=str(args.get("mode", "auto")),
             stages=args.get("stages"),
             initial_state=args.get("initial_state"),
-            capture_snapshot=capture,
+            capture_snapshot=bool(args.get("capture_snapshot", True)),
             root_dir=self.store.root,
         )
-        b64_png = payload.pop("snapshot_png_base64", None)
-        images: tuple[tuple[str, str], ...] = ()
-        if capture and isinstance(b64_png, str) and b64_png:
+        picture = payload.pop("snapshot_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
+        if images:
             payload["snapshot_attached_as_mcp_image"] = True
-            images = ((b64_png, "image/png"),)
-        return ToolOutcome(_pretty_json(payload), is_error=False, images=images)
+        return ToolOutcome(_pretty_json(payload), images=images)
 
     def _tool_bot_inspect_session(self, args: dict[str, Any]) -> ToolOutcome:
         state = args.get("state")
@@ -11079,14 +11073,10 @@ class MinecraftKitMcpServer:
             server_host=str(args.get("server_host", "host.docker.internal")),
             server_port=int(args.get("server_port", 25565)),
             protocol_bots=int(args.get("protocol_bots", 8)),
-            visual_bots=int(args.get("visual_bots", 1)),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            visual_bots=int(args.get("visual_bots", 0)),
+            mc_version=str(args.get("mc_version", "1.21.11")),
         )
-        return ToolOutcome(_pretty_json({
-            "filename": "docker-compose.testgrid.yml",
-            "screen_lock_free": True,
-            "compose_yaml": compose_yaml,
-        }))
+        return ToolOutcome(_pretty_json({"filename": "docker-compose.testgrid.yml", "compose_yaml": compose_yaml}))
 
     def _tool_hosting_connect_plan(self, args: dict[str, Any]) -> ToolOutcome:
         domain = args.get("domain")
@@ -11190,7 +11180,7 @@ class MinecraftKitMcpServer:
     def _tool_run_qa_pipeline(self, args: dict[str, Any]) -> ToolOutcome:
         payload = toolchain_bridge.run_qa_pipeline(
             project_name=str(args.get("project_name", "MinecraftPlugin")),
-            target_mc_version=str(args.get("target_mc_version", "26.3")),
+            target_mc_version=str(args.get("target_mc_version", "")),
             plugin_jar=str(args.get("plugin_jar", "")),
             resource_pack_dir=str(args.get("resource_pack_dir", "")),
             server_host=str(args.get("server_host", "127.0.0.1")),
@@ -11206,12 +11196,12 @@ class MinecraftKitMcpServer:
             stages=args.get("stages"),
             initial_bot_state=args.get("initial_bot_state"),
             root_dir=self.store.root,
+            simulate=bool(args.get("simulate", False)),
         )
-        b64_png = payload.pop("snapshot_png_base64", None)
-        images: tuple[tuple[str, str], ...] = ()
-        if isinstance(b64_png, str) and b64_png:
+        picture = payload.pop("snapshot_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
+        if images:
             payload["snapshot_attached_as_mcp_image"] = True
-            images = ((b64_png, "image/png"),)
         return ToolOutcome(_pretty_json(payload), images=images)
 
     def _tool_ops_profile_vault(self, args: dict[str, Any]) -> ToolOutcome:
@@ -11242,13 +11232,14 @@ class MinecraftKitMcpServer:
             host=str(args.get("host", "127.0.0.1")),
             port=int(args.get("port", 25565)),
             username=str(args.get("username", "MCKitFreeBot")),
-            version=str(args.get("version", "1.21.4")),
+            version=str(args.get("version", "")),
             password=str(args.get("password", "")),
             tier=str(args.get("tier", "tier1-protocol")),
             initial_state=args.get("initial_state"),
+            simulate=bool(args.get("simulate", False)),
         )
-        b64_png = payload.pop("snapshot_png_base64", None)
-        images = ((b64_png, "image/png"),) if isinstance(b64_png, str) and b64_png else ()
+        picture = payload.pop("snapshot_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
         if images:
             payload["snapshot_attached_as_mcp_image"] = True
         return ToolOutcome(_pretty_json(payload), images=images)
@@ -11264,8 +11255,8 @@ class MinecraftKitMcpServer:
             mock_gui=args.get("mock_gui"),
             capture_snapshot=bool(args.get("capture_snapshot", True)),
         )
-        b64_png = payload.pop("snapshot_png_base64", None)
-        images = ((b64_png, "image/png"),) if isinstance(b64_png, str) and b64_png else ()
+        picture = payload.pop("snapshot_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
         if images:
             payload["snapshot_attached_as_mcp_image"] = True
         return ToolOutcome(_pretty_json(payload), images=images)
@@ -11429,23 +11420,27 @@ class MinecraftKitMcpServer:
         return ToolOutcome(_pretty_json(payload))
 
     def _tool_qa_generate_html_report(self, args: dict[str, Any]) -> ToolOutcome:
+        def number(name: str) -> float | None:
+            return None if args.get(name) is None else float(args[name])
+
         payload = qa_report_html.generate_qa_html_report(
-            title=str(args.get("title", "MinecraftKit Autonomous QA Proof Report")),
-            server_target=str(args.get("server_target", "127.0.0.1:25565")),
-            mc_version=str(args.get("mc_version", "1.21.4")),
-            bot_tier=str(args.get("bot_tier", "tier1-protocol")),
-            bot_ram_mb=float(args.get("bot_ram_mb", 42.0)),
-            tps=float(args.get("tps", 20.0)),
-            mspt=float(args.get("mspt", 12.4)),
-            stages=args.get("stages") if isinstance(args.get("stages"), list) else None,
-            chat_log=args.get("chat_log") if isinstance(args.get("chat_log"), list) else None,
-            snapshots_base64=args.get("snapshots_base64") if isinstance(args.get("snapshots_base64"), list) else None,
-            entity_worlds=args.get("entity_worlds") if isinstance(args.get("entity_worlds"), list) else None,
+            title=str(args.get("title", "Minecraft test report")),
+            server_target=str(args.get("server_target", "")),
+            mc_version=str(args.get("mc_version", "")),
+            bot_tier=str(args.get("bot_tier", "")),
+            bot_ram_mb=number("bot_ram_mb"),
+            tps=number("tps"),
+            mspt=number("mspt"),
+            stages=args.get("stages"),
+            chat_log=args.get("chat_log"),
+            snapshots_base64=args.get("snapshots_base64"),
+            tps_samples=args.get("tps_samples"),
+            entity_worlds=args.get("entity_worlds"),
             auto_render_snapshot=bool(args.get("auto_render_snapshot", True)),
             output_path=str(args.get("output_path", "")),
         )
-        b64_png = payload.pop("preview_png_base64", "")
-        images = ((b64_png, "image/png"),) if isinstance(b64_png, str) and b64_png else ()
+        picture = payload.pop("preview_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
         if images:
             payload["preview_attached_as_mcp_image"] = True
         return ToolOutcome(_pretty_json(payload), images=images)
@@ -11504,10 +11499,12 @@ class MinecraftKitMcpServer:
     def _tool_bot_generate_cloud_deploy(self, args: dict[str, Any]) -> ToolOutcome:
         payload = cloud_grid_templates.generate_cloud_bot_deploy(
             target=str(args.get("target", "github_actions")),
-            server_host=str(args.get("server_host", "play.example.net")),
+            server_host=str(args.get("server_host", "")),
             server_port=int(args.get("server_port", 25565)),
             bot_count=int(args.get("bot_count", 5)),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            mc_version=str(args.get("mc_version", "1.21.11")),
+            image=str(args.get("image", "")),
+            kit_ref=str(args.get("kit_ref", "main")),
             include_visual_xvfb=bool(args.get("include_visual_xvfb", False)),
         )
         return ToolOutcome(_pretty_json(payload))
@@ -11524,28 +11521,34 @@ class MinecraftKitMcpServer:
             protocol_version=int(args.get("protocol_version", 769)),
             timeout_seconds=float(args.get("timeout_seconds", 3.0)),
         )
+        if not payload.get("succeeded"):
+            causes = [str(sample["error"]) for sample in payload.get("samples", []) if sample.get("error")]
+            payload["error"] = causes[0] if causes else "No bot got an answer from the server."
         return ToolOutcome(_pretty_json(payload))
 
     def _tool_qa_run_full_lifecycle(self, args: dict[str, Any]) -> ToolOutcome:
-        raw_plugins = args.get("plugins")
-        plist = [str(p) for p in raw_plugins] if isinstance(raw_plugins, list) else None
         payload = e2e_qa_orchestrator.run_full_qa_lifecycle(
-            project_name=str(args.get("project_name", "MyRPGServer")),
-            server_host=str(args.get("server_host", "127.0.0.1")),
+            project_name=str(args.get("project_name", "")),
+            server_host=str(args.get("server_host", "")),
             server_port=int(args.get("server_port", 25565)),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            mc_version=str(args.get("mc_version", "")),
             platform=str(args.get("platform", "paper")),
-            bot_count=int(args.get("bot_count", 5)),
+            bot_count=int(args.get("bot_count", 1)),
             host_ram_gb=float(args.get("host_ram_gb", 8.0)),
             needs_visual_shaders=bool(args.get("needs_visual_shaders", False)),
-            plugins=plist,
+            plugins=args.get("plugins"),
+            plugin_jar=str(args.get("plugin_jar", "")),
+            accept_eula=bool(args.get("accept_eula", False)),
+            stages=args.get("stages"),
+            bot_password=str(args.get("bot_password", "")),
             panel_domain=str(args.get("panel_domain", "")),
             panel_type=str(args.get("panel_type", "pterodactyl")),
-            preset=str(args.get("preset", "rpg_shop_gui")),
+            preset=str(args.get("preset", "")),
             html_output_path=str(args.get("html_output_path", "")),
+            kit_root=self.store.root,
         )
-        b64_png = payload.pop("preview_png_base64", "")
-        images = ((b64_png, "image/png"),) if isinstance(b64_png, str) and b64_png else ()
+        picture = payload.pop("preview_png_base64", None)
+        images = ((picture, "image/png"),) if isinstance(picture, str) and picture else ()
         if images:
             payload["preview_attached_as_mcp_image"] = True
         return ToolOutcome(_pretty_json(payload), images=images)
@@ -11600,9 +11603,11 @@ class MinecraftKitMcpServer:
             plugin_name=str(args.get("plugin_name", "MyPlugin")),
             build_tool=str(args.get("build_tool", "gradle")),
             platforms=[str(p) for p in plats] if isinstance(plats, list) else None,
-            mc_version=str(args.get("mc_version", "1.21.4")),
-            bot_preset=str(args.get("bot_preset", "rpg_shop_gui")),
+            mc_version=str(args.get("mc_version", "1.21.11")),
+            bot_preset=str(args.get("bot_preset", "")),
             concurrent_bots=int(args.get("concurrent_bots", 5)),
+            accept_eula=bool(args.get("accept_eula", False)),
+            kit_ref=str(args.get("kit_ref", "main")),
             include_sarif=bool(args.get("include_sarif", True)),
             include_html_proof=bool(args.get("include_html_proof", True)),
         )
@@ -11640,11 +11645,11 @@ class MinecraftKitMcpServer:
     def _tool_bot_generate_fabric_capture_script(self, args: dict[str, Any]) -> ToolOutcome:
         caps = args.get("captures")
         payload = fabric_capture_bridge.build_fabric_capture_recipe(
+            client_command=str(args.get("client_command", "")),
             server_host=str(args.get("server_host", "127.0.0.1")),
             server_port=int(args.get("server_port", 25565)),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            mc_version=str(args.get("mc_version", "1.21.11")),
             resolution=str(args.get("resolution", "1280x720")),
-            bridge_socket_port=int(args.get("bridge_socket_port", 25595)),
             captures=caps if isinstance(caps, list) else None,
             record_mp4=bool(args.get("record_mp4", True)),
             memory_limit_mb=int(args.get("memory_limit_mb", 1600)),
@@ -11673,11 +11678,11 @@ class MinecraftKitMcpServer:
     def _tool_ops_generate_docker_stack(self, args: dict[str, Any]) -> ToolOutcome:
         payload = docker_stack_generator.generate_full_docker_stack(
             server_type=str(args.get("server_type", "PAPER")),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            mc_version=str(args.get("mc_version", "1.21.11")),
             server_memory=str(args.get("server_memory", "2G")),
             concurrent_bots=int(args.get("concurrent_bots", 8)),
             include_velocity=bool(args.get("include_velocity", False)),
-            include_visual_bot=bool(args.get("include_visual_bot", True)),
+            include_visual_bot=bool(args.get("include_visual_bot", False)),
         )
         return ToolOutcome(_pretty_json(payload))
 
@@ -11725,8 +11730,8 @@ class MinecraftKitMcpServer:
             fixes=[str(x) for x in args["fixes"]] if isinstance(args.get("fixes"), list) else None,
             qa_passed_stages=int(args.get("qa_passed_stages", 0)),
             qa_total_stages=int(args.get("qa_total_stages", 0)),
-            folia_ready=bool(args.get("folia_ready", True)),
-            exploit_audit_grade=str(args.get("exploit_audit_grade", "A")),
+            folia_ready=args.get("folia_ready"),
+            exploit_audit_grade=str(args.get("exploit_audit_grade", "")),
             language=str(args.get("language", "bilingual")),
         )
         return ToolOutcome(_pretty_json(payload))
@@ -11778,6 +11783,11 @@ class MinecraftKitMcpServer:
             bridge_token=str(args.get("bridge_token", "")),
             timeout_seconds=float(args.get("timeout_seconds", 2.5)),
         )
+        if not payload.get("ok"):
+            # Without an answer the brand, version and bot settings would only be guesses.
+            payload["error"] = str((payload.get("java_slp") or {}).get("error") or "The server did not answer.")
+            for guess in ("detected_brand", "detected_mc_version", "detected_protocol", "recommended_bot_config"):
+                payload[guess] = None
         return ToolOutcome(_pretty_json(payload))
 
     def _tool_bot_export_markdown_proof(self, args: dict[str, Any]) -> ToolOutcome:
@@ -11912,12 +11922,12 @@ class MinecraftKitMcpServer:
     def _tool_qa_generate_discord_webhook_payload(self, args: dict[str, Any]) -> ToolOutcome:
         payload = discord_webhook_builder.build_discord_qa_webhook(
             server_name=str(args.get("server_name", "MyMinecraftServer")),
-            verdict=str(args.get("verdict", "PASS")),
+            verdict=str(args.get("verdict", "")),
             passed_stages=int(args.get("passed_stages", 0)),
             total_stages=int(args.get("total_stages", 0)),
             tps=float(args["tps"]) if args.get("tps") is not None else None,
             mspt_ms=float(args["mspt_ms"]) if args.get("mspt_ms") is not None else None,
-            bot_ram_mb=int(args.get("bot_ram_mb", 42)),
+            bot_ram_mb=int(args["bot_ram_mb"]) if args.get("bot_ram_mb") is not None else None,
             stage_lines=[str(x) for x in args.get("stage_lines", [])] if isinstance(args.get("stage_lines"), list) else None,
             report_url=str(args.get("report_url", "")),
             fail_mention_role_id=str(args.get("fail_mention_role_id", "")),
@@ -11994,10 +12004,12 @@ class MinecraftKitMcpServer:
         payload = bot_ci_workflow_gen.generate_bot_ci_workflow(
             plugin_name=str(args.get("plugin_name", "MyPlugin")),
             build_tool=str(args.get("build_tool", "gradle")),
-            mc_version=str(args.get("mc_version", "1.21.4")),
+            mc_version=str(args.get("mc_version", "1.21.11")),
             server_type=str(args.get("server_type", "paper")),
-            stage_file=str(args.get("stage_file", ".mckit-stages.yml")),
+            stage_file=str(args.get("stage_file", "")),
             concurrent_bots=int(args.get("concurrent_bots", 2)),
+            accept_eula=bool(args.get("accept_eula", False)),
+            kit_ref=str(args.get("kit_ref", "main")),
             upload_html_proof=bool(args.get("upload_html_proof", True)),
         )
         return ToolOutcome(_pretty_json(payload))
@@ -12184,7 +12196,27 @@ def serve_stdio(
         raw_text, framed = incoming
         response = server.handle_message(raw_text)
         if response is not None:
-            write_rpc_message(writer, response, framed=framed)
+            try:
+                write_rpc_message(writer, response, framed=framed)
+            except BrokenPipeError:
+                return 0
+
+
+def _claim_protocol_streams() -> tuple[BinaryIO, BinaryIO]:
+    """Keep stdin/stdout for JSON-RPC only.
+
+    Tools and the programs they start (ffmpeg, node, ...) may print or read standard input. Anything
+    they print must not land between protocol messages, and they must not swallow the client's next
+    request, so file descriptors 0 and 1 are pointed at the null device and at stderr.
+    """
+    reader = os.fdopen(os.dup(0), "rb")
+    writer = os.fdopen(os.dup(1), "wb")
+    null_input = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null_input, 0)
+    os.close(null_input)
+    os.dup2(2, 1)
+    sys.stdout = sys.stderr
+    return reader, writer
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -12201,7 +12233,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"MinecraftKit MCP server error: missing data directory under {root}", file=sys.stderr)
         return 2
     server = MinecraftKitMcpServer(root=root)
-    return serve_stdio(server)
+    reader, writer = _claim_protocol_streams()
+    try:
+        return serve_stdio(server, reader, writer)
+    finally:
+        server.bot_hub.close_all()
 
 
 if __name__ == "__main__":

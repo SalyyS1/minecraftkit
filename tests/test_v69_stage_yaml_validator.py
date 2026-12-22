@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import bot_engine  # noqa: E402
+import bot_pool_env  # noqa: E402
 from mcp_server import MinecraftKitMcpServer  # noqa: E402
 
 
@@ -56,7 +57,7 @@ stages:
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["grade"], "A")
         self.assertEqual(payload["parsed_stage_count"], 6)
-        self.assertEqual(payload["estimated_ram_mb"], 420)
+        self.assertEqual(payload["estimated_ram_mb"], 10 * bot_pool_env.BOT_PROCESS_MB)
 
     def test_catches_plaintext_secret_unknown_action_bad_regex_and_oom(self) -> None:
         bad_yaml = """

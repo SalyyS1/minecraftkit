@@ -1,15 +1,22 @@
 ---
 name: mc-bot
-description: "Run resource-optimized headless Minecraft test bots, auto-register/login (AuthMe/nLogin/LimboAuth), stage-based gameplay assertions, GUI/scoreboard inspection, Docker/Xvfb off-screen visual capture, and anti-OOM fleet planning. Use whenever automated Minecraft client/bot testing, headless bots, visual QA screenshots, or multi-bot load testing is requested."
+description: "Run headless Minecraft Java players against a test server: scripted scenarios for one or many bots (join, login prompts, walk, formations, chat, commands, menus, containers, rejoin), assertions on chat, inventory, position and server replies, join and load tests, and JSON or HTML reports. Use whenever automated players, bot tests, gameplay checks without a client, or load tests with many players are requested."
 ---
 
-# Autonomous Headless Bot QA (`mc-bot`)
+# Headless Minecraft Bots
 
-Run off-screen Minecraft test bots safely without locking the desktop display or exhausting host RAM.
+Bots prove what the server does with real connections. They do not see graphics; use a real client for looks.
 
 ## Workflow
 
-1. Locate the shared `minecraftkit` root (`../minecraftkit` after global install, or `../..` from source) and verify `SKILL.md` and `references/autonomous-bot-qa.md`.
-2. Call `mc_bot_plan_resources` first whenever spawning more than 1 bot or when 3D/shader rendering is needed. Never recommend opening 10 desktop Minecraft clients.
-3. Probe server reachability via `mc_bot_ping_server` and execute stage scenarios via `mc_bot_run_stages` (Tier-1 headless protocol ~42 MB/bot, or Tier-2 Docker/Xvfb visual grid via `mc_bot_generate_docker_grid`).
-4. Return off-screen PNG visual snapshots directly in chat and redact all auth passwords (`[REDACTED_PASSWORD]`). Author credit: `SalyVn / Salyyy`.
+1. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
+2. Load `<minecraftkit-root>/references/autonomous-bot-qa.md`. It has the decision table, the scenario format, the numbers and the pitfalls.
+3. Confirm the target: a server the user runs, `online-mode=false`, the exact version. Refuse to send bots to anyone else's server.
+4. Find the runner: `bot/scenario-runner.mjs` in the repository, or the `season-parade.zip` download. The installed skill folder does not contain it. Install with `npm install --omit=optional` on Node 22 or newer.
+5. Write the scenario as JSON and run it with `--check` first.
+6. Give every action a check that the server confirms: a chat line another bot saw, an item in the inventory, an RCON reply. "The command was sent" is not a result.
+7. Report the numbers and the failed steps from the JSON report. Remove test data in `teardown`.
+
+## Safety
+
+Keep passwords in environment variables, never in the scenario or the command line. Bots are load: start with a few, and stay on this machine unless the user owns the target. Never use bots to fake player numbers, to spam, or to get around bans and logins.

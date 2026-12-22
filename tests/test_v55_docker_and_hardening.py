@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import unittest
@@ -18,16 +19,19 @@ class V55DockerHardeningTests(unittest.TestCase):
             self.assertIn("USER mckit", text, f"{name} must drop root privileges")
             self.assertIn("HEALTHCHECK", text, f"{name} must define HEALTHCHECK")
 
-    def test_compose_testgrid_enforces_ram_limits_shm_init_and_host_gateway(self) -> None:
+    def test_compose_testgrid_limits_the_pool_and_uses_the_runner_variables(self) -> None:
         text = (DOCKER / "docker-compose.testgrid.yml").read_text(encoding="utf-8")
-        self.assertIn("init: true", text)
-        self.assertIn("shm_size: '512m'", text)
-        self.assertIn("host.docker.internal:host-gateway", text)
-        self.assertIn("mem_limit: 512m", text)
-        self.assertIn("mem_limit: 2048m", text)
-        self.assertIn("pids_limit: 128", text)
-        self.assertIn("no-new-privileges:true", text)
-        self.assertIn("BOT_MAX_RAM_MB", text)
+        for needed in ("init: true", "host.docker.internal:host-gateway", "mem_limit:", "pids_limit:", "no-new-privileges:true"):
+            self.assertIn(needed, text)
+        read = set(re.findall(r"process\.env\.([A-Z_]+)", (ROOT / "bot" / "pool-runner.mjs").read_text(encoding="utf-8")))
+        given = set(re.findall(r"^\s+- ([A-Z_]+)=", text, re.MULTILINE))
+        self.assertTrue(given)
+        self.assertLessEqual(given, read)
+
+    def test_testgrid_does_not_pretend_to_contain_a_client(self) -> None:
+        text = (DOCKER / "docker-compose.testgrid.yml").read_text(encoding="utf-8")
+        self.assertNotIn("dockerfile: docker/Dockerfile.visual-bot", text)
+        self.assertIn("NO Minecraft", (DOCKER / "Dockerfile.visual-bot").read_text(encoding="utf-8"))
 
     def test_capture_xvfb_script_passes_bash_syntax_and_emits_keyframe_and_gif(self) -> None:
         script = DOCKER / "capture-xvfb.sh"

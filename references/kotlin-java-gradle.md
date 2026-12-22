@@ -1,294 +1,230 @@
 # Kotlin, Java, And Gradle
 
-Use this reference with `mc:build` for language, Gradle, dependency and paperweight decisions. Replace every angle-bracket value with a version selected from the target compatibility matrix; none is a universal current value.
+Build files for Paper plugins. Load [Plugin build and shipping](plugin-build-and-shipping.md) first for the decisions.
+`showcase/paper-plugin-template` contains everything on this page as a project that builds.
 
 ## Contents
 
-- [Choose Java, Kotlin, or mixed](#choose-java-kotlin-or-mixed)
-- [Gradle project baseline](#gradle-project-baseline)
-- [Wrapper, toolchains, and configuration cache](#wrapper-toolchains-and-configuration-cache)
-- [Dependency scopes and runtime delivery](#dependency-scopes-and-runtime-delivery)
-- [Locking and verification](#locking-and-verification)
-- [Shading, relocation, and licenses](#shading-relocation-and-licenses)
-- [Reproducible artifacts](#reproducible-artifacts)
-- [paperweight and NMS](#paperweight-and-nms)
-- [Build validation](#build-validation)
+- [Versions](#versions)
+- [Java build file](#java-build-file)
+- [Wrapper and JDK](#wrapper-and-jdk)
+- [Kotlin](#kotlin)
+- [Several modules](#several-modules)
+- [Shading](#shading)
+- [Server internals](#server-internals)
+- [CI](#ci)
+- [Pitfalls](#pitfalls)
+- [Checks](#checks)
 
-## Choose Java, Kotlin, Or Mixed
+## Versions
 
-This is a project decision, not a Paper rule.
+Current on 22 December 2026. "Used" means a showcase of this kit builds with it.
 
-| Choice | Prefer when | Costs to plan |
+| Tool | Version | |
 |---|---|---|
-| Java | broad contributor familiarity, Java-first public API, minimal language runtime | more boilerplate; nullability and immutable modeling need discipline |
-| Kotlin | team is fluent, null-safety/coroutines/DSLs materially help, runtime provision is controlled | Kotlin stdlib/reflection/coroutine delivery, Java interop, compiler/plugin compatibility |
-| Mixed | Kotlin implementation plus Java-facing API, or incremental migration | two compiler contracts, source-set cycles, ABI and toolchain alignment |
+| Gradle | 9.9.4 | used; runs on Java 17 or newer |
+| Paper API for 1.21.11 | `1.21.11-R0.1-SNAPSHOT`, Java 21 | used |
+| Paper API for 26.x | `26.3.build.277-stable`, Java 25 | from the Maven metadata and Paper docs |
+| `xyz.jpenilla.run-paper` | 3.2.0 | used |
+| `org.gradle.toolchains.foojay-resolver-convention` | 1.0.0 | used |
+| JUnit | 6.1.3 | used |
+| `com.gradleup.shadow` | 9.6.1 | latest release, not used here |
+| `io.papermc.paperweight.userdev` | 2.0.0-beta.24 | latest release, not used here |
 
-**Kit recommendations:**
+Look a version up before you write it:
 
-- Keep a public cross-plugin API Java-friendly: interfaces, records/POJOs, Java collections, explicit nullability and `CompletionStage` where asynchronous results are public.
-- Do not expose Kotlin default-argument machinery, `Unit`, implementation coroutines, mutable collections or plugin-owned classloader types unless consumers explicitly share that ABI.
-- For Kotlin, choose how stdlib and any coroutine/runtime libraries arrive: Paper `libraries`, loader provisioning, or shaded bytes. The Kotlin Gradle plugin dependency does not make a normal JAR self-contained.
-- If shading Kotlin, test metadata, reflection, serialization and Java consumers. Relocation is not an automatic safe default for Kotlin runtime packages.
-- Use coroutines only with an explicit plugin-owned scope/dispatcher and a scheduler handoff for game state. Cancel the scope during disable; `Dispatchers.IO` does not grant Bukkit/Paper thread ownership.
+```text
+https://services.gradle.org/versions/current
+https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml
+https://plugins.gradle.org/m2/<id with slashes>/<id>.gradle.plugin/maven-metadata.xml
+```
 
-## Gradle Project Baseline
+Since 26.1 the Paper API has real build numbers: `<version>.build.<number>-<channel>`, with the channels alpha, beta and
+stable. Pin one. The docs also show `26.3.build.+`, which changes by itself and is wrong for a release build.
 
-**Kit recommendation:** commit the Gradle Wrapper, use Kotlin DSL, keep version inputs centralized, and pin release dependencies. Kotlin DSL is a build-language choice; plugin source may still be Java-only.
+## Java Build File
 
-Example `gradle.properties` inputs:
+`gradle.properties` keeps the two version values apart, because they are not the same thing:
 
 ```properties
-pluginVersion=1.0.0
-targetJava=<java-major-required-by-supported-runtime>
-paperApiDependencyVersion=<exact-paper-api-coordinate-version>
-paperDescriptorApiVersion=<exact-api-version-value-accepted-by-the-target-runtime>
+version=1.0.0
+paperApiDependencyVersion=1.21.11-R0.1-SNAPSHOT
+paperDescriptorApiVersion=1.21.11
+org.gradle.configuration-cache=true
 ```
 
-Example `gradle/libs.versions.toml` for plugin/tool versions:
-
-```toml
-[versions]
-kotlin = "<validated-kotlin-plugin-version>"
-junit = "<validated-junit-version>"
-shadow = "<validated-shadow-plugin-version>"
-
-[plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
-
-[libraries]
-junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
-junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
-```
-
-Representative mixed-language `build.gradle.kts`:
+`build.gradle.kts`:
 
 ```kotlin
-import org.gradle.api.tasks.bundling.AbstractArchiveTask
-import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     java
-    alias(libs.plugins.kotlin.jvm) // remove for a Java-only project
+    alias(libs.plugins.run.paper)
 }
 
-group = "dev.salyvn"
+// Read properties here. Inside a task block, property() looks at the task.
+val paperApi = "io.papermc.paper:paper-api:${property("paperApiDependencyVersion")}"
+val descriptorApiVersion = property("paperDescriptorApiVersion").toString()
 
-val pluginVersion = providers.gradleProperty("pluginVersion")
-val targetJava = providers.gradleProperty("targetJava").map(String::toInt)
-val paperApiDependencyVersion = providers.gradleProperty("paperApiDependencyVersion")
-val paperDescriptorApiVersion = providers.gradleProperty("paperDescriptorApiVersion")
-version = pluginVersion.get()
-
-repositories {
-    mavenCentral()
-    maven("https://repo.papermc.io/repository/maven-public/") {
-        content { includeGroup("io.papermc.paper") }
-    }
-}
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:${paperApiDependencyVersion.get()}")
+    compileOnly(paperApi)
+    testImplementation(paperApi)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
-}
-
-java {
-    toolchain.languageVersion.set(targetJava.map(JavaLanguageVersion::of))
-    withSourcesJar()
-}
-
-kotlin {
-    jvmToolchain(targetJava.get())
-    compilerOptions {
-        jvmTarget.set(targetJava.map { JvmTarget.fromTarget(it.toString()) })
-        javaParameters.set(true)
-    }
+    testRuntimeOnly(libs.junit.launcher)   // Gradle 9 no longer adds it for you
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(targetJava)
+    options.encoding = "UTF-8"
+    options.release = 21
+    options.compilerArgs.addAll(listOf("-Xlint:all,-serial,-processing,-classfile", "-Werror"))
 }
 
 tasks.processResources {
-    val descriptorValues = mapOf(
-        "version" to pluginVersion.get(),
-        "paperDescriptorApiVersion" to paperDescriptorApiVersion.get(),
-    )
-    inputs.properties(descriptorValues)
-    filesMatching(listOf("plugin.yml", "paper-plugin.yml")) {
-        expand(descriptorValues)
-    }
+    val values = mapOf("version" to project.version.toString(), "paperDescriptorApiVersion" to descriptorApiVersion)
+    inputs.properties(values)
+    filesMatching(listOf("plugin.yml", "paper-plugin.yml")) { expand(values) }
 }
 
 tasks.test { useJUnitPlatform() }
-
-dependencyLocking { lockAllConfigurations() }
-
-tasks.withType<AbstractArchiveTask>().configureEach {
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
+tasks.runServer { minecraftVersion("1.21.11") }
 ```
 
-Remove the Kotlin plugin/block for Java-only builds. For a published API module, apply `java-library` there and use `api` only for types intentionally exposed to consumers. Do not apply it merely to make `api(...)` available.
-
-## Wrapper, Toolchains, And Configuration Cache
-
-**Platform contract:** Gradle's [Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html) pins the Gradle distribution; [JVM toolchains](https://docs.gradle.org/current/userguide/toolchains.html) select compilation/runtime tools independently from the shell's JDK. Kotlin can share the JVM toolchain and typed [`compilerOptions`](https://kotlinlang.org/docs/gradle-compiler-options.html).
-
-Create or upgrade the wrapper deliberately:
-
-```text
-gradle wrapper --gradle-version <validated-gradle-version> --distribution-type bin
-./gradlew --version
-```
-
-Commit `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, and `gradle-wrapper.properties`. Review the distribution URL/checksum and validate wrapper changes in CI. The build JVM may be newer than emitted bytecode; set both the toolchain and `JavaCompile.options.release`, then align Kotlin `jvmTarget`.
-
-**Platform contract:** Gradle's [configuration cache](https://docs.gradle.org/current/userguide/configuration_cache.html) reuses configuration state but requires compatible build logic/plugins.
-
-**Kit recommendation:** exercise it in CI before enabling by default:
-
-```text
-./gradlew clean check --configuration-cache
-./gradlew check --configuration-cache
-```
-
-Fix reported problems rather than suppressing them. Avoid reading mutable files, environment variables or current time imperatively during configuration; model them as declared providers/inputs. If a required plugin is incompatible, document the exception and keep correctness over cache adoption.
-
-## Dependency Scopes And Runtime Delivery
-
-| Gradle scope | Meaning | Common plugin use |
-|---|---|---|
-| `compileOnly` | compile classpath, absent from runtime/test by default | Paper/server API and server-provided plugin APIs |
-| `implementation` | compile/runtime classpath, not exposed by `java-library` | private libraries; still not embedded by normal `jar` |
-| `runtimeOnly` | runtime classpath only | driver/runtime implementation selected behind an API |
-| `api` | exposed to consumers of a `java-library` module | intentional public API dependencies only |
-| `testImplementation` / `testRuntimeOnly` | test-only | test framework, fixtures, launcher |
-
-For every dependency, record:
-
-```text
-coordinate + resolved version + checksum
-compile scope
-runtime provider: server | plugin.yml libraries | Paper loader | shaded | operator
-classloader visibility and service resources
-license/notices and redistribution permission
-failure behavior when absent/incompatible
-```
-
-Paper's [`libraries`](https://docs.papermc.io/paper/dev/plugin-yml/#libraries) mechanism can provision Maven Central libraries. This trades a smaller JAR for startup resolution/network/cache policy. An external provider is valid only when the platform actually exposes the dependency to this plugin's classloader. `runtimeOnly` by itself is not a deployment mechanism.
-
-## Locking And Verification
-
-**Platform contract:** [dependency locking](https://docs.gradle.org/current/userguide/dependency_locking.html) records resolved versions; [dependency verification](https://docs.gradle.org/current/userguide/dependency_verification.html) validates checksums/signatures. Locking a changing/SNAPSHOT module does not make its bytes immutable.
-
-**Kit release default:**
-
-1. Use exact release coordinates; reject `+`, ranges, mutable branches and changing/SNAPSHOT modules in a release graph unless the target API only exists as a snapshot and verification pins its exact bytes.
-2. Activate locking for the configurations the build resolves, generate lock state, review it, and commit it.
-3. Generate verification metadata from a trusted network, verify hashes/signing keys independently, review the diff, and commit it.
-4. Update dependencies through an explicit pull request that regenerates locks/verification and reruns the matrix.
-
-Typical bootstrap commands:
-
-```text
-./gradlew clean check --write-locks
-./gradlew clean check --write-verification-metadata sha256
-./gradlew clean check
-```
-
-Run all release tasks needed to resolve configurations before considering metadata complete. Do not auto-accept new checksums after a verification failure.
-
-## Shading, Relocation, And Licenses
-
-Shade only after deciding runtime provisioning. Representative Shadow configuration:
+`settings.gradle.kts`:
 
 ```kotlin
-plugins {
-    alias(libs.plugins.shadow)
+plugins { id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0" }
+
+rootProject.name = "example"
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+        maven("https://repo.papermc.io/repository/maven-public/")
+    }
 }
+```
+
+`gradle/libs.versions.toml` holds the versions from the table. `-Werror` is worth it: it turns a removed or deprecated
+Paper method into a build error on the day you update.
+
+## Wrapper And JDK
+
+```text
+gradle wrapper --gradle-version 9.9.4 --gradle-distribution-sha256-sum <sha256 from services.gradle.org>
+./gradlew wrapper --gradle-version 9.9.4 --gradle-distribution-sha256-sum <same>
+```
+
+Run it twice. The first run copies the `gradle-wrapper.jar` of the old Gradle; the second writes the one that belongs to
+the new version. Compare it with `https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256`.
+Commit `gradlew`, `gradlew.bat` and `gradle/wrapper/*`.
+
+The JDK that runs Gradle and the JDK that compiles are two things. The toolchain picks the compiler; `options.release`
+sets the oldest JVM that can run the result.
+
+## Kotlin
+
+Kotlin is a normal choice when the team writes it. Plan for these:
+
+- The standard library is not on the server. Deliver it with `libraries:`, a plugin loader, or shading. Without that:
+  `NoClassDefFoundError: kotlin/jvm/internal/Intrinsics`.
+- Do not relocate `kotlin.*` without tests for reflection and serialization.
+- An API for other plugins should look like Java: interfaces, records, Java collections, no default arguments, no `Unit`.
+- A coroutine scope belongs to the plugin and is cancelled in `onDisable`. `Dispatchers.IO` may never touch the world.
+- Set the JVM target through `kotlin { jvmToolchain(21) }`, the same value as Java.
+
+## Several Modules
+
+To copy your own modules into one plugin jar you do not need Shadow:
+
+```kotlin
+val embedded = configurations.create("embedded") {
+    isTransitive = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.CLASSES))
+    }
+}
+configurations.implementation { extendsFrom(embedded) }
+dependencies { embedded(project(":common")) }
+tasks.jar { from(embedded) }
+```
+
+`CLASSES` gives folders with class files. Resources of such a module would need the `RESOURCES` variant as well.
+Two plugins may carry the same shared classes: with `paper-plugin.yml` each plugin sees its own copy. With `plugin.yml`
+classes are shared between plugins, so give each copy its own package (relocate).
+
+## Shading
+
+Shade a third-party library only when the server and `libraries:` cannot provide it.
+
+```kotlin
+plugins { alias(libs.plugins.shadow) }
 
 tasks.shadowJar {
     archiveClassifier.set("")
-    relocate(
-        "com.acme.collisionprone",
-        "dev.salyvn.example.internal.libs.acme",
-    )
+    relocate("com.zaxxer.hikari", "dev.salyvn.example.libs.hikari")
     mergeServiceFiles()
 }
-
 tasks.jar { enabled = false }
 tasks.assemble { dependsOn(tasks.shadowJar) }
 ```
 
-Disabling the thin `jar` task makes the unclassified Shadow output unambiguous. If the project intentionally publishes both thin and bundled artifacts, keep Shadow's non-empty classifier and select the exact `shadowJar.archiveFile` or `jar.archiveFile` in the release job; never let both tasks target the same path.
+- Turning the plain `jar` task off leaves exactly one jar, so nobody uploads the wrong one.
+- Relocate only the library's own package. Never relocate Paper, Bukkit or another plugin's API.
+- `mergeServiceFiles()` keeps `META-INF/services`, which JDBC drivers need.
+- Avoid `minimize()`. It removes classes that are only reached by reflection.
 
-- Relocate only packages owned by the bundled library; never relocate Paper/Bukkit, public integration APIs, JDK packages or shared DTO/API types.
-- Merge service descriptors when JDBC, serializers, logging bridges or other `ServiceLoader` users require them. Inspect duplicate resources instead of blindly taking first/last.
-- Test reflection strings, native libraries, multi-release JARs, Kotlin metadata and serialization after relocation.
-- Avoid `minimize()` until integration tests prove reflective/service-loaded paths survive.
-- Preserve licenses, copyright notices and attribution required for every redistributed component. A permissive license can still require notice preservation.
-- Scan the final JAR, not only Gradle metadata: shading changes what is actually distributed.
+## Server Internals
 
-See the [Shadow documentation](https://gradleup.com/shadow/) for the pinned plugin version's behavior.
+Use `paperweight-userdev` in its own module, one for each exact version:
+`paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")`.
 
-## Reproducible Artifacts
+- Up to 1.21.11 a jar can be Mojang-mapped (default for Paper) or reobfuscated to Spigot names with `reobfJar`.
+- From 26.1 Minecraft is not obfuscated. `reobfJar` no longer works, and reobfuscated plugins do not load on Paper.
 
-**Platform contract:** Gradle documents reproducible archive ordering/timestamps; Gradle 9 enables reproducible archive defaults, while older supported wrappers may need explicit task settings.
+Read [NMS and mappings](nms-and-mappings.md) before you write such a module.
 
-**Kit recommendation:** set the controls explicitly when the supported wrapper range needs them, and remove volatile content:
+## CI
 
-- no build time, workspace path, username, random UUID or unordered map output inside the JAR;
-- stable resource generation, line endings, permissions and manifest attributes;
-- one version source expanded into descriptors, publication metadata and changelog;
-- pinned wrapper/toolchain/plugins/dependencies plus checked lock/verification state;
-- two clean builds in isolated directories with identical SHA-256 before claiming byte reproducibility.
+`showcase/paper-plugin-template/.github/workflows/ci.yml` builds each push, and for a tag creates a draft release from
+the same files. Action versions in December 2026: `actions/checkout@v7`, `actions/setup-java@v6`,
+`gradle/actions/setup-gradle@v6`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`.
 
-Do not rebuild per marketplace. Promote the already-tested JAR by checksum.
+`setup-gradle` checks the wrapper jar by itself. Its default cache is a proprietary Gradle service that is free for
+public repositories; `cache-provider: basic` selects the open one.
 
-## paperweight And NMS
+For a release with third-party libraries add dependency verification:
+`./gradlew --write-verification-metadata sha256 build`, then review and commit `gradle/verification-metadata.xml`.
+A `-SNAPSHOT` such as the 1.21.11 Paper API changes its bytes, so its entry has to be renewed when it does.
 
-**Platform contract:** Paper documents `paperweight-userdev` as the supported development path for internals.
+## Pitfalls
 
-Minimal target-parameterized form:
+All of these happened while the showcases were built.
 
-```kotlin
-plugins {
-    id("io.papermc.paperweight.userdev") version "<validated-paperweight-version>"
-}
+| Message | Fix |
+|---|---|
+| `Could not get unknown property 'x' for task ':processResources'` | read `property("x")` outside the task block |
+| `cannot serialize Gradle script object references` | `zipTree` inside a lazy block of `tasks.jar`; use the `embedded` configuration above |
+| `'by creating' / 'by registering' is deprecated` (Gradle 9.6 and later) | `configurations.create("name")`, `tasks.register<Type>("name")` |
+| Tests fail but no reason is printed | set `testLogging.exceptionFormat = FULL` and do not use `-q` |
+| Test needs a server class | the rule and the Bukkit call are in one class; separate them |
 
-dependencies {
-    paperweight.paperDevBundle(
-        providers.gradleProperty("paperDevBundleVersion").get(),
-    )
-}
-```
-
-Keep this in an exact-target adapter module. Record development, artifact and runtime namespaces and follow the selected Paper line's remapping/reobfuscation instructions; those rules changed across Minecraft/Paper epochs. Do not wire a universal `reobfJar` rule or copy a dev bundle between targets. Open [NMS and mappings](nms-and-mappings.md), fail closed on unknown builds, and never publish Minecraft/server JARs or generated proprietary sources.
-
-## Build Validation
-
-Run the narrowest useful tasks, then the complete release graph:
+## Checks
 
 ```text
-./gradlew clean test
-./gradlew check --configuration-cache
-./gradlew build
+./gradlew clean build
+unzip -l <the jar>        # descriptor, your packages, no org/bukkit or io/papermc
 ```
 
-Then inspect the final JAR:
+For reproducible jars set `isPreserveFileTimestamps = false` and `isReproducibleFileOrder = true` on
+`AbstractArchiveTask`, and put no build time into the jar. Build twice in two folders and compare the checksums before
+you claim it.
 
-- descriptor exists once and contains the release version/authors/API target;
-- server APIs are absent; intended runtime libraries and service resources are present exactly once;
-- no credentials, local paths, production config/data, Minecraft binaries or accidental test fixtures;
-- licenses/notices match bundled components;
-- bytecode major and NMS namespace match the declared matrix;
-- clean rebuild checksum is stable;
-- that exact checksum passes server integration and publishing gates.
-
-Primary sources: [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/), [Gradle dependency configurations](https://docs.gradle.org/current/userguide/declaring_configurations.html), [Gradle reproducible archives](https://docs.gradle.org/current/userguide/working_with_files.html#sec:reproducible_archives), and [Kotlin Gradle configuration](https://kotlinlang.org/docs/gradle-configure-project.html).
+Sources: [Paper project setup](https://docs.papermc.io/paper/dev/project-setup/),
+[paperweight-userdev](https://docs.papermc.io/paper/dev/userdev/),
+[Gradle wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html),
+[configuration cache](https://docs.gradle.org/current/userguide/configuration_cache.html),
+[Shadow](https://gradleup.com/shadow/).

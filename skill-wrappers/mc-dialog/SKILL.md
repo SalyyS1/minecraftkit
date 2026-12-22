@@ -1,21 +1,39 @@
 ---
 name: mc-dialog
-description: "Create Minecraft dialogs, dialog registries, notice/confirmation/action lists, text/range/boolean/select inputs, server links, custom click payloads, Paper Dialog API flows, and safe client input handling. Use whenever dialog, custom menu input, action button, PlayerCustomClickEvent, or server links is mentioned."
+description: "Create Minecraft dialogs and ESC menus that look like a game: skinned windows, NPC conversations with portraits and typed text, shops, quest logs, skill trees, travel maps, daily rewards and settings forms made of native dialogs plus a resource pack, with a plain fallback. Also dialog registries, notice/confirmation/action lists, text/range/boolean/select inputs, server links, custom click payloads, Paper Dialog API flows, and safe client input handling. Use whenever dialog, NPC conversation, custom menu input, action button, PlayerCustomClickEvent, pause screen, ESC menu or Quick Actions entry, or server links is mentioned."
 ---
 
 # Minecraft Dialogs And Client Actions
 
-Use native data-driven dialogs where supported; do not silently substitute inventory GUIs when semantics differ.
+Build native dialog screens (Minecraft 1.21.6 and later), skinned with a resource pack, through a datapack or the Paper Dialog API.
 
 ## Workflow
 
-1. Record Minecraft/Paper version, connection phase, registration mode and fallback client range.
+1. Settle the target version, the languages, whether the server has or accepts a resource pack, and whether normal players must send free
+   text. Free text needs a plugin; everything else works in a datapack.
 2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/dialogs-and-client-actions.md` and the pinned Paper/vanilla source record.
-4. Choose dynamic versus registry-backed dialog and define body, inputs, actions, after-action and close behavior.
-5. Namespace action/input keys; validate payload types, permissions, lifetime, uses, replay and connection/player availability.
-6. Mark the API experimental when upstream does; add an inventory/chat fallback when older clients matter.
+3. Read what the task needs:
+   - `<minecraftkit-root>/references/dialogs-and-client-actions.md`: format, click rules, triggers, live values, Paper API, pitfalls. Always.
+   - `<minecraftkit-root>/references/dialog-skins.md`: `dialog_kit.py`, page and element fields, layout facts, conversations, NPC portraits (`portrait_kit.py`), ESC menu. For anything
+     that should look designed. This is the default when a resource pack is possible. Choose `style` and `theme` for the setting first (fantasy,
+     tech, stone, parchment, neon, minimal, lacquer): most settings need no art of your own.
+4. Sketch the pages: what each shows, what each button and the Escape key do, which numbers are live, how it reads without the pack.
+5. Skinned: write one description and run `python3 <minecraftkit-root>/scripts/dialog_kit.py build menu.json OUT --preview`. Look at every preview, skinned
+   and plain, in every language, and fix every `check:` line. Then write the game functions that the buttons call.
+   Unskinned: write the dialog JSON yourself and use `/trigger` for anything a normal player clicks.
+6. Run `python3 <minecraftkit-root>/scripts/dialog_validator.py DATAPACK --pack RESOURCEPACK` and fix every error. Without a skin, leave out `--pack`.
+7. Restart the world (`/reload` does not load dialog files) and click through every page as a player without operator rights: with the pack,
+   without it, and at GUI scale 2, 3 and 4.
 
-## Scope And Security
+## Rules
 
-This route handles native dialogs and their event flow. Treat all client input as untrusted, cap text/number values, authorize actions server-side and never run raw client-provided commands.
+- A dialog is not a guard. Players can send any trigger value or custom click payload at any time; every function checks again.
+- Never put raw player text into a command or a macro line. Store it as data, or check it in a plugin.
+- Every skinned page stays usable without the resource pack. Do not ship text that only exists as a picture.
+- Generate glyph positions with the kit, never by hand. Do not copy Mojang textures; refer to them by their path.
+- Important actions get a real button: clickable cards cannot be reached with the keyboard.
+- Do not imitate login, launcher or payment screens, and do not ask for passwords. Keep the dialog warning button, Disconnect and Player
+  Reporting visible and recognisable.
+- Core shader effects (moving title letters) come from `mc:shader`; container screens, HUD and items from `mc:pack`.
+- Do not replace a dialog with a chest menu without saying so; offer chat or a chest as the fallback for older clients.
+- Report what you tested in a real client and what you only validated.

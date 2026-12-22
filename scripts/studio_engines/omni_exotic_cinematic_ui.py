@@ -39,13 +39,13 @@ import omni_v12_exotic_portraits_dialog as v12_portraits
 
 
 DEFAULT_STAGE_ROOT = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/studio_v50/gui_hud_fonts"
+    "mckit-studio-output/rnd_media/studio_v50/gui_hud_fonts"
 )
 DEFAULT_DROPIN_ROOT = Path(
-    "/root/omnisamp/rnd_lab/exotic_cinematic_dropin_bundle/ui_resourcepack"
+    "mckit-studio-output/exotic_cinematic_dropin_bundle/ui_resourcepack"
 )
 DEFAULT_REPORT_PATH = Path(
-    "/root/omnisamp/rnd_lab/reviews/v120_exotic_ui_packs.json"
+    "mckit-studio-output/reviews/v120_exotic_ui_packs.json"
 )
 
 RGBA = Tuple[int, int, int, int]

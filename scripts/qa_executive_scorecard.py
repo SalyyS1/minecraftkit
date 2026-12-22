@@ -23,9 +23,9 @@ def generate_executive_scorecard(
     score_sum = 0
     for c in items:
         name = str(c["name"]).strip()
-        grade = str(c.get("grade", "A")).strip().upper()[:1]
+        grade = str(c.get("grade") or "").strip().upper()[:1]
         if grade not in _GRADE_POINTS:
-            grade = "C"
+            raise ValueError(f"Check '{name}' has no grade. Give the grade that was measured, A to F.")
         pts = _GRADE_POINTS[grade]
         score_sum += pts
         detail = str(c.get("detail", "")).strip()

@@ -53,7 +53,7 @@ SUITE_TOOLS: tuple[dict[str, Any], ...] = (
         "env_var": "SHADERSMITH_JAR",
         "binary_names": ["shadersmith", "shadersmith.jar"],
         "summary": "Minecraft resource pack GLSL core/post-effect contract validator, std140 UBO layout checker, and 26.3 shader migrator with SARIF v2.1.0 & browser inspector.",
-        "example_cmd": "java -jar shadersmith.jar check ./pack --target 26.3 --sarif shaders.sarif",
+        "example_cmd": "java -jar shadersmith.jar check ./pack --mc 1.21.11 --strict --sarif shaders.sarif",
     },
     {
         "id": "packmigrate",
@@ -67,7 +67,7 @@ SUITE_TOOLS: tuple[dict[str, Any], ...] = (
         "env_var": "PACKMIGRATE_JAR",
         "binary_names": ["packmigrate", "packmigrate.jar"],
         "summary": "Deterministic Minecraft 1.20..26.3 resource pack CustomModelData & overlay migrator with perceptual asset dedup and SARIF v2.1.0 diagnostics.",
-        "example_cmd": "java -jar packmigrate.jar migrate ./legacy-pack ./migrated-pack --to 26.3 --sarif packmigrate.sarif",
+        "example_cmd": "java -jar packmigrate.jar ./legacy-pack --versions 1.21.11 --strip-overrides --out ./migrated-pack --write",
     },
     {
         "id": "packmerge",
@@ -81,7 +81,7 @@ SUITE_TOOLS: tuple[dict[str, Any], ...] = (
         "env_var": "PACKMERGE_JAR",
         "binary_names": ["packmerge", "packmerge.jar"],
         "summary": "Deterministic Minecraft resource pack compiler for directories and .zip archives: unions 1.21.4+ item models, fonts, sounds, lang, and atlases.",
-        "example_cmd": "java -jar packmerge.jar merge pack-a.zip pack-b.zip -o merged-pack.zip",
+        "example_cmd": "java -jar packmerge.jar low-priority.zip high-priority.zip --zip merged-pack.zip --versions 1.21.11 --strict",
     },
     {
         "id": "glyphsmith",
@@ -109,7 +109,7 @@ SUITE_TOOLS: tuple[dict[str, Any], ...] = (
         "env_var": "PLUGINSCOPE_JAR",
         "binary_names": ["pluginscope", "pluginscope.jar"],
         "summary": "Static audits for Minecraft server plugins: packaging/shading hygiene, Paper API compatibility, whole plugins-directory conflict checks, resource pack checks, SARIF, and MCP server.",
-        "example_cmd": "java -jar pluginscope.jar jar build/libs/MyPlugin.jar --target 26.3 --format sarif",
+        "example_cmd": "java -jar pluginscope.jar jar build/libs/MyPlugin.jar --target 1.21.11 --format sarif",
     },
     {
         "id": "serverdoctor",
@@ -299,8 +299,16 @@ def run_qa_pipeline(
     stages: list[dict[str, Any]] | None = None,
     initial_bot_state: dict[str, Any] | None = None,
     root_dir: Path | None = None,
+    simulate: bool = False,
 ) -> dict[str, Any]:
-    """Execute the full end-to-end automated Minecraft QA pipeline."""
+    """Plan audits and deployment as commands, and run the bot steps on the server.
+
+    Only the bot phase is executed. The other phases are ``PLANNED``: they list commands and claim no
+    result. ``simulate`` rehearses the bot steps against ``initial_bot_state`` without a server.
+    """
+    if initial_bot_state and not simulate:
+        raise ValueError("'initial_bot_state' describes a made-up server. Pass simulate=true to use it.")
+    audit_version = target_mc_version or "1.21.11"
     pipeline_steps: list[dict[str, Any]] = []
 
     # Step 1: Resource & Bot Fleet Plan
@@ -311,7 +319,7 @@ def run_qa_pipeline(
     )
     pipeline_steps.append({
         "phase": "1-resource-planning",
-        "status": "OK",
+        "status": "ESTIMATED",
         "strategy": resource_plan["recommended_strategy"],
         "ram_saved_vs_desktop_pct": resource_plan["memory_comparison_mb"]["ram_saved_vs_desktop_pct"],
     })
@@ -319,11 +327,11 @@ def run_qa_pipeline(
     # Step 2: Static Plugin & Resource Pack Audit Plan (pluginscope + foliascan + shadersmith + packmigrate + glyphsmith)
     audit_commands: list[dict[str, Any]] = []
     if plugin_jar:
-        audit_commands.append(orchestrate_suite_command(tool_id="pluginscope", args=["jar", plugin_jar, "--target", target_mc_version, "--format", "sarif"]))
+        audit_commands.append(orchestrate_suite_command(tool_id="pluginscope", args=["jar", plugin_jar, "--target", audit_version, "--format", "sarif"]))
         audit_commands.append(orchestrate_suite_command(tool_id="foliascan", args=[plugin_jar, "--format", "sarif"]))
     if resource_pack_dir:
-        audit_commands.append(orchestrate_suite_command(tool_id="shadersmith", args=["check", resource_pack_dir, "--target", target_mc_version]))
-        audit_commands.append(orchestrate_suite_command(tool_id="packmigrate", args=["audit", resource_pack_dir, "--to", target_mc_version]))
+        audit_commands.append(orchestrate_suite_command(tool_id="shadersmith", args=["check", resource_pack_dir, "--mc", audit_version, "--strict"]))
+        audit_commands.append(orchestrate_suite_command(tool_id="packmigrate", args=[resource_pack_dir, "--versions", audit_version]))
         audit_commands.append(orchestrate_suite_command(tool_id="glyphsmith", args=["audit", resource_pack_dir, "--json"]))
     pipeline_steps.append({
         "phase": "2-static-and-pack-audits",
@@ -354,7 +362,7 @@ def run_qa_pipeline(
     )
     pipeline_steps.append({
         "phase": "3-server-deploy-and-boot",
-        "status": "READY",
+        "status": "PLANNED",
         "targets": list(deploy_info.keys()),
         "details": deploy_info,
     })
@@ -366,8 +374,7 @@ def run_qa_pipeline(
         username=bot_username,
         version=target_mc_version,
         password=bot_password,
-        tier="tier2-docker-visual" if needs_visual_render else "tier1-protocol",
-        mode="simulate" if initial_bot_state is not None else "auto",
+        mode="simulate" if simulate else "auto",
         stages=stages,
         initial_state=initial_bot_state,
         capture_snapshot=True,
@@ -375,8 +382,9 @@ def run_qa_pipeline(
     )
     pipeline_steps.append({
         "phase": "4-autonomous-bot-qa",
-        "status": "PASSED" if bot_run.get("ok") else "FAILED",
+        "status": bot_run["verdict"],
         "summary": bot_run.get("summary"),
+        "server_probe": bot_run.get("server_probe"),
         "execution_backend": bot_run.get("execution_backend"),
     })
 
@@ -384,19 +392,26 @@ def run_qa_pipeline(
     diag_plan = orchestrate_suite_command(tool_id="serverdoctor", args=["scan", ".", "--format", "json"])
     pipeline_steps.append({
         "phase": "5-post-test-diagnostics",
-        "status": "READY",
+        "status": "PLANNED",
         "serverdoctor": diag_plan,
     })
 
-    return {
+    result = {
         "ok": bool(bot_run.get("ok")),
+        "verdict": bot_run["verdict"],
         "project": project_name,
         "target_mc_version": target_mc_version,
-        "screen_lock_free": True,
         "pipeline_steps": pipeline_steps,
-        "bot_stages": bot_run.get("state", {}).get("stages", []),
+        "bot_stages": bot_run.get("stages") or bot_run.get("state", {}).get("stages", []),
         "snapshot_png_base64": bot_run.get("snapshot_png_base64"),
     }
+    for key in ("error", "simulated", "simulation_note"):
+        if bot_run.get(key):
+            result[key] = bot_run[key]
+    if needs_visual_render:
+        result["visual_check"] = {"status": "NOT_RUN", "detail": (
+            "No Minecraft client was started. Record your own with mc_bot_generate_fabric_capture_script.")}
+    return result
 
 
 def generate_mcstage_suite(
@@ -483,7 +498,7 @@ def generate_mcstage_suite(
     if include_shaders:
         ci_lines.extend([
             "      - name: Audit GLSL resource-pack shaders (shadersmith)",
-            "        run: java -jar shadersmith.jar check ./pack --target 26.3 --sarif build/reports/shaders.sarif",
+            "        run: java -jar shadersmith.jar check ./pack --mc 1.21.11 --strict --sarif build/reports/shaders.sarif",
         ])
 
     return {

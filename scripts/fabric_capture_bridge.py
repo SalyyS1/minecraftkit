@@ -1,85 +1,126 @@
-#!/usr/bin/env python3
-"""Headless Fabric 1.21.4+ Visual Capture & Off-Screen Docker Xvfb Recipe Generator.
+"""Shell script that records your own Minecraft client on a screen nobody sees.
 
-Allows real shader, CustomModelData, ModelEngine, and resource-pack visual verification
-inside an isolated Xvfb + Mesa/Vulkan container with strict memory caps and ZERO desktop
-window focus hijacking (never opens 10 desktop Minecraft tabs).
+The kit cannot ship a client, so the start command must come from the user. The script opens a
+virtual screen, starts that client, takes the requested screenshots and optionally a video, and fails
+when the client dies or a picture is empty.
 """
 
 from __future__ import annotations
 
-import json
+import re
+import shlex
 from typing import Any
+
+import bot_pool_env
+
+_FILE = re.compile(r"^[\w][\w.-]*(?:/[\w][\w.-]*)*\.png$")
+_KEY = re.compile(r"^[A-Za-z0-9_+]{1,30}$")
+NEEDS_CLIENT = (
+    "This tool needs 'client_command': the command that starts your Minecraft client and joins the server, for "
+    "example './gradlew runClient --args=\"--quickPlayMultiplayer 127.0.0.1:25565\"' in a Fabric mod project, or "
+    "'prismlauncher --launch MyInstance --server 127.0.0.1:25565'. The kit contains no client, because Mojang's "
+    "files must not be redistributed."
+)
 
 
 def build_fabric_capture_recipe(
     *,
+    client_command: str = "",
     server_host: str = "127.0.0.1",
     server_port: int = 25565,
-    mc_version: str = "1.21.4",
+    mc_version: str = "1.21.11",
     resolution: str = "1280x720",
-    bridge_socket_port: int = 25595,
     captures: list[dict[str, Any]] | None = None,
     record_mp4: bool = True,
     memory_limit_mb: int = 1600,
 ) -> dict[str, Any]:
-    host = (server_host or "127.0.0.1").strip()
+    command = client_command.strip()
+    if not command:
+        raise ValueError(NEEDS_CLIENT)
+    if "\n" in command:
+        raise ValueError("'client_command' must be a single line.")
+    host = bot_pool_env.checked_host(server_host)
     port = max(1, min(65535, int(server_port)))
-    sock_port = max(1024, min(65535, int(bridge_socket_port)))
-    mem_mb = max(1024, min(4096, int(memory_limit_mb)))
-    res_parts = resolution.lower().split("x")
-    width = int(res_parts[0]) if len(res_parts) == 2 and res_parts[0].isdigit() else 1280
-    height = int(res_parts[1]) if len(res_parts) == 2 and res_parts[1].isdigit() else 720
+    size = re.fullmatch(r"(\d{3,4})x(\d{3,4})", resolution.strip().lower())
+    if not size:
+        raise ValueError("'resolution' must look like 1280x720.")
+    geometry = f"{size[1]}x{size[2]}"
+    memory = max(1024, min(8192, int(memory_limit_mb)))
+    steps = captures or [{"action": "wait", "seconds": 90}, {"action": "screenshot", "output": "world.png"}]
 
-    steps = captures if captures else [
-        {"action": "wait_world_ready", "timeout_ms": 15000},
-        {"action": "auto_auth", "password_env": "MCKIT_BOT_PASS", "redact": True},
-        {"action": "reload_resource_pack", "assert_zero_shader_errors": True},
-        {"action": "capture_orbit", "angles_deg": [0, 90, 180, 270], "output_prefix": "frames/orbit"},
-        {"action": "command", "command": "/shop"},
-        {"action": "capture_gui", "output": "frames/shop_gui.png"},
-    ]
+    lines: list[str] = []
+    tools = ["Xvfb", "ffmpeg"]
+    for number, step in enumerate(steps, start=1):
+        action = str(step.get("action", ""))
+        if action == "wait":
+            lines.append(f"pause {max(1, min(600, int(step.get('seconds', 5))))}")
+        elif action == "screenshot":
+            output = str(step.get("output") or f"shot-{number}.png")
+            if not _FILE.fullmatch(output):
+                raise ValueError(f"captures[{number - 1}].output must be a relative .png path, got {output!r}.")
+            lines.append(f"shot {shlex.quote(output)}")
+        elif action == "key":
+            key = str(step.get("key", ""))
+            if not _KEY.fullmatch(key):
+                raise ValueError(f"captures[{number - 1}].key must be an xdotool key name such as F1 or Escape.")
+            lines.append(f"alive; xdotool key {key}; pause 1")
+            if "xdotool" not in tools:
+                tools.append("xdotool")
+        else:
+            raise ValueError(f"captures[{number - 1}].action must be wait, screenshot or key, got {action!r}.")
 
-    manifest = {
-        "schema": "mckit-fabric-capture/v1",
-        "target": {"host": host, "port": port, "mc_version": mc_version},
-        "display": {"xvfb_display": ":99", "width": width, "height": height, "screen_lock_free": True},
-        "client_mod_socket": f"127.0.0.1:{sock_port}",
-        "record_mp4": bool(record_mp4),
-        "memory_limit_mb": mem_mb,
-        "steps": steps,
-    }
+    record = (
+        f"ffmpeg -y -loglevel error -f x11grab -video_size {geometry} -framerate 15 -i \"$DISPLAY\" -c:v libx264 "
+        "-pix_fmt yuv420p -movflags +faststart \"$OUT/session.mp4\" &\nVIDEO=$!\n"
+    ) if record_mp4 else ""
+    script = f"""#!/usr/bin/env bash
+# Records a Minecraft {bot_pool_env.checked_version(mc_version)} client for {host}:{port} on a virtual screen (Linux).
+# Usage: bash capture-client.sh [output folder]
+set -euo pipefail
+for tool in {' '.join(tools)}; do
+  command -v "$tool" >/dev/null || {{ echo "missing program: $tool" >&2; exit 2; }}
+done
+OUT=$(mkdir -p "${{1:-captures}}" && cd "${{1:-captures}}" && pwd)
+CLIENT= VIDEO= SCREEN=
+finish() {{
+  [ -z "$VIDEO" ] || {{ kill -INT "$VIDEO" 2>/dev/null || true; wait "$VIDEO" 2>/dev/null || true; }}
+  [ -z "$CLIENT" ] || kill -- "-$CLIENT" 2>/dev/null || true
+  [ -z "$SCREEN" ] || kill "$SCREEN" 2>/dev/null || true
+}}
+trap finish EXIT
+alive() {{ kill -0 "$CLIENT" 2>/dev/null || {{ echo "the client has stopped; see $OUT/client.log" >&2; exit 1; }}; }}
+pause() {{ local i; for ((i = 0; i < $1; i++)); do sleep 1; alive; done; }}
+shot() {{
+  alive
+  mkdir -p "$(dirname "$OUT/$1")"
+  ffmpeg -y -loglevel error -f x11grab -video_size {geometry} -i "$DISPLAY" -frames:v 1 "$OUT/$1"
+  # An evenly coloured picture means that the client has drawn nothing yet.
+  if ffmpeg -loglevel info -i "$OUT/$1" -vf "blackdetect=d=0:pic_th=0.999" -f null - 2>&1 | grep -q black_start; then
+    echo "$1 is black: the client has not drawn anything. Wait longer." >&2; exit 1
+  fi
+  echo "saved $OUT/$1"
+}}
 
-    shell_lines = [
-        "#!/usr/bin/env bash",
-        "set -euo pipefail",
-        f"# Off-screen Fabric {mc_version} visual QA capture (0 desktop tabs, capped at {mem_mb} MB RAM)",
-        f"export DISPLAY=:99",
-        f"Xvfb :99 -screen 0 {width}x{height}x24 -ac +extension GLX +render -noreset &",
-        "XVFB_PID=$!",
-        'trap "kill $XVFB_PID 2>/dev/null || true" EXIT',
-    ]
-    if record_mp4:
-        shell_lines.append(
-            f"ffmpeg -y -f x11grab -video_size {width}x{height} -framerate 15 -i :99 -pix_fmt yuv420p -movflags +faststart out/mckit-visual-qa.mp4 &"
-        )
-        shell_lines.append("FFMPEG_PID=$!")
-    shell_lines.extend([
-        f"echo 'Sending {len(steps)} capture commands to mckit-client-mod on 127.0.0.1:{sock_port}'",
-        "# docker compose -f docker/docker-compose.testgrid.yml run --rm --memory=" + f"{mem_mb}m visual-bot",
-    ])
+NUMBER="$OUT/.display"
+Xvfb -displayfd 3 -screen 0 {geometry}x24 -ac +extension GLX 3>"$NUMBER" 2>/dev/null &
+SCREEN=$!
+for _ in $(seq 50); do [ -s "$NUMBER" ] && break; sleep 0.2; done
+DISPLAY=":$(cat "$NUMBER")"; rm -f "$NUMBER"
+export DISPLAY LIBGL_ALWAYS_SOFTWARE=1 JAVA_TOOL_OPTIONS="-Xmx{memory}m"
+export MC_HOST={host} MC_PORT={port}
 
+setsid bash -c {shlex.quote(command)} >"$OUT/client.log" 2>&1 &
+CLIENT=$!
+{record}
+{chr(10).join(lines)}
+"""
     return {
         "ok": True,
+        "filename": "capture-client.sh",
         "mc_version": mc_version,
-        "resolution": f"{width}x{height}",
-        "memory_limit_mb": mem_mb,
-        "screen_lock_free": True,
+        "resolution": geometry,
+        "memory_limit_mb": memory,
         "step_count": len(steps),
-        "manifest_json": json.dumps(manifest, indent=2),
-        "runner_script": "\n".join(shell_lines) + "\n",
-        "anti_oom_note": (
-            f"Runs strictly 1 off-screen visual container ({mem_mb} MB cap) instead of launching desktop Minecraft tabs; "
-            "pair with Tier-1 protocol bots (~42 MB each) for multi-player stress."
-        ),
+        "needs_programs": tools,
+        "runner_script": script,
     }

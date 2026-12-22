@@ -30,11 +30,11 @@ import omni_model_judge as omj
 SCHEMA_VERSION = "6.4"
 
 V64_2D_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/training_history/v64_anim_2d"
+    "mckit-studio-output/rnd_media/training_history/v64_anim_2d"
 )
 
 V67_VANILLA16_STAGE_DIR = Path(
-    "/root/omnisamp/staging/bbb_upload_pack/ed3428d5774125e57671cf78/rnd_media/training_history/v67_vanilla16_2d"
+    "mckit-studio-output/rnd_media/training_history/v67_vanilla16_2d"
 )
 
 FLAGSHIP_2D_SPRITES: Tuple[str, ...] = (

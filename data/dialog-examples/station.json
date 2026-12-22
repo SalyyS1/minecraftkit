@@ -1,0 +1,97 @@
+{
+ "namespace": "station",
+ "languages": ["en"],
+ "quiet_chat": true,
+ "style": "tech",
+ "theme": {"base": "tech", "deep": "#2B6A94"},
+ "widgets": true,
+ "characters": {
+  "ai": {"kind": "core", "theme": "tech", "background": "bridge"},
+  "pilot": {"theme": "tech", "skin": "deep", "hair": {"style": "short", "color": "black"}, "headwear": "space_helmet", "clothes": {"style": "spacesuit", "color": "snow", "trim": "coral"}, "background": "space", "emblem": null},
+  "unit": {"kind": "robot", "theme": "tech", "clothes": {"style": "spacesuit", "color": "steel", "trim": "coral"}, "background": "bridge", "emblem": null}},
+ "pages": {
+  "entry": {
+   "title": "Meridian",
+   "tags": ["pause_screen_additions", "quick_actions"],
+   "size": [260, 150],
+   "elements": [
+    {"type": "icon", "icon": "rocket", "x": 125, "y": 30},
+    {"type": "text", "x": 0, "y": 46, "text": "Welcome aboard, crew member.", "w": 260, "align": "center"}],
+   "buttons": [
+    {"label": "Open the terminal", "icon": "chip", "width": 160, "click": {"open": "hub"}}]},
+  "hub": {
+   "title": "Meridian terminal",
+   "elements": [
+    {"type": "text", "x": 14, "y": 27, "text": "Life support", "color": "steel:4"},
+    {"type": "icon", "icon": "oxygen", "x": 12, "y": 40},
+    {"type": "text", "x": 27, "y": 42, "text": "Oxygen", "font": "pixel", "color": "neon:4", "plain": false},
+    {"type": "icon", "icon": "radiation", "x": 152, "y": 40},
+    {"type": "text", "x": 167, "y": 42, "text": "Radiation", "font": "pixel", "color": "gold:4", "plain": false},
+    {"type": "bar", "x": 12, "y": 61, "w": 136, "h": 8, "score": "station.oxygen", "max": 100, "steps": 20, "ramp": "neon", "label": "Oxygen", "preview": 74},
+    {"type": "bar", "x": 152, "y": 61, "w": 136, "h": 8, "score": "station.radiation", "max": 100, "steps": 20, "ramp": "gold", "label": "Radiation", "preview": 22},
+    {"type": "card", "x": 12, "y": 78, "w": 134, "h": 38, "click": {"open": "aria"}, "elements": [{"type": "icon", "icon": "chip", "x": 8, "y": 8}, {"type": "text", "x": 24, "y": 9, "text": "ARIA", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 24, "y": 22, "text": "Ask the computer", "color": "steel:4"}]},
+    {"type": "card", "x": 154, "y": 78, "w": 134, "h": 38, "click": {"open": "supplies"}, "elements": [{"type": "icon", "icon": "bag", "x": 8, "y": 8}, {"type": "text", "x": 24, "y": 9, "text": "Supplies", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 24, "y": 22, "text": "Air, food, medicine", "color": "steel:4"}]},
+    {"type": "card", "x": 12, "y": 120, "w": 134, "h": 38, "click": {"open": "contracts"}, "elements": [{"type": "icon", "icon": "radiation", "x": 8, "y": 8}, {"type": "text", "x": 24, "y": 9, "text": "Contracts", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 24, "y": 22, "text": "Work for credits", "color": "steel:4"}]},
+    {"type": "card", "x": 154, "y": 120, "w": 134, "h": 38, "click": {"open": "crew"}, "elements": [{"type": "icon", "icon": "heart", "x": 8, "y": 8}, {"type": "text", "x": 24, "y": 9, "text": "Crew", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 24, "y": 22, "text": "Who is on board", "color": "steel:4"}]}],
+   "buttons": [
+    {"label": "Close", "width": 110, "ramp": "steel", "click": {"close": true}}]},
+  "aria": {
+   "title": "ARIA, ship computer",
+   "size": [300, 199],
+   "elements": [
+    {"type": "text", "x": 14, "y": 27, "text": "Channel open. Voice link stable.", "color": "steel:4"},
+    {"type": "line", "x": 12, "y": 42, "w": 276},
+    {"type": "portrait", "character": "ai", "x": 12, "y": 57, "base": "minecraft:prismarine_crystals"},
+    {"type": "bubble", "x": 79, "y": 57, "w": 209, "h": 72},
+    {"type": "text", "x": 95, "y": 61, "text": "ARIA", "font": "pixel", "color": "neon:4", "plain": false},
+    {"type": "typed", "x": 95, "y": 73, "w": 184, "h": 52, "text": "Good morning. Hull pressure is stable, the reactor hums in B flat, and someone left the airlock light on again. How can I help?"}],
+   "columns": 1,
+   "buttons": [
+    {"label": "How is the air?", "icon": "oxygen", "width": 276, "click": {"open": "hub"}},
+    {"label": "Any work today?", "icon": "rocket", "width": 276, "click": {"open": "contracts"}}],
+   "exit": {"label": "End call", "ramp": "steel", "width": 120, "click": {"close": true}}},
+  "supplies": {
+   "title": "Supplies",
+   "elements": [
+    {"type": "text", "x": 14, "y": 27, "text": "Quartermaster terminal, deck 2", "color": "steel:4"},
+    {"type": "icon", "icon": "coin", "x": 106, "y": 58},
+    {"type": "live", "id": "credits", "x": 156, "y": 61, "score": "station.credits", "font": "pixel", "suffix": " credits", "color": "gold:4"},
+    {"type": "card", "x": 12, "y": 76, "w": 134, "h": 44, "click": {"run": "station:buy {item:0,price:40}"}, "plain": "» Air tank: 40 credits", "elements": [{"type": "slot", "x": 7, "y": 12, "w": 19, "body": "deep"}, {"type": "icon", "icon": "oxygen", "x": 11, "y": 16}, {"type": "text", "x": 33, "y": 9, "text": "Air tank", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 33, "y": 26, "text": "Oxygen +50", "color": "steel:4"}, {"type": "text", "x": 90, "y": 9, "text": "40", "w": 36, "align": "right", "font": "pixel", "color": "gold:4"}]},
+    {"type": "card", "x": 154, "y": 76, "w": 134, "h": 44, "click": {"run": "station:buy {item:1,price:15}"}, "plain": "» Ration: 15 credits", "elements": [{"type": "slot", "x": 7, "y": 12, "w": 19, "body": "deep"}, {"type": "icon", "icon": "ration", "x": 11, "y": 16}, {"type": "text", "x": 33, "y": 9, "text": "Ration", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 33, "y": 26, "text": "One shift", "color": "steel:4"}, {"type": "text", "x": 90, "y": 9, "text": "15", "w": 36, "align": "right", "font": "pixel", "color": "gold:4"}]},
+    {"type": "card", "x": 12, "y": 124, "w": 134, "h": 44, "click": {"run": "station:buy {item:2,price:60}"}, "plain": "» Med gel: 60 credits", "elements": [{"type": "slot", "x": 7, "y": 12, "w": 19, "body": "deep"}, {"type": "icon", "icon": "potion", "x": 11, "y": 16}, {"type": "text", "x": 33, "y": 9, "text": "Med gel", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 33, "y": 26, "text": "4 hearts", "color": "steel:4"}, {"type": "text", "x": 90, "y": 9, "text": "60", "w": 36, "align": "right", "font": "pixel", "color": "gold:4"}]},
+    {"type": "card", "x": 154, "y": 124, "w": 134, "h": 44, "click": {"run": "station:buy {item:3,price:25}"}, "plain": "» Rad pills: 25 credits", "elements": [{"type": "slot", "x": 7, "y": 12, "w": 19, "body": "deep"}, {"type": "icon", "icon": "radiation", "x": 11, "y": 16}, {"type": "text", "x": 33, "y": 9, "text": "Rad pills", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 33, "y": 26, "text": "Radiation -50", "color": "steel:4"}, {"type": "text", "x": 90, "y": 9, "text": "25", "w": 36, "align": "right", "font": "pixel", "color": "gold:4"}]}],
+   "buttons": [
+    {"label": "Back", "icon": "left", "ramp": "steel", "width": 110, "click": {"open": "hub"}}]},
+  "contracts": {
+   "title": "Contracts",
+   "elements": [
+    {"type": "text", "x": 14, "y": 27, "text": "Three jobs for a careful pair of hands", "color": "steel:4"},
+    {"type": "state", "x": 12, "y": 60, "score": "station.job_a", "states": [{"elements": [{"type": "card", "w": 276, "h": 34, "look": "deep"}, {"type": "icon", "icon": "gear", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Seal the hull", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Repair 5 plates", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "ACTIVE", "w": 66, "align": "right", "font": "pixel", "color": "gold:4"}], "plain": "Seal the hull: active"}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "chosen"}, {"type": "icon", "icon": "gear", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Seal the hull", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Repair 5 plates", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "CLAIM", "w": 66, "align": "right", "font": "pixel", "color": "leaf:4"}], "plain": "» Seal the hull: claim", "click": {"run": "station:claim {n:0}"}}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "locked"}, {"type": "icon", "icon": "gear", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Seal the hull", "font": "pixel", "color": "steel:3"}, {"type": "text", "x": 27, "y": 19, "text": "Repair 5 plates", "color": "ink:4"}, {"type": "text", "x": 200, "y": 7, "text": "DONE", "w": 66, "align": "right", "font": "pixel", "color": "steel:3"}], "plain": "Seal the hull: done"}], "preview": 0},
+    {"type": "bar", "x": 212, "y": 80, "w": 54, "h": 7, "score": "station.plates", "max": 5, "steps": 5, "ramp": "neon", "plain": false, "preview": 3},
+    {"type": "state", "x": 12, "y": 98, "score": "station.job_b", "states": [{"elements": [{"type": "card", "w": 276, "h": 34, "look": "deep"}, {"type": "icon", "icon": "wave", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Lost signal", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Scan 3 beacons", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "ACTIVE", "w": 66, "align": "right", "font": "pixel", "color": "gold:4"}], "plain": "Lost signal: active"}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "chosen"}, {"type": "icon", "icon": "wave", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Lost signal", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Scan 3 beacons", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "CLAIM", "w": 66, "align": "right", "font": "pixel", "color": "leaf:4"}], "plain": "» Lost signal: claim", "click": {"run": "station:claim {n:1}"}}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "locked"}, {"type": "icon", "icon": "wave", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Lost signal", "font": "pixel", "color": "steel:3"}, {"type": "text", "x": 27, "y": 19, "text": "Scan 3 beacons", "color": "ink:4"}, {"type": "text", "x": 200, "y": 7, "text": "DONE", "w": 66, "align": "right", "font": "pixel", "color": "steel:3"}], "plain": "Lost signal: done"}], "preview": 1},
+    {"type": "bar", "x": 212, "y": 118, "w": 54, "h": 7, "score": "station.beacons", "max": 3, "steps": 3, "ramp": "neon", "plain": false, "preview": 3},
+    {"type": "state", "x": 12, "y": 136, "score": "station.job_c", "states": [{"elements": [{"type": "card", "w": 276, "h": 34, "look": "deep"}, {"type": "icon", "icon": "flake", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Ice haul", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Bring 8 ice", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "ACTIVE", "w": 66, "align": "right", "font": "pixel", "color": "gold:4"}], "plain": "Ice haul: active"}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "chosen"}, {"type": "icon", "icon": "flake", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Ice haul", "font": "pixel", "color": "neon:4"}, {"type": "text", "x": 27, "y": 19, "text": "Bring 8 ice", "color": "steel:4"}, {"type": "text", "x": 200, "y": 7, "text": "CLAIM", "w": 66, "align": "right", "font": "pixel", "color": "leaf:4"}], "plain": "» Ice haul: claim", "click": {"run": "station:claim {n:2}"}}, {"elements": [{"type": "card", "w": 276, "h": 34, "look": "locked"}, {"type": "icon", "icon": "flake", "x": 9, "y": 11}, {"type": "text", "x": 27, "y": 7, "text": "Ice haul", "font": "pixel", "color": "steel:3"}, {"type": "text", "x": 27, "y": 19, "text": "Bring 8 ice", "color": "ink:4"}, {"type": "text", "x": 200, "y": 7, "text": "DONE", "w": 66, "align": "right", "font": "pixel", "color": "steel:3"}], "plain": "Ice haul: done"}], "preview": 2},
+    {"type": "bar", "x": 212, "y": 156, "w": 54, "h": 7, "score": "station.ice", "max": 8, "steps": 8, "ramp": "neon", "plain": false, "preview": 8}],
+   "margin": 6,
+   "buttons": [
+    {"label": "Back", "icon": "left", "ramp": "steel", "width": 110, "click": {"open": "hub"}}]},
+  "crew": {
+   "title": "Crew manifest",
+   "size": [300, 206],
+   "elements": [
+    {"type": "card", "x": 12, "y": 30, "w": 88, "h": 120},
+    {"type": "portrait", "character": "pilot", "mood": "happy", "animated": false, "x": 24, "y": 40},
+    {"type": "text", "x": 12, "y": 112, "text": "Imani", "w": 88, "align": "center", "font": "pixel", "color": "neon:4"},
+    {"type": "text", "x": 12, "y": 126, "text": "Pilot", "w": 88, "align": "center", "color": "steel:4"},
+    {"type": "card", "x": 106, "y": 30, "w": 88, "h": 120},
+    {"type": "portrait", "character": "unit", "mood": "happy", "animated": false, "x": 118, "y": 40},
+    {"type": "text", "x": 106, "y": 112, "text": "Bolt", "w": 88, "align": "center", "font": "pixel", "color": "neon:4"},
+    {"type": "text", "x": 106, "y": 126, "text": "Repairs", "w": 88, "align": "center", "color": "steel:4"},
+    {"type": "card", "x": 200, "y": 30, "w": 88, "h": 120},
+    {"type": "portrait", "character": "ai", "mood": "happy", "animated": false, "x": 212, "y": 40},
+    {"type": "text", "x": 200, "y": 112, "text": "ARIA", "w": 88, "align": "center", "font": "pixel", "color": "neon:4"},
+    {"type": "text", "x": 200, "y": 126, "text": "Everything else", "w": 88, "align": "center", "color": "steel:4"}],
+   "buttons": [
+    {"label": "Back", "icon": "left", "ramp": "steel", "width": 110, "click": {"open": "hub"}}]}},
+ "escape": {"theme": {"base": "tech", "deep": "#2B6A94"}, "background": ["ink", 0, 170], "title": "", "elements": [{"type": "text", "text": "MERIDIAN", "x": 0, "y": 18, "w": 244, "align": "center", "scale": 2, "color": "neon:4"}, {"type": "line", "x": 20, "y": 44, "w": 204}], "icons": {"back": "rocket", "stats": "chip", "options": "gear"}, "labels": {"back": {"en": "Back to the station"}, "stats": {"en": "Statistics"}, "options": {"en": "Options..."}, "disconnect": {"en": "Disconnect"}}}
+}

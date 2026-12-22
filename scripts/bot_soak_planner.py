@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import bot_pool_env
+
 
 def plan_bot_soak_test(
     *,
@@ -20,7 +22,7 @@ def plan_bot_soak_test(
     bots = max(1, min(25, int(concurrent_bots)))
     interval = max(15, min(600, int(sample_interval_sec)))
     total_samples = (hrs * 3600) // interval
-    bot_ram_mb = bots * 42
+    bot_ram_mb = bots * bot_pool_env.BOT_PROCESS_MB
     desktop_ram_mb = bots * 2600
     ram_saved_pct = round((1.0 - (bot_ram_mb / float(max(1, desktop_ram_mb)))) * 100.0, 1)
 

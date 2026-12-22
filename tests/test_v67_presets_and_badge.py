@@ -41,10 +41,11 @@ class PresetsAndBadgeV67Tests(unittest.TestCase):
             title="Badge Proof",
             tps=19.9,
             mspt=11.0,
+            stages=[{"name": name, "status": "pass"} for name in ("Join", "Shop", "Leave")],
         )
         badge = rep["badge_json"]
         self.assertEqual(badge["schemaVersion"], 1)
-        self.assertEqual(badge["label"], "MinecraftKit Bot QA")
+        self.assertEqual(badge["label"], "MinecraftKit tests")
         self.assertEqual(badge["color"], "brightgreen")
         self.assertIn("PASS 3/3", badge["message"])
 

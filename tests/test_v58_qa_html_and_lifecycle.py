@@ -30,27 +30,28 @@ class V58QaHtmlAndLifecycleTests(unittest.TestCase):
                     "[Bot] /login SuperSecretPw999",
                     "[Panel] token=ptlc_LeakedSecretToken1234567890123",
                 ],
+                stages=[{"name": "Join", "status": "pass"}],
+                tps_samples=[{"tps_1m": 19.9, "mspt": 14.0}, {"tps_1m": 19.8, "mspt": 14.5}],
                 output_path=str(out_file),
             )
             self.assertTrue(rep["ok"])
             self.assertGreaterEqual(rep["snapshot_count"], 2)
             html_text = out_file.read_text(encoding="utf-8")
             self.assertIn("data:image/png;base64,", html_text)
-            self.assertIn("TPS / MSPT Telemetry Sparkline", html_text)
+            self.assertIn("TPS and MSPT, 2 samples", html_text)
             self.assertNotIn("SuperSecretPw999", html_text)
             self.assertNotIn("ptlc_LeakedSecretToken1234567890123", html_text)
 
-    def test_e2e_lifecycle_includes_protocol_matrix_and_dual_visual_proof(self) -> None:
-        res = e2e_qa_orchestrator.run_full_qa_lifecycle(
-            project_name="SalyVnSkyblock",
-            mc_version="26.3",
-            platform="folia",
-            bot_count=6,
-            preset="skyblock_island_coop",
-        )
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["phases"]["0_protocol_matrix"]["recommended_bot_protocol"], 777)
-        self.assertGreaterEqual(res["phases"]["5_html_qa_proof"]["snapshot_count"], 2)
+    def test_lifecycle_without_anything_to_test_is_not_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "report.html"
+            res = e2e_qa_orchestrator.run_full_qa_lifecycle(project_name="Empty", html_output_path=str(page))
+            text = page.read_text(encoding="utf-8")
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["verdict"], "NOT_RUN")
+        self.assertIn("server_host", res["error"])
+        self.assertIn("NOT RUN (0/0)", text)
+        self.assertNotIn("TPS</span><strong>2", text)
 
 
 if __name__ == "__main__":

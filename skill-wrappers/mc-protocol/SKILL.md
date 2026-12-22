@@ -1,21 +1,24 @@
 ---
 name: mc-protocol
-description: "Implement and debug Minecraft packets, protocol states/codecs, ProtocolLib, PacketEvents, ViaVersion/ViaBackwards/ViaRewind, MCProtocolLib, proxy translation, custom payloads, packet order, fake entities, and version-safe networking. Use whenever packet, protocol, codec, ProtocolLib, PacketEvents, ViaVersion, custom payload, or wire format is mentioned."
+description: "Inspect, send and debug Minecraft packets: direction, phase, ids, codecs, bundles, Netty pipeline handlers, ProtocolLib, PacketEvents, ViaVersion family, MCProtocolLib and custom payloads. Use whenever packet, protocol, codec, Netty, ProtocolLib, PacketEvents, ViaVersion, custom payload, or wire format is mentioned."
 ---
 
 # Minecraft Packets And Protocols
 
-Bind every packet claim to protocol version, connection state, direction and library mapping. Packet names alone are not stable identifiers.
+A packet statement needs a Minecraft version, a phase and a direction. Without them it is a guess.
 
 ## Workflow
 
-1. Record client/server versions, protocol number, state, direction, proxy/translation layer and packet library version.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/packets-and-protocols.md` and exact source/version records.
-4. Prefer wrapper types/codecs over numeric IDs and reflection; define thread/event-loop ownership.
-5. Validate packet order, entity IDs, registry/data dependencies, cancellation side effects, payload bounds and disconnect behavior.
-6. Test native, translated and unsupported client paths; include cleanup and graceful disable behavior.
+1. Record server and client versions, phase, direction, proxies or translators, and the packet library with its version.
+2. Find the shared `minecraftkit` root: `../minecraftkit` next to this skill after installation, or `../..` in the source repository.
+3. Read `references/packets-and-protocols.md`. Start with its first table: often the Paper API can do it without packets.
+4. Never write packet ids into code. Use typed packets, or read the ids from the running server.
+5. Name the thread of every step. A network callback may count and copy; world access is scheduled to its owner.
+6. Add and remove pipeline handlers on the event loop of the connection, exactly once, and take them out when the plugin stops.
+7. Test with the real client: join, use, quit while active, stop the server while active. Test each translated client you claim.
 
-## Scope And Security
+Working example in the source repository: `showcase/protocol` (PacketScope).
 
-This route supports legitimate interoperability and debugging. Refuse credential/session theft, unauthorized traffic interception, crash/exploit payloads, anti-cheat bypass or covert surveillance. Never log secrets or full sensitive packet payloads.
+## Limits
+
+For interoperability, debugging and visuals. No reading of other players' chat or login data, no credential or session theft, no crash or exploit packets, no anti-cheat bypass. Log names and sizes, not contents.

@@ -42,6 +42,14 @@
       "keywords": ["action button", "custom click", "dialog", "dialog registry", "input", "menu", "player custom click", "server links"]
     },
     {
+      "id": "map",
+      "name": "Map Building",
+      "route": "mc:map",
+      "skill_directory": "mc-map",
+      "reference": "references/map-building.md",
+      "keywords": ["arena", "fawe", "floating island", "landscape", "lobby", "map build", "schematic", "spawn island", "terrain", "worldedit"]
+    },
+    {
       "id": "model",
       "name": "Models And Animation",
       "route": "mc:model",

@@ -118,30 +118,14 @@ public final class VisualModRuntimeHarness {
 
 
 class VisualClientModAndCloudV60Tests(unittest.TestCase):
-    def test_oracle_free_arm64_and_hetzner_cloud_templates(self) -> None:
-        oracle = cloud_grid_templates.generate_cloud_bot_deploy(
-            target="oracle_free_arm64",
-            server_host="play.salyvn.net",
-            bot_count=10,
-            mc_version="1.21.4",
-            include_visual_xvfb=True,
-        )
-        self.assertTrue(oracle["ok"])
-        self.assertEqual(oracle["filename"], "oracle-arm64-mckit-setup.sh")
-        self.assertIn("Oracle Cloud Always-Free ARM64", oracle["content"])
-        self.assertIn("mem_limit:", oracle["content"])
-
-        hetzner = cloud_grid_templates.generate_cloud_bot_deploy(
-            target="hetzner_docker_vps",
-            server_host="play.salyvn.net",
-            bot_count=6,
-            mc_version="1.21.4",
-            include_visual_xvfb=True,
-        )
-        self.assertTrue(hetzner["ok"])
-        self.assertEqual(hetzner["filename"], "docker-compose.hetzner-mckit.yml")
-        self.assertIn("mckit-visual-xvfb", hetzner["content"])
-        self.assertIn("shm_size: \"512m\"", hetzner["content"])
+    def test_docker_targets_build_the_image_and_refuse_a_client_that_does_not_exist(self) -> None:
+        for target in ("oracle_free_arm64", "hetzner_docker_vps"):
+            made = cloud_grid_templates.generate_cloud_bot_deploy(target=target, server_host="play.example.net", bot_count=6)
+            self.assertIn("dockerfile: docker/Dockerfile.protocol-bot", made["content"])
+            self.assertIn("mem_limit:", made["content"])
+            self.assertNotIn("ghcr.io", made["content"])
+        with self.assertRaisesRegex(ValueError, "no Minecraft client"):
+            cloud_grid_templates.generate_cloud_bot_deploy(server_host="play.example.net", include_visual_xvfb=True)
 
     @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK required for live client-mod E2E")
     def test_visual_client_mod_live_loopback_http_bridge(self) -> None:

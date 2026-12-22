@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import bot_pool_env
+
 
 def plan_multiserver_mesh(
     *,
@@ -24,7 +26,7 @@ def plan_multiserver_mesh(
 
     protocol_bots = max(0, total_bots - (1 if include_visual_xvfb else 0))
     visual_bots = 1 if include_visual_xvfb else 0
-    total_ram_mb = protocol_bots * 42 + visual_bots * 1400
+    total_ram_mb = protocol_bots * bot_pool_env.BOT_PROCESS_MB + visual_bots * 1400
     desktop_ram_mb = total_bots * 2600
     ram_saved_pct = round((1.0 - (total_ram_mb / float(max(1, desktop_ram_mb)))) * 100.0, 1)
 

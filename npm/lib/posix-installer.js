@@ -39,6 +39,7 @@ const EXCLUDED_NAMES = new Set([
   "client-mod",
   "docker",
   "site",
+  "showcase",
   "node_modules",
   "__pycache__",
   ".pytest_cache",

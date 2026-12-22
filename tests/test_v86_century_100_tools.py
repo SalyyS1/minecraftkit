@@ -72,7 +72,7 @@ permissions:
         soak = bot_soak_planner.plan_bot_soak_test(duration_hours=12, concurrent_bots=8, sample_interval_sec=60)
         self.assertTrue(soak["ok"])
         self.assertEqual(soak["schedule"]["expected_telemetry_samples"], 720)
-        self.assertGreater(soak["memory_efficiency"]["ram_saved_pct"], 95.0)
+        self.assertGreater(soak["memory_efficiency"]["ram_saved_pct"], 90.0)
 
         sc_go = qa_executive_scorecard.generate_executive_scorecard(
             release_name="SalyRPG v4.0",
