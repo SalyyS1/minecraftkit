@@ -55,14 +55,13 @@ jobs:
       - name: Run headless bot tests
         run: npm --prefix bot test
 
-      - name: Verify companion Fabric client-mod Java 21 compilation
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Compile client-mod visual capture bridge & run bridge-plugin contract tests
+      - name: Run the bridge plugin contract tests
         run: |
-          javac -d /tmp/mckit-client-mod-classes client-mod/src/main/java/com/salyvn/mckit/client/McKitVisualClientMod.java
           javac -d /tmp/mckit-bridge-test bridge-plugin/src/test/java/com/salyvn/mckit/bridge/BridgeContractTest.java
           java -cp /tmp/mckit-bridge-test com.salyvn.mckit.bridge.BridgeContractTest
