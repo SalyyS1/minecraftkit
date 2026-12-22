@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-season="winter"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get started | MinecraftKit</title><meta name="description" content="You need Claude Code or Codex, and Node.js 18 or newer. The kit itself is free to install.">
+<link rel="canonical" href="https://salyys1.github.io/minecraftkit/start.html"><link rel="alternate" hreflang="en" href="https://salyys1.github.io/minecraftkit/start.html"><link rel="alternate" hreflang="vi" href="https://salyys1.github.io/minecraftkit/vi/start.html">
+<meta property="og:title" content="Get started | MinecraftKit"><meta property="og:description" content="You need Claude Code or Codex, and Node.js 18 or newer. The kit itself is free to install."><meta property="og:image" content="https://salyys1.github.io/minecraftkit/media/map/spring-island.webp"><meta property="og:url" content="https://salyys1.github.io/minecraftkit/start.html"><meta name="twitter:card" content="summary_large_image">
+<script>const d=document.documentElement;let s,l;try{s=localStorage.mckSeason;l=localStorage.mckLang}catch(e){}
+if(!d.hasAttribute('data-fixed'))d.dataset.season=['spring','summer','autumn','winter'].includes(s)?s:['spring','summer','autumn','winter'][Math.floor(((new Date().getMonth()+10)%12)/3)];
+if(d.lang==='en'&&!l&&/^vi/i.test(navigator.language)&&!navigator.webdriver){try{localStorage.mckLang='vi'}catch(e){}location.replace('vi/'+(location.pathname.split('/').pop()||'index.html')+location.hash)}</script>
+<link rel="icon" href="logo.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"><link rel="stylesheet" href="site.css">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="brand" href="index.html"><img src="logo.webp" alt="" width="30" height="30">MinecraftKit</a><nav aria-label="Menu"><a href="start.html" aria-current=page>Get started</a><a href="showcase.html">Showcase</a><a href="tools.html">MCP tools</a><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a></nav><div class="seasons" role="group" aria-label="Season"><button type="button" data-season="spring" aria-pressed="false" title="Spring"><span>Spring</span></button><button type="button" data-season="summer" aria-pressed="false" title="Summer"><span>Summer</span></button><button type="button" data-season="autumn" aria-pressed="false" title="Autumn"><span>Autumn</span></button><button type="button" data-season="winter" aria-pressed="false" title="Winter"><span>Winter</span></button></div><a class="lang" href="vi/start.html" hreflang="vi" data-lang="vi">Tiếng Việt</a></header>
+<div class="doc"><aside class="side"><details open><summary>Menu</summary><div><div><ul><li><a href="start.html" aria-current=page>Get started</a></li><li><a href="tools.html">MCP tools</a></li></ul></div><div><h2>Worlds and art</h2><ul><li><a href="map.html">Maps</a></li><li><a href="shader.html">Shaders</a></li><li><a href="model.html">Models</a></li><li><a href="pack.html">Packs</a></li></ul></div><div><h2>Gameplay</h2><ul><li><a href="dialog.html">Dialogs</a></li></ul></div><div><h2>Engine</h2><ul><li><a href="core.html">Platforms</a></li><li><a href="client.html">Client view</a></li><li><a href="protocol.html">Packets</a></li><li><a href="nms.html">NMS</a></li></ul></div><div><h2>Testing and hosting</h2><ul><li><a href="bot.html">Test bots</a></li><li><a href="qa.html">QA reports</a></li><li><a href="ops.html">Server ops</a></li><li><a href="suite.html">Tool suite</a></li></ul></div></div></details></aside><main id="main" class="prose"><p class="preview-note" role="note" style="margin:0 0 1.5rem;padding:.7rem 1rem;background:color-mix(in srgb,currentColor 9%,transparent);font-size:.95rem;max-width:none">Preview: 13 of 15 showcases. RPG and the plugin template follow. The new skills, including mc-map, reach npm with the next release.</p><h1 id="g-get-started">Get started</h1>
+<p>You need Claude Code or Codex, and Node.js 18 or newer. The kit itself is free to install.</p>
+<h2 id="g-1-install-the-skills">1. Install the skills</h2>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit install --target claude</code></pre></div>
+<p>For Codex use <code>--target codex</code>, for both use <code>--target both</code>. Restart the assistant afterwards. Check the result with:</p>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit doctor</code></pre></div>
+<p>No Node.js? Copy the files yourself:</p>
+<div class="cmd"><pre tabindex="0"><code>git clone https://github.com/SalyyS1/minecraftkit.git
+mkdir -p ~/.claude/skills
+cp -r minecraftkit ~/.claude/skills/minecraftkit
+cp -r minecraftkit/skill-wrappers/* ~/.claude/skills/</code></pre></div>
+<h2 id="g-2-ask-for-something">2. Ask for something</h2>
+<p>Write what you want in plain words. The assistant chooses the skill. If you want to choose it yourself, name it.</p>
+<div class="cmd text"><pre tabindex="0"><code>Use mc-map to build a small desert spawn with a market and an oasis.</code></pre></div>
+<div class="cmd text"><pre tabindex="0"><code>My server runs Paper 1.21.11. Make a plugin that gives players a daily quest in a dialog.</code></pre></div>
+<div class="cmd text"><pre tabindex="0"><code>Review this plugin for Folia: ./build/libs/shop.jar</code></pre></div>
+<p>Good requests say three things: the Minecraft version, where it runs (Paper, Fabric, vanilla) and how you will know it is right. Leave out what you do not care about.</p>
+<div class="wide"><table><thead><tr><th>You want</th><th>Skill</th></tr></thead><tbody><tr><td>A spawn, lobby, arena or landscape</td><td><a href="map.html">mc-map</a></td></tr><tr><td>Swaying leaves, a new sky, water, post effects</td><td><a href="shader.html">mc-shader</a></td></tr><tr><td>Blockbench models and animation</td><td><a href="model.html">mc-model</a></td></tr><tr><td>Textures, item models, fonts, recipes, loot</td><td><a href="pack.html">mc-pack</a></td></tr><tr><td>Classes, skills, bosses, quests</td><td>mc-rpg</td></tr><tr><td>Menus and forms without a mod</td><td><a href="dialog.html">mc-dialog</a></td></tr><tr><td>A plugin project that builds, tests and ships</td><td>mc-build</td></tr><tr><td>The right platform, version or loader</td><td><a href="core.html">mc-core</a></td></tr><tr><td>Things only one player sees</td><td><a href="client.html">mc-client</a></td></tr><tr><td>Packets</td><td><a href="protocol.html">mc-protocol</a></td></tr><tr><td>Server internals</td><td><a href="nms.html">mc-nms</a></td></tr><tr><td>Bots that test a server</td><td><a href="bot.html">mc-bot</a></td></tr><tr><td>A pass or fail report for a plugin</td><td><a href="qa.html">mc-qa</a></td></tr><tr><td>Hosting, backups, deployment</td><td><a href="ops.html">mc-ops</a></td></tr></tbody></table></div>
+<h2 id="g-3-add-the-mcp-tools-optional">3. Add the MCP tools (optional)</h2>
+<p>Skills are instructions. The MCP server adds tools the assistant can run: a pack validator, a model renderer, plugin checks, bots. It needs Python 3.10 or newer. Put this in <code>.mcp.json</code> in your project:</p>
+<div class="cmd"><pre tabindex="0"><code>{
+  <i class="s">"mcpServers"</i>: {
+    <i class="s">"minecraftkit"</i>: {
+      <i class="s">"command"</i>: <i class="s">"npx"</i>,
+      <i class="s">"args"</i>: [<i class="s">"-y"</i>, <i class="s">"minecraftkit"</i>, <i class="s">"mcp"</i>]
+    }
+  }
+}</code></pre></div>
+<p>The full list is on the MCP tools page.</p>
+<h2 id="g-update-or-remove">Update or remove</h2>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit@latest update --target claude</code></pre></div>
+<p>To remove the kit, delete <code>~/.claude/skills/minecraftkit</code> and the <code>mc-*</code> folders next to it (<code>~/.codex/skills</code> for Codex).</p>
+<h2 id="g-when-something-goes-wrong">When something goes wrong</h2>
+<p><strong>The assistant does not use the skills.</strong> Restart it, then run <code>npx minecraftkit doctor</code>. Naming the skill in the request always works.</p>
+<p><strong>Python was not found.</strong> Only the MCP tools and scripts need it. Install Python 3.10 or newer; for models and maps also run <code>pip install numpy pillow</code>.</p>
+<p><strong>The result targets the wrong version.</strong> Say the exact version in the request, for example 1.21.11. Item, dialog and shader formats change between small releases.</p>
+<p>Report anything else on <a href="https://github.com/SalyyS1/minecraftkit/issues">GitHub</a>.</p></main></div>
+<footer><p>Built by SalyVn. Not affiliated with Mojang or Microsoft.</p><p><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="https://github.com/SalyyS1/minecraftkit/releases">Releases</a></p></footer>
+<script type="application/json" id="words">{"copy": "Copy", "copied": "Copied", "loading": "Loading…", "fail": "This browser cannot show 3D.", "play": "Play", "pause": "Pause", "more": "Zoom in", "less": "Zoom out"}</script><script type="module" src="site.js"></script>
+</body></html>

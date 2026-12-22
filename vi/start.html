@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" data-season="winter"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bắt đầu | MinecraftKit</title><meta name="description" content="Bạn cần Claude Code hoặc Codex, và Node.js 18 trở lên. Cài kit không mất phí.">
+<link rel="canonical" href="https://salyys1.github.io/minecraftkit/vi/start.html"><link rel="alternate" hreflang="en" href="https://salyys1.github.io/minecraftkit/start.html"><link rel="alternate" hreflang="vi" href="https://salyys1.github.io/minecraftkit/vi/start.html">
+<meta property="og:title" content="Bắt đầu | MinecraftKit"><meta property="og:description" content="Bạn cần Claude Code hoặc Codex, và Node.js 18 trở lên. Cài kit không mất phí."><meta property="og:image" content="https://salyys1.github.io/minecraftkit/media/map/spring-island.webp"><meta property="og:url" content="https://salyys1.github.io/minecraftkit/vi/start.html"><meta name="twitter:card" content="summary_large_image">
+<script>const d=document.documentElement;let s,l;try{s=localStorage.mckSeason;l=localStorage.mckLang}catch(e){}
+if(!d.hasAttribute('data-fixed'))d.dataset.season=['spring','summer','autumn','winter'].includes(s)?s:['spring','summer','autumn','winter'][Math.floor(((new Date().getMonth()+10)%12)/3)];
+if(d.lang==='en'&&!l&&/^vi/i.test(navigator.language)&&!navigator.webdriver){try{localStorage.mckLang='vi'}catch(e){}location.replace('vi/'+(location.pathname.split('/').pop()||'index.html')+location.hash)}</script>
+<link rel="icon" href="../logo.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"><link rel="stylesheet" href="../site.css">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<a class="skip" href="#main">Tới nội dung</a>
+<header class="top"><a class="brand" href="index.html"><img src="../logo.webp" alt="" width="30" height="30">MinecraftKit</a><nav aria-label="Menu"><a href="start.html" aria-current=page>Bắt đầu</a><a href="showcase.html">Showcase</a><a href="tools.html">Công cụ MCP</a><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a></nav><div class="seasons" role="group" aria-label="Mùa"><button type="button" data-season="spring" aria-pressed="false" title="Xuân"><span>Xuân</span></button><button type="button" data-season="summer" aria-pressed="false" title="Hạ"><span>Hạ</span></button><button type="button" data-season="autumn" aria-pressed="false" title="Thu"><span>Thu</span></button><button type="button" data-season="winter" aria-pressed="false" title="Đông"><span>Đông</span></button></div><a class="lang" href="../start.html" hreflang="en" data-lang="en">English</a></header>
+<div class="doc"><aside class="side"><details open><summary>Menu</summary><div><div><ul><li><a href="start.html" aria-current=page>Bắt đầu</a></li><li><a href="tools.html">Công cụ MCP</a></li></ul></div><div><h2>Thế giới và mỹ thuật</h2><ul><li><a href="map.html">Map</a></li><li><a href="shader.html">Shader</a></li><li><a href="model.html">Model</a></li><li><a href="pack.html">Resource pack</a></li></ul></div><div><h2>Lối chơi</h2><ul><li><a href="dialog.html">Dialog</a></li></ul></div><div><h2>Lõi kỹ thuật</h2><ul><li><a href="core.html">Nền tảng</a></li><li><a href="client.html">Hiển thị client</a></li><li><a href="protocol.html">Packet</a></li><li><a href="nms.html">NMS</a></li></ul></div><div><h2>Kiểm thử và vận hành</h2><ul><li><a href="bot.html">Bot kiểm thử</a></li><li><a href="qa.html">Báo cáo QA</a></li><li><a href="ops.html">Vận hành server</a></li><li><a href="suite.html">Bộ công cụ</a></li></ul></div></div></details></aside><main id="main" class="prose"><p class="preview-note" role="note" style="margin:0 0 1.5rem;padding:.7rem 1rem;background:color-mix(in srgb,currentColor 9%,transparent);font-size:.95rem;max-width:none">Bản xem trước: 13 trên 15 showcase. RPG và template plugin sẽ có sau. Các skill mới, gồm mc-map, sẽ vào npm ở bản phát hành tới.</p><h1 id="g-b-t-u">Bắt đầu</h1>
+<p>Bạn cần Claude Code hoặc Codex, và Node.js 18 trở lên. Cài kit không mất phí.</p>
+<h2 id="g-1-c-i-skill">1. Cài skill</h2>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit install --target claude</code></pre></div>
+<p>Dùng Codex thì đổi thành <code>--target codex</code>, dùng cả hai thì <code>--target both</code>. Cài xong hãy mở lại trợ lý. Kiểm tra bằng:</p>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit doctor</code></pre></div>
+<p>Không có Node.js? Tự chép file:</p>
+<div class="cmd"><pre tabindex="0"><code>git clone https://github.com/SalyyS1/minecraftkit.git
+mkdir -p ~/.claude/skills
+cp -r minecraftkit ~/.claude/skills/minecraftkit
+cp -r minecraftkit/skill-wrappers/* ~/.claude/skills/</code></pre></div>
+<h2 id="g-2-y-u-c-u-m-t-th-g">2. Yêu cầu một thứ gì đó</h2>
+<p>Cứ viết bằng lời bình thường, trợ lý tự chọn skill. Muốn chỉ định thì gọi thẳng tên skill.</p>
+<div class="cmd text"><pre tabindex="0"><code>Dùng mc-map dựng spawn sa mạc nhỏ có chợ và ốc đảo.</code></pre></div>
+<div class="cmd text"><pre tabindex="0"><code>Server mình chạy Paper 1.21.11. Làm plugin nhiệm vụ hằng ngày, hiện bằng dialog.</code></pre></div>
+<div class="cmd text"><pre tabindex="0"><code>Kiểm tra plugin này có chạy được Folia không: ./build/libs/shop.jar</code></pre></div>
+<p>Một yêu cầu tốt nói rõ ba điều: phiên bản Minecraft, chạy ở đâu (Paper, Fabric, vanilla) và thế nào là đạt. Chỗ nào không quan trọng thì cứ để trợ lý quyết.</p>
+<div class="wide"><table><thead><tr><th>Bạn muốn</th><th>Skill</th></tr></thead><tbody><tr><td>Spawn, sảnh, đấu trường, cảnh quan</td><td><a href="map.html">mc-map</a></td></tr><tr><td>Lá đung đưa, bầu trời mới, mặt nước, hiệu ứng màn hình</td><td><a href="shader.html">mc-shader</a></td></tr><tr><td>Model và animation Blockbench</td><td><a href="model.html">mc-model</a></td></tr><tr><td>Texture, model vật phẩm, font, công thức, loot</td><td><a href="pack.html">mc-pack</a></td></tr><tr><td>Class, kỹ năng, boss, nhiệm vụ</td><td>mc-rpg</td></tr><tr><td>Menu và biểu mẫu không cần mod</td><td><a href="dialog.html">mc-dialog</a></td></tr><tr><td>Dự án plugin build được, có test, phát hành được</td><td>mc-build</td></tr><tr><td>Chọn đúng nền tảng, phiên bản, loader</td><td><a href="core.html">mc-core</a></td></tr><tr><td>Thứ chỉ một người chơi nhìn thấy</td><td><a href="client.html">mc-client</a></td></tr><tr><td>Packet</td><td><a href="protocol.html">mc-protocol</a></td></tr><tr><td>Mã nội bộ của server</td><td><a href="nms.html">mc-nms</a></td></tr><tr><td>Bot kiểm thử server</td><td><a href="bot.html">mc-bot</a></td></tr><tr><td>Báo cáo đạt hay không đạt cho plugin</td><td><a href="qa.html">mc-qa</a></td></tr><tr><td>Hosting, sao lưu, triển khai</td><td><a href="ops.html">mc-ops</a></td></tr></tbody></table></div>
+<h2 id="g-3-th-m-c-ng-c-mcp-kh-ng-b-t-bu-c">3. Thêm công cụ MCP (không bắt buộc)</h2>
+<p>Skill là phần hướng dẫn. MCP server thêm các công cụ để trợ lý chạy trực tiếp: kiểm tra resource pack, render model, soi plugin, điều khiển bot. Cần Python 3.10 trở lên. Thêm đoạn này vào <code>.mcp.json</code> trong thư mục dự án:</p>
+<div class="cmd"><pre tabindex="0"><code>{
+  <i class="s">"mcpServers"</i>: {
+    <i class="s">"minecraftkit"</i>: {
+      <i class="s">"command"</i>: <i class="s">"npx"</i>,
+      <i class="s">"args"</i>: [<i class="s">"-y"</i>, <i class="s">"minecraftkit"</i>, <i class="s">"mcp"</i>]
+    }
+  }
+}</code></pre></div>
+<p>Danh sách đầy đủ ở trang công cụ MCP.</p>
+<h2 id="g-c-p-nh-t-ho-c-g">Cập nhật hoặc gỡ</h2>
+<div class="cmd"><pre tabindex="0"><code>npx minecraftkit@latest update --target claude</code></pre></div>
+<p>Muốn gỡ thì xoá <code>~/.claude/skills/minecraftkit</code> và các thư mục <code>mc-*</code> bên cạnh (Codex thì ở <code>~/.codex/skills</code>).</p>
+<h2 id="g-khi-c-tr-c-tr-c">Khi có trục trặc</h2>
+<p><strong>Trợ lý không dùng skill.</strong> Mở lại trợ lý rồi chạy <code>npx minecraftkit doctor</code>. Gọi thẳng tên skill trong yêu cầu thì lúc nào cũng được.</p>
+<p><strong>Báo thiếu Python.</strong> Chỉ công cụ MCP và các script mới cần. Cài Python 3.10 trở lên; làm model và map thì chạy thêm <code>pip install numpy pillow</code>.</p>
+<p><strong>Kết quả sai phiên bản.</strong> Ghi rõ phiên bản trong yêu cầu, ví dụ 1.21.11. Định dạng vật phẩm, dialog và shader thay đổi ngay cả giữa các bản nhỏ.</p>
+<p>Lỗi khác thì báo trên <a href="https://github.com/SalyyS1/minecraftkit/issues">GitHub</a>.</p></main></div>
+<footer><p>SalyVn thực hiện. Không liên kết với Mojang hay Microsoft.</p><p><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="https://github.com/SalyyS1/minecraftkit/releases">Releases</a></p></footer>
+<script type="application/json" id="words">{"copy": "Chép", "copied": "Đã chép", "loading": "Đang tải…", "fail": "Trình duyệt này không hiển thị được 3D.", "play": "Phát", "pause": "Dừng", "more": "Phóng to", "less": "Thu nhỏ"}</script><script type="module" src="../site.js"></script>
+</body></html>

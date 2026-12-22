@@ -29,10 +29,14 @@ async function loadTexture(entry) {
   map.generateMipmaps = false;
   map.colorSpace = THREE.SRGBColorSpace;
   map.needsUpdate = true;
+  // A texture taller than its UV area is a vertical strip of frames.
+  const frames = Math.max(1, Math.round(image.height * (entry.uv_width || image.width) / (image.width * (entry.uv_height || image.height))));
+  map.repeat.y = 1 / frames;
+  map.offset.y = 1 - 1 / frames;
   const glow = entry.render_mode === 'emissive';
   const make = side => new (glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map, alphaTest: 0.5, side });
   return {
-    glow, w: entry.uv_width || image.width, h: entry.uv_height || image.height,
+    map, frames, ticks: entry.frame_time || 1, glow, w: entry.uv_width || image.width, h: entry.uv_height || image.height,
     both: make(THREE.DoubleSide), front: make(THREE.FrontSide),
   };
 }
@@ -42,6 +46,8 @@ export async function buildModel(json) {
   const cubes = new Map(json.elements.filter(e => e.from).map(e => [e.uuid, e]));
   const groups = new Map((json.groups || []).map(g => [g.uuid, g]));
   const legacy = num((json.meta || {}).format_version) < 5;
+  // Artists turn a cube inside out to show the inside of a shell; then every face may draw one side only.
+  const shells = [...cubes.values()].some(e => e.from.some((v, i) => e.to[i] < v));
   const root = new THREE.Group(), bones = new Map(), named = {};
 
   const addCubes = (holder, ids, pivot) => {
@@ -56,7 +62,7 @@ export async function buildModel(json) {
         .multiply(turn).multiply(new THREE.Matrix4().makeTranslation(-o[0], -o[1], -o[2]));
       // The two faces of a flat plane share one depth, so each may only draw its own side.
       const drawn = Object.values(cube.faces || {}).filter(f => f && f.texture !== null).length;
-      const side = drawn > 1 && a.some((v, i) => Math.abs(b[i] - v) < 0.01) ? 'front' : 'both';
+      const side = drawn > 1 && (shells || a.some((v, i) => Math.abs(b[i] - v) < 0.01)) ? 'front' : 'both';
       for (const [name, face] of Object.entries(cube.faces || {})) {
         const tex = face && face.texture !== null && textures[face.texture];
         if (!tex || !CORNERS[name]) continue;
@@ -121,7 +127,7 @@ export async function buildModel(json) {
       return Object.entries(by).map(([channel, keys]) => ({ bone, channel, keys: keys.sort((x, y) => x.t - y.t) }));
     }),
   }));
-  return { root, bones, named, clips };
+  return { root, bones, named, clips, flipbooks: textures.filter(t => t.frames > 1) };
 }
 
 function sample(keys, t) {
@@ -145,6 +151,7 @@ export function pose(model, clip, time) {
     holder.rotation.set(rest[0] * RAD, rest[1] * RAD, rest[2] * RAD);
     holder.scale.set(1, 1, 1);
   }
+  for (const { map, frames, ticks } of model.flipbooks) map.offset.y = 1 - (Math.floor(time * 20 / ticks) % frames + 1) / frames;
   if (!clip) return;
   for (const { bone, channel, keys } of clip.tracks) {
     const v = sample(keys, time), { holder, offset, rest } = bone;
@@ -166,7 +173,7 @@ export class Viewer {
     box.append(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.opt.sky);
-    this.camera = new THREE.PerspectiveCamera(this.opt.cinema ? 40 : 32, 1, 1, 4000);
+    this.camera = new THREE.PerspectiveCamera(this.opt.cinema ? 40 : 32, 1, 2, 4000);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.enablePan = false;
@@ -189,8 +196,16 @@ export class Viewer {
     this.setClip(this.opt.clip || (this.model.clips[0] || {}).name);
     this.frame();
     this.resize();
-    new ResizeObserver(() => { this.resize(); this.draw(); }).observe(this.box);
+    this.watch = new ResizeObserver(() => { this.resize(); this.draw(); });
+    this.watch.observe(this.box);
     return this;
+  }
+
+  close() {
+    this.watch?.disconnect();
+    this.draw = () => {};
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
   }
 
   setClip(name) {

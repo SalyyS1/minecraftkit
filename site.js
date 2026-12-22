@@ -1,38 +1,29 @@
-// Language switch, copy buttons, and 3D stages that load when they come into view.
+// Season switch, copy buttons, and 3D stages that load only when they come into view.
 const root = document.documentElement;
-const T = {
-  vi: { copy: 'Chép', copied: 'Đã chép', play: 'Phát', pause: 'Dừng', replay: 'Xem lại', load: 'Đang tải model…', fail: 'Không mở được 3D trên trình duyệt này.', near: 'Phóng to', far: 'Thu nhỏ' },
-  en: { copy: 'Copy', copied: 'Copied', play: 'Play', pause: 'Pause', replay: 'Replay', load: 'Loading model…', fail: 'This browser cannot show 3D.', near: 'Zoom in', far: 'Zoom out' },
-};
-const lang = () => root.dataset.lang;
-const labels = [];
-const label = (el, key, attr) => { labels.push(() => { if (attr) el.setAttribute(attr, T[lang()][key()]); else el.textContent = T[lang()][key()]; }); labels.at(-1)(); return () => labels.forEach(f => f()); };
-const relabel = () => labels.forEach(f => f());
+const words = JSON.parse(document.getElementById('words').textContent);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const keep = (key, value) => { try { localStorage[key] = value; } catch { /* private mode */ } };
 
-const switcher = document.getElementById('lang');
-const setLang = value => {
-  root.dataset.lang = root.lang = value;
-  switcher.textContent = value === 'vi' ? 'EN' : 'VI';
-  switcher.setAttribute('aria-label', value === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
-  relabel();
-};
-switcher.addEventListener('click', () => {
-  setLang(lang() === 'vi' ? 'en' : 'vi');
-  try { localStorage.setItem('minecraftkit-docs-lang', lang()); } catch { /* private mode */ }
-});
-setLang(lang());
+for (const a of document.querySelectorAll('a[data-lang]')) a.addEventListener('click', () => keep('mckLang', a.dataset.lang));
 
 for (const box of document.querySelectorAll('.cmd')) {
   const button = document.createElement('button');
-  let done = false;
   button.type = 'button';
-  label(button, () => done ? 'copied' : 'copy');
+  button.textContent = words.copy;
   button.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(box.querySelector('code').innerText.trim()); done = true; relabel(); setTimeout(() => { done = false; relabel(); }, 1500); } catch { getSelection().selectAllChildren(box.querySelector('code')); }
+    try {
+      await navigator.clipboard.writeText(box.querySelector('code').innerText.trim());
+      button.textContent = words.copied;
+      setTimeout(() => { button.textContent = words.copy; }, 1500);
+    } catch { getSelection().selectAllChildren(box.querySelector('code')); }
   });
   box.append(button);
 }
 
+const side = document.querySelector('.side details');
+if (side && matchMedia('(max-width: 900px)').matches) side.open = false;
+
+// One loop drives every viewer that is on screen.
 const active = new Set();
 let last = 0;
 const loop = now => {
@@ -41,83 +32,120 @@ const loop = now => {
   for (const viewer of active) viewer.tick(delta);
   if (active.size) requestAnimationFrame(loop);
 };
-const start = viewer => { if (!active.size) { last = performance.now(); requestAnimationFrame(loop); } active.add(viewer); };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function watch(box, viewer) {
+  let visible = true;
+  const update = () => {
+    if (!visible || document.hidden) { active.delete(viewer); return; }
+    if (!active.size) { last = performance.now(); requestAnimationFrame(loop); }
+    active.add(viewer);
+  };
+  const seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); });
+  seen.observe(box);
+  document.addEventListener('visibilitychange', update);
+  update();
+  return () => { document.removeEventListener('visibilitychange', update); seen.disconnect(); active.delete(viewer); };
+}
 
-function controls(stage, viewer) {
-  const bar = document.querySelector(`[data-controls="${stage.id}"]`);
-  if (!bar) return;
-  const names = JSON.parse(bar.dataset.clips || '{}'), buttons = [];
-  const add = (text, click, attr) => {
+for (const video of document.querySelectorAll('video[data-auto]')) {
+  if (calm) break;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) video.play().catch(() => {}); else video.pause(); }, { threshold: 0.4 }).observe(video);
+}
+
+for (const box of document.querySelectorAll('.viewer')) {
+  const soon = new IntersectionObserver(([e]) => { if (e.isIntersecting) { soon.disconnect(); stage(box); } }, { rootMargin: '300px' });
+  soon.observe(box);
+}
+
+function stage(box) {
+  const items = JSON.parse(box.querySelector('script').textContent);
+  const pane = box.querySelector('.stage'), bar = box.querySelector('.ctl'), tabs = [...box.querySelectorAll('[data-item]')];
+  const message = document.createElement('p');
+  message.className = 'msg';
+  let viewer, stop, turn = 0;
+  const show = async index => {
+    const item = items[index], mine = ++turn;
+    tabs.forEach((t, k) => t.setAttribute('aria-pressed', String(k === index)));
+    if (viewer) { stop(); viewer.close(); viewer = null; }
+    message.textContent = words.loading;
+    pane.append(message);
+    bar.replaceChildren();
+    try {
+      let next;
+      if (box.dataset.kind === 'map') {
+        const { MapViewer } = await import('./mapview.js');
+        next = new MapViewer(pane, { ...item, spin: calm ? 0 : 0.5 });
+      } else {
+        const { Viewer } = await import('./viewer.js');
+        next = new Viewer(pane, { autoplay: !calm, ...item });
+        if (item.cinema) next.controls.enabled = false;
+      }
+      try { await next.load(item.file); } catch (error) { next.close(); throw error; }
+      if (mine !== turn) { next.close(); return; }
+      viewer = next;
+      pane.querySelector('.poster')?.remove();
+      message.remove();
+      controls(bar, viewer, item);
+      stop = watch(pane, viewer);
+    } catch (error) {
+      console.error(error);
+      if (mine === turn) message.textContent = words.fail;
+    }
+  };
+  tabs.forEach((t, k) => t.addEventListener('click', () => show(k)));
+  show(0);
+}
+
+function controls(bar, viewer, item) {
+  const add = (text, click, name) => {
     const b = document.createElement('button');
     b.type = 'button';
-    if (attr) { b.textContent = text; b.className = 'z'; label(b, attr, 'aria-label'); } else if (typeof text === 'function') label(b, text);
+    b.textContent = text;
+    if (name) b.setAttribute('aria-label', name);
     b.addEventListener('click', click);
     bar.append(b);
     return b;
   };
-  for (const [clip, words] of Object.entries(names)) {
-    const b = add('', () => { viewer.setClip(clip); mark(); });
-    labels.push(() => { b.textContent = words[lang() === 'vi' ? 0 : 1]; });
-    buttons.push([clip, b]);
+  if (item.clips) {
+    const buttons = Object.entries(item.clips).map(([clip, text]) => [clip, add(text, () => { viewer.setClip(clip); mark(); })]);
+    const mark = () => buttons.forEach(([clip, b]) => b.setAttribute('aria-pressed', String(viewer.clip?.name === clip)));
+    mark();
   }
-  const mark = () => { buttons.forEach(([clip, b]) => b.setAttribute('aria-pressed', String(viewer.clip && viewer.clip.name === clip))); relabel(); };
-  if (viewer.opt.cinema) {
-    add(() => 'replay', () => { viewer.time = 0; viewer.playing = true; relabel(); });
+  if (viewer.setClip) {
+    const b = add(viewer.playing ? words.pause : words.play, () => { viewer.playing = !viewer.playing; b.textContent = viewer.playing ? words.pause : words.play; });
   }
-  add(() => viewer.playing ? 'pause' : 'play', () => { viewer.playing = !viewer.playing; relabel(); });
-  if (!viewer.opt.cinema) {
-    add('+', () => viewer.zoom(0.8), () => 'near');
-    add('−', () => viewer.zoom(1.25), () => 'far');
+  if (!item.cinema) {
+    add('+', () => viewer.zoom(0.8), words.more);
+    add('−', () => viewer.zoom(1.25), words.less);
   }
-  mark();
+  if (item.download) {
+    const a = document.createElement('a');
+    a.href = item.download;
+    a.download = '';
+    a.textContent = item.download.split('/').pop();
+    bar.append(a);
+  }
 }
 
-async function mount(stage) {
-  const message = document.createElement('p');
-  message.className = 'msg';
-  let state = 'load';
-  label(message, () => state);
-  stage.append(message);
+// Home page: the island behind the headline follows the season.
+const sky = document.getElementById('sky'), chips = [...document.querySelectorAll('.seasons button')];
+const mark = () => chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.season === root.dataset.season)));
+let island, leave, order = 0;
+async function land() {
+  if (!sky) return;
+  const mine = ++order, item = JSON.parse(document.getElementById('islands').textContent).find(i => i.season === root.dataset.season);
+  sky.classList.remove('on');
   try {
-    const { Viewer } = await import('./viewer.js');
-    const d = stage.dataset;
-    const viewer = new Viewer(stage, {
-      clip: d.clip, frame: d.frame, cinema: 'cinema' in d, sky: d.sky, ground: d.ground, autoplay: !calm,
-      view: (d.view || '35,14').split(',').map(Number), zoom: Number(d.zoom || 1),
-    });
-    if (viewer.opt.cinema) viewer.controls.enabled = false;
-    await viewer.load(d.model);
-    if (calm) { viewer.playing = false; viewer.time = Number(d.still || 0); }
-    stage.querySelector('.poster')?.remove();
-    message.remove();
-    controls(stage, viewer);
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) start(viewer); else active.delete(viewer); }).observe(stage);
-  } catch (error) {
-    console.error(error);
-    stage.querySelector('canvas')?.remove();
-    state = 'fail';
-    relabel();
-  }
+    const { MapViewer } = await import('./mapview.js');
+    if (island) { leave(); island.close(); island = null; }
+    if (mine !== order) return;
+    const next = new MapViewer(sky, { ...item, spin: calm ? 0 : 0.45, shift: innerWidth > 900 ? 0.22 : 0, fall: calm ? '' : item.fall });
+    await next.load(item.file);
+    if (mine !== order) { next.close(); return; }
+    island = next;
+    leave = watch(sky, next);
+    sky.classList.add('on');
+  } catch (error) { console.error(error); }
 }
-const near = new IntersectionObserver(entries => {
-  for (const e of entries) if (e.isIntersecting) { near.unobserve(e.target); mount(e.target); }
-}, { rootMargin: '400px' });
-document.querySelectorAll('.stage[data-model]').forEach(stage => near.observe(stage));
-
-// Mark the docs section being read.
-const side = [...document.querySelectorAll('.side a')];
-if (side.length) {
-  const spots = side.map(a => document.querySelector(a.hash));
-  const mark = () => {
-    let now = spots.findLastIndex(s => s.getBoundingClientRect().top < 180);
-    if (innerHeight + scrollY > document.body.scrollHeight - 40) now = spots.length - 1;
-    side.forEach((a, i) => {
-      if ((i === Math.max(0, now)) === a.hasAttribute('aria-current')) return;
-      a.toggleAttribute('aria-current');
-      if (i === now && a.parentElement.scrollWidth > a.parentElement.clientWidth) a.parentElement.scrollLeft = a.offsetLeft - 40;
-    });
-  };
-  addEventListener('scroll', mark, { passive: true });
-  mark();
-}
+for (const chip of chips) chip.addEventListener('click', () => { root.dataset.season = chip.dataset.season; keep('mckSeason', chip.dataset.season); mark(); land(); });
+mark();
+land();
