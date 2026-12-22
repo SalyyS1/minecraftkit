@@ -863,6 +863,8 @@ def button(w: int, h: int, look="neutral", fam="auto", state="normal", ramp: str
     base = 2 if off else {"normal": 2, "hover": 3, "pressed": 1}[state]
     if fam in ("ruin", "iron", "frost", "hull") and not off and not ramp:
         base = max(1, base - (fam != "frost")) + (fam == "hull" and hot)
+    if not off:
+        base = art.readable(face, base, 4.5 if hot else 5.5)                  # the game writes white words on it
     cut = {"candy": 4, "hull": 3, "brass": 3, "frost": 2, "lacquer": 0, "iron": 2, "gilt": 2, "ruin": 1}.get(fam, 1)
     lip = 0 if down else 3 if h >= 16 else 1
     s = Sprite(w, h)

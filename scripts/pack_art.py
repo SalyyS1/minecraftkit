@@ -19,6 +19,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import pixel_font  # noqa: E402
+
 _NAMED = {
     "petal": "5a2347 943a68 cf6590 f29bb2 ffc8cf fff1ea", "leaf": "1f3b37 2f5f45 4f8a50 7fb069 b4d67c e8f4ac",
     "teal": "12304f 14586f 17808c 1fa7a0 62d3b6 c8f7dd", "sand": "6e4038 a26c4b d0a067 f2cc8f ffe6b3 fffbe0",
@@ -324,6 +326,22 @@ def sprite_meta(w: int, h: int, border, stretch: bool = True) -> dict:
     return {"gui": {"scaling": {"type": "nine_slice", "width": w, "height": h, "border": border, "stretch_inner": stretch}}}
 
 
+def contrast(name: str, level: int, other=(255, 255, 255)) -> float:
+    """How well `other` can be read on a colour of a ramp, 1 to 21. Words need 4.5."""
+    def light(c):
+        r, g, b = ((v / 255 / 12.92 if v <= 10 else ((v / 255 + .055) / 1.055) ** 2.4) for v in c[:3])
+        return .2126 * r + .7152 * g + .0722 * b
+    a, b = sorted((light(rgba(name, level)), light(other)))
+    return (b + .05) / (a + .05)
+
+
+def readable(name: str, level: int, need: float = 4.5) -> int:
+    """The same or the next darker level on which white words can be read."""
+    while level > 0 and contrast(name, level) < need:
+        level -= 1
+    return level
+
+
 def button(w: int, h: int, look="neutral", state: str = "normal", ramp_name: str | None = None) -> Sprite:
     """state: normal, hover, pressed, disabled. The label is not included; white text reads on every state."""
     if state not in ("normal", "hover", "pressed", "disabled"):
@@ -331,6 +349,8 @@ def button(w: int, h: int, look="neutral", state: str = "normal", ramp_name: str
     t, s = theme(look), Sprite(w, h)
     face = "ink" if state == "disabled" else ramp_name or t.accent
     base = {"normal": 2, "hover": 3, "pressed": 1, "disabled": 2}[state]
+    if state != "disabled":
+        base = readable(face, base, 4.5 if state == "hover" else 5.5)
     rim = "ink" if state == "disabled" else t.frame
     for y in range(h):
         for x in range(w):
@@ -343,9 +363,9 @@ def button(w: int, h: int, look="neutral", state: str = "normal", ramp_name: str
             elif d == 1:
                 s.set(x, y, rim, (5 if state == "hover" else 4 if y == 1 else 3) - (2 if low else 0) if state != "disabled" else 3)
             elif y == 2:
-                s.set(x, y, face, base + (1 if state != "pressed" else -1))
+                s.set(x, y, face, max(0, base + (1 if state != "pressed" else -1)))
             elif y >= h - 4 and state != "pressed":
-                s.set(x, y, face, base - 1)
+                s.set(x, y, face, max(0, base - 1))
             else:
                 s.set(x, y, face, base)
     return s
@@ -451,7 +471,9 @@ _FONT = {
     "×": ".../.../#.#/.#./#.#/.../...", "•": "../../##/##/../../..", "…": "...../...../...../...../...../...../#.#.#", "→": "...../..#../...#./#####/...#./..#../.....", "đ": "...#./..###/.###./#..#./#..#./#..#./.###.", "Đ": ".####./.#...#/.#...#/###..#/.#...#/.#...#/.####.", "ı": "././#/#/#/#/#",
 }
 _MARKS = {"\u0302": (".#.", "#.#"), "\u0306": ("#..#", ".##."), "\u0301": (".#", "#."), "\u0300": ("#.", ".#"), "\u0309": ("##", ".#"), "\u0303": (".#.#", "#.#."), "\u0308": ("#.#",), "\u0304": ("###",)}
-FONT_ROWS, FONT_BODY = 14, 4                       # a glyph cell is 14 rows: 4 for marks, 7 body, 3 below
+# Two marks on a small letter stand on top of each other with a free row between them, four wide at most: the word stays together.
+_TONES = {"\u0301": ("..#.", ".#.."), "\u0300": (".#..", "..#."), "\u0309": (".##.", "..#."), "\u0303": (".#.#", "#.#.")}
+FONT_ROWS, FONT_BODY = 15, 5                       # a glyph cell is 15 rows: 5 for marks, 7 body, 3 below
 VIETNAMESE = "".join(sorted({unicodedata.normalize("NFC", b + m + t) for b, m in [*((c, "") for c in "aeiouy"), ("a", "\u0302"), ("a", "\u0306"), ("e", "\u0302"), ("o", "\u0302"), ("o", "\u031b"), ("u", "\u031b")] for t in ("", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323")} - set("aeiouy")))
 VIETNAMESE = VIETNAMESE + VIETNAMESE.upper()                   # đ and Đ are drawn in _FONT
 CHARSET = "".join(c for c in _FONT if c != "ı") + VIETNAMESE
@@ -475,20 +497,16 @@ def letter(ch: str) -> tuple[int, list[tuple[int, int]]]:
     if "\u031b" in marks:                                   # the horn grows out of the upper right corner
         cells = cells + [(w, top - 1), (w - 1 if parts[0] in "oO" else w, top)]
         w += 1
-    if len(above) == 2:                                     # hat or breve below, tone beside it for capitals, above it otherwise
+    if len(above) == 2:                                     # hat or breve with a tone
         hat, tone = above
-        rows = _MARKS[hat]
-        x0 = (w - len(rows[0]) + 1) // 2
-        cells = cells + [(x0 + x, top - 3 + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "#"]
-        rows = _MARKS[tone]
-        if tone == "\u0303":
-            cells = cells + [(x0 + x, max(0, top - 5) + y) for y, r in enumerate(rows[:1] if parts[0].isupper() else rows) for x, c in enumerate(r) if c == "#"]
+        if parts[0].isupper():                              # capitals have less room above: the tone stands beside the hat
+            rows = pixel_font.PAIRS[hat, tone]
         else:
-            x1 = x0 + len(_MARKS[hat][0]) - (0 if tone != "\u0300" else 0)
-            cells = cells + [(x1 + x, top - 4 + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "#"]
-            w = max(w, x1 + 2)
+            rows = (*_TONES[tone], "....", *(r.ljust(4, ".") for r in _MARKS[hat]))
+        gap = 1 if len(rows) + 1 <= top else 0
+        cells = cells + [(x, top - gap - len(rows) + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "#"]
     elif above:
-        rows = _MARKS[above[0]]
+        rows = (".##", "##.") if w == 1 and above[0] == "\u0303" else _MARKS[above[0]]
         x0 = max(0, (w - len(rows[0]) + 1) // 2)
         cells = cells + [(x0 + x, top - 1 - len(rows) + y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "#"]
         w = max(w, x0 + len(rows[0]))

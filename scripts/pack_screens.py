@@ -99,7 +99,7 @@ class Canvas:
         """Words on the picture. A dict of languages goes to the layer of each language."""
         dark = self.body == "deep"
         name, level = name or ("paper" if dark else "ink"), level if level is not None else (5 if dark else 1)
-        shadow = ("ink", 0) if level > 2 else None
+        shadow = ("ink", 0) if level > 2 and dark else None                    # on light paper a shadow doubles every letter
         targets = [(self.s, said(value, self.langs[0]))] if not isinstance(value, dict) or len({said(value, x) for x in self.langs}) == 1 else [(self.over[x], said(value, x)) for x in self.langs]
         for sprite, text in targets:
             if big and icons.can_write(text):
