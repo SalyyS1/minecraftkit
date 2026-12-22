@@ -216,12 +216,12 @@ Made with this kit, free to use on servers. `M get christmas-furniture` download
 |---|---|---|---|
 | `christmas-furniture.zip` | twelve pieces to sit on, light and open: tree, fireplace, sleigh, chair, train, lamp, table | joins; `xmas:set/fireplace` in `things` | `4ab9d3675c1d0059be151e4aed41ee59d48d243b` |
 | `kill-effects.zip` | five scenes when a player kills a player: shark, gate to hell, lotus, black hole, sword from the sky | joins; players choose with `/trigger kill_effect` | `8a0a4ef4e8a856f96bab788b97f89ebe59f08f87` |
-| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `3216e66dccb21a180331f4c583deed7cde5cd770` |
+| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `5fffd02a98b9746132ff519026b02ac6e4c6d16a` |
 | `moc-font.zip` | pixel letters with all Vietnamese accents | joins; `font: "moc:bold"` in texts | `db1400d07396ec6df1e83663031b1f48edd1c17a` |
 | `five-npcs.zip` | baker bear, fishing cat, lantern rabbit, drumming toad, sleepy guard, each with five clips | Blockbench files in models/; `clip_pack.py` makes packs of them without a plugin | `84e66bed94df641e4252829db1176892c2b6f614` |
 | `five-animated-models.zip` | dragon, alchemist at work, sword, triple bow, film lantern | Blockbench files in models/ | `6ec4c2990d67c66d46984f44ec50f421fce626a9` |
 | `BossStage-1.0.1.jar` | plugin with five boss fights, arena, phases and rewards | extra/plugins; also needs BetterModel, see [bosses](boss-craft.md) | `c539650eab303a2dcf5909511ce0d5a086c961aa` |
-| `wild.zip` | shrine, tower and trader camp that generate in new land and tell one story | for a survival world: one of its two data packs into `datapacks` | `d7a894d642c99c9e67db3aa424e0a96ae8e33df0` |
+| `wild.zip` | shrine, tower and trader camp that generate in new land and tell one story | for a survival world: one of its two data packs into `datapacks` | `eea3d688995ade538cb0c4e0f6b1722bf5983070` |
 | `mythic-bosses.zip` | five bosses with a second form, marks on the ground, loot | for servers that own MythicMobs Premium and ModelEngine | `88dfc91a05668d6e40a9e266ae5188b323e3fe6e` |
 | `pixel-interface.zip` | three complete interfaces: wood, crypt, space station | instead of our own menus, for a server without a project | `03227ba9aed0365f45725d856df4143fe950d872` |
 | `server-effects.zip` | screen, sky, text and world effects with a menu to try them | not needed: the part shader has them | `d3917d7463725ceb9ee784ebe9c45a52c7e2a299` |

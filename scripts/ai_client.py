@@ -1206,7 +1206,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="job", required=True, metavar="COMMAND")
     p = commands.add_parser("prepare", help="get the game files once; without --yes it only says what and how much")
     p.add_argument("--yes", action="store_true", help="download")
-    p.add_argument("--sounds", action="store_true", help="also music and sounds, about 400 MB more")
+    p.add_argument("--sounds", action="store_true", help="also music and sounds, about 340 MB more")
     p.add_argument("--lang", action="append", metavar="vi_vn", help="more languages, default vi_vn")
     p.add_argument("--reuse", metavar="FOLDER", help="a .minecraft folder whose files may be copied")
     start_options(commands.add_parser("start", help="start the client, and join a server"))

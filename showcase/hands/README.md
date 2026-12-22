@@ -49,6 +49,12 @@ python3 scripts/crate_kit.py pack crates.json out
 
 `check` stops with a clear sentence if the chances do not add up to 100. All settings, and how to make an own weapon: `references/weapons-in-hand-and-crates.md`.
 
+## Tested
+
+Paper 1.21.11 with a real client: all scenes of all five weapons; damage of pistol, crossbow, halberd and daggers on husks; crates with full show, skip, `/reload` in the middle, a player who left before the prize landed, two crates at once. Each key gave exactly one prize.
+
+Not seen yet: the damage of the lance from the saddle (in the test it passed over the target), clicks on a placed crate station, changing the slot in the middle of a reload.
+
 ## Limits
 
 - A blow or a shot starts after one trip to the server and back. Above about 150 ms of ping it feels late; only the wind-up of the halberd starts at once.

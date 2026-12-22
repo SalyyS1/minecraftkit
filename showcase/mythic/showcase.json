@@ -1,0 +1,101 @@
+{
+ "id": "mythic",
+ "skill": "mc-mythic",
+ "source": "showcase/mythic",
+ "title": {
+  "en": "Five bosses for MythicMobs and ModelEngine",
+  "vi": "Năm boss cho MythicMobs và ModelEngine"
+ },
+ "tagline": {
+  "en": "Do you already own the Mythic plugins? Your assistant writes the configs, checks them, and says in plain words why a mob does not cast its skill.",
+  "vi": "Bạn đã có sẵn bộ plugin Mythic? Trợ lý viết config, tự kiểm lỗi, và nói bằng lời thường vì sao con quái không ra skill."
+ },
+ "what": {
+  "en": "The five bosses of the kit as ready packs for MythicMobs and ModelEngine: model, animations, floor warnings, second phase, boss bar and loot. The script behind it also writes mobs, drop tables and spawners, weapons and sets for MMOItems, and furniture for Nexo or Crucible. The plugins themselves are not included; you need your own licence.",
+  "vi": "Năm con boss của kit thành gói sẵn cho MythicMobs và ModelEngine: model, animation, vùng cảnh báo dưới đất, giai đoạn hai, thanh máu và đồ rơi. Công cụ đứng sau còn viết được quái, bảng rơi đồ, điểm sinh quái, vũ khí và bộ đồ cho MMOItems, nội thất cho Nexo hoặc Crucible. Gói không kèm plugin; bạn cần có bản quyền của mình."
+ },
+ "prompt": {
+  "en": "Make this dragon a MythicMobs boss with six skills, and tell me why my old boss does nothing.",
+  "vi": "Biến con rồng này thành boss MythicMobs có sáu chiêu, với coi giùm sao con boss cũ của mình đứng im re."
+ },
+ "files": [
+  {
+   "file": "downloads/mythic-bosses.zip",
+   "label": {
+    "en": "Five bosses: MythicMobs packs and ModelEngine blueprints",
+    "vi": "Năm boss: pack MythicMobs và blueprint ModelEngine"
+   },
+   "size": ""
+  }
+ ],
+ "media": [
+  {
+   "file": "media/mythic/clip.mp4",
+   "alt": {
+    "en": "Six skills in the game, run by MythicMobs and ModelEngine",
+    "vi": "Sáu chiêu trong game, chạy bằng MythicMobs và ModelEngine"
+   },
+   "poster": "media/mythic/bell.webp"
+  },
+  {
+   "file": "media/mythic/bell.webp",
+   "alt": {
+    "en": "Krakemund raises the bell, the ring on the floor shows where it lands",
+    "vi": "Krakemund giơ chuông, vòng tròn dưới đất báo chỗ sắp nện"
+   }
+  },
+  {
+   "file": "media/mythic/lance.webp",
+   "alt": {
+    "en": "Orzhakar aims his lightning lance along the red strip",
+    "vi": "Orzhakar nhắm thương sét dọc theo vệt đỏ"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy the folders of the zip into `plugins/` of a server with MythicMobs and ModelEngine (tested with 5.14.1 and R4.2). The guide inside names every folder.",
+   "Restart, merge the pack that ModelEngine makes with your own, and spawn one: `/mm mobs spawn`.",
+   "Better: ask your assistant. It keeps a backup of every file it changes."
+  ],
+  "vi": [
+   "Chép các thư mục trong file zip vào `plugins/` của server có MythicMobs và ModelEngine (đã thử với 5.14.1 và R4.2). Hướng dẫn trong gói ghi rõ từng thư mục.",
+   "Khởi động lại, gộp pack mà ModelEngine tạo ra với pack của bạn, rồi gọi thử: `/mm mobs spawn`.",
+   "Tiện nhất là nhờ trợ lý làm. File nào bị sửa nó đều giữ bản sao."
+  ]
+ },
+ "how": {
+  "en": [
+   "One description of a boss becomes both the kit's own plugin data and the Mythic files, so a boss can move from one to the other.",
+   "`check` knows the names of mechanics, targeters, conditions and stats from the official wiki, finds typing mistakes and missing skills, models and items.",
+   "`log` turns the red lines of the console into sentences with a next step."
+  ],
+  "vi": [
+   "Từ một bản mô tả boss, kit làm ra cả dữ liệu cho plugin của mình lẫn file cho bộ Mythic, nên boss chuyển qua lại được.",
+   "`check` thuộc tên mechanic, targeter, condition và chỉ số theo wiki chính thức, bắt lỗi gõ sai, thiếu skill, thiếu model, thiếu vật phẩm.",
+   "`log` dịch những dòng đỏ trong console thành câu dễ hiểu kèm việc cần làm."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with the owner's licensed MythicMobs 5.14.1 and ModelEngine R4.2: all five bosses appeared with model and boss bar and cast their skills.",
+   "For 21 of 25 measured skills the damage on a test player was exactly the planned one."
+  ],
+  "vi": [
+   "Paper 1.21.11 với MythicMobs 5.14.1 và ModelEngine R4.2 bản quyền: cả năm boss hiện đủ model, thanh máu và ra chiêu.",
+   "21 trên 25 chiêu được đo gây đúng lượng sát thương đã định lên người chơi thử."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Four skills measured less damage than planned: Midnight Bell, Bronze War Drum, Skyfall Dive and Buried Sun. Try them on your server before a fight that counts.",
+   "Configs for MythicHUD, MythicDungeons and MythicRPG are explained in the guide, not generated.",
+   "The plugins change often. After an update run `check` again."
+  ],
+  "vi": [
+   "Bốn chiêu đo được sát thương thấp hơn dự định: Chuông Nửa Đêm, Trống Đồng Xuất Trận, Thiên Lôi Giáng và Tia Dương Cổ. Hãy thử trước trên server của bạn.",
+   "MythicHUD, MythicDungeons và MythicRPG mới có trong phần hướng dẫn, chưa tự sinh config.",
+   "Các plugin này cập nhật thường xuyên. Sau mỗi lần cập nhật nên chạy lại `check`."
+  ]
+ }
+}

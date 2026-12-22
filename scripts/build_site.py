@@ -39,7 +39,7 @@ GROUPS = [
         ("interface", "autumn", [], {"en": "Pixel interface", "vi": "Giao diện pixel"}),
         ("font", "autumn", [], {"en": "Pixel font", "vi": "Font pixel"}),
         ("kills", "summer", [], {"en": "Kill effects", "vi": "Kill effect"}),
-        # soon ("hands", "autumn", ["weapons-in-hand-and-crates.md"], {"en": "Weapons and crates", "vi": "Vũ khí và rương"}),
+        ("hands", "autumn", ["weapons-in-hand-and-crates.md"], {"en": "Weapons and crates", "vi": "Vũ khí và rương"}),
         ("cutscene", "spring", ["cutscenes.md"], {"en": "Cutscenes", "vi": "Cutscene"}),
         ("cast", "winter", [], {"en": "NPCs and furniture", "vi": "NPC và nội thất"}),
         ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
@@ -47,7 +47,7 @@ GROUPS = [
     ({"en": "Gameplay", "vi": "Lối chơi"}, [
         ("rpg", "autumn", ["rpg-feature-design.md"], {"en": "RPG", "vi": "RPG"}),
         ("dialog", "spring", ["dialog-skins.md", "dialogs-and-client-actions.md"], {"en": "Dialogs", "vi": "Dialog"}),
-        # soon ("mythic", "autumn", ["mythic-suite.md"], {"en": "MythicMobs family", "vi": "Bộ MythicMobs"}),
+        ("mythic", "autumn", ["mythic-suite.md"], {"en": "MythicMobs family", "vi": "Bộ MythicMobs"}),
         ("build", "summer", ["plugin-build-and-shipping.md", "kotlin-java-gradle.md", "database-config-and-runtime.md", "release-publishing-checklist.md"], {"en": "Plugin builds", "vi": "Build plugin"})]),
     ({"en": "Engine", "vi": "Lõi kỹ thuật"}, [
         ("core", "spring", ["core-platforms-and-versions.md"], {"en": "Platforms", "vi": "Nền tảng"}),

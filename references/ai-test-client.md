@@ -8,8 +8,8 @@ screen on a Linux server and in a normal window on Windows, macOS and Linux desk
 
 | You want to know | Use |
 |---|---|
-| Do commands, permissions, economy, ten players at once work | the protocol bot, [autonomous-bot-qa](autonomous-bot-qa.md): 60 MB per bot, sees no pictures |
-| How does it look, is the text readable, does the click work, does the pack load without errors | this client: about 1.3 GB, one player |
+| Do commands, permissions, economy, ten players at once work | the protocol bot, [autonomous-bot-qa](autonomous-bot-qa.md): about 160 MB per bot, sees no pictures |
+| How does it look, is the text readable, does the click work, does the pack load without errors | this client: about 1.2 GB, one player |
 | A quick look at a pack or map without a game | the preview scripts (`map_shots.py`, `dialog_render.py`, `model_shots.py`) |
 
 ## Once: get the game
@@ -21,8 +21,8 @@ python3 scripts/ai_client.py prepare --yes    downloads it
 
 Everything comes from the servers of Mojang and Fabric to the user's own computer, each file checked against its hash.
 MCKit ships only its own small mod. **Ask the user before `--yes`**: using the game means accepting the Minecraft EULA.
-About 120 MB; music, sounds and most languages are left out (`--sounds`, `--lang de_de` add them). Files of another launcher
-on this computer are reused. Java 21 is used when it is installed, otherwise it comes from Mojang too.
+About 115 MB; music, sounds and most languages are left out (`--sounds`, `--lang de_de` add them). Files of another launcher
+on this computer are reused. Java 21 is used when it is installed, otherwise it comes from Mojang too (110 MB).
 Linux without a screen needs `apt install xvfb libgl1-mesa-dri libglx-mesa0`. Linux on ARM is not possible: Mojang has no client for it.
 
 ## The loop
@@ -132,7 +132,8 @@ film, so read the contact sheet `NAME-sheet.jpg`: nine pictures with their time.
 - **The pack has a broken shader.** The game then drops all server packs and answers `failed_reload`; read `log`.
 - **`perf` without a graphics card** measures the processor. Compare two states on the same computer, never with a player's fps.
 - **Messages are gone.** `state` shows only new ones; `state --last 20` shows them again.
-- **Memory.** `start` refuses when too little is free. `--memory 1000` works with small packs and 8 chunks of view.
+- **Memory.** `start` refuses when too little is free. The number of `--memory` (1200) is for the whole program, not the
+  Java heap; big packs need more.
 
 ## What else exists
 
@@ -140,7 +141,7 @@ film, so read the contact sheet `NAME-sheet.jpg`: nine pictures with their time.
 |---|---|---|
 | HeadlessMC with HMC-Specifics (MIT) | runs every version from the command line, lists and clicks buttons, takes a screenshot | no structured state, camera, film, waiting or pack errors; the nearest relative, use it for versions other than 1.21.11 |
 | Fabric client gametest API (Apache-2.0) | tests of a mod inside its own build | tests are compiled Java, not commands to a running client |
-| Baritone (LGPL-3.0) | long walks, mining | much more than a menu test needs; add it with `start --mod baritone.jar` |
+| Baritone (LGPL-3.0) | long walks, mining | much more than a menu test needs; other Fabric mods can be added with `start --mod FILE` |
 | mineflayer and prismarine-viewer (MIT), Azalea (MIT), Minecraft Console Client | bots without the game | do not draw resource packs, shaders and dialogs as the game does |
 | Prism Launcher (GPL-3.0) | playing with the user's own account | needs a window and a person; goes well with `--game-dir` |
 

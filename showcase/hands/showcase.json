@@ -1,0 +1,436 @@
+{
+ "id": "hands",
+ "skill": "mc-pack",
+ "source": "showcase/hands",
+ "title": {
+  "en": "Five weapons in your own hands, and a crate that bursts",
+  "vi": "Năm vũ khí cầm tay sống động và chiếc rương nổ tung"
+ },
+ "tagline": {
+  "en": "A flintlock you load with a ramrod, a crossbow the left hand pumps, a halberd that cracks the ground. No mod, no plugin.",
+  "vi": "Súng kíp nạp đạn bằng que thông nòng, nỏ liên châu kéo bằng tay trái, kích dài bổ nứt đất. Không mod, không plugin."
+ },
+ "what": {
+  "en": "Five weapons of one river guard, each with its own drawing, firing, reloading or striking scene in first person, real hits and real damage. With them comes a crate that falls from the sky, shakes, bursts and lets the prizes circle until one lands. Everything is a resource pack and a data pack for plain Minecraft 1.21.11.",
+  "vi": "Năm món vũ khí của cùng một đội tuần sông. Món nào cũng có cảnh rút ra, bắn, nạp đạn hoặc ra đòn riêng ở góc nhìn thứ nhất, trúng là mất máu thật. Đi kèm là chiếc rương rơi từ trên trời xuống, rung lên, bật nắp rồi cho phần thưởng bay vòng đến khi một món đáp xuống. Tất cả chỉ là một resource pack và một datapack cho Minecraft 1.21.11 gốc."
+ },
+ "prompt": {
+  "en": "Make me a flintlock pistol with a reload animation and a 3D crate where it can drop.",
+  "vi": "Làm cho tôi khẩu súng kíp có hoạt ảnh nạp đạn, với một cái rương 3D mở ra có thể trúng khẩu đó."
+ },
+ "viewer": {
+  "type": "model",
+  "items": [
+   {
+    "file": "models/hands_pistol.bbmodel",
+    "name": {
+     "en": "Flintlock Pistol",
+     "vi": "Súng Kíp"
+    },
+    "poster": "media/hands/pistol.webp",
+    "download": "models/hands_pistol.bbmodel",
+    "clip": "reload",
+    "clips": {
+     "idle": {
+      "en": "In the hand",
+      "vi": "Cầm trên tay"
+     },
+     "draw": {
+      "en": "Draw",
+      "vi": "Rút súng"
+     },
+     "fire": {
+      "en": "Fire",
+      "vi": "Bắn"
+     },
+     "reload": {
+      "en": "Reload",
+      "vi": "Nạp đạn"
+     },
+     "inspect": {
+      "en": "Look at it",
+      "vi": "Ngắm súng"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     35,
+     14
+    ],
+    "zoom": 1.0
+   },
+   {
+    "file": "models/hands_crossbow.bbmodel",
+    "name": {
+     "en": "Repeating Crossbow",
+     "vi": "Nỏ Liên Châu"
+    },
+    "poster": "media/hands/crossbow.webp",
+    "download": "models/hands_crossbow.bbmodel",
+    "clip": "reload",
+    "clips": {
+     "idle": {
+      "en": "In the hand",
+      "vi": "Cầm trên tay"
+     },
+     "draw": {
+      "en": "Draw",
+      "vi": "Rút nỏ"
+     },
+     "fire": {
+      "en": "Fire",
+      "vi": "Bắn"
+     },
+     "reload": {
+      "en": "Reload",
+      "vi": "Nạp tên"
+     },
+     "inspect": {
+      "en": "Look at it",
+      "vi": "Ngắm nỏ"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     35,
+     18
+    ],
+    "zoom": 1.0
+   },
+   {
+    "file": "models/hands_lance.bbmodel",
+    "name": {
+     "en": "Lance",
+     "vi": "Thương Kỵ"
+    },
+    "poster": "media/hands/lance.webp",
+    "download": "models/hands_lance.bbmodel",
+    "clip": "inspect",
+    "clips": {
+     "idle": {
+      "en": "In the hand",
+      "vi": "Cầm trên tay"
+     },
+     "draw": {
+      "en": "Draw",
+      "vi": "Rút thương"
+     },
+     "inspect": {
+      "en": "Look at it",
+      "vi": "Ngắm thương"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     60,
+     14
+    ],
+    "zoom": 1.0
+   },
+   {
+    "file": "models/hands_halberd.bbmodel",
+    "name": {
+     "en": "Halberd",
+     "vi": "Kích Dài"
+    },
+    "poster": "media/hands/halberd.webp",
+    "download": "models/hands_halberd.bbmodel",
+    "clip": "smash",
+    "clips": {
+     "idle": {
+      "en": "In the hand",
+      "vi": "Cầm trên tay"
+     },
+     "draw": {
+      "en": "Draw",
+      "vi": "Rút kích"
+     },
+     "strike1": {
+      "en": "Cut",
+      "vi": "Chém"
+     },
+     "strike2": {
+      "en": "Thrust",
+      "vi": "Đâm"
+     },
+     "charge": {
+      "en": "Wind up",
+      "vi": "Lấy đà"
+     },
+     "smash": {
+      "en": "Blow to the ground",
+      "vi": "Bổ xuống đất"
+     },
+     "inspect": {
+      "en": "Look at it",
+      "vi": "Ngắm kích"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     45,
+     16
+    ],
+    "zoom": 1.0
+   },
+   {
+    "file": "models/hands_daggers.bbmodel",
+    "name": {
+     "en": "Twin Daggers",
+     "vi": "Song Đao"
+    },
+    "poster": "media/hands/daggers.webp",
+    "download": "models/hands_daggers.bbmodel",
+    "clip": "inspect",
+    "clips": {
+     "idle": {
+      "en": "In the hand",
+      "vi": "Cầm trên tay"
+     },
+     "draw": {
+      "en": "Draw",
+      "vi": "Rút đao"
+     },
+     "strike1": {
+      "en": "Right",
+      "vi": "Tay phải"
+     },
+     "strike2": {
+      "en": "Left",
+      "vi": "Tay trái"
+     },
+     "strike3": {
+      "en": "Both, with a leap",
+      "vi": "Cả hai, lao tới"
+     },
+     "inspect": {
+      "en": "Look at it",
+      "vi": "Ngắm đao"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     20,
+     20
+    ],
+    "zoom": 1.0
+   },
+   {
+    "file": "models/hands_crate.bbmodel",
+    "name": {
+     "en": "River Crate",
+     "vi": "Rương Bến Sông"
+    },
+    "poster": "media/hands/crate.webp",
+    "download": "models/hands_crate.bbmodel",
+    "clip": "open",
+    "clips": {
+     "open": {
+      "en": "Opening",
+      "vi": "Mở rương"
+     },
+     "short": {
+      "en": "Skipped",
+      "vi": "Bỏ qua"
+     },
+     "idle": {
+      "en": "At rest",
+      "vi": "Đứng yên"
+     }
+    },
+    "sky": "#2a3038",
+    "ground": "",
+    "view": [
+     -25,
+     14
+    ],
+    "zoom": 1.0
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "downloads/hands.zip",
+   "label": {
+    "en": "Everything: resource pack, data pack, settings, README",
+    "vi": "Trọn bộ: resource pack, datapack, file cấu hình, hướng dẫn"
+   },
+   "size": "1.2 MB"
+  },
+  {
+   "file": "models/hands_pistol.bbmodel",
+   "label": {
+    "en": "Flintlock Pistol, Blockbench model",
+    "vi": "Súng Kíp, model Blockbench"
+   },
+   "size": "131 KB"
+  },
+  {
+   "file": "models/hands_crossbow.bbmodel",
+   "label": {
+    "en": "Repeating Crossbow, Blockbench model",
+    "vi": "Nỏ Liên Châu, model Blockbench"
+   },
+   "size": "117 KB"
+  },
+  {
+   "file": "models/hands_lance.bbmodel",
+   "label": {
+    "en": "Lance, Blockbench model",
+    "vi": "Thương Kỵ, model Blockbench"
+   },
+   "size": "114 KB"
+  },
+  {
+   "file": "models/hands_halberd.bbmodel",
+   "label": {
+    "en": "Halberd, Blockbench model",
+    "vi": "Kích Dài, model Blockbench"
+   },
+   "size": "140 KB"
+  },
+  {
+   "file": "models/hands_daggers.bbmodel",
+   "label": {
+    "en": "Twin Daggers, Blockbench model",
+    "vi": "Song Đao, model Blockbench"
+   },
+   "size": "119 KB"
+  },
+  {
+   "file": "models/hands_crate.bbmodel",
+   "label": {
+    "en": "River Crate, Blockbench model",
+    "vi": "Rương Bến Sông, model Blockbench"
+   },
+   "size": "220 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/hands/clip.mp4",
+   "alt": {
+    "en": "Pistol, crossbow, halberd, daggers, lance and crate, filmed in the game",
+    "vi": "Súng kíp, nỏ, kích, song đao, thương và rương, quay ngay trong game"
+   }
+  },
+  {
+   "file": "media/hands/pistol.webp",
+   "alt": {
+    "en": "The left hand pushes the ramrod into the barrel",
+    "vi": "Tay trái đẩy que thông vào nòng súng"
+   }
+  },
+  {
+   "file": "media/hands/crossbow.webp",
+   "alt": {
+    "en": "The repeating crossbow, the left hand on the slide",
+    "vi": "Nỏ liên châu, tay trái đặt trên thanh kéo"
+   }
+  },
+  {
+   "file": "media/hands/halberd.webp",
+   "alt": {
+    "en": "The halberd raised for the heavy blow",
+    "vi": "Kích giơ cao, sắp bổ xuống"
+   }
+  },
+  {
+   "file": "media/hands/daggers.webp",
+   "alt": {
+    "en": "Both daggers in the hands",
+    "vi": "Song đao trên hai tay"
+   }
+  },
+  {
+   "file": "media/hands/lance.webp",
+   "alt": {
+    "en": "The lance lowered on horseback",
+    "vi": "Thương hạ xuống khi đang cưỡi ngựa"
+   }
+  },
+  {
+   "file": "media/hands/crate.webp",
+   "alt": {
+    "en": "The crate has burst, the prizes circle",
+    "vi": "Rương đã bật nắp, phần thưởng bay vòng"
+   }
+  },
+  {
+   "file": "media/hands/prize.webp",
+   "alt": {
+    "en": "The legendary prize has landed: a halberd",
+    "vi": "Phần thưởng huyền thoại đáp xuống: một cây kích"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `hands-datapack.zip` into `world/datapacks` and restart the server once.",
+   "Give `hands-resourcepack.zip` to the players through `server.properties`.",
+   "`/function hands:give/all` for the weapons, `/function crate:key/river` for a key."
+  ],
+  "vi": [
+   "Chép `hands-datapack.zip` vào `world/datapacks` rồi khởi động lại server một lần.",
+   "Cho người chơi tải `hands-resourcepack.zip` qua `server.properties`.",
+   "`/function hands:give/all` để lấy vũ khí, `/function crate:key/river` để lấy chìa khóa."
+  ]
+ },
+ "how": {
+  "en": [
+   "Every tick of a scene is its own small 3D model; the game only swaps which one you hold.",
+   "Left clicks arrive through an enchantment that is new in 1.21.11, so the data pack hears them without a plugin.",
+   "The lance uses the game's own spear rules: damage comes from the speed of your horse.",
+   "The prize is drawn and written down when the key is taken, and paid once, also if you leave in the middle.",
+   "Numbers, names, prizes and chances stand in two short JSON files; a script checks that the chances add up to 100."
+  ],
+  "vi": [
+   "Mỗi tick của một cảnh là một model 3D nhỏ, game chỉ việc đổi model đang cầm trên tay.",
+   "Chuột trái được nhận qua một loại enchantment mới của 1.21.11, nên datapack biết bạn bấm mà không cần plugin.",
+   "Thương kỵ dùng luật giáo có sẵn của game: ngựa chạy càng nhanh, đâm càng đau.",
+   "Phần thưởng được quay và ghi lại ngay lúc trừ chìa khóa, chỉ trả đúng một lần, kể cả khi bạn thoát giữa chừng.",
+   "Chỉ số, tên, phần thưởng và tỉ lệ nằm trong hai file JSON ngắn; script tự kiểm tra tổng tỉ lệ có đủ 100 không."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with a real 1.21.11 client: all five weapons drawn, fired, reloaded, swung and looked at; the film shows it.",
+   "Damage on husks: pistol, crossbow, both halberd attacks and the three dagger blows took health away, the third dagger blow leaps.",
+   "Crates: full show, skipping with sneak, `/reload` in the middle, a player who left before the prize landed and got it on his return. Every key gave exactly one prize.",
+   "Two crates of two players at the same time.",
+   "The server needed about 3 ms a tick in all of this, with one or two players."
+  ],
+  "vi": [
+   "Paper 1.21.11 với client 1.21.11 thật: đã rút, bắn, nạp đạn, vung và ngắm đủ năm món, xem trong phim.",
+   "Đánh thử lên husk: súng kíp, nỏ, hai đòn của kích và ba nhát song đao đều làm mất máu, nhát thứ ba lao người tới.",
+   "Rương: xem hết cảnh, ngồi để bỏ qua, `/reload` giữa chừng, và người chơi thoát trước khi phần thưởng đáp xuống rồi vào lại vẫn nhận đủ. Mỗi chìa đúng một phần thưởng.",
+   "Hai người mở hai rương cùng lúc.",
+   "Server tốn khoảng 3 ms mỗi tick trong suốt buổi thử, với một đến hai người chơi."
+  ]
+ },
+ "limits": {
+  "en": [
+   "The lance was ridden with, but in the test it passed over the target. Its damage from speed follows the rules read from the server code and has not been seen yet.",
+   "Right and left click on a placed crate station have not been clicked in the game yet; the crate with a key in the hand has.",
+   "Nobody has listened to the sounds yet; they are sounds of the game chosen by name. Change them in `weapons.json`.",
+   "A blow or shot starts after one trip to the server and back. Over about 150 ms of ping it will feel late; only the wind-up of the halberd starts at once.",
+   "Others see one dagger, not two, and the lance does not move for them when it thrusts.",
+   "Everybody near a crate sees it. A data pack cannot show it to one player only.",
+   "Not tried with other plugins that change held items every tick, nor with Bedrock players through Geyser."
+  ],
+  "vi": [
+   "Đã cưỡi ngựa cầm thương chạy thử, nhưng mũi thương lướt qua trên đầu mục tiêu. Sát thương theo tốc độ viết đúng luật đọc từ code server, chưa được thấy tận mắt.",
+   "Chưa bấm thử chuột phải, chuột trái lên trạm rương đặt sẵn trong game; rương mở bằng chìa trên tay thì đã thử.",
+   "Chưa ai nghe thử âm thanh, mới chọn âm có sẵn của game theo tên. Muốn đổi thì sửa trong `weapons.json`.",
+   "Đòn đánh và phát bắn phải chờ server trả lời một lượt. Ping trên khoảng 150 ms sẽ thấy trễ; riêng động tác lấy đà của kích thì chạy ngay.",
+   "Người khác chỉ thấy một thanh đao thay vì hai, và không thấy thương chuyển động khi bạn đâm.",
+   "Ai đứng gần rương cũng nhìn thấy cảnh mở. Datapack không thể chỉ hiện cho riêng một người.",
+   "Chưa thử chung với plugin liên tục thay đổi vật phẩm trên tay, cũng chưa thử với người chơi Bedrock qua Geyser."
+  ]
+ }
+}

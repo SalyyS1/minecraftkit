@@ -7,8 +7,8 @@
   "vi": "Chín bầu trời, mỗi trời một ngày riêng"
  },
  "tagline": {
-  "en": "Mist over the rice fields, a dusk that burns for hours, monsoon, a storm for the boss, the full moon with the banyan tree. One command changes the sky for everybody.",
-  "vi": "Sương trên đồng lúa, hoàng hôn cháy mấy tiếng liền, mùa mưa, bão khi boss ra, trăng rằm có cây đa. Một lệnh là cả server đổi trời."
+  "en": "Mist over the rice fields, a dusk that burns for hours, aurora light, a storm for the boss, the full moon with the banyan tree. One command changes the sky for everybody.",
+  "vi": "Sương trên đồng lúa, hoàng hôn cháy mấy tiếng liền, ánh cực quang, bão khi boss ra, trăng rằm có cây đa. Một lệnh là cả server đổi trời."
  },
  "what": {
   "en": "Sky, fog, sunrise, clouds, stars, light, particles in the air, weather and music follow their own plan over the whole day. A switch is hidden behind mist that closes and opens again, and the hour stays. It is one data pack and a small resource pack for the sun and moons: no mod, no plugin, no shader.",
@@ -25,10 +25,31 @@
     "en": "Data pack with English or Vietnamese menu, resource pack, configs, README",
     "vi": "Datapack có menu tiếng Việt hoặc tiếng Anh, resource pack, file cấu hình, hướng dẫn"
    },
-   "size": "257 KB"
+   "size": "259 KB"
   }
  ],
  "media": [
+  {
+   "file": "media/sky/days.mp4",
+   "alt": {
+    "en": "Four whole days in the game, seven seconds each: Jade Morning, Ember Dusk, Moon Festival, Aurora Winter",
+    "vi": "Trọn bốn ngày trong game, mỗi ngày bảy giây: Sáng Ngọc Đồng Lúa, Hoàng Hôn Than Hồng, Đêm Rằm Trung Thu, Đông Cực Quang"
+   }
+  },
+  {
+   "file": "media/sky/clip.mp4",
+   "alt": {
+    "en": "One command in the game: Ember Dusk closes in mist, Moon Festival opens, and the moon with the banyan rises",
+    "vi": "Một lệnh trong game: Hoàng Hôn Than Hồng khép lại trong sương, Đêm Rằm Trung Thu mở ra và trăng có cây đa mọc lên"
+   }
+  },
+  {
+   "file": "media/sky/festival.webp",
+   "alt": {
+    "en": "Moon Festival at half past eight: the moon with the banyan and Cuoi beside it, in the game",
+    "vi": "Đêm Rằm Trung Thu lúc tám giờ rưỡi tối: trăng có cây đa và chú Cuội, ảnh trong game"
+   }
+  },
   {
    "file": "media/sky/ember.webp",
    "alt": {
@@ -37,17 +58,31 @@
    }
   },
   {
-   "file": "media/sky/clip.mp4",
+   "file": "media/sky/storm.webp",
    "alt": {
-    "en": "In the game: Ember Dusk closes in mist and opens as the violet evening of Moon Festival",
-    "vi": "Quay trong game: Hoàng Hôn Than Hồng khép lại trong sương rồi mở ra thành buổi chiều tím của Đêm Rằm Trung Thu"
+    "en": "Storm Front, called at nine in the evening for a boss, in the game",
+    "vi": "Bão Kéo Tới, gọi lúc chín giờ tối cho trận boss, ảnh trong game"
    }
   },
   {
-   "file": "media/sky/dead.webp",
+   "file": "media/sky/aurora.webp",
    "alt": {
-    "en": "Dead World at night: the broken moon, in the game",
-    "vi": "Thế Giới Chết ban đêm: mặt trăng vỡ, ảnh trong game"
+    "en": "Aurora Winter at a quarter past ten: a green glow low in the west, not a moving curtain, in the game",
+    "vi": "Đông Cực Quang lúc mười giờ mười lăm: quầng sáng xanh thấp ở phía tây, không phải dải sáng uốn lượn, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/jade.webp",
+   "alt": {
+    "en": "Jade Morning at twenty to seven: mist between the houses, in the game",
+    "vi": "Sáng Ngọc Đồng Lúa lúc bảy giờ kém hai mươi: sương luồn giữa các mái nhà, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/sunken.webp",
+   "alt": {
+    "en": "Sunken City at eleven, in the game",
+    "vi": "Thành Phố Dưới Nước lúc mười một giờ, ảnh trong game"
    }
   },
   {
@@ -58,24 +93,24 @@
    }
   },
   {
-   "file": "media/sky/jade.webp",
+   "file": "media/sky/dead.webp",
    "alt": {
-    "en": "Jade Morning in the late afternoon, in the game",
-    "vi": "Sáng Ngọc Đồng Lúa lúc chiều muộn, ảnh trong game"
+    "en": "Dead World at night: the broken moon, in the game",
+    "vi": "Thế Giới Chết ban đêm: mặt trăng vỡ, ảnh trong game"
    }
   },
   {
-   "file": "media/sky/hours.webp",
+   "file": "media/sky/areas.webp",
    "alt": {
-    "en": "Four show hours, drawn by the preview tool, not photographed in the game: the aurora is a glow low on the horizon, not a moving curtain",
-    "vi": "Bốn khung giờ đẹp nhất, do công cụ xem trước vẽ ra, không phải ảnh trong game: cực quang là quầng sáng thấp ở chân trời, không phải dải sáng uốn lượn"
+    "en": "One world at noon: before, inside the ember area, inside the festival area, and switched off again",
+    "vi": "Cùng một thế giới giữa trưa: trước khi bật, trong khu than hồng, trong khu đêm rằm, và sau khi tắt"
    }
   },
   {
-   "file": "media/sky/days.mp4",
+   "file": "media/sky/menu.webp",
    "alt": {
-    "en": "Four whole days in ten seconds, drawn by the preview tool, not filmed in the game",
-    "vi": "Trọn bốn ngày trong mười giây, do công cụ xem trước vẽ ra, không phải quay trong game"
+    "en": "The Vietnamese menu in the game",
+    "vi": "Menu tiếng Việt trong game"
    }
   },
   {
@@ -128,34 +163,38 @@
  },
  "tested": {
   "en": [
-   "Paper 1.21.11 with one unmodified 1.21.11 client: colours, fog, clouds, sun and moon of several moods seen in the game, and one change through the mist filmed.",
-   "On the server: a storm called at nine in the evening stands as real thunder after about 17 seconds, and `hold` keeps it. `/reload` in the middle of a change does no harm.",
+   "Paper 1.21.11 with one unmodified 1.21.11 client: eight of the nine moods seen in the game, four of them filmed through a whole day.",
+   "A storm called at nine in the evening stands with rain and thunder after about 17 seconds, and `hold` keeps it. `/reload` in the middle of a change does no harm.",
+   "The menu opens, and one click on a button works without a question. Both areas appear, and go away with `off`; their chunks are released again.",
    "On the server: a change keeps the hour, `/time set` does not break the mood, a day of ten minutes runs at double speed.",
    "All timelines and biomes were read with the code of the game itself, also with the limit a client has when it joins.",
-   "Preview and game show the same sky: in clear spots the colours differ by at most 11 of 255."
+   "Preview against game in three pairs of pictures: in even parts of the sky the colours are typically 3 to 9 steps of 255 apart, more where a cloud hangs in only one of them."
   ],
   "vi": [
-   "Paper 1.21.11 với một client 1.21.11 nguyên bản: đã xem màu trời, sương, mây, mặt trời và mặt trăng của nhiều bầu trời trong game, và quay một lần đổi trời qua màn sương.",
-   "Trên server: gọi bão lúc chín giờ tối thì khoảng 17 giây sau có sấm sét thật, `hold` giữ bão lại. Gõ `/reload` giữa lúc đang đổi trời cũng không hỏng gì.",
+   "Paper 1.21.11 với một client 1.21.11 nguyên bản: đã xem tám trong chín bầu trời trong game, bốn trong số đó được quay trọn một ngày.",
+   "Gọi bão lúc chín giờ tối thì khoảng 17 giây sau có mưa và sấm sét, `hold` giữ bão lại. Gõ `/reload` giữa lúc đang đổi trời cũng không hỏng gì.",
+   "Menu mở được, bấm nút là chạy ngay, game không hỏi lại. Hai khu vực riêng hiện ra đúng, gõ `off` là trở lại như thường, chunk cũng được nhả ra.",
    "Trên server: đổi trời vẫn giữ nguyên giờ, `/time set` không làm hỏng bầu trời, ngày dài mười phút chạy nhanh đúng gấp đôi.",
    "Mọi timeline và biome đều được đọc bằng chính code của game, kể cả giới hạn dữ liệu lúc người chơi vào server.",
-   "Ảnh xem trước giống trong game: ở chỗ trời quang, màu lệch nhiều nhất 11 trên 255."
+   "So ảnh xem trước với game qua ba cặp ảnh: ở chỗ trời đều màu, thường lệch 3 đến 9 nấc trên 255, chỗ nào chỉ một bên có mây thì lệch nhiều hơn."
   ]
  },
  "limits": {
   "en": [
-   "Not yet seen in the game: Storm Front and rain on the screen, the aurora glow, the redrawn banyan moon, the menu, the areas, Clear Day, and a whole day running through.",
+   "Not yet seen in the game: Clear Day, and the rain hours of Monsoon in their present colours.",
    "Not tried: several players at once, the plain Mojang server, a restart in the middle of a change. Nobody has listened to music and sounds yet.",
+   "Rain falls only where the biome has rain. In a desert the storm stays dry; our test island was given a rainy biome for the picture.",
    "The aurora is a green and violet glow low on the horizon. A moving curtain needs a shader.",
-   "Everybody in one dimension sees the same sky. The game has no sky for a single player.",
-   "Storm Front brings real lightning, which can set wood on fire. It can be switched off."
+   "The game has room for eight moon pictures. With all nine moods together, Clear Day shows the festival moon.",
+   "Everybody in one dimension sees the same sky. Storm Front brings real lightning, which can set wood on fire; it can be switched off."
   ],
   "vi": [
-   "Chưa xem trong game: Bão Kéo Tới và mưa trên màn hình, quầng cực quang, mặt trăng cây đa vừa vẽ lại, menu, các khu vực riêng, Ngày Thường và trọn một ngày chạy liền mạch.",
+   "Chưa xem trong game: Ngày Thường, và những giờ mưa của Mùa Mưa với màu hiện tại.",
    "Chưa thử: nhiều người chơi cùng lúc, server gốc của Mojang, khởi động lại giữa lúc đang đổi trời. Nhạc và âm thanh cũng chưa ai nghe thử.",
+   "Mưa chỉ rơi ở biome có mưa. Ở sa mạc thì bão vẫn khô; đảo thử nghiệm của chúng tôi đã được đổi sang biome có mưa để chụp ảnh.",
    "Cực quang ở đây là quầng sáng xanh lục và tím nằm thấp ở chân trời. Muốn dải sáng uốn lượn thì phải dùng shader.",
-   "Mọi người trong cùng một thế giới thấy chung một bầu trời. Game không có bầu trời riêng cho từng người.",
-   "Bão Kéo Tới có sét thật, có thể làm cháy nhà gỗ. Có thể tắt đi."
+   "Game chỉ có chỗ cho tám hình mặt trăng. Khi dùng đủ chín bầu trời, Ngày Thường sẽ có trăng của đêm rằm.",
+   "Mọi người trong cùng một thế giới thấy chung một bầu trời. Bão Kéo Tới có sét thật, có thể làm cháy nhà gỗ; có thể tắt đi."
   ]
  }
 }
