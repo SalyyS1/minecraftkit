@@ -78,24 +78,38 @@
  },
  "tested": {
   "en": [
-   "Paper 1.21.11 with the owner's licensed MythicMobs 5.14.1 and ModelEngine R4.2: all five bosses appeared with model and boss bar and cast their skills.",
-   "For 21 of 25 measured skills the damage on a test player was exactly the planned one."
+   "Private test server, Paper 1.21.11: MythicMobs Premium 5.14.1 and ModelEngine R4.2.0 load all five bosses without one complaint about our files.",
+   "All 30 skills cast against a survival player run by a bot. The damage the player really lost was compared with the number in the boss file.",
+   "The edges of the zones measured: half a block inside hurts, half a block outside does not, for circle, ring, cone and lane.",
+   "Every boss spawned, changed form (untouchable meanwhile), killed, loot dropped. No mark was left on the ground after any skill.",
+   "MMOItems 6.10.1 with MythicLib 1.7.1, MythicCrucible 5.13.1 and Nexo 1.28: weapons with our item models, a Mythic skill cast through an item ability, a crafting station, furniture, and one merged resource pack.",
+   "The checker read the 568 examples of the official wiki and the example files of the plugins, to find and remove false alarms."
   ],
   "vi": [
-   "Paper 1.21.11 với MythicMobs 5.14.1 và ModelEngine R4.2 bản quyền: cả năm boss hiện đủ model, thanh máu và ra chiêu.",
-   "21 trên 25 chiêu được đo gây đúng lượng sát thương đã định lên người chơi thử."
+   "Server thử riêng chạy Paper 1.21.11: MythicMobs Premium 5.14.1 và ModelEngine R4.2.0 nạp cả năm con boss, không một dòng báo lỗi nào về file của bộ kit.",
+   "Cho ra đủ 30 skill lên một người chơi sinh tồn do bot điều khiển, rồi so lượng máu thật sự mất với con số trong file boss.",
+   "Đo mép vùng đánh: lọt vào nửa block thì trúng, đứng ngoài nửa block thì không, với cả hình tròn, vòng khuyên, hình quạt và làn thẳng.",
+   "Con nào cũng được gọi ra, cho biến hình (trong lúc đó không đánh được), hạ gục và rơi đồ. Không skill nào để sót vệt báo trên đất.",
+   "MMOItems 6.10.1 với MythicLib 1.7.1, MythicCrucible 5.13.1 và Nexo 1.28: vũ khí mang đúng model của bộ kit, vật phẩm gọi được skill Mythic, bàn chế tạo, nội thất, và một resource pack đã gộp chung.",
+   "Công cụ kiểm tra đã đọc thử 568 ví dụ trên wiki chính thức cùng các file mẫu của plugin để tìm và loại bỏ báo động giả."
   ]
  },
  "limits": {
   "en": [
-   "Four skills measured less damage than planned: Midnight Bell, Bronze War Drum, Skyfall Dive and Buried Sun. Try them on your server before a fight that counts.",
-   "Configs for MythicHUD, MythicDungeons and MythicRPG are explained in the guide, not generated.",
-   "The plugins change often. After an update run `check` again."
+   "For four of 25 logged skills the measured damage did not match the plan: Midnight Bell, Bronze War Drum, Lightning Lance and Skyfall Dive. Try these first on your server.",
+   "You need your own licences of the plugins. Nothing of them is in the download.",
+   "Not tried with several players in one fight, with other versions of the plugins, or on Folia.",
+   "The bosses need flat ground. On stairs the flat marks sink into the blocks.",
+   "Khorundal is meant to have 1200 health, but the game stops at 1024 until you raise the limit in `spigot.yml`.",
+   "Configs for MythicHUD, MythicDungeons and MythicRPG are explained in the guide, not generated."
   ],
   "vi": [
-   "Bốn chiêu đo được sát thương thấp hơn dự định: Chuông Nửa Đêm, Trống Đồng Xuất Trận, Thiên Lôi Giáng và Tia Dương Cổ. Hãy thử trước trên server của bạn.",
-   "MythicHUD, MythicDungeons và MythicRPG mới có trong phần hướng dẫn, chưa tự sinh config.",
-   "Các plugin này cập nhật thường xuyên. Sau mỗi lần cập nhật nên chạy lại `check`."
+   "Bốn trên 25 chiêu có ghi số đo không khớp mức sát thương dự định: Chuông Nửa Đêm, Trống Đồng Xuất Trận, Thương Sét và Thiên Lôi Giáng. Hãy thử mấy chiêu này trước trên server của bạn.",
+   "Bạn phải tự có bản quyền các plugin. File tải về không chứa gì của chúng.",
+   "Chưa thử với nhiều người chơi trong một trận, với phiên bản khác của plugin, hay trên Folia.",
+   "Boss cần mặt đất phẳng. Trên bậc thang, vệt báo phẳng sẽ lún vào block.",
+   "Khorundal vốn có 1200 máu, nhưng game chỉ cho tối đa 1024 đến khi bạn tăng giới hạn trong `spigot.yml`.",
+   "MythicHUD, MythicDungeons và MythicRPG mới có trong phần hướng dẫn, chưa tự sinh config."
   ]
  }
 }
