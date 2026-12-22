@@ -77,7 +77,8 @@ One plugin per job. All of these are free; sources, versions and licences are in
 | phone players | Geyser with Floodgate, needs ViaVersion | |
 | login in offline mode | AuthMe Reloaded | |
 | islands | BentoBox with BSkyBlock and Level | |
-| bosses, skills, quests | MythicMobs free edition, AuraSkills, Quests | MMOItems, 19.99 EUR |
+| bosses, skills | MythicMobs free edition, AuraSkills | MMOItems, 19.99 EUR |
+| quests | `mckit.py add quests` (no plugin), or Quests: it makes every start 30 seconds longer | |
 | own items | the pack this kit builds, or CraftEngine (beta) | ItemsAdder, Oraxen, 19.99 EUR each |
 | plots | PlotMe (small project) | PlotSquared, 15 EUR |
 
@@ -152,6 +153,8 @@ Geyser translates, Floodgate lets them in without a Java account, ViaVersion is 
 ## Offline mode and login plugins
 
 `online-mode=true` means Minecraft proves who somebody is. With `false` a name is only a claim: a stranger types the owner's name and is the owner. Minecraft's rules expect bought accounts.
+
+AuthMe asks for the password in a Minecraft window before the player is in the world; commands (`/register`, `/login`) are the second way. A test player without a screen cannot answer the window and is thrown out after the time limit: for such a test set `settings.registration.dialog.preJoin.enable` and `postJoin.enable` to false.
 
 When the user still wants it: AuthMe (passwords are stored with BCrypt), nobody operator, rights only through ranks. Tell them: who later joins with a bought account in online mode has another id, so inventory and homes stay behind. Never switch online mode off to "fix" an invalid session. Behind Velocity the servers have `online-mode=false` on purpose: then they must be reachable through the proxy only.
 
