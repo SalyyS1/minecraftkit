@@ -1,13 +1,20 @@
-"""Text of map/spawn.py, the map a new project starts with. The file belongs to the user afterwards; the kit never writes it again."""
+"""Text of map/spawn.py, the map a new project starts with. The file belongs to the user afterwards; the kit never writes it again.
+
+source() joins three things: a plan from map_plan.LAYOUTS (where), the materials of the setting (what of), and the landmark (what for).
+"""
 from __future__ import annotations
 
 import json
+import zlib
+
+import map_plan
+from mckit_presets import LAYOUTS_OF, LAYOUTS_ON
 
 import mckit_places as places
 
 LANDMARKS = {
     "tree": '''    """A tree large enough to be the sign of the place, with lanterns in its crown."""
-    d.grand_tree(m, x, G + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "oak", 2.0, lanterns=7)
+    d.grand_tree(m, x, G + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "oak", 2.7, lanterns=9)
 ''',
     "temple": '''    """Step pyramid: four terraces, a stair to the top, a shrine there and a treasure room inside."""
     wall, trim = mix(*((b, 3 - i) for i, b in enumerate(LAND["floor"]))), LAND["trim"]
@@ -39,22 +46,22 @@ LANDMARKS = {
     d.crate_stand(m, x, z - 3, "south", label="Treasure", y=G + 1)
 ''',
     "tower": '''    """Watch tower with furnished floors; its light can be seen from everywhere."""
-    d.place(m, d.tower(5, 4, LAND["tower"], rooms=("guard", "library", "study", "observatory"), cap="beacon", balcony=True, seed=2), x, z, "south", y=G + 1, name="tower")
+    d.place(m, d.tower(6, 6, LAND["tower"], rooms=("guard", "dining", "library", "study", "alchemist", "observatory"), cap="beacon", balcony=True, seed=2), x, z, "south", y=G + 1, name="tower")
 ''',
-    "pagoda": '''    """Pagoda of four stacked roofs with a tea room on the ground floor."""
-    d.place(m, d.pagoda(4, 7, "sakura", seed=2), x, z, "south", y=G + 1, name="pagoda")
+    "pagoda": '''    """Pagoda of five stacked roofs with a tea room on the ground floor."""
+    d.place(m, d.pagoda(5, 8, "sakura", seed=2), x, z, "south", y=G + 1, name="pagoda")
 ''',
     "keep": '''    """Castle keep: a square of walls with a gate, corner towers and a tall tower in the middle."""
     for dx in (-9, 9):
         for dz in (-9, 9):
-            d.place(m, d.tower(3, 2, LAND["tower"], rooms=("guard",), cap="cone", balcony=False, seed=dx + 2 * dz + 27), x + dx, z + dz, "south", y=G + 1)
+            d.place(m, d.tower(3, 3, LAND["tower"], rooms=("guard",), cap="cone", balcony=False, seed=dx + 2 * dz + 27), x + dx, z + dz, "south", y=G + 1)
     for a, b, look in (((-6, 9), (-3, 9), 0), ((3, 9), (6, 9), 0), ((-9, -6), (-9, 6), 1), ((9, -6), (9, 6), 1), ((-6, -9), (6, -9), 0)):
         m.box(x + a[0], G + 1, z + a[1], x + b[0], G + 7, z + b[1], mix((LAND["floor"][0], 4), (LAND["floor"][1], 1)))
         for i in range(max(abs(a[0] - b[0]), abs(a[1] - b[1])) + 1):
             if i % 2 == 0:
                 m.set(x + a[0] + (0 if look else i), G + 8, z + a[1] + (i if look else 0), LAND["floor"][0])
     m.box(x - 2, G + 6, z + 9, x + 2, G + 7, z + 9, LAND["floor"][0])
-    d.place(m, d.tower(5, 4, LAND["tower"], rooms=("guard", "dining", "library", "study"), cap="cone", balcony=False, seed=2), x, z - 1, "south", y=G + 1, name="keep")
+    d.place(m, d.tower(5, 6, LAND["tower"], rooms=("guard", "dining", "library", "study", "bedroom", "observatory"), cap="cone", balcony=False, seed=2), x, z - 1, "south", y=G + 1, name="keep")
 ''',
     "ruin": '''    """A tower that lost its roof a long time ago."""
     d.place(m, d.tower(6, 3, LAND["tower"], rooms=("library", "alchemist", "study"), cap="battlement", balcony=False, seed=2), x, z, "south", y=G + 1, name="ruin")
@@ -91,17 +98,23 @@ LANDMARKS = {
     for dx in range(-8, 9, 16):
         m.box(x + dx, G + 3, z, x + dx, G + 8, z, "spruce_fence")
         m.box(x + dx, G + 7, z - 1, x + dx, G + 8, z - 1, LAND["wool"][0] + "_wool")
+    for dx in (-9, 9):                                                      # four banner towers: the arena is seen from far away
+        for dz in (-9, 9):
+            m.box(x + dx - 1, G + 1, z + dz - 1, x + dx + 1, G + 17, z + dz + 1, wall)
+            m.box(x + dx - 1, G + 18, z + dz - 1, x + dx + 1, G + 18, z + dz + 1, d.fam(seat, "slab"))
+            m.set(x + dx, G + 18, z + dz, LAND["floor"][1]), m.set(x + dx, G + 19, z + dz, "lantern")
+            m.box(x + dx, G + 9, z + dz + 2, x + dx, G + 15, z + dz + 2, LAND["wool"][0] + "_wool")
 ''',
     "spire": '''    """Glass and metal spire with bands of light and an open hall below."""
     dark, light, glass = LAND["floor"][0], LAND["floor"][1], f"{LAND['glow']}_stained_glass"
-    for y in range(34):
-        r = 6 if y < 6 else 5 if y < 24 else 3
+    for y in range(46):
+        r = 6 if y < 6 else 5 if y < 30 else 3
         for dx in range(-r, r + 1):
             for dz in range(-r, r + 1):
                 edge, corner = max(abs(dx), abs(dz)) == r, abs(dx) + abs(dz)
                 if corner > 2 * r - 2:
                     continue
-                if y in (5, 23, 33) or y % 6 == 5 and edge:
+                if y in (5, 29, 45) or y % 6 == 5 and edge:
                     m.set(x + dx, G + 1 + y, z + dz, light)
                 elif edge:
                     m.set(x + dx, G + 1 + y, z + dz, dark if corner > 2 * r - 4 or y < 5 and abs(dx) in (3, 4) else glass)
@@ -114,174 +127,199 @@ LANDMARKS = {
     m.box(x - 5, G, z - 5, x + 5, G, z + 5, light)
     for dx, dz in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
         m.set(x + dx, G, z + dz, "sea_lantern")
-    m.box(x, G + 35, z, x, G + 41, z, "lightning_rod[facing=up]")
+    m.box(x, G + 47, z, x, G + 55, z, "lightning_rod[facing=up]")
     d.crate_stand(m, x, z - 2, "south", label="Vault", y=G + 1)
 ''',
     **places.LANDMARKS,
 }
 
+HIGH = {"tree": 34, "temple": 24, "tower": 48, "pagoda": 40, "keep": 48, "ruin": 26, "arena": 20, "spire": 55, "mushroom": 27, "cake": 26, "longhouse": 22, "saloon": 18, "covered bridge": 24, "sky gate": 26, "holiday tree": 36, "asylum": 24}
+
 HEAD = '''"""The spawn map of this project. mckit.py calls make(theme) and does the rest: checks, .schem, world folder, pictures.
 
-Guide: references/map-building.md and map-detailing.md of the kit. Coordinates: x and z are 0 in the middle, north is -z,
-G is the height of the plaza. This first version is a base to build on: change it, add to it, keep what you like.
+PLAN says where everything is, LAND what it is made of, make() builds it in named steps. Work in this order:
+  1. change PLAN, run "mckit.py plan" and look at the drawing (one second, tells what cannot be reached or seen);
+  2. build and look; 3. change or add steps below. The file is yours, this first version is a base.
+Guide: references/map-building.md. x and z are 0 in the middle, north is -z; level 0 of the plan is block height G.
 """
 import numpy as np
 
 import map_carve as c
 import map_details as d
-from map_builder import Map, fbm, mix, smooth
+import map_plan as p
+from map_builder import fbm, mix
+from map_plan import Plan, Route, Zone
 
-G = 60
+@PLAN@
+G = PLAN.G
 LAND = @LAND@
-SPAWN_YAW = 180                                                        # players arrive looking north; 0 south, 90 west, -90 east
-SKY = "@SKY@"                                                          # sky in the pictures only
-VIEWS = ["25:22", "205:30", "!spawn", "stand:5:@EYE@:13:155:-12", "stand:-16:@EYE@:2:-120:-14", "top"@VIEWS@]      # what `look` draws; "!spawn" = the eyes of a player who arrives
+SPAWN_YAW = PLAN.yaw                                                   # 180 = players arrive looking north
+SKY = "@SKY@"                                                        # sky in the pictures only
+VIEWS = [@VIEWS@]      # what `look` draws; "!spawn" = the eyes of a player who arrives
 
 
-def landmark(m, x, z):
-@LANDMARK@
-@EXTRA@
 def make(theme):
-    m = Map(@SIZE@, seed=7)
-    r = np.hypot(m.gx, m.gz)
-    edge = 45 + fbm(m.gx, m.gz, 24, 3, seed=1) * 6 - r                       # distance to the rim of the island
-@GROUND@    top = G + fbm(m.gx, m.gz, 26, 3, seed=2) * 3 * smooth(18, 30, r)
-    roads = {"avenue": [(0, 12), (0, 22), (0, 34)], "west": [(-11, 3), (-18, 5), (-25, 4)], "east": [(11, 3), (18, 5), (25, 4)], "north": [(0, -8), (0, -12), (0, -16)]@ROADS@}
-    for pts in roads.values():
-        top = d.grade_road(m, top, pts, 5)
-    for x, z, rx, rz in ((-28, 0, 8, 7), (28, 0, 8, 7), (0, -23, 13, 13)@PADS@):       # level ground for the buildings
-        top = d.level_pad(m, top, x, z, rx, rz, G)
-@SHAPE@    top = np.where(r < 14, G, np.where(edge < 7, top - (7 - np.clip(edge, 0, 7)) ** 1.5 * .2, top))
-    rock = d.strata(*zip(LAND["rock"], (5, 3, 2)))
-    m.terrain(top, [(LAND["top"], 1), (LAND["soil"], 3), (rock, 99)], where=edge > 0, under=d.hanging_rock(m, edge, G - 5, depth=30))
-@WATER@    d.dress_cliffs(m, G - 5, lamps=4, plants=LAND["top"] in ("grass_block", "podzol"))
-
-    a, b = LAND["floor"]
-    m.disc(0, G, 0, 13, mix((a, 4), (b, 1)))
-    m.disc(0, G, 0, 13, LAND["floor"][1], ring=1)
-    m.disc(0, G, 0, 8, LAND["floor"][1], ring=1)
-    landmark(m, 0, -23)
-    pave = mix((LAND["path"][0], 3), (LAND["path"][1], 1))
-    loose = mix((LAND["path"][1], 2), (LAND["top"], 1))
-    far = np.minimum.reduce([d.road(m, pts, 5, pave, loose, seed=i) for i, pts in enumerate(roads.values())])
-
-    shop = d.house(3, 2, 2, LAND["house"], rooms=("shop", "bedroom"), sign="@SHOP@", seed=3@ROOF@)
-    d.place(m, shop, -28, 0, "east", y=G + 1, name="shop")
-    home = d.house(3, 2, @FLOORS@, LAND["second"], rooms=("tavern", "bunks")[:@FLOORS@], sign="@INN@", seed=5@ROOF@)
-    d.place(m, home, 28, 0, "west", y=G + 1, name="inn")
-@BUILT@
-    for i, (x, z, look, label) in enumerate(((-12, 20, "east", "@SURVIVAL@"), (12, 20, "west", "@ARENA@"))):
-        d.portal_gate(m, x, z, look, "arch", LAND["floor"][0], LAND["trim"], LAND["glow"], label, y=G + 1)
-    d.npc_spot(m, 4, 9, "south", theme["npc"], color=LAND["wool"][0], y=G + 1)
-    d.notice_board(m, -10, 9, "south", "@TITLE@", (("@HELLO@",), ("@TYPE@ /trigger", "@NS@.menu")), wood=LAND["wood"], y=G + 1)
-    colour, second = LAND["wool"]
-    for x, z, look in ((-10, -5, "east"), (10, -5, "west")@STALLS@):
-        d.market_stall(m, x, z, look, color=colour, second=second, goods=LAND["goods"], wood=LAND["wood"], y=G + 1)
-    d.bench(m, -9, 4, "east", LAND["wood"], y=G + 1), d.bench(m, 9, 4, "west", LAND["wood"], y=G + 1)
-    for x, z, look in ((-6, 6, "south"), (6, 6, "south"), *d.beside(roads["avenue"], 8, 4), *d.beside(roads["west"], 8, 4), *d.beside(roads["east"], 8, 4)):
-        d.lamp_post(m, x, z, look, LAND["lamp"], post=LAND["wood"] + "_fence")
-
-@WILD@@ROOFED@    d.seal_water(m), d.firm_ground(m), d.thin_leaves(m), d.sweep(m, (0, G + 1, 32))
-    m.melt()                                                                 # snow and ice that lamps would melt
+    m = PLAN.new_map(@HEIGHT@)
+@AIR@    site = p.shape(m, PLAN)                                                # heights of the plan, free ground, sight line
+    # 1. massing: rock, soil, water, walls that hold the levels, roads and floors
+    p.raise_ground(m, PLAN, site, LAND@SNOW@)
+    p.hold_levels(m, PLAN, site, LAND)
+    p.pave(m, PLAN, site, LAND)
+    # 2. the landmark, then the buildings
+    q = PLAN.zone("landmark")
+    landmark(m, q.x, q.z, G + q.level)
+    buildings(m)
+@WALLS?@    # 3. what a server needs, and what makes a place lived in
+    places(m, site, theme)
+    furniture(m, site)
+@THINGS?@    # 4. nature, from large to small
+    nature(m, site)
+@ROOFED?@    # 5. light, then repairs and the places players can be sent to
+    m.marks["spawn"] = PLAN.at("arrival")
+    for find in (p.lamps, p.dark_places):                                  # along the ways first, then where it is still dark
+        for x, z, look in find(m, PLAN, site):
+            d.lamp_post(m, x, z, look, LAND["lamp"], post=LAND["wood"] + "_fence")
+    m.close_traps(m.marks["spawn"], most=60, rounds=1)                     # pits among the crags that nobody could leave
+    d.seal_water(m), d.firm_ground(m), d.thin_leaves(m), d.sweep(m, m.marks["spawn"], 24)
+    m.melt(), d.tidy(m)                                                    # snow that lamps would melt, plants that lost their ground
     m.finish()
-    m.marks["spawn"] = (0, m.ground(0, 32, G + 9), 32)                                # where players arrive, looking north
-    m.marks["landmark"] = (0, m.ground(0, -4, G + 9), -4)                             # every mark becomes a place players can be sent to
+    m.marks["landmark"] = (q.x, G + q.level + 1, round(q.z + q.rz - 1))       # every mark becomes a place players can be sent to
+    clear_marks(m)
 @LAST@    m.biome = "minecraft:@BIOME@"
     return m
+
+
+def landmark(m, x, z, G):
+@LANDMARK@
+
+@BUILDINGS@
+
+def places(m, site, theme):
+    """Gates, guide, board, crates, stalls. Their positions are PLAN.spots."""
+    feet = lambda x, z: p.plan_feet(site, m, x, z)
+    for (x, z, look), label in zip(PLAN.spots["portal"], ("@SURVIVAL@", "@ARENA@")):
+        d.portal_gate(m, x, z, look, "@PORTAL@", LAND["floor"][0], LAND["trim"], LAND["glow"], label, y=feet(x, z))
+    for x, z, look in PLAN.spots["npc"]:
+        d.npc_spot(m, x, z, look, theme["npc"], color=LAND["wool"][0], y=feet(x, z))
+    for x, z, look in PLAN.spots["board"]:
+        d.notice_board(m, x, z, look, "@TITLE@", (("@HELLO@",), ("@TYPE@ /trigger", "@NS@.menu")), wood=LAND["wood"], y=feet(x, z))
+    for i, (x, z, look) in enumerate(PLAN.spots["stall"]):
+        d.market_stall(m, x, z, look, color=LAND["wool"][i % 2], second=LAND["wool"][1 - i % 2], goods=LAND["goods"], wood=LAND["wood"], y=feet(x, z))
+    for x, z, look in PLAN.spots["crate"]:
+        d.crate_stand(m, x, z, look, label="@CRATE@", y=feet(x, z))
+
+
+def furniture(m, site):
+    """Benches, the gate that frames the first view@FURNITURE@."""
+    for x, z, look in PLAN.spots["bench"]:
+        d.bench(m, x, z, look, LAND["wood"], y=p.plan_feet(site, m, x, z))
+    for x, z, wide in PLAN.spots["gate"]:
+        d.gateway(m, x, z, "south", wide, "@GATE@", frame=LAND["floor"][0], trim=LAND["trim"], wood=LAND["wood"], color=LAND["wool"][0], y=p.plan_feet(site, m, x, z))
+@EXTRAS@    for i, (x, z, rx, rz) in enumerate(p.beds(PLAN)):                          # green on wide floors
+        d.planter(m, x, z, rx, rz, d.fam(LAND["trim"], "slab"), @BED@, seed=i)
+    for q in PLAN.of("garden"):                                               # four beds round a birdbath
+        for i, (u, v) in enumerate(((-.5, -.45), (.5, .45), (.55, -.5), (-.55, .5))):
+            d.@GARDEN@
+        d.birdbath(m, round(q.x), round(q.z), LAND["trim"], y=G + q.level + 1)
+    for q in PLAN.of("view"):
+        d.campfire_ring(m, round(q.x), round(q.z), radius=2, y=G + q.level + 1)
+
+@WALLS@@THINGS@def nature(m, site):
+@NATURE@
+
+@ROOFED@
+def clear_marks(m):
+    """No plant or stone on a tile where players are set down."""
+    for x, y, z in m.marks.values():
+        for h in (0, 1):
+            if m.is_solid(x, y + h, z) and m.name(x, y + h, z).endswith(("_leaves", "_log", "_wall", "_fence")):
+                m.set(x, y + h, z, "air")
+@HELPERS@'''
+
+HOUSES = '''def buildings(m):
+    """One house for every zone with the role shop, inn or house. No two have the same roof, height and windows."""
+    for i, q in enumerate(PLAN.of("shop", "inn", "house")):
+        floors = 1 + (q.role == "inn" or i % 3 == 2)
+        rooms = {"shop": ("shop", "bedroom"), "inn": ("tavern", "bunks")}.get(q.role, (("living", "bedroom"), ("workshop", "study"), ("kitchen", "bedroom"), ("library", "bedroom"))[i % 4])
+        house = d.house(3, 2, floors, LAND["house"] if i % 3 != 1 else LAND["second"], roof=LAND["roofs"][i % len(LAND["roofs"])], profile=("straight", "steep", "bell")[i % 3], jetty=floors > 1 and i % 2 == 0,
+                        dormers=1 if i % 4 == 1 else 0, balcony=floors > 1 and i % 2 == 1, windows=(("shutter", "box"), ("bay", "shutter"), ("box", "arch"))[i % 3], rooms=rooms[:floors],
+                        sign={"shop": "@SHOP@", "inn": "@INN@"}.get(q.role), seed=3 + i@ROOF@)
+        d.place(m, house, q.x, q.z, q.look, y=G + q.level + 1, name=q.name)
 '''
+CITY = '''def buildings(m):
+    """Shop and inn can be entered; the other houses of the plan and the free ground behind them carry closed towers."""
+    for i, q in enumerate(PLAN.of("shop", "inn")):
+        house = d.house(3, 2, 2, LAND[("house", "second")[i]], rooms=(("shop", "bedroom"), ("tavern", "bunks"))[i], sign=("@SHOP@", "@INN@")[i], seed=3 + i@ROOF@)
+        d.place(m, house, q.x, q.z, q.look, y=G + q.level + 1, name=q.name)
+    for i, q in enumerate(PLAN.of("house")):
+        block(m, q.x, q.z, G + q.level + 14 + i * 5 % 13, i)
 
-
-NATURE = '''    wild = (edge > 5) & (r > 17) & (far > 5) & (np.hypot(m.gx, m.gz + 23) > 18)       # open ground, clear of roads and of the landmark
-    for i, (x, z) in enumerate(@SPOTS@):
-        size = .8 if z < 8 else .62                                           # smaller in front, so that nothing hides the landmark
-        if i % 4 == 3:
-            d.boulders(m, x, z, 1.6, seed=i)
-        else:
+'''
+CITY_NATURE = '''    """The nature of a city: towers on free ground, lower towards the arrival, and light strips along the kerbs."""
+    behind = PLAN.zone("arrival").z
+    far = site.wild & (site.near > 5) & (site.edge > 5) & (site.sight > 13)
+    for i, (x, z) in enumerate(d.free_spots(m, far, 34, 9, radius=2, slope=5, clear=8, soil=[LAND["top"], *LAND["rock"]])):
+        block(m, x, z, m.ground(x, z) + 9 + round((behind - z) * .22) + i * 7 % 9, i)
+    for r in PLAN.routes:
+        if r.kind == "road":
+            for x, z, _ in d.beside([v[:2] for v in r.points], 3, r.width / 2 - .5, both=True, start=2):
+                y = m.ground(x, z) - 1
+                if y > 0 and m.name(x, y, z) in LAND["path"] + LAND["floor"]:
+                    m.set(x, y, z, "sea_lantern")
+'''
+NATURE = '''    """Free ground is what the plan leaves over: no road, no house, no water. The view to the landmark stays open."""
+    q = PLAN.zone("landmark")
+    wild, alone = site.wild, p.away(q.form, m.gx, m.gz) > 11                 # no tree competes with the landmark
+    area = int((wild & (site.near > 3)).sum())
+    for i, (x, z) in enumerate(d.free_spots(m, wild & alone & (site.near > 5) & (site.sight > 18), area // @BIG@, 17, slope=3, clear=9, soil=[LAND["top"]])):        # a few giants
+        y = m.ground(x, z)
+        size = min(1.25 + i % 3 * .25, (m.h - y - 8) / 22)
+        @TREE@
+    for i, (x, z) in enumerate(d.free_spots(m, wild & (alone | (site.near > 8)) & (site.near > 3) & (site.sight > 12), area // @MIDDLE@, 9, slope=2, clear=7, seed=1, soil=[LAND["top"]])):       # the woods between them
+        size = .55 + i * 5 % 7 * .07
+        y = m.ground(x, z)
+        if i % 5 == 3:
+            d.boulders(m, x, z, 1.4 + i % 3 * .5, seed=i)
+@OTHER@        else:
             @TREE@
-@SCATTER@
+@SCATTER@'''
+SCATTER = '''    d.undergrowth(m, wild & (site.sight > 5), @SHRUBS@, share=.03)
+    d.dress_slopes(m, wild)
+    for i, (x, z) in enumerate(d.free_spots(m, wild & (site.near < 9), 9, 9, clear=4, seed=2)):                      # small scenes beside the ways
+        (lambda: d.flower_bed(m, x, z, 2.6, 2), lambda: d.fallen_log(m, x, z), lambda: d.boulders(m, x, z, 1.2, seed=i), lambda: d.crates(m, x, z))[i % 4]()
+    m.scatter(@PLANTS@, .55, wild)
 '''
-TREES = {**places.TREES, "rock": "d.spire(m, x, m.ground(x, z), z, 7 + i % 5, 2.4, mix((LAND[\"rock\"][0], 4), (\"magma_block\", 1)))", "palm": "d.palm(m, x, m.ground(x, z), z, size, seed=i)", "fir": "d.fir(m, x, m.ground(x, z), z, size, snow=.6, seed=i)"}
-CITY = '''    plots = [(-18, -25, 24), (18, -25, 19), (-29, -17, 16), (30, -18, 27), (-9, -37, 21), (10, -38, 15), (-37, -8, 12), (37, -9, 13), (-37, 12, 18), (38, 11, 9), (-27, 17, 9), (27, 17, 14), (-17, 29, 8), (18, 30, 10), (-28, 28, 13), (29, 27, 7)]
-    for i, (x, z, high) in enumerate(plots):                                  # x, z, height: lower in front, so that the landmark stays visible
-        if edge[z - m.z0, x - m.x0] > 4@PLOTS@:
-            block(m, x, z, high, i)
-    for name in ("avenue", "west", "east"):                                   # light strips along the kerb
-        for x, z, _ in d.beside(roads[name], 3, 3, both=True, start=2):
-            y = m.ground(x, z) - 1
-            if y > 0:
-                m.set(x, y, z, "sea_lantern")
 
-'''
 BLOCK = '''
-def block(m, x, z, high, seed):
-    """One closed city building: dark walls, lit window bands, a coloured sign down the front."""
-    y0, half = G - 2, 3
-    wall = LAND["floor"][seed % 2]
-    colour = LAND["wool"][seed % 2]
-    front = -1 if z > 0 else 1                                                # signs look at the plaza
-    m.box(x - half, y0, z - half, x + half, G + high, z + half, wall)
-    for y in range(G + 2, G + high - 1):
-        if (y - G) % 3:                                                       # two rows of glass, one of wall
-            for i in range(-half + 1, half):
-                for dx, dz in ((i, half), (i, -half), (half, i), (-half, i)):
-                    lit = (i * 7 + y * 5 + seed * 3) % 5 < 2
-                    m.set(x + dx, y, z + dz, "sea_lantern" if lit else f"{colour}_stained_glass" if (i + y) % 3 else "light_gray_stained_glass")
-    for y in range(G + 3, G + high + 2):
-        m.set(x - half, y, z + front * (half + 1), f"{colour}_concrete" if (y + seed) % 4 else "pearlescent_froglight")
-    m.box(x - half, G + high, z - half, x + half, G + high, z + half, LAND["floor"][1])
-    m.box(x - 1, G + high + 1, z - 1, x + 1, G + high + 2, z + 1, wall)
-    for h in range(3, 6):
-        m.set(x, G + high + h, z, "lightning_rod[facing=up]")
+def block(m, x, z, top, seed):
+    """One closed city tower: dark walls with a setback, lit window bands, a coloured sign down the front, masts on the roof."""
+    low, half = min(m.ground(x + u, z + v) for u in (-3, 3) for v in (-3, 3)) - 2, 3 + seed % 2
+    wall, colour = LAND["floor"][seed % 2], LAND["wool"][seed % 2]
+    front, step = 1 if z < PLAN.zone("arrival").z else -1, low + round((top - low) * (.55 + seed % 3 * .12))     # signs look at the arrival
+    for a, b, r in ((low, step, half), (step, top, half - 1)):
+        m.box(x - r, a, z - r, x + r, b, z + r, wall)
+        for y in range(a + 4 if a == low else a + 2, b - 1):
+            if (y - a) % 4:                                                   # three rows of glass, one of wall
+                for i in range(-r + 1, r):
+                    for dx, dz in ((i, r), (i, -r), (r, i), (-r, i)):
+                        lit = (i * 7 + y * 5 + seed * 3) % 5 < 2
+                        m.set(x + dx, y, z + dz, "sea_lantern" if lit else f"{colour}_stained_glass" if (i + y) % 3 else "light_gray_stained_glass")
+        m.box(x - r, b, z - r, x + r, b, z + r, LAND["floor"][1])
+        for dx in (-r, r):
+            for dz in (-r, r):
+                m.set(x + dx, b + 1, z + dz, d.fam(LAND["trim"], "wall"))
+    side = -1 if seed % 2 else 1
+    for y in range(low + 7, step + 1):                                        # the sign: two wide, with a glowing frame
+        m.set(x + side * half, y, z + front * (half + 1), f"{colour}_concrete" if (y + seed) % 5 else "pearlescent_froglight")
+        m.set(x + side * (half - 1), y, z + front * (half + 1), "black_concrete" if (y * 3 + seed) % 4 else f"{colour}_stained_glass")
+    m.box(x - 1, top + 1, z - 1, x + 1, top + 2, z + 1, wall)
+    for h in range(3, 6 + seed % 4):
+        m.set(x, top + h, z, "lightning_rod[facing=up]")
 
 '''
 
 
-# Kinds of ground. Each is a few lines at fixed places of make(), so that they can be combined.
-HARBOUR = {
-    "GROUND": '''    bay = 1 - np.hypot((m.gx + 60) / 24, m.gz / 28)                          # over 0 is the harbour basin, west of the island
-    edge = np.maximum(edge, 34 * (bay + .32))                                # the land reaches round it and holds the water
-''',
-    "ROADS": ', "quay": [(-14, 7), (-22, 11), (-36, 12)]',
-    "SHAPE": '''    top = np.where(bay > -.32, np.maximum(top, G) * (bay <= 0) + (G - 2 - 9 * smooth(0, .3, bay)) * (bay > 0), top)
-''',
-    "WATER": '''    sea = (bay > 0) & (edge > 3)
-    for y in range(G - 12, G):                                               # the surface lies one block below the quay
-        zs, xs = np.nonzero(sea)
-        m.paint(np.full(len(xs), y), zs + m.z0, xs + m.x0, "water", keep=True)
-    d.plant_water(m, sea, G - 1, density=.12, lilies=0, seed=4)
-''',
-    "BUILT": '''    for z in (12, -10):                                                      # two piers, a ship between them, boats and nets
-        d.dock(m, -52, z - 1, -35, z + 1, G, lamp="lantern")
-    d.ship(m, -56, G - 1, 1, "south", 21, sail=LAND["wool"][1], stripe=LAND["wool"][0])
-    d.rowboat(m, -44, G - 1, 8, "west"), d.rowboat(m, -45, G - 1, -14, "south")
-    d.net_rack(m, -33, 17, "west"), d.crates(m, -33, 7, "west")
-    m.marks["harbour"] = (-38, G + 1, 12)
-''',
-    "VIEWS": ', "300:26:2.4:-48:62:2", "stand:-40:61:12:120:-10"'}
-MOUNTAIN = {
-    "GROUND": '''    edge = np.maximum(edge, 50 - np.hypot(m.gx * .8, m.gz + 34) + fbm(m.gx, m.gz, 20, 3, seed=5) * 4)     # more land in the north
-    peaks = c.ledges(c.ridge(m, [(-46, -34, 20), (-24, -54, 40), (4, -60, 48), (30, -52, 34), (46, -34, 18)], slope=1.7), seed=3)
-''',
-    "SHAPE": '''    top = np.maximum(top, G + peaks * smooth(1, 12, edge) * smooth(13, 20, np.hypot(m.gx, m.gz + 23)))    # behind the landmark, never on it
-''',
-    "WATER": '''    d.dress_slopes(m, (edge > 2) & (peaks > 1), steep=rock, foot=mix(("gravel", 2), (LAND["path"][0], 1)))
-''',
-    "VIEWS": ', "-20:12"'}
-CAVE = {
-    "GROUND": '''    edge = np.maximum(edge, 58 - r)                                          # the floor reaches under the walls, nobody falls out
-''',
-    "ROOFED": '''    near = (m.gx / 50) ** 2 + (m.gz / 50) ** 2 + fbm(m.gx, m.gz, 15, 3, seed=9) * .1
-    ceiling = rock
-    for y in range(G - 12, m.h):                                             # the vault: a shell of rock over everything
-        e = near + ((y - G) / 48) ** 2
-        zs, xs = np.nonzero((e > 1) & (e < 1.3))
-        m.paint(np.full(len(xs), y), zs + m.z0, xs + m.x0, ceiling, keep=True)
-        glow = (e > .97) & (e <= 1) & (fbm(m.gx, m.gz + y * 3, 6, 2, seed=y // 5) > .55) if y > G + 8 else np.zeros_like(near, bool)
-        zs, xs = np.nonzero(glow)                                            # veins that light the hall
-        m.paint(np.full(len(xs), y), zs + m.z0, xs + m.x0, "shroomlight" if y % 3 else "ochre_froglight", keep=True)
-    c.brighten(m, (0, G + 1, 32), target=7, spacing=8)                       # lamps where the paths are still dark
-''',
-    "VIEWS": ', "30:38:1.1!cut=78!bright"'}
+# Kinds of ground. Each is a few lines at fixed places of make().
 REEF = '''TINT = {"grass": "#6FC7A8", "leaf": "#5FB59A", "water": "#3FA7DD"}
 
 
@@ -316,85 +354,157 @@ def broken_column(m, x, y, z, high, seed):
         m.tube([(x + 3, y, z + 2), (x + 5, y, z + 3)], .8, stone)
 
 '''
-UNDERSEA = {
-    "GROUND": '''    edge = np.maximum(edge, 59 - r)                                          # the sea bed reaches under the dome
-''',
-    "SHAPE": '''    top = np.where(r > 46, G, top)                                           # flat where the glass stands
-''',
-    "ROOFED": '''    open_floor = (r > 17) & (r < 46) & (far > 4) & ((m.gz < 12) | (abs(m.gx) > 11)) & (np.hypot(m.gx, m.gz + 23) > 18)
-    for i in range(64):                                                      # reef and ruins on rings around the plaza
-        ring, turn = (23, 30, 37, 43)[i % 4], i * 2.4
-        x, z = round(ring * np.cos(turn)), round(ring * np.sin(turn))
-        y = m.ground(x, z, G + 9)
-        if open_floor[z - m.z0, x - m.x0] and all(np.hypot(x - q[0], z - q[2]) > 6 for q in m.marks.values()) and all(m.get(x + u, y + h, z + v) in ("air", "dead_bush") for u in (-2, 0, 2) for v in (-2, 0, 2) for h in (0, 2, 4)):
-            if i % 5 == 0:
-                broken_column(m, x, y, z, 4 + i % 9, i)
-            else:
-                coral(m, x, y, z, ("pink", "orange", "magenta", "yellow", "purple", "red")[i % 6], .8 + (i % 3) * .25, i)
-    floor_y = m.surface()
-    tufts = np.random.default_rng(5).random(r.shape) < .06                    # sea grass: twisting vines need no water
+HARBOUR = '''    for x, z, look in PLAN.spots.get("ship", []):                            # what makes water a harbour
+        d.ship(m, x, G - 2, z, look, 21, sail=LAND["wool"][1], stripe=LAND["wool"][0])
+    for x, z, look in PLAN.spots.get("boat", []):
+        d.rowboat(m, x, G - 2, z, look)
+    m.marks["harbour"] = PLAN.at("quay")
+'''
+BOATS = '''    for x, z, look in PLAN.spots["boat"]:
+        d.rowboat(m, x, G - 2, z, look)
+'''
+CAVE = '''    high = PLAN.top() - G + 6                                               # the vault: a shell of rock over everything
+    ceiling = high * np.sqrt(1 - (1 - np.clip(site.edge / 17, 0, 1)) ** 2) + fbm(m.gx, m.gz, 13, 3, seed=9) * 5 * np.clip(site.edge / 17, 0, 1)
+    upper = ceiling.copy()
+    for _ in range(3):                                                       # thick enough where it falls steeply
+        upper = np.maximum.reduce([np.roll(upper, k, axis) for axis in (0, 1) for k in (-1, 0, 1)])
+    rock = d.strata(*zip(LAND["rock"], (5, 3, 2, 1.5, 1)))
+    for y in range(G - 12, m.h):
+        shell = (site.edge > -4) & (y - G > ceiling) & (y - G < upper + 4) & ~site.water
+        zs, xs = np.nonzero(shell)
+        m.paint(np.full(len(xs), y), zs + m.z0, xs + m.x0, rock, keep=True)
+        glow = shell & (y - G < ceiling + 1.5) & (fbm(m.gx, m.gz + y * 3, 6, 2, seed=y // 5) > .5) if y > G + 8 else shell & False
+        zs, xs = np.nonzero(glow)                                            # veins that light the hall
+        m.paint(np.full(len(xs), y), zs + m.z0, xs + m.x0, "shroomlight" if y % 3 else "ochre_froglight", only={v.partition("[")[0] for v in LAND["rock"]})
+    c.brighten(m, PLAN.at("arrival"), target=7, spacing=8)                   # lamps where the paths are still dark
+'''
+UNDERSEA = '''    R = min(PLAN.reach()) - 9                                                # reef and ruins, then the dome over them
+    r = np.hypot(m.gx, m.gz)
+    open_floor = site.wild & (site.near > 4) & (r < R - 5)
+    for i, (x, z) in enumerate(d.free_spots(m, open_floor & (site.sight > 9), 44, 6, slope=3, clear=7)):
+        y = m.ground(x, z)
+        if i % 5 == 0:
+            broken_column(m, x, y, z, 4 + i % 9, i)
+        else:
+            coral(m, x, y, z, ("pink", "orange", "magenta", "yellow", "purple", "red")[i % 6], .9 + i % 4 * .3, i)
+    floor_y, tufts = m.surface(), np.random.default_rng(5).random(r.shape) < .07      # sea grass: twisting vines need no water
     for iz, ix in zip(*np.nonzero(open_floor & tufts)):
         x, z, y = ix + m.x0, iz + m.z0, int(floor_y[iz, ix])
-        if 0 < y < G + 9 and m.name(x, y - 1, z) in (LAND["top"], LAND["soil"]):
+        if 0 < y and m.name(x, y - 1, z) in (LAND["top"], LAND["soil"]) and m.get(x, y, z) == "air":
             for k in range(1 + (ix * 7 + iz) % 4):
                 m.set(x, y + k, z, "twisting_vines_plant" if k < (ix * 7 + iz) % 4 else "twisting_vines[age=25]", keep=True)
-    R, H = 50, 48                                                            # the dome: glass, three blocks of real sea, glass
+    H = m.h - G - 10                                                         # the dome: glass, three blocks of real sea, glass
     ys, zs, xs = np.mgrid[G + 1:m.h, m.z0:m.z0 + m.d, m.x0:m.x0 + m.w]
     far_out = np.sqrt(xs ** 2 + zs ** 2 + ((ys - G) * R / H) ** 2)
     for low, high, pane in ((R, R + 1.7, "glass"), (R + 1.7, R + 4.7, "water"), (R + 4.7, R + 6.4, "light_blue_stained_glass")):
         hit = (far_out >= low) & (far_out < high)
         m.paint(ys[hit], zs[hit], xs[hit], pane)
-    for i in range(14):                                                      # fish between the panes
+    for i in range(18):                                                      # fish between the panes
         turn, up, out = i * 2.4, .2 + .07 * (i % 6), R + 3.2
         d.creature(m, out * np.cos(turn) * np.cos(up), G + out * np.sin(up) * H / R, out * np.sin(turn) * np.cos(up), ("tropical_fish", "squid", "tropical_fish", "cod")[i % 4], yaw=i * 40, still=False)
-''',
-    "LAST": '''    for x in range(-50, 51, 5):                                              # the sea swallows daylight: invisible lights keep the city bright
-        for z in range(-50, 51, 5):
-            for y in range(G + 4, G + 48, 6):
-                if np.sqrt(x * x + z * z + ((y - G) * 50 / 48) ** 2) < 48:
+'''
+UNDERSEA_LIGHT = '''    R, H = min(PLAN.reach()) - 9, m.h - G - 10                               # the sea swallows daylight: invisible lights keep the city bright
+    for x in range(-R, R + 1, 5):
+        for z in range(-R, R + 1, 5):
+            for y in range(G + 4, G + H - 3, 6):
+                if np.sqrt(x * x + z * z + ((y - G) * R / H) ** 2) < R - 2:
                     m.set(x, y, z, "light[level=15]", keep=True)
-''',
-    "VIEWS": ', "205:18"'}
-VILLAGE = {
-    "PADS": ", (-30, -22, 6, 6), (31, -22, 6, 6), (27, 22, 6, 6)",
-    "BUILT": '''    for i, (x, z, look, room) in enumerate(((-30, -22, "south", "living"), (31, -22, "south", "kitchen"), (27, 22, "north", "bedroom"))):
-        d.place(m, d.house(2, 2, 1 + i % 2, (LAND["second"], LAND["house"])[i % 2], rooms=(room, "bedroom")[:1 + i % 2], seed=11 + i), x, z, look, y=G + 1, name=f"home {i + 1}")
-'''}
+'''
+WALLS = '''    stone = c.order_of("castle", body=mix((LAND["floor"][0], 5), (LAND["floor"][1], 1)), dark=LAND["floor"][1], edge=LAND["trim"], floor=LAND["floor"][0], light="sea_lantern", bars="iron_bars")
+    for a, b, level in PLAN.walls:                                           # the wall round the compound, one gate in the south
+        c.curtain_wall(m, [a, b], 7, order=stone, gate=(0, a[1]) if a[1] == b[1] > 0 else None, base=G + level + 1)
+        if a[1] == b[1]:
+            for x, z in (a, b):                                              # a tower on every corner
+                d.place(m, d.tower(4, 2, LAND["tower"], rooms=("guard", "storage"), cap="cone", balcony=False, seed=abs(x) + 5), x, z, "north" if z > 0 else "south", y=G + level + 1)
+'''
+LIQUID = {"infernal": "ember", "winter": "ice", "holiday": "ice"}
+GATE = {"sakura": "torii", "oriental": "arch", "hoian": "torii", "modern": "pylon", "scifi": "pylon", "undersea": "pylon", "nordic": "beam", "harvest": "beam", "western": "beam", "reed": "beam", "garden": "beam", "mushroom": "beam", "harbour": "beam"}
+ROOFS = {"sakura": ("pagoda", "hip", "pagoda"), "desert": ("flat", "gable"), "oriental": ("flat", "hip"), "cloud": ("hip", "gable"), "castle": ("gable", "hip", "cross"), "western": ("gable", "flat", "gable")}
+SHRUBS = {"cherry": ("cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"), "maple": ("oak_leaves", "dark_oak_leaves"), "fir": ("spruce_leaves", "spruce_leaves"), "palm": ("jungle_leaves", "azalea_leaves"), "jungle": ("jungle_leaves", "azalea_leaves", "oak_leaves"), "elder": ("dark_oak_leaves", "pale_oak_leaves"),
+          "toadstool": ("azalea_leaves", "flowering_azalea_leaves", "oak_leaves"), "birch": ("birch_leaves", "azalea_leaves")}
 
 
-def source(preset: dict, namespace: str, title: str, language: str = "en") -> str:
+def suits(preset: dict) -> tuple:
+    """Layouts for a setting, the usual one first. The ground decides before the setting does."""
+    return next((v for k, v in LAYOUTS_ON.items() if k in preset["land"]["ground"]), None) or LAYOUTS_OF.get(preset.get("name"), LAYOUTS_OF["neutral"])
+
+
+def choose(preset: dict, key: str) -> str:
+    """What the wish names; otherwise one of suits(), by a number made from the project's name, the usual one twice as often."""
+    fits = suits(preset)
+    return preset["land"].get("layout") or (fits[0], *fits)[zlib.crc32(key.encode()) % (len(fits) + 1)]
+
+
+def plan_of(preset: dict, key: str, layout: str | None = None) -> map_plan.Plan:
+    land = preset["land"]
+    seed = zlib.crc32(f"{key}/{preset.get('name')}".encode()) % 9973
+    plan = map_plan.make(layout or choose(preset, key), seed, mountain="mountain" in land["ground"], closed="undersea" in land["ground"], village="village" in land["extra"], market=bool(land.get("market")))
+    plan.zone("landmark").high = HIGH[land["landmark"]]
+    if land["landmark"] == "spire":                                             # a city has towers where others have crags
+        plan.rocks = [(form, round(high * .35)) for form, high in plan.rocks]
+    return plan
+
+
+def source(preset: dict, namespace: str, title: str, language: str = "en", layout: str | None = None) -> str:
     look = preset["land"]
+    grounds, things, name = look.get("ground", []), look.get("things", []), preset.get("name", "")
+    plan = plan_of(preset, f"{namespace}/{title}", layout)
+    city, tree = look["landmark"] == "spire", look["tree"]
     land = {k: (list(v) if isinstance(v, tuple) else v) for k, v in look.items() if k in ("house", "second", "tree", "top", "soil", "rock", "floor", "path", "trim", "glow", "wool", "goods", "lamp")}
-    land["wood"] = look.get("wood", "warped" if look["house"] == "undersea" else "spruce")
-    land["tower"] = {"nordic": "night", "harbour": "stone", "reed": "stone", "modern": "scifi", "hoian": "harbour", "western": "stone", "candy": "elven", "mushroom": "stone", "cloud": "elven", "clinic": "ruin"}.get(land["house"], land["house"])
-    city, green = look["landmark"] == "spire", look["top"] in ("grass_block", "podzol", "snow_block")
-    plants = '[("dead_bush", 1)]' if look["top"] == "sand" else '[("fern", 4), ("short_grass", 4), ("large_fern", 1)]' if look["tree"] in ("jungle", "elder") else '[("short_grass", 6), ("oxeye_daisy", 1), ("fern", 1)]'
-    nature = NATURE.replace("@TREE@", TREES.get(look["tree"], 'd.grand_tree(m, x, m.ground(x, z), z, LAND["tree"], size, seed=i)'))
-    ring = "[(round(a * np.cos(b)), round(a * np.sin(b))) for a in (24, 34) for b in np.arange(.2, 6.3, .55) if wild[round(a * np.sin(b)) - m.z0, round(a * np.cos(b)) - m.x0] and all(np.hypot(a * np.cos(b) - q[0], a * np.sin(b) - q[2]) > 8 for q in m.marks.values())]"
-    if look["tree"] == "coral":                                               # the reef comes with the sea
-        nature = nature[:nature.index("    for i, (x, z)")]
-    nature = nature.replace("@SPOTS@", ring if look["tree"] in ("rock", "lollipop") else "d.free_spots(m, wild, @COUNT@)")
-    nature = nature.replace("@SCATTER@", f"    m.scatter({plants}, .5, wild)\n" if green or look["top"] == "sand" else "")
-    grounds = [g for g in look.get("ground", []) if g != "island"]
-    chosen = [{"harbour": HARBOUR, "mountain": MOUNTAIN, "cave": CAVE, "undersea": UNDERSEA}[g] for g in grounds] + ([VILLAGE] if "village" in look.get("extra", []) and not city else [])
-    joined = {k: "".join(c.get(k, "") for c in chosen) for k in ("GROUND", "ROADS", "PADS", "SHAPE", "WATER", "BUILT", "ROOFED", "LAST", "VIEWS")}
-    things = look.get("things", [])
-    joined["ROOFED"] = "".join(places.FEATURES[t]["ROOFED"] for t in things if t in places.FEATURES) + joined["ROOFED"]
-    if "floating market" in things and "harbour" in grounds:
-        joined["BUILT"] = joined["BUILT"].replace(HARBOUR["BUILT"], places.FLOATING_MARKET)
-    joined["PLOTS"] = " and (x > -33 or abs(z) > 20)" if "harbour" in grounds else ""
-    size = "118, 118, 118" if "undersea" in grounds else f"{184 if 'harbour' in grounds else 108}, 118, {184 if 'mountain' in grounds else 108}"
-    out = HEAD
-    called = LANDMARKS[look["landmark"]] + joined["ROOFED"] + (nature if not city else "")
-    helpers = "".join(code for name, code in places.HELPERS.items() if name + "(" in called)
-    plots = joined.pop("PLOTS")
-    for key, value in {**joined, "SIZE": size, "LAND": "{\n" + "".join(f'    "{k}": {json.dumps(v)},\n' for k, v in land.items()) + "}", "SKY": look["sky"], "EYE": "61", "LANDMARK": LANDMARKS[look["landmark"]], "EXTRA": (REEF if "undersea" in grounds else "") + (BLOCK if city else "") + helpers,
-                       "WILD": CITY if city else nature, "ROOF": ', roof="flat", parapet="glass", chimney=False, extras=()' if city else "", "FLOORS": "2" if city else "1", **dict(zip(("SHOP", "INN", "SURVIVAL", "ARENA", "HELLO", "TYPE"), ("Cửa Hàng", "Quán Trọ", "Sinh Tồn", "Đấu Trường", "Chào mừng!", "Gõ") if language == "vi" else ("Shop", "Tavern", "Survival", "Arena", "Welcome!", "Type"))),
-                       "TITLE": title.replace('"', "'")[:14], "NS": namespace, "BIOME": "lukewarm_ocean" if "undersea" in grounds else look["biome"],
-                       "STALLS": ', (-10, 13, "east"), (10, 13, "west"), (-19, -9, "south"), (19, -9, "south")' if look["market"] else "", "PLOTS": plots, "COUNT": "38, 6" if "forest" in look.get("extra", []) else "20, 8"}.items():
-        out = out.replace(f"@{key}@", value)
+    land["wood"] = look.get("wood", {"undersea": "warped", "cloud": "birch", "candy": "cherry", "hoian": "dark_oak", "clinic": "dark_oak", "night": "dark_oak", "castle": "oak", "dwarven": "dark_oak"}.get(look["house"], "spruce"))
+    land["tower"] = {"nordic": "night", "harbour": "stone", "reed": "stone", "modern": "scifi", "hoian": "harbour", "western": "stone", "candy": "elven", "mushroom": "stone", "cloud": "elven", "clinic": "ruin"}.get(look["house"], look["house"])
+    land["roofs"] = ["flat"] if city else list(ROOFS.get(look["house"], ("gable", "cross", "hip")))
+    land["liquid"] = "water" if plan.layout == "harbour" else LIQUID.get(name, "water")
+    if land["liquid"] == "water" and "mountain" in grounds and look["top"] == "snow_block":
+        land["liquid"] = "ice"
+    land["rock"] += {"stone": ["mossy_cobblestone", "cobblestone"], "sandstone": ["smooth_sandstone", "cut_sandstone"], "deepslate": ["cobbled_deepslate", "smooth_basalt"], "blackstone": ["smooth_basalt", "gilded_blackstone"], "terracotta": ["brown_terracotta", "red_sandstone"], "calcite": ["diorite", "smooth_quartz"], "prismarine": ["prismarine_bricks", "tuff"]}.get(land["rock"][0], [])
+    if city or land["liquid"] == "ember":
+        land["bridges"] = "stone"                                               # otherwise the narrow ones are of wood
+    leafy = look["top"] in ("grass_block", "podzol", "snow_block")
+    plants = '[("dead_bush", 1)]' if look["top"] in ("sand", "red_sand") else '[("fern", 4), ("short_grass", 4), ("large_fern", 1)]' if tree in ("jungle", "elder") else '[("short_grass", 6), ("fern", 1), ("oxeye_daisy", 1), ("tall_grass", 1), ("azure_bluet", 1)]'
+    scatter = SCATTER.replace("@PLANTS@", plants).replace("@SHRUBS@", repr(SHRUBS.get(tree, ("oak_leaves", "azalea_leaves")))) if leafy else f"    m.scatter({plants}, .3, wild, on=(LAND['top'],))\n" if look["top"] in ("sand", "red_sand") else ""
+    many = "forest" in look.get("extra", [])
+    nature = NATURE.replace("@TREE@", places.TREES.get(tree, 'd.grand_tree(m, x, y, z, LAND["tree"], size, seed=i)')).replace("@SCATTER@", scatter).replace("@BIG@", "700" if many else "1300").replace("@MIDDLE@", "140" if many else "330")
+    if tree == "coral":
+        nature = '    return                                                                 # the reef comes with the sea, below\n'
+    if city:
+        nature = CITY_NATURE
+    late = "".join(places.FEATURES[t]["ROOFED"] for t in things if t in places.FEATURES and not (t == "clouds" and {"cave", "undersea"} & set(grounds)))
+    late += (CAVE if "cave" in grounds else "") + (UNDERSEA if "undersea" in grounds else "")
+    boats = places.FLOATING_MARKET if "floating market" in things and plan.layout == "harbour" else HARBOUR if plan.layout == "harbour" else BOATS if plan.spots.get("boat") and land["liquid"] == "water" else ""
+    if "harbour" in grounds and plan.layout != "harbour":
+        boats += '    m.marks["harbour"] = PLAN.at("north court")\n'
+    fall = '''    for x, z, look, top, low in PLAN.spots["fall"]:                           # water from the upper terrace into the pool
+        d.waterfall(m, x, z, look, G + top, G + low, 3)
+''' if plan.spots.get("fall") and land["liquid"] == "water" else ""
+    air = max([places.FEATURES[t].get("AIR", 0) for t in things if t in places.FEATURES] or [0])
+    views = ['"25:24:1.2"', '"205:32:1.2"', '"!spawn"', "*p.views(PLAN)", '"top:.85"']
     if "undersea" in grounds:                                                # look into the dome, and once at it
-        out = out.replace('"25:22", "205:30"', '"25:48:1.15!cut=80", "205:48:1.15!cut=80"').replace('-14", "top"', '-14", "top!cut=84"')
+        views = ['"25:48:1.15!cut=88"', '"205:48:1.15!cut=88"', '"!spawn"', "*p.views(PLAN)", '"top!cut=92"', '"205:18"']
     if "cave" in grounds:                                                    # from outside a closed vault shows only rock
-        out = out.replace('"25:22", "205:30"', '"25:30!cut=88!bright", "205:35!cut=88!bright"').replace(', "30:38:1.1!cut=78!bright"', "").replace('-14", "top"', '-14!bright", "plan:75"').replace('"!spawn", ', '"!spawn!bright", ').replace(':-12", ', ':-12!bright", ')
-    return out
+        cut = plan.G + 32
+        views = [f'"25:40!cut={cut}!bright"', f'"205:42!cut={cut}!bright"', '"!spawn!bright"', '*[v + "!bright" for v in p.views(PLAN)]', f'"top!cut={cut}!bright"']
+    words = ("Cửa Hàng", "Quán Trọ", "Sinh Tồn", "Đấu Trường", "Chào mừng!", "Gõ", "Kho báu") if language == "vi" else ("Shop", "Tavern", "Survival", "Arena", "Welcome!", "Type", "Vote")
+    leaf = SHRUBS.get(tree, ("oak_leaves", "azalea_leaves"))
+    bed = f'"{look["top"]}", "{leaf[-1]}"'
+    other = {"cherry": "birch", "oak": "birch", "birch": "oak", "maple": "birch", "jungle": "willow", "elder": "willow", "palm": "jungle", "toadstool": "oak"}.get(tree)      # one tree in five is another kind
+    nature = nature.replace("@OTHER@", f'''        elif i % 5 == 1:
+            d.grand_tree(m, x, y, z, "{other}", size, seed=i)
+''' if other else "")
+    called = LANDMARKS[look["landmark"]] + late + nature
+    helpers = "".join(code for key, code in places.HELPERS.items() if key + "(" in called)
+    values = {"PLAN": plan.text(), "LAND": "{\n" + "".join(f'    "{k}": {json.dumps(v)},\n' for k, v in land.items()) + "}", "SKY": look["sky"], "VIEWS": ", ".join(views), "HEIGHT": "", "SNOW": ', snow=G + 22' if look["top"] == "snow_block" or "mountain" in grounds and tree == "fir" else "",
+              "AIR": "", "WALLS": WALLS if plan.walls else "", "THINGS": boats + fall, "ROOFED": late, "LAST": UNDERSEA_LIGHT if "undersea" in grounds else "", "BIOME": "lukewarm_ocean" if "undersea" in grounds else look["biome"],
+              "LANDMARK": LANDMARKS[look["landmark"]], "BUILDINGS": CITY if city else HOUSES, "ROOF": ', roof="flat", parapet="glass", chimney=False, extras=()' if city else "", "PORTAL": {"torii": "moon", "beam": "beam"}.get(GATE.get(look["house"]), "arch"), "GATE": GATE.get(look["house"], "arch"),
+              "FURNITURE": "", "EXTRAS": "", "GARDEN": 'flower_bed(m, q.x + u * q.rx, q.z + v * q.rz, 2.6, 2, seed=i)' if leafy else 'planter(m, round(q.x + u * q.rx), round(q.z + v * q.rz), 2, 2, d.fam(LAND["trim"], "slab"), LAND["top"], "azalea_leaves", seed=i)', "BED": bed, "NATURE": nature, "HELPERS": (REEF if "undersea" in grounds else "") + (BLOCK if city else "") + helpers, "TITLE": title.replace('"', "'")[:14], "NS": namespace, **dict(zip(("SHOP", "INN", "SURVIVAL", "ARENA", "HELLO", "TYPE", "CRATE"), words))}
+    for key, name, text, given in (("WALLS", "compound_wall", "The wall round the place, with its gate and towers.", "m"), ("THINGS", "on_the_water", "What makes the water of this map a place of its own.", "m"), ("ROOFED", "only_here", "What only this setting has. It runs after the trees, over everything that stands.", "m, site")):
+        code = values[key]
+        values[key + "?"] = f"    {name}({given})\n" if code else ""
+        values[key] = f'def {name}({given}):\n    """{text}"""\n{code}\n\n' if code else ""
+    out = HEAD
+    if air:
+        out = out.replace("PLAN.new_map(@HEIGHT@)", f"PLAN.new_map(air={air})")
+    for _ in range(2):                                                       # pieces contain marks of their own
+        for key, value in values.items():
+            out = out.replace(f"@{key}@", value)
+    return out.rstrip() + "\n"

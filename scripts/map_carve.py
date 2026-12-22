@@ -1059,12 +1059,13 @@ def still(m: Map, x, y, z, r=2, order="dwarven"):
 
 
 # ================================================================== castles, domes, ruins
-def curtain_wall(m: Map, points, height=9, width=3, order="castle", gate=None):
+def curtain_wall(m: Map, points, height=9, width=3, order="castle", gate=None, base=None):
     """Defensive wall with a walk behind battlements. points = [(x, z), ...] corners; pieces should run along x or z.
     gate = (x, z) of an opening five wide. A closed ring (last point = first) faces outwards; on an open line the outside is on
-    the left when you follow the points."""
+    the left when you follow the points. base = first block above the ground, for pieces on different levels that are built one by one
+    (measured if omitted, and then a neighbouring piece or a tree counts as ground)."""
     o = order_of(order)
-    half = width // 2
+    half, fixed = width // 2, base
     if points[0] == points[-1] and sum(x1 * z2 - x2 * z1 for (x1, z1), (x2, z2) in zip(points, points[1:])) < 0:
         points = points[::-1]
     land = m.surface()                                                        # before the first piece stands: walls must not climb on each other
@@ -1075,7 +1076,7 @@ def curtain_wall(m: Map, points, height=9, width=3, order="castle", gate=None):
     for (x1, z1), (x2, z2) in zip(points, points[1:]):
         look = {(1, 0): "north", (-1, 0): "south", (0, 1): "east", (0, -1): "west"}[(int(np.sign(x2 - x1)) if abs(x2 - x1) >= abs(z2 - z1) else 0, 0 if abs(x2 - x1) >= abs(z2 - z1) else int(np.sign(z2 - z1)))]
         n = max(abs(x2 - x1), abs(z2 - z1))
-        base = max(ground(round(x1 + (x2 - x1) * k / max(1, n)), round(z1 + (z2 - z1) * k / max(1, n))) for k in range(n + 1))
+        base = fixed if fixed is not None else max(ground(round(x1 + (x2 - x1) * k / max(1, n)), round(z1 + (z2 - z1) * k / max(1, n))) for k in range(n + 1))
         for k in range(n + 1):
             x, z = round(x1 + (x2 - x1) * k / max(1, n)), round(z1 + (z2 - z1) * k / max(1, n))
             s = Side(m, x, base, z, look)

@@ -267,6 +267,67 @@ class Quests(Case):
         self.assertIn("find, buy, bring, defeat", err)
 
 
+class MapPlans(Case):
+    """The step before the first block: which layout a project gets, how it is drawn, how it is changed."""
+
+    def test_words_choose_the_layout(self) -> None:
+        for text, layout, unused in (("phố đèn lồng", "street", []), ("a street in the desert", "street", []), ("bậc thang hoa anh đào", "terraces", []), ("sakura terraces", "terraces", []), ("ven hồ mùa thu", "ring", []),
+                                     ("winter lake", "ring", []), ("canyon của cao bồi", "canyon", []), ("thung lũng khủng long", "canyon", []), ("castle courtyard", "courtyard", []), ("candy islets", "islets", []),
+                                     ("thành phố neon", None, []), ("pirate harbour street", "harbour", []), ("jungle temple", None, [])):
+            with self.subTest(text=text):
+                found = mckit_themes.resolve(text)[1]
+                self.assertEqual((found["land"].get("layout"), found["unused"]), (layout, unused))
+
+    def test_same_wish_other_name_other_map_but_always_the_same_for_one_project(self) -> None:
+        import map_plan
+        import mckit_map_starter as starter
+        from mckit_presets import LAYOUTS_OF, LAYOUTS_ON, PRESETS
+        self.assertEqual(set(LAYOUTS_OF), set(PRESETS))
+        for name, fits in {**LAYOUTS_OF, **LAYOUTS_ON}.items():
+            self.assertTrue(set(fits) <= set(map_plan.LAYOUTS), name)
+        preset = mckit_themes.resolve("sakura")[1]
+        chosen = [starter.choose(preset, f"server {i}") for i in range(30)]
+        self.assertEqual(set(chosen), set(LAYOUTS_OF["sakura"]))
+        self.assertEqual(max(set(chosen), key=chosen.count), LAYOUTS_OF["sakura"][0])
+        self.assertEqual(starter.source(preset, "one", "One"), starter.source(preset, "one", "One"))
+        for name in PRESETS:                                            # every setting on its own ground with all its layouts
+            preset = mckit_themes.resolve(name)[1]
+            for layout in starter.suits(preset):
+                with self.subTest(setting=name, layout=layout):
+                    self.assertEqual(map_plan.check(starter.plan_of(preset, "x/X", layout)), [])
+
+    def test_plan_is_drawn_changed_and_started_again(self) -> None:
+        folder = self.fresh("Planned", "--theme", "school", "--as", "royal terraces", "--parts", "map", "--no-build")
+        spawn = folder / "map/spawn.py"
+        self.assertIn('PLAN = Plan("terraces"', spawn.read_text(encoding="utf-8"))
+        code, out, err = call("plan", "--project", str(folder))
+        self.assertEqual(code, 0, out + err)
+        self.assertGreater((folder / "look/plan.png").stat().st_size, 20_000)
+        text = spawn.read_text(encoding="utf-8")
+        broken = re.sub(r'(Zone\("inn", "inn", -?\d+, )24', r"\g<1>-60", text)
+        self.assertNotEqual(text, broken)
+        spawn.write_text(broken, encoding="utf-8")
+        code, out, _ = call("plan", "--project", str(folder))
+        self.assertEqual(code, 1)
+        self.assertIn("inn cannot be reached", out)
+        self.assertEqual(call("plan", "--options", "--project", str(folder))[0], 0)
+        self.assertTrue((folder / "look/plans.png").is_file())
+        self.assertEqual(call("plan", "--use", "ring", "--project", str(folder))[0], 0)
+        self.assertIn('PLAN = Plan("ring"', spawn.read_text(encoding="utf-8"))
+        self.assertEqual((folder / "map/spawn-before.py").read_text(encoding="utf-8"), broken)
+        self.assertIn("What to do", call("plan", "--use", "maze", "--project", str(folder))[2])
+
+    def test_maps_made_before_plans_still_build(self) -> None:
+        folder = self.fresh("Old Map", "--theme", "winter", "--parts", "map", "--no-build")
+        (folder / "map/spawn.py").write_text("from map_builder import Map\n\n\ndef make(theme):\n    m = Map(24, 20, 24)\n    m.box(-9, 4, -9, 9, 5, 9, 'stone')\n    m.marks['spawn'] = (0, 6, 5)\n    return m\n", encoding="utf-8")
+        code, out, err = call("build", "--project", str(folder))
+        self.assertEqual(code, 0, out + err)
+        self.assertFalse((folder / "build/map/plan.png").exists())
+        code, _, err = call("plan", "--project", str(folder))
+        self.assertEqual(code, 2)
+        self.assertIn("has no PLAN", err)
+
+
 class UndoOnePiece(Case):
     def test_old_colours_come_back_and_the_rest_stays(self) -> None:
         folder = self.fresh("Blue", "--theme", "winter", "--parts", "pack,shader")

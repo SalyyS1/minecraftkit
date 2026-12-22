@@ -42,7 +42,7 @@ def map_pictures(project: Project, info: dict, out: Path) -> tuple[list, list[st
     jobs = []
     for i, view in enumerate(info["views"]):
         text = view.replace("!spawn", f"stand:{sx:g}:{sy:g}:{sz:g}:{yaw:g}:0", 1) if view.startswith("!spawn") else view
-        kind = names.get(view.split("!bright")[0]) or ("On the ground" if view.startswith("stand") else "Floor plan" if view.startswith("plan") else "From the air")
+        kind = names.get(view.split("!bright")[0]) or ("From above" if view.startswith("top") else "On the ground" if view.startswith("stand") else "Floor plan" if view.startswith("plan") else "From the air")
         jobs.append((f"map-{i + 1}.jpg", text, kind, view))
     try:
         renderer = Renderer(m, info["tint"] or default_tint(project))
@@ -54,6 +54,11 @@ def map_pictures(project: Project, info: dict, out: Path) -> tuple[list, list[st
     for (name, text, kind, view), image in zip(jobs, images):
         image.save(out / name, quality=88)
         done.append({"file": name, "title": kind, "note": view})
+    drawing = project.root / "build" / "map" / "plan.png"
+    if drawing.is_file():
+        from PIL import Image
+        Image.open(drawing).convert("RGB").save(out / "map-plan.jpg", quality=88)
+        done.append({"file": "map-plan.jpg", "title": "Plan", "note": "PLAN in map/spawn.py; mckit.py plan draws it alone"})
     return done, []
 
 

@@ -2,6 +2,7 @@
 """One project, one theme, one command: resource pack, dialogs, effects, map and plugin of a Minecraft server.
 
     mckit.py new "Jungle Temple" --theme "jungle temple"     folder with a working starter in that theme
+    mckit.py plan                                            drawing of the map before a block is set, and what its rules say
     mckit.py build                                           builds what changed, joins everything into release/
     mckit.py look                                            look/preview.html and look/sheet.jpg: see all of it
     mckit.py check                                           what is wrong, most important first, with the fix
@@ -36,6 +37,7 @@ def parts_of(text: str) -> list[str]:
 
 
 def new(a) -> int:
+    import mckit_map_starter
     import mckit_starter
     ns = a.namespace or slug(a.name)[:32].strip("_")
     if not ns or ns in ("minecraft", "mck"):
@@ -63,6 +65,8 @@ def new(a) -> int:
     say(f"  theme   {project.theme['name']}: colours {', '.join(f'{k} {v}' for k, v in project.theme['colors'].items())}; frames {project.theme['style']}")
     has_map = "map" in project.parts
     said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting")]
+    if has_map:
+        say(f"  map     layout {mckit_map_starter.choose(brief['preset'], f'{project.ns}/{project.name}')}; others that suit: {command('plan --options')}")
     say(f"  heard   {'; '.join(said) or 'no word that names a setting, so this is the neutral one'}")
     if a.chosen:
         say(f"  chosen by you with --as. Compare with the wish {words!r}: what is missing you build yourself, or tell the user.")
@@ -115,7 +119,7 @@ def themes(a) -> int:
     for name, p in mckit_themes.PRESETS.items():
         say(f"  {name:10} {' '.join(p['words'][:9])}")
     say("\nWords for the place work with every setting:")
-    for title, table in (("landmark", mckit_themes.LANDMARK), ("ground", mckit_themes.GROUND), ("on the map", {**mckit_themes.EXTRA, **mckit_themes.THINGS})):
+    for title, table in (("landmark", mckit_themes.LANDMARK), ("ground", mckit_themes.GROUND), ("on the map", {**mckit_themes.EXTRA, **mckit_themes.THINGS}), ("layout", mckit_themes.LAYOUT)):
         say(f"  {title:10} " + "; ".join(f"{k}: {' '.join(v.split()[:4])}" for k, v in table.items()))
     say(f'Own colours: {command("new")} "Name" --theme "words" --colors "#accent,#deep,#frame,#glow"')
     return 0
@@ -157,6 +161,50 @@ def next_step(project: Project, missing: list[str], stale: bool, state: dict) ->
     if done.get("ship") != joined:
         return f"{command('ship')}   (make the package for your server)"
     return "everything is built, checked, tried and packed. Change a file and run build again."
+
+
+def run_plan(a) -> int:
+    """Draws the plan of the map, compares layouts, or starts the map again with another one."""
+    import map_plan
+    import mckit_build
+    import mckit_map_starter
+    import mckit_themes
+    project = Project.find(a.project)
+    if "map" not in project.parts:
+        raise Stop("This project has no map.", f"Add one: {command('add map')}")
+    out, path = project.generated("look"), project.source("map")
+    preset = mckit_themes.of_project(project.theme)
+    if a.use and a.use not in map_plan.LAYOUTS:
+        raise Stop(f"There is no layout {a.use!r}.", f"Choose from: {', '.join(map_plan.LAYOUTS)}.")
+    if a.options:
+        from PIL import Image
+        usual = mckit_map_starter.suits(preset)
+        drawings = [map_plan.draw(mckit_map_starter.plan_of(preset, f"{project.ns}/{project.name}", x), 900, x) for x in usual]
+        sheet = Image.new("RGB", (sum(d.width for d in drawings), max(d.height for d in drawings)), "#F6F7F9")
+        x = 0
+        for d in drawings:
+            sheet.paste(d, (x, 0))
+            x += d.width
+        scale = min(1, 2000 / sheet.width)
+        sheet.resize((round(sheet.width * scale), round(sheet.height * scale)), Image.LANCZOS).save(out / "plans.png")
+        say(f"Layouts that suit this setting: {', '.join(usual)}\nPicture: {out / 'plans.png'}\nNext: show it to the user, then  {command('plan --use ' + usual[-1])}")
+        return 0
+    if a.use:
+        before = path.with_name("spawn-before.py")
+        if path.exists():
+            before.write_bytes(path.read_bytes())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(mckit_map_starter.source(preset, project.ns, project.name, project.languages[0], a.use), encoding="utf-8", newline="\n")
+        say(f"map/spawn.py starts again with the layout {a.use}. The old file is map/{before.name}.")
+    try:
+        found = mckit_build.draw_plan(project, map_plan.of_file(path), out / "plan.png")
+    except (ValueError, OSError) as error:
+        raise Stop(str(error) + ".", f"Start the map again from a plan: {command('plan --use plaza')} (the old file is kept), or go on without one.") from None
+    say(f"Plan: {out / 'plan.png'}")
+    for text in found:
+        say(f"  to fix  {text}")
+    say(f"\nNext: {'change PLAN in map/spawn.py and run plan again' if found else 'show the plan to the user; when it is right: ' + command('build')}")
+    return 1 if found else 0
 
 
 def run_build(a) -> int:
@@ -240,6 +288,9 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("part")
     one("themes", themes, "list the settings that new knows", False)
     one("status", status, "what exists, what changed, what to do next")
+    c = one("plan", run_plan, "draw the plan of the map before building it: places, ways, levels, sight line, rules")
+    c.add_argument("--options", action="store_true", help="draw every layout that suits the setting, to choose from")
+    c.add_argument("--use", metavar="LAYOUT", help="start map/spawn.py again with this layout; the old file is kept beside it")
     c = one("build", run_build, "build what changed and join everything in release/")
     c.add_argument("--all", action="store_true", help="build every part again")
     c = one("look", run_look, "draw everything into look/preview.html and look/sheet.jpg")

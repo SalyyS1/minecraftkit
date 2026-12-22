@@ -86,6 +86,12 @@ LANDMARKS = {
         if abs(u) == 6:
             m.set(x + u, G + 6, z, "ochre_froglight")
     d.Roof(m, G + 7).gable(x - 13, z - 4, x + 13, z + 4, "x").gable(x - 5, z - 5, x + 5, z + 5, "x", lift=2).build("brick", "dark_oak", "dark_oak_planks", lambda px, pz: abs(px - x) < 12 and abs(pz - z) < 3, curl=True)
+    for dx in range(-5, 6):                                                 # the shrine room above the middle, so that the bridge is seen from afar
+        for dz in range(-3, 4):
+            m.set(x + dx, G + 12, z + dz, "dark_oak_planks")
+            if abs(dx) == 5 or abs(dz) == 3:
+                m.box(x + dx, G + 13, z + dz, x + dx, G + 16, z + dz, "stripped_mangrove_log" if abs(dx) in (1, 5) else "yellow_stained_glass" if abs(dx) % 2 else "ochre_froglight")
+    d.Roof(m, G + 16).hip(x - 7, z - 5, x + 7, z + 5).build("brick", "dark_oak", "dark_oak_planks", lambda px, pz: abs(px - x) < 5 and abs(pz - z) < 3, curl=True)
     for u in (-9, -3, 3, 9):
         paper_lantern(m, x + u, G + 5, z + 5, ("red", "yellow", "orange", "magenta")[(u + 9) // 6])
 ''',
@@ -197,47 +203,52 @@ def paper_lantern(m, x, y, z, colour):
 ''',
 }
 
-TREES = {"lollipop": 'lollipop(m, x, m.ground(x, z), z, 4 + i % 4, ("red", "light_blue", "lime", "orange", "magenta")[i % 5])',
-         "toadstool": 'toadstool(m, x, m.ground(x, z), z, 4 + i % 5, 2.6 + i % 3, ("red", "red", "brown")[i % 3], seed=i)',
-         "saguaro": "saguaro(m, x, m.ground(x, z), z, 4 + i % 3, seed=i)"}
+# One tree of each kind. x, y, z and i are its place and number, size goes from .5 (garden) to 1.75 (giant).
+TREES = {"lollipop": 'lollipop(m, x, y, z, round(3 + size * 6) + i % 3, ("red", "light_blue", "lime", "orange", "magenta")[i % 5])',
+         "toadstool": 'toadstool(m, x, y, z, round(3 + size * 7), 2.2 + size * 3.2, ("red", "red", "brown")[i % 3], seed=i)',
+         "saguaro": "saguaro(m, x, y, z, round(3 + size * 4), seed=i)",
+         "rock": 'd.spire(m, x, y, z, 5 + round(size * 9), 1.6 + size, mix((LAND["rock"][0], 4), ("magma_block", 1)))',
+         "palm": "d.palm(m, x, y, z, size * 1.1, seed=i)",
+         "fir": 'd.fir(m, x, y, z, size * 1.15, snow=.6 if LAND["top"] == "snow_block" else 0, seed=i)'}
 
-# Things on the map that are not buildings. ROOFED runs last, over everything that stands.
+# Things on the map that are not buildings. They run after the trees, over everything that stands. AIR widens the map for them.
 FEATURES = {
-    "lanterns": {"ROOFED": '''    for i, z in enumerate(range(10, 34, 6)):                                 # silk lanterns over the avenue
-        for side in (-6, 6):
-            y0 = m.ground(side, z, G + 9)
-            m.box(side, y0, z, side, G + 8, z, LAND["wood"] + "_fence")
-        m.box(-6, G + 9, z, 6, G + 9, z, LAND["wood"] + "_fence")
-        for k, x in enumerate((-4, 4)):                                      # the middle stays open: players see the landmark
-            paper_lantern(m, x, G + 6, z, ("red", "yellow", "orange", "magenta", "light_blue")[(i * 2 + k) % 5])
+    "lanterns": {"ROOFED": '''    wide = [[v[:2] for v in r.points] for r in PLAN.routes if r.kind == "road" and r.width >= 5]     # silk lanterns over the wide roads
+    for i, (x, z, look) in enumerate(v for points in wide for v in d.beside(points, 8, 0, start=4)):
+        if look in ("north", "south") or site.near[z - m.z0, x - m.x0] > 1:
+            continue                                                         # only over roads that run north and south
+        y, half = p.plan_feet(site, m, x, z) + 9, 5
+        while half < 9 and (site.road[z - m.z0, x + half - m.x0] < .5 or m.get(x + half, y - 5, z) != "air" or m.get(x - half, y - 5, z) != "air"):
+            half += 1                                                        # the posts stand beside the road and outside the eaves
+        if all(m.get(x + side, h, z) == "air" for side in (-half, half) for h in range(p.plan_feet(site, m, x + side, z) + 1, y)):
+            for side in (-half, half):
+                m.box(x + side, p.plan_feet(site, m, x + side, z), z, x + side, y, z, LAND["wood"] + "_fence")
+            m.box(x - half, y, z, x + half, y, z, LAND["wood"] + "_fence", keep=True)
+            for k, u in enumerate((-half + 1, half - 1)):                    # the middle stays open: players see the landmark
+                paper_lantern(m, x + u, y - 2 - (i + k) % 2, z, ("red", "yellow", "orange", "magenta", "light_blue")[(i * 2 + k) % 5])
 '''},
-    "floating rocks": {"ROOFED": '''    for i in range(9):                                                       # rocks that hang in the air round the island
-        turn, out = .5 + i * .7 + .25 * (i % 2), 44 + 3 * (i % 3)
-        x, z = round(out * np.cos(turn)), round(out * np.sin(turn))
-        if z < 26 and m.inside(x, 0, z):
-            y, r = G + 9 + (i * 7) % 24, 3.2 + i % 3
-            d.islet(m, x, y, z, r, top=LAND["top"], soil=LAND["soil"], rock=rock, depth=r * 2.4, seed=i)
-            if i % 2:
-                d.grand_tree(m, x, y + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "cherry", .5, seed=i)
-            else:
-                d.lamp_post(m, x, z, "south", "shrine", y=y + 1)
+    "floating rocks": {"AIR": 14, "ROOFED": '''    outside = (site.edge < -6) & (abs(m.gx) < m.w / 2 - 6) & (abs(m.gz) < m.d / 2 - 6) & (site.sight > 16)
+    for i, (z, x) in enumerate(np.argwhere(outside)[np.argsort(np.random.default_rng(PLAN.seed).random(outside.sum()))][:60:6].tolist()):
+        x, z, y, r = x + m.x0, z + m.z0, G + 6 + (i * 11) % 30, 2.8 + i % 3      # rocks that hang in the air round the island
+        d.islet(m, x, y, z, r, top=LAND["top"], soil=LAND["soil"], rock=d.strata(*zip(LAND["rock"], (5, 3, 2))), depth=r * 2.6, seed=i)
+        if i % 2:
+            d.grand_tree(m, x, y + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "cherry", .5, seed=i)
+        else:
+            d.lamp_post(m, x, z, "south", "shrine", y=y + 1)
 '''},
-    "clouds": {"ROOFED": '''    for i in range(26):                                                      # banks of cloud under the rim, and a few above
-        turn, high = i * 2.4, i % 5 == 0
-        out = 47 - 2 * (i % 3)
-        x, z = out * np.cos(turn), out * np.sin(turn)
-        y = G + 26 + i % 7 if high else G - 8 - i % 5
+    "clouds": {"AIR": 14, "ROOFED": '''    rim = (site.edge < -2) & (site.edge > -11) & (abs(m.gx) < m.w / 2 - 6) & (abs(m.gz) < m.d / 2 - 6)
+    for i, (z, x) in enumerate(np.argwhere(rim)[np.argsort(np.random.default_rng(PLAN.seed).random(rim.sum()))][:44].tolist()):
+        y = G + 34 + i % 9 if i % 7 == 0 and site.sight[z, x] > 14 else G - 15 - i % 8     # banks of cloud under the rim, and a few above
+        turn = i * 2.4
         for k in range(4):
-            m.blob(x + (k - 1.5) * 3.4 * np.sin(turn), y + (k % 2), z - (k - 1.5) * 3.4 * np.cos(turn), 4.2 - abs(k - 1.5) * .7, 2.2, 3.6, "white_wool" if k % 2 else "snow_block", keep=True, seed=i + k)
+            m.blob(x + m.x0 + (k - 1.5) * 3.4 * np.sin(turn), y + (k % 2), z + m.z0 - (k - 1.5) * 3.4 * np.cos(turn), 4.4 - abs(k - 1.5) * .7, 2.2, 3.8, "white_wool" if k % 2 else "snow_block", keep=True, seed=i + k)
 '''},
 }
-# Instead of the ship and the nets of a harbour: a market on boats.
-FLOATING_MARKET = '''    for z in (12, -10):                                                      # two piers, and between them sellers in their boats
-        d.dock(m, -52, z - 1, -35, z + 1, G, lamp="lantern")
-    goods = (("melon", "pumpkin"), ("hay_block", "melon"), ("orange_wool", "lime_wool"), ("red_wool", "yellow_wool"), ("moss_block", "pumpkin"))
-    for i, (x, z) in enumerate(((-42, 5), (-48, 1), (-42, -4), (-54, 6), (-55, -4), (-61, 1), (-48, 7), (-49, -5), (-60, 8))):
-        look = ("west", "east", "west", "south", "east")[i % 5]
-        s = d.Side(m, x, G - 1, z, look)
+# Instead of the ship of a harbour: a market on boats. It lies in the water of the layout "harbour".
+FLOATING_MARKET = '''    goods = (("melon", "pumpkin"), ("hay_block", "melon"), ("orange_wool", "lime_wool"), ("red_wool", "yellow_wool"), ("moss_block", "pumpkin"))
+    for i, (x, z) in enumerate(((-9, 24), (-14, 14), (-10, 5), (9, 7), (15, 14), (9, 22), (19, 26), (-19, 27), (-20, 18), (12, 33), (-11, 34), (21, 9))):
+        look = ("west", "east", "south", "south", "east")[i % 5]
+        s = d.Side(m, x, G - 2, z, look)                                     # sellers in their boats, on both sides of the pier
         for o in range(-3, 4):                                               # long narrow hull, both ends raised
             s(0, 0, o, "dark_oak_planks")
             for u in (-1, 1):
@@ -248,6 +259,5 @@ FLOATING_MARKET = '''    for z in (12, -10):                                    
         for h in range(1, 6):                                                # the pole that shows from afar what is sold here
             s(0, h, -2, "bamboo_fence")
         s(0, 6, -2, goods[i % 5][0]), s(0, 6, -1, "bamboo_fence"), s(0, 5, -1, "lantern[hanging=true]")
-    d.net_rack(m, -33, 17, "west"), d.crates(m, -33, 7, "west")
-    m.marks["harbour"] = (-38, G + 1, 12)
+    m.marks["harbour"] = PLAN.at("quay")
 '''

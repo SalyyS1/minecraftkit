@@ -1,8 +1,28 @@
 # Map detailing guide
 
-How to turn a correct map into one that looks finished. Everything here is in `scripts/map_details.py`; call
-`python scripts/map_details.py list` for the full catalogue. Plan, ground and export are in `map-building.md`; carved walls,
-vaults, statues, castles and other parts of `map_carve.py` are in `map-types.md`.
+Steps 4 to 7 of the way in `map-building.md`: buildings, detail, light, check. Start here only when the bare ground of step 3
+already looks right. Everything here is in `scripts/map_details.py`; `python scripts/map_details.py list` prints the catalogue.
+
+## Numbers to aim at
+
+Middle half and median of 19 professional maps (`data/map-layout-priors.json`):
+
+| What | Range | Median | How to get there |
+|---|---|---|---|
+| Different blocks on the surface | 144 to 284 | 196 | Three tones per surface, furnished rooms, scenes |
+| The five commonest blocks together | 33 to 58 % | 50 % | Mix every floor, rock and lawn; no surface of one block |
+| Stairs, slabs, fences, lamps among built blocks | 9 to 22 % | 15 % | Eaves, sills, plinths, rails. More looks nervous |
+| Height of crowns: small, usual, large | 7 to 24, 22 to 44, 39 to 62 | 19, 37, 49 | Three sizes at once; giants on crags and at the rim |
+| Crowns per 1000 columns | .4 to 4 | 1.7 | Few large trees beat many small ones |
+| Kinds of leaves | 1 to 4 | 3 | One tree in five is another kind, bushes a third |
+| Ground lamps apart | 6 to 10 blocks | 8 | `p.lamps`, then `p.dark_places` |
+| Roofs seen from above | 13 to 38 % | 31 % | Houses close together, joined by walls, stalls, bridges |
+
+## Order
+
+1. Landmark. 2. Houses, shop and tavern first. 3. Gates, guide, board, crates, stalls. 4. Benches, beds on wide floors, the gate in
+front of the arrival. 5. Giant trees, then trees, boulders. 6. `undergrowth`, `dress_slopes`, small scenes. 7. `scatter`.
+8. Lamps. 9. `close_traps`, `seal_water`, `firm_ground`, `thin_leaves`, `sweep`, `melt`, `tidy`, `finish`.
 
 ## Why a build looks bare
 
@@ -14,6 +34,10 @@ vaults, statues, castles and other parts of `map_carve.py` are in `map-types.md`
 | Doors lead nowhere | Interiors left for later | `rooms=` for each floor, `furnish()` for your own shapes |
 | The building floats or sinks | Built on raw noise | `level_pad()` first, `place()` for foundation and steps |
 | Roads are stripes | One block type, sharp edges | `road()`: firm centre, loose edge, curb stones, real stairs |
+| Wide grey floors | A plaza larger than its use | `planter()` beds (`p.beds(PLAN)` finds the places), rings and bands of a second stone, a pool |
+| Terraces end in dirt | Two levels without a wall | `hold_edges(m, site.built, wall, cap, rail)`: wall, cap stone, railing where one would fall |
+| Trees stand on lawn like lollipops | Nothing between grass and crown | `undergrowth(m, where, leaves)`: drifts of bushes at the foot of trees and walls |
+| The first view is a wide field | Nothing in front | `gateway(kind="torii")` 5 to 6 blocks ahead, or a crown, eaves, a bridge overhead |
 | Rock is grey noise | Even random mix | `strata()` for cliffs, `gradient()` for walls |
 | Black corners at night | Lamps only along roads | One light per 60 blocks of open ground, one lamp per 25 blocks of floor |
 
@@ -23,9 +47,9 @@ vaults, statues, castles and other parts of `map_carve.py` are in `map-types.md`
 - One bay of a wall is 4 blocks: one post and 3 of filling. Houses of 2 to 4 bays (9 to 17 blocks) feel right; 5 bays
   is a public building. `house(3, 2)` is 13 x 9 outside and 9 x 5 inside.
 - A roof is 40 to 60 % of the height of a one-floor house. Use `steep` or `bell` for small houses, `straight` for wide ones.
-- Trees: garden 7 to 9 high (`size` .5 to .7), street 11 to 14 (1.0), landmark 30 and more. Do not let a crown touch a roof.
-- Steps between things people look at: 8 to 12 blocks. Lamps every 9 blocks, alternating sides.
-- The landmark is at least twice as high as the next building in the same view.
+- Trees: garden 7 to 9 high (`size` .5 to .7), street 11 to 14 (1.0), giants 20 to 28 (1.5 to 1.75), landmark 35 (2.7). No crown touches a roof.
+- From one thing people look at to the next: 8 to 12 blocks. Lamps every 8 to 10 blocks, alternating sides.
+- The landmark ends at least twice as high as the next building in the same view; its ground counts.
 
 ## Materials
 
@@ -110,13 +134,15 @@ s.fill(-1, 1, 1, 1, 1, 1, "oak_stairs[half=top,facing=!]")
 
 | Part | Call | Remember |
 |---|---|---|
-| Terraces | `level_pad`, `retaining_wall`, `steps` | Two levels with a wall and a stair beat a slope |
+| Terraces | `level` of a zone and `hold_levels`; by hand `level_pad`, `retaining_wall`, `steps` | Two levels with a wall and a stair beat a slope |
 | Underside | `hanging_rock`, `dress_cliffs` | Call `dress_cliffs` before you build: it carves |
 | Slopes | `dress_slopes(m, wild)` | Rock where it is steep, soil at the foot |
 | Water | `pond`, `stream(within=, fall=)`, `waterfall`, `shore`, `plant_water` | A stream needs a source, a way and an end. Islands: let it fall into an `islet(basin=True)` |
 | Rock | `boulders`, `spire`, `islet`, `hollow` | One large rock with smaller ones, never single cubes |
 | Trees | `grand_tree`, `fir`, `palm`, `grove` | The largest near places people visit; mix two species and three sizes |
-| Beds, hedges | `flower_bed`, `hedge`, `garden_plot`, `pergola` | Three kinds of flowers per bed, tall ones in the middle |
+| Beds, hedges | `flower_bed`, `planter`, `hedge`, `garden_plot`, `pergola` | Three kinds of flowers per bed, tall ones in the middle |
+| Bushes | `undergrowth`, `shrub` | Leaves of two kinds; keep them 5 blocks off the view line |
+| Ground cover | `p.cover(LAND)` or `mix(("grass_block", 9), ("moss_block", 2), ("podzol", 1), size=5)` | A lawn of one block is a carpet |
 
 ## Small scenes
 
@@ -124,14 +150,14 @@ A scene is three to seven blocks that tell what somebody was doing: a cart half 
 sledge at the top of the run. Collect 6 to 9 makers and give each free spot the next one:
 
 ```python
-wild = inside & (edge > 4) & (distance_to_road > 4.5)
+wild = site.wild & (site.near > 4) & (site.sight > 8)
 makers = [d.boulders, d.blanket, d.fallen_log, lambda m, x, z: d.flower_bed(m, x, z, 3.5, 2.5), d.birdbath, d.cart, d.hay_stack]
 for i, (x, z) in enumerate(d.free_spots(m, wild, 45, gap=7.5)):
     makers[i % len(makers)](m, x, z)
 ```
 
 Props: lamp_post (arm, double, top, shrine, brazier, hook), bench, picnic, well, cart, market_stall (gable, slope, flat;
-ten kinds of goods), signpost, notice_board, flagpole, banner_row, string_lights, campfire_ring, woodpile, hay_stack,
+ten kinds of goods), signpost, notice_board, flagpole, banner_row, string_lights, campfire_ring, gateway (arch, torii, beam, pylon), woodpile, hay_stack,
 crates, laundry, beehives, tent, umbrella, rowboat, statue, net_rack, bridge, dock, fence_line. `beside(points, gap)` gives
 places along a road with the direction that faces it.
 
@@ -180,27 +206,14 @@ uses map coordinates: x and z from the middle, y from the bottom. The targets be
 | `repeats` | 0 | Another seed, size or roof |
 | `block_kinds` | 120 to 220 | Below 80 looks plain; above 250 usually lacks a palette |
 
-Measured on the four example islands of this kit, before and after they were rebuilt with this library:
-
-| | spring | summer | autumn | winter |
-|---|---|---|---|---|
-| block kinds | 81 → 187 | 108 → 227 | 93 → 208 | 72 → 152 |
-| object_share | 0.11 → 0.23 | 0.15 → 0.23 | 0.11 → 0.23 | 0.09 → 0.15 |
-| bare_share | 0.24 → 0.17 | 0.42 → 0.35 | 0.28 → 0.29 | 0.16 → 0.23 |
-| thin_tiles | 3 → 0 | 23 → 1 | 1 → 0 | 4 → 0 |
-| largest flat area | 228 → 117 | 757 → 123 | 0 → 0 | 296 → 394 |
-| bare walls | 0 → 0 | 0 → 0 | 7 → 5 | 0 → 0 |
-| rooms | 3 → 18 | 4 → 20 | 3 → 19 | 4 → 8 |
-| empty rooms | 3 → 2 | 0 → 2 | 3 → 1 | 2 → 0 |
-| dark_ground_share | 0.81 → 0.11 | 0.60 → 0.03 | 0.64 → 0.06 | 0.69 → 0.08 |
-| loose pieces | 47 → 0 | 1 → 0 | 3 → 0 | 7 → 0 |
-
-The report cannot judge composition, colour or sight lines. Look at pictures for those: arrival view, two diagonals,
-one picture per district at eye level, one inside each building type, one from below.
+Take the lines as questions. Free floor in front of a stage, a lawn at the edge of a crag or the bed of a lake may stay. The
+report cannot judge composition, colour or sight lines: look at pictures for those (step 7 of `map-building.md`).
 
 ## Traps
 
 - `free_spots`, `grove` and `ground` see the map as it is now. Order: buildings, large trees, scenes, lamps, plants, snow.
+- `free_spots` knows natural ground only. On wool, concrete, blackstone or deepslate give it `soil=[...]`, or it finds nothing.
+- `bridge(piers=9)` puts pillars down to the ground. Leave them out where they stand in a view.
 - Leaves mixed with wool count as solid ground for `ground()`. Plant such trees last.
 - A stair needs 3 blocks of headroom over every step; a rail on the last step closes it.
 - Curb stones and lamp posts next to the arrival tile end up on it. Clear 3 x 3 around the spawn point last.

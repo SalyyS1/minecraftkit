@@ -347,6 +347,60 @@
  "extra": [
   {
    "title": {
+    "en": "Eight layouts, planned before they are built",
+    "vi": "Tám kiểu bố cục, vẽ sơ đồ trước khi xây"
+   },
+   "text": {
+    "en": "Every map starts as a plan: where players arrive, what they see first, how high each place lies and how the ways join. The kit checks the plan, shows it as a picture, and only then sets blocks. Say \"a street\", \"terraces\", \"round a lake\", \"a canyon\", \"a courtyard\" or \"islands with bridges\", or let the kit choose what fits. The numbers behind the rules were measured on professional maps; these pictures are first drafts, built from one sentence each and drawn by the kit.",
+    "vi": "Map nào cũng bắt đầu bằng một bản vẽ: người chơi vào từ đâu, nhìn thấy gì trước, chỗ nào cao chỗ nào thấp, đường nối ra sao. Kit tự kiểm bản vẽ, cho bạn xem hình, rồi mới đặt block. Bạn cứ nói \"kiểu phố dài\", \"bậc thang\", \"quanh hồ\", \"hẻm núi\", \"sân trong\", \"nhiều đảo nối cầu\", hoặc để kit tự chọn. Các con số trong bộ quy tắc được đo từ map chuyên nghiệp. Ảnh dưới đây là bản đầu tiên, mỗi map dựng từ một câu nói và do kit tự vẽ."
+   },
+   "media": [
+    {
+     "file": "media/map/layouts-sheet.webp",
+     "alt": {
+      "en": "Eight layouts, eight settings: from the air, on arrival, and the plan",
+      "vi": "Tám bố cục, tám chủ đề: nhìn từ trên cao, lúc vừa vào và bản vẽ"
+     }
+    },
+    {
+     "file": "media/map/layouts-street.webp",
+     "alt": {
+      "en": "Street: a lantern lane that ends at the covered bridge",
+      "vi": "Phố: con đường đèn lồng dẫn tới chùa cầu"
+     }
+    },
+    {
+     "file": "media/map/layouts-ring.webp",
+     "alt": {
+      "en": "Ring: a cake on its island in the lake",
+      "vi": "Hồ: chiếc bánh kem trên đảo giữa hồ"
+     }
+    },
+    {
+     "file": "media/map/layouts-terraces.webp",
+     "alt": {
+      "en": "Terraces: stairs climb to the pagoda",
+      "vi": "Bậc thang: các tầng sân dẫn lên chùa"
+     }
+    },
+    {
+     "file": "media/map/layouts-harbour.webp",
+     "alt": {
+      "en": "Harbour: the town rises round the bay",
+      "vi": "Bến cảng: thị trấn vươn lên quanh vịnh"
+     }
+    },
+    {
+     "file": "media/map/layouts-plan.webp",
+     "alt": {
+      "en": "The plan, drawn before the first block",
+      "vi": "Bản vẽ có trước khi đặt block đầu tiên"
+     }
+    }
+   ]
+  },
+  {
+   "title": {
     "en": "With the season shaders",
     "vi": "Khi bật shader theo mùa"
    },

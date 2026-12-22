@@ -206,6 +206,15 @@ def world_height(m) -> int:
     return 0 if m.h <= 320 else 320 - m.h
 
 
+def draw_plan(project: Project, plan, out: Path) -> list[str] | None:
+    """The drawing of the plan in spawn.py and what its rules say; None for a map without a plan (projects made earlier, own scripts)."""
+    import map_plan
+    if not isinstance(plan, map_plan.Plan):
+        return None
+    map_plan.draw(plan, title=f"{project.ns}: {plan.layout}").save(out)
+    return map_plan.check(plan)
+
+
 def build_map(project: Project, out: Path) -> dict:
     import numpy as np
     m, module = run_map(project)
@@ -245,6 +254,7 @@ def build_map(project: Project, out: Path) -> dict:
         write_json(tags / f"{tag}.json", {"values": [f"{project.ns}:map/{name}"]})
     reached, spots = m.walkable(at, m.marks), free_places(m, at)
     stats = m.stats()
+    draw_plan(project, getattr(module, "PLAN", None), out / "plan.png")
     return {"summary": f"{m.w} x {m.h} x {m.d}, {len(marks)} places" + (f", {len(m.entities)} figures" if m.entities else ""), "notes": [], "spawn": [x, y, z], "yaw": yaw, "roof": int(roof), "npcs": clickable, "spots": [[x + .5, y + dy, z + .5] for x, y, z in spots], "marks": marks, "problems": m.problems(), "unreachable": [k for k, ok in reached.items() if not ok],
             "views": list(getattr(module, "VIEWS", ["25:22", "205:30", "!spawn", "top"])), "sky": getattr(module, "SKY", "#BED4E8"), "tint": getattr(module, "TINT", None) or {}, "outside": m.outside, "stats": {k: v for k, v in stats.items() if isinstance(v, (int, float, str))}}
 

@@ -28,6 +28,7 @@ For a server look, a spawn with its menus, or any request with two or more of ma
 | Brief | Take theme, purpose and extras from the message. Version 1.21.11 and Paper unless they say otherwise | one sentence: what you will make |
 | Plan | Choose palette, landmark, two weapons, one voice for the texts | nothing, unless they asked for a plan |
 | Build | `M new "Name" --theme "their words" --languages en,vi`; later `M build`. You understand the wish, the kit only knows a list: when it stops at unknown words, repeat with `--as "xianxia keep mountain"` from the list it prints. What it calls "not in it yet" you build yourself next, or say so | |
+| Plan the map | `M plan` draws arrival, zones, levels and sight line; `M plan --options` shows other layouts | the plan picture, when the map matters to them |
 | Look | `M look`, then read `look/sheet.jpg` yourself | the pictures, early, before you polish: `M look --open` |
 | Fix | Take the weakest thing you see, change it, build, look. Three rounds | the better picture |
 | Try | `M check`, `M try --smoke`, then `M try` in the background | "Open Minecraft 1.21.11, Multiplayer, Direct Connection, type localhost" |

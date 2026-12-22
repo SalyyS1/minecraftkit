@@ -9,6 +9,7 @@ One folder, one theme, one command line for a whole server look: resource pack, 
 1. **Brief.** Theme, name, languages and extras come from the message. "server bán đồ rừng rú cho mấy đứa bạn" is enough: a jungle market, small, Vietnamese. No name given: invent a fitting one. Write in the language of the user: `--languages vi`, or `en,vi` for a mixed community.
 2. **New.** `M new "Neon Market" --theme "cyberpunk market" --languages en,vi`. Words choose the setting, the landmark and the stalls (`M themes` lists them: 25 settings from xianxia sect, lantern town and Viking bay to candy island, ghost hospital and Wild West). Vietnamese works with and without accents, and so do colours ("màu hồng", "black and gold").
    **You understand the wish, the list does not.** When `new` stops at words it does not know ("trường học", "a cat cafe"), choose what comes closest yourself and repeat with `--as`: `--theme "sv trường học" --as "royal village red"`. Do the same when it heard the wrong thing. The user never hears about this. Words for the place work with every setting: harbour, mountain, cave, underwater (a glass dome), island; market, village, forest; temple, castle, tower, ruins, pagoda, spire, arena. **Read the lines "heard" and "not in it yet":** what is not in it yet you build yourself in the next round, or you tell the user. Never drop a wish silently. Without a known setting the start is neutral: then set colours and shapes yourself. It builds at once, in about ten seconds.
+   Layouts: plaza, street, terraces, ring (round a lake), harbour, canyon, courtyard, islets. Words of the wish choose one, otherwise the setting and the name do. `M plan` draws the plan with its rules, `M plan --options` shows the alternatives, `M plan --use terraces` changes it. For a map the user cares about, show the plan picture before you polish the blocks.
 3. **Look.** `M look` draws everything in about twenty seconds. Read `look/sheet.jpg`. Then show the user: `M look --open`, or give them `look/preview.html`. Do this before polishing.
 4. **Improve.** Three rounds: name the weakest thing, change it, `M build`, `M look`. Judge silhouettes, contrast, empty ground, text in every language, the plain menus. The starter is the floor, not the result: give weapons, texts, landmark and shop the idea of this server.
 5. **Check.** `M check`. Fix what BREAKS, then what to LOOK AT. Exit code 1 means it would fail in the game.
@@ -21,6 +22,7 @@ One folder, one theme, one command line for a whole server look: resource pack, 
 | `add PART` | writes a starter for a missing part; existing files stay |
 | `status` | what exists, what changed, the next step |
 | `build` | only what changed, then joins everything in `release/`; `--all` for everything |
+| `plan` | the plan of the map as a picture, with what its rules say; `--options`, `--use LAYOUT` |
 | `look` | `--only map` while you work on the map; `--open` for the user |
 | `check` | `--vanilla client.jar` also checks names of vanilla files; `--json` lists all |
 | `try` | `--smoke`, `--stop`, `--offline` (no Minecraft login), `--port`, `--fresh`, `--memory 800M`, `--paper JAR` |

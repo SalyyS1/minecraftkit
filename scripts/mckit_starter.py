@@ -262,6 +262,6 @@ def create(folder: Path, name: str, namespace: str, theme_words: str, parts: lis
         for file in made:                                                # no half project: the name stays free for the next attempt
             file.unlink(missing_ok=True)
         raise
-    return project, made, {"known": known, "heard": preset["heard"], "unused": preset["unused"], "ground": preset["land"]["ground"] + preset["land"]["extra"]}
+    return project, made, {"preset": preset, "known": known, "heard": preset["heard"], "unused": preset["unused"], "ground": preset["land"]["ground"] + preset["land"]["extra"]}
 
 

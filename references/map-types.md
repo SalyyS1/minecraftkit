@@ -1,10 +1,39 @@
-# Maps that are not floating islands
+# Layouts, grounds and carved places
 
-Halls in rock, carved walls, mountains, castles, cities. The parts are in `scripts/map_carve.py`
-(`python scripts/map_carve.py` lists them) and work together with `map_details.py`. Read `map-building.md` for the
-passes and export, `map-detailing.md` for scale, furniture and the report.
+Second guide after `map-building.md`: which layout a plan starts from, which ground it stands on, and how halls in rock, carved
+walls, castles and cities are made. The parts are in `scripts/map_carve.py` (`python scripts/map_carve.py` lists them) and work
+together with `map_details.py`; buildings, trees, scale and the report are in `map-detailing.md`.
+
+## Choose the layout
+
+Choose by the first view the player shall have, then by what the place is for. `python scripts/map_plan.py draw NAME plan.png`
+shows each one.
+
+| Layout | First view | Good for | Landmark that suits | Watch out |
+|---|---|---|---|---|
+| `plaza` | Avenue, gate, open floor, landmark behind it | First servers, events, holidays | Large tree, statue, anything round | The commonest layout of all: give it a strong landmark |
+| `street` | Eaves on both sides, goods, the landmark at the end | Old towns, night markets, western, neon | Bridge, shrine, saloon, tower | Bend at most 4 blocks to a side, or the end is hidden |
+| `terraces` | Walls and stairs, houses one above the other | Mountain shrines, castles, winter towns | Pagoda, keep, lighthouse | Stairs change sides at each level; the middle stays free |
+| `ring` | Water, a bridge, the landmark alone on its island | Fairy tales, sweets, lagoons, calm lobbies | Wide things: cake, mushroom, tree | Much sky: crags outside close the view |
+| `harbour` | Pier, ships, houses rising round the bay | Pirates, fishing towns, vikings | Lighthouse, long hall | The land has to hold the water on every side |
+| `canyon` | Rock left and right, a rope bridge overhead | Jungle, wild west, horror, hell | Temple, asylum, gate | Dark: light the ledges, keep crowns off the view line |
+| `courtyard` | Pool, stairs, a front in the middle | Palaces, deserts, schools, hospitals | Keep, temple, hall | Strict sides are right here; beds break the large floors |
+| `islets` | A long bridge up to a higher island | Sky servers, magic, space | Gate of light, spire, tower | Every island needs its own reason to go there |
+
+In a project the words of the wish choose it ("phố", "street", "bậc thang", "terraces", "hồ", "lake", "canyon", "thung lũng",
+"courtyard", "tứ hợp viện", "islets", "quần đảo"), or `--as "sakura terraces"`. Without such a word each setting takes one of its
+own one to three, by a number made from the project's name: the same wish under another name can give another map, and the same
+project always gives the same one. `mckit.py plan --options` shows them.
+
+A layout is a start. Move zones, add your own, or write a new `Plan(...)`: when you do, choose one shape that is visible from
+above (a line, a circle, steps, two walls), put the landmark where that shape points, and give the arrival a place slightly
+apart from the busy part.
 
 ## Choose the ground
+
+The plan makes its own ground: `raise_ground` with crags (`rocks`), basins (`water`) and a rim that falls away. `make(...,
+mountain=True)` adds a ridge behind the landmark, `closed=True` gives round flat-edged ground for a dome. For maps that stand in
+other surroundings, or without a plan, use a landform:
 
 `land = c.landform(m, kind, level, ridges=, margin=)` returns height fields you may still change; `c.raise_land(m, land,
 layers, rock)` fills them.
@@ -19,7 +48,7 @@ layers, rock)` fills them.
 | `underground` | No sky at all: a central hall, four rooms, loops between them | Solid rock on every side, at least 6 thick |
 | dome | A city under the sea or under glass: glass, three blocks of water, glass, on a flat rim | Water swallows daylight and it does not come back below: the hall is dark. Put invisible `light[level=15]` blocks in a grid of five, after `finish()` and the marks. The game also sets arriving players on the roof: projects correct that, a plugin has to teleport them |
 | `city` | Flat. Blocks of 24 to 32, streets 7 wide, alleys 3, one square, one tower | End streets in gates, arches or house fronts, never in the open |
-| `island` | See `map-building.md` | The rim falls away |
+| `island` | One floating piece of land | The rim falls away |
 
 A schematic is a box. Rock that reaches its side is cut straight there: paste it against other rock, hide the side
 behind a second ridge, or keep it 4 blocks inside. `m.outside` counts blocks that were written beyond the border and
@@ -106,13 +135,13 @@ that their doors open into the yard, and rise 5 above the wall; the gate faces t
 half on the highest pad. Cut a door from a tower to the wall walk with `m.box(..., "air")`.
 
 ```python
-c.curtain_wall(m, [(-30, 24), (30, 24), (30, -24), (-30, -24), (-30, 24)], 9, gate=(0, 24))
+c.curtain_wall(m, [(-30, 24), (30, 24), (30, -24), (-30, -24), (-30, 24)], 9, gate=(0, 24))    # base= for walls on steps
 for x, z in ((-27, 21), (27, 21), (27, -21), (-27, -21)):
     d.place(m, d.tower(6, 3, "castle", cap="battlement"), x, z, "north" if z > 0 else "south", y=G + 1, name=f"tower {x} {z}")
 ```
 
-City in short: draw streets as `road()` point lists on a flat plot, fill each block with 4 to 6 houses that share a
-building line, vary height by one floor between neighbours, and give each street one trade.
+City in short: start from the layout `street`, fill each block with 4 to 6 houses that share a building line, vary height by one
+floor between neighbours, and give each street one trade. Towers stand behind the houses, lower towards the arrival.
 
 ## Judge it
 

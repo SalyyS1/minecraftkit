@@ -53,7 +53,7 @@ PRESETS = {
         ("dune", "cloth", "turban", "royal", "Dune", "Cồn Cát"), ("slash", "column", "sand", "gather"), ("sundial", "Sun Dial", "Đồng Hồ Mặt Trời"),
         ("Samira", dict(skin="tan", hair={"style": "braids", "color": "black"}, headwear="diadem", clothes={"style": "robe", "color": "teal", "trim": "brass"}, background="rays", lashes=True),
          "Water first, then business. The well is free, the stories cost one coin.", "Uống nước đã, rồi hẵng bàn chuyện. Nước giếng miễn phí, chuyện kể một xu."),
-        _land("desert", "oriental", "palm", "temple", "desert", "sand", "sandstone", ("sandstone", "smooth_red_sandstone", "sandstone"), ("smooth_sandstone", "cut_sandstone"), ("smooth_red_sandstone", "sandstone"), "smooth_sandstone", "cyan", ("orange", "white"), "cloth", {"grass": "#BFB755", "leaf": "#8FA84A"}, sky="#F0DFC0"),
+        _land("desert", "oriental", "palm", "temple", "desert", "sand", "sandstone", ("sandstone", "smooth_red_sandstone", "sandstone"), ("smooth_sandstone", "smooth_red_sandstone"), ("smooth_red_sandstone", "sandstone"), "smooth_sandstone", "cyan", ("orange", "white"), "cloth", {"grass": "#BFB755", "leaf": "#8FA84A"}, sky="#F0DFC0"),
         ("void", "shine", "golden_hour"), ("Sun Oasis", "Ốc Đảo Mặt Trời")),
     "pirate": _p("pirate corsair treasure harbour harbor port ship cướp_biển hải_tặc one_piece cảng bến_cảng làng_chài", "pirate", "parchment", "skull", "brass burgundy verdigris linen gold",
         (("captain_cutlass", "scimitar", {}, "Captain's Cutlass", "Đao Thuyền Trưởng"), ("anchor_maul", "anchor", {}, "Anchor Maul", "Búa Mỏ Neo")),
@@ -74,7 +74,7 @@ PRESETS = {
         ("ember", "plate", "horned", "bat", "Ember", "Tàn Lửa"), ("slash", "smash", "ember", "gather"), ("flame_jar", "Bottled Flame", "Lọ Lửa"),
         ("Vark", dict(kind="orc", skin="orc", headwear="horns", clothes={"style": "armour", "color": "steel", "trim": "magma"}, background="forge"),
          "Hot in here? That is the mountain saying hello. Take a hammer and say it back.", "Nóng à? Đó là ngọn núi đang chào bạn. Cầm búa lên mà chào lại đi."),
-        _land("dwarven", "castle", "rock", "temple", "nether_wastes", "blackstone", "basalt", ("blackstone", "basalt", "deepslate"), ("polished_blackstone_bricks", "polished_blackstone"), ("basalt", "blackstone"), "polished_blackstone_brick", "orange", ("red", "black"), "tools", {"grass": "#8A7A4A", "leaf": "#8A5A3A"}, sky="#C89A84"),
+        _land("dwarven", "castle", "rock", "temple", "nether_wastes", "blackstone", "basalt", ("blackstone", "basalt", "deepslate"), ("polished_blackstone_bricks", "red_nether_bricks"), ("basalt", "blackstone"), "red_nether_brick", "orange", ("red", "black"), "tools", {"grass": "#8A7A4A", "leaf": "#8A5A3A"}, sky="#C89A84"),
         ("burn", "fire", "ember"), ("Ember Hold", "Pháo Đài Tàn Lửa")),
     "arcane": _p("arcane magic wizard mage witch academy crystal enchanted phép phép_thuật pháp_sư phù_thủy hogwarts", "arcane", "neon", "rune", "violet obsidian violet paper neon",
         (("rune_staff", "staff", {"style": "prongs"}, "Rune Staff", "Trượng Cổ Ngữ"), ("star_tome", "spellbook", {}, "Star Tome", "Sách Tinh Tú")),
@@ -196,3 +196,16 @@ PRESETS = {
         _land("harvest", "stone", "oak", "tree", "plains", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("stone_bricks", "andesite"), ("cobblestone", "gravel"), "stone_brick", "light_blue", ("red", "white"), "bread", {"grass": "#8FBF62", "leaf": "#6FA84F"}),
         ("fade", "shine", "golden_hour"), ("Wayfarer's Rest", "Trạm Lữ Khách")),
 }
+
+# The way each setting lays out its map: the usual one first, then others that suit it. See map_plan.LAYOUTS.
+LAYOUTS_OF = {
+    "spring": ("terraces", "ring", "plaza"), "summer": ("harbour", "ring", "islets"), "autumn": ("street", "ring", "terraces"), "winter": ("terraces", "ring", "canyon"),
+    "desert": ("courtyard", "canyon", "street"), "pirate": ("harbour", "islets"), "undead": ("canyon", "courtyard", "islets"), "infernal": ("canyon", "islets", "ring"),
+    "arcane": ("islets", "terraces", "courtyard"), "tech": ("islets", "street", "ring"), "cyberpunk": ("street", "canyon", "islets"), "royal": ("courtyard", "terraces", "plaza"),
+    "jungle": ("canyon", "ring", "terraces"), "sakura": ("terraces", "ring", "courtyard"), "undersea": ("plaza", "ring"), "vietnam": ("street", "harbour", "terraces"),
+    "xianxia": ("terraces", "islets", "canyon"), "viking": ("harbour",), "western": ("street", "canyon"), "candy": ("ring", "islets", "plaza"),
+    "fairytale": ("ring", "plaza", "terraces"), "heaven": ("islets", "courtyard", "terraces"), "horror": ("courtyard", "canyon", "street"), "holiday": ("plaza", "street", "ring"),
+    "neutral": ("plaza", "street", "terraces"),
+}
+# A ground that the wish names decides before the setting does. On water and below it only these work.
+LAYOUTS_ON = {"harbour": ("harbour",), "undersea": ("plaza", "ring"), "cave": ("ring", "plaza"), "mountain": ("terraces", "canyon", "courtyard")}

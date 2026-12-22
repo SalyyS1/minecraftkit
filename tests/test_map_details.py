@@ -286,5 +286,55 @@ class WoodKinds(unittest.TestCase):
                 self.assertEqual(m.outside, 0)
 
 
+class EdgesAndFramesTest(unittest.TestCase):
+    """What holds levels, frames a view and fills wide floors."""
+
+    def test_edges_get_a_wall_and_a_railing_only_where_one_falls(self):
+        m = Map(41, 30, 41, seed=2)
+        top = np.where(m.gx < 0, 14, np.where(m.gz < 0, 8, 12))                # west is high; the east lies 6 or 2 blocks lower
+        m.terrain(top, [("grass_block", 1), ("dirt", 40)])
+        count = d.hold_edges(m, m.gx < 0, "stone_bricks", "andesite", "stone_brick_wall")
+        self.assertGreater(count, 15)
+        self.assertEqual((m.name(-1, 15, -10), m.name(-1, 14, -10), m.name(-1, 11, -10)), ("stone_brick_wall", "andesite", "stone_bricks"))
+        self.assertEqual((m.name(-1, 15, 10), m.name(-1, 14, 10)), ("air", "andesite"))
+        self.assertEqual(m.name(-9, 14, 0), "grass_block")
+
+    def test_gates_can_be_walked_through(self):
+        for kind in ("arch", "torii", "beam", "pylon"):
+            with self.subTest(kind=kind):
+                m = field()
+                d.gateway(m, 0, 0, "south", 7, kind)
+                m.finish()
+                self.assertEqual(m.problems(), [])
+                m.box(-28, 11, -1, -7, 14, 1, "stone")                          # no way round it
+                m.box(7, 11, -1, 28, 14, 1, "stone")
+                self.assertTrue(m.walkable((0, 11, 9), {"behind": (0, 11, -9)})["behind"])
+
+    def test_planter_undergrowth_and_bridge_piers(self):
+        m = field()
+        d.planter(m, 0, 0, 3, 2)
+        self.assertEqual(m.name(3, 11, 0), "stone_brick_slab")
+        self.assertGreater(d.undergrowth(m, (m.gx > 8) & (m.gz > 8), share=.2), 3)
+        m.box(-29, 1, -20, 29, 10, -10, "air")
+        m.box(-29, 0, -20, 29, 2, -10, "stone")
+        d.bridge(m, (-15, 11, -8), (-15, 11, -22), 3, rise=0, piers=6)
+        self.assertEqual(m.name(-16, 5, -14), "stone_bricks")
+        m.finish()
+        self.assertEqual(m.problems(), [])
+
+    def test_tidy_takes_what_lost_its_hold(self):
+        m = field()
+        m.set(0, 13, 0, "poppy"), m.set(2, 13, 0, "snow[layers=2]"), m.set(4, 11, 0, "large_fern[half=lower]"), m.set(6, 11, 0, "poppy")
+        self.assertNotEqual(m.problems(), [])
+        self.assertEqual(d.tidy(m), 3)
+        self.assertEqual((m.problems(), m.name(6, 11, 0)), ([], "poppy"))
+
+    def test_free_spots_on_ground_that_is_not_soil(self):
+        m = Map(41, 20, 41, seed=1)
+        m.box(-20, 0, -20, 20, 5, 20, "pink_wool")
+        self.assertEqual(d.free_spots(m, m.gx < 99, 5), [])
+        self.assertEqual(len(d.free_spots(m, m.gx < 99, 5, soil=["pink_wool"])), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

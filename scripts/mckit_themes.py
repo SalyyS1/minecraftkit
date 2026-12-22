@@ -16,6 +16,10 @@ LANDMARK = {"temple": "temple pyramid ziggurat đền", "keep": "castle keep for
             "holiday tree": "holiday_tree christmas_tree cây_thông_noel", "asylum": "asylum hospital bệnh_viện", "sky gate": "sky_gate"}
 GROUND = {"harbour": "harbour harbor port dock docks marina pier bay cảng bến vịnh longship longships bến_cảng hải_cảng bến_tàu làng_chài chợ_nổi sông_nước miền_tây floating_market river sông", "undersea": "atlantis underwater undersea submerged sunken aquarium thủy_cung dưới_biển đáy_biển", "mountain": "mountain mountains hill hills peak alps núi", "cave": "underground cave cavern caves hang mine hầm hầm_mỏ hang_động", "island": "island islands floating sky skyblock đảo trên_trời"}
 EXTRA = {"market": "market bazaar shop shops chợ chợ_nổi floating_market cửa_hàng", "village": "village town city street làng làng_quê phố phố_cổ thị_trấn", "forest": "forest woods grove garden trees rừng vườn", "quests": "quest quests mission missions nhiệm_vụ"}
+# How the map is laid out, see map_plan.LAYOUTS.
+LAYOUT = {"plaza": "plaza town_square quảng_trường", "street": "street streets lane alley alleys boulevard đường_phố khu_phố phố phố_cổ ngõ con_hẻm", "terraces": "terrace terraces terraced hillside stairs stairway bậc_thang ruộng_bậc_thang sườn_đồi sườn_núi",
+          "ring": "ring lake lakeside crater lagoon hồ hồ_nước bờ_hồ miệng_núi_lửa", "harbour": "amphitheatre amphitheater", "canyon": "canyon gorge ravine valley hẻm_núi khe_núi thung_lũng vực",
+          "courtyard": "courtyard compound walled cloister sân_trong tứ_hợp_viện tường_thành", "islets": "islets islands archipelago quần_đảo đảo_nhỏ"}
 # Things that can be added to every setting, see mckit_places.FEATURES.
 THINGS = {"lanterns": "lantern lanterns lantern_town paper_lanterns đèn_lồng lồng_đèn", "floating rocks": "floating_rocks floating_mountains đá_bay núi_bay", "clouds": "cloud clouds mây trên_mây",
           "floating market": "chợ_nổi floating_market"}
@@ -56,7 +60,7 @@ def _said(word: str, meant: str) -> bool:
 
 
 # Words that belong together, longest first: "hoàng gia" is a palace, "bỏ hoang" is not.
-TOGETHER = sorted({w for group in (*(p["words"] for p in PRESETS.values()), *(t.split() for table in (LANDMARK, GROUND, EXTRA, THINGS) for t in table.values()), PAINT) for w in group if "_" in w}, key=lambda w: (-w.count("_"), w))
+TOGETHER = sorted({w for group in (*(p["words"] for p in PRESETS.values()), *(t.split() for table in (LANDMARK, GROUND, EXTRA, THINGS, LAYOUT) for t in table.values()), PAINT) for w in group if "_" in w}, key=lambda w: (-w.count("_"), w))
 
 
 def tokens(text: str) -> list[tuple[str, str]]:
@@ -96,7 +100,7 @@ def pick(text: str) -> tuple[str, bool]:
     if text.lower().strip() in PRESETS:
         return text.lower().strip(), True
     words = [w for _, w in tokens(text)]
-    place = {w for w in words if any(find(w, t) for t in (LANDMARK, GROUND, EXTRA))}     # "castle" says less about the setting than "ice" does
+    place = {w for w in words if any(find(w, t) for t in (LANDMARK, GROUND, EXTRA, LAYOUT))}     # "castle" says less about the setting than "ice" does
     fits = lambda w, n: w == n or known_word(w, PRESETS[n]["words"])
     score = {n: ((.1 if n == "neutral" else 1) * sum(fits(w, n) * (.5 if w in place else 1.25 if "_" in w else 1) for w in words), -min((i for i, w in enumerate(words) if fits(w, n)), default=99)) for n in PRESETS}
     best = max(score, key=lambda n: score[n])
@@ -106,7 +110,7 @@ def pick(text: str) -> tuple[str, bool]:
 def menu() -> str:
     """The settings and places in a few lines, for an assistant that chooses them itself."""
     rows = [f"  {name:10} {p['title'][0]}: {p['land']['landmark']}" + "".join(f", {x}" for k in ("ground", "things") for x in p["land"][k]) for name, p in PRESETS.items()]
-    return "\n".join([*rows, f"  plus       {', '.join(x.replace(' ', '_') for x in [*LANDMARK, *GROUND, *EXTRA, *THINGS])}; colours: {', '.join(w for w in PAINT if w.isascii())}"])
+    return "\n".join([*rows, f"  plus       {', '.join(x.replace(' ', '_') for x in dict.fromkeys([*LANDMARK, *GROUND, *EXTRA, *THINGS]))}; layouts: {', '.join(LAYOUT)}; colours: {', '.join(w for w in PAINT if w.isascii())}"])
 
 
 def of_project(theme: dict) -> dict:
@@ -125,7 +129,7 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
         used = word == name or known_word(word, preset["words"])
         if used:
             heard.setdefault(f"{name} setting", []).append(written)
-        landmark, ground, extra, thing = find(word, LANDMARK), find(word, GROUND), find(word, EXTRA), find(word, THINGS)
+        landmark, ground, extra, thing, layout = (find(word, t) for t in (LANDMARK, GROUND, EXTRA, THINGS, LAYOUT))
         paint = PAINT.get(word)
         if paint:
             paints.append(paint)
@@ -133,6 +137,11 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
         if thing:
             land["things"] += [thing] * (thing not in land["things"])
             heard.setdefault(f"{thing} on the map", []).append(written)
+        if layout and land.get("layout") in (None, layout):
+            land["layout"] = layout
+            heard.setdefault(f"layout {layout}", []).append(written)
+        elif layout and not (used or ground or extra):
+            unused.append(written)
         if landmark and (land.get("asked") in (None, landmark)):
             land["landmark"] = land["asked"] = landmark
             heard.setdefault(f"landmark {landmark}", []).append(written)
@@ -145,10 +154,14 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
                     continue
                 land[kind].append(found)
                 heard.setdefault({"ground": f"{found} as the ground", "extra": "quests" if found == "quests" else f"{found} on the map"}[kind], []).append(written)
-        if not (used or landmark or ground or extra or thing or paint or known_word(word, PRESETS["neutral"]["words"])):
+        if not (used or landmark or ground or extra or thing or layout or paint or known_word(word, PRESETS["neutral"]["words"])):
             unused.append(written)
     if not land["ground"]:
         land["ground"] = ["undersea"] if name == "undersea" else list(preset["land"]["ground"])
+    suits = {"harbour": ("harbour", "ring"), "undersea": ("plaza", "ring")}       # a bay and a dome have a shape of their own
+    if land.get("layout") and any(g in suits and land["layout"] not in suits[g] for g in land["ground"]):
+        unused += heard.pop(f"layout {land['layout']}")
+        del land["layout"]
     land["market"] = "market" in land["extra"]
     preset["land"] = land
     preset["heard"], preset["unused"] = heard, list(dict.fromkeys(unused))

@@ -129,6 +129,7 @@ REQUIRED = (
     "scripts/map_builder.py",
     "scripts/map_carve.py",
     "scripts/map_details.py",
+    "scripts/map_plan.py",
     "scripts/map_preview.py",
     "scripts/map_render.py",
     "scripts/map_shots.py",

@@ -445,6 +445,32 @@ def retaining_wall(m: Map, points, height_from, wall="stone_bricks", cap="stone_
         m.set(c[0], height_from + 1, c[1], post if post and len(seen) % gap == 0 else cap)
 
 
+def hold_edges(m: Map, fixed, wall="stone_bricks", cap=None, rail="stone_brick_wall", drop=3) -> int:
+    """Finish the border of every level place: a wall where the ground beside it is lower, a cap stone on top, and a railing
+    where a player would fall `drop` blocks or more. fixed = mask [z, x] of columns with a planned level (Site.built). Run it after
+    terrain and cliffs and before paving; returns the number of railing blocks."""
+    top = m.surface()
+    wet = m.a == m.id("water")                                               # a quay needs no railing: the water counts as ground
+    top = np.where(wet.any(0), np.maximum(top, m.h - np.argmax(wet[::-1], 0)), top)
+    around = np.stack([np.where(np.roll(top, s, ax) > 0, np.roll(top, s, ax), 1) for ax in (0, 1) for s in (1, -1)])
+    fall = top - around.min(0)
+    count = 0
+    for z, x in np.argwhere(fixed & (top > 0) & (fall >= 2)).tolist():
+        y, low = int(top[z, x]), int(max(around[:, z, x].min(), top[z, x] - 26))
+        X, Z = x + m.x0, z + m.z0
+        for h in range(low - 1, y):
+            if m.get(X, h, Z) != "air" or h > low:
+                m.set(X, h, Z, wall)
+        if cap:
+            m.set(X, y - 1, Z, cap)
+        if cap and y - low >= 7:                                               # a string course breaks tall walls
+            m.set(X, low + 2, Z, cap)
+        if rail and fall[z, x] >= drop:
+            m.set(X, y, Z, rail)
+            count += 1
+    return count
+
+
 def steps(m: Map, x, y, z, look, width=3, block="stone_brick", fill="stone_bricks", rail=None, most=24):
     """Stairs down from floor height y at x, z towards `look` until they meet the ground. rail = wall or fence on both sides."""
     half = width // 2
@@ -1693,13 +1719,14 @@ def grove(m: Map, spots, maker, gap=1):
     return planted
 
 
-def free_spots(m: Map, where, count, gap=6, radius=1, slope=1, clear=6, seed=0):
+def free_spots(m: Map, where, count, gap=6, radius=1, slope=1, clear=6, seed=0, soil=()):
     """Random free places on open ground: [(x, z), ...] at least `gap` apart, level within `radius`, with nothing
-    above, and `clear` blocks away from every mark, so that doors and work places stay open."""
+    above, and `clear` blocks away from every mark, so that doors and work places stay open. Ground counts when it is one of SOIL;
+    soil = names of more blocks, for places of wool, blackstone or concrete."""
     top = m.surface()
     soft = np.array([i == 0 or bool(mb._PLANTS.search(p.partition("[")[0])) or p.startswith("snow[") for i, p in enumerate(m.palette)])[m.a]
     out, order = [], np.argsort(rand(m.gx, m.gz, seed=m.seed + seed).ravel())
-    soil = np.isin(m.a, [i for i, p in enumerate(m.palette) if p.partition("[")[0] in SOIL])
+    soil = np.isin(m.a, [i for i, p in enumerate(m.palette) if p.partition("[")[0] in (*SOIL, *soil)])
     good = (where & (top > 0) & np.take_along_axis(soil, np.clip(top - 1, 0, m.h - 1)[None], 0)[0]).ravel()
     for q in order:
         if len(out) >= count:
@@ -1744,6 +1771,30 @@ def flower_bed(m: Map, x, z, rx, rz, flowers=("red_tulip", "oxeye_daisy", "cornf
             m.set(X, y, Z, pick(rim, X, y, Z))
 
 
+def planter(m: Map, x, z, rx=3, rz=2, rim="stone_brick_slab", soil="grass_block", leaf="azalea_leaves", flowers=("oxeye_daisy", "cornflower", "short_grass"), tree=None, y=None, seed=0):
+    """Raised bed on a paved floor: a rim of half height, one layer of soil, a clipped bush in the middle and flowers round it.
+    tree = maker(m, x, y, z) for a small tree instead of the bush. Breaks up floors that are wider than a plaza needs to be."""
+    y = m.ground(x, z) if y is None else y
+    if y < 1:
+        return
+    for u in range(-rx, rx + 1):
+        for v in range(-rz, rz + 1):
+            corner = abs(u) == rx and abs(v) == rz
+            if corner and min(rx, rz) > 1:
+                continue
+            edge = abs(u) == rx or abs(v) == rz or abs(u) == rx - 1 and abs(v) == rz - 1 and min(rx, rz) > 2
+            m.set(x + u, y, z + v, rim if edge else soil)
+            if not edge and (u or v):
+                kind = flowers[int(rand(x + u, z + v, seed=seed) * len(flowers))]
+                if rand(x + u, z + v, seed=seed + 1) < .8 and mb._PLANTS.search(kind):
+                    m.set(x + u, y + 1, z + v, kind)
+    if tree:
+        tree(m, x, y + 1, z)
+    else:
+        m.set(x, y + 1, z, fam_log(leaf))
+        m.blob(x, y + 1.6, z, max(1.2, rx * .5), 1.3, max(1.1, rz * .6), leaf, rough=.2, keep=True, seed=seed)
+
+
 def hedge(m: Map, points, height=2, leaf="oak_leaves", base=None, accent=None):
     """Clipped hedge along a line, with an accent block (flowering leaves) here and there."""
     for x, _, z in curve([(p[0], 0, p[-1]) for p in points], .5):
@@ -1753,6 +1804,98 @@ def hedge(m: Map, points, height=2, leaf="oak_leaves", base=None, accent=None):
                 m.set(x, y + h, z, accent if accent and rand(round(x), h, round(z), seed=3) < .25 else leaf)
             if base:
                 m.set(x, y - 1, z, base)
+
+
+def shrub(m: Map, x, z, leaf="azalea_leaves", size=1.6, seed=0):
+    """Low bush of leaves that sits on the ground: fills the gap between grass and tree crowns."""
+    y = m.ground(x, z)
+    if y > 0 and m.get(x, y, z) in ("air", "short_grass", "fern"):
+        m.set(x, y, z, fam_log(leaf))
+        m.blob(x, y + size * .35, z, size, size * .8, size, leaf, rough=.45, keep=True, seed=seed + round(x) * 3 + round(z))
+
+
+def fam_log(leaf) -> str:
+    """The log below a leaf block; a bush without one would hang in the air when its ground is dug away."""
+    name = leaf if isinstance(leaf, str) else leaf(np.array([0]), np.array([0]), np.array([0]))[1][0]
+    wood = name.partition("[")[0].removesuffix("_leaves")
+    return f"{wood}_log" if f"{wood}_log" in BLOCKS else "oak_log"
+
+
+def undergrowth(m: Map, where, leaves=("azalea_leaves", "oak_leaves"), share=.03, seed=0) -> int:
+    """Bushes in drifts at the foot of trees and walls. where = mask of free ground; share = part of its columns that carry one."""
+    drift = fbm(m.gx, m.gz, 11, 2, seed=m.seed + seed + 71)
+    spots = np.argwhere(where & (drift > .05) & (rand(m.gx, m.gz, seed=m.seed + seed + 72) < share * 2.2))
+    for i, (z, x) in enumerate(spots.tolist()):
+        shrub(m, x + m.x0, z + m.z0, leaves[i % len(leaves)], 1.1 + (i * 7 % 5) * .28, seed=i)
+    return len(spots)
+
+
+def gateway(m, x, z, look="south", width=7, kind="arch", frame="stone_bricks", trim="stone_brick", wood="spruce", light="lantern", color="red", y=None):
+    """Gate to walk through, as the frame of a first view: `width` blocks wide inside, 7 high. Stand it 5 to 9 blocks in front of the arrival.
+
+    kinds: arch (stone, with a battlement), torii (two posts, two beams), beam (timber with a small roof), pylon (dark posts with a
+    line of light). The opening stays free, so the landmark is seen through it."""
+    s = spot(m, x, z, look, y)
+    if not s:
+        return
+    a, high = width // 2 + 1, 7
+    for side in (-1, 1):                                                       # feet reach the ground on both sides
+        for o in (-1, 0, 1):
+            X, _, Z = s.at(side * a, 0, o)
+            for h in range(1, 12):
+                if m.name(X, s.y - h, Z) not in ("air", "water"):
+                    break
+                m.set(X, s.y - h, Z, frame if kind in ("arch", "pylon") else fam(trim))
+    if kind == "torii":
+        post = beam(wood) + "[axis=y]"
+        for side in (-1, 1):
+            s(side * a, 0, 0, fam(trim))
+            s.fill(side * a, 1, 0, side * a, high + 1, 0, post)
+        s.fill(-a - 1, high - 1, 0, a + 1, high - 1, 0, fam(wood))
+        for u in range(-a - 2, a + 3):
+            s(u, high + 1 + (abs(u) > a + 1), 0, fam(wood))
+            s(u, high + 2 + (abs(u) > a + 1), 0, f"{trim}_slab")
+        s(0, high, 0, fam(wood))
+        for u in (-a + 2, a - 2):
+            s(u, high - 2, 0, f"{light}[hanging=true]")
+    elif kind == "beam":
+        for side in (-1, 1):
+            for o in (-1, 1):
+                s.fill(side * a, 0, o, side * a, high - 1, o, beam(wood) + "[axis=y]")
+            s(side * a, 0, 0, fam(trim))
+            s(side * a, high - 2, 0, f"{wood}_fence")
+        for u in range(-a - 1, a + 2):
+            for o in (-1, 1):
+                s(u, high, o, beam(wood) + "[axis=>]")
+                s(u, high + 1, o * 2, f"{wood}_stairs[facing={'!' if o > 0 else '@'}]")
+                s(u, high + 1, o, fam(wood))
+            s(u, high + 2, 0, f"{wood}_slab[type=double]")
+            s(u, high + 2, 1, f"{wood}_stairs[facing=!]"), s(u, high + 2, -1, f"{wood}_stairs[facing=@]")
+            s(u, high + 1, 0, fam(wood)), s(u, high, 0, fam(wood)), s(u, high + 3, 0, f"{wood}_slab")
+        for u in (-a + 1, a - 1):
+            s(u, high - 1, 0, f"{light}[hanging=true]")
+    elif kind == "pylon":
+        for side in (-1, 1):
+            s.fill(side * a, 0, 0, side * a, high + 2, 0, frame)
+            s.fill(side * (a + 1), 0, 0, side * (a + 1), high + 3, 0, frame)
+            for h in range(2, high + 2):
+                s(side * a, h, 0, f"{color}_stained_glass" if h % 3 else "sea_lantern")
+        s.fill(-a - 1, high + 1, 0, a + 1, high + 1, 0, frame)
+        for u in range(-a + 1, a):
+            s(u, high + 1, 0, "sea_lantern" if u % 4 == 0 else f"{color}_stained_glass"), s(u, high + 2, 0, f"{trim}_slab")
+    else:
+        for side in (-1, 1):
+            s.fill(side * a, 0, -1, side * (a + 1), high, 1, frame)
+            s(side * (a + 1), high + 1, 0, fam(trim)), s(side * (a + 1), high + 2, 0, light)
+            for h in (2, 3, 4):
+                s(side * a, h, 2, f"{color}_wool")
+        for u in range(-a - 1, a + 2):
+            for o in (-1, 0, 1):
+                s(u, high, o, frame), s(u, high + 1, o, frame if u % 2 == 0 or abs(u) > a else f"{trim}_slab") if abs(u) <= a else None
+            if abs(u) in (a - 1, a - 2):
+                for o in (-1, 0, 1):
+                    s(u, high - 1, o, f"{trim}_stairs[half=top,facing={'>' if u > 0 else '<'}]")
+        s(-a + 3, high - 1, 0, f"{light}[hanging=true]"), s(a - 3, high - 1, 0, f"{light}[hanging=true]")
 
 
 def fence_line(m: Map, points, block="oak_fence", post=None, gap=4, gates=()):
@@ -1900,6 +2043,26 @@ def seal_water(m: Map, block="stone", rounds=3) -> int:
         m.paint(y, z + m.z0, x + m.x0, block)
         done += len(y)
     return done
+
+
+def tidy(m: Map, rounds=3) -> int:
+    """Take away what lost its hold while other things were built: plants, snow, candles and carpets over air, and tall plants with
+    one half. Run it after sweep() and melt(), before finish()."""
+    states = [parse(p) for p in m.palette]
+    plant = np.array([bool(mb._PLANTS.search(n)) and not re.search(r"potted|vine|lichen|lily_pad|hanging|kelp|seagrass|coral|spore|propagule|bamboo|cane", n) for n, _ in states])
+    loose = np.array([n == "snow" or n.endswith("carpet") or "candle" in n and "cake" not in n for n, _ in states])
+    full = np.array([is_full(n) or n == "farmland" for n, _ in states])
+    lower, upper = (np.array([q.get("half") == h and BLOCKS[n][0].get("half") == ["upper", "lower"] for n, q in states]) for h in ("lower", "upper"))
+    count = 0
+    for _ in range(rounds):
+        under, above = np.zeros_like(m.a), np.zeros_like(m.a)
+        under[1:], above[:-1] = m.a[:-1], m.a[1:]
+        gone = plant[m.a] & ~upper[m.a] & ~full[under] | loose[m.a] & (under == 0) | lower[m.a] & ~upper[above] | upper[m.a] & ~lower[under]
+        if not gone.any():
+            break
+        count += int(gone.sum())
+        m.a[gone] = 0
+    return count
 
 
 def firm_ground(m: Map, table=None) -> int:
@@ -2409,8 +2572,9 @@ def rowboat(m, x, y, z, look="south", wood="spruce", oars=True):
         s(0, 1, -1, "barrel[facing=up]")
 
 
-def bridge(m: Map, a, b, width=3, rise=2, deck="stone_bricks", slab="stone_brick_slab", rail="stone_brick_wall", arch=True, lamp=None):
-    """Bridge between two floor points (x, y, z), y = first free block at each end; any direction. rise = extra height in the middle."""
+def bridge(m: Map, a, b, width=3, rise=2, deck="stone_bricks", slab="stone_brick_slab", rail="stone_brick_wall", arch=True, lamp=None, piers=0):
+    """Bridge between two floor points (x, y, z), y = first free block at each end; any direction. rise = extra height in the middle.
+    piers = distance between pillars that carry it, where there is ground within 24 blocks below."""
     a, b = np.array(a, float), np.array(b, float)
     span = math.hypot(b[0] - a[0], b[2] - a[2])
     ux, uz = (b[0] - a[0]) / span, (b[2] - a[2]) / span
@@ -2436,6 +2600,10 @@ def bridge(m: Map, a, b, width=3, rise=2, deck="stone_bricks", slab="stone_brick
                 m.set(x, full + half, z, rail)
                 if lamp and (round(t) % 6 == 0):
                     m.set(x, full + half + 1, z, lamp)
+            if piers and 3 < t < span - 3 and round(t) % piers in (0, 1) and w > width / 2 - 1:
+                low = next((h for h in range(full - thick - 1, max(0, full - 25), -1) if m.name(x, h, z) not in ("air", "water", "seagrass", "kelp", "kelp_plant", "tall_seagrass")), None)
+                for h in range(low + 1, full - thick) if low else ():
+                    m.set(x, h, z, deck)
 
 
 def dock(m: Map, x1, z1, x2, z2, y, wood="spruce", post=None, rail=True, lamp="lantern", every=4):
