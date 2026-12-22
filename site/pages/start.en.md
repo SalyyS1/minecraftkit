@@ -1,94 +1,65 @@
 # Get started
 
-You need Claude Code or Codex, and Node.js 18 or newer. The kit itself is free to install.
+You need [Claude Code](https://claude.com/claude-code) or Codex, and [Node.js](https://nodejs.org) 18 or newer. The kit is free.
 
-## 1. Install the skills
+## 1. Set it up once
 
-```bash
-npx minecraftkit install --target claude
-```
-
-For Codex use `--target codex`, for both use `--target both`. Restart the assistant afterwards. Check the result with:
+Open a terminal and run this one line:
 
 ```bash
-npx minecraftkit doctor
+npx minecraftkit
 ```
 
-No Node.js? Copy the files yourself:
+It finds your assistant, installs the kit, looks at what your computer is missing and asks once if it may get it. That was the last command you have to type.
 
-```bash
-git clone https://github.com/SalyyS1/minecraftkit.git
-mkdir -p ~/.claude/skills
-cp -r minecraftkit ~/.claude/skills/minecraftkit
-cp -r minecraftkit/skill-wrappers/* ~/.claude/skills/
-```
+## 2. Say what you want
 
-## 2. Ask for something
-
-Write what you want in plain words. The assistant chooses the skill. If you want to choose it yourself, name it.
+Open your assistant and paste this, or write your own:
 
 ```text
-Use mc-map to build a small desert spawn with a market and an oasis.
+Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pictures first.
 ```
 
-```text
-My server runs Paper 1.21.11. Make a plugin that gives players a daily quest in a dialog.
-```
+In Claude Code you can also start with `/mc`. Spelling does not matter, and any language works. Whatever you leave out, the assistant decides and tells you.
 
-```text
-Review this plugin for Folia: ./build/libs/shop.jar
-```
+## 3. Keep talking
 
-Good requests say three things: the Minecraft version, where it runs (Paper, Fabric, vanilla) and how you will know it is right. Leave out what you do not care about.
-
-| You want | Skill |
+| You say | You get |
 |---|---|
-| A spawn, lobby, arena or landscape | [mc-map](map-building.md) |
-| Swaying leaves, a new sky, water, post effects | [mc-shader](shaders-and-rendering.md) |
-| Blockbench models and animation | [mc-model](model-craft-playbook.md) |
-| Textures, item models, fonts, recipes, loot | [mc-pack](resource-and-data-packs.md) |
-| Classes, skills, bosses, quests | [mc-rpg](rpg-feature-design.md) |
-| Menus and forms without a mod | [mc-dialog](dialogs-and-client-actions.md) |
-| A plugin project that builds, tests and ships | [mc-build](plugin-build-and-shipping.md) |
-| The right platform, version or loader | [mc-core](core-platforms-and-versions.md) |
-| Things only one player sees | [mc-client](client-and-projection.md) |
-| Packets | [mc-protocol](packets-and-protocols.md) |
-| Server internals | [mc-nms](nms-and-mappings.md) |
-| Bots that test a server | [mc-bot](autonomous-bot-qa.md) |
-| A pass or fail report for a plugin | [mc-qa](end-to-end-qa-pipeline.md) |
-| Hosting, backups, deployment | [mc-ops](hosting-vps-sftp-ops.md) |
+| "show me" | pictures of everything: map, weapons, menus, effects |
+| "make it darker", "bigger tower" | a new version, only the changed part is rebuilt |
+| "undo", "go back" | the version before |
+| "add a shop", "add a boss" | the new part in the same style |
+| "let me try it" | a test server on your computer; join `localhost` in Minecraft |
+| "put it on my server" | the files, install steps and help with the upload |
+| "it's laggy", "it's broken" | paste the log or say what you see; the assistant looks for the cause |
 
-## 3. Add the MCP tools (optional)
+The first time you want to play, the assistant asks if you accept the [Minecraft EULA](https://www.minecraft.net/eula). It also asks before it changes a real server.
 
-Skills are instructions. The MCP server adds tools the assistant can run: a pack validator, a model renderer, plugin checks, bots. It needs Python 3.10 or newer. Put this in `.mcp.json` in your project:
+## What happens behind the words
 
-```json
-{
-  "mcpServers": {
-    "minecraftkit": {
-      "command": "npx",
-      "args": ["-y", "minecraftkit", "mcp"]
-    }
-  }
-}
-```
+1. **Plan.** At most one round of questions, and only about things that change the result.
+2. **Build.** Map, resource pack, dialogs, effects and plugin come from one project with one theme.
+3. **Look.** The assistant checks the pictures, picks the weakest spot and fixes it, about three times.
+4. **Try.** A local server starts with everything installed.
+5. **Hand over.** One folder with the files, the steps and a list of what was not tested.
 
-The full list is on the [MCP tools page](tools.html).
+Everything stays in a normal folder on your computer. You can open, change or delete it.
 
-## Update or remove
+## Good to know
 
-```bash
-npx minecraftkit@latest update --target claude
-```
+- Examples and ready parts are made for Minecraft Java **1.21.11**. Say so if your server runs another version.
+- Players do not need mods. Players who refuse the resource pack get a plain version of menus and HUD.
+- You may use the results on a server that earns money. [The two rules](https://github.com/SalyyS1/minecraftkit#license): give credit, do not sell the files.
 
-To remove the kit, delete `~/.claude/skills/minecraftkit` and the `mc-*` folders next to it (`~/.codex/skills` for Codex).
+## If something goes wrong
 
-## When something goes wrong
+**The assistant does not know MCKit.** Close it, open it again and write "Use MCKit" in your message.
 
-**The assistant does not use the skills.** Restart it, then run `npx minecraftkit doctor`. Naming the skill in the request always works.
+**The setup stopped.** Run `npx minecraftkit` again; it continues where it can.
 
-**Python was not found.** Only the MCP tools and scripts need it. Install Python 3.10 or newer; for models and maps also run `pip install numpy pillow`.
+**Something else.** Copy the message into your assistant first. If that does not help, tell us on [GitHub](https://github.com/SalyyS1/minecraftkit/issues).
 
-**The result targets the wrong version.** Say the exact version in the request, for example 1.21.11. Item, dialog and shader formats change between small releases.
+## For developers
 
-Report anything else on [GitHub](https://github.com/SalyyS1/minecraftkit/issues).
+The steps are commands too: `npx minecraftkit new`, `build`, `look`, `check`, `try`, `undo`, `ship`. The [project guide](https://github.com/SalyyS1/minecraftkit/blob/main/references/project-workflow.md) describes files and options, and the [tools page](tools.html) lists the rest. To skip the questions during setup, use `npx minecraftkit install --target claude` or `--target codex`.

@@ -20,8 +20,8 @@
     "vi": "Nói server bạn cần gì"
    },
    "text": {
-    "en": "Plain words are enough. This island began as one sentence.",
-    "vi": "Nói bình thường là đủ. Hòn đảo này bắt đầu từ một câu."
+    "en": "In your own words, in any language. You never type a command after this.",
+    "vi": "Nói sao cũng được, tiếng Việt cũng được. Từ đây trở đi bạn không phải gõ lệnh nào."
    },
    "say": {
     "en": "A spring spawn: a huge cherry tree, a torii gate, a tea house, and somewhere to hide a secret.",
@@ -41,6 +41,10 @@
    "text": {
     "en": "Where players arrive, what they see first, where the portals go. You can change your mind while it is still a drawing.",
     "vi": "Người chơi tới từ đâu, nhìn thấy gì trước, cổng dịch chuyển nằm chỗ nào. Còn là bản vẽ thì đổi ý vẫn dễ."
+   },
+   "say": {
+    "en": "Put the pond next to the tea house. And fewer portals.",
+    "vi": "Cho cái ao sát quán trà đi. Với lại bớt cổng dịch chuyển."
    }
   },
   {
@@ -53,10 +57,13 @@
     "vi": "Một chủ đề cho tất cả"
    },
    "text": {
-    "en": "Map, weapons, menus, shaders and plugin share the same colours and the same project. One command puts the parts together.",
-    "vi": "Map, vũ khí, menu, shader và plugin dùng chung màu, chung một dự án. Một lệnh ghép mọi phần lại."
+    "en": "Map, weapons, menus, effects and plugin share the same colours. Ask for the next thing and it already matches.",
+    "vi": "Map, vũ khí, menu, hiệu ứng và plugin dùng chung một tông màu. Nhờ thêm món nào là món đó tự hợp."
    },
-   "code": "npx minecraftkit build"
+   "say": {
+    "en": "Now add a sword that fits this place.",
+    "vi": "Giờ thêm cây kiếm hợp với chỗ này."
+   }
   },
   {
    "word": {
@@ -68,10 +75,13 @@
     "vi": "Xây xong phải nhìn lại"
    },
    "text": {
-    "en": "Bare walls, dark corners, empty rooms, text that does not fit: the kit makes the assistant find them in pictures and fix the worst one first. Three times.",
-    "vi": "Tường trơn, góc tối, phòng trống, chữ tràn khung: kit bắt trợ lý soi ảnh để tìm ra và sửa chỗ tệ nhất trước. Ba lượt."
+    "en": "You get pictures, not a wall of text. The kit has already gone over them for bare walls, dark corners and empty rooms, and fixed the worst.",
+    "vi": "Bạn nhận ảnh, không phải một bài văn. Trước đó kit đã tự soi tường trơn, góc tối, phòng trống và sửa những chỗ tệ nhất."
    },
-   "code": "npx minecraftkit look"
+   "say": {
+    "en": "Show me.",
+    "vi": "Cho xem đi."
+   }
   },
   {
    "word": {
@@ -86,7 +96,10 @@
     "en": "A test server starts on your own computer with everything installed. Join localhost and see it the way your players will.",
     "vi": "Một server thử chạy ngay trên máy bạn, cài sẵn mọi thứ. Vào localhost và nhìn nó như người chơi sẽ nhìn."
    },
-   "code": "npx minecraftkit try"
+   "say": {
+    "en": "Let me try it.",
+    "vi": "Cho vào chơi thử."
+   }
   },
   {
    "word": {
@@ -101,7 +114,10 @@
     "en": "A folder that is ready for your server, with install steps and a list of what was not tested.",
     "vi": "Một thư mục sẵn sàng cho server của bạn, kèm hướng dẫn cài và danh sách những gì chưa thử."
    },
-   "code": "npx minecraftkit ship"
+   "say": {
+    "en": "Looks good. Give me the files.",
+    "vi": "Đẹp rồi. Đưa file đây."
+   }
   }
  ],
  "wall": {
@@ -121,8 +137,8 @@
   "pack"
  ],
  "more": {
-  "en": "All fifteen examples",
-  "vi": "Xem đủ mười lăm ví dụ"
+  "en": "All sixteen examples",
+  "vi": "Xem đủ mười sáu ví dụ"
  },
  "proof": {
   "image": "media/shader/orbit-nebula.webp",

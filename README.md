@@ -9,21 +9,19 @@ Skills and tools that help AI assistants such as Claude Code and Codex build Min
 
 [![Four floating spawn islands filmed in Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/map.html)
 
-## Install
-
-You need Node.js 18 or newer.
+## Start
 
 ```bash
-npx minecraftkit install --target claude
+npx minecraftkit
 ```
 
-Use `--target codex` or `--target both` for Codex. Restart the assistant, then ask for what you want in plain words:
+One line, once. It finds Claude Code or Codex, installs the kit and gets what your computer is missing. Then talk to your assistant:
 
 ```text
-Use mc-map to build a small desert spawn with a market and an oasis. Paper 1.21.11.
+Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pictures first.
 ```
 
-[Full instructions](https://salyys1.github.io/minecraftkit/start.html), including an install without Node.js.
+Go on in plain words: "show me", "make it darker", "undo", "add a shop", "let me try it", "put it on my server". You never have to type another command. [How it works](https://salyys1.github.io/minecraftkit/start.html)
 
 ## Skills
 
@@ -39,6 +37,7 @@ Each skill has a finished example with downloads and source.
 | `mc-dialog` | Native menus and forms without a mod | [Four Seasons Dialogs](https://salyys1.github.io/minecraftkit/dialog.html) |
 | `mc-build` | Plugin projects that build, test and ship | [Paper plugin template](https://salyys1.github.io/minecraftkit/build.html) |
 | `mc-core` | Platforms, versions and loaders | [SeasonCore: one feature, three platforms](https://salyys1.github.io/minecraftkit/core.html) |
+| `mc-core` with Minestom | A server that is one game, without Paper | [Petal Rush](https://salyys1.github.io/minecraftkit/minestom.html) |
 | `mc-client` | What one player sees: fake blocks, holograms, cameras | [SeasonLens: a season for each player](https://salyys1.github.io/minecraftkit/client.html) |
 | `mc-protocol` | Packets and codecs | [PacketScope: see your own packets](https://salyys1.github.io/minecraftkit/protocol.html) |
 | `mc-nms` | Server internals behind a safe adapter | [NmsBridge: server internals, kept in a box](https://salyys1.github.io/minecraftkit/nms.html) |

@@ -6,21 +6,19 @@ Bộ skill và công cụ giúp trợ lý AI như Claude Code và Codex làm map
 
 [![Bốn đảo spawn quay trong Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/vi/map.html)
 
-## Cài đặt
-
-Cần Node.js 18 trở lên.
+## Bắt đầu
 
 ```bash
-npx minecraftkit install --target claude
+npx minecraftkit
 ```
 
-Dùng Codex thì đổi thành `--target codex`, dùng cả hai thì `--target both`. Mở lại trợ lý rồi yêu cầu bằng lời bình thường:
+Chạy một dòng, một lần. Nó tự tìm Claude Code hoặc Codex, cài kit và tải thứ máy còn thiếu. Sau đó cứ nói với trợ lý:
 
 ```text
-Dùng mc-map dựng spawn sa mạc nhỏ có chợ và ốc đảo. Paper 1.21.11.
+Dùng MCKit làm cho mình khu spawn đền cổ trong rừng cho server Minecraft. Cho mình xem ảnh trước nhé.
 ```
 
-[Hướng dẫn đầy đủ](https://salyys1.github.io/minecraftkit/vi/start.html), gồm cả cách cài không cần Node.js.
+Rồi nói tiếp như bình thường: "cho xem đi", "tối hơn chút", "quay lại như cũ", "thêm shop", "cho vào chơi thử", "đưa lên server của mình". Bạn không phải gõ thêm lệnh nào. [Cách dùng](https://salyys1.github.io/minecraftkit/vi/start.html)
 
 ## Các skill
 
@@ -36,6 +34,7 @@ Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã ngu�
 | `mc-dialog` | Menu và biểu mẫu có sẵn trong game, không cần mod | [Hộp thoại Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/dialog.html) |
 | `mc-build` | Dự án plugin build được, có test, phát hành được | [Mẫu dự án plugin Paper](https://salyys1.github.io/minecraftkit/vi/build.html) |
 | `mc-core` | Nền tảng, phiên bản, loader | [SeasonCore: một tính năng, ba nền tảng](https://salyys1.github.io/minecraftkit/vi/core.html) |
+| `mc-core` với Minestom | Máy chủ viết riêng cho một trò chơi | [Petal Rush](https://salyys1.github.io/minecraftkit/vi/minestom.html) |
 | `mc-client` | Thứ riêng một người chơi thấy: block giả, hologram, camera | [SeasonLens: mỗi người chơi một mùa](https://salyys1.github.io/minecraftkit/vi/client.html) |
 | `mc-protocol` | Packet và codec | [PacketScope: xem packet của chính bạn](https://salyys1.github.io/minecraftkit/vi/protocol.html) |
 | `mc-nms` | Mã nội bộ của server, tách sau lớp adapter an toàn | [NmsBridge: dùng NMS mà không để lan ra ngoài](https://salyys1.github.io/minecraftkit/vi/nms.html) |

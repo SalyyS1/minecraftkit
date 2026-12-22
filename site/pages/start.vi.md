@@ -1,94 +1,65 @@
 # Bắt đầu
 
-Bạn cần Claude Code hoặc Codex, và Node.js 18 trở lên. Cài kit không mất phí.
+Bạn cần [Claude Code](https://claude.com/claude-code) hoặc Codex, và [Node.js](https://nodejs.org) 18 trở lên. Kit miễn phí.
 
-## 1. Cài skill
+## 1. Cài một lần
 
-```bash
-npx minecraftkit install --target claude
-```
-
-Dùng Codex thì đổi thành `--target codex`, dùng cả hai thì `--target both`. Cài xong hãy mở lại trợ lý. Kiểm tra bằng:
+Mở cửa sổ lệnh và chạy đúng một dòng:
 
 ```bash
-npx minecraftkit doctor
+npx minecraftkit
 ```
 
-Không có Node.js? Tự chép file:
+Nó tự tìm trợ lý trên máy, cài kit, xem máy còn thiếu gì và hỏi bạn một lần trước khi tải. Đó là dòng lệnh cuối cùng bạn phải gõ.
 
-```bash
-git clone https://github.com/SalyyS1/minecraftkit.git
-mkdir -p ~/.claude/skills
-cp -r minecraftkit ~/.claude/skills/minecraftkit
-cp -r minecraftkit/skill-wrappers/* ~/.claude/skills/
-```
+## 2. Nói điều bạn muốn
 
-## 2. Yêu cầu một thứ gì đó
-
-Cứ viết bằng lời bình thường, trợ lý tự chọn skill. Muốn chỉ định thì gọi thẳng tên skill.
+Mở trợ lý và dán câu này, hoặc tự viết câu của bạn:
 
 ```text
-Dùng mc-map dựng spawn sa mạc nhỏ có chợ và ốc đảo.
+Dùng MCKit làm cho mình khu spawn đền cổ trong rừng cho server Minecraft. Cho mình xem ảnh trước nhé.
 ```
 
-```text
-Server mình chạy Paper 1.21.11. Làm plugin nhiệm vụ hằng ngày, hiện bằng dialog.
-```
+Trong Claude Code, bạn cũng có thể bắt đầu bằng `/mc`. Viết sai chính tả hay không dấu đều được. Chỗ nào bạn không nói, trợ lý tự quyết rồi báo lại.
 
-```text
-Kiểm tra plugin này có chạy được Folia không: ./build/libs/shop.jar
-```
+## 3. Cứ thế nói tiếp
 
-Một yêu cầu tốt nói rõ ba điều: phiên bản Minecraft, chạy ở đâu (Paper, Fabric, vanilla) và thế nào là đạt. Chỗ nào không quan trọng thì cứ để trợ lý quyết.
-
-| Bạn muốn | Skill |
+| Bạn nói | Bạn nhận được |
 |---|---|
-| Spawn, sảnh, đấu trường, cảnh quan | [mc-map](map-building.md) |
-| Lá đung đưa, bầu trời mới, mặt nước, hiệu ứng màn hình | [mc-shader](shaders-and-rendering.md) |
-| Model và animation Blockbench | [mc-model](model-craft-playbook.md) |
-| Texture, model vật phẩm, font, công thức, loot | [mc-pack](resource-and-data-packs.md) |
-| Class, kỹ năng, boss, nhiệm vụ | [mc-rpg](rpg-feature-design.md) |
-| Menu và biểu mẫu không cần mod | [mc-dialog](dialogs-and-client-actions.md) |
-| Dự án plugin build được, có test, phát hành được | [mc-build](plugin-build-and-shipping.md) |
-| Chọn đúng nền tảng, phiên bản, loader | [mc-core](core-platforms-and-versions.md) |
-| Thứ chỉ một người chơi nhìn thấy | [mc-client](client-and-projection.md) |
-| Packet | [mc-protocol](packets-and-protocols.md) |
-| Mã nội bộ của server | [mc-nms](nms-and-mappings.md) |
-| Bot kiểm thử server | [mc-bot](autonomous-bot-qa.md) |
-| Báo cáo đạt hay không đạt cho plugin | [mc-qa](end-to-end-qa-pipeline.md) |
-| Hosting, sao lưu, triển khai | [mc-ops](hosting-vps-sftp-ops.md) |
+| "cho xem đi" | ảnh của mọi thứ: map, vũ khí, menu, hiệu ứng |
+| "tối hơn chút", "tháp to lên" | bản mới, chỉ làm lại phần vừa đổi |
+| "quay lại như cũ" | bản ngay trước đó |
+| "thêm shop", "thêm boss" | phần mới, cùng phong cách |
+| "cho vào chơi thử" | server thử trên máy bạn, vào `localhost` trong Minecraft |
+| "đưa lên server của mình" | file, hướng dẫn cài và hỗ trợ tải lên |
+| "lag quá", "bị lỗi rồi" | dán log hoặc tả thứ bạn thấy, trợ lý đi tìm nguyên nhân |
 
-## 3. Thêm công cụ MCP (không bắt buộc)
+Lần đầu vào chơi thử, trợ lý sẽ hỏi bạn có đồng ý với [EULA của Minecraft](https://www.minecraft.net/eula) không. Trước khi thay đổi một server thật, nó cũng hỏi lại.
 
-Skill là phần hướng dẫn. MCP server thêm các công cụ để trợ lý chạy trực tiếp: kiểm tra resource pack, render model, soi plugin, điều khiển bot. Cần Python 3.10 trở lên. Thêm đoạn này vào `.mcp.json` trong thư mục dự án:
+## Phía sau những câu nói đó
 
-```json
-{
-  "mcpServers": {
-    "minecraftkit": {
-      "command": "npx",
-      "args": ["-y", "minecraftkit", "mcp"]
-    }
-  }
-}
-```
+1. **Lên kế hoạch.** Hỏi nhiều nhất một lượt, và chỉ hỏi điều làm thay đổi kết quả.
+2. **Dựng.** Map, resource pack, dialog, hiệu ứng và plugin cùng nằm trong một dự án, chung một chủ đề.
+3. **Ngắm.** Trợ lý soi ảnh, chọn chỗ yếu nhất và sửa, khoảng ba lượt.
+4. **Chơi thử.** Server chạy ngay trên máy, cài sẵn mọi thứ.
+5. **Bàn giao.** Một thư mục gồm file, các bước cài và danh sách những gì chưa thử.
 
-Danh sách đầy đủ ở [trang công cụ MCP](tools.html).
+Tất cả nằm trong một thư mục bình thường trên máy bạn. Mở ra xem, sửa hay xóa đều được.
 
-## Cập nhật hoặc gỡ
+## Nên biết
 
-```bash
-npx minecraftkit@latest update --target claude
-```
+- Ví dụ và phần có sẵn làm cho Minecraft Java **1.21.11**. Server bạn chạy bản khác thì nói với trợ lý.
+- Người chơi không cần cài mod. Ai từ chối resource pack vẫn có menu và HUD dạng đơn giản.
+- Dùng trên server có kiếm tiền cũng được. [Hai điều kiện](https://github.com/SalyyS1/minecraftkit#license): ghi nguồn và không bán lại file.
 
-Muốn gỡ thì xoá `~/.claude/skills/minecraftkit` và các thư mục `mc-*` bên cạnh (Codex thì ở `~/.codex/skills`).
+## Khi gặp trục trặc
 
-## Khi có trục trặc
+**Trợ lý không biết MCKit là gì.** Đóng rồi mở lại, và viết "Dùng MCKit" trong câu của bạn.
 
-**Trợ lý không dùng skill.** Mở lại trợ lý rồi chạy `npx minecraftkit doctor`. Gọi thẳng tên skill trong yêu cầu thì lúc nào cũng được.
+**Cài đang dở thì dừng.** Chạy lại `npx minecraftkit`, nó sẽ làm tiếp phần còn thiếu.
 
-**Báo thiếu Python.** Chỉ công cụ MCP và các script mới cần. Cài Python 3.10 trở lên; làm model và map thì chạy thêm `pip install numpy pillow`.
+**Chuyện khác.** Chép thông báo lỗi vào cho trợ lý trước. Vẫn chưa được thì báo trên [GitHub](https://github.com/SalyyS1/minecraftkit/issues).
 
-**Kết quả sai phiên bản.** Ghi rõ phiên bản trong yêu cầu, ví dụ 1.21.11. Định dạng vật phẩm, dialog và shader thay đổi ngay cả giữa các bản nhỏ.
+## Dành cho dev
 
-Lỗi khác thì báo trên [GitHub](https://github.com/SalyyS1/minecraftkit/issues).
+Mỗi bước cũng là một lệnh: `npx minecraftkit new`, `build`, `look`, `check`, `try`, `undo`, `ship`. File và tùy chọn có trong [hướng dẫn dự án](https://github.com/SalyyS1/minecraftkit/blob/main/references/project-workflow.md), phần còn lại ở [trang công cụ](tools.html). Muốn cài mà không phải trả lời câu hỏi, dùng `npx minecraftkit install --target claude` hoặc `--target codex`.
