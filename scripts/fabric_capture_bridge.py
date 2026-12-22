@@ -91,14 +91,19 @@ trap finish EXIT
 alive() {{ kill -0 "$CLIENT" 2>/dev/null || {{ echo "the client has stopped; see $OUT/client.log" >&2; exit 1; }}; }}
 pause() {{ local i; for ((i = 0; i < $1; i++)); do sleep 1; alive; done; }}
 shot() {{
-  alive
+  local try
   mkdir -p "$(dirname "$OUT/$1")"
-  ffmpeg -y -loglevel error -f x11grab -video_size {geometry} -i "$DISPLAY" -frames:v 1 "$OUT/$1"
-  # An evenly coloured picture means that the client has drawn nothing yet.
-  if ffmpeg -loglevel info -i "$OUT/$1" -vf "blackdetect=d=0:pic_th=0.999" -f null - 2>&1 | grep -q black_start; then
-    echo "$1 is black: the client has not drawn anything. Wait longer." >&2; exit 1
-  fi
-  echo "saved $OUT/$1"
+  # An evenly coloured picture means that the client has drawn nothing yet: a slow machine gets 30 more seconds.
+  for try in $(seq 30); do
+    alive
+    ffmpeg -y -loglevel error -f x11grab -video_size {geometry} -i "$DISPLAY" -frames:v 1 "$OUT/$1"
+    if ! ffmpeg -loglevel info -i "$OUT/$1" -vf "blackdetect=d=0:pic_th=0.999" -f null - 2>&1 | grep -q black_start; then
+      echo "saved $OUT/$1"
+      return
+    fi
+    sleep 1
+  done
+  echo "$1 is black: the client has not drawn anything. Wait longer." >&2; exit 1
 }}
 
 NUMBER="$OUT/.display"

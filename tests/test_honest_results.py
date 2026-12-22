@@ -320,12 +320,13 @@ class CaptureScriptTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("ffplay"), "needs ffplay as a stand-in client")
     def test_drawing_client_is_captured(self) -> None:
-        done, pictures = self._run("ffplay -loglevel error -fs -f lavfi testsrc=size=320x240")
+        # The client starts late, as on a slow machine: the first picture would be black.
+        done, pictures = self._run("sleep 9; exec ffplay -loglevel error -fs -f lavfi testsrc=size=320x240")
         self.assertEqual((done.returncode, pictures), (0, ["a.png"]), done.stderr)
 
     def test_dead_or_blank_client_fails(self) -> None:
         self.assertIn("client has stopped", self._run("true")[0].stderr)
-        blank = self._run("sleep 30")[0]
+        blank = self._run("sleep 90")[0]
         self.assertEqual(blank.returncode, 1)
         self.assertIn("black", blank.stderr)
 
