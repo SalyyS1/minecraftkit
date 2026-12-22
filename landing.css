@@ -14,9 +14,11 @@
 .still{position:absolute;inset:0;margin:auto;width:min(900px,80vw);display:none}
 .flat .still{display:block}
 .finder{position:absolute;inset:14svh 9vw 14svh;opacity:0;pointer-events:none;--c:#fff;background:linear-gradient(var(--c),var(--c)) 0 0/44px 4px,linear-gradient(var(--c),var(--c)) 0 0/4px 44px,linear-gradient(var(--c),var(--c)) 100% 0/44px 4px,linear-gradient(var(--c),var(--c)) 100% 0/4px 44px,linear-gradient(var(--c),var(--c)) 0 100%/44px 4px,linear-gradient(var(--c),var(--c)) 0 100%/4px 44px,linear-gradient(var(--c),var(--c)) 100% 100%/44px 4px,linear-gradient(var(--c),var(--c)) 100% 100%/4px 44px;background-repeat:no-repeat}
-.scenes{list-style:none;margin:-100svh 0 0;padding:0;position:relative}
+.motion{position:absolute;right:clamp(16px,3.4vw,52px);top:72px;z-index:2;border:0;background:#fff;color:#1b1626;padding:8px 14px;font:600 14px/1.3 inherit;font-family:inherit;cursor:pointer;box-shadow:4px 4px 0 #1b1626}
+.scenes{pointer-events:none;list-style:none;margin:-100svh 0 0;padding:0;position:relative}
 .step{height:190svh;display:flex;align-items:center;padding:0 clamp(16px,3.4vw,52px)}
 .label{transform:translateY(calc(50svh - 50% - 34px))}
+.label{pointer-events:auto}
 .step:first-child{height:100svh}
 .step:last-child{height:130svh}
 .label{background:#fff;color:#1b1626;width:min(400px,100%);padding:24px 26px 26px;display:grid;gap:12px;box-shadow:8px 8px 0 #1b1626}
@@ -56,6 +58,6 @@
 .end .cmd{border-radius:0;width:min(640px,100%);font-size:18px}
 .end p{font-size:19px;max-width:36em}.end a{color:inherit}
 .landing footer{background:#1b1626;color:#fff;margin:0}.landing footer a{color:#fff}
-@media(max-width:760px){.step{padding-bottom:0}.label{padding:18px 18px 20px;box-shadow:5px 5px 0 #1b1626}.word{top:30%}
+@media(max-width:760px){.motion{top:88px}.step{padding-bottom:0}.label{padding:18px 18px 20px;box-shadow:5px 5px 0 #1b1626}.word{top:30%}
 .wall header,.art:nth-of-type(n){grid-column:1/-1;margin-top:0}.art:nth-of-type(even){margin-left:12vw}.art:nth-of-type(odd){margin-right:12vw}.proof{grid-template-columns:minmax(0,1fr)}.landing .top nav{gap:4px 16px}.finder{inset:12svh 5vw 40svh}}
 @media(prefers-reduced-motion:reduce){.art img{transition:none}}
