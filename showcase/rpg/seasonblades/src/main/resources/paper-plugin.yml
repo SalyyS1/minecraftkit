@@ -1,0 +1,13 @@
+name: SeasonBlades
+version: '${version}'
+main: io.github.salyys1.seasons.seasonblades.SeasonBlades
+api-version: '${apiVersion}'
+description: Four season classes with combo skills, telegraphs and a small skill tree.
+authors: [SalyVn, Salyyy]
+permissions:
+  seasonblades.use:
+    description: Choose a class, fight and use the skill tree.
+    default: true
+  seasonblades.admin:
+    description: Spawn mobs, give experience and reload the config.
+    default: op

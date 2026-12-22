@@ -1,0 +1,12 @@
+# How far from the player the season reaches, in chunks.
+radius-chunks: 5
+
+# Show a floating title with a turning icon in front of the player.
+hologram: true
+
+# How fast the wipe travels, in blocks per tick (20 ticks are one second).
+wipe-blocks-per-tick: 0.8
+
+# Limits per player and tick. Lower them on a busy server: the wipe gets slower, never heavier.
+max-block-changes-per-tick: 700
+max-chunk-snapshots-per-tick: 2

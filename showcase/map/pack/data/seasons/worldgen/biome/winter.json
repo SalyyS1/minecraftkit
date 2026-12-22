@@ -1,0 +1,26 @@
+{
+  "temperature": -0.5,
+  "downfall": 0.4,
+  "has_precipitation": true,
+  "attributes": {
+    "minecraft:visual/water_fog_color": "#26365E",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "minecraft:snowflake"
+        },
+        "probability": 0.006
+      }
+    ]
+  },
+  "carvers": [],
+  "features": [],
+  "spawners": {},
+  "spawn_costs": {},
+  "effects": {
+    "grass_color": "#8AB7A4",
+    "foliage_color": "#6E9A86",
+    "dry_foliage_color": "#8A8F96",
+    "water_color": "#3D57D6"
+  }
+}

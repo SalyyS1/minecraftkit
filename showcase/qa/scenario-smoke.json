@@ -1,0 +1,19 @@
+{
+  "name": "Smoke check",
+  "description": "Works for any plugin: join, walk, chat, and rejoin three times.",
+  "cast": { "count": 6, "prefix": "QaBot" },
+  "join": { "stagger_ms": 400 },
+  "steps": [
+    { "name": "Everyone is online", "do": "expect", "what": "online" },
+    { "name": "Say something", "do": "chat", "say": "hello from {name}" },
+    { "name": "Walk around", "do": "form", "shape": "circle", "center": [0, 0], "size": 8 },
+    { "name": "Mark cycle 0", "do": "console", "run": "qaprobe mark cycle0" },
+    { "name": "Rejoin 1", "do": "rejoin" },
+    { "name": "Mark cycle 1", "do": "console", "run": "qaprobe mark cycle1" },
+    { "name": "Rejoin 2", "do": "rejoin" },
+    { "name": "Mark cycle 2", "do": "console", "run": "qaprobe mark cycle2" },
+    { "name": "Rejoin 3", "do": "rejoin" },
+    { "name": "Mark cycle 3", "do": "console", "run": "qaprobe mark cycle3" },
+    { "name": "Nobody was lost", "do": "expect", "what": "online" }
+  ]
+}

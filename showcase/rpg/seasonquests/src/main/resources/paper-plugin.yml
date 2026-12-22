@@ -1,0 +1,20 @@
+name: SeasonQuests
+version: '${version}'
+main: io.github.salyys1.seasons.seasonquests.SeasonQuests
+api-version: '${apiVersion}'
+description: Quests, daily quests, NPC dialogs and the arena event The Withering.
+authors: [SalyVn, Salyyy]
+dependencies:
+  server:
+    # Optional: quests then also give SeasonBlades experience.
+    SeasonBlades:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  seasonquests.use:
+    description: Read the quest log and use the tracker.
+    default: true
+  seasonquests.admin:
+    description: Place NPCs, run the arena event, give petals and reload the config.
+    default: op

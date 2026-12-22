@@ -1,0 +1,12 @@
+name: SeasonGreeter
+version: "1.0.0"
+main: io.github.salyys1.seasons.greeter.SeasonGreeter
+api-version: "1.21"
+description: Greets players with the season of their world and counts the petals they are given.
+commands:
+  season:
+    description: Show the season of your world
+    permission: seasongreeter.season
+permissions:
+  seasongreeter.season:
+    default: true

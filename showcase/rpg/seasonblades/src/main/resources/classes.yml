@@ -1,0 +1,38 @@
+# model:      a vanilla item model, used by default. pack-model: used when resource-pack-models is true in config.yml.
+# combo:     three clicks, always starting with R (right). L is left.
+# power:     damage (or healing) multiplier. Lasting skills use it for every hit.
+# range:     how far the skill reaches, in blocks.   radius: half its width, in blocks.
+# cooldown and duration are in seconds.
+classes:
+  spring:
+    model: minecraft:golden_sword
+    pack-model: seasons:spring_blade
+    melee-power: 1.0
+    skills:
+      petal_dash: {combo: RLR, unlock-level: 1, mana: 18, cooldown: 4, power: 1.6, range: 9, radius: 2.4, duration: 0}
+      bloom_circle: {combo: RRL, unlock-level: 2, mana: 35, cooldown: 16, power: 0.35, range: 0, radius: 4.5, duration: 6}
+      thorn_whip: {combo: RLL, unlock-level: 4, mana: 28, cooldown: 8, power: 2.2, range: 11, radius: 1.6, duration: 0}
+  summer:
+    model: minecraft:trident
+    pack-model: seasons:summer_trident
+    melee-power: 1.0
+    skills:
+      tidal_wave: {combo: RLR, unlock-level: 1, mana: 25, cooldown: 7, power: 1.7, range: 13, radius: 3.5, duration: 0}
+      sun_flare: {combo: RRL, unlock-level: 2, mana: 32, cooldown: 10, power: 3.0, range: 20, radius: 3, duration: 0}
+      whirlpool: {combo: RLL, unlock-level: 4, mana: 38, cooldown: 16, power: 0.5, range: 16, radius: 5, duration: 4}
+  autumn:
+    model: minecraft:golden_axe
+    pack-model: seasons:autumn_axe
+    melee-power: 1.25
+    skills:
+      leaf_cyclone: {combo: RLR, unlock-level: 1, mana: 30, cooldown: 9, power: 0.7, range: 0, radius: 3.2, duration: 3}
+      harvest_cleave: {combo: RRL, unlock-level: 2, mana: 24, cooldown: 6, power: 2.6, range: 5, radius: 0, duration: 0}
+      molten_slam: {combo: RLL, unlock-level: 4, mana: 40, cooldown: 14, power: 3.2, range: 7, radius: 5.5, duration: 0}
+  winter:
+    model: minecraft:diamond_spear
+    pack-model: seasons:winter_spear
+    melee-power: 0.95
+    skills:
+      frost_lance: {combo: RLR, unlock-level: 1, mana: 20, cooldown: 4, power: 2.1, range: 24, radius: 0.9, duration: 0}
+      ice_wall: {combo: RRL, unlock-level: 2, mana: 30, cooldown: 15, power: 1.0, range: 0, radius: 3.5, duration: 6}
+      blizzard: {combo: RLL, unlock-level: 4, mana: 45, cooldown: 18, power: 0.65, range: 18, radius: 5.5, duration: 6}

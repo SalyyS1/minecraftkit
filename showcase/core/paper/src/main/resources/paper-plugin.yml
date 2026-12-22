@@ -1,0 +1,11 @@
+name: SeasonCore
+version: "${version}"
+main: io.github.salyys1.seasons.core.paper.SeasonCorePlugin
+api-version: "1.21.11"
+folia-supported: true
+description: A season clock with a boss bar and /season.
+author: SalyyS1
+permissions:
+  seasoncore.set:
+    description: Use /season set
+    default: op

@@ -1,0 +1,108 @@
+{
+  "id": "ops",
+  "skill": "mc-ops",
+  "title": {
+    "en": "Season Server Kit",
+    "vi": "Bộ vận hành server Bốn Mùa"
+  },
+  "tagline": {
+    "en": "Paper with backups that restore and updates that undo themselves",
+    "vi": "Chạy Paper với bản sao lưu khôi phục được và cập nhật tự hoàn tác"
+  },
+  "what": {
+    "en": "A ready setup for a Paper 1.21.11 server with Docker Compose, or systemd if you prefer. One small Python command starts, backs up, restores and updates plugins. When a new plugin does not come up, the old jar and its settings return by themselves. Every changed setting has its reason written next to it.",
+    "vi": "Bộ cài sẵn cho server Paper 1.21.11 bằng Docker Compose, hoặc systemd nếu bạn thích. Một lệnh Python nhỏ lo việc bật server, sao lưu, khôi phục và cập nhật plugin. Plugin mới không chạy được thì jar cũ và cấu hình cũ tự quay lại. Mỗi thiết lập đã đổi đều có lý do ghi ngay bên cạnh."
+  },
+  "prompt": {
+    "en": "Set up a production Paper 1.21.11 server on my VPS with Docker, tested backups, plugin deploys with rollback, tuned configs with reasons, and firewall notes.",
+    "vi": "Dựng cho tôi một server Paper 1.21.11 chạy thật trên VPS bằng Docker, có sao lưu đã thử khôi phục, cập nhật plugin có hoàn tác, cấu hình tối ưu kèm lý do và hướng dẫn tường lửa."
+  },
+  "files": [
+    {
+      "file": "season-server-kit.zip",
+      "label": {
+        "en": "Server kit",
+        "vi": "Bộ vận hành server"
+      },
+      "size": 18763
+    }
+  ],
+  "media": [
+    {
+      "file": "backup-restore.webp",
+      "alt": {
+        "en": "Terminal text of a real run: backup, a block removed, restore, the block is back",
+        "vi": "Nội dung terminal từ lần chạy thật: sao lưu, xóa một block, khôi phục, block trở lại"
+      }
+    },
+    {
+      "file": "deploy-rollback.webp",
+      "alt": {
+        "en": "Terminal text of a real run: a broken plugin update is rolled back",
+        "vi": "Nội dung terminal từ lần chạy thật: bản cập nhật plugin hỏng bị hoàn tác"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Install Docker with Compose, and Python 3.10 or newer.",
+      "Copy the folder to your server and set heap size and user in seasons.conf.",
+      "Run ./seasons.py init. It downloads Paper and checks its checksum.",
+      "Accept the EULA in seasons.conf and run ./seasons.py start.",
+      "Add yourself to the whitelist with ./seasons.py console \"whitelist add YourName\"."
+    ],
+    "vi": [
+      "Cài Docker kèm Compose và Python 3.10 trở lên.",
+      "Chép thư mục lên máy chủ, chỉnh dung lượng heap và người dùng trong seasons.conf.",
+      "Chạy ./seasons.py init để tải Paper và kiểm tra mã băm.",
+      "Chấp nhận EULA trong seasons.conf rồi chạy ./seasons.py start.",
+      "Thêm mình vào whitelist bằng ./seasons.py console \"whitelist add TenCuaBan\"."
+    ]
+  },
+  "how": {
+    "en": [
+      "The container runs the plain Java 21 image as a normal user, with a read-only system and no extra rights.",
+      "It counts as healthy when it answers a real server list ping, not when a port is open.",
+      "A backup pauses saving, flushes the worlds, archives them, turns saving on again and reads the archive back.",
+      "A restore unpacks beside the live data and swaps the folders. The replaced data is kept.",
+      "A deploy finds the old jar by plugin name, not by file name."
+    ],
+    "vi": [
+      "Container dùng image Java 21 gốc, chạy bằng người dùng thường, hệ thống file chỉ đọc và không có quyền thừa.",
+      "Server chỉ được coi là khỏe khi trả lời đúng gói ping của danh sách server, cổng mở thôi chưa đủ.",
+      "Khi sao lưu, server tạm ngừng ghi, lưu hết thế giới, đóng gói, bật ghi lại rồi đọc thử file vừa tạo.",
+      "Khi khôi phục, dữ liệu được giải nén bên cạnh rồi mới đổi thư mục. Dữ liệu cũ vẫn được giữ lại.",
+      "Khi cập nhật, jar cũ được tìm theo tên plugin chứ không theo tên file."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Run with Docker 29 and Paper 1.21.11 build 133: healthy, normal user, read-only system, no capabilities, both ports on 127.0.0.1 only.",
+      "A diamond block was removed after the backup and was back after the restore. Restore with restart took 10 s on a small world.",
+      "A broken plugin update was rolled back in 21 s; the old version was running again.",
+      "All tuned settings were still there after Paper rewrote its config files.",
+      "14 automatic tests cover damaged backups, failed saves, rotation and failed restores."
+    ],
+    "vi": [
+      "Chạy với Docker 29 và Paper 1.21.11 bản dựng 133: trạng thái khỏe, người dùng thường, hệ thống chỉ đọc, không có quyền đặc biệt, hai cổng chỉ mở ở 127.0.0.1.",
+      "Xóa một khối kim cương sau khi sao lưu, khôi phục xong thì nó trở lại. Khôi phục kèm khởi động lại mất 10 giây với thế giới nhỏ.",
+      "Bản cập nhật plugin hỏng được hoàn tác trong 21 giây, bản cũ chạy lại bình thường.",
+      "Mọi thiết lập đã chỉnh vẫn còn nguyên sau khi Paper ghi lại file cấu hình.",
+      "14 bài kiểm thử tự động cho các trường hợp bản sao lưu hỏng, lưu thất bại, xoay vòng và khôi phục thất bại."
+    ]
+  },
+  "limits": {
+    "en": [
+      "One server, not a network. Plugin databases need their own dump.",
+      "Restore and deploy restart the server.",
+      "The systemd unit was checked by systemd's own tools but not installed on a machine.",
+      "Paper 1.21.11 gets no more updates from PaperMC since June 2026. Newer versions need Java 25."
+    ],
+    "vi": [
+      "Dành cho một server, không phải cả cụm. Plugin dùng cơ sở dữ liệu thì phải sao lưu riêng.",
+      "Khôi phục và cập nhật plugin đều phải khởi động lại server.",
+      "File systemd mới được kiểm tra bằng công cụ của systemd, chưa cài thật trên máy nào.",
+      "PaperMC đã ngừng cập nhật Paper 1.21.11 từ tháng 6 năm 2026. Bản mới hơn cần Java 25."
+    ]
+  }
+}

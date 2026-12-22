@@ -1,0 +1,230 @@
+{
+ "dialog": {
+  "type": "minecraft:multi_action",
+  "title": {
+   "translate": "garden.skin.77df849e",
+   "fallback": "%2$s",
+   "with": [
+    {
+     "text": "",
+     "extra": [
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0,
+       "color": "#FFFFFF"
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0,
+       "color": "#FFFFFF"
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "Your garden",
+       "font": "garden:dialog_pm5",
+       "color": "#FFF8EC",
+       "shadow_color": -15791083
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      }
+     ]
+    },
+    {
+     "text": "Your garden",
+     "color": "#FFC8CF",
+     "bold": true
+    }
+   ]
+  },
+  "external_title": {
+   "text": "Your garden"
+  },
+  "pause": false,
+  "after_action": "none",
+  "body": [
+   {
+    "type": "minecraft:plain_message",
+    "contents": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "0",
+         "font": "garden:dialog_b8",
+         "color": "#1E1A20",
+         "shadow_color": 0
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "0",
+         "font": "garden:dialog_b13",
+         "color": "#943A60",
+         "shadow_color": 0
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "",
+         "extra": [
+          {
+           "text": "",
+           "color": "#FFF8EC"
+          },
+          {
+           "text": "0",
+           "color": "#FFF8EC",
+           "bold": true
+          },
+          {
+           "text": "",
+           "color": "#FFF8EC"
+          }
+         ]
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "",
+         "extra": [
+          {
+           "text": "",
+           "color": "#FFF8EC"
+          },
+          {
+           "text": "0",
+           "color": "#FFF8EC",
+           "bold": true
+          },
+          {
+           "text": "",
+           "color": "#FFF8EC"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "width": 256
+   }
+  ],
+  "columns": 1,
+  "actions": [
+   {
+    "width": 100,
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0,
+         "color": "#FFFFFF"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "Close",
+         "font": "garden:dialog_p0",
+         "color": "#FFF8EC",
+         "shadow_color": -15791083
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "Close"
+      }
+     ]
+    },
+    "action": {
+     "type": "minecraft:custom",
+     "id": "garden:cancel"
+    }
+   }
+  ]
+ },
+ "live": {
+  "message": {
+   "skin": "body[0].contents.with[0].extra[7]",
+   "plain": "body[0].contents.with[1].extra[0].extra[1]"
+  },
+  "name": {
+   "skin": "body[0].contents.with[0].extra[9]",
+   "plain": "body[0].contents.with[1].extra[2].extra[1]"
+  }
+ }
+}

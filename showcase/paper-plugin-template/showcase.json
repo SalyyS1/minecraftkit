@@ -1,0 +1,105 @@
+{
+  "id": "build",
+  "skill": "mc-build",
+  "title": {
+    "en": "Paper plugin template",
+    "vi": "Mẫu dự án plugin Paper"
+  },
+  "tagline": {
+    "en": "A clean Gradle project for a Paper 1.21.11 plugin that builds as soon as you unzip it.",
+    "vi": "Dự án Gradle gọn gàng cho plugin Paper 1.21.11, giải nén ra là build được ngay."
+  },
+  "what": {
+    "en": "A small, complete plugin project: Gradle Wrapper, version catalog, paper-plugin.yml, one command, a checked config with safe reload, unit tests, a test server task, a GitHub Actions workflow and a release checklist. Change four lines, rename the package, and start with your own idea.",
+    "vi": "Một dự án plugin nhỏ nhưng đầy đủ: Gradle Wrapper, version catalog, paper-plugin.yml, một lệnh mẫu, cấu hình được kiểm tra và tải lại an toàn, unit test, tác vụ chạy máy chủ thử, quy trình GitHub Actions và danh sách kiểm tra trước khi phát hành. Sửa bốn dòng, đổi tên package là bắt đầu được ý tưởng của bạn."
+  },
+  "prompt": {
+    "en": "Create a clean Gradle project for a Paper 1.21.11 plugin with tests, a test server and a GitHub release workflow.",
+    "vi": "Hãy tạo một dự án Gradle gọn gàng cho plugin Paper 1.21.11, có test, máy chủ thử và quy trình phát hành trên GitHub."
+  },
+  "files": [
+    {
+      "file": "paper-plugin-template.zip",
+      "label": {
+        "en": "Template project",
+        "vi": "Dự án mẫu"
+      },
+      "size": "60 KB"
+    }
+  ],
+  "media": [
+    {
+      "file": "hello.webp",
+      "alt": {
+        "en": "The template plugin greets a player in chat and then asks to wait three seconds",
+        "vi": "Plugin mẫu chào người chơi trong khung chat rồi báo cần chờ ba giây"
+      }
+    },
+    {
+      "file": "safe-reload.webp",
+      "alt": {
+        "en": "A broken config is refused with a clear message, the repaired one is reloaded",
+        "vi": "Cấu hình sai bị từ chối kèm thông báo rõ ràng, sau khi sửa thì tải lại thành công"
+      }
+    },
+    {
+      "file": "command.webp",
+      "alt": {
+        "en": "The /hello command suggests its reload option while typing",
+        "vi": "Lệnh /hello gợi ý tùy chọn reload ngay khi đang gõ"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Unzip it and open a terminal in the folder. You need Java 17 or newer.",
+      "Run ./gradlew build (on Windows: gradlew.bat build). The jar is in build/libs.",
+      "Run ./gradlew runServer to try the plugin on a local Paper server.",
+      "Follow \"Make it yours\" in the README."
+    ],
+    "vi": [
+      "Giải nén và mở terminal trong thư mục đó. Máy cần Java 17 trở lên.",
+      "Chạy ./gradlew build (trên Windows: gradlew.bat build). File jar nằm trong build/libs.",
+      "Chạy ./gradlew runServer để thử plugin trên một máy chủ Paper tại máy của bạn.",
+      "Làm theo mục \"Make it yours\" trong README."
+    ]
+  },
+  "how": {
+    "en": [
+      "Name, version and main class exist once, in gradle.properties. Gradle writes them into the descriptor and the jar name.",
+      "The compiler treats warnings as errors, so an outdated Paper method shows up on the day you update.",
+      "Rules live in classes without Bukkit types. Tests run in a second and need no server.",
+      "A tag starts a release job that publishes the tested jar with its checksum as a draft."
+    ],
+    "vi": [
+      "Tên, phiên bản và lớp chính chỉ khai báo một lần trong gradle.properties. Gradle tự điền vào file mô tả và tên file jar.",
+      "Trình biên dịch coi cảnh báo là lỗi, nên hàm Paper lỗi thời sẽ lộ ra ngay ngày bạn nâng cấp.",
+      "Phần luật nằm trong các lớp không dính tới Bukkit, vì vậy test chạy rất nhanh và không cần máy chủ.",
+      "Khi đẩy tag, quy trình phát hành sẽ đăng đúng file jar đã test kèm mã kiểm tra dưới dạng bản nháp."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Unzipped into two empty folders and built with Gradle 9.9.4 on Java 21: both jars have the same SHA-256.",
+      "./gradlew runServer downloaded Paper 1.21.11, started it with the plugin and stopped cleanly.",
+      "Command, cooldown, reload and a broken config were tried in the game with a vanilla 1.21.11 client."
+    ],
+    "vi": [
+      "Giải nén vào hai thư mục trống và build bằng Gradle 9.9.4 trên Java 21: hai file jar có cùng mã SHA-256.",
+      "./gradlew runServer tự tải Paper 1.21.11, khởi động kèm plugin và dừng êm.",
+      "Đã thử lệnh, thời gian chờ, tải lại và cấu hình sai trong game bằng client gốc 1.21.11."
+    ]
+  },
+  "limits": {
+    "en": [
+      "paper-plugin.yml works on Paper and its forks, not on Spigot.",
+      "The workflow file was checked against the current action versions but has not run on GitHub.",
+      "Not tested on Folia or Windows."
+    ],
+    "vi": [
+      "paper-plugin.yml chỉ chạy trên Paper và các bản fork, không chạy trên Spigot.",
+      "File quy trình đã được đối chiếu với phiên bản action hiện hành nhưng chưa chạy thật trên GitHub.",
+      "Chưa thử trên Folia và Windows."
+    ]
+  }
+}

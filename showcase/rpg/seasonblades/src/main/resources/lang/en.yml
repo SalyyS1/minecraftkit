@@ -1,0 +1,78 @@
+class:
+  spring:
+    name: '<#F29BB2>Spring · Petal Rapier'
+    description: Quick and kind. Dash in, bloom to heal, pull them back.
+  summer:
+    name: '<#1FA7A0>Summer · Tide Trident'
+    description: Crowd control. Wave, whirlpool, then drop the sun.
+  autumn:
+    name: '<#D9662B>Autumn · Ember Axe'
+    description: Slow and heavy. Every hit is worth the wait.
+  winter:
+    name: '<#7FB7E6>Winter · Frost Spear'
+    description: Fights from afar with lance, wall and blizzard.
+  chosen: '<#FFF8EC>You now fight as <class><#FFF8EC>. Hold the weapon and click a combo:'
+  skill-line: '<gray>[<white><combo></white>] <skill></gray> <dark_gray>Lv <level></dark_gray> <gray><description>'
+weapon:
+  spring: {name: '<#F29BB2>Petal Rapier', lore: '<gray>Smells like the first warm morning.'}
+  summer: {name: '<#1FA7A0>Tide Trident', lore: '<gray>Salt never dries on it.'}
+  autumn: {name: '<#D9662B>Ember Axe', lore: '<gray>Warm to the touch, even at night.'}
+  winter: {name: '<#7FB7E6>Frost Spear', lore: '<gray>It hums when the stars are out.'}
+skill:
+  petal_dash: {name: '<#F29BB2>Petal Dash', description: 'Dash through enemies and cut everything around you.'}
+  bloom_circle: {name: '<#F29BB2>Bloom Circle', description: 'Grow a garden that heals everyone inside.'}
+  thorn_whip: {name: '<#F29BB2>Thorn Whip', description: 'Thorns erupt in a line and drag enemies to you.'}
+  tidal_wave: {name: '<#1FA7A0>Tidal Wave', description: 'A wall of water carries enemies away.'}
+  sun_flare: {name: '<#1FA7A0>Sun Flare', description: 'Mark a spot, then burn it with a pillar of light.'}
+  whirlpool: {name: '<#1FA7A0>Whirlpool', description: 'Pull enemies into one place and hold them there.'}
+  leaf_cyclone: {name: '<#D9662B>Leaf Cyclone', description: 'Four spinning axes follow you.'}
+  harvest_cleave: {name: '<#D9662B>Harvest Cleave', description: 'Wind up, then cut a wide arc.'}
+  molten_slam: {name: '<#D9662B>Molten Slam', description: 'Leap and land with a ring of fire and stone.'}
+  frost_lance: {name: '<#7FB7E6>Frost Lance', description: 'An ice lance that pierces and slows.'}
+  ice_wall: {name: '<#7FB7E6>Ice Wall', description: 'Raise a wall that enemies cannot cross.'}
+  blizzard: {name: '<#7FB7E6>Blizzard', description: 'Icicles rain on an area and slow it.'}
+tree:
+  keen_edge: Keen Edge
+  deep_well: Deep Well
+  true_aim: True Aim
+  wellspring: Wellspring
+  season_mastery: Season Mastery
+  swift_seasons: Swift Seasons
+bonus:
+  power: '+<amount> damage and healing per rank'
+  cooldown: '-<amount> cooldown per rank'
+  max_mana: '+<amount> maximum mana per rank'
+  mana_regen: '+<amount> mana per second per rank'
+  critical_chance: '+<amount> critical chance per rank'
+mob:
+  petal_husk: '<#F29BB2>Petal Husk'
+  tide_drowned: '<#1FA7A0>Tide Drowned'
+  ember_reaper: '<#D9662B>Ember Reaper'
+  frost_wisp: '<#7FB7E6>Frost Wisp'
+  orchard_brute: '<#F2B134>Orchard Brute'
+menu:
+  close: Close
+  class: {title: Choose your season}
+  tree:
+    title: Skill tree
+    points: 'Level <white><level></white> · Free points: <green><points></green>'
+    requires: '<gray>Needs <node> <rank>'
+level:
+  up: '<#F2B134>Level <level>! <#FFF8EC>Free points: <points>. Spend them with <click:run_command:"/blades tree"><u>/blades tree</u></click>'
+cast:
+  wrong-weapon: '<gray>Hold the weapon of your own season to cast this. Choose one with /blades class.'
+  not-now: '<gray>You cannot cast right now.'
+  locked: '<gray><skill> unlocks at level <white><level></white>.'
+  cooldown: '<gray><skill> is ready in <white><seconds>s</white>.'
+  mana: '<gray><skill> needs <white><mana></white> mana.'
+profile:
+  loading: '<gray>Your profile is still loading. Try again in a moment.'
+  failed: '<red>Your profile could not be loaded, so skills are off. Your progress is safe. Please tell an admin.'
+command:
+  players-only: '<red>Only a player can do this.'
+  unknown: '<red>There is no "<id>".'
+  spawned: '<gray>Spawned <white><count></white> × <mob>'
+  experience: '<gray>Gave <white><amount></white> experience to <white><count></white> player(s).'
+  stats: '<#FFF8EC>Level <level> · <experience>/<next> XP · <mana> mana · <points> free points'
+  reloaded: '<green>SeasonBlades reloaded.'
+  reload-failed: '<red>Nothing was changed. Fix this first:<newline><gray><problems>'

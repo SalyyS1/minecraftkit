@@ -1,0 +1,12 @@
+name: SeasonQaProbe
+version: "1.0.0"
+main: io.github.salyys1.seasons.qaprobe.QaProbe
+api-version: "1.21"
+description: Measures tick times, stalls, listeners and tasks for the QA report. For test servers only.
+commands:
+  qaprobe:
+    description: qaprobe mark <label> | qaprobe dump
+    permission: seasonqaprobe.use
+permissions:
+  seasonqaprobe.use:
+    default: op

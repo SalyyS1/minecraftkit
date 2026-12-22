@@ -1,0 +1,8 @@
+name: SeasonsDialogExample
+version: 1.0.0
+main: io.github.salyys1.seasons.dialogexample.DialogExamplePlugin
+api-version: "1.21.11"
+description: The Paper Dialog API counterpart of the season card, with free text for every player.
+commands:
+  nickname:
+    description: Choose a garden name in a dialog.

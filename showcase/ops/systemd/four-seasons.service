@@ -1,0 +1,53 @@
+[Unit]
+Description=Four Seasons Minecraft server (Paper 1.21.11)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=minecraft
+Group=minecraft
+WorkingDirectory=/opt/four-seasons/data
+EnvironmentFile=/opt/four-seasons/seasons.conf
+Environment=PAPER_JAR=/opt/four-seasons/paper.jar PAPER_CACHE=/opt/four-seasons/cache RCON_PASSWORD_FILE=/opt/four-seasons/secrets/rcon-password
+ExecStart=/bin/bash /opt/four-seasons/server/start.sh
+# Paper saves on SIGTERM and then ends with code 143 or 0. Both are a clean stop.
+KillMode=mixed
+TimeoutStopSec=120
+SuccessExitStatus=0 143
+Restart=on-failure
+RestartSec=10
+# 78 = EULA or password missing: restarting cannot fix that.
+RestartPreventExitStatus=78
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/opt/four-seasons/data /opt/four-seasons/cache
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0027
+LimitNOFILE=65536
+# MemoryDenyWriteExecute stays off: the Java JIT compiler needs writable and executable memory.
+
+[Install]
+WantedBy=multi-user.target

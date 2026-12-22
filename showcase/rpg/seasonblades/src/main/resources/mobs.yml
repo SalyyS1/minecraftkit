@@ -1,0 +1,9 @@
+# Spawn with /blades spawn <id>. They never save with the world and drop nothing.
+# speed: a zombie has 0.23.   scale: 1 is normal size.   defense: 100 halves the damage of a hit.
+# slam-radius: optional telegraphed ground slam.   robe: colour of the leather armour.
+mobs:
+  petal_husk: {type: ZOMBIE, health: 40, damage: 3, speed: 0.23, scale: 1.0, defense: 0, experience: 20, robe: '#F29BB2', head: FLOWERING_AZALEA}
+  tide_drowned: {type: DROWNED, health: 48, damage: 4, speed: 0.23, scale: 1.05, defense: 10, experience: 26, robe: '#1FA7A0', head: PRISMARINE}
+  ember_reaper: {type: WITHER_SKELETON, health: 60, damage: 5, speed: 0.25, scale: 1.0, defense: 20, experience: 35, robe: '#D9662B', head: CARVED_PUMPKIN, hand: IRON_AXE}
+  frost_wisp: {type: STRAY, health: 44, damage: 4, speed: 0.25, scale: 1.0, defense: 10, experience: 30, robe: '#7FB7E6', head: BLUE_ICE, hand: IRON_SWORD}
+  orchard_brute: {type: ZOMBIE, health: 180, damage: 7, speed: 0.19, scale: 1.8, defense: 40, experience: 120, robe: '#26365E', head: JACK_O_LANTERN, slam-radius: 5}

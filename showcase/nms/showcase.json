@@ -1,0 +1,127 @@
+{
+ "id": "nms",
+ "skill": "mc-nms",
+ "title": {
+  "en": "NmsBridge: server internals, kept in a box",
+  "vi": "NmsBridge: dùng NMS mà không để lan ra ngoài"
+ },
+ "tagline": {
+  "en": "One player sees the land in the colours of another season. One jar runs on 1.21.11 and 26.3.",
+  "vi": "Một người chơi thấy vùng đất mang màu của mùa khác. Một file jar chạy được cả 1.21.11 lẫn 26.3."
+ },
+ "what": {
+  "en": "Biome colours for a single player are something the Paper API cannot do. NmsBridge does it with one interface, one module per Minecraft version, a self-test at startup and an honest fallback for unknown versions. Use it as a template for your own plugin that needs server internals.",
+  "vi": "Đổi màu biome cho riêng một người chơi là việc Paper API không làm được. NmsBridge giải quyết bằng một interface, mỗi phiên bản Minecraft một module, tự kiểm tra lúc khởi động và phương án dự phòng rõ ràng khi gặp phiên bản lạ. Bạn có thể lấy làm khung cho plugin cần dùng NMS của mình."
+ },
+ "prompt": {
+  "en": "Use mc-nms to build a plugin with version modules for 1.21.11 and 26.3 that recolours biomes for one player.",
+  "vi": "Dùng mc-nms làm plugin có module theo phiên bản cho 1.21.11 và 26.3, đổi màu biome cho riêng một người chơi."
+ },
+ "files": [
+  {
+   "file": "downloads/NmsBridge-1.0.0.jar",
+   "label": {
+    "en": "Plugin for Paper 1.21.11 and 26.3",
+    "vi": "Plugin cho Paper 1.21.11 và 26.3"
+   },
+   "size": "25 KB"
+  },
+  {
+   "file": "downloads/NmsBridge-source.zip",
+   "label": {
+    "en": "Source code, Gradle project",
+    "vi": "Mã nguồn, project Gradle"
+   },
+   "size": "67 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/nms/clip.mp4",
+   "alt": {
+    "en": "Colours spread chunk by chunk, for one player",
+    "vi": "Màu lan dần theo từng chunk, chỉ với một người chơi"
+   }
+  },
+  {
+   "file": "media/nms/winter.webp",
+   "alt": {
+    "en": "The autumn village in winter colours, with snowfall",
+    "vi": "Làng mùa thu trong sắc đông, có tuyết rơi"
+   }
+  },
+  {
+   "file": "media/nms/spring.webp",
+   "alt": {
+    "en": "The same village in spring colours",
+    "vi": "Vẫn ngôi làng đó trong sắc xuân"
+   }
+  },
+  {
+   "file": "media/nms/summer.webp",
+   "alt": {
+    "en": "The same village in summer colours",
+    "vi": "Vẫn ngôi làng đó trong sắc hạ"
+   }
+  },
+  {
+   "file": "media/nms/real.webp",
+   "alt": {
+    "en": "The real colours of the village",
+    "vi": "Màu thật của ngôi làng"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `NmsBridge-1.0.0.jar` into the `plugins` folder and start the server. The log names the implementation in use.",
+   "Type `/tint winter` in the game, and `/tint off` to go back.",
+   "To add a version, follow \"Add a version\" in the README of the source code."
+  ],
+  "vi": [
+   "Chép `NmsBridge-1.0.0.jar` vào thư mục `plugins` rồi bật server. Log sẽ ghi module nào đang được dùng.",
+   "Gõ `/tint winter` trong game, và `/tint off` để trở lại.",
+   "Muốn thêm phiên bản, làm theo mục \"Add a version\" trong README của mã nguồn."
+  ]
+ },
+ "how": {
+  "en": [
+   "The plugin module has no server classes on its classpath, so internals cannot leak into commands and events by accident.",
+   "The version is matched exactly and the class is loaded by name. Java 25 code for 26.3 is never touched on a Java 21 server.",
+   "At startup the chosen class writes a biome packet and reads it back. If anything does not fit, the fallback takes over with one clear log message.",
+   "Tests check that an unknown version and a class that cannot load both end in the fallback."
+  ],
+  "vi": [
+   "Module plugin không có lớp nào của server trong classpath, nên mã nội bộ không thể vô tình lọt vào phần lệnh và sự kiện.",
+   "Phiên bản phải khớp tuyệt đối và lớp được nạp theo tên. Mã Java 25 dành cho 26.3 không bao giờ bị đụng tới trên server Java 21.",
+   "Lúc khởi động, lớp được chọn ghi thử một packet biome rồi đọc lại. Có gì không khớp thì chuyển sang phương án dự phòng kèm một dòng log dễ hiểu.",
+   "Có test bảo đảm phiên bản lạ hoặc lớp không nạp được đều rơi về phương án dự phòng."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 build 133 with the vanilla client: show, change, turn off. The pictures come from that game.",
+   "Paper 26.3 build 277 on Java 25: the plugin starts, picks the 26.3 module and passes the self-test.",
+   "Paper 26.2 build 135, which is not in the version table: the plugin stays up and reports the fallback.",
+   "Both modules are compiled against the official Paper development bundles."
+  ],
+  "vi": [
+   "Paper 1.21.11 build 133 với client vanilla: bật, đổi màu, tắt. Ảnh chụp từ chính game này.",
+   "Paper 26.3 build 277 trên Java 25: plugin khởi động, chọn đúng module 26.3 và qua bước tự kiểm tra.",
+   "Paper 26.2 build 135, phiên bản không có trong bảng: plugin vẫn chạy và báo đang dùng phương án dự phòng.",
+   "Cả hai module đều biên dịch với development bundle chính thức của Paper."
+  ]
+ },
+ "limits": {
+  "en": [
+   "On 26.3 the colours were not looked at with a game client.",
+   "Only blocks that take the biome colour change: grass, water, oak and similar leaves. Cherry leaves and moss stay.",
+   "Every new Minecraft version needs its own module."
+  ],
+  "vi": [
+   "Trên 26.3 chưa xem màu bằng client thật.",
+   "Chỉ những block nhận màu biome mới đổi: cỏ, nước, lá sồi và các loại tương tự. Lá anh đào và rêu giữ nguyên.",
+   "Mỗi phiên bản Minecraft mới cần một module riêng."
+  ]
+ }
+}

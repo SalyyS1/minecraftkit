@@ -1,0 +1,273 @@
+{
+ "id": "model",
+ "skill": "mc-model",
+ "source": "site/src",
+ "title": {
+  "en": "Five animated models",
+  "vi": "Năm model có animation"
+ },
+ "tagline": {
+  "en": "A dragon, an alchemist, a kill effect, a bow and a short film, each made from one sentence.",
+  "vi": "Một con rồng, một nhà giả kim, một kill effect, một cây cung và một đoạn phim ngắn, mỗi món chỉ từ một câu yêu cầu."
+ },
+ "what": {
+  "en": "Every model is a Blockbench file written by a Python script: cubes, bones, painted texture and animation clips. The film goes furthest: its set, actors, effects and camera are all bones and cubes inside a single file.",
+  "vi": "Mỗi model là một file Blockbench do script Python viết ra: khối, xương, texture vẽ tay bằng code và các clip animation. Đoạn phim đi xa nhất: bối cảnh, nhân vật, hiệu ứng và cả camera đều là xương và khối trong cùng một file."
+ },
+ "prompt": {
+  "en": "A Vietnamese Lý dynasty dragon, animated.",
+  "vi": "Rồng thời Lý Việt Nam có kèm animation."
+ },
+ "viewer": {
+  "type": "model",
+  "items": [
+   {
+    "file": "models/rong_ly.bbmodel",
+    "name": {
+     "en": "Lý dynasty dragon",
+     "vi": "Rồng thời Lý"
+    },
+    "poster": "media/model/rong_ly.jpg",
+    "download": "models/rong_ly.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Hover",
+      "vi": "Uốn lượn"
+     },
+     "fly": {
+      "en": "Fly",
+      "vi": "Bay"
+     },
+     "roar": {
+      "en": "Roar",
+      "vi": "Gầm"
+     }
+    },
+    "sky": "#0c3038",
+    "ground": "",
+    "view": [
+     60,
+     8
+    ]
+   },
+   {
+    "file": "models/alchemist.bbmodel",
+    "name": {
+     "en": "Alchemist",
+     "vi": "Nhà giả kim"
+    },
+    "poster": "media/model/alchemist.jpg",
+    "download": "models/alchemist.bbmodel",
+    "clip": "work",
+    "clips": {
+     "work": {
+      "en": "Work",
+      "vi": "Làm việc"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "eureka": {
+      "en": "Eureka",
+      "vi": "Thành công"
+     }
+    },
+    "sky": "#14463c",
+    "ground": "",
+    "view": [
+     -30,
+     16
+    ]
+   },
+   {
+    "file": "models/kill_effect_sword.bbmodel",
+    "name": {
+     "en": "Kill effect",
+     "vi": "Kill effect kiếm"
+    },
+    "poster": "media/model/kill_effect_sword.jpg",
+    "download": "models/kill_effect_sword.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Floating pose",
+      "vi": "Tư thế lơ lửng"
+     }
+    },
+    "sky": "#2c1a45",
+    "ground": "",
+    "view": [
+     50,
+     10
+    ],
+    "zoom": 1.1
+   },
+   {
+    "file": "models/triple_bow.bbmodel",
+    "name": {
+     "en": "Triple-shot bow",
+     "vi": "Cung ba mũi tên"
+    },
+    "poster": "media/model/triple_bow.jpg",
+    "download": "models/triple_bow.bbmodel",
+    "clip": "shoot",
+    "clips": {
+     "shoot": {
+      "en": "Shoot",
+      "vi": "Bắn"
+     },
+     "draw_hold": {
+      "en": "Hold",
+      "vi": "Giữ dây"
+     },
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     }
+    },
+    "sky": "#5b2130",
+    "ground": "",
+    "view": [
+     -55,
+     10
+    ],
+    "zoom": 0.85,
+    "frame": "draw_hold"
+   },
+   {
+    "file": "models/cinematic_lantern.bbmodel",
+    "name": {
+     "en": "The last lantern (film)",
+     "vi": "Ngọn đèn cuối cùng (phim)"
+    },
+    "poster": "media/model/cinematic_lantern.jpg",
+    "download": "models/cinematic_lantern.bbmodel",
+    "clip": "film",
+    "sky": "#0d1222",
+    "ground": "",
+    "cinema": true
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "downloads/five-animated-models.zip",
+   "label": {
+    "en": "All five models and their Python sources",
+    "vi": "Cả năm model kèm mã Python"
+   }
+  }
+ ],
+ "media": [
+  {
+   "file": "media/model/rong_ly.jpg",
+   "alt": {
+    "en": "Lý dynasty dragon: 969 cubes, 310 bones, three clips",
+    "vi": "Rồng thời Lý: 969 khối, 310 xương, ba animation"
+   }
+  },
+  {
+   "file": "media/model/cinematic_lantern.jpg",
+   "alt": {
+    "en": "The last lantern: 587 cubes, 172 bones, 18 seconds",
+    "vi": "Ngọn đèn cuối cùng: 587 khối, 172 xương, dài 18 giây"
+   }
+  },
+  {
+   "file": "media/model/kill_effect_sword.jpg",
+   "alt": {
+    "en": "Kill effect: the body rises, a sword strikes the chest, everything dissolves",
+    "vi": "Kill effect: xác bay lên, kiếm đâm vào ngực rồi tan biến"
+   }
+  },
+  {
+   "file": "media/model/triple_bow.jpg",
+   "alt": {
+    "en": "Triple-shot bow at full draw",
+    "vi": "Cung ba mũi tên lúc kéo căng"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Download a model and open it in Blockbench 4.10 or newer.",
+   "Play the clips in the Animate tab.",
+   "To use it on a server, import the file into ModelEngine or BetterModel, or convert it for a GeckoLib mod."
+  ],
+  "vi": [
+   "Tải model về rồi mở bằng Blockbench 4.10 trở lên.",
+   "Vào tab Animate để phát các clip.",
+   "Muốn dùng trên server, nhập file vào ModelEngine hoặc BetterModel, hoặc chuyển sang GeckoLib nếu làm mod."
+  ]
+ },
+ "how": {
+  "en": [
+   "The assistant follows a playbook based on measurements of 6,394 professional Blockbench models: proportions, cube counts, texture ramps, key timing.",
+   "`scripts/bbmodel_writer.py` writes cubes, bones, painted faces and clips; `scripts/model_craft_check.py` compares the result with the measured ranges.",
+   "`scripts/model_shots.py` renders any moment of any clip, so the assistant looks at its work and fixes the weakest point before it stops."
+  ],
+  "vi": [
+   "Trợ lý AI làm theo cẩm nang dựa trên số đo từ 6.394 model Blockbench chuyên nghiệp: tỷ lệ, số khối, dải màu texture, nhịp keyframe.",
+   "`scripts/bbmodel_writer.py` ghi khối, xương, mặt texture và clip; `scripts/model_craft_check.py` so kết quả với khoảng số đo đó.",
+   "`scripts/model_shots.py` chụp được bất kỳ khoảnh khắc nào của animation, nhờ vậy AI tự nhìn lại và sửa điểm yếu nhất trước khi dừng."
+  ]
+ },
+ "tested": {
+  "en": [
+   "All five files load in the viewer on this page with every clip.",
+   "The craft check reports nothing that must be fixed."
+  ],
+  "vi": [
+   "Cả năm file chạy đủ mọi clip trong trình xem 3D trên trang này.",
+   "Công cụ kiểm tra không báo lỗi bắt buộc phải sửa."
+  ]
+ },
+ "limits": {
+  "en": [
+   "The models were not opened in Blockbench itself or tested with ModelEngine in a running game.",
+   "The dragon has 310 bones. That is fine for one boss, too heavy for a crowd."
+  ],
+  "vi": [
+   "Chưa mở thử trong chính Blockbench hay chạy bằng ModelEngine trong game.",
+   "Con rồng có 310 xương: hợp với một boss, quá nặng nếu thả cả đàn."
+  ]
+ },
+ "extra": [
+  {
+   "title": {
+    "en": "From a rough shape to a finished dragon",
+    "vi": "Từ khối thô tới con rồng hoàn chỉnh"
+   },
+   "text": {
+    "en": [
+     "The first dragon was correct but plain. The second pass changed the silhouette first, then the cubes, then the paint."
+    ],
+    "vi": [
+     "Con rồng đầu tiên đúng nhưng nhạt. Lần làm lại sửa dáng tổng thể trước, rồi mới tới khối, cuối cùng là màu."
+    ]
+   },
+   "media": [
+    {
+     "file": "docs-img/dragon-before.webp",
+     "alt": {
+      "en": "First version",
+      "vi": "Bản đầu"
+     }
+    },
+    {
+     "file": "docs-img/dragon-after.webp",
+     "alt": {
+      "en": "Second version",
+      "vi": "Bản làm lại"
+     }
+    }
+   ]
+  }
+ ]
+}

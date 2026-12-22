@@ -1,0 +1,7 @@
+# Put an NPC where you stand:  /quests npc mira        Remove it:  /quests npc mira remove
+# Names and greetings are in lang/en.yml and lang/vi.yml below npc.<id>.
+npcs:
+  mira: {season: SPRING, hand: FLOWERING_AZALEA}
+  koa: {season: SUMMER, hand: FISHING_ROD}
+  rowan: {season: AUTUMN, hand: MACE}
+  isolde: {season: WINTER, hand: SPYGLASS}

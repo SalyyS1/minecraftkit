@@ -1,0 +1,18 @@
+{
+  "temperature": 0.5,
+  "downfall": 0.4,
+  "has_precipitation": false,
+  "attributes": {
+    "minecraft:visual/water_fog_color": "#5DB7EF"
+  },
+  "carvers": [],
+  "features": [],
+  "spawners": {},
+  "spawn_costs": {},
+  "effects": {
+    "grass_color": "#A7CE72",
+    "foliage_color": "#8FC46A",
+    "dry_foliage_color": "#A0785A",
+    "water_color": "#5DB7EF"
+  }
+}

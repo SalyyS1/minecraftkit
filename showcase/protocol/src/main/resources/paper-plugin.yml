@@ -1,0 +1,10 @@
+name: PacketScope
+version: "${version}"
+main: io.github.salyys1.seasons.packetscope.PacketScopePlugin
+api-version: "1.21.11"
+description: Counts the packets of your own connection, by name, rate and size. Reads nothing else.
+author: SalyyS1
+permissions:
+  packetscope.use:
+    description: Use /packets
+    default: op

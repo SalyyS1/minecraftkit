@@ -1,0 +1,38 @@
+# auto = each player reads the language of their own client. Or force en / vi.
+language: auto
+
+# Changed profiles are also saved when a player leaves and when the server stops.
+autosave-seconds: 60
+
+# true gives new weapons the pack-model from classes.yml. Players without the resource pack then see a purple cube,
+# so turn it on only when the server sends the pack. Weapons that exist already change with /blades class.
+resource-pack-models: false
+
+# true lets skills hit other players.
+pvp: false
+
+# Longest pause between two clicks of one combo.
+combo-window-ms: 1200
+
+# How long a heavy hit pins its target before the knockback. 0 turns it off. 20 ticks = 1 second.
+hitstop-ticks: 3
+
+mana:
+  base: 100
+  per-level: 2
+  regen-per-second: 5
+  # Hitting with a charged weapon gives mana back, so fighting pays for skills.
+  per-melee-hit: 6
+
+# damage = base x power x (1 + per-level x (level - 1)) x (1 + tree bonus) x critical x 100 / (100 + defense)
+damage:
+  base: 6
+  per-level: 0.06
+  critical-chance: 0.1
+  critical-multiplier: 1.6
+
+# Experience for the next level = base x level ^ exponent
+levels:
+  max: 30
+  base: 60
+  exponent: 1.5

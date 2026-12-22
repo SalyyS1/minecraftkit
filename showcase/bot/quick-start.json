@@ -1,0 +1,12 @@
+{
+  "name": "Quick start",
+  "description": "Four bots, no console access needed. Works on any flat test world with online-mode=false.",
+  "server": { "host": "127.0.0.1", "port": 25565, "version": "1.21.11" },
+  "cast": { "count": 4, "prefix": "Season" },
+  "steps": [
+    { "name": "Everyone is online", "do": "expect", "what": "online" },
+    { "name": "Say hello", "do": "chat", "say": "Hello from {name}!" },
+    { "name": "All bots saw the last greeting", "do": "expect", "what": "chat", "pattern": "Hello from Season04" },
+    { "name": "Wave", "do": "emote", "kind": "wave" }
+  ]
+}

@@ -1,0 +1,10 @@
+name: NmsBridge
+version: "${version}"
+main: io.github.salyys1.seasons.nmsbridge.NmsBridgePlugin
+api-version: "1.21.11"
+description: Per-player biome colours. An example of version modules around server internals.
+author: SalyyS1
+permissions:
+  nmsbridge.use:
+    description: Use /tint
+    default: true

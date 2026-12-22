@@ -1,0 +1,5 @@
+# MiniMessage format: https://docs.papermc.io/adventure/minimessage/format/
+greeting: '<gradient:#F29BB2:#F2B134>Hello, <player>!'
+
+# Seconds a player waits between two greetings.
+cooldown-seconds: 5

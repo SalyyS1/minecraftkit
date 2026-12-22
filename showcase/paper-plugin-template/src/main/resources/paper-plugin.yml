@@ -1,0 +1,12 @@
+name: ${name}
+version: '${version}'
+main: ${main}
+api-version: '${apiVersion}'
+description: Says hello, with a cooldown.
+permissions:
+  template.hello:
+    description: Use /hello.
+    default: true
+  template.reload:
+    description: Use /hello reload.
+    default: op

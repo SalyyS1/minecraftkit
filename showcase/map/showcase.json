@@ -1,0 +1,455 @@
+{
+ "id": "map",
+ "skill": "mc-map",
+ "title": {
+  "en": "Four seasonal spawns",
+  "vi": "Bốn spawn theo mùa"
+ },
+ "tagline": {
+  "en": "Four floating islands with furnished buildings, districts, secrets and places for portals, NPCs and crates, ready to paste into a server.",
+  "vi": "Bốn hòn đảo bay với nhà cửa đủ nội thất, từng khu riêng, góc bí mật và chỗ sẵn cho cổng dịch chuyển, NPC, hòm quà. Dán vào server là dùng được."
+ },
+ "what": {
+  "en": "Each island is 144 blocks wide and built only from vanilla blocks: a garden town under a giant cherry tree, a harbour with a ship and a lighthouse, a harvest village around a clock tower you can climb, and a winter town below an observatory. Every building has a door, a purpose and furniture. Use the islands as schematics, or as separate dimensions where spring keeps its morning light, autumn stays at sunset and winter is always night with falling snow.",
+  "vi": "Mỗi đảo rộng 144 block, chỉ dùng block vanilla: thị trấn vườn dưới gốc anh đào khổng lồ, bến cảng có thuyền buồm và hải đăng, làng mùa gặt quanh tháp đồng hồ leo lên được, và thị trấn mùa đông dưới chân đài thiên văn. Nhà nào cũng vào được, có công dụng và nội thất riêng. Bạn có thể dán bằng schematic, hoặc cài thành chiều không gian riêng: mùa xuân luôn là buổi sáng, mùa thu luôn hoàng hôn, mùa đông luôn là đêm có tuyết rơi."
+ },
+ "prompt": {
+  "en": "Use mc-map to build four seasonal spawns with a landmark, districts, furnished buildings and room for portals, NPCs and crates.",
+  "vi": "Dùng mc-map dựng bốn spawn theo mùa, có công trình chính, từng khu riêng, nhà đủ nội thất và chỗ đặt cổng, NPC, hòm quà."
+ },
+ "viewer": {
+  "type": "map",
+  "items": [
+   {
+    "file": "maps/spring.bin",
+    "name": {
+     "en": "Spring",
+     "vi": "Xuân"
+    },
+    "download": "downloads/spring-spawn.schem",
+    "sky": "#f9dbe5",
+    "view": [
+     22,
+     20
+    ],
+    "zoom": 1.12
+   },
+   {
+    "file": "maps/summer.bin",
+    "name": {
+     "en": "Summer",
+     "vi": "Hạ"
+    },
+    "download": "downloads/summer-spawn.schem",
+    "sky": "#bfe9f0",
+    "view": [
+     40,
+     20
+    ],
+    "zoom": 1.12
+   },
+   {
+    "file": "maps/autumn.bin",
+    "name": {
+     "en": "Autumn",
+     "vi": "Thu"
+    },
+    "download": "downloads/autumn-spawn.schem",
+    "sky": "#f3c79c",
+    "view": [
+     -30,
+     20
+    ],
+    "zoom": 1.12
+   },
+   {
+    "file": "maps/winter.bin",
+    "name": {
+     "en": "Winter",
+     "vi": "Đông"
+    },
+    "download": "downloads/winter-spawn.schem",
+    "sky": "#13214a",
+    "light": "#a9b8e8",
+    "view": [
+     24,
+     18
+    ],
+    "zoom": 1.12
+   },
+   {
+    "file": "maps/khaz-tharn.bin",
+    "name": {
+     "en": "Khaz Tharn",
+     "vi": "Khaz Tharn"
+    },
+    "download": "downloads/khaz-tharn.schem",
+    "sky": "#bcd3ea",
+    "view": [
+     25,
+     20
+    ],
+    "zoom": 1.12
+   },
+   {
+    "file": "maps/khaz-tharn-inside.bin",
+    "name": {
+     "en": "Khaz Tharn, opened",
+     "vi": "Khaz Tharn, bên trong"
+    },
+    "download": "downloads/khaz-tharn.schem",
+    "sky": "#bcd3ea",
+    "view": [
+     -25,
+     50
+    ],
+    "zoom": 1.2
+   }
+  ]
+ },
+ "files": [
+  {
+   "file": "downloads/four-seasons-spawns.zip",
+   "label": {
+    "en": "All four: schematics, datapack, dimension files and a list of coordinates",
+    "vi": "Trọn bộ bốn mùa: schematic, datapack, file chiều không gian và danh sách tọa độ"
+   }
+  },
+  {
+   "file": "downloads/spring-spawn.schem",
+   "label": {
+    "en": "Spring only, schematic",
+    "vi": "Chỉ mùa Xuân, dạng schematic"
+   }
+  },
+  {
+   "file": "downloads/summer-spawn.schem",
+   "label": {
+    "en": "Summer only, schematic",
+    "vi": "Chỉ mùa Hạ, dạng schematic"
+   }
+  },
+  {
+   "file": "downloads/autumn-spawn.schem",
+   "label": {
+    "en": "Autumn only, schematic",
+    "vi": "Chỉ mùa Thu, dạng schematic"
+   }
+  },
+  {
+   "file": "downloads/winter-spawn.schem",
+   "label": {
+    "en": "Winter only, schematic",
+    "vi": "Chỉ mùa Đông, dạng schematic"
+   }
+  },
+  {
+   "file": "downloads/khaz-tharn.zip",
+   "label": {
+    "en": "Khaz Tharn: schematic, figures and a list of coordinates",
+    "vi": "Khaz Tharn: schematic, nhân vật mẫu và danh sách tọa độ"
+   }
+  },
+  {
+   "file": "downloads/khaz-tharn.schem",
+   "label": {
+    "en": "Khaz Tharn only, schematic",
+    "vi": "Chỉ Khaz Tharn, dạng schematic"
+   }
+  }
+ ],
+ "media": [
+  {
+   "file": "media/map/spring-gate.webp",
+   "alt": {
+    "en": "Spring: red gate and the great cherry tree, seen from the stream bridge",
+    "vi": "Mùa xuân: cổng đỏ và cây anh đào lớn, nhìn từ cầu qua suối"
+   }
+  },
+  {
+   "file": "media/map/spring-tree.webp",
+   "alt": {
+    "en": "Spring: the tree on its islet in the middle of the plaza",
+    "vi": "Mùa xuân: cây anh đào trên đảo nhỏ giữa quảng trường"
+   }
+  },
+  {
+   "file": "media/map/spring-greenhouse.webp",
+   "alt": {
+    "en": "Spring: inside the greenhouse",
+    "vi": "Mùa xuân: bên trong nhà kính"
+   }
+  },
+  {
+   "file": "media/map/spring-pagoda.webp",
+   "alt": {
+    "en": "Spring: ground floor of the pagoda",
+    "vi": "Mùa xuân: tầng trệt của ngôi tháp"
+   }
+  },
+  {
+   "file": "media/map/spring-portals.webp",
+   "alt": {
+    "en": "Spring: court with three warp gates",
+    "vi": "Mùa xuân: sân với ba cổng dịch chuyển"
+   }
+  },
+  {
+   "file": "media/map/summer-fountain.webp",
+   "alt": {
+    "en": "Summer: shell fountain, lighthouse and harbour town",
+    "vi": "Mùa hạ: đài phun nước, hải đăng và phố cảng"
+   }
+  },
+  {
+   "file": "media/map/summer-lagoon.webp",
+   "alt": {
+    "en": "Summer: sailing ship, lagoon and huts on stilts",
+    "vi": "Mùa hạ: thuyền buồm, đầm nước và nhà sàn"
+   }
+  },
+  {
+   "file": "media/map/summer-town.webp",
+   "alt": {
+    "en": "Summer: tavern and map maker on the terrace",
+    "vi": "Mùa hạ: quán rượu và tiệm bản đồ trên bậc thềm"
+   }
+  },
+  {
+   "file": "media/map/autumn-village.webp",
+   "alt": {
+    "en": "Autumn: arrival road and the clock tower",
+    "vi": "Mùa thu: đường vào làng và tháp đồng hồ"
+   }
+  },
+  {
+   "file": "media/map/autumn-clock-tower.webp",
+   "alt": {
+    "en": "Autumn: harvest stalls under the clock tower",
+    "vi": "Mùa thu: sạp hàng dưới tháp đồng hồ"
+   }
+  },
+  {
+   "file": "media/map/autumn-inn.webp",
+   "alt": {
+    "en": "Autumn: the tavern of the inn",
+    "vi": "Mùa thu: quán ăn trong nhà trọ"
+   }
+  },
+  {
+   "file": "media/map/autumn-mill.webp",
+   "alt": {
+    "en": "Autumn: watermill by the stream",
+    "vi": "Mùa thu: cối xay nước bên suối"
+   }
+  },
+  {
+   "file": "media/map/winter-plaza.webp",
+   "alt": {
+    "en": "Winter: the lit fir and the winter market",
+    "vi": "Mùa đông: cây thông thắp đèn và chợ đông"
+   }
+  },
+  {
+   "file": "media/map/winter-observatory.webp",
+   "alt": {
+    "en": "Winter: inside the observatory",
+    "vi": "Mùa đông: bên trong đài thiên văn"
+   }
+  },
+  {
+   "file": "media/map/winter-bath.webp",
+   "alt": {
+    "en": "Winter: bath house and hot spring",
+    "vi": "Mùa đông: nhà tắm và suối nước nóng"
+   }
+  },
+  {
+   "file": "media/map/winter-cave.webp",
+   "alt": {
+    "en": "Winter: the hidden crystal cave",
+    "vi": "Mùa đông: hang pha lê ẩn trong núi"
+   }
+  },
+  {
+   "file": "media/map/clip.mp4",
+   "poster": "media/map/spring-island.webp",
+   "alt": {
+    "en": "From the arrival point up into the air on all four islands, filmed in the game",
+    "vi": "Từ điểm đến bay dần lên cao trên cả bốn đảo, quay trong game"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Download the zip and open `README.md` inside it.",
+   "For schematics, copy the `.schem` files to `plugins/WorldEdit/schematics/`, stand where players should arrive, then run `//schem load spring.schem` and `//paste`.",
+   "For dimensions, stop the server, back up the world, copy the datapack and the region files, start again and run `/function seasons:spring`.",
+   "Run `/function seasons:decorate` once to place the animals and the stand-in figures. `places.json` lists the coordinates for portals, NPCs, crates and boards."
+  ],
+  "vi": [
+   "Tải file zip rồi mở `README.md` bên trong.",
+   "Dùng schematic: chép các file `.schem` vào `plugins/WorldEdit/schematics/`, đứng ở chỗ người chơi sẽ xuất hiện, gõ `//schem load spring.schem` rồi `//paste`.",
+   "Dùng chiều không gian riêng: tắt server, sao lưu world, chép datapack và các file region, bật lại rồi gõ `/function seasons:spring`.",
+   "Chạy `/function seasons:decorate` một lần để đặt thú và nhân vật mẫu. File `places.json` ghi tọa độ cho cổng, NPC, hòm quà và bảng xếp hạng."
+  ]
+ },
+ "how": {
+  "en": [
+   "Each island is one Python file that reads like a plan: levelled places, roads, water, landmark, districts, nature, animals.",
+   "`scripts/map_details.py` supplies the parts: houses with furnished rooms, towers, roofs, large trees, cliffs in layers, streams, stalls, gates and about forty small props, each with its own size, style and seed.",
+   "`scripts/map_builder.py` checks every block state against the 1.21.11 block list and writes the stored data that chests, signs, banners and beds need to be visible.",
+   "A report measures what still looks unfinished: plain floors, flat walls, empty or dark rooms, floating pieces, repeated copies. Its list was the work list for these islands.",
+   "Before export the build looks for leaking water, loose blocks and falling sand, and walks from the arrival point to every room."
+  ],
+  "vi": [
+   "Mỗi đảo là một file Python đọc như bản kế hoạch: chỗ san phẳng, đường, nước, công trình chính, từng khu, cây cối, thú.",
+   "`scripts/map_details.py` cung cấp các bộ phận: nhà có phòng đủ đồ, tháp, mái, cây lớn, vách đá phân tầng, suối, sạp hàng, cổng và khoảng bốn mươi vật trang trí nhỏ, mỗi cái có kích thước, phong cách và seed riêng.",
+   "`scripts/map_builder.py` đối chiếu từng block với danh sách block của 1.21.11, và ghi dữ liệu mà rương, biển, cờ, giường cần có để hiện ra trong game.",
+   "Một bản báo cáo đo những chỗ còn dang dở: nền trơn, tường phẳng, phòng trống hoặc tối, mảnh lơ lửng, công trình lặp lại. Danh sách đó chính là việc cần làm khi dựng bốn đảo này.",
+   "Trước khi xuất file, chương trình dò nước rò, block mất chỗ bám, cát sẽ rơi, rồi đi thử từ điểm đến tới từng phòng."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Loaded as dimensions on Paper 1.21.11 (build 133) and viewed in the vanilla 1.21.11 client; every picture and the clip come from that game. No errors in the server log.",
+   "All four schematics were loaded and pasted with WorldEdit 7.4.2 in an ordinary world. Of 600 compared blocks per island, 596 to 600 were identical afterwards; the rest were plants, coral or paths that the game updates. All signs, books, shelves and banners kept their content.",
+   "After the paste no water had run out of the lagoon, ponds or streams at any checked place.",
+   "A path search over the blocks reaches every house, every furnished room, every gate and every secret on foot from the arrival point; only the end of the jump course needs jumping.",
+   "Measured by the kit's report: no floating pieces, no dark rooms, and 3 to 11 per cent of the walkable ground without lamp light (60 to 81 per cent before the rebuild)."
+  ],
+  "vi": [
+   "Đã chạy dạng chiều không gian trên Paper 1.21.11 (build 133) và xem bằng client vanilla 1.21.11; mọi ảnh và clip đều quay từ game đó. Log server không có lỗi.",
+   "Cả bốn schematic đã được nạp và dán bằng WorldEdit 7.4.2 trong thế giới thường. So 600 block mỗi đảo thì 596 đến 600 block giống hệt; phần còn lại là cây, san hô hoặc đường đất do game tự cập nhật. Mọi biển, sách, kệ và cờ đều giữ nguyên nội dung.",
+   "Sau khi dán, các điểm kiểm tra quanh đầm, ao và suối đều không bị rò nước.",
+   "Chương trình dò đường đi bộ từ điểm đến tới được mọi ngôi nhà, mọi phòng, mọi cổng và mọi góc bí mật; chỉ điểm cuối của đường nhảy là phải nhảy.",
+   "Theo báo cáo của bộ kit: không có mảnh lơ lửng, không có phòng tối, và chỉ còn 3 đến 11 phần trăm mặt đất đi được là không có ánh đèn (trước khi dựng lại là 60 đến 81 phần trăm)."
+  ]
+ },
+ "limits": {
+  "en": [
+   "One paste covers 2.3 million cells. Give the server 2 GB or run `//clearhistory` between islands.",
+   "Pasted into an ordinary world, the autumn oaks and grass take that world's green. Use the dimension, or set the biome, for the full colours.",
+   "The gates, boards and crates are places prepared for your plugins; no portal, NPC, crate or protection plugin is included.",
+   "Animals and figures come from a datapack function, not from the schematic.",
+   "The 3D view on this page uses average colours and simple shapes; the pictures show the real look.",
+   "FAWE was not tried."
+  ],
+  "vi": [
+   "Mỗi lần dán là 2,3 triệu ô. Hãy cấp cho server 2 GB hoặc gõ `//clearhistory` giữa các đảo.",
+   "Dán vào thế giới thường thì sồi và cỏ mùa thu sẽ xanh theo biome ở đó. Muốn đủ màu, hãy dùng dạng chiều không gian hoặc đổi biome.",
+   "Cổng, bảng và bệ hòm quà là chỗ chuẩn bị sẵn cho plugin của bạn; chưa kèm plugin dịch chuyển, NPC, hòm quà hay bảo vệ khu vực.",
+   "Thú và nhân vật mẫu do một function trong datapack tạo ra, không nằm trong schematic.",
+   "Bản xem 3D trên trang dùng màu trung bình và hình khối đơn giản; ảnh chụp mới là hình thật.",
+   "Chưa thử với FAWE."
+  ]
+ },
+ "extra": [
+  {
+   "title": {
+    "en": "With the season shaders",
+    "vi": "Khi bật shader theo mùa"
+   },
+   "text": {
+    "en": [
+     "The dimensions already carry the signal that the [Season Shaders](shader.html) read. Players who turn that resource pack on get moving water, wind in the trees and an aurora over the winter island. Everyone else sees the pictures above."
+    ],
+    "vi": [
+     "Các chiều không gian đã có sẵn tín hiệu mà [Shader Bốn Mùa](shader.html) đọc. Người chơi bật resource pack đó sẽ thấy nước chuyển động, cây đung đưa và cực quang trên đảo mùa đông. Ai không bật thì thấy như các ảnh ở trên."
+    ]
+   },
+   "media": [
+    {
+     "file": "media/map/winter-aurora.webp",
+     "alt": {
+      "en": "Winter plaza under the aurora",
+      "vi": "Quảng trường mùa đông dưới cực quang"
+     }
+    },
+    {
+     "file": "media/map/observatory-aurora.webp",
+     "alt": {
+      "en": "The observatory with the shader pack",
+      "vi": "Đài thiên văn khi bật shader"
+     }
+    },
+    {
+     "file": "media/map/lagoon-shader.webp",
+     "alt": {
+      "en": "The lagoon with light lines on the water",
+      "vi": "Đầm nước với vệt sáng trên mặt nước"
+     }
+    },
+    {
+     "file": "media/map/spring-shader.webp",
+     "alt": {
+      "en": "The spring island with the shader pack",
+      "vi": "Đảo mùa xuân khi bật shader"
+     }
+    }
+   ]
+  },
+  {
+   "title": {
+    "en": "Khaz Tharn, a hold inside a mountain",
+    "vi": "Khaz Tharn, thành trì trong lòng núi"
+   },
+   "text": {
+    "en": [
+     "The second example is not an island. Two stone smiths guard a carved gate wall; behind it lie a great hall with a forge, a throne room, a market, a brewery, a cave with houses and a mine that leads down to the ore. The map is 128 blocks on each side.",
+     "It is one short Python file. The gate wall, the vaults, the statues, the forge and the mine are ready parts of the kit, so you can use the same parts for a castle, a temple or a cathedral.",
+     "In the 3D view, choose “Khaz Tharn, opened” to look into the rooms from above."
+    ],
+    "vi": [
+     "Ví dụ thứ hai không phải là đảo bay. Hai người thợ rèn bằng đá đứng gác bức tường cổng chạm khắc. Phía sau là đại sảnh có lò rèn, phòng ngai vàng, khu chợ, xưởng ủ bia, hang động có nhà ở và khu mỏ dẫn xuống tầng quặng. Bản đồ rộng 128 block mỗi chiều.",
+     "Toàn bộ nằm trong một file Python ngắn. Tường cổng, trần vòm, tượng đá, lò rèn và khu mỏ đều là bộ phận có sẵn của kit, nên bạn có thể dùng lại để dựng lâu đài, đền thờ hay nhà thờ lớn.",
+     "Trong khung xem 3D, chọn “Khaz Tharn, bên trong” để nhìn các phòng từ trên xuống."
+    ]
+   },
+   "media": [
+    {
+     "file": "media/map/khaz-gate.webp",
+     "alt": {
+      "en": "Gate wall with two stone smiths, seen from the arrival road",
+      "vi": "Tường cổng với hai tượng thợ rèn, nhìn từ đường vào"
+     }
+    },
+    {
+     "file": "media/map/khaz-hall.webp",
+     "alt": {
+      "en": "Great hall with the forge under a vaulted ceiling",
+      "vi": "Đại sảnh với lò rèn dưới trần vòm"
+     }
+    },
+    {
+     "file": "media/map/khaz-throne.webp",
+     "alt": {
+      "en": "Throne room at the top of the copper stair",
+      "vi": "Phòng ngai vàng trên đỉnh cầu thang đồng"
+     }
+    },
+    {
+     "file": "media/map/khaz-market.webp",
+     "alt": {
+      "en": "Market around the well",
+      "vi": "Khu chợ quanh giếng nước"
+     }
+    },
+    {
+     "file": "media/map/khaz-mine.webp",
+     "alt": {
+      "en": "Winding tower above the mine",
+      "vi": "Tháp tời phía trên khu mỏ"
+     }
+    },
+    {
+     "file": "media/map/khaz-mountain.webp",
+     "alt": {
+      "en": "The whole mountain from the air",
+      "vi": "Toàn cảnh ngọn núi từ trên cao"
+     }
+    }
+   ]
+  }
+ ]
+}

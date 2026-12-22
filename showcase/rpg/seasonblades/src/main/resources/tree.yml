@@ -1,0 +1,9 @@
+# One point per level. bonus is one of POWER, COOLDOWN, CRITICAL_CHANCE (shares: 0.04 = 4%), MAX_MANA, MANA_REGEN.
+# A node may only require a node that is written above it.
+nodes:
+  keen_edge: {bonus: POWER, per-rank: 0.04, max-rank: 5}
+  deep_well: {bonus: MAX_MANA, per-rank: 10, max-rank: 5}
+  true_aim: {bonus: CRITICAL_CHANCE, per-rank: 0.03, max-rank: 5, requires: keen_edge, required-rank: 2}
+  wellspring: {bonus: MANA_REGEN, per-rank: 0.5, max-rank: 4, requires: deep_well, required-rank: 2}
+  season_mastery: {bonus: POWER, per-rank: 0.15, max-rank: 1, requires: true_aim, required-rank: 3}
+  swift_seasons: {bonus: COOLDOWN, per-rank: 0.05, max-rank: 4, requires: wellspring, required-rank: 2}

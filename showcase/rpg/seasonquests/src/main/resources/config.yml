@@ -1,0 +1,10 @@
+# auto = each player reads the language of their own client. Or force en / vi.
+language: auto
+
+autosave-seconds: 60
+
+# Daily quests change at midnight in this time zone, for example UTC or Asia/Ho_Chi_Minh.
+time-zone: UTC
+
+# How close a player must come to a quest place, in blocks.
+place-radius: 4

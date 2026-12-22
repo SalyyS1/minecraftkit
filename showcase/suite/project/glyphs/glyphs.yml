@@ -1,0 +1,23 @@
+namespace: seasons
+font: seasons:icons
+description: Four Seasons chat icons
+versions: 1.21.11
+codepoints: U+F0000
+shifts: 64
+glyphs:
+  season.spring:
+    image: art/spring.png
+    height: 9
+    ascent: 8
+  season.summer:
+    image: art/summer.png
+    height: 9
+    ascent: 8
+  season.autumn:
+    image: art/autumn.png
+    height: 9
+    ascent: 8
+  season.winter:
+    image: art/winter.png
+    height: 9
+    ascent: 8

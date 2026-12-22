@@ -1,0 +1,166 @@
+{
+  "id": "rpg",
+  "skill": "mc-rpg",
+  "title": {
+    "en": "SeasonBlades and SeasonQuests",
+    "vi": "SeasonBlades và SeasonQuests"
+  },
+  "tagline": {
+    "en": "Two RPG plugins: combo skills for four season classes, and quests that end in a boss fight.",
+    "vi": "Hai plugin RPG: bốn lớp nhân vật theo mùa với kỹ năng combo, cùng chuỗi nhiệm vụ dẫn tới trận đánh trùm."
+  },
+  "what": {
+    "en": "SeasonBlades gives players four classes with one weapon and three skills each, a mana and cooldown bar, levels and a small skill tree. SeasonQuests adds four NPCs, quests in native dialogs, daily quests, a sidebar and the arena event The Withering with its boss, the Hollow Gardener. All effects are made of particles and display entities, so players need no resource pack.",
+    "vi": "SeasonBlades mang đến bốn lớp nhân vật, mỗi lớp có một vũ khí và ba kỹ năng, kèm thanh mana, thời gian hồi chiêu, cấp độ và một cây kỹ năng nhỏ. SeasonQuests thêm bốn NPC, nhiệm vụ hiển thị bằng hộp thoại gốc của Minecraft, nhiệm vụ hằng ngày, bảng theo dõi bên phải màn hình và sự kiện đấu trường Mùa Héo Úa với trùm Người Làm Vườn Rỗng Hồn. Mọi hiệu ứng đều dùng hạt và display entity nên người chơi không cần cài gói tài nguyên."
+  },
+  "prompt": {
+    "en": "Build a combat plugin with four season classes, combo skills and telegraphed bosses, and a quest plugin with NPC dialogs and an arena event, for Paper 1.21.11.",
+    "vi": "Hãy làm một plugin chiến đấu với bốn lớp nhân vật theo mùa, kỹ năng combo, trùm có báo trước đòn đánh, và một plugin nhiệm vụ có hội thoại NPC cùng sự kiện đấu trường, cho Paper 1.21.11."
+  },
+  "files": [
+    {
+      "file": "SeasonBlades-1.0.0.jar",
+      "label": {
+        "en": "SeasonBlades plugin",
+        "vi": "Plugin SeasonBlades"
+      },
+      "size": "157 KB"
+    },
+    {
+      "file": "SeasonQuests-1.0.0.jar",
+      "label": {
+        "en": "SeasonQuests plugin",
+        "vi": "Plugin SeasonQuests"
+      },
+      "size": "163 KB"
+    },
+    {
+      "file": "four-seasons-rpg-source.zip",
+      "label": {
+        "en": "Source code of both plugins (Gradle project)",
+        "vi": "Mã nguồn của cả hai plugin (dự án Gradle)"
+      },
+      "size": "193 KB"
+    }
+  ],
+  "media": [
+    {
+      "file": "clip-seasonblades.mp4",
+      "alt": {
+        "en": "Five skills in a row: Petal Dash, Molten Slam, Ice Wall, Sun Flare and Bloom Circle",
+        "vi": "Năm kỹ năng liên tiếp: Lướt Cánh Hoa, Địa Chấn Nham Thạch, Tường Băng, Lửa Mặt Trời và Vòng Hoa Nở"
+      }
+    },
+    {
+      "file": "clip-seasonquests.mp4",
+      "alt": {
+        "en": "The Hollow Gardener marks the ground in red and strikes, then the arena blooms after the victory",
+        "vi": "Người Làm Vườn Rỗng Hồn đánh dấu mặt đất bằng màu đỏ rồi ra đòn, sau chiến thắng cả đấu trường nở hoa"
+      }
+    },
+    {
+      "file": "boss-slam.webp",
+      "alt": {
+        "en": "The giant pumpkin-headed boss in front of a sunset, a red circle on the ground shows where its slam will land",
+        "vi": "Con trùm khổng lồ đầu bí ngô trước hoàng hôn, vòng đỏ dưới đất cho biết đòn giáng sẽ rơi vào đâu"
+      }
+    },
+    {
+      "file": "boss-rot-rain.webp",
+      "alt": {
+        "en": "Many red circles around a player who fights the boss with ice magic",
+        "vi": "Nhiều vòng đỏ bao quanh người chơi đang dùng phép băng đánh trùm"
+      }
+    },
+    {
+      "file": "molten-slam.webp",
+      "alt": {
+        "en": "Autumn skill Molten Slam: a ring of glowing rock bursts out of the ground",
+        "vi": "Kỹ năng mùa thu Địa Chấn Nham Thạch: vòng đá rực lửa trồi lên từ mặt đất"
+      }
+    },
+    {
+      "file": "ice-wall.webp",
+      "alt": {
+        "en": "Winter skill Ice Wall at dusk: tall pillars of ice in front of the player",
+        "vi": "Kỹ năng mùa đông Tường Băng lúc chạng vạng: những cột băng cao chắn trước người chơi"
+      }
+    },
+    {
+      "file": "quest-dialog.webp",
+      "alt": {
+        "en": "Mira offers the quest First Bloom in a native Minecraft dialog with objectives and reward",
+        "vi": "Mira giao nhiệm vụ Nụ Hoa Đầu Tiên trong hộp thoại gốc của Minecraft, có mục tiêu và phần thưởng"
+      }
+    },
+    {
+      "file": "pack-weapons.webp",
+      "alt": {
+        "en": "The four season weapons with the optional Four Seasons resource pack: blade, trident, axe and spear",
+        "vi": "Bốn vũ khí theo mùa khi dùng thêm gói tài nguyên Four Seasons: kiếm, đinh ba, rìu và thương"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Copy one or both jars into the plugins folder of a Paper 1.21.11 server and restart it.",
+      "Join and run /blades class to choose a season. Right and left clicks cast the skills shown in the action bar.",
+      "Stand where an NPC should be and run /quests npc mira (also koa, rowan, isolde). Mark the places with /quests place pier and /quests place observatory.",
+      "On a flat area, run /withering arena in the middle and then /withering start.",
+      "Optional: if your server sends the Four Seasons resource pack, set resource-pack-models: true in plugins/SeasonBlades/config.yml and run /blades reload."
+    ],
+    "vi": [
+      "Chép một hoặc cả hai file jar vào thư mục plugins của máy chủ Paper 1.21.11 rồi khởi động lại.",
+      "Vào game, gõ /blades class để chọn mùa. Bấm chuột phải và trái theo combo hiện trên thanh hành động để tung chiêu.",
+      "Đứng tại chỗ muốn đặt NPC và gõ /quests npc mira (tương tự với koa, rowan, isolde). Đánh dấu địa điểm bằng /quests place pier và /quests place observatory.",
+      "Ở một khu đất bằng phẳng, đứng giữa và gõ /withering arena, sau đó gõ /withering start.",
+      "Tùy chọn: nếu máy chủ có gửi gói tài nguyên Four Seasons, đặt resource-pack-models: true trong plugins/SeasonBlades/config.yml rồi gõ /blades reload."
+    ]
+  },
+  "how": {
+    "en": [
+      "One formula class calculates every hit. Skill numbers, mobs, waves and rewards are in commented YAML files.",
+      "Effects are display entities that the client animates by itself. Each one removes itself and is also removed when the plugin stops.",
+      "Red ground shows where a hit lands, and the inner ring shows when. The hit test uses the same numbers as the drawing.",
+      "Player data goes to SQLite on its own thread. Quest progress and reward are saved in one transaction.",
+      "SeasonQuests finds SeasonBlades through Bukkit's service API and works without it."
+    ],
+    "vi": [
+      "Mọi đòn đánh đều đi qua một lớp công thức duy nhất. Chỉ số kỹ năng, quái, từng đợt và phần thưởng nằm trong các file YAML có chú thích.",
+      "Hiệu ứng là display entity do chính client diễn hoạt. Mỗi cái tự xóa khi hết giờ, và cũng bị xóa khi plugin dừng.",
+      "Vùng đất đỏ cho biết đòn đánh rơi vào đâu, vòng tròn bên trong cho biết lúc nào. Phần tính trúng đòn dùng đúng các con số đã vẽ.",
+      "Dữ liệu người chơi được ghi vào SQLite trên một luồng riêng. Tiến độ nhiệm vụ và phần thưởng được lưu trong cùng một giao dịch.",
+      "SeasonQuests tìm SeasonBlades qua service API của Bukkit và vẫn chạy tốt khi không có plugin đó."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Paper 1.21.11 build 133, Java 21, vanilla 1.21.11 client: combos cast by real mouse clicks, one full quest from dialog to reward, and a complete arena run with victory.",
+      "One level 20 player needed 113 seconds for the boss. Afterwards no mob or display entity was left.",
+      "Ten minutes of load with the released jars: 1,344 skill casts, repeated arena waves and 10 reloads. No error, and no entity left when it ended. One player and up to 300 effect entities took about 3 to 10 ms per tick on a busy test machine.",
+      "Automatic tests cover the damage formula, combos, cooldowns, levels, skill tree, quest rules, event phases, storage, and the shipped config and language files.",
+      "The weapon models of the Four Seasons pack were checked with the pack loaded in the client."
+    ],
+    "vi": [
+      "Paper 1.21.11 build 133, Java 21, client gốc 1.21.11: tung combo bằng chuột thật, làm trọn một nhiệm vụ từ hội thoại đến phần thưởng và thắng trọn một lượt đấu trường.",
+      "Một người chơi cấp 20 mất 113 giây để hạ trùm. Sau đó không còn sót quái hay display entity nào.",
+      "Chạy tải mười phút với đúng file jar phát hành: 1.344 lần tung chiêu, nhiều đợt quái liên tục và 10 lần tải lại. Không có lỗi, kết thúc không sót entity nào. Một người chơi cùng tối đa 300 entity hiệu ứng tốn khoảng 3 đến 10 ms mỗi tick trên máy thử đang tải nặng.",
+      "Test tự động kiểm tra công thức sát thương, combo, hồi chiêu, cấp độ, cây kỹ năng, luật nhiệm vụ, các giai đoạn sự kiện, phần lưu trữ, cùng các file cấu hình và ngôn ngữ đi kèm.",
+      "Mô hình vũ khí của gói Four Seasons đã được kiểm tra khi client bật gói này."
+    ]
+  },
+  "limits": {
+    "en": [
+      "Only for Paper 1.21.11 and its forks. Not tested on Folia, and the sidebar cannot work there.",
+      "One arena at a time, and each server keeps its own player data.",
+      "The sidebar replaces the scoreboard of other plugins while a quest is tracked. Players can turn it off with /quests track.",
+      "Names above mobs and NPCs have one language for everyone. All other text follows each player's client."
+    ],
+    "vi": [
+      "Chỉ dành cho Paper 1.21.11 và các bản fork. Chưa thử trên Folia, và bảng theo dõi không chạy được ở đó.",
+      "Mỗi lúc chỉ có một đấu trường, và mỗi máy chủ giữ dữ liệu người chơi riêng.",
+      "Khi đang theo dõi nhiệm vụ, bảng bên phải sẽ thay bảng điểm của plugin khác. Người chơi có thể tắt bằng /quests track.",
+      "Tên trên đầu quái và NPC dùng chung một ngôn ngữ. Các phần chữ khác theo ngôn ngữ client của từng người."
+    ]
+  }
+}

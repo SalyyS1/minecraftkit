@@ -1,0 +1,17 @@
+{
+  "checked": "2026-12-22",
+  "tools": [
+    { "id": "glyphsmith", "version": "0.6.0", "file": "glyphsmith-0.6.0.jar", "sha256": "ed8276b61e83f5afab1eef2582cc2c3bc37e3edcb31173827be4d964933af0df", "size": 7414544, "job": "chat icons from small pictures, font checks" },
+    { "id": "packmigrate", "version": "0.5.0", "file": "packmigrate.jar", "sha256": "03b7d8be323ddf3a51a33c3a493880859769227bcd7dc747d7cd4d0b4161f7f4", "size": 6800117, "job": "old CustomModelData packs to item definitions" },
+    { "id": "shadersmith", "version": "0.6.0", "file": "shadersmith-0.6.0.jar", "sha256": "fe286dba0a32899c20db044fba889c72a9266de660e29e9693b7f1853c5b6198", "size": 6922278, "job": "scaffold and check pack shaders" },
+    { "id": "packmerge", "version": "0.5.0", "file": "packmerge.jar", "sha256": "f42559fee882022828caa906cb1835b0e339e6c4c94081eb1d292997a82e48d7", "size": 6682889, "job": "several packs into one zip" },
+    { "id": "pluginscope", "version": "0.7.0", "file": "pluginscope-0.7.0.jar", "sha256": "d57b06017184183c5d6c8819fe47c90b8d64e08bd7e0413c4eb472e0f6effcae", "size": 7564729, "job": "plugin jars, plugin sets and pack references" },
+    { "id": "foliascan", "version": "1.1.0", "file": "foliascan-1.1.0.jar", "sha256": "52b5f67d5b7e56d8c4c3fba3aaf4dcb69c43ab50ea7b598fcbce9b260179ff64", "size": 7153687, "job": "what would break on Folia" },
+    { "id": "serverdoctor", "version": "1.0.0", "file": "serverdoctor-1.0.0.jar", "sha256": "e07fe179bf2ac5238850d536be46bdd023a67882532d0b3bcb9c55f85dda4974", "size": 7599091, "job": "logs, settings and JVM flags of a server folder" }
+  ],
+  "not_used": [
+    { "id": "mcstage", "reason": "Release v0.56.0 has no jar attached. The source is public; build it yourself to use it." },
+    { "id": "texlab", "reason": "The repository is public but has no release, no README and no licence, so there is nothing to install and verify." },
+    { "id": "rp-engine", "reason": "github.com/SalyyS1/rp-engine answers 404 to visitors." }
+  ]
+}

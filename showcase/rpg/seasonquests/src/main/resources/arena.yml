@@ -1,0 +1,30 @@
+# The Withering. Stand in the middle of a flat place and use /withering arena, then /withering start.
+radius: 18
+
+# Start by itself this often when a player is in the arena. 0 = only by command.
+auto-start-minutes: 30
+
+countdown-seconds: 10
+break-seconds: 6
+# The event is lost when the arena has no living player for this long.
+empty-seconds: 15
+# Longest time for one wave, and for the boss.
+fight-seconds: 300
+
+waves:
+  - 'withered_husk 5'
+  - 'withered_husk 4, rot_archer 3'
+  - 'withered_husk 5, rot_archer 2, root_brute 1'
+boss: hollow_gardener
+minion: withered_husk
+
+# For every player who dealt damage.
+petals: 60
+experience: 150
+
+# slam-radius: optional telegraphed ground slam.
+mobs:
+  withered_husk: {type: HUSK, health: 26, damage: 3, speed: 0.24, scale: 1.0, defense: 0, experience: 0, robe: '#4A3B35', head: DEAD_BUSH}
+  rot_archer: {type: SKELETON, health: 22, damage: 3, speed: 0.25, scale: 1.0, defense: 0, experience: 0, robe: '#5B4A5E', head: WITHER_ROSE, hand: BOW}
+  root_brute: {type: ZOMBIE, health: 110, damage: 6, speed: 0.19, scale: 1.7, defense: 25, experience: 0, robe: '#2E2622', head: PALE_OAK_LOG, slam-radius: 5}
+  hollow_gardener: {type: WITHER_SKELETON, health: 900, damage: 7, speed: 0.26, scale: 2.4, defense: 30, experience: 0, robe: '#1E1A24', head: CARVED_PUMPKIN, hand: NETHERITE_HOE}

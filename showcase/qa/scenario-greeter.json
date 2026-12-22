@@ -1,0 +1,20 @@
+{
+  "name": "Greeter check",
+  "description": "Join, read the greeting, use the command, walk, and rejoin three times.",
+  "cast": { "count": 6, "prefix": "QaBot" },
+  "join": { "stagger_ms": 400 },
+  "steps": [
+    { "name": "Everyone is greeted", "do": "expect", "what": "chat", "pattern": "Welcome, {name}" },
+    { "name": "Use /season", "do": "command", "run": "season" },
+    { "name": "The command answers", "do": "expect", "what": "chat", "pattern": "It is \\w+ (season )?here" },
+    { "name": "Walk around", "do": "form", "shape": "circle", "center": [0, 0], "size": 8 },
+    { "name": "Mark cycle 0", "do": "console", "run": "qaprobe mark cycle0" },
+    { "name": "Rejoin 1", "do": "rejoin" },
+    { "name": "Mark cycle 1", "do": "console", "run": "qaprobe mark cycle1" },
+    { "name": "Rejoin 2", "do": "rejoin" },
+    { "name": "Mark cycle 2", "do": "console", "run": "qaprobe mark cycle2" },
+    { "name": "Rejoin 3", "do": "rejoin" },
+    { "name": "Mark cycle 3", "do": "console", "run": "qaprobe mark cycle3" },
+    { "name": "Nobody was lost", "do": "expect", "what": "online" }
+  ]
+}

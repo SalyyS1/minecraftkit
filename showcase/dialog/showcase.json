@@ -1,0 +1,218 @@
+{
+  "id": "dialog",
+  "skill": "mc-dialog",
+  "title": {
+    "en": "Four Seasons Dialogs",
+    "vi": "Hộp thoại Bốn Mùa"
+  },
+  "tagline": {
+    "en": "Talking portraits, a travel map, a shop and a star chart, all made of native dialogs",
+    "vi": "Nhân vật biết nói, bản đồ du hành, tiệm hoa và bản đồ sao, tất cả đều là hộp thoại có sẵn của game"
+  },
+  "what": {
+    "en": "A datapack and a resource pack for Minecraft 1.21.11 that turn the game's own dialog screens into the interface of an RPG. Four people talk with animated portraits and typed text; there is a travel map, a shop, a quest log, daily gifts, a star chart, a settings form and a restyled ESC menu, in English and Vietnamese. No plugin and no mod. Players who decline the resource pack get the same pages in the plain vanilla look.",
+    "vi": "Một datapack và một gói tài nguyên cho Minecraft 1.21.11, biến màn hình hộp thoại có sẵn của game thành giao diện nhập vai. Bốn nhân vật trò chuyện với chân dung cử động và chữ chạy từng nét; có bản đồ du hành, tiệm hoa, sổ nhiệm vụ, quà mỗi ngày, bản đồ sao, bảng cài đặt và menu ESC được vẽ lại, bằng tiếng Anh và tiếng Việt. Không cần plugin hay mod. Ai từ chối gói tài nguyên vẫn dùng được đúng những trang đó với giao diện gốc."
+  },
+  "prompt": {
+    "en": "Make dialogs for my 1.21.11 server that look like a real RPG: NPC conversations with portraits, a travel map, a shop, a quest log, daily rewards, a skill tree and our own ESC menu, in English and Vietnamese, still usable without the resource pack.",
+    "vi": "Làm cho máy chủ 1.21.11 của tôi bộ hộp thoại trông như game nhập vai thật: trò chuyện với NPC có chân dung, bản đồ du hành, tiệm đồ, sổ nhiệm vụ, quà mỗi ngày, cây kỹ năng và menu ESC riêng, có tiếng Anh lẫn tiếng Việt, không có gói tài nguyên vẫn dùng được."
+  },
+  "files": [
+    {
+      "file": "four-seasons-dialogs.zip",
+      "label": {
+        "en": "Datapack",
+        "vi": "Datapack"
+      },
+      "size": 221016
+    },
+    {
+      "file": "four-seasons-dialogs-resources.zip",
+      "label": {
+        "en": "Resource pack",
+        "vi": "Gói tài nguyên"
+      },
+      "size": 302931
+    },
+    {
+      "file": "dialog-themes.zip",
+      "label": {
+        "en": "Two more themes: space station and crypt",
+        "vi": "Thêm hai chủ đề: trạm vũ trụ và hầm mộ"
+      }
+    }
+  ],
+  "media": [
+    {
+      "file": "mira.webp",
+      "alt": {
+        "en": "Conversation with Mira the gardener: animated portrait, speech bubble and two answers under a spring landscape",
+        "vi": "Trò chuyện với cô làm vườn Mira: chân dung cử động, bong bóng thoại và hai câu trả lời dưới khung cảnh mùa xuân"
+      }
+    },
+    {
+      "file": "shop.webp",
+      "alt": {
+        "en": "Petal shop with four painted cards, prices and the real item tooltip",
+        "vi": "Tiệm hoa với bốn thẻ hàng, giá và chú thích thật của vật phẩm"
+      }
+    },
+    {
+      "file": "travel.webp",
+      "alt": {
+        "en": "Travel map with four islands to click, in Vietnamese",
+        "vi": "Bản đồ du hành tiếng Việt với bốn hòn đảo có thể bấm vào"
+      }
+    },
+    {
+      "file": "stars.webp",
+      "alt": {
+        "en": "Star chart with learned, available and locked stars in four seasons",
+        "vi": "Bản đồ sao với những ngôi sao đã học, có thể học và còn khóa của bốn mùa"
+      }
+    },
+    {
+      "file": "pause.webp",
+      "alt": {
+        "en": "The ESC menu with its own window, logo, icons and the Four Seasons button",
+        "vi": "Menu ESC có khung, logo, biểu tượng riêng và nút Four Seasons"
+      }
+    },
+    {
+      "file": "plain.webp",
+      "alt": {
+        "en": "The same shop for a player who declined the resource pack",
+        "vi": "Cũng tiệm hoa đó khi người chơi từ chối gói tài nguyên"
+      }
+    },
+    {
+      "file": "clip.mp4",
+      "alt": {
+        "en": "Mira speaks letter by letter, then the map, the shop and a star being learned",
+        "vi": "Mira nói từng chữ một, rồi đến bản đồ, tiệm hoa, và học một ngôi sao"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Stop the server and copy four-seasons-dialogs.zip to world/datapacks. Do not unzip it.",
+      "Offer four-seasons-dialogs-resources.zip as the server resource pack (resource-pack and resource-pack-sha1 in server.properties), or put it into your own resourcepacks folder.",
+      "Start the server. /reload is not enough for dialogs.",
+      "In an empty test world, run /function seasons:demo/build as an operator to get the four islands.",
+      "Right-click Mira, or press Esc and click Four Seasons, or press G."
+    ],
+    "vi": [
+      "Tắt máy chủ rồi chép four-seasons-dialogs.zip vào world/datapacks, không cần giải nén.",
+      "Đặt four-seasons-dialogs-resources.zip làm gói tài nguyên của máy chủ (resource-pack và resource-pack-sha1 trong server.properties), hoặc bỏ vào thư mục resourcepacks của bạn.",
+      "Bật lại máy chủ. Hộp thoại không nạp được bằng /reload.",
+      "Trong một thế giới thử còn trống, dùng quyền quản trị chạy /function seasons:demo/build để dựng bốn hòn đảo.",
+      "Bấm chuột phải vào Mira, hoặc nhấn Esc rồi chọn Four Seasons, hoặc nhấn G."
+    ]
+  },
+  "how": {
+    "en": [
+      "The painted window is one huge letter in the dialog title. The client draws the title first and never cuts it off, so text, cards and buttons lie on top of it.",
+      "Every text carries both looks. Only the resource pack knows the painted one, so each client picks the right version by itself.",
+      "Cards are pictures inside the text with a click event. Every click sends a number through /trigger; the server looks up what it means and checks petals, quest state and distance before it acts.",
+      "Typed text is the same page sent ten times a second with three more letters. Letters still to come are paper-coloured, so nothing jumps.",
+      "The ESC window hides in the label of Back to Game, because that text is drawn after the first button and before all others.",
+      "dialog_kit.py from the MinecraftKit calculates all positions from one readable description."
+    ],
+    "vi": [
+      "Khung vẽ thật ra là một chữ cái khổng lồ nằm trong tiêu đề hộp thoại. Client vẽ tiêu đề trước tiên và không bao giờ cắt nó, nên chữ, thẻ và nút nằm đè lên trên.",
+      "Đoạn chữ nào cũng mang sẵn hai kiểu hiển thị. Chỉ gói tài nguyên mới biết kiểu có hình vẽ, nên máy người chơi tự chọn đúng bản.",
+      "Các thẻ là hình nằm trong chữ, có gắn sự kiện bấm. Mỗi cú bấm gửi một con số qua /trigger; máy chủ tra xem số đó nghĩa là gì, kiểm tra cánh hoa, nhiệm vụ và khoảng cách rồi mới xử lý.",
+      "Chữ chạy là cùng một trang được gửi lại mười lần mỗi giây, mỗi lần thêm ba chữ cái. Phần chưa hiện có màu trùng với giấy nên không dòng nào bị xê dịch.",
+      "Khung của menu ESC nằm trong nhãn nút Quay lại trò chơi, vì dòng chữ này được vẽ sau nút đầu tiên và trước mọi nút còn lại.",
+      "dialog_kit.py của MinecraftKit tính mọi vị trí từ một bản mô tả dễ đọc."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Played on Paper 1.21.11 with the real 1.21.11 client, in adventure mode without operator rights. Cards and buttons were clicked with the mouse.",
+      "The whole quest: right-click Mira, choose answers, find three blossoms, plant the seed at the pond or on the hill, get paid, buy two things, be refused the third without petals.",
+      "Daily gift taken once per Minecraft day, two stars learned, travel by map, every field of the season card saved and shown again.",
+      "All button numbers except travel were also sent by hand, out of order and far from Mira: no petals, stars or quest steps were gained. Bonuses came back after a death.",
+      "Art, text and click areas line up at GUI scale 2, 3 and 4 and in a 1000x760 window, on the pages and in the ESC menu.",
+      "Without the resource pack the same pages showed plain text and were usable; a purchase was made there too.",
+      "English and Vietnamese on every page: English in the client, Vietnamese in the client for the main pages, the ESC menu and four conversations, the rest in previews.",
+      "The operators' notice board wrote quotes and `$(...)` as plain text and was refused without rights; the demo garden and the whole datapack were removed cleanly.",
+      "No errors from either pack in the client and server logs. The validator reports 0 errors for both packs together."
+    ],
+    "vi": [
+      "Đã chơi thử trên Paper 1.21.11 bằng client 1.21.11 thật, ở chế độ phiêu lưu, không có quyền quản trị. Các thẻ và nút đều được bấm bằng chuột.",
+      "Đã làm trọn nhiệm vụ: bấm chuột phải vào Mira, chọn câu trả lời, tìm ba bông hoa, gieo hạt bên hồ hoặc trên đồi, nhận công, mua hai món và bị từ chối món thứ ba vì hết cánh hoa.",
+      "Mỗi ngày Minecraft chỉ nhận được một món quà; đã học hai ngôi sao, du hành bằng bản đồ, lưu đủ các ô của thẻ mùa rồi mở lại vẫn còn.",
+      "Đã gửi tay mọi mã nút (trừ nút du hành), sai thứ tự và ở xa Mira: không kiếm thêm được cánh hoa, sao hay bước nhiệm vụ nào. Sau khi chết, các chỉ số thưởng vẫn được trả lại.",
+      "Hình, chữ và vùng bấm khớp nhau ở GUI scale 2, 3, 4 và trong cửa sổ 1000x760, cả ở các trang lẫn menu ESC.",
+      "Khi không có gói tài nguyên, chính những trang đó hiện chữ thường và vẫn dùng được; đã mua thử một món ở chế độ này.",
+      "Trang nào cũng có tiếng Anh và tiếng Việt. Tiếng Anh đã xem trong client; tiếng Việt đã xem trong client với các trang chính, menu ESC và bốn cuộc trò chuyện, phần còn lại xem bằng ảnh dựng trước.",
+      "Bảng tin của quản trị viên ghi dấu ngoặc kép và `$(...)` như chữ thường, người không có quyền thì bị từ chối; khu vườn thử và toàn bộ datapack được gỡ sạch.",
+      "Log của client và máy chủ không có lỗi nào từ hai gói. Trình kiểm tra báo 0 lỗi khi xét chung cả hai."
+    ]
+  },
+  "limits": {
+    "en": [
+      "The new buttons, sliders and text fields apply to every vanilla screen while the resource pack is active. Minecraft cannot limit them to one menu.",
+      "Painted cards work with the mouse only. Back, Save, Buy and the answers are real buttons and also work with the keyboard.",
+      "Normal players cannot send free text to a datapack. The source folder has a Paper plugin with a painted form for that.",
+      "Vanilla buttons on the ESC screen can be renamed and restyled, but not moved or removed. Languages other than English and Vietnamese keep the vanilla words and do not get the window there.",
+      "Daily gifts follow Minecraft days, because a datapack has no real clock.",
+      "Made for 1.21.11 and not run on 26.x."
+    ],
+    "vi": [
+      "Nút, thanh trượt và ô nhập mới áp dụng cho mọi màn hình của game khi gói tài nguyên đang bật. Minecraft không cho giới hạn trong một menu.",
+      "Các thẻ vẽ chỉ bấm được bằng chuột. Nút Quay lại, Lưu, Mua và các câu trả lời là nút thật nên dùng được cả bàn phím.",
+      "Người chơi thường không thể gửi chữ tự do cho datapack. Thư mục mã nguồn có sẵn một plugin Paper với bảng nhập được vẽ riêng cho việc đó.",
+      "Các nút gốc trên màn hình ESC đổi được tên và kiểu dáng, nhưng không dời hay bỏ đi được. Ngôn ngữ khác tiếng Anh và tiếng Việt giữ nguyên chữ gốc và không có khung ở màn hình này.",
+      "Quà mỗi ngày tính theo ngày trong Minecraft, vì datapack không biết giờ thật.",
+      "Làm cho 1.21.11, chưa chạy thử trên 26.x."
+    ]
+  },
+  "extra": [
+    {
+      "title": {
+        "en": "Other worlds, same tool",
+        "vi": "Thế giới khác, cùng một công cụ"
+      },
+      "text": {
+        "en": [
+          "Each of these sets is one JSON file. Frames, buttons, portraits and icons come from the kit; no picture was drawn by hand."
+        ],
+        "vi": [
+          "Mỗi bộ dưới đây chỉ là một file JSON. Khung, nút, chân dung và biểu tượng đều do bộ công cụ vẽ, không có hình nào vẽ tay."
+        ]
+      },
+      "media": [
+        {
+          "file": "theme-computer.webp",
+          "alt": {
+            "en": "A ship computer answers the player",
+            "vi": "Máy tính của tàu trả lời người chơi"
+          }
+        },
+        {
+          "file": "theme-crew.webp",
+          "alt": {
+            "en": "Crew list with an astronaut, a robot and the computer",
+            "vi": "Danh sách phi hành đoàn: phi hành gia, robot và máy tính"
+          }
+        },
+        {
+          "file": "theme-supplies.webp",
+          "alt": {
+            "en": "Supplies terminal",
+            "vi": "Quầy tiếp tế trên trạm"
+          }
+        },
+        {
+          "file": "theme-crypt.webp",
+          "alt": {
+            "en": "A skeleton keeper in a stone crypt",
+            "vi": "Người giữ mộ xương trong hầm đá"
+          }
+        }
+      ]
+    }
+  ]
+}

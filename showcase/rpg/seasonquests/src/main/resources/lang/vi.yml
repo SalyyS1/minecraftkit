@@ -1,0 +1,130 @@
+npc:
+  mira:
+    name: '<#F29BB2>Mira'
+    greeting: 'Cẩn thận mấy luống cây con nhé! Nào, hôm nay bạn giúp tôi được gì đây?'
+    idle: 'Hôm nay khu vườn yên ắng quá. Ngồi nghỉ một lát đi, tốt cho bạn đấy.'
+  koa:
+    name: '<#1FA7A0>Koa'
+    greeting: 'Thủy triều đang đổi. Rảnh giúp bác thuyền chài này một tay không?'
+    idle: 'Chẳng con nào cắn câu. Nghề chài là vậy đó.'
+  rowan:
+    name: '<#D9662B>Rowan'
+    greeting: 'Nói to lên, lò rèn ồn lắm. Muốn kiếm việc à?'
+    idle: 'Xong hết đơn hàng rồi. Khi nào có đồ hỏng thì quay lại.'
+  isolde:
+    name: '<#7FB7E6>Isolde'
+    greeting: 'Các vì sao báo rằng sẽ có người đến. Chúng không nói là ai.'
+    idle: 'Đêm nay nhiều mây. Ta sẽ đợi. Các vì sao vốn kiên nhẫn.'
+place:
+  pier: bến tàu cũ
+  observatory: đài thiên văn
+mob:
+  withered_husk: '<#C9A27A>Xác Khô Héo'
+  rot_archer: '<#B58BC0>Cung Thủ Mục Rữa'
+  root_brute: '<#C9A27A>Quái Rễ Cây'
+  hollow_gardener: '<#C83228>Người Làm Vườn Rỗng Hồn'
+quest:
+  accepted: '<gray>Nhiệm vụ mới: <quest>'
+  abandoned: '<gray>Đã bỏ nhiệm vụ: <quest>'
+  ready: '<#7FB069>Xong rồi! <gray>Quay lại gặp <npc><gray>: <quest>'
+  finished: '<#7FB069>Hoàn thành nhiệm vụ'
+  first_bloom:
+    name: '<#F29BB2>Nụ Hoa Đầu Tiên'
+    text: 'Đêm nào cũng có thứ gì đó giẫm nát luống hoa của tôi. Hãy đuổi lũ zombie đi và mang về ba bông tulip hồng để tôi trồng lại.'
+    done: 'Tulip đây rồi! Sau hàng rào cũng hết tiếng rên rỉ. Mấy cánh hoa này là của bạn, xứng đáng lắm.'
+  still_waters:
+    name: '<#1FA7A0>Mặt Nước Lặng'
+    text: 'Thuyền của bác buộc ở bến tàu cũ. Ra xem nó còn nổi không, tiện thể mang về ba con cá tuyết nhé.'
+    done: 'Còn nổi à? Ha! Vậy bữa tối bác mời. À không, cháu mời chứ, cá của cháu mà.'
+  warm_hands:
+    name: '<#D9662B>Đôi Tay Ấm'
+    text: 'Lò rèn nguội ngắt. Ta cần than, cần dẹp đám bộ xương trên đường, và cần ai đó hỏi Koa xem móc câu của ta đâu rồi.'
+    done: 'Thấy nóng chưa? Lửa ra lửa phải như thế. Làm tốt lắm.'
+  star_map:
+    name: '<#7FB7E6>Bản Đồ Sao'
+    text: 'Hãy lên đài thiên văn và nhìn về phương nam. Rồi hỏi Mira xem hoa của cô ấy có nở sớm không. Ta e là mình đã biết câu trả lời.'
+    done: 'Nở sớm hết cả. Vậy là đúng rồi. Mùa Héo Úa đang trở lại.'
+  the_withering:
+    name: '<#C83228>Mùa Héo Úa'
+    text: 'Ông ấy từng là người làm vườn. Giờ chạm vào thứ gì, thứ đó chết. Hãy vượt qua lũ tay sai trong đấu trường và cho Người Làm Vườn Rỗng Hồn được yên nghỉ.'
+    done: 'Bạn có ngửi thấy không? Mưa rơi trên đất sống. Bốn Mùa nợ bạn nhiều hơn vài cánh hoa.'
+  daily_weeding:
+    name: 'Nhổ Cỏ'
+    text: 'Cỏ dại quanh đây biết đi đấy. Dọn giúp tôi tám con zombie, và đừng giẫm lên hoa hồng.'
+    done: 'Gọn gàng quá! Bạn mà làm vườn thì hợp lắm.'
+  daily_bouquet:
+    name: 'Bó Hoa Nhỏ'
+    text: 'Hôm nay sinh nhật một người. Mà ngày nào chẳng là sinh nhật ai đó. Bốn bông bồ công anh và bốn bông anh túc là đủ.'
+    done: 'Đẹp quá. Họ sẽ không đoán được là bạn hái đâu.'
+  daily_catch:
+    name: 'Mẻ Cá Hôm Nay'
+    text: 'Chợ cần cá hồi, còn bác cần chợp mắt. Năm con là cả hai cùng vui.'
+    done: 'Cá còn tươi nữa. Mai nhớ gọi bác dậy nhé.'
+  daily_firewood:
+    name: 'Củi Đốt Lò'
+    text: 'Mười sáu khúc gỗ sồi, loại khô. Lò rèn không quan tâm rìu của cậu xịn cỡ nào, chỉ cần gỗ thôi.'
+    done: 'Chừng này đủ cháy đến sáng. Cảm ơn nhé.'
+  daily_letters:
+    name: 'Hai Lá Thư'
+    text: 'Một lá cho Koa, một lá cho Rowan. Đừng đọc trộm. Chỉ là chuyện thời tiết thôi, nhưng vẫn đừng đọc.'
+    done: 'Giao rồi à? Tốt. Vậy tuyết rơi sẽ không làm ai bất ngờ nữa.'
+objective:
+  kill: '• Hạ <target> <progress>/<amount>'
+  collect: '• Mang về <target> <progress>/<amount>'
+  reach: '• Đi đến <target>'
+  talk: '• Nói chuyện với <target>'
+reward:
+  petals: '<gray>Phần thưởng: <#F29BB2><petals> cánh hoa'
+  petals-and-experience: '<gray>Phần thưởng: <#F29BB2><petals> cánh hoa</#F29BB2> và <#F2B134><experience> kinh nghiệm'
+dialog:
+  accept: '<green>Để tôi lo'
+  hand-in: '<gold>Của bạn đây'
+  abandon: '<red>Tôi bỏ nhiệm vụ này'
+  goodbye: Tạm biệt
+  close: Đóng
+  mark:
+    ready: '<green>? <quest>'
+    new: '<gold>! <quest>'
+    daily: '<aqua>Hằng ngày: <quest>'
+    active: '<gray>… <quest>'
+log:
+  title: Sổ nhiệm vụ
+  petals: '<#F29BB2>Cánh hoa: <petals>'
+  daily: '<#F2B134>Hôm nay'
+  daily-open: '<white><quest></white> <gray>nhận từ <npc>'
+  daily-done: '<dark_gray><st><quest></st>'
+  abandon: '<red>Bỏ nhiệm vụ: <quest>'
+tracker:
+  title: '<b><gradient:#F29BB2:#F2B134:#7FB7E6>Bốn Mùa'
+  petals: '<#F29BB2>Cánh hoa: <petals>'
+  return: '<#7FB069>• Quay lại gặp <npc>'
+withering:
+  start: '<#C83228>Mặt đất ngả màu tro. Mùa Héo Úa bắt đầu sau <seconds> giây!'
+  break: '<gray>Không khí lặng xuống. Đợt tấn công kế tiếp sau <seconds> giây.'
+  wave: {title: '<#C83228>Đợt <wave>', subtitle: '<gray>trên tổng số <waves> đợt'}
+  boss: {title: '<#C83228>Người Làm Vườn Rỗng Hồn', subtitle: '<gray>Hãy rời khỏi vùng đất đỏ'}
+  won: {title: '<#7FB069>Mùa xuân trở lại', subtitle: '<gray>Mùa Héo Úa đã kết thúc'}
+  lost: {title: '<dark_gray>Vạn vật héo tàn', subtitle: '<gray>Hãy thử lại khi bạn sẵn sàng'}
+  bar:
+    countdown: '<#C83228>Mùa Héo Úa bắt đầu sau <seconds>'
+    break: '<gray>Đợt kế tiếp sau <seconds>'
+    wave: '<#C83228>Đợt <wave> · còn <count>'
+journal:
+  loading: '<gray>Đang tải nhiệm vụ của bạn, hãy thử lại sau giây lát.'
+  failed: '<red>Không tải được nhiệm vụ nên tính năng này tạm tắt. Tiến trình của bạn vẫn an toàn. Hãy báo cho quản trị viên.'
+command:
+  players-only: '<red>Chỉ người chơi mới dùng được lệnh này.'
+  unknown: '<red>Không có "<id>".'
+  tracker-on: '<gray>Đã bật bảng theo dõi nhiệm vụ.'
+  tracker-off: '<gray>Đã tắt bảng theo dõi nhiệm vụ. Bật lại bằng /quests track.'
+  npc-placed: '<gray>Đã đặt <white><npc></white> tại đây.'
+  npc-removed: '<gray>Đã xóa <white><npc></white>.'
+  place-set: '<gray>Địa điểm <white><place></white> giờ nằm ở đây.'
+  petals-given: '<gray>Đã tặng <white><amount></white> cánh hoa.'
+  arena-set: '<gray>Tâm đấu trường ở đây. Xung quanh cần bằng phẳng trong bán kính <white><radius></white> khối.'
+  arena-missing: '<red>Hãy đứng giữa đấu trường và dùng /withering arena trước.'
+  withering-started: '<gray>Mùa Héo Úa đã bắt đầu.'
+  withering-running: '<red>Mùa Héo Úa đang diễn ra rồi.'
+  withering-stopped: '<gray>Đã dừng Mùa Héo Úa.'
+  reloaded: '<green>Đã tải lại SeasonQuests.'
+  reload-failed: '<red>Chưa có gì thay đổi. Hãy sửa lỗi này trước:<newline><gray><problems>'

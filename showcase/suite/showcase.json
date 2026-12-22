@@ -1,0 +1,107 @@
+{
+  "id": "suite",
+  "skill": "mc-suite",
+  "title": {
+    "en": "Season Pipeline",
+    "vi": "Dây chuyền Bốn Mùa"
+  },
+  "tagline": {
+    "en": "Seven small tools, one script, one finished resource pack",
+    "vi": "Bảy công cụ nhỏ, một script, ra một resource pack hoàn chỉnh"
+  },
+  "what": {
+    "en": "One script takes the raw files of the Four Seasons project and runs seven command-line tools on them. It turns pictures into chat icons, brings an old item pack up to 1.21.11, adds a screen effect, merges everything and checks the pack, a plugin, the server settings and a log. You can read the real output of every step.",
+    "vi": "Một script nhận các file thô của dự án Bốn Mùa rồi chạy lần lượt bảy công cụ dòng lệnh. Nó biến ảnh thành biểu tượng trong khung chat, nâng gói vật phẩm cũ lên 1.21.11, thêm một hiệu ứng màn hình, gộp tất cả lại, sau đó kiểm tra gói, một plugin, cấu hình server và một file log. Bước nào cũng xem được kết quả thật."
+  },
+  "prompt": {
+    "en": "Build one script that migrates my old item pack to 1.21.11, makes chat icons, merges everything into one pack and checks the pack, my plugin and my server config.",
+    "vi": "Viết một script chuyển gói vật phẩm cũ của tôi lên 1.21.11, tạo biểu tượng cho khung chat, gộp thành một pack và kiểm tra cả pack, plugin lẫn cấu hình server."
+  },
+  "files": [
+    {
+      "file": "season-pipeline.zip",
+      "label": {
+        "en": "Script and sample project",
+        "vi": "Script và dự án mẫu"
+      },
+      "size": 20970
+    }
+  ],
+  "media": [
+    {
+      "file": "icons-in-game.webp",
+      "alt": {
+        "en": "Season icons in chat, in the hotbar and floating on the plaza, in the real game",
+        "vi": "Biểu tượng mùa trong khung chat, trên thanh vật phẩm và lơ lửng ở quảng trường, chụp trong game thật"
+      }
+    },
+    {
+      "file": "report.webp",
+      "alt": {
+        "en": "Report: twelve steps, all as planned",
+        "vi": "Báo cáo: mười hai bước, tất cả đúng kế hoạch"
+      }
+    },
+    {
+      "file": "merge-step.webp",
+      "alt": {
+        "en": "The real output of the merge step",
+        "vi": "Kết quả thật của bước gộp pack"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Install Java 21 and Python 3.10, or newer.",
+      "Unzip the folder and run python3 pipeline.py --fetch once. It downloads the tools and checks their checksums.",
+      "Run python3 pipeline.py. It works offline from now on.",
+      "Open out/report.html."
+    ],
+    "vi": [
+      "Cài Java 21 và Python 3.10 trở lên.",
+      "Giải nén rồi chạy python3 pipeline.py --fetch một lần để tải công cụ và kiểm tra mã băm.",
+      "Chạy python3 pipeline.py. Từ giờ không cần mạng nữa.",
+      "Mở out/report.html."
+    ]
+  },
+  "how": {
+    "en": [
+      "Each step names the text that must appear and the exit code it expects. Exit code 0 alone does not count.",
+      "Three steps have to find a problem. A check that cannot fail proves nothing.",
+      "The merged pack is built twice and must be the same, byte for byte.",
+      "Version and SHA-256 of every tool are fixed in tools.json."
+    ],
+    "vi": [
+      "Mỗi bước đều ghi rõ dòng chữ phải xuất hiện và mã thoát mong đợi. Chỉ có mã thoát 0 thì chưa tính là đạt.",
+      "Ba bước bắt buộc phải tìm ra lỗi, vì phép kiểm tra không bao giờ báo lỗi thì chẳng chứng minh được gì.",
+      "Pack được gộp hai lần và phải giống nhau từng byte.",
+      "Phiên bản và mã SHA-256 của mọi công cụ được ghim trong tools.json."
+    ]
+  },
+  "tested": {
+    "en": [
+      "All 12 steps gave the expected result with seven released tools, offline, in about 5 s of tool time.",
+      "The finished pack loaded in the real 1.21.11 client: icons in chat, tokens in the hotbar and in the world.",
+      "Merging twice gave the same file.",
+      "With one texture deleted, the run failed and named the missing file."
+    ],
+    "vi": [
+      "Cả 12 bước đều cho đúng kết quả mong đợi với bảy công cụ đã phát hành, không cần mạng, tổng cộng khoảng 5 giây.",
+      "Pack hoàn chỉnh nạp được trong client 1.21.11 thật: biểu tượng trong chat, vật phẩm trên thanh và ngoài thế giới.",
+      "Gộp hai lần cho ra cùng một file.",
+      "Khi xóa một ảnh, script báo lỗi và chỉ đúng file bị thiếu."
+    ]
+  },
+  "limits": {
+    "en": [
+      "Three of the ten tools are left out: mcstage has no download, texlab has no release or licence, rp-engine is not public.",
+      "The tools read files. Lag and leaks only show on a running server; use the QA report for that.",
+      "The screen effect is only checked, not shown: 1.21.11 has no command to start it."
+    ],
+    "vi": [
+      "Ba trong mười công cụ không có mặt: mcstage chưa có bản tải, texlab chưa phát hành và không có giấy phép, rp-engine không công khai.",
+      "Các công cụ này chỉ đọc file. Lag và rò rỉ chỉ lộ ra khi server chạy, việc đó dùng Báo cáo kiểm thử plugin.",
+      "Hiệu ứng màn hình chỉ được kiểm tra chứ không trình diễn, vì 1.21.11 không có lệnh để bật."
+    ]
+  }
+}

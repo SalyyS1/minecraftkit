@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/paper"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "seasons:item/spring_token"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "seasons:item/summer_token"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "seasons:item/autumn_token"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "seasons:item/winter_token"
+    }
+  ]
+}

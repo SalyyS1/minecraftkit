@@ -1,0 +1,62 @@
+[01:43:08 INFO]: Starting minecraft server version 1.21.11
+[01:43:08 INFO]: This server is running Paper version 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) (Implementing API version 1.21.11-R0.1-SNAPSHOT)
+[01:43:09 INFO]: [BrokenGreeter] Loading server plugin BrokenGreeter v1.0.0
+[01:43:10 INFO]: [BrokenGreeter] Enabling BrokenGreeter v1.0.0
+[01:43:10 INFO]: Done (12.161s)! For help, type "help"
+[01:43:16 INFO]: UUID of player QaBot01 is ee4aeec0-cd5e-338c-a206-4468b081a47d
+[01:43:17 ERROR]: Could not pass event PlayerJoinEvent to BrokenGreeter v1.0.0
+java.lang.NullPointerException: Cannot invoke "String.replace(java.lang.CharSequence, java.lang.CharSequence)" because the return value of "org.bukkit.configuration.file.FileConfiguration.getString(String)" is null
+	at broken-greeter.jar//io.github.salyys1.seasons.brokengreeter.BrokenGreeter.greet(BrokenGreeter.java:35) ~[?:?]
+	at co.aikar.timings.TimedEventExecutor.execute(TimedEventExecutor.java:80) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at org.bukkit.plugin.RegisteredListener.callEvent(RegisteredListener.java:71) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at io.papermc.paper.plugin.manager.PaperEventManager.callEvent(PaperEventManager.java:54) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at io.papermc.paper.plugin.manager.PaperPluginManagerImpl.callEvent(PaperPluginManagerImpl.java:131) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at org.bukkit.plugin.SimplePluginManager.callEvent(SimplePluginManager.java:628) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at net.minecraft.server.players.PlayerList.placeNewPlayer(PlayerList.java:241) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.config.PrepareSpawnTask$Ready.spawn(PrepareSpawnTask.java:310) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.config.PrepareSpawnTask.spawnPlayer(PrepareSpawnTask.java:138) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.ServerConfigurationPacketListenerImpl.handleConfigurationFinished(ServerConfigurationPacketListenerImpl.java:207) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket.handle(ServerboundFinishConfigurationPacket.java:22) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket.handle(ServerboundFinishConfigurationPacket.java:8) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.PacketProcessor$ListenerAndPacket.handle(PacketProcessor.java:99) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.PacketProcessor.executeSinglePacket(PacketProcessor.java:33) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.pollTask(MinecraftServer.java:1499) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.recordTaskExecutionTimeWhileWaiting(MinecraftServer.java:1225) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1341) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:388) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[?:?]
+[01:43:17 INFO]: QaBot02 joined the game
+[01:43:17 ERROR]: Could not pass event PlayerJoinEvent to BrokenGreeter v1.0.0
+java.lang.NullPointerException: Cannot invoke "String.replace(java.lang.CharSequence, java.lang.CharSequence)" because the return value of "org.bukkit.configuration.file.FileConfiguration.getString(String)" is null
+	at broken-greeter.jar//io.github.salyys1.seasons.brokengreeter.BrokenGreeter.greet(BrokenGreeter.java:35) ~[?:?]
+	at co.aikar.timings.TimedEventExecutor.execute(TimedEventExecutor.java:80) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at org.bukkit.plugin.RegisteredListener.callEvent(RegisteredListener.java:71) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at io.papermc.paper.plugin.manager.PaperEventManager.callEvent(PaperEventManager.java:54) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at io.papermc.paper.plugin.manager.PaperPluginManagerImpl.callEvent(PaperPluginManagerImpl.java:131) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at org.bukkit.plugin.SimplePluginManager.callEvent(SimplePluginManager.java:628) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+	at net.minecraft.server.players.PlayerList.placeNewPlayer(PlayerList.java:241) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.config.PrepareSpawnTask$Ready.spawn(PrepareSpawnTask.java:310) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.config.PrepareSpawnTask.spawnPlayer(PrepareSpawnTask.java:138) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.network.ServerConfigurationPacketListenerImpl.handleConfigurationFinished(ServerConfigurationPacketListenerImpl.java:207) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket.handle(ServerboundFinishConfigurationPacket.java:22) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.protocol.configuration.ServerboundFinishConfigurationPacket.handle(ServerboundFinishConfigurationPacket.java:8) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.PacketProcessor$ListenerAndPacket.handle(PacketProcessor.java:99) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.network.PacketProcessor.executeSinglePacket(PacketProcessor.java:33) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.runAllTasksAtTickStart(MinecraftServer.java:1180) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.processPacketsAndTick(MinecraftServer.java:1666) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1335) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at net.minecraft.server.MinecraftServer.lambda$spin$2(MinecraftServer.java:388) ~[paper-1.21.11.jar:1.21.11-133-55000b1]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[?:?]
+[01:43:17 INFO]: QaBot01 joined the game
+[01:43:28 INFO]: UUID of player QaBot01 is ee4aeec0-cd5e-338c-a206-4468b081a47d
+[01:43:29 INFO]: QaBot01 joined the game
+[01:43:29 INFO]: QaBot02 joined the game
+[01:43:32 INFO]: UUID of player QaBot01 is ee4aeec0-cd5e-338c-a206-4468b081a47d
+[01:43:33 INFO]: QaBot01 joined the game
+[01:43:33 INFO]: QaBot02 joined the game
+[01:43:36 INFO]: UUID of player QaBot01 is ee4aeec0-cd5e-338c-a206-4468b081a47d
+[01:43:36 INFO]: QaBot01 joined the game
+[01:43:37 INFO]: QaBot02 joined the game
+[01:43:39 INFO]: Stopping server
+[01:43:39 INFO]: [BrokenGreeter] Disabling BrokenGreeter v1.0.0
+[01:43:40 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved

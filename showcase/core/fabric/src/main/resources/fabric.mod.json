@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "seasoncore",
+  "version": "${version}",
+  "name": "SeasonCore",
+  "description": "A season clock with a boss bar and /season. Server side only: vanilla clients can join.",
+  "authors": ["SalyyS1"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.salyys1.seasons.core.fabric.SeasonCoreMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "fabric-api": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}

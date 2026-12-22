@@ -1,0 +1,215 @@
+{
+  "id": "pack",
+  "skill": "mc-pack",
+  "title": {
+    "en": "Four Seasons Pack",
+    "vi": "Gói tài nguyên Bốn Mùa"
+  },
+  "tagline": {
+    "en": "Weapons with effects, 3D helmets and wings, drawn menus and a full HUD on a server without plugins or mods.",
+    "vi": "Vũ khí có hiệu ứng, mũ 3D và cánh, menu vẽ riêng, HUD đầy đủ trên máy chủ không plugin, không mod."
+  },
+  "what": {
+    "en": "A resource pack and a datapack for Minecraft 1.21.11. Sixteen flat and four 3D weapons each play their own effect when they hit or when you charge them. Four armour sets come with a 3D helmet, wings on the back and a line of light that runs over the metal. There are 19 items that move or react, seven drawn menus beside the almanac, and a HUD with bars, compass, quest line, companions and a region map. All pixels are drawn by code; the same tool makes any other theme. The second download, a desert pirate pack, is one JSON file.",
+    "vi": "Một resource pack và một datapack cho Minecraft 1.21.11. Mười sáu vũ khí phẳng và bốn vũ khí 3D, món nào cũng có hiệu ứng riêng khi đánh trúng hoặc khi giữ chuột tụ lực. Bốn bộ giáp có mũ 3D, cánh sau lưng và vệt sáng chạy dọc thân giáp. Ngoài ra còn 19 vật phẩm biết chuyển động hoặc phản ứng, bảy menu vẽ riêng bên cạnh cuốn niên lịch, cùng HUD gồm các thanh chỉ số, la bàn, dòng nhiệm vụ, đồng đội và bản đồ vùng. Mọi điểm ảnh đều do mã vẽ ra; cũng công cụ đó làm được mọi chủ đề khác. Gói tải thứ hai, cướp biển sa mạc, chỉ gồm một file JSON."
+  },
+  "prompt": {
+    "en": "Make an RPG resource pack and datapack for my four-season server on 1.21.11: 2D weapons with slash effects, armour with 3D helmets and wings, animated items, shop, skill tree, quest and bank menus, and a full HUD. No plugins.",
+    "vi": "Làm resource pack và datapack RPG cho máy chủ bốn mùa của tôi, bản 1.21.11: vũ khí 2D có hiệu ứng chém, giáp với mũ 3D và cánh, vật phẩm động, menu cửa hàng, cây kỹ năng, nhiệm vụ, ngân hàng và HUD đầy đủ. Không dùng plugin."
+  },
+  "files": [
+    {
+      "file": "four-seasons-pack.zip",
+      "label": {
+        "en": "Resource pack + datapack",
+        "vi": "Resource pack + datapack"
+      },
+      "size": "897 KB"
+    },
+    {
+      "file": "desert-pirate-pack.zip",
+      "label": {
+        "en": "Second example: desert pirates, with its JSON",
+        "vi": "Ví dụ thứ hai: cướp biển sa mạc, kèm file JSON"
+      },
+      "size": "220 KB"
+    },
+    {
+      "file": "four-seasons-pack-source.zip",
+      "label": {
+        "en": "Python source, with the pack tool",
+        "vi": "Mã nguồn Python, kèm công cụ tạo gói"
+      },
+      "size": "221 KB"
+    }
+  ],
+  "media": [
+    {
+      "file": "hero.webp",
+      "alt": {
+        "en": "Four figures in the spring, summer, autumn and winter armour with 3D helmets and weapons in front of a red gate",
+        "vi": "Bốn nhân vật mặc giáp xuân, hạ, thu, đông với mũ 3D và vũ khí, đứng trước cổng đỏ"
+      }
+    },
+    {
+      "file": "harvest-moon.webp",
+      "alt": {
+        "en": "A figure in antlered autumn armour swings a scythe and a ring of orange light runs around it",
+        "vi": "Nhân vật mặc giáp mùa thu đội mũ gạc hươu vung lưỡi hái, vòng sáng cam quét quanh người"
+      }
+    },
+    {
+      "file": "polestar.webp",
+      "alt": {
+        "en": "Winter armour on a glowing magic circle at night while a column of light with golden stars rises beside it",
+        "vi": "Giáp mùa đông đứng trên vòng phép phát sáng trong đêm, bên cạnh là cột sáng với những ngôi sao vàng"
+      }
+    },
+    {
+      "file": "hud.webp",
+      "alt": {
+        "en": "First-person view with companion plates, compass, quest line, region map, bars above the hotbar and a petal purse",
+        "vi": "Góc nhìn thứ nhất với khung đồng đội, la bàn, dòng nhiệm vụ, bản đồ vùng, các thanh chỉ số trên hotbar và túi cánh hoa"
+      }
+    },
+    {
+      "file": "wings.webp",
+      "alt": {
+        "en": "Armour seen from behind: fins and a leaf cloak on the back",
+        "vi": "Giáp nhìn từ phía sau: vây cá và áo choàng lá trên lưng"
+      }
+    },
+    {
+      "file": "skills.webp",
+      "alt": {
+        "en": "Skill tree menu in a double chest with gold links between unlocked skills",
+        "vi": "Menu cây kỹ năng trong rương đôi, đường nối vàng giữa các kỹ năng đã mở"
+      }
+    },
+    {
+      "file": "shop.webp",
+      "alt": {
+        "en": "Shop menu with goods, page buttons, a sell button and a tooltip in the spring style",
+        "vi": "Menu cửa hàng với hàng hóa, nút lật trang, nút bán và khung chú thích kiểu mùa xuân"
+      }
+    },
+    {
+      "file": "forge.webp",
+      "alt": {
+        "en": "Forge menu with two ingredients, a progress bar and the finished sword",
+        "vi": "Menu lò rèn với hai nguyên liệu, thanh tiến trình và thanh kiếm thành phẩm"
+      }
+    },
+    {
+      "file": "gallery.webp",
+      "alt": {
+        "en": "Gallery wall with flat season weapons and animated flasks on shelves below",
+        "vi": "Bức tường trưng bày vũ khí phẳng bốn mùa, bên dưới là các bình thuốc động"
+      }
+    },
+    {
+      "file": "pirate.webp",
+      "alt": {
+        "en": "Second example: a captain with a skull hat, a deckhand and a sultan on a beach",
+        "vi": "Ví dụ thứ hai: thuyền trưởng đội mũ đầu lâu, một thủy thủ và một vị sultan trên bãi biển"
+      }
+    },
+    {
+      "file": "pirate-cape.webp",
+      "alt": {
+        "en": "The captain from behind with a skull on the cape",
+        "vi": "Thuyền trưởng nhìn từ phía sau, áo choàng có hình đầu lâu"
+      }
+    },
+    {
+      "file": "pirate-map.webp",
+      "alt": {
+        "en": "Treasure map menu with dunes, a dashed route and items on the stops",
+        "vi": "Menu bản đồ kho báu với cồn cát, đường đi nét đứt và vật phẩm ở từng chặng"
+      }
+    },
+    {
+      "file": "clip.mp4",
+      "alt": {
+        "en": "Weapon effects on all four islands: arcs, rings, a water spout, a ground impact and a star beam",
+        "vi": "Hiệu ứng vũ khí trên cả bốn đảo: nhát chém, vòng quét, cột nước, cú nện đất và chùm sao"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Unzip four-seasons-pack.zip. Keep the two zips inside it zipped.",
+      "Put four-seasons-data.zip into the world's datapacks folder and restart the world or server.",
+      "Put four-seasons-resources.zip into .minecraft/resourcepacks and switch it on, or host it and set resource-pack in server.properties.",
+      "Run /function seasons:gallery/build on open ground to see everything, /function seasons:kit/arsenal for the weapons, /function seasons:demo/effects for all effects and /function seasons:demo/status for the HUD."
+    ],
+    "vi": [
+      "Giải nén four-seasons-pack.zip, giữ nguyên hai file zip bên trong.",
+      "Chép four-seasons-data.zip vào thư mục datapacks của thế giới rồi khởi động lại thế giới hoặc máy chủ.",
+      "Chép four-seasons-resources.zip vào .minecraft/resourcepacks và bật lên, hoặc đưa file lên web rồi điền resource-pack trong server.properties.",
+      "Gõ /function seasons:gallery/build ở chỗ đất trống để xem tất cả, /function seasons:kit/arsenal để nhận vũ khí, /function seasons:demo/effects để xem mọi hiệu ứng và /function seasons:demo/status để bật HUD."
+    ]
+  },
+  "how": {
+    "en": [
+      "An effect is an item display that shows one picture per tick from a sprite sheet. The server sends one number, and nothing runs while no effect is alive.",
+      "The helmet is an item model on the head. The wings are the wings layer of the equipment file, so they swing with the body. The moving light is an animated armour trim sprite.",
+      "Menus are one large font glyph in the container name. The title is still plain text for players without the pack.",
+      "HUD parts are glyphs in the action bar and in the name of an invisible boss bar. The parts in the screen corners use core shaders.",
+      "The whole collection is a description of names and colours for scripts/pack_kit.py; change the colours and build your own."
+    ],
+    "vi": [
+      "Mỗi hiệu ứng là một item display lần lượt hiện từng khung hình, mỗi tick một khung. Máy chủ chỉ gửi một con số, và khi không có hiệu ứng nào thì không lệnh nào chạy.",
+      "Mũ giáp là mô hình vật phẩm đặt trên đầu. Cánh là lớp wings trong file equipment nên đung đưa theo thân người. Vệt sáng là sprite động của armour trim.",
+      "Mỗi menu là một ký tự font khổ lớn nằm trong tên rương. Người chơi không cài gói vẫn đọc được tiêu đề bằng chữ thường.",
+      "Các phần của HUD là ký tự trên action bar và trong tên của một boss bar vô hình. Những phần nằm ở góc màn hình dùng core shader.",
+      "Cả bộ sưu tập chỉ là bản mô tả gồm tên và màu sắc cho scripts/pack_kit.py; đổi màu là có ngay gói của riêng bạn."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Loaded on Paper 1.21.11 with the vanilla 1.21.11 client: no error or warning about this pack on either side.",
+      "All sixteen flat weapons viewed in first person; 21 of the 28 effects viewed in motion. Hitting a cow, charging a sword and an arrow hit each played their effect.",
+      "All four armour sets viewed from the front and the back, with the light line and the wings.",
+      "All seven new menus opened. Shop, skill tree and HUD checked at GUI scale 2, 3 and 4 and in a 4:3 window; the Vietnamese titles were checked in the game.",
+      "With the pack switched off, menu titles and item names stay readable; item pictures are magenta.",
+      "pack_check.py reports zero errors and zero warnings for both packs, checked against the 1.21.11 client files.",
+      "From the first edition, not repeated with this build: all 39 recipes, the spring vault, the lantern, planters and Frostbite.",
+      "Second example: ten weapons in first person, three armour sets with capes, charged casts, a crossbow hit, menus and HUD, viewed in the same client.",
+      "All pictures and the clip come from the real game. The clip was recorded at half game speed and plays at double speed."
+    ],
+    "vi": [
+      "Đã chạy trên Paper 1.21.11 với client vanilla 1.21.11: log hai phía không có lỗi hay cảnh báo nào về gói này.",
+      "Đã xem cả mười sáu vũ khí phẳng ở góc nhìn thứ nhất; 21 trên 28 hiệu ứng đã được xem khi đang chuyển động. Đánh trúng một con bò, tụ lực bằng kiếm và bắn trúng bằng tên đều phát đúng hiệu ứng.",
+      "Cả bốn bộ giáp đã được xem từ trước và sau, gồm cả vệt sáng và cánh.",
+      "Đã mở cả bảy menu mới. Cửa hàng, cây kỹ năng và HUD đã được kiểm tra ở GUI scale 2, 3, 4 và trong cửa sổ 4:3; tiêu đề tiếng Việt đã được xem trong game.",
+      "Khi tắt gói, tiêu đề menu và tên vật phẩm vẫn đọc được; hình vật phẩm thành ô tím đen.",
+      "pack_check.py báo 0 lỗi và 0 cảnh báo cho cả hai gói, có đối chiếu với file của client 1.21.11.",
+      "Đã thử ở bản đầu tiên, chưa thử lại với bản này: 39 công thức, hòm mùa xuân, đèn lồng, chậu cây và phù phép Tê Cóng.",
+      "Ví dụ thứ hai: mười vũ khí ở góc nhìn thứ nhất, ba bộ giáp có áo choàng, đòn tụ lực, một phát nỏ trúng đích, menu và HUD đều đã xem trên cùng client.",
+      "Mọi ảnh và video đều quay từ game thật. Video được quay khi game chạy nửa tốc độ rồi phát nhanh gấp đôi."
+    ]
+  },
+  "limits": {
+    "en": [
+      "Made for 1.21.11 only; other versions have not been tested.",
+      "Players must accept the pack. Without it items are magenta cubes, although their names stay readable.",
+      "Menus are pictures behind real containers, so players can take the items. Locked slots and working buttons need a plugin; a dialog is the vanilla alternative.",
+      "Effects are pictures only and deal no extra damage. A swing into the air triggers nothing, because a datapack cannot detect it.",
+      "Only head and back are 3D. Vanilla cannot attach 3D shapes to arms and legs.",
+      "The pack replaces the look of white and yellow boss bars for every plugin, and the text shaders. Merge it with other text-shader packs through core_shader_kit.py.",
+      "The region map is a picture with a turning arrow; it does not track the position. Mana, quest and companion bars show scores that you fill.",
+      "Vanilla recipes cannot ask for custom items as ingredients. Planters are entities, not blocks."
+    ],
+    "vi": [
+      "Chỉ làm cho 1.21.11; chưa thử trên phiên bản khác.",
+      "Người chơi phải nhận gói tài nguyên. Nếu không, vật phẩm sẽ thành khối tím đen dù tên vẫn đọc được.",
+      "Menu là hình nền của rương thật nên người chơi vẫn lấy được đồ. Muốn khóa ô và có nút bấm hoạt động thì cần plugin; dialog là lựa chọn thuần vanilla.",
+      "Hiệu ứng chỉ là hình ảnh, không gây thêm sát thương. Vung vũ khí vào không khí sẽ không có gì xảy ra vì datapack không nhận biết được.",
+      "Chỉ phần đầu và lưng là 3D. Vanilla không gắn được hình 3D vào tay và chân.",
+      "Gói thay giao diện boss bar trắng và vàng của mọi plugin, cùng các shader chữ. Muốn dùng chung với gói shader chữ khác, hãy gộp bằng core_shader_kit.py.",
+      "Bản đồ vùng là một bức hình có mũi tên xoay theo hướng nhìn, không theo dõi vị trí. Thanh mana, nhiệm vụ và đồng đội hiển thị điểm số do bạn tự gán.",
+      "Công thức vanilla không nhận vật phẩm tùy chỉnh làm nguyên liệu. Chậu cây là thực thể chứ không phải khối."
+    ]
+  }
+}

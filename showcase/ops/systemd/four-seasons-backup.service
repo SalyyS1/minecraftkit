@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the Four Seasons worlds
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/four-seasons
+ExecStart=/usr/bin/python3 /opt/four-seasons/seasons.py backup
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,78 @@
+class:
+  spring:
+    name: '<#F29BB2>Xuân · Kiếm Cánh Hoa'
+    description: Nhanh nhẹn, hiền hòa. Lướt vào, nở hoa hồi máu, kéo địch lại gần.
+  summer:
+    name: '<#1FA7A0>Hạ · Đinh Ba Thủy Triều'
+    description: Khống chế đám đông. Sóng lớn, xoáy nước rồi gọi mặt trời giáng xuống.
+  autumn:
+    name: '<#D9662B>Thu · Rìu Than Hồng'
+    description: Chậm mà nặng đòn. Nhát nào cũng đáng để chờ.
+  winter:
+    name: '<#7FB7E6>Đông · Thương Băng Giá'
+    description: Đánh từ xa bằng thương băng, tường băng và bão tuyết.
+  chosen: '<#FFF8EC>Bạn đã chọn <class><#FFF8EC>. Cầm vũ khí và bấm chuột theo combo:'
+  skill-line: '<gray>[<white><combo></white>] <skill></gray> <dark_gray>Cấp <level></dark_gray> <gray><description>'
+weapon:
+  spring: {name: '<#F29BB2>Kiếm Cánh Hoa', lore: '<gray>Thoảng hương buổi sáng ấm đầu tiên của năm.'}
+  summer: {name: '<#1FA7A0>Đinh Ba Thủy Triều', lore: '<gray>Vị muối biển chưa bao giờ khô trên lưỡi.'}
+  autumn: {name: '<#D9662B>Rìu Than Hồng', lore: '<gray>Chạm vào vẫn ấm, kể cả giữa đêm.'}
+  winter: {name: '<#7FB7E6>Thương Băng Giá', lore: '<gray>Khẽ ngân lên khi trời đầy sao.'}
+skill:
+  petal_dash: {name: '<#F29BB2>Lướt Cánh Hoa', description: 'Lướt xuyên qua kẻ địch và chém mọi thứ xung quanh.'}
+  bloom_circle: {name: '<#F29BB2>Vòng Hoa Nở', description: 'Tạo khu vườn hồi máu cho mọi người đứng bên trong.'}
+  thorn_whip: {name: '<#F29BB2>Roi Gai', description: 'Gai mọc thành hàng và kéo kẻ địch về phía bạn.'}
+  tidal_wave: {name: '<#1FA7A0>Sóng Triều', description: 'Bức tường nước cuốn kẻ địch ra xa.'}
+  sun_flare: {name: '<#1FA7A0>Lửa Mặt Trời', description: 'Đánh dấu một điểm rồi thiêu nó bằng cột sáng.'}
+  whirlpool: {name: '<#1FA7A0>Xoáy Nước', description: 'Hút kẻ địch vào một chỗ và giữ chúng ở đó.'}
+  leaf_cyclone: {name: '<#D9662B>Lốc Lá', description: 'Bốn chiếc rìu xoay tròn theo bước chân bạn.'}
+  harvest_cleave: {name: '<#D9662B>Nhát Gặt', description: 'Lấy đà rồi chém một vòng cung rộng.'}
+  molten_slam: {name: '<#D9662B>Địa Chấn Nham Thạch', description: 'Nhảy lên và giáng xuống một vòng lửa đá.'}
+  frost_lance: {name: '<#7FB7E6>Thương Băng', description: 'Mũi thương băng xuyên thấu và làm chậm.'}
+  ice_wall: {name: '<#7FB7E6>Tường Băng', description: 'Dựng bức tường mà kẻ địch không thể vượt qua.'}
+  blizzard: {name: '<#7FB7E6>Bão Tuyết', description: 'Mưa băng trút xuống một vùng và làm chậm kẻ địch.'}
+tree:
+  keen_edge: Lưỡi Sắc
+  deep_well: Giếng Sâu
+  true_aim: Chuẩn Xác
+  wellspring: Mạch Nguồn
+  season_mastery: Tinh Thông Mùa
+  swift_seasons: Mùa Vội
+bonus:
+  power: '+<amount> sát thương và hồi máu mỗi bậc'
+  cooldown: '-<amount> thời gian hồi chiêu mỗi bậc'
+  max_mana: '+<amount> mana tối đa mỗi bậc'
+  mana_regen: '+<amount> mana mỗi giây cho mỗi bậc'
+  critical_chance: '+<amount> tỉ lệ chí mạng mỗi bậc'
+mob:
+  petal_husk: '<#F29BB2>Xác Cánh Hoa'
+  tide_drowned: '<#1FA7A0>Thủy Thi Triều Dâng'
+  ember_reaper: '<#D9662B>Kẻ Gặt Than Hồng'
+  frost_wisp: '<#7FB7E6>U Linh Băng'
+  orchard_brute: '<#F2B134>Hộ Vệ Vườn Cổ'
+menu:
+  close: Đóng
+  class: {title: Chọn mùa của bạn}
+  tree:
+    title: Cây kỹ năng
+    points: 'Cấp <white><level></white> · Điểm còn lại: <green><points></green>'
+    requires: '<gray>Cần <node> bậc <rank>'
+level:
+  up: '<#F2B134>Lên cấp <level>! <#FFF8EC>Điểm còn lại: <points>. Cộng điểm bằng <click:run_command:"/blades tree"><u>/blades tree</u></click>'
+cast:
+  wrong-weapon: '<gray>Hãy cầm vũ khí đúng mùa của bạn để dùng chiêu này. Chọn mùa bằng /blades class.'
+  not-now: '<gray>Bây giờ bạn chưa thể dùng chiêu.'
+  locked: '<gray><skill> mở khóa ở cấp <white><level></white>.'
+  cooldown: '<gray><skill> sẽ sẵn sàng sau <white><seconds> giây</white>.'
+  mana: '<gray><skill> cần <white><mana></white> mana.'
+profile:
+  loading: '<gray>Đang tải hồ sơ của bạn, hãy thử lại sau giây lát.'
+  failed: '<red>Không tải được hồ sơ nên kỹ năng tạm tắt. Tiến trình của bạn vẫn an toàn. Hãy báo cho quản trị viên.'
+command:
+  players-only: '<red>Chỉ người chơi mới dùng được lệnh này.'
+  unknown: '<red>Không có "<id>".'
+  spawned: '<gray>Đã gọi <white><count></white> × <mob>'
+  experience: '<gray>Đã cộng <white><amount></white> kinh nghiệm cho <white><count></white> người chơi.'
+  stats: '<#FFF8EC>Cấp <level> · <experience>/<next> XP · <mana> mana · còn <points> điểm'
+  reloaded: '<green>Đã tải lại SeasonBlades.'
+  reload-failed: '<red>Chưa có gì thay đổi. Hãy sửa lỗi này trước:<newline><gray><problems>'

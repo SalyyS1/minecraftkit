@@ -1,0 +1,6 @@
+{
+  "name": "seasons",
+  "about": "Season light, wind, water and sky. The sky goes through the kit's hook, terrain and stars are whole files.",
+  "sky": "seasons_repaint",
+  "sky_import": "seasons:repaint.glsl"
+}

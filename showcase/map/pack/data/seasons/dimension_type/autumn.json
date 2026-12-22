@@ -1,0 +1,40 @@
+{
+  "ambient_light": 0.0,
+  "has_fixed_time": true,
+  "has_ceiling": false,
+  "has_skylight": true,
+  "coordinate_scale": 1.0,
+  "min_y": 0,
+  "height": 256,
+  "logical_height": 256,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "attributes": {
+    "minecraft:visual/fog_start_distance": 0.0,
+    "minecraft:visual/fog_end_distance": 1072.0,
+    "minecraft:visual/water_fog_start_distance": -8.75,
+    "minecraft:visual/sky_color": "#7FA3D6",
+    "minecraft:visual/fog_color": "#F2B98A",
+    "minecraft:visual/sky_light_color": "#FFD9B0",
+    "minecraft:visual/sky_light_factor": 0.86,
+    "minecraft:gameplay/sky_light_level": 1.0,
+    "minecraft:visual/sun_angle": 78,
+    "minecraft:visual/moon_angle": 258,
+    "minecraft:visual/star_brightness": 0.0,
+    "minecraft:visual/sunrise_sunset_color": "#96FF8A3C",
+    "minecraft:visual/cloud_color": "#d9ffd2a8",
+    "minecraft:visual/cloud_height": 150.0,
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "never"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "min_delay": 6000,
+        "max_delay": 12000,
+        "sound": "minecraft:music.overworld.forest"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[versions]
+junit = "6.1.3"
+run-paper = "3.2.0"
+# Same version that Paper 1.21.11 ships on the server classpath.
+sqlite = "3.49.1.0"
+
+[libraries]
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+sqlite = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
+
+[plugins]
+run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }

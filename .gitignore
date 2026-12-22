@@ -11,3 +11,8 @@ Thumbs.db
 bot/node_modules/
 bridge-plugin/.gradle/
 bridge-plugin/build/
+showcase/**/build/
+showcase/**/.gradle/
+showcase/**/artifacts/
+showcase/**/run/
+showcase/*/logs/

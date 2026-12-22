@@ -1,0 +1,140 @@
+{
+ "id": "client",
+ "skill": "mc-client",
+ "title": {
+  "en": "SeasonLens: a season for each player",
+  "vi": "SeasonLens: mỗi người chơi một mùa"
+ },
+ "tagline": {
+  "en": "Two players stand on the same island. One sees snow, the other sees autumn. No block is ever changed.",
+  "vi": "Hai người đứng cùng một hòn đảo. Người thấy tuyết, người thấy mùa thu. Không block nào bị thay đổi."
+ },
+ "what": {
+  "en": "Type /lens winter and a circle of snow grows from your feet over trees, meadows and paths, only on your screen. The server sends fake blocks, falling leaves or snowflakes and a floating title to you alone. Type /lens off and the same circle brings the real world back, exactly as it was.",
+  "vi": "Gõ /lens winter, một vòng tuyết lan ra từ chân bạn, phủ lên cây cối, đồng cỏ và lối đi, nhưng chỉ trên màn hình của bạn. Server gửi riêng cho bạn block giả, lá rơi hoặc bông tuyết và một dòng chữ nổi. Gõ /lens off, vòng tròn ấy trả lại thế giới thật, nguyên vẹn như cũ."
+ },
+ "prompt": {
+  "en": "Use mc-client to let every player see a different season on the same island, with a radial wipe and clean undo.",
+  "vi": "Dùng mc-client để mỗi người chơi thấy một mùa khác nhau trên cùng một đảo, chuyển mùa lan theo vòng tròn và hoàn trả sạch sẽ."
+ },
+ "files": [
+  {
+   "file": "downloads/SeasonLens-1.0.0.jar",
+   "label": {
+    "en": "Plugin for Paper 1.21.11",
+    "vi": "Plugin cho Paper 1.21.11"
+   },
+   "size": "42 KB"
+  },
+  {
+   "file": "downloads/SeasonLens-source.zip",
+   "label": {
+    "en": "Source code, Gradle project",
+    "vi": "Mã nguồn, project Gradle"
+   },
+   "size": "74 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/client/clip.mp4",
+   "alt": {
+    "en": "One player's view: spring turns into summer, autumn, winter and back",
+    "vi": "Góc nhìn của một người chơi: xuân sang hạ, thu, đông rồi trở lại"
+   }
+  },
+  {
+   "file": "media/client/winter.webp",
+   "alt": {
+    "en": "The spring island seen through the winter lens",
+    "vi": "Đảo mùa xuân nhìn qua lăng kính mùa đông"
+   }
+  },
+  {
+   "file": "media/client/autumn.webp",
+   "alt": {
+    "en": "The same place in autumn",
+    "vi": "Vẫn chỗ đó vào mùa thu"
+   }
+  },
+  {
+   "file": "media/client/summer.webp",
+   "alt": {
+    "en": "The same place in summer",
+    "vi": "Vẫn chỗ đó vào mùa hạ"
+   }
+  },
+  {
+   "file": "media/client/real.webp",
+   "alt": {
+    "en": "What the world really looks like",
+    "vi": "Thế giới thật trông như thế này"
+   }
+  },
+  {
+   "file": "media/client/title.webp",
+   "alt": {
+    "en": "Floating title that only this player receives",
+    "vi": "Dòng chữ nổi chỉ người chơi này nhận được"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `SeasonLens-1.0.0.jar` into the `plugins` folder of a Paper 1.21.11 server.",
+   "Start the server and type `/lens winter` in the game.",
+   "Type `/lens off` to see the real world again. Radius, speed and limits are in `plugins/SeasonLens/config.yml`."
+  ],
+  "vi": [
+   "Chép `SeasonLens-1.0.0.jar` vào thư mục `plugins` của server Paper 1.21.11.",
+   "Bật server rồi gõ `/lens winter` trong game.",
+   "Gõ `/lens off` để xem lại thế giới thật. Bán kính, tốc độ và giới hạn nằm trong `plugins/SeasonLens/config.yml`."
+  ]
+ },
+ "how": {
+  "en": [
+   "Chunk snapshots are read on a background thread; a plain Java class decides what each block looks like in each season.",
+   "Changes are sorted by distance and sent as the circle reaches them, with a limit per tick, so a small budget makes the wipe slower but never heavier.",
+   "Fake blocks keep the collision of the real ones, otherwise players would be pulled back while walking. A unit test guards this.",
+   "The plugin remembers what each client shows and undoes exactly that. It reacts when chunks are sent again, on teleport, click, world change and quit.",
+   "Everything uses the public Paper API, no packets and no server internals."
+  ],
+  "vi": [
+   "Ảnh chụp chunk được đọc ở luồng nền; một lớp Java thuần quyết định mỗi block trông thế nào trong từng mùa.",
+   "Các thay đổi được xếp theo khoảng cách và gửi dần khi vòng tròn lan tới, có giới hạn mỗi tick: hạn mức nhỏ thì lan chậm hơn chứ không nặng hơn.",
+   "Block giả luôn có va chạm giống block thật, nếu không người chơi sẽ bị giật lùi khi di chuyển. Có unit test canh quy tắc này.",
+   "Plugin nhớ chính xác client đang thấy gì để hoàn trả đúng chừng đó, và xử lý khi chunk được gửi lại, khi dịch chuyển, bấm vào block, đổi world hoặc thoát.",
+   "Chỉ dùng Paper API công khai, không đụng packet hay mã nội bộ của server."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 build 133 and the vanilla 1.21.11 client; all pictures and the clip come from that game.",
+   "About 28,600 fake blocks on the island in winter. After a teleport 860 blocks away the count was 0, and after the way back the same number again.",
+   "After /lens off the view matched the picture from before: 0.02 % of the pixels in the compared half differed, against 67 % in winter.",
+   "Two players at the same time: one saw winter (28,570 fake blocks) while the other was in summer (18,953). A test for snow in the real world failed, as it should.",
+   "Clicking a fake block, changing world and stopping the server left no hologram and no error.",
+   "15 unit tests."
+  ],
+  "vi": [
+   "Paper 1.21.11 build 133 và client vanilla 1.21.11; mọi ảnh và clip đều quay từ game này.",
+   "Mùa đông có khoảng 28.600 block giả trên đảo. Dịch chuyển đi xa 860 block thì còn 0, quay lại thì đúng bằng số cũ.",
+   "Sau /lens off, hình khớp với ảnh chụp lúc đầu: phần được so sánh chỉ lệch 0,02 % điểm ảnh, so với 67 % khi đang ở mùa đông.",
+   "Hai người chơi cùng lúc: một người thấy mùa đông (28.570 block giả), người kia đang ở mùa hạ (18.953). Kiểm tra thế giới thật thì không có tuyết, đúng như mong đợi.",
+   "Bấm vào block giả, đổi world và tắt server đều không để lại chữ nổi hay lỗi nào.",
+   "15 unit test."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Ponds do not freeze, because fake ice would change where a player can stand.",
+   "Vanilla has no autumn leaves, so those crowns are made of wool and terracotta.",
+   "Not made for Folia, and not checked with Bedrock players."
+  ],
+  "vi": [
+   "Mặt hồ không đóng băng, vì băng giả sẽ làm sai chỗ người chơi đứng được.",
+   "Vanilla không có lá mùa thu, nên tán cây mùa thu dùng len và đất nung.",
+   "Chưa hỗ trợ Folia và chưa thử với người chơi Bedrock."
+  ]
+ }
+}

@@ -1,0 +1,333 @@
+{
+ "dialog": {
+  "type": "minecraft:multi_action",
+  "title": {
+   "translate": "garden.skin.77df849e",
+   "fallback": "%2$s",
+   "with": [
+    {
+     "text": "",
+     "extra": [
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0,
+       "color": "#FFFFFF"
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0,
+       "color": "#FFFFFF"
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      },
+      {
+       "text": "Your garden",
+       "font": "garden:dialog_pm5",
+       "color": "#FFF8EC",
+       "shadow_color": -15791083
+      },
+      {
+       "text": "",
+       "font": "garden:dialog",
+       "shadow_color": 0
+      }
+     ]
+    },
+    {
+     "text": "Your garden",
+     "color": "#FFC8CF",
+     "bold": true
+    }
+   ]
+  },
+  "external_title": {
+   "text": "Your garden"
+  },
+  "pause": false,
+  "after_action": "none",
+  "body": [
+   {
+    "type": "minecraft:plain_message",
+    "contents": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "What shall we write on the gate?",
+         "font": "garden:dialog_b0",
+         "color": "#1E1A20",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "3 to 16 letters, digits or spaces",
+         "font": "garden:dialog_b3",
+         "color": "#6F4639",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "What shall we write on the gate?",
+         "color": "#FFF8EC"
+        },
+        {
+         "text": "\n"
+        },
+        {
+         "text": "3 to 16 letters, digits or spaces",
+         "color": "#FFF8EC"
+        }
+       ]
+      }
+     ]
+    },
+    "width": 256
+   }
+  ],
+  "inputs": [
+   {
+    "type": "minecraft:text",
+    "key": "name",
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Name",
+         "font": "garden:dialog_b0",
+         "color": "#1E1A20",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "Name"
+      }
+     ]
+    },
+    "label_visible": false,
+    "width": 200,
+    "max_length": 16
+   },
+   {
+    "type": "minecraft:boolean",
+    "key": "glow",
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Glow for a moment",
+         "font": "garden:dialog_b0",
+         "color": "#1E1A20",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "Glow for a moment"
+      }
+     ]
+    }
+   },
+   {
+    "type": "minecraft:number_range",
+    "key": "height",
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "Height",
+         "font": "garden:dialog_b0",
+         "color": "#FFF8EC",
+         "shadow_color": -15791083
+        }
+       ]
+      },
+      {
+       "text": "Height"
+      }
+     ]
+    },
+    "width": 200,
+    "start": 0.8,
+    "end": 1.2,
+    "initial": 1.0,
+    "step": 0.1
+   }
+  ],
+  "columns": 2,
+  "actions": [
+   {
+    "width": 100,
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0,
+         "color": "#FFFFFF"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0,
+         "color": "#FFFFFF"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "Save",
+         "font": "garden:dialog_p0",
+         "color": "#FFF8EC",
+         "shadow_color": -15791083
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "Save"
+      }
+     ]
+    },
+    "action": {
+     "type": "minecraft:dynamic/custom",
+     "id": "garden:save"
+    }
+   },
+   {
+    "width": 100,
+    "label": {
+     "translate": "garden.skin.77df849e",
+     "fallback": "%2$s",
+     "with": [
+      {
+       "text": "",
+       "extra": [
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0,
+         "color": "#FFFFFF"
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        },
+        {
+         "text": "Cancel",
+         "font": "garden:dialog_p0",
+         "color": "#FFF8EC",
+         "shadow_color": -15791083
+        },
+        {
+         "text": "",
+         "font": "garden:dialog",
+         "shadow_color": 0
+        }
+       ]
+      },
+      {
+       "text": "Cancel"
+      }
+     ]
+    },
+    "action": {
+     "type": "minecraft:custom",
+     "id": "garden:cancel"
+    }
+   }
+  ]
+ },
+ "live": {}
+}

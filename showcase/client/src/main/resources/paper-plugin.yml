@@ -1,0 +1,10 @@
+name: SeasonLens
+version: "${version}"
+main: io.github.salyys1.seasons.lens.SeasonLensPlugin
+api-version: "1.21.11"
+description: Every player sees their own season on the same island. The world itself never changes.
+author: SalyyS1
+permissions:
+  seasonlens.use:
+    description: Use /lens
+    default: true

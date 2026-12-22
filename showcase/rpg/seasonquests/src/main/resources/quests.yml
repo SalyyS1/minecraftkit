@@ -1,0 +1,24 @@
+# objectives, one per line:
+#   kill <mob> <amount>      a vanilla mob such as zombie, or a custom mob id such as petal_husk
+#   collect <item> <amount>  taken from the inventory when the quest is handed in
+#   reach <place>            set the position with /quests place <place>
+#   talk <npc>
+# requires: a quest that is written above this one.
+# experience is only used when SeasonBlades is installed.
+# Texts are in lang/*.yml below quest.<id>.
+
+# How many of the daily quests are offered each day.
+daily-count: 3
+
+quests:
+  first_bloom: {giver: mira, objectives: ['kill zombie 4', 'collect pink_tulip 3'], petals: 30, experience: 60}
+  still_waters: {giver: koa, objectives: ['reach pier', 'collect cod 3'], petals: 30, experience: 60}
+  warm_hands: {giver: rowan, objectives: ['collect coal 8', 'kill skeleton 4', 'talk koa'], petals: 45, experience: 90}
+  star_map: {giver: isolde, requires: warm_hands, objectives: ['reach observatory', 'talk mira'], petals: 45, experience: 90}
+  the_withering: {giver: isolde, requires: star_map, objectives: ['kill hollow_gardener 1'], petals: 150, experience: 400}
+
+  daily_weeding: {giver: mira, daily: true, objectives: ['kill zombie 8'], petals: 20, experience: 40}
+  daily_bouquet: {giver: mira, daily: true, objectives: ['collect dandelion 4', 'collect poppy 4'], petals: 15, experience: 25}
+  daily_catch: {giver: koa, daily: true, objectives: ['collect salmon 5'], petals: 20, experience: 40}
+  daily_firewood: {giver: rowan, daily: true, objectives: ['collect oak_log 16'], petals: 15, experience: 25}
+  daily_letters: {giver: isolde, daily: true, objectives: ['talk koa', 'talk rowan'], petals: 15, experience: 25}

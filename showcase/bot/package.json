@@ -1,0 +1,14 @@
+{
+  "name": "season-parade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless Minecraft players that follow a JSON scenario and write a report.",
+  "scripts": {
+    "check": "node scenario-runner.mjs season-parade.json --check",
+    "quick": "node scenario-runner.mjs quick-start.json --html quick-report.html --report quick-report.json",
+    "parade": "node scenario-runner.mjs season-parade.json --html parade-report.html --report parade-report.json"
+  },
+  "dependencies": { "mineflayer": "4.39.0" },
+  "engines": { "node": ">=22" }
+}

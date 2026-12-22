@@ -1,0 +1,119 @@
+{
+ "id": "core",
+ "skill": "mc-core",
+ "title": {
+  "en": "SeasonCore: one feature, three platforms",
+  "vi": "SeasonCore: một tính năng, ba nền tảng"
+ },
+ "tagline": {
+  "en": "A season clock with boss bar and /season for Paper, Folia and Fabric, built from the same logic.",
+  "vi": "Đồng hồ mùa với boss bar và lệnh /season cho Paper, Folia và Fabric, dựng từ cùng một phần lõi."
+ },
+ "what": {
+  "en": "The boss bar shows the season and the time left; /season tells it in chat and /season set starts another one. All rules live in a module that knows nothing about Minecraft, and each platform only adds a thin shell. The same Paper jar runs on Folia.",
+  "vi": "Boss bar hiện mùa hiện tại và thời gian còn lại; /season báo trong khung chat, /season set chuyển sang mùa khác. Mọi quy tắc nằm trong một module không biết gì về Minecraft, mỗi nền tảng chỉ thêm một lớp vỏ mỏng. File jar cho Paper chạy luôn trên Folia."
+ },
+ "prompt": {
+  "en": "Use mc-core to build one season clock that runs on Paper, Folia and Fabric 1.21.11 from shared logic.",
+  "vi": "Dùng mc-core làm một đồng hồ mùa chạy trên Paper, Folia và Fabric 1.21.11 từ chung một phần lõi."
+ },
+ "files": [
+  {
+   "file": "downloads/SeasonCore-paper-1.0.0.jar",
+   "label": {
+    "en": "Plugin for Paper and Folia 1.21.11",
+    "vi": "Plugin cho Paper và Folia 1.21.11"
+   },
+   "size": "14 KB"
+  },
+  {
+   "file": "downloads/SeasonCore-fabric-1.0.0.jar",
+   "label": {
+    "en": "Server mod for Fabric 1.21.11",
+    "vi": "Mod phía server cho Fabric 1.21.11"
+   },
+   "size": "14 KB"
+  },
+  {
+   "file": "downloads/SeasonCore-source.zip",
+   "label": {
+    "en": "Source code, Gradle project",
+    "vi": "Mã nguồn, project Gradle"
+   },
+   "size": "62 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/core/paper.webp",
+   "alt": {
+    "en": "The season clock on Paper",
+    "vi": "Đồng hồ mùa trên Paper"
+   }
+  },
+  {
+   "file": "media/core/folia.webp",
+   "alt": {
+    "en": "The same plugin on Folia",
+    "vi": "Cũng plugin đó trên Folia"
+   }
+  },
+  {
+   "file": "media/core/fabric.webp",
+   "alt": {
+    "en": "The Fabric version, seen by an unmodified client",
+    "vi": "Bản Fabric, nhìn từ client nguyên bản"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Paper or Folia: copy `SeasonCore-paper-1.0.0.jar` into `plugins`.",
+   "Fabric: copy `SeasonCore-fabric-1.0.0.jar` and Fabric API into `mods`. Players need no mod.",
+   "Start the server and type `/season`. Operators can type `/season set winter`."
+  ],
+  "vi": [
+   "Paper hoặc Folia: chép `SeasonCore-paper-1.0.0.jar` vào `plugins`.",
+   "Fabric: chép `SeasonCore-fabric-1.0.0.jar` và Fabric API vào `mods`. Người chơi không cần cài mod.",
+   "Bật server rồi gõ `/season`. OP có thể gõ `/season set winter`."
+  ]
+ },
+ "how": {
+  "en": [
+   "The clock is an unchangeable value that gets the time as a parameter, so tests need no waiting and any thread may read it.",
+   "Paper and Folia share one jar because the timer uses the global region scheduler and the file the async scheduler; both exist on both servers.",
+   "The Fabric mod uses the same clock, the same texts and the same file format.",
+   "The guide of this skill has a table for choosing a platform and one for schedulers."
+  ],
+  "vi": [
+   "Đồng hồ là một giá trị bất biến, nhận thời gian qua tham số, nên test không phải chờ và luồng nào cũng đọc được.",
+   "Paper và Folia dùng chung một jar vì bộ hẹn giờ chạy trên global region scheduler, còn ghi file dùng async scheduler; cả hai server đều có.",
+   "Mod Fabric dùng chung đồng hồ, câu chữ và định dạng file.",
+   "Tài liệu của skill này có bảng chọn nền tảng và bảng chọn scheduler."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 build 133, Folia 1.21.11 build 14 and Fabric 1.21.11 (loader 0.20.1, Fabric API 0.141.7): start, /season, /season set, boss bar in the vanilla client.",
+   "The 1.21.11 plugin also starts on Paper 26.3 build 277 and answers /season from the console.",
+   "8 unit tests for clock and file."
+  ],
+  "vi": [
+   "Paper 1.21.11 build 133, Folia 1.21.11 build 14 và Fabric 1.21.11 (loader 0.20.1, Fabric API 0.141.7): khởi động, /season, /season set và boss bar trên client vanilla.",
+   "Plugin 1.21.11 cũng khởi động được trên Paper 26.3 build 277 và trả lời /season từ console.",
+   "8 unit test cho đồng hồ và file."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Folia was tested with one player, not under load.",
+   "The clock follows real time, not the time of day in the world.",
+   "NeoForge, Forge, Sponge and Purpur were not tried."
+  ],
+  "vi": [
+   "Folia mới thử với một người chơi, chưa thử tải nặng.",
+   "Đồng hồ chạy theo giờ thực, không theo ngày đêm trong world.",
+   "Chưa thử NeoForge, Forge, Sponge và Purpur."
+  ]
+ }
+}

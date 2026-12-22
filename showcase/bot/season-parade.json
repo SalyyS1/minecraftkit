@@ -1,0 +1,53 @@
+{
+  "name": "Season Parade",
+  "description": "Twenty bots arrive at the winter spawn, greet each other, draw a circle, a heart, a snowflake and the season number, then play a small petal hunt.",
+  "server": { "host": "127.0.0.1", "port": 25565, "version": "1.21.11" },
+  "cast": {
+    "count": 20,
+    "names": ["Blossom", "Clover", "Willow", "Tulip", "Robin", "Coral", "Marlin", "Sunny", "Palm", "Breeze", "Maple", "Ember", "Hazel", "Acorn", "Russet", "Aurora", "Frost", "Comet", "Juniper", "Snowdrop"]
+  },
+  "vars": { "world": "seasons:winter", "pink": 15899570, "ice": 8370150, "gold": 15905076, "night": 2504286 },
+  "join": { "stagger_ms": 200, "view_distance": 2 },
+  "setup": [
+    { "name": "Arrival point and calm weather", "do": "console", "run": ["execute in {world} run forceload add -16 -16 16 48", "execute in {world} run setworldspawn 0 53 38 180 0", "gamerule respawn_radius 0", "gamerule spawn_mobs false"] },
+    { "name": "Parade team without collisions", "do": "console", "run": ["team add parade", "team modify parade collisionRule never", "team modify parade nametagVisibility never"] },
+    { "name": "Petal counter and cookie barrel", "do": "console", "run": ["scoreboard objectives add season_petals trigger", "execute in {world} run setblock 5 53 18 barrel{Items:[{Slot:13b,id:\"minecraft:cookie\",count:20}]}"] }
+  ],
+  "steps": [
+    { "name": "Take places at the gate", "do": "console", "each": true, "run": ["gamemode adventure {name}", "team join parade {name}", "execute in {world} run tp {name} 0 53 38 180 0"] },
+    { "name": "Winter coats", "do": "console", "each": true, "run": ["item replace entity {name} armor.chest with leather_chestplate[dyed_color={ice}]", "item replace entity {name} armor.legs with leather_leggings[dyed_color={night}]", "item replace entity {name} armor.feet with leather_boots[dyed_color={gold}]"] },
+    { "name": "Everyone is on the server", "do": "expect", "what": "online" },
+    { "name": "Walk to the plaza", "do": "walk", "to": [0, 14], "via": [[0, 28], [0, 20]], "spread": 1.4, "stagger_ms": 450, "face": "south" },
+    { "name": "Say hello", "do": "chat", "gap_ms": 350, "say": ["Hello from {name}!", "Happy winter, everyone!", "Chào mọi người, mình là {name}!", "What a tree!"] },
+    { "name": "Everyone saw the last greeting", "do": "expect", "what": "chat", "pattern": "Snowdrop.*What a tree" },
+    { "name": "Circle around the great fir", "do": "form", "around": [0, 0, 9], "shape": "circle", "center": [0, 0], "size": 22, "face": "centre", "hold_ms": 1500 },
+    { "name": "A wave runs around the circle", "do": "emote", "kind": "ripple", "gap_ms": 110 },
+    { "name": "Turn around", "do": "form", "around": [0, 0, 9], "shape": "circle", "center": [0, 0], "size": 22, "face": "out" },
+    { "name": "A petal lands in front of every bot", "do": "console", "each": true, "run": "execute as {name} at @s run summon item ^ ^ ^1.5 {Item:{id:\"minecraft:pink_petals\",count:1},PickupDelay:0,Motion:[0.0,0.0,0.0]}" },
+    { "name": "Step out and pick it up", "do": "form", "around": [0, 0, 9], "shape": "circle", "center": [0, 0], "size": 25, "tolerance": 0.5, "face": "centre" },
+    { "name": "Every bot holds a petal", "do": "expect", "what": "inventory", "item": "pink_petals", "min": 1 },
+    { "name": "Open the trigger", "do": "console", "each": true, "run": "scoreboard players enable {name} season_petals" },
+    { "name": "Bots hand in with /trigger", "do": "command", "run": "trigger season_petals set 1" },
+    { "name": "The server counted every petal", "do": "console", "each": true, "run": "scoreboard players get {name} season_petals", "expect": "has 1 " },
+    { "name": "The server takes the petal back", "do": "console", "each": true, "run": "clear {name} minecraft:pink_petals", "expect": "Removed 1 item" },
+    { "name": "Pink glow", "do": "console", "run": ["team modify parade color light_purple", "effect give @a[team=parade] glowing infinite 0 true"] },
+    { "name": "Pink coats", "do": "console", "each": true, "run": ["item replace entity {name} armor.head with leather_helmet[dyed_color={pink}]", "item replace entity {name} armor.chest with leather_chestplate[dyed_color={pink}]", "item replace entity {name} armor.legs with leather_leggings[dyed_color={pink}]"] },
+    { "name": "Heart", "do": "form", "around": [0, 0, 9], "shape": "heart", "center": [0, 13.5], "size": 9, "face": "south", "hold_ms": 5000 },
+    { "name": "Blue glow", "do": "console", "run": ["team modify parade color aqua", "effect give @a[team=parade] glowing infinite 0 true"] },
+    { "name": "Blue coats", "do": "console", "each": true, "run": ["item replace entity {name} armor.head with leather_helmet[dyed_color={ice}]", "item replace entity {name} armor.chest with leather_chestplate[dyed_color={ice}]", "item replace entity {name} armor.legs with leather_leggings[dyed_color={ice}]"] },
+    { "name": "Snowflake", "do": "form", "around": [0, 0, 9], "shape": "snowflake", "who": { "from": 1, "to": 19 }, "center": [0, 13.5], "size": 9, "face": "south", "hold_ms": 5000 },
+    { "name": "Gold glow", "do": "console", "run": ["team modify parade color gold", "effect give @a[team=parade] glowing infinite 0 true"] },
+    { "name": "Gold coats", "do": "console", "each": true, "run": ["item replace entity {name} armor.head with leather_helmet[dyed_color={gold}]", "item replace entity {name} armor.chest with leather_chestplate[dyed_color={gold}]", "item replace entity {name} armor.legs with leather_leggings[dyed_color={gold}]"] },
+    { "name": "Number of the season: 4", "do": "form", "around": [0, 0, 9], "shape": "digit", "digit": 4, "center": [0, 13.5], "size": 9.5, "face": "south", "hold_ms": 5000 },
+    { "name": "Lights off, faces up", "do": "console", "run": ["effect clear @a[team=parade] glowing", "item replace entity @a[team=parade] armor.head with air"] },
+    { "name": "Line up", "do": "form", "around": [0, 0, 9], "shape": "rows", "rows": 2, "center": [0, 12.5], "size": 14, "face": "south", "hold_ms": 2000 },
+    { "name": "Take a bow", "do": "emote", "kind": "bow", "times": 2 },
+    { "name": "Snowdrop gets a cookie from the barrel", "do": "goto_each", "around": [0, 0, 9], "who": "Snowdrop", "points": [[4.5, 16.4]] },
+    { "name": "Open the barrel", "do": "open", "who": "Snowdrop", "block": [5, 53, 18], "take": "cookie" },
+    { "name": "Cookie is in the pocket", "do": "expect", "who": "Snowdrop", "what": "inventory", "item": "cookie" },
+    { "name": "Goodbye", "do": "chat", "who": { "from": 16, "to": 20 }, "say": "See you next season!" }
+  ],
+  "teardown": [
+    { "name": "Clean up", "do": "console", "run": ["execute in {world} run setblock 5 53 18 air", "execute in {world} run forceload remove -16 -16 16 48", "scoreboard objectives remove season_petals", "team remove parade"] }
+  ]
+}

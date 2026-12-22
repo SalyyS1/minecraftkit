@@ -1,0 +1,12 @@
+name: BrokenGreeter
+version: "1.0.0"
+main: io.github.salyys1.seasons.brokengreeter.BrokenGreeter
+api-version: "1.21"
+description: Broken on purpose. It exists to show a failing QA report. Never install it on a real server.
+commands:
+  season:
+    description: Show the season of your world
+    permission: brokengreeter.season
+permissions:
+  brokengreeter.season:
+    default: true

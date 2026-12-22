@@ -1,0 +1,5 @@
+_version: 31
+chunk-loading-basic:
+  player-max-chunk-generate-rate: 10.0
+misc:
+  max-joins-per-tick: 3

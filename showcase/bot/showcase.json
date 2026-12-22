@@ -1,0 +1,139 @@
+{
+  "id": "bot",
+  "skill": "mc-bot",
+  "title": {
+    "en": "Season Parade",
+    "vi": "Diễu hành Bốn Mùa"
+  },
+  "tagline": {
+    "en": "Twenty bots walk in, line up and draw a heart on the plaza",
+    "vi": "Hai mươi bot vào server, xếp hàng và tạo hình trái tim trên quảng trường"
+  },
+  "what": {
+    "en": "Twenty headless players join a Paper 1.21.11 server, walk to the winter plaza, greet each other and form a circle, a heart, a snowflake and the number 4. Then they play a small petal hunt that the server itself checks. You describe the show in one JSON file; a report tells you what worked, bot by bot.",
+    "vi": "Hai mươi người chơi không cần mở cửa sổ game vào server Paper 1.21.11, đi bộ ra quảng trường mùa đông, chào nhau rồi xếp thành vòng tròn, trái tim, bông tuyết và số 4. Sau đó cả nhóm chơi một màn nhặt cánh hoa, có server xác nhận kết quả. Bạn mô tả toàn bộ kịch bản trong một file JSON; báo cáo cho biết từng bot làm được gì."
+  },
+  "prompt": {
+    "en": "Let 20 bots join my test server, walk to spawn, form a heart, a snowflake and the number 4, check a small item quest, and give me an HTML report.",
+    "vi": "Cho 20 bot vào server thử của tôi, đi ra spawn, xếp hình trái tim, bông tuyết và số 4, kiểm tra một nhiệm vụ nhặt đồ nhỏ, rồi xuất báo cáo HTML cho tôi."
+  },
+  "files": [
+    {
+      "file": "season-parade.zip",
+      "label": {
+        "en": "Bots, scenarios and runner",
+        "vi": "Bot, kịch bản và chương trình chạy"
+      },
+      "size": 25197
+    }
+  ],
+  "media": [
+    {
+      "file": "heart.webp",
+      "alt": {
+        "en": "Twenty bots with a pink glow form a heart in front of the great fir",
+        "vi": "Hai mươi bot phát sáng màu hồng xếp thành trái tim trước cây thông lớn"
+      }
+    },
+    {
+      "file": "snowflake.webp",
+      "alt": {
+        "en": "Nineteen bots with an ice blue glow form a snowflake",
+        "vi": "Mười chín bot phát sáng màu xanh băng xếp thành bông tuyết"
+      }
+    },
+    {
+      "file": "four.webp",
+      "alt": {
+        "en": "Twenty bots with a gold glow form the number 4",
+        "vi": "Hai mươi bot phát sáng màu vàng xếp thành số 4"
+      }
+    },
+    {
+      "file": "walk.webp",
+      "alt": {
+        "en": "The bots walk up the snowy road to the plaza",
+        "vi": "Đoàn bot đi theo con đường tuyết lên quảng trường"
+      }
+    },
+    {
+      "file": "lineup.webp",
+      "alt": {
+        "en": "All bots stand in two rows and face the camera",
+        "vi": "Tất cả bot đứng thành hai hàng, nhìn về phía máy quay"
+      }
+    },
+    {
+      "file": "report.webp",
+      "alt": {
+        "en": "The HTML report with top views of every formation",
+        "vi": "Báo cáo HTML với hình nhìn từ trên xuống của từng đội hình"
+      }
+    },
+    {
+      "file": "clip.mp4",
+      "alt": {
+        "en": "The parade in fast motion, filmed by a real client",
+        "vi": "Màn diễu hành tua nhanh, quay bằng client thật"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Set up a test server on your own computer with online-mode=false.",
+      "Install Node 22 or newer, unzip the folder and run npm install in it.",
+      "Run npm run quick to let four bots say hello.",
+      "For the full parade install the winter spawn, turn on RCON, set MC_RCON_PASSWORD and run npm run parade."
+    ],
+    "vi": [
+      "Dựng một server thử trên máy của bạn với online-mode=false.",
+      "Cài Node 22 trở lên, giải nén rồi chạy npm install trong thư mục đó.",
+      "Chạy npm run quick để bốn bot vào chào.",
+      "Muốn xem đủ màn diễu hành: cài spawn mùa đông, bật RCON, đặt biến MC_RCON_PASSWORD rồi chạy npm run parade."
+    ]
+  },
+  "how": {
+    "en": [
+      "All bots run in one Node process on top of mineflayer, with a small view distance to save memory.",
+      "A shape is a list of points. Each bot takes the nearest free point, so the lines do not cross much.",
+      "The runner asks another bot where it sees each player. The position in the report is the server's view, not the bot's own guess.",
+      "Items and scores are checked with server commands. The answer has to match.",
+      "Mistakes in the scenario are named before anything connects."
+    ],
+    "vi": [
+      "Tất cả bot chạy chung một tiến trình Node trên nền mineflayer, tầm nhìn để nhỏ cho đỡ tốn RAM.",
+      "Mỗi hình là một danh sách điểm đứng. Bot nào gần điểm nào thì nhận điểm đó nên ít khi đi cắt mặt nhau.",
+      "Vị trí trong báo cáo là vị trí mà một bot khác nhìn thấy, tức là theo server, không phải do bot tự khai.",
+      "Vật phẩm và điểm số được kiểm tra bằng lệnh trên server, câu trả lời phải khớp mới tính là đạt.",
+      "Kịch bản viết sai chỗ nào sẽ được báo rõ trước khi bot kết nối."
+    ]
+  },
+  "tested": {
+    "en": [
+      "All 37 steps passed with 20 bots on Paper 1.21.11 build 133, mineflayer 4.39.0 and Node 22, filmed by a real 1.21.11 client.",
+      "In every formation, another player saw each bot at most 0.42 blocks from its place.",
+      "All 20 bots together used 264 MB in one process.",
+      "The server confirmed 20 collected petals, 20 trigger answers and one cookie from a barrel.",
+      "Wrong files, a closed port, a wrong RCON password and a remote address each stop with one clear sentence."
+    ],
+    "vi": [
+      "Cả 37 bước đều đạt với 20 bot trên Paper 1.21.11 bản dựng 133, mineflayer 4.39.0 và Node 22, có client 1.21.11 thật quay lại.",
+      "Ở mọi đội hình, bot đứng lệch tối đa 0.42 block theo góc nhìn của người chơi khác.",
+      "20 bot chạy chung một tiến trình, tốn tổng cộng 264 MB RAM.",
+      "Server xác nhận đủ 20 cánh hoa, 20 lần trả lời trigger và một chiếc bánh quy lấy từ thùng.",
+      "File sai, cổng đóng, sai mật khẩu RCON hay địa chỉ ở máy khác đều dừng lại với một câu báo lỗi rõ ràng."
+    ]
+  },
+  "limits": {
+    "en": [
+      "Test servers only: the bots need online-mode=false.",
+      "Bots walk in straight lines. They do not find a way around walls.",
+      "No fighting and no building."
+    ],
+    "vi": [
+      "Chỉ dùng cho server thử vì bot cần online-mode=false.",
+      "Bot đi thẳng tới đích, không tự tìm đường vòng qua tường.",
+      "Bot không đánh nhau và không xây dựng."
+    ]
+  }
+}

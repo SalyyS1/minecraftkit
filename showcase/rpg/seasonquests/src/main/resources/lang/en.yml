@@ -1,0 +1,130 @@
+npc:
+  mira:
+    name: '<#F29BB2>Mira'
+    greeting: 'Mind the seedlings! Now, how can you help me today?'
+    idle: 'The garden is quiet today. Sit down for a while, it is good for you.'
+  koa:
+    name: '<#1FA7A0>Koa'
+    greeting: 'Tide is turning. Got a moment for a fisher?'
+    idle: 'Nothing on the line. That is fishing for you.'
+  rowan:
+    name: '<#D9662B>Rowan'
+    greeting: 'Speak up, the forge is loud. You want work?'
+    idle: 'All orders are done. Come back when something breaks.'
+  isolde:
+    name: '<#7FB7E6>Isolde'
+    greeting: 'The stars said somebody would come. They did not say who.'
+    idle: 'Clouds tonight. I will wait. Stars are patient.'
+place:
+  pier: the old pier
+  observatory: the observatory
+mob:
+  withered_husk: '<#C9A27A>Withered Husk'
+  rot_archer: '<#B58BC0>Rot Archer'
+  root_brute: '<#C9A27A>Root Brute'
+  hollow_gardener: '<#C83228>The Hollow Gardener'
+quest:
+  accepted: '<gray>New quest: <quest>'
+  abandoned: '<gray>Quest abandoned: <quest>'
+  ready: '<#7FB069>Done! <gray>Return to <npc><gray>: <quest>'
+  finished: '<#7FB069>Quest complete'
+  first_bloom:
+    name: '<#F29BB2>First Bloom'
+    text: 'Something tramples my beds every night. Chase the zombies off, and bring me three pink tulips so I can start again.'
+    done: 'Tulips! And no more groaning behind the fence. Here, you have earned these petals.'
+  still_waters:
+    name: '<#1FA7A0>Still Waters'
+    text: 'My boat is tied up at the old pier. Go and see if it still floats, and bring back three cod while you are there.'
+    done: 'It floats? Ha! Then dinner is on me. Well, on you. You brought the fish.'
+  warm_hands:
+    name: '<#D9662B>Warm Hands'
+    text: 'The forge is cold. I need coal, the skeletons on the road gone, and somebody to ask Koa where my hooks are.'
+    done: 'Feel that heat? That is what a proper fire is like. Good work.'
+  star_map:
+    name: '<#7FB7E6>Star Map'
+    text: 'Climb to the observatory and look south. Then ask Mira if her flowers have opened early. I fear I know the answer.'
+    done: 'Early, all of them. Then it is true. The Withering is coming back.'
+  the_withering:
+    name: '<#C83228>The Withering'
+    text: 'He was a gardener once. Now everything he touches dies. Survive his servants in the arena and give the Hollow Gardener his rest.'
+    done: 'Do you smell that? Rain, on living soil. The Four Seasons owe you more than petals.'
+  daily_weeding:
+    name: 'Weeding'
+    text: 'Weeds have legs around here. Eight zombies, please, and mind the roses.'
+    done: 'Tidy! You would make a fine gardener.'
+  daily_bouquet:
+    name: 'A Small Bouquet'
+    text: 'It is somebody''s birthday. It is always somebody''s birthday. Four dandelions and four poppies will do.'
+    done: 'Lovely. They will never guess it was you.'
+  daily_catch:
+    name: 'Catch of the Day'
+    text: 'The market wants salmon and I want a nap. Five fish, and we are both happy.'
+    done: 'Fresh ones, too. Wake me tomorrow.'
+  daily_firewood:
+    name: 'Firewood'
+    text: 'Sixteen oak logs. Dry ones. The forge does not care about your axe, only about the wood.'
+    done: 'That will last until morning. Thank you.'
+  daily_letters:
+    name: 'Two Letters'
+    text: 'One letter for Koa, one for Rowan. Do not read them. They are only about the weather, but still.'
+    done: 'Delivered? Good. Then snow will surprise nobody.'
+objective:
+  kill: '• Defeat <target> <progress>/<amount>'
+  collect: '• Bring <target> <progress>/<amount>'
+  reach: '• Go to <target>'
+  talk: '• Talk to <target>'
+reward:
+  petals: '<gray>Reward: <#F29BB2><petals> petals'
+  petals-and-experience: '<gray>Reward: <#F29BB2><petals> petals</#F29BB2> and <#F2B134><experience> experience'
+dialog:
+  accept: '<green>I will do it'
+  hand-in: '<gold>Here you are'
+  abandon: '<red>I give up on this'
+  goodbye: Goodbye
+  close: Close
+  mark:
+    ready: '<green>? <quest>'
+    new: '<gold>! <quest>'
+    daily: '<aqua>Daily: <quest>'
+    active: '<gray>… <quest>'
+log:
+  title: Quest log
+  petals: '<#F29BB2>Petals: <petals>'
+  daily: '<#F2B134>Today'
+  daily-open: '<white><quest></white> <gray>from <npc>'
+  daily-done: '<dark_gray><st><quest></st>'
+  abandon: '<red>Abandon: <quest>'
+tracker:
+  title: '<b><gradient:#F29BB2:#F2B134:#7FB7E6>Four Seasons'
+  petals: '<#F29BB2>Petals: <petals>'
+  return: '<#7FB069>• Return to <npc>'
+withering:
+  start: '<#C83228>The ground turns grey. The Withering begins in <seconds> seconds!'
+  break: '<gray>The air is still. Next attack in <seconds> seconds.'
+  wave: {title: '<#C83228>Wave <wave>', subtitle: '<gray>of <waves>'}
+  boss: {title: '<#C83228>The Hollow Gardener', subtitle: '<gray>Leave the red ground'}
+  won: {title: '<#7FB069>Spring returns', subtitle: '<gray>The Withering is over'}
+  lost: {title: '<dark_gray>Everything withers', subtitle: '<gray>Try again when you are ready'}
+  bar:
+    countdown: '<#C83228>The Withering begins in <seconds>'
+    break: '<gray>Next attack in <seconds>'
+    wave: '<#C83228>Wave <wave> · <count> left'
+journal:
+  loading: '<gray>Your quests are still loading. Try again in a moment.'
+  failed: '<red>Your quests could not be loaded and are switched off. Your progress is safe. Please tell an admin.'
+command:
+  players-only: '<red>Only a player can do this.'
+  unknown: '<red>There is no "<id>".'
+  tracker-on: '<gray>The quest tracker is on.'
+  tracker-off: '<gray>The quest tracker is off. Turn it on again with /quests track.'
+  npc-placed: '<gray>Placed <white><npc></white> here.'
+  npc-removed: '<gray>Removed <white><npc></white>.'
+  place-set: '<gray>The quest place <white><place></white> is now here.'
+  petals-given: '<gray>Gave <white><amount></white> petals.'
+  arena-set: '<gray>The arena centre is here. It needs flat ground for <white><radius></white> blocks in every direction.'
+  arena-missing: '<red>Stand in the middle of the arena and use /withering arena first.'
+  withering-started: '<gray>The Withering has started.'
+  withering-running: '<red>The Withering is already running.'
+  withering-stopped: '<gray>The Withering has stopped.'
+  reloaded: '<green>SeasonQuests reloaded.'
+  reload-failed: '<red>Nothing was changed. Fix this first:<newline><gray><problems>'

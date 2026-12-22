@@ -1,0 +1,47 @@
+name: four-seasons
+
+services:
+  paper:
+    # Plain Java runtime, no image build. The Ubuntu base brings bash and glibc; Alpine has neither, and spark needs glibc.
+    image: eclipse-temurin:21-jre
+    entrypoint: ["/opt/paper/server/start.sh"]
+    working_dir: /data
+    init: false                    # Java itself is the main process and gets SIGTERM directly
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    # Paper saves all worlds on SIGTERM. Docker's default of 10 s would kill it in the middle of that.
+    stop_grace_period: 2m
+    environment:
+      EULA: "${EULA:-false}"
+      HEAP: "${HEAP:-2G}"
+      RCON_PASSWORD_FILE: /run/secrets/rcon-password
+    secrets: [rcon-password]
+    ports:
+      - "${BIND:-0.0.0.0}:${PORT:-25565}:25565"
+      - "127.0.0.1:${RCON_PORT:-25575}:25575"
+    volumes:
+      - ./data:/data                             # worlds, plugins, configs: this is what the backup saves
+      - ./cache:/cache                           # patched server and libraries: rebuilt when missing, never backed up
+      - ./paper.jar:/opt/paper/paper.jar:ro
+      - ./server:/opt/paper/server:ro
+    healthcheck:
+      test: ["CMD", "/opt/paper/server/health.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 4m
+    mem_limit: "${CONTAINER_MEMORY:-3G}"
+    memswap_limit: "${CONTAINER_MEMORY:-3G}"   # no swap: a swapped heap turns every GC into a freeze
+    pids_limit: 1024
+    read_only: true
+    tmpfs:
+      - "/tmp:exec,size=256m,mode=1777"          # Netty and spark unpack native libraries here, so it needs exec
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+secrets:
+  rcon-password:
+    file: ./secrets/rcon-password

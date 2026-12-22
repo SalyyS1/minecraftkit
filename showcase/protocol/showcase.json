@@ -1,0 +1,126 @@
+{
+ "id": "protocol",
+ "skill": "mc-protocol",
+ "title": {
+  "en": "PacketScope: see your own packets",
+  "vi": "PacketScope: xem packet của chính bạn"
+ },
+ "tagline": {
+  "en": "A live list of what travels between you and the server: name, rate and size.",
+  "vi": "Danh sách trực tiếp những gì chạy giữa bạn và server: tên, tần suất và dung lượng."
+ },
+ "what": {
+  "en": "PacketScope adds two small read-only handlers to your own connection and shows the busiest packets in a sidebar, with filters by direction and name. It counts names and sizes and never looks at the contents. As an example of sending, /packets glow draws outlines around nearby creatures that only you can see.",
+  "vi": "PacketScope gắn hai bộ đọc nhỏ, chỉ đọc, vào kết nối của chính bạn rồi hiện các packet bận nhất ở bảng bên phải, lọc được theo chiều và theo tên. Plugin chỉ đếm tên và dung lượng, không xem nội dung. Để minh họa chiều gửi, /packets glow vẽ viền sáng quanh các con vật gần đó mà chỉ mình bạn thấy."
+ },
+ "prompt": {
+  "en": "Use mc-protocol to build a safe packet meter for my own connection, with a live sidebar and filters.",
+  "vi": "Dùng mc-protocol làm công cụ đo packet an toàn cho kết nối của chính tôi, có bảng trực tiếp và bộ lọc."
+ },
+ "files": [
+  {
+   "file": "downloads/PacketScope-1.0.0.jar",
+   "label": {
+    "en": "Plugin for Paper 1.21.11",
+    "vi": "Plugin cho Paper 1.21.11"
+   },
+   "size": "35 KB"
+  },
+  {
+   "file": "downloads/PacketScope-source.zip",
+   "label": {
+    "en": "Source code, Gradle project",
+    "vi": "Mã nguồn, project Gradle"
+   },
+   "size": "69 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/protocol/top.webp",
+   "alt": {
+    "en": "The live list next to outlined animals",
+    "vi": "Bảng packet trực tiếp, bên cạnh là các con vật có viền sáng"
+   }
+  },
+  {
+   "file": "media/protocol/filter.webp",
+   "alt": {
+    "en": "Only packets to the client with entity in the name",
+    "vi": "Chỉ các packet gửi tới client có chữ entity trong tên"
+   }
+  },
+  {
+   "file": "media/protocol/glow.webp",
+   "alt": {
+    "en": "Outlines that only one player sees",
+    "vi": "Viền sáng chỉ một người chơi nhìn thấy"
+   }
+  },
+  {
+   "file": "media/protocol/clip.mp4",
+   "alt": {
+    "en": "The list updates every second",
+    "vi": "Bảng cập nhật mỗi giây"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `PacketScope-1.0.0.jar` into the `plugins` folder of a Paper 1.21.11 server and start it.",
+   "As an operator, type `/packets top`, or `/packets top out entity` to filter.",
+   "`/packets glow` switches the outlines, `/packets stop` closes the list."
+  ],
+  "vi": [
+   "Chép `PacketScope-1.0.0.jar` vào thư mục `plugins` của server Paper 1.21.11 rồi bật server.",
+   "Dùng tài khoản OP, gõ `/packets top`, hoặc `/packets top out entity` để lọc.",
+   "`/packets glow` bật tắt viền sáng, `/packets stop` đóng bảng."
+  ]
+ },
+ "how": {
+  "en": [
+   "The handlers sit next to the vanilla codec, where one packet is one plain frame. They read its number and length and pass the same frame on.",
+   "Packet numbers change with every version, so the names come from the running server and not from a table in the code.",
+   "The two directions change phase at different moments; each has its own small tracker with tests.",
+   "Counting runs on the network thread, drawing on the main thread. Handlers are added and removed on the event loop of the connection."
+  ],
+  "vi": [
+   "Bộ đọc nằm sát bộ mã hóa gốc của game, nơi mỗi packet là một khung dữ liệu hoàn chỉnh. Nó đọc mã số và độ dài rồi chuyển nguyên khung đó đi tiếp.",
+   "Mã số packet đổi theo từng phiên bản, nên tên được hỏi trực tiếp từ server đang chạy thay vì ghi cứng trong code.",
+   "Hai chiều chuyển giai đoạn ở hai thời điểm khác nhau; mỗi chiều có bộ theo dõi riêng kèm test.",
+   "Đếm ở luồng mạng, vẽ ở luồng chính. Việc gắn và gỡ bộ đọc diễn ra trên event loop của chính kết nối đó."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 build 133 and the vanilla 1.21.11 client.",
+   "client_tick_end showed exactly 20 per second, as expected from a client that runs at full speed.",
+   "The server reported 139 play packets to the client and 66 from it.",
+   "Leaving the game with the list and the outlines open caused no error.",
+   "On Paper 26.3 the plugin refuses to start and names the reason."
+  ],
+  "vi": [
+   "Paper 1.21.11 build 133 và client vanilla 1.21.11.",
+   "client_tick_end hiện đúng 20 lần mỗi giây, khớp với client chạy đủ tốc độ.",
+   "Server báo có 139 loại packet play gửi tới client và 66 loại gửi lên.",
+   "Thoát game khi bảng và viền sáng còn mở không gây lỗi.",
+   "Trên Paper 26.3 plugin từ chối khởi động và ghi rõ lý do."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Works on Minecraft 1.21.11 only.",
+   "Sizes are before compression, so the real traffic is smaller.",
+   "The list itself needs packets and shows up in its own numbers as set_score.",
+   "Tested with peaceful creatures; the gold colour for enemies was not looked at.",
+   "Not tested together with ViaVersion, ProtocolLib or PacketEvents, or in online mode."
+  ],
+  "vi": [
+   "Chỉ chạy trên Minecraft 1.21.11.",
+   "Dung lượng tính trước khi nén, nên lưu lượng thật nhỏ hơn.",
+   "Bản thân bảng cũng tốn packet và tự xuất hiện trong số liệu dưới tên set_score.",
+   "Mới thử với con vật hiền; màu vàng dành cho quái chưa được kiểm tra.",
+   "Chưa thử cùng ViaVersion, ProtocolLib, PacketEvents hoặc ở chế độ online."
+  ]
+ }
+}

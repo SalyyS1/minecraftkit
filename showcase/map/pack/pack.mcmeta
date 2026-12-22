@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Four Seasons spawns for Minecraft 1.21.11",
+    "min_format": [
+      94,
+      0
+    ],
+    "max_format": [
+      94,
+      1
+    ]
+  }
+}

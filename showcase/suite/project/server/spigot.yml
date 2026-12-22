@@ -1,0 +1,3 @@
+settings:
+  restart-on-crash: false
+  save-user-cache-on-stop-only: true

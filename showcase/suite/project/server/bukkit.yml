@@ -1,0 +1,3 @@
+spawn-limits:
+  monsters: 40
+  ambient: 4

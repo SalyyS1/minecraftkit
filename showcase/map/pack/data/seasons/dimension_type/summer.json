@@ -1,0 +1,40 @@
+{
+  "ambient_light": 0.0,
+  "has_fixed_time": true,
+  "has_ceiling": false,
+  "has_skylight": true,
+  "coordinate_scale": 1.0,
+  "min_y": 0,
+  "height": 256,
+  "logical_height": 256,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "attributes": {
+    "minecraft:visual/fog_start_distance": 0.0,
+    "minecraft:visual/fog_end_distance": 1056.0,
+    "minecraft:visual/water_fog_start_distance": -8.5,
+    "minecraft:visual/sky_color": "#3FA9F5",
+    "minecraft:visual/fog_color": "#CDEBF5",
+    "minecraft:visual/sky_light_color": "#FFFFFF",
+    "minecraft:visual/sky_light_factor": 1.0,
+    "minecraft:gameplay/sky_light_level": 1.0,
+    "minecraft:visual/sun_angle": 20,
+    "minecraft:visual/moon_angle": 200,
+    "minecraft:visual/star_brightness": 0.0,
+    "minecraft:visual/sunrise_sunset_color": "#00000000",
+    "minecraft:visual/cloud_color": "#e6ffffff",
+    "minecraft:visual/cloud_height": 150.0,
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "never"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "min_delay": 6000,
+        "max_delay": 12000,
+        "sound": "minecraft:music.overworld.lush_caves"
+      }
+    }
+  }
+}
