@@ -193,10 +193,14 @@ class Sprite:
         return out
 
     def image(self):
-        im = Image.new("RGBA", (max(1, self.w), max(1, self.h)))
+        w, h, seen = max(1, self.w), max(1, self.h), {}
+        data = bytearray(4 * w * h)
         for (x, y), (name, level, _) in self.px.items():
-            im.putpixel((x, y), rgba(name, level))
-        return im
+            if (name, level) not in seen:
+                seen[name, level] = bytes(rgba(name, level))
+            at = 4 * (y * w + x)
+            data[at:at + 4] = seen[name, level]
+        return Image.frombytes("RGBA", (w, h), bytes(data))
 
 
 def drawing(spec, ramps=None, roles=None, base=None, outline=False) -> Sprite:
@@ -562,6 +566,9 @@ _ICONS = {  # 9x9; the ramps follow each drawing
     "ration": ([".........", ".5555554.", ".4333332.", "555555544", "54aaaaa43", "54abbba43", "54aaaaa43", "544444433", ".3333332."], ["moss", "paper"]),
     "potion": (["...cc....", "...dc....", "..4..3...", "..4..3...", ".5BBBB3..", "5BDCCBB3.", "4BCCBBA3.", "4BBBBAA2.", ".333322.."], ["snow", "wood", "blood"]),
     "scroll": ([".5555544.", "55444443.", ".5444443.", ".5aaaa43.", ".5444443.", ".5aaa443.", ".5444443.", "554444433", ".4433333."], ["paper", "wood"]),
+    "pip": (["54.......", "43......."] + ["........."] * 7, ["silver"]),
+    "arrow_down": ([".........", "555444433", ".5544433.", "..54443..", "...443...", "....3....", ".........", ".........", "........."], ["gold"]),
+    "arrow_up": ([".........", ".........", ".........", "....5....", "...554...", "..55443..", ".5544433.", "554444333", "........."], ["gold"]),
     "map": ([".........", "554.55.44", "5444A5443", "54a44A443", "5444a4A43", "544B4a443", "54444B443", "443.44.33", "........."], ["linen", "blood", "leaf"]),
 }
 _ICONS["crown"] = (["4...5...3", "45.454.43", "454444433", "454444433", "444444333", "4A4A4A3A3", "333333222", ".........", "........."], ["gold", "gold", "coral"])

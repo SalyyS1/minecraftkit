@@ -2,7 +2,7 @@
  "namespace": "station",
  "languages": ["en"],
  "quiet_chat": true,
- "style": "tech",
+ "style": "hull",
  "theme": {"base": "tech", "deep": "#2B6A94"},
  "widgets": true,
  "characters": {

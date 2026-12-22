@@ -280,7 +280,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--platform", default="paper", choices=PLATFORMS)
     c.add_argument("--as", dest="chosen", metavar="WORDS", help='your choice when the kit does not know the words of the wish: words of "themes", for example "xianxia keep mountain lanterns red"')
     c.add_argument("--colors", metavar="LIST", help='own colours "accent,deep,frame,glow,page", as many as you like: "#E0357F,#1E1A24"')
-    c.add_argument("--style", choices=("fantasy", "tech", "stone", "parchment", "neon", "minimal", "lacquer"), help="shape of windows and buttons; default: fits the theme")
+    c.add_argument("--style", choices=("timber", "bough", "scroll", "ruin", "iron", "brass", "lacquered", "candy", "frost", "bone", "hull", "gilt", "tome", "reef", "fantasy", "tech", "stone", "parchment", "neon", "minimal", "lacquer"), help="shape of windows and buttons; default: fits the theme")
     c.add_argument("--namespace", help="id used in commands, a-z 0-9 _; default: made from the name")
     c.add_argument("--folder", help="where to put it; default: the name")
     c.add_argument("--no-build", action="store_true", help="only write the files")

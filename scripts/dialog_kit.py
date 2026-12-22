@@ -33,6 +33,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_art as art  # noqa: E402
 import dialog_styles as styles  # noqa: E402
+import pack_frames as frames  # noqa: E402
+import pack_icons as icons  # noqa: E402
 from dialog_render import vanilla_width  # noqa: E402
 
 SMALLEST = (320, 240)              # the smallest GUI the client uses at automatic scale
@@ -44,14 +46,14 @@ SPACES = [1, 2, 4, 8, 16, 32, 64, 128, 256]
 TITLE_KINDS = {"notice", "confirmation", "multi_action"}
 FIELDS = {
     "page": {"type", "theme", "size", "top", "title", "window", "ribbon", "elements", "buttons", "columns", "inputs", "exit", "escape", "action",
-             "yes", "no", "style", "after_action", "tags", "prepare", "external_title", "languages", "warning", "rows_at", "margin", "pause", "can_close_with_escape"},
+             "yes", "no", "style", "after_action", "tags", "prepare", "external_title", "languages", "warning", "rows_at", "margin", "pause", "can_close_with_escape", "emblem", "external_icon"},
     "element": {"type", "x", "y", "w", "h", "text", "align", "color", "font", "shadow", "bold", "leading", "plain", "click", "tooltip", "theme",
                 "body", "icon", "ramps", "scale", "image", "state", "ramp", "value", "ticks", "elements", "score", "storage", "prefix", "suffix",
-                "states", "max", "steps", "effect", "tint", "strength", "character", "mood", "speaking", "animated", "behind", "style", "preview", "options", "id", "base", "base_model", "frames", "frametime", "studs", "tail", "look", "offset", "label"},
+                "states", "max", "steps", "effect", "tint", "strength", "character", "mood", "speaking", "animated", "behind", "style", "preview", "options", "id", "base", "base_model", "frames", "frametime", "studs", "tail", "look", "offset", "label", "size", "tabs", "chosen", "emblem"},
     "button": {"label", "icon", "width", "click", "tooltip", "theme", "ramp", "style", "state"},
     "top": {"namespace", "languages", "language_score", "trigger", "theme", "style", "pages", "widgets", "escape", "font", "typing_speed", "typing_sound", "pack_description",
             "data_description", "characters", "extend", "quiet_chat"},
-    "escape": {"theme", "style", "body", "title", "background", "labels", "icons", "elements", "panel", "image", "at"},
+    "escape": {"theme", "style", "body", "title", "background", "labels", "icons", "elements", "panel", "image", "at", "logo", "news", "left", "right"},
 }
 
 
@@ -425,6 +427,10 @@ class Painter:
                 return styles.window(w, h, look, style, e.get("body", "page"))
             if kind == "card":
                 return self.card(w, h, look, self.face(e)) if style["card"] == "fantasy" else styles.card(w, h, look, style, self.face(e))
+            if kind == "title":                                                  # a word in the big letters of the header
+                return icons.title(e["text"], e.get("ramp", "gold"), 1, e.get("scale", 1)).image()
+            if kind == "tabs":
+                return self.tabs(e, w, h or 20, look, style)
             if kind == "ribbon":
                 if style["ribbon"] == "swallow":
                     return art.ribbon(w, look).image()
@@ -432,11 +438,17 @@ class Painter:
                 return styles.header(w + 60, w - (30 if flat["ribbon"] == "tab" else 24), look, flat, "deep")["image"]
             if kind == "plate":
                 return styles.button(w, h, look, style, e.get("state", "normal"), e.get("ramp"))
+            if kind == "slot" and styles.material(style["frame"]):
+                return frames.slot(look, styles.material(style["frame"]), e.get("state", "normal"), e.get("w", 18), e.get("body", self.body)).image()
             if kind == "slot":
                 return art.slot(look, e.get("state", "normal"), e.get("w", 18), e.get("body", "page")).image()
             if kind == "icon":
-                icon = art.Sprite(11, 11).paste(art.icon(e["icon"], *e.get("ramps", [])), 1, 1).outline("ink").image()
+                if e.get("size", 9) not in (9, 24):
+                    raise ValueError("icon size is 9 (small) or 24 (big)")
+                icon = (icons.big if e.get("size", 9) == 24 else icons.medium)(e["icon"], *e.get("ramps", [])).image()
                 return self.scaled(icon, e.get("scale", 1))
+            if kind == "bar" and styles.material(style["frame"]) and w >= 16 and (h or 8) >= 6:
+                return frames.bar(w, h or 8, e.get("value", 1), look, styles.material(style["frame"]), e.get("ramp", "leaf"), e.get("ticks", 0)).image()
             if kind == "bar":
                 return art.bar(w, h or 8, e.get("value", 1), e.get("ramp", "leaf"), look, e.get("ticks", 0)).image()
             if kind == "line":
@@ -453,6 +465,17 @@ class Painter:
         except (OSError, ValueError) as error:
             raise SpecError(f"{where}: {error}") from error
         raise SpecError(f"{where}: unknown element type {kind!r}")
+
+    def tabs(self, e: dict, w: int, h: int, look: Any, style: dict) -> Image.Image:
+        """A row of riders; the chosen one is open below. The page expands the element, so this draws the art only."""
+        family, row = styles.material(style["frame"]) or frames.for_theme(look), Image.new("RGBA", (w, h))
+        each = w // len(e["tabs"])
+        for i, entry in enumerate(e["tabs"]):
+            on = i == e.get("chosen", 0)
+            row.alpha_composite(frames.tab(each - 1, h, look, family, on, self.body).image(), (i * each, 0))
+            if entry.get("icon"):
+                row.alpha_composite(icons.medium(entry["icon"]).image(), (i * each + (6 if entry.get("label") else (each - 11) // 2), h // 2 - (5 if on else 4)))
+        return row
 
     def face(self, e: dict) -> str:
         """Cards on a dark window are dark unless they say otherwise."""
@@ -534,9 +557,9 @@ def hotspot(w: int, h: int) -> Image.Image:
     return image
 
 
-NEEDS = {"map": ("w", "h"), "panel": ("w", "h"), "card": ("w", "h"), "ribbon": ("w",), "plate": ("w", "h"), "icon": ("icon",), "bar": ("w",), "line": ("w",), "bubble": ("w", "h"), "image": ("image",),
+NEEDS = {"map": ("w", "h"), "panel": ("w", "h"), "card": ("w", "h"), "ribbon": ("w",), "plate": ("w", "h"), "icon": ("icon",), "bar": ("w",), "line": ("w",), "bubble": ("w", "h"), "image": ("image",), "title": ("text",), "tabs": ("tabs", "w"), "player": (),
          "hotspot": ("w", "h", "click"), "text": ("text",), "state": ("states",), "typed": ("text", "w"), "item": ("frames",), "portrait": ("character",)}
-ART = {"map", "panel", "card", "ribbon", "plate", "slot", "icon", "bar", "line", "bubble", "image"}
+ART = {"map", "title", "tabs", "panel", "card", "ribbon", "plate", "slot", "icon", "bar", "line", "bubble", "image"}
 
 
 # ---- one page in one language ----------------------------------------------------------------
@@ -544,10 +567,11 @@ class Page:
     def __init__(self, kit: "Kit", name: str, spec: dict, lang: str):
         self.kit, self.name, self.spec, self.lang = kit, name, spec, lang
         try:
-            self.shape = styles.style(spec.get("style", kit.spec.get("style")))
-        except ValueError as error:
+            wanted = spec.get("theme", kit.spec.get("theme"))
+            self.shape = styles.style(spec.get("style", kit.spec.get("style")), wanted)
+        except (ValueError, TypeError, KeyError) as error:
             raise SpecError(f"{self.at()}: {error}") from error
-        self.theme = spec.get("theme", kit.spec.get("theme", self.shape["theme"]))
+        self.theme = wanted if wanted is not None else self.shape["theme"]
         try:
             self.look = art.theme(self.theme)
         except (ValueError, TypeError, KeyError) as error:
@@ -629,7 +653,11 @@ class Page:
         title = self.tr(spec["title"]) if "title" in spec else ""
         self.title_text = title if isinstance(title, str) else title.get("text", "")
         if self.window:
-            self.stamp(styles.window(self.w, self.h, self.theme, self.shape, self.window), 0, 0)
+            family = styles.material(self.shape["frame"])
+            if family:                                                          # leaves, horns and lanterns stand outside the window
+                self.stamp(frames.frame(self.w, self.h, self.theme, family, self.window).image(), -frames.MARGIN, -frames.MARGIN)
+            else:
+                self.stamp(styles.window(self.w, self.h, self.theme, self.shape, self.window), 0, 0)
             if self.title_text and spec.get("ribbon", True):
                 self.header(self.title_text)
         for i, e in enumerate(spec.get("elements", [])):
@@ -637,8 +665,15 @@ class Page:
 
     def header(self, title: str) -> None:
         font = usable("pixel", title)
-        size = measure(title, font)
-        head = styles.header(self.w, size, self.theme, self.shape, "deep" if self.window == "none" else self.window)
+        size, shape = measure(title, font), self.shape
+        if shape["ribbon"] == "sign":
+            if font == "pixel":                                                 # the sign carries its words in big letters
+                plate = frames.sign(title, self.theme, styles.material(shape["frame"]) or "auto", self.spec.get("emblem", ""), self.w - 44).image()
+                if plate.width > self.w - 20:
+                    self.kit.note(f"{self.at()}: the title is {size} px wide, its sign has {self.w - 70}")
+                return self.stamp(plate, (self.w - plate.width) // 2, -9)
+            shape = {**shape, "ribbon": "flat"}
+        head = styles.header(self.w, size, self.theme, shape, "deep" if self.window == "none" else self.window)
         y = head["text_y"]
         if font == "body":                                                      # vanilla letters cannot sit higher than the title line
             y = max(y, TITLE_Y - self.top) if not fixed_height(title) else TITLE_Y - self.top
@@ -671,6 +706,11 @@ class Page:
         if kind == "portrait":
             e = self.kit.portrait(e, where)
             kind = e["type"]
+        if kind == "tabs":
+            return self.tabs(e, dx, dy, path, inherited)
+        if kind == "player":
+            self.items.append({**e, "x": e.get("x", 0) + dx, "y": e.get("y", 0) + dy, "where": where})
+            return None
         x, y = e.get("x", 0) + dx, e.get("y", 0) + dy
         if kind in ART:
             style = {**inherited, **self.style(e, where)}
@@ -717,9 +757,22 @@ class Page:
         else:
             raise SpecError(f"{where}: unknown element type {kind!r}; use {', '.join(sorted(ART | {'text', 'live', 'state', 'typed', 'item', 'portrait', 'hotspot'}))}")
 
+    def tabs(self, e: dict, dx: int, dy: int, path: str, inherited: dict) -> None:
+        """Riders as one picture, an invisible button on each closed one, and the words."""
+        x, y, h, each = e.get("x", 0), e.get("y", 0), e.get("h", 20), e["w"] // max(1, len(e["tabs"]))
+        self.stamp(self.paint.paint(e, self.at(path)), x + dx, y + dy)
+        for i, entry in enumerate(e["tabs"]):
+            on = i == e.get("chosen", 0)
+            if entry.get("click") and not on:
+                self.element({"type": "hotspot", "x": x + i * each, "y": y + 2, "w": each - 1, "h": h - 2, "click": entry["click"], "plain": entry.get("label")}, dx, dy, f"{path}.tabs[{i}]", inherited)
+            if entry.get("label"):
+                left = 20 if entry.get("icon") else 0
+                self.element({"type": "text", "x": x + i * each + left, "y": y + h // 2 - 4 + (not on), "w": each - 4 - left, "align": "left" if left else "center", "text": entry["label"], "font": "pixel", "plain": False,
+                              **({} if on or self.window == "page" else {"color": "ink:5"})}, dx, dy, f"{path}.tabs[{i}]", inherited)
+
     def surface(self, e: dict) -> str | None:
         return {"card": self.paint.face(e) if self.shape["card"] == "fantasy" or self.paint.face(e) != "chosen" else "deep", "panel": e.get("body", "page"),
-                "bubble": e.get("body", "page" if self.shape["bubble"] == "speech" else self.paint.body), "plate": "accent", "ribbon": "accent"}.get(e.get("type", ""))
+                "bubble": e.get("body", "page" if self.shape["bubble"] == "speech" else self.paint.body), "slot": "deep", "plate": "accent", "ribbon": "accent"}.get(e.get("type", ""))
 
     @staticmethod
     def is_live(e: dict) -> bool:
@@ -915,7 +968,13 @@ class Page:
         if value is None:
             return {"text": self.title_text or self.name}
         text = self.tr(value)
-        return text if isinstance(text, dict) else {"text": text}
+        text = text if isinstance(text, dict) else {"text": text}
+        if "external_icon" in self.spec:                                       # a picture at the left end of the button in the ESC menu
+            cursor = Cursor(self.kit.glyphs)
+            cursor.image(self.paint.paint({"type": "icon", "icon": self.spec["external_icon"], "size": 24}, f"{self.at()} external_icon"), -55 + (12 + measure(text.get("text", ""))) // 2, -8)
+            cursor.move(12)
+            return either(component([*cursor.runs, Run(text)]), text)
+        return text
 
     def canvas(self, count: int, width: int) -> list[Run]:
         """All body art and text on `count` centred lines that each start and end at the middle of the window."""
@@ -1066,15 +1125,17 @@ class Page:
         else:
             cursor, style = Cursor(self.kit.glyphs), b.get("style", "art")
             state = b.get("state", "normal")
-            if style == "art":
-                face = styles.button(width - 2, 18, b.get("theme", self.theme), self.shape, state, b.get("ramp"))
+            if style == "art" and self.kit.dressed == (self.theme, self.shape["button"]) and state == "normal" and not {"ramp", "theme"} & set(b):
+                pass                                                            # the widget sprite is this very button, and it moves when touched
+            elif style == "art":
+                face = styles.button(width - 2, 18, b.get("theme", self.theme), self.shape, state, b.get("ramp"), rich=True)
                 cursor.image(face, 1 - width // 2, -5)
             elif style != "widget":
                 raise SpecError(f"{where}: style is art or widget")
             font = usable("pixel", text)
             look = {"font": font, "color": colour("paper:5" if state != "disabled" else "paper:2"), "bold": False, "shadow": argb(colour("ink:0"))}
             size = measure(text, font) - 1 if text else 0
-            icon = self.paint.paint({"type": "icon", "icon": b["icon"]}, where) if isinstance(b.get("icon"), str) and b["icon"] in art.ICON_NAMES else self.paint.load(b["icon"]) if b.get("icon") else None
+            icon = self.paint.paint({"type": "icon", "icon": b["icon"]}, where) if isinstance(b.get("icon"), str) and b["icon"] in icons.names() else self.paint.load(b["icon"]) if b.get("icon") else None
             total = size + ((icon.width + (3 if text else 0)) if icon else 0)
             if total > width - 8:
                 self.kit.note(f"{where}: label {text!r} needs {total} px, the button has {width - 8}")
@@ -1128,6 +1189,8 @@ class Page:
 
     def item(self, e: dict, n: int) -> dict:
         """A picture of up to 64x64 (or a strip of animation frames) drawn by an item model in a 1 px high row."""
+        if e["type"] == "player":
+            return self.head(e, n)
         where, frames = e["where"], [self.paint.load(f) for f in e["frames"]]
         size = frames[0].size
         if size[0] != size[1] or any(f.size != size for f in frames) or size[0] > 64:
@@ -1141,6 +1204,16 @@ class Page:
         if self.top + e["y"] < BODY_Y or abs(dx) + size[0] / 2 > half:
             raise SpecError(f"{where}: animated art must start at y {BODY_Y - self.top} or lower, the scrolling part clips it above")
         return self.kit.item_model(e, frames, dx, dy, where)
+
+
+    def head(self, e: dict, n: int) -> dict:
+        """The head of the player who opened the page. The server puts the profile in; without the pack it is a small head."""
+        size = e.get("size", 48)
+        dx, dy = e["x"] + size / 2 - self.w / 2, BODY_Y + 11 * n + 8 - (self.top + e["y"] + size / 2)
+        if abs(dx) > 80 * 1 or abs(dy) > 80:
+            raise SpecError(f"{e['where']}: the middle of a player's head can be 80 px from the middle of the window at most (now {dx:.0f}, {dy:.0f})")
+        self.patches.append({"kind": "player", "path": f"body[{n}]", "number": len(self.patches), "e": e})
+        return self.kit.head_model(size, dx, dy)
 
 
 # ---- the whole kit ---------------------------------------------------------------------------
@@ -1176,10 +1249,10 @@ class Kit:
 
     def extend(self, section: dict) -> None:
         """Ramps, themes and icons of your own, in the format of pack_kit's `extend`; other parts of that block are ignored."""
-        for kind, add in (("ramps", art.add_ramp), ("themes", art.add_theme), ("icons", art.add_icon)):
+        for kind, add in (("ramps", art.add_ramp), ("themes", art.add_theme), ("icons", art.add_icon), ("big_icons", icons.add_big_icon)):
             for name, spec in section.get(kind, {}).items():
                 try:
-                    add(name, spec, self.base) if kind == "icons" else add(name, spec)
+                    add(name, spec, self.base) if kind.endswith("icons") else add(name, spec)
                 except (ValueError, TypeError, KeyError) as error:
                     raise SpecError(f"extend.{kind}.{name}: {error}") from error
 
@@ -1191,7 +1264,7 @@ class Kit:
     def is_static(self, name: str) -> bool:
         """Static pages are registry files the client can open by itself; the others need the server."""
         def live(e: dict) -> bool:
-            return e.get("type") in ("live", "state", "typed") or e.get("type") == "bar" and ("score" in e or "storage" in e) or any(live(c) for c in e.get("elements", []))
+            return e.get("type") in ("live", "state", "typed", "player") or e.get("type") == "bar" and ("score" in e or "storage" in e) or any(live(c) for c in e.get("elements", []))
         page = self.pages[name]
         return not any(live(e) for e in page.get("elements", [])) and not any("initial_score" in i for i in page.get("inputs", [])) and "prepare" not in page
 
@@ -1295,8 +1368,28 @@ class Kit:
         return {"type": "minecraft:item", "item": {"id": f"minecraft:{base}", "count": 1, "components": {"minecraft:custom_model_data": {"strings": [f"{self.ns}:{digest}"]}}},
                 "show_tooltip": False, "show_decorations": False, "width": 16, "height": 1}
 
+    def head_model(self, size: int, dx: float, dy: float) -> dict:
+        """A vanilla player head, enlarged and moved. Skulls draw at about 60 % of their box in the gui, hence the factor."""
+        digest = hashlib.sha1(f"head{size}{dx}{dy}".encode()).hexdigest()[:10]
+        path = f"{self.ns}:item/{self.glyphs.name}/head_{digest}"
+        scale = round(size / 9.4, 3)
+        self.files[f"assets/{self.ns}/models/item/{self.glyphs.name}/head_{digest}.json"] = dump({"parent": "minecraft:item/template_skull", "display": {"gui": {"rotation": [16, 26, 0], "translation": [dx, dy + size * .24, 0], "scale": [min(4, scale)] * 3}}})
+        head = {"type": "minecraft:special", "base": path, "model": {"type": "minecraft:player_head"}}
+        self.models.setdefault("player_head", {"fallback": {**head, "base": "minecraft:item/template_skull"}, "cases": {}})["cases"][digest] = head
+        return {"type": "minecraft:item", "item": {"id": "minecraft:player_head", "count": 1, "components": {"minecraft:custom_model_data": {"strings": [f"{self.ns}:{digest}"]}}},
+                "show_tooltip": False, "show_decorations": False, "width": 16, "height": 1}
+
     # output
     def build(self) -> Result:
+        self.dressed = None                                                    # theme and button style of the widget sprites, when a page may rely on them
+        if self.spec.get("widgets"):
+            skin, theme = self.spec["widgets"], self.spec.get("theme")
+            try:
+                shape = styles.style(skin.get("style", self.spec.get("style")) if isinstance(skin, dict) else self.spec.get("style"), theme)
+            except (ValueError, TypeError, KeyError) as error:
+                raise SpecError(f"style: {error}") from error
+            if styles.material(shape["button"]):
+                self.dressed = ((shape["theme"] if theme is None else theme) if skin is True else {k: v for k, v in skin.items() if k != "style"} if isinstance(skin, dict) else skin, shape["button"])
         self.code(f"{self.ns}:ui/close")
         for name, spec in self.pages.items():
             for lang in spec.get("languages", self.languages):
@@ -1307,8 +1400,8 @@ class Kit:
         for base, model in self.models.items():
             self.files[f"assets/minecraft/items/{base}.json"] = dump({"oversized_in_gui": True, "model": {
                 "type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0,
-                "cases": [{"when": f"{self.ns}:{k}", "model": {"type": "minecraft:model", "model": v}} for k, v in sorted(model["cases"].items())],
-                "fallback": {"type": "minecraft:model", "model": model["fallback"]}}})
+                "cases": [{"when": f"{self.ns}:{k}", "model": v if isinstance(v, dict) else {"type": "minecraft:model", "model": v}} for k, v in sorted(model["cases"].items())],
+                "fallback": model["fallback"] if isinstance(model["fallback"], dict) else {"type": "minecraft:model", "model": model["fallback"]}}})
         self.assets()
         self.data()
         self.verify()
@@ -1331,7 +1424,7 @@ class Kit:
         """The dialog with example values: bars two thirds full, states one after the other, numbers instead of 0."""
         out = json.loads(compact(dialog).replace(KEY, self.key))
         shared = {p["e"].get("score"): p["e"].get("preview", p["e"]["max"] * 2 // 3) for p in page.patches if p["kind"] == "state" and p["e"]["type"] == "bar"}   # one score, one value
-        for n, patch in enumerate(p for p in page.patches if p["kind"] != "input"):
+        for n, patch in enumerate(p for p in page.patches if p["kind"] not in ("input", "player")):
             e = patch["e"]
             if patch["kind"] == "live":
                 for path in (patch["skin"], patch["plain"]):
@@ -1392,7 +1485,7 @@ class Kit:
             key = f"{lang}/{name}"
             self.result.dialogs[key] = dialog
             self.result.samples[key] = self.sample(page, dialog)
-            self.result.paper[f"{key}.json"] = dump({"dialog": dialog, "live": {p["e"].get("id", str(p["number"])): {k: p[k] for k in ("skin", "plain") if p.get(k)} for p in page.patches if p["kind"] != "input"}})
+            self.result.paper[f"{key}.json"] = dump({"dialog": dialog, "live": {p["e"].get("id", str(p["number"])): {k: p[k] for k in ("skin", "plain") if p.get(k)} for p in page.patches if p["kind"] not in ("input", "player")}})
             body = [f"scoreboard players set @s {ns}.ui_type -1"]
             if self.is_static(name):
                 out[f"data/{ns}/dialog/{key}.json"] = dump(dialog)
@@ -1400,7 +1493,7 @@ class Kit:
             else:
                 load.append(f'data modify storage {store} pages."{key}" set value {compact(dialog)}')
                 compose = [*([f"function {page.spec['prepare']}"] if "prepare" in page.spec else []), f'data modify storage {store} page set from storage {store} pages."{key}"']
-                for patch in page.patches:
+                for patch in sorted(page.patches, key=lambda p: p["kind"] != "player"):   # the head first: it also tells the name
                     compose += self.patch(patch, key, load)
                 if page.typed:
                     number = typed_pages.index(name) + 1
@@ -1466,6 +1559,12 @@ class Kit:
         ns, tmp, store = self.ns, f"{self.ns}.ui_tmp", f"{self.ns}:ui"
         if patch["kind"] == "input":
             return self.patch_input(patch, tmp, store)
+        if patch["kind"] == "player":                                           # an item in a helper entity is the only place where a function can ask for a profile
+            helper = f"@e[type=minecraft:item_display,tag={ns}.ui_head,limit=1]"
+            return [f'summon minecraft:item_display ~ ~ ~ {{Tags:["{ns}.ui_head"],item:{{id:"minecraft:player_head",count:1}}}}',
+                    f'item modify entity {helper} contents {{function:"minecraft:fill_player_head",entity:"this"}}',
+                    f'data modify storage {store} page.{patch["path"]}.item.components."minecraft:profile" set from entity {helper} item.components."minecraft:profile"',
+                    f'data modify storage {store} me set from entity {helper} item.components."minecraft:profile".name', f"kill {helper}"]
         e, paths = patch["e"], [p for p in (patch["skin"], patch["plain"]) if p]
         if patch["kind"] == "live":
             if "score" in e:
@@ -1525,6 +1624,9 @@ class Kit:
 PAUSE = {"grid": (204, 116), "rows": 5, "row": 24}   # five rows of 20 px buttons, 4 px apart; the first is "Back to Game"
 MENU_KEYS = {"back": "menu.returnToGame", "advancements": "gui.advancements", "stats": "gui.stats", "feedback": "menu.feedback", "options": "menu.options",
              "reporting": "menu.playerReporting", "lan": "menu.shareToLan", "disconnect": "menu.disconnect", "quit": "menu.returnToMenu"}
+PAUSE_ICONS = {"back": "right", "advancements": "trophy", "stats": "stats", "feedback": "talk", "options": "gear", "reporting": "flag", "lan": "friends", "disconnect": "door", "quit": "door"}
+PAUSE_WORDS = {"back": ("Back to Game", "Quay lại trò chơi"), "advancements": ("Advancements", "Tiến trình"), "stats": ("Statistics", "Thống kê"), "feedback": ("Feedback...", "Phản hồi..."), "options": ("Options...", "Tùy chọn..."),
+               "reporting": ("Report Player", "Báo cáo"), "disconnect": ("Disconnect", "Ngắt kết nối")}
 LANG_FILES = {"en": ["en_us"], "vi": ["vi_vn"], "de": ["de_de"], "fr": ["fr_fr"], "es": ["es_es"], "pt": ["pt_br"], "pl": ["pl_pl"], "ru": ["ru_ru"], "zh": ["zh_cn"], "ja": ["ja_jp"], "ko": ["ko_kr"]}
 
 
@@ -1542,30 +1644,42 @@ def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str
         if name not in MENU_KEYS:
             raise SpecError(f"escape: unknown button {name!r}; use {', '.join(MENU_KEYS)}")
     try:
-        look = styles.style(spec.get("style", style))
-        glyphs, painter = Glyphs("minecraft", "esc", 0xE810), Painter(base, spec.get("theme", look["theme"]), look, spec.get("body", "deep"))
+        look = styles.style(spec.get("style", style), spec.get("theme"))
+        glyphs, painter = Glyphs("minecraft", "esc", 0xE810), Painter(base, spec.get("theme", look["theme"]), look, spec.get("body", look["window"] if styles.material(look["frame"]) else "deep"))
         art.theme(painter.theme)
     except ValueError as error:
         raise SpecError(f"escape: {error}") from error
     glyphs.space = lambda n: "".join(c for c in Glyphs.space(n).translate({0xF800 + i: 0xE8E0 + i for i in range(9)} | {0xF810 + i: 0xE8F0 + i for i in range(9)}))  # type: ignore[method-assign]
-    panel = pause_panel(spec, painter)
-    icons = {k: painter.paint({"type": "icon", "icon": v}, "escape icon") for k, v in spec.get("icons", {}).items()}
+    solid = styles.material(look["frame"]) is not None                          # thick frames bring big icons that stand at the left end of a button
+    signs = {**(PAUSE_ICONS if solid else {}), **spec.get("icons", {})}
+    pictures = {k: painter.paint({"type": "icon", "icon": v, "size": 24 if solid else 9}, "escape icon") for k, v in signs.items() if v}
+    if solid:                                                                    # every vanilla label that a button may show is dressed, also those without a text of your own
+        spec = {**spec, "labels": {name: {**({"en": en, "vi": vi}), **spec.get("labels", {}).get(name, {})} for name, (en, vi) in PAUSE_WORDS.items()}}
     for lang in languages:
+        panel = pause_panel(spec, painter, lang)
         words = {}
         for name, key in MENU_KEYS.items():
             text = spec.get("labels", {}).get(name, {}).get(lang)
             if text is None:
                 continue
             piece = ""
-            if name in icons:
-                char, advance = glyphs.glyph(icons[name], -2)
+            if name in pictures and solid:
+                wide = name in ("back", "disconnect", "quit", "lan")
+                char, advance = glyphs.glyph(pictures[name], -8)
+                shift = 0 if wide else 14                                       # short buttons: the words move aside for the picture
+                size = shift + measure(text)
+                start = -(size // 2)
+                at = (-108 if wide else -55) - start
+                piece = glyphs.space(at) + char + glyphs.space(shift - at - advance)
+            elif name in pictures:
+                char, advance = glyphs.glyph(pictures[name], -2)
                 piece = char + glyphs.space(2)
                 size = advance + 2 + measure(text)
             else:
                 size = measure(text)
             room = 200 if name in ("back", "disconnect", "quit") else 94
             if size - 1 > room:
-                note(f"escape {name} ({lang}): {text!r} is {size - 1} px wide{' with its icon' if name in icons else ''}, the button shows {room}; it will scroll sideways")
+                note(f"escape {name} ({lang}): {text!r} is {size - 1} px wide{' with its icon' if name in pictures else ''}, the button shows {room}; it will scroll sideways")
             if name == "back" and panel:                       # drawn after the first button and before all others
                 image, px, py = panel
                 move, start = "", -(size // 2)
@@ -1597,10 +1711,80 @@ def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str
     return out
 
 
-def pause_panel(spec: dict, painter: Painter) -> tuple[Image.Image, int, int] | None:
+def board(e: dict, painter: Painter, lang: str, w: int, h: int, where: str) -> Image.Image:
+    """A notice board of the ESC menu: icon, heading and lines in small letters, hung up on two chains."""
+    if set(e) - {"icon", "title", "lines", "text"}:
+        raise SpecError(f"{where}: use icon, title and lines")
+    say = lambda v: v.get(lang, next(iter(v.values()))) if isinstance(v, dict) else v
+    look, family = painter.theme, styles.material(painter.style["frame"])
+    t, dark = art.theme(look), painter.body == "deep"
+    if "text" not in e:                                                          # as high as its words need
+        rows = sum(10 * len(wrap(say(line), w - 12, "pixel")) + 3 for line in e.get("lines", []))
+        h = min(h, 32 - 8 + 13 * ("title" in e) + rows + 6 - 17 * ("icon" not in e))
+    s = art.Sprite(w, h + 8)
+    for x in (10, w - 15):
+        for i in range(4):
+            s.paste(art.Sprite(5, 5).text([".43.", "4..2", ".32."], 0, 0, ["steel"]).outline("ink"), x, 3 * i - 3)
+    s.paste(frames.tile(w, h, look, family, "deep" if dark else "page"), 0, 8)
+    ink = ("paper", 5, ("ink", 0)) if dark else ("ink", 1, None)
+    y, left = 15, 6
+    if "text" in e:                                                              # one line, for news
+        words = say(e["text"])
+        need = art.text_width(words) + 28
+        if usable("pixel", words) != "pixel" or need > w - 8:
+            raise SpecError(f"{where}: {words!r} needs {need} px of Latin letters, the board has {w - 8}")
+        s.paste(icons.big(e.get("icon", "news")), 4, 6)
+        art.write(s, 32, 8 + (h - 8) // 2, words, *ink)
+        return s.image()
+    if "icon" in e:
+        s.paste(icons.big(e["icon"]), (w - 24) // 2, 4)
+        y = 32
+    if "title" in e:
+        art.write(s, w // 2, y, say(e["title"]), "gold" if dark else t.accent, 4 if dark else 1, ("ink", 0) if dark else None, "centre")
+        y += 13
+    for line in e.get("lines", []):
+        for part in wrap(say(line), w - 2 * left, "pixel"):
+            if y > h - 3:
+                raise SpecError(f"{where}: more lines than the board of {h} px holds")
+            art.write(s, w // 2, y, part, *ink, "centre")
+            y += 10
+        y += 3
+    return s.image()
+
+
+def pause_panel(spec: dict, painter: Painter, lang: str = "en") -> tuple[Image.Image, int, int] | None:
     """The window behind the pause buttons with a hole for the first one: (picture, x, y) relative to that button."""
     if not spec.get("panel", True):
         return None
+    family = styles.material(painter.style["frame"])
+    if family is None and {"logo", "news", "left", "right"} & set(spec):
+        raise SpecError(f"escape: logo, news, left and right need a material style such as {styles.MATERIALS[0]} or auto")
+    if family and "image" not in spec:
+        w, h, m = 244, 186, frames.MARGIN
+        side = 76 if {"left", "right"} & set(spec) else 0
+        image = Image.new("RGBA", (w + 2 * m + 2 * side, h + 2 * m + (22 if "news" in spec else 0)))
+        for key, x in (("left", 0), ("right", image.width - 78)):
+            if key in spec:
+                image.alpha_composite(board(spec[key], painter, lang, 78, 118, f"escape {key}"), (x, m + 26))
+        image.alpha_composite(frames.frame(w, h, painter.theme, family, painter.body).image(), (side, 0))
+        if "news" in spec:
+            image.alpha_composite(board({"text": spec["news"]} if isinstance(spec["news"], str) or "text" not in spec["news"] else spec["news"], painter, lang, 228, 24, "escape news"), (side + m + 8, h + m - 1))
+        if spec.get("logo"):
+            logo = {"text": spec["logo"]} if isinstance(spec["logo"], str) else spec["logo"]
+            words = logo["text"]
+            if not icons.can_write(words):
+                raise SpecError(f"escape logo: {words!r} has letters the title font does not know; draw it as an image element")
+            scale = 2 if icons.title_width(words) * 2 + 4 <= w - 12 else 1
+            word = icons.title(words, logo.get("ramp", "gold" if painter.body == "deep" else art.theme(painter.theme).accent), 1 + scale, scale).image()
+            word = word.crop((0, 0, min(word.width, w), word.height))
+            image.alpha_composite(word, (side + m + (w - word.width) // 2, m + (3 if scale == 2 else 12)))
+        for i, e in enumerate(spec.get("elements", [])):
+            layer, words = Image.new("RGBA", image.size), e.get("type") == "text"
+            layer.paste(caption(e, f"escape elements[{i}]") if words else painter.paint(e, f"escape elements[{i}]"), (side + m + e.get("x", 0), m + e.get("y", 0) - words * art.FONT_BODY * e.get("scale", 1)))
+            image.alpha_composite(layer)
+        left, top = -20 - m - side, -58 - m
+        image.paste((0, 0, 0, 0), (-left, -top, -left + 204, -top + 20))
+        return image, left, top
     if "image" in spec:
         image, (left, top) = painter.load(spec["image"]), spec["at"]
     else:
@@ -1652,7 +1836,7 @@ def widget_sprites(theme: Any, style: Any = None) -> dict[str, Any]:
     if isinstance(theme, dict) and "style" in theme:                             # {"style": "tech", "accent": ...}: a style of its own
         style, theme = theme["style"], {k: v for k, v in theme.items() if k != "style"}
     try:
-        style = styles.style(style)
+        style = styles.style(style, None if theme is True or theme == {} else theme)
         if theme is True or theme == {}:
             theme = style["theme"]
         t = art.theme(theme)
@@ -1666,8 +1850,16 @@ def widget_sprites(theme: Any, style: Any = None) -> dict[str, Any]:
         if border:
             out[f"{root}{name}.png.mcmeta"] = dump(art.sprite_meta(image.width, image.height, border))
 
-    edge = {"left": 4, "top": 4, "right": 4, "bottom": 5}
+    edge, family = {"left": 4, "top": 4, "right": 4, "bottom": 5}, styles.material(style["button"])
     for name, state in (("button", "normal"), ("button_highlighted", "hover"), ("button_disabled", "disabled")):
+        if family:                                                               # nails and gems at the ends; under the mouse the arrows move
+            beats = 6 if state == "hover" else 1
+            strip = Image.new("RGBA", (200, 20 * beats))
+            for i in range(beats):
+                strip.paste(styles.button(200, 20, theme, style, state, None, True, i), (0, 20 * i))
+            put(f"widget/{name}", strip)
+            out[f"{root}widget/{name}.png.mcmeta"] = dump(frames.button_meta(frames=beats))
+            continue
         put(f"widget/{name}", styles.button(200, 20, theme, style, state), edge)
     for name, rim in (("slider", 2), ("slider_highlighted", 4)):
         put(f"widget/{name}", box(200, 20, (rim_ramp, rim), ("ink", 2), ("ink", 1)), 3)
@@ -1708,7 +1900,7 @@ def build(spec: dict, base: Path | str = ".") -> Result:
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "dialog-examples"
 EXAMPLE: dict[str, Any] = {
-    "namespace": "demo", "languages": ["en"], "quiet_chat": True, "theme": "autumn", "widgets": "autumn",
+    "namespace": "demo", "languages": ["en"], "quiet_chat": True, "style": "auto", "theme": "autumn", "widgets": "autumn",
     "pages": {
         "hub": {"title": "Guild Hall", "size": [260, 200], "tags": ["quick_actions"], "elements": [
             {"type": "card", "x": 14, "y": 60, "w": 112, "h": 44, "click": {"open": "bank"}, "tooltip": "See your coins", "elements": [

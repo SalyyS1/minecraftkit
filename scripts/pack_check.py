@@ -454,7 +454,8 @@ class Checker:
             b = border if isinstance(border, dict) else dict.fromkeys(("left", "right", "top", "bottom"), border)
             if b["left"] + b["right"] >= scaling.get("width", 0) or b["top"] + b["bottom"] >= scaling.get("height", 0):
                 self.add("ERROR", "nine-slice", name, "the borders leave no centre to stretch")
-            if (scaling.get("width"), scaling.get("height")) != (w, h):
+            beat = meta.get("animation") or {}                            # a moving sprite: scaling counts for one frame
+            if (scaling.get("width"), scaling.get("height")) != (beat.get("width", w), beat.get("height", h)):
                 self.add("WARN", "nine-slice", name, f"scaling says {scaling.get('width')}x{scaling.get('height')}, the image is {w}x{h}")
         if Image is not None:
             try:

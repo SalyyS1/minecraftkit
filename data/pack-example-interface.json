@@ -1,0 +1,28 @@
+{
+ "namespace": "isle",
+ "title": "Ember Isle interface",
+ "style": "auto",
+ "interface": {"theme": "autumn", "hud": "hearts"},
+ "tooltips": {"autumn": "autumn"},
+ "bosses": {"king": {"title": {"en_us": "The Scarecrow King", "vi_vn": "Vua Bù Nhìn"}, "icon": "skull", "color": "red", "theme": "autumn"}},
+ "animated": {"lucky_coin": {"image": "coin", "make": "spin", "title": {"en_us": "Lucky Coin", "vi_vn": "Đồng Xu May"}, "tooltip": "autumn"}},
+ "menus": {
+  "shop": {"screen": "shop", "theme": "autumn", "purse": 250, "goods": [
+   {"item": "lucky_coin", "price": 25, "rarity": "rare"}, {"item": "minecraft:bread", "price": 5}, {"item": "minecraft:golden_apple", "price": 90, "rarity": "epic"}, {"item": "minecraft:totem_of_undying", "price": 800, "rarity": "legendary"}]},
+  "profile": {"screen": "profile", "theme": "autumn", "level": 27},
+  "skills": {"screen": "skills", "theme": "autumn", "points": 3, "nodes": [
+   {"at": [4, 4], "icon": "star", "name": {"en_us": "Awakening", "vi_vn": "Thức Tỉnh"}, "state": "done"}, {"at": [2, 4], "icon": "sword", "name": {"en_us": "Sharp Blade", "vi_vn": "Lưỡi Sắc"}, "state": "done", "from": 0},
+   {"at": [2, 2], "icon": "flame", "name": {"en_us": "Fire", "vi_vn": "Lửa"}, "from": 1}, {"at": [6, 4], "icon": "leaf", "name": {"en_us": "Roots", "vi_vn": "Rễ Cây"}, "from": 0}, {"at": [6, 2], "icon": "tree", "name": {"en_us": "World Tree", "vi_vn": "Cây Thế Giới"}, "state": "locked", "from": 3}]},
+  "crate": {"screen": "crate", "theme": "autumn"},
+  "quests": {"screen": "quests", "theme": "autumn"},
+  "daily": {"screen": "daily", "theme": "autumn", "day": 3},
+  "settings": {"screen": "settings", "theme": "autumn"},
+  "bank": {"rows": 3, "title": {"en_us": "Bank", "vi_vn": "Ngân Hàng"}, "theme": "autumn", "emblem": "chest", "slots": "none",
+   "widgets": [{"card": [6, 16, 52, 54], "face": "accent"}, {"icon": "chest", "size": 24, "x": 20, "y": 20}, {"label": "1 250", "x": 32, "y": 50, "align": "centre", "ramp": "gold", "level": 4}, {"slots": [3, 0, 6, 2]}, {"slots": [3, 2, 6, 1], "state": "locked"}]}
+ },
+ "hud": {"theme": "autumn", "plain": {"actionbar": {"text": "Mana "}}, "parts": [
+  {"id": "mana", "gauge": [80, 9], "icon": "drop", "ramp": "ice", "mirror": true, "x": 2, "bottom": 60, "source": "score:isle.mana"},
+  {"id": "compass", "compass": 120, "x": -60, "top": 3, "source": "yaw"},
+  {"id": "quest", "tracker": 116, "title": "First harvest", "icon": "scroll", "corner": "right", "offset": [-4, -24], "source": "score:isle.quest",
+   "steps": [{"text": "Talk to the miller."}, {"text": "Bring 12 sheaves to the mill.", "share": 0.5, "count": "6/12"}, {"text": "Done. Claim your reward."}]}]}
+}

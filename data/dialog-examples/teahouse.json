@@ -3,7 +3,7 @@
  "languages": ["en", "vi"],
  "language_score": "tea.lang",
  "quiet_chat": true,
- "style": "lacquer",
+ "style": "lacquered",
  "theme": {"base": "royal", "deep": "burgundy", "accent": "blood"},
  "widgets": true,
  "characters": {

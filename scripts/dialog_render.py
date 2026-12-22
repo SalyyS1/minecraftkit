@@ -521,6 +521,9 @@ def _sprite(fonts: Fonts, name: str, w: int, h: int) -> Image.Image:
     source = Image.open(io.BytesIO(fonts.pack.read(path))).convert("RGBA")
     border = 0
     if path + ".mcmeta" in fonts.pack:
+        beat = fonts.pack.json(path + ".mcmeta").get("animation")
+        if beat:                                                                # the first frame of a moving sprite
+            source = source.crop((0, 0, beat.get("width", source.width), beat.get("height", source.width)))
         border = fonts.pack.json(path + ".mcmeta").get("gui", {}).get("scaling", {}).get("border", 0)
     b = {k: border for k in ("left", "top", "right", "bottom")} if isinstance(border, int) else border
     if not any(b.values()) or source.size == (w, h):
@@ -540,6 +543,8 @@ def _item(fonts: Fonts, stack: Any) -> tuple[Image.Image, float, float] | None:
     """First frame of a flat custom model behind `custom_model_data`: (picture, x, y) relative to the 16x16 icon."""
     try:
         kind = full_id(stack["id"]).split(":")[1]
+        if kind == "player_head":                                                # nobody's head is known here: a stand-in of the same size
+            return _head(fonts, stack)
         wanted = stack["components"]["minecraft:custom_model_data"]["strings"][0]
         case = next(c for c in fonts.pack.json(f"assets/minecraft/items/{kind}.json")["model"]["cases"] if c["when"] == wanted)
         namespace, path = case["model"]["model"].split(":")
@@ -550,6 +555,17 @@ def _item(fonts: Fonts, stack: Any) -> tuple[Image.Image, float, float] | None:
         return frame, 8 + gui["translation"][0] + (start[0] - 8) * gui["scale"][0], 8 - gui["translation"][1] - (start[1] + 8) * gui["scale"][1]
     except (KeyError, TypeError, AttributeError, StopIteration, IndexError, ValueError):
         return None
+
+
+def _head(fonts: Fonts, stack: dict) -> tuple[Image.Image, float, float]:
+    from pack_icons import big
+    wanted = stack["components"]["minecraft:custom_model_data"]["strings"][0]
+    case = next(c for c in fonts.pack.json("assets/minecraft/items/player_head.json")["model"]["cases"] if c["when"] == wanted)
+    namespace, path = case["model"]["base"].split(":")
+    gui = fonts.pack.json(f"assets/{namespace}/models/{path}.json")["display"]["gui"]
+    size = round(9.4 * gui["scale"][0])
+    face = big("player").image().crop((5, 1, 20, 16)).resize((size, size), Image.NEAREST)
+    return face, 8 + gui["translation"][0] - size / 2, 8 - (gui["translation"][1] - size * .24) - size / 2
 
 
 def draw(dialog: dict, fonts: Fonts, gui: tuple[int, int] = (427, 240), backdrop: Image.Image | None = None) -> Image.Image:

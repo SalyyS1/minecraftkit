@@ -7,7 +7,8 @@
 
 A style says how things are built (cut corners, stone blocks, torn paper ...), a theme says in which colours. Any style works
 with any theme. In a dialog_kit description: "style": "tech", or single parts: {"base": "tech", "ribbon": "tab", "studs": false}.
-"fantasy" is drawn by pack_art.py; the others are drawn here with its Sprite, themes and ramps. Needs Pillow.
+The material families of pack_frames.py (timber ruin frost ...) are styles too, with thick ornamented frames; "auto" takes the one
+that fits the theme. "fantasy" is drawn by pack_art.py; the other flat ones are drawn here. Needs Pillow.
 """
 from __future__ import annotations
 
@@ -22,10 +23,13 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_art as art  # noqa: E402
+import pack_frames as frames  # noqa: E402
 
 FRAMES = ("fantasy", "tech", "stone", "parchment", "neon", "minimal", "lacquer")
-RIBBONS = ("swallow", "flat", "tab", "bar", "none")
-BUBBLES = ("speech", "cut", "square", "outline")
+RIBBONS = ("swallow", "flat", "tab", "bar", "none", "sign")
+BUBBLES = ("speech", "cut", "square", "outline", "framed")
+MATERIALS = tuple("lacquered" if f == "lacquer" else f for f in frames.FAMILIES)      # "lacquer" was taken by the flat style
+FRAMES += MATERIALS
 PARTS = {"frame": FRAMES, "ribbon": RIBBONS, "bubble": BUBBLES, "card": FRAMES, "button": FRAMES, "studs": (True, False)}
 # What goes well together. `window` is the body a page of this style gets when it does not say so itself.
 STYLES: dict[str, dict[str, Any]] = {
@@ -39,10 +43,23 @@ STYLES: dict[str, dict[str, Any]] = {
 }
 
 
-def style(value: Any) -> dict[str, Any]:
-    """A complete set of parts from a name or {"base": name, part: choice}."""
+STYLES.update({name: {"frame": name, "ribbon": "sign", "bubble": "framed", "card": name, "button": name, "studs": False, "window": frames.BODY[f], "theme": frames.SAMPLES[f]} for name, f in zip(MATERIALS, frames.FAMILIES)})
+
+
+def material(part: str) -> str | None:
+    """The family of pack_frames behind a frame, card or button name; None for the flat ones."""
+    return ("lacquer" if part == "lacquered" else part) if part in MATERIALS else None
+
+
+def style(value: Any, look: Any = None) -> dict[str, Any]:
+    """A complete set of parts from a name or {"base": name, part: choice}. "auto" picks the material that fits the theme `look`."""
     if value is None:
         value = "fantasy"
+    auto = lambda: MATERIALS[frames.FAMILIES.index(frames.for_theme(look if look is not None else "neutral"))]
+    if value == "auto":
+        value = auto()
+    elif isinstance(value, dict) and value.get("base") == "auto":
+        value = {**value, "base": auto()}
     if isinstance(value, dict) and value.get("_done"):
         return value
     extra = dict(value) if isinstance(value, dict) else {"base": value}
@@ -99,6 +116,8 @@ def window(w: int, h: int, look: Any = "neutral", kind: Any = "fantasy", body: s
     frame = parts["frame"]
     if frame == "fantasy":
         return art.panel(w, h, look, body, parts["studs"]).image()
+    if material(frame):
+        return frames.window(w, h, look, material(frame), body).image()
     name, level = _surface(t, body)
     empty = body == "none"
     if frame == "tech":
@@ -219,7 +238,7 @@ def _torn(r: random.Random, n: int) -> list[int]:
     return out
 
 
-INSET = {"fantasy": 5, "tech": 3, "stone": 9, "parchment": 6, "neon": 6, "minimal": 3, "lacquer": 8}   # width of the frame
+INSET = {"fantasy": 5, "tech": 3, "stone": 9, "parchment": 6, "neon": 6, "minimal": 3, "lacquer": 8, **{f: frames.INSET for f in MATERIALS}}   # width of the frame
 
 
 # ---- header ----------------------------------------------------------------------------------
@@ -279,6 +298,8 @@ def card(w: int, h: int, look: Any, kind: Any, face: str) -> Image.Image:
     deep = (t.deep, min(5, t.deep_level + 1))
     fill = {"page": (t.page, 5), "deep": deep, "accent": (t.accent, 1), "chosen": deep, "locked": ("ink", 1)}[face]
     mark = {"chosen": ("gold", 4) if t.accent != "gold" else ("snow", 5), "locked": ("ink", 3)}.get(face)
+    if material(frame):
+        return frames.tile(w, h, look, material(frame), face).image()
     if frame == "tech":
         s = _shape(w, h, (5, 0, 5, 0), lambda d, x, y: (mark or (t.frame, 1)) if d == 0 else fill)
         if face != "locked":
@@ -305,11 +326,14 @@ def card(w: int, h: int, look: Any, kind: Any, face: str) -> Image.Image:
     return s.image()
 
 
-def button(w: int, h: int, look: Any, kind: Any, state: str = "normal", ramp: str | None = None) -> Image.Image:
-    """state: normal, hover, pressed, disabled. White text with a shadow reads on every face. Corners stay within 4 px (nine-slicing)."""
+def button(w: int, h: int, look: Any, kind: Any, state: str = "normal", ramp: str | None = None, rich: bool = False, beat: int = 0) -> Image.Image:
+    """state: normal, hover, pressed, disabled. White text with a shadow reads on every face. Corners stay within 4 px (nine-slicing).
+    rich: the materials may put nails, gems and arrows on the first and last 9 px; beat is the frame of their hover animation."""
     part = style(kind)["button"]
     if part == "fantasy":
         return art.button(w, h, look, state, ramp).image()
+    if material(part):
+        return frames.button(w, h, look, material(part), state, ramp, rich, beat).image()
     t = art.theme(look)
     if state not in ("normal", "hover", "pressed", "disabled"):
         raise ValueError(f"unknown button state {state!r}")
@@ -338,6 +362,19 @@ def bubble(w: int, h: int, look: Any, kind: Any, tail: str = "left", body: str =
     pad = 7 if tail in ("left", "right") else 0
     inner = w - pad
     fill = (t.page, 5) if body == "page" else (t.deep, max(0, t.deep_level - 1))
+    if part == "framed":
+        rim = frames.material(material(style(kind)["frame"]) or "timber", look)
+        s = _shape(inner, h, (3, 3, 3, 3), lambda d, x, y: ("ink", 0) if d == 0 else (rim, 4 if y == 1 or x == 1 else 2) if d == 1 else (rim, 1) if d == 2 else (fill[0], max(0, fill[1] - 1)) if d == 3 and (x < 5 or y < 5) else fill)
+        s = art.Sprite(w, h).paste(s, pad if tail == "left" else 0, 0)
+        for i in range(8 if pad else 0):
+            for j in range(-i, i + 1):
+                cell = ("ink", 0) if abs(j) == i else (rim, 4 if j < 0 else 2) if abs(j) == i - 1 else fill
+                s.set(i if tail == "left" else w - 1 - i, 16 + j, *cell)
+        for j in range(-6, 7) if pad else ():
+            for i in (7, 8, 9):
+                if abs(j) < 5 + (i == 7):
+                    s.set(i if tail == "left" else w - 1 - i, 16 + j, *fill)
+        return s.image()
     edge = {"speech": ("ink", 0), "cut": (t.accent, 3), "square": ("ink", 0), "outline": (t.accent, 2 if body == "page" else 3)}[part]
     second = {"speech": (t.accent, 2), "cut": fill, "square": (t.frame, 3), "outline": fill}[part]
     cuts = {"speech": (3, 3, 3, 3), "cut": (7, 0, 7, 0), "square": (0, 0, 0, 0), "outline": (2, 2, 2, 2)}[part]
@@ -356,6 +393,15 @@ def bubble(w: int, h: int, look: Any, kind: Any, tail: str = "left", body: str =
 def divider(w: int, look: Any, kind: Any) -> Image.Image:
     t, frame = art.theme(look), style(kind)["frame"]
     s = art.Sprite(w, 5)
+    if material(frame):                                                         # a groove with a gem between two leaves
+        rim, dark = frames.trim(material(frame), look), style(kind)["window"] == "deep"
+        rim = frames.material(material(frame), look) if rim in ("steel", "snow") else rim
+        for x in range(w):
+            if abs(x - w // 2) > 7:
+                s.set(x, 2, rim, (3 if dark else 2) if min(x, w - 1 - x) > 5 else 4 - dark), s.set(x, 3, rim if dark else t.page, 1 if dark else 5)
+        s.text(["....4....", "44.454.33", ".4454333.", "44.343.33", "....2...."], w // 2 - 4, 0, [rim])
+        s.rect(0, 1, 2, 3, rim, 3), s.rect(w - 2, 1, 2, 3, rim, 2)
+        return s.image()
     for x in range(w):
         if frame == "tech":
             s.set(x, 2, *((t.accent, 4) if x < 12 or x >= w - 12 else (t.frame, 1)))
@@ -374,9 +420,11 @@ def divider(w: int, look: Any, kind: Any) -> Image.Image:
 
 # ---- look at a style -------------------------------------------------------------------------
 def sheet(kind: Any = "fantasy", look: Any = None, scale: int = 3) -> Image.Image:
-    parts = style(kind)
+    parts = style(kind, look)
     look = look or parts["theme"]
     t = art.theme(look)
+    if material(parts["frame"]):
+        return frames.sheet(material(parts["frame"]), look, scale)
     out = Image.new("RGBA", (330, 214), (70, 84, 78, 255))
 
     def words(text, x, y, name, level, shadow=True):
@@ -424,7 +472,7 @@ def main(argv: list[str] | None = None) -> int:
         for name, parts in STYLES.items():
             print(f"{name}: " + ", ".join(f"{k} {v}" for k, v in parts.items()))
         print("parts: " + "; ".join(f"{k}: {', '.join(map(str, v))}" for k, v in PARTS.items()))
-        print("themes: " + ", ".join(art.THEMES))
+        print("themes: " + ", ".join(art.THEMES) + "\nauto: the material that fits the theme; pack_frames.py list tells which")
         return 0
     try:
         sheet(read_theme(args.style), read_theme(args.theme), args.scale).save(args.out)

@@ -1,0 +1,146 @@
+{
+ "id": "interface",
+ "skill": "mc-pack",
+ "source": "showcase/pack/interface",
+ "title": {
+  "en": "Pixel interfaces: ESC, menus, HUD",
+  "vi": "Giao diện pixel: ESC, menu, HUD"
+ },
+ "tagline": {
+  "en": "Wood with ivy, a frame of bones, pipes and rivets, dripping icing. Fourteen frames with shapes of their own, for every screen the player sees.",
+  "vi": "Gỗ có dây leo, khung xương, ống đồng đinh tán, kem chảy. Mười bốn loại khung, mỗi loại một dáng riêng, cho mọi màn hình người chơi nhìn thấy."
+ },
+ "what": {
+  "en": "The kit draws complete game interfaces from a short description: the pause menu with your logo and notice boards, shop, profile, skill tree, crate, quest log, daily gifts and settings, and three different HUDs with hearts, glass globes or energy cells. Every frame, icon and letter is original pixel art. The title font knows all Vietnamese accents.",
+  "vi": "Kit vẽ trọn bộ giao diện game từ một mô tả ngắn: menu ESC có logo và bảng tin, cửa hàng, hồ sơ, cây kỹ năng, rương quay, sổ nhiệm vụ, điểm danh, cài đặt, cùng ba kiểu HUD dùng trái tim, quả cầu thủy tinh hoặc ô năng lượng. Khung, biểu tượng và chữ đều là pixel art tự vẽ. Phông chữ tiêu đề có đủ dấu tiếng Việt."
+ },
+ "prompt": {
+  "en": "Make the ESC screen, menus and HUD of my server look as pixel and as game-like as possible.",
+  "vi": "Làm màn hình ESC, menu và HUD của server mình pixel và giống game nhất có thể."
+ },
+ "files": [
+  {
+   "file": "downloads/pixel-interface.zip",
+   "label": {
+    "en": "Three complete interfaces: timber, bone, hull",
+    "vi": "Ba bộ giao diện hoàn chỉnh: gỗ, xương, vỏ tàu"
+   },
+   "size": "845 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/pack/interface-esc.webp",
+   "alt": {
+    "en": "Pause menu on a wooden board with ivy, big icons on every button, notice boards on both sides",
+    "vi": "Menu tạm dừng trên bảng gỗ có dây leo, nút nào cũng có biểu tượng lớn, hai bên là bảng tin"
+   }
+  },
+  {
+   "file": "media/pack/interface-hud-orbs.webp",
+   "alt": {
+    "en": "HUD with two glass globes beside the hotbar and a boss bar between two skulls",
+    "vi": "HUD có hai quả cầu thủy tinh cạnh hotbar, thanh máu trùm nằm giữa hai đầu lâu"
+   }
+  },
+  {
+   "file": "media/pack/interface-shop.webp",
+   "alt": {
+    "en": "Shop in a chest: categories on the left, six goods on cards with rarity colours and prices",
+    "vi": "Cửa hàng trong rương: nhóm hàng bên trái, sáu món trên thẻ có màu độ hiếm và giá"
+   }
+  },
+  {
+   "file": "media/pack/interface-skills.webp",
+   "alt": {
+    "en": "Skill tree with round medallions and gold links in a frame of bones",
+    "vi": "Cây kỹ năng với các huy hiệu tròn, đường nối vàng, trong khung xương"
+   }
+  },
+  {
+   "file": "media/pack/interface-families.webp",
+   "alt": {
+    "en": "The fourteen frame families side by side",
+    "vi": "Mười bốn loại khung đặt cạnh nhau"
+   }
+  },
+  {
+   "file": "media/pack/interface-profile.webp",
+   "alt": {
+    "en": "Profile with the player's own head on a figure, armour slots and five bars",
+    "vi": "Hồ sơ nhân vật: đầu của chính người chơi trên hình nộm, ô giáp và năm thanh chỉ số"
+   }
+  },
+  {
+   "file": "media/pack/interface-quests.webp",
+   "alt": {
+    "en": "Quest log with three tabs, a list on the left and the open quest with its rewards on the right",
+    "vi": "Sổ nhiệm vụ có ba thẻ, danh sách bên trái, nhiệm vụ đang mở cùng phần thưởng bên phải"
+   }
+  },
+  {
+   "file": "media/pack/interface-hud-cells.webp",
+   "alt": {
+    "en": "HUD with slanted energy cells, metal hotbar and a quest note",
+    "vi": "HUD dạng ô năng lượng xiên, hotbar kim loại và giấy ghi nhiệm vụ"
+   }
+  },
+  {
+   "file": "media/pack/interface-clip.mp4",
+   "alt": {
+    "en": "Opening the pause menu, a dialog and chest menus; buttons light up under the mouse",
+    "vi": "Mở menu tạm dừng, hộp thoại và menu rương; nút sáng lên khi rê chuột"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Choose one edition in the zip: `timber`, `bone` or `hull`.",
+   "Add its resource pack to the client or to `server.properties`, and its data pack to `world/datapacks`.",
+   "Follow the README: one function opens every screen to look at."
+  ],
+  "vi": [
+   "Chọn một bộ trong file zip: `timber` (gỗ), `bone` (xương) hoặc `hull` (vỏ tàu).",
+   "Thêm resource pack vào game hoặc khai báo trong `server.properties`, chép datapack vào `world/datapacks`.",
+   "Làm theo README: có sẵn một function mở từng màn hình để xem."
+  ]
+ },
+ "how": {
+  "en": [
+   "Every frame family has its own outline: vines grow over the corner, bones stick out, icing drips.",
+   "Buttons light up and move when the mouse is over them; the client does that by itself.",
+   "Menus are drawn into the title of a chest, so clicks work like in any chest menu plugin.",
+   "A new project takes the frame that fits its setting: tiles and lanterns for an old town, ice for winter."
+  ],
+  "vi": [
+   "Mỗi loại khung có đường viền riêng: dây leo mọc qua góc, xương chìa ra ngoài, kem chảy xuống.",
+   "Rê chuột vào là nút sáng lên và chuyển động, game tự làm chứ server không phải gửi gì.",
+   "Menu được vẽ vào tiêu đề của rương, nên cách bấm giống hệt các plugin menu rương quen thuộc.",
+   "Dự án mới tự nhận khung hợp chủ đề: mái ngói đèn lồng cho phố cổ, băng cho mùa đông."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Real Minecraft 1.21.11 client: the three editions at GUI scale 3, the bone edition also at scale 2.",
+   "All 25 settings of the kit built and checked with Vietnamese texts."
+  ],
+  "vi": [
+   "Chạy thật trên Minecraft 1.21.11: cả ba bộ ở GUI scale 3, riêng bộ xương thêm scale 2.",
+   "Cả 25 chủ đề của kit đều đã dựng và kiểm với chữ tiếng Việt."
+  ]
+ },
+ "limits": {
+  "en": [
+   "The pictures are from the game; the sheet with all fourteen frames is a drawing.",
+   "Buying and claiming in chest menus needs a plugin; the texts and slots for it are in the pack.",
+   "The ESC screen cannot show the player's name or the number of players, and the vanilla buttons cannot be moved.",
+   "The HUDs with globes or cells need their start function on every join, otherwise players see no health."
+  ],
+  "vi": [
+   "Ảnh chụp trong game, riêng tấm có đủ mười bốn khung là hình vẽ.",
+   "Muốn mua hàng, nhận thưởng trong menu rương thì cần plugin; chữ và vị trí ô đã có sẵn trong pack.",
+   "Màn hình ESC không hiện được tên hay số người chơi, và không dời được các nút gốc của game.",
+   "HUD kiểu quả cầu và ô năng lượng phải chạy function khởi động mỗi lần người chơi vào, nếu không sẽ không thấy máu."
+  ]
+ }
+}

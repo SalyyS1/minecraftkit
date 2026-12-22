@@ -1,0 +1,14 @@
+{
+ "harvest": {"theme": "autumn", "style": "timber", "hud": "hearts", "name": "Ember Isle", "boss": ["The Scarecrow King", "pumpkin", "red"],
+  "guide": {"theme": "autumn", "skin": "tan", "hair": {"style": "wild", "color": "ginger"}, "beard": "full", "headwear": "straw_hat", "clothes": {"style": "apron", "color": "wood", "trim": "autumn"}, "background": "forge"},
+  "guide_name": "Old Bram", "line": {"en": "The mill stands still. Bring me twelve sheaves and I will tell you where the lantern went.", "vi": "Cối xay đứng im rồi. Mang ta mười hai bó lúa, ta sẽ kể chiếc đèn đã đi đâu."},
+  "quest": {"title": "First harvest", "text": "Bring 12 sheaves to the mill."}},
+ "crypt": {"theme": "undead", "style": "bone", "hud": "orbs", "second": {"source": "score:crypt.mana", "ramp": "moss"}, "name": "Hollow Vale", "boss": ["The Hollow King", "skull", "purple"],
+  "guide": {"kind": "skeleton", "theme": "undead", "headwear": "hood", "background": "dungeon"},
+  "guide_name": "The Keeper", "line": {"en": "You are early. Most guests arrive after they stop breathing.", "vi": "Ngươi đến sớm. Khách của ta thường đến sau khi ngừng thở."},
+  "quest": {"title": "Four relics", "text": "Find what the door wants."}},
+ "station": {"theme": {"base": "tech", "deep": "#235A80", "emblem": "rocket"}, "style": "hull", "hud": "cells", "name": "Meridian", "boss": ["Hull Breaker", "radiation", "blue"],
+  "guide": {"kind": "robot", "theme": "tech", "background": "bridge"},
+  "guide_name": "Bolt", "line": {"en": "Pressure is stable. The coffee machine is not. Which one do you want me to fix first?", "vi": "Áp suất ổn định. Máy pha cà phê thì không. Sửa cái nào trước đây?"},
+  "quest": {"title": "Seal the hull", "text": "Repair 5 plates on deck 2."}}
+}

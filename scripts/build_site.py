@@ -33,6 +33,7 @@ GROUPS = [
         ("shader", "winter", ["core-shader-effects.md", "shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
         ("hud", "spring", ["minimap-waypoints-wardrobe.md"], {"en": "Minimap and wardrobe", "vi": "Minimap và tủ đồ"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
+        ("interface", "autumn", [], {"en": "Pixel interface", "vi": "Giao diện pixel"}),
         ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
         ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
     ({"en": "Gameplay", "vi": "Lối chơi"}, [

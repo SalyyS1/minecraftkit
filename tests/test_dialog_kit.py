@@ -320,7 +320,7 @@ class Rules(unittest.TestCase):
 class Styles(unittest.TestCase):
     def test_every_style_draws_every_part_with_every_theme_family(self):
         for name in styles.STYLES:
-            for look in ("tech", "undead", {"base": "royal", "accent": "#12CB9F"}):
+            for look in ("tech", "undead", {"base": "royal", "accent": "#12CB9F"})[:1 if name in styles.MATERIALS else 3]:   # tests/test_pack_frames.py has the rest
                 self.assertGreater(styles.sheet(name, look, 1).width, 300)
             result = build(a=page(style=name, elements=[{"type": "bubble", "x": 20, "y": 70, "w": 120, "h": 40}, {"type": "card", "x": 150, "y": 70, "w": 60, "h": 30, "click": {"close": True}}]))
             self.assertEqual(errors(result), [], name)

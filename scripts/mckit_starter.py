@@ -37,6 +37,7 @@ def bright(kind: str, options: dict) -> list[str]:
 
 
 def pack(project: Project, p: dict) -> dict:
+    import pack_frames
     import pack_kit
     import pack_weapons
     pack_kit.extend(project.kit_theme())
@@ -58,22 +59,30 @@ def pack(project: Project, p: dict) -> dict:
                      "names": {k: T(f"{en} {a}", f"{b} {vi}") for k, (a, b) in pieces.items()}}}
     draw, en, vi = p["trinket"]
     first, second = (a[0] for a in p["arms"])
-    items = {"0": first, "1": second, "3": f"{name}_helmet", "4": f"{name}_chestplate", "5": f"{name}_leggings", "6": f"{name}_boots", "8": "trinket", "18": "button/buy", "19": "blank", "20": "blank", "24": "button/close", "25": "blank", "26": "blank"}
+    goods = [{"item": first, "price": 60, "rarity": "rare"}, {"item": second, "price": 90, "rarity": "epic"}, {"item": "trinket", "price": 25, "rarity": "uncommon"}, *({"item": f"{name}_{piece}", "price": price, "rarity": "legendary"} for piece, price in (("helmet", 120), ("chestplate", 200), ("boots", 100)))]
+    words = {"words": "vi_vn"} if project.languages == ["vi"] else {"words": "en_us"} if "vi" not in project.languages else {}
     return {"title": project.name, "effects": effects, "weapons": weapons, "armour": armour,
             "animated": {"trinket": {"draw": draw, "colours": {"ramp": "theme_glow", "cap": "theme_frame", **({"accent": p["emblem"]} if draw == "medal" else {})}, "title": T(en, vi), "tooltip": "project"}},
-            "tooltips": {"project": "project"},
-            "buttons": {"buy": {"text": "Buy" if project.languages[0] != "vi" else "Mua", "icon": "coin", "width": 3, "theme": "project"}, "close": {"text": "Close" if project.languages[0] != "vi" else "Đóng", "icon": "cross", "width": 3, "theme": "project"}},
-            "menus": {"shop": {"rows": 3, "title": T("Shop", "Cửa Hàng"), "theme": "project", "slots": "none", "widgets": [{"slots": [0, 0, 2, 1], "state": "accent"}, {"slots": [3, 0, 4, 1]}, {"slots": [8, 0, 1, 1], "state": "chosen"}], "items": items}},
+            "style": pack_frames.for_project(project.theme, p), "tooltips": {"project": "project"},
+            "menus": {"shop": {"screen": "shop", "title": T("Shop", "Cửa Hàng"), "theme": "project", "goods": goods, **words}, "profile": {"screen": "profile", "title": T("Profile", "Hồ Sơ"), "theme": "project", **words},
+                      "skills": {"screen": "skills", "title": T("Skill Tree", "Kỹ Năng"), "theme": "project", **words}, "daily": {"screen": "daily", "title": T("Daily Gift", "Điểm Danh"), "theme": "project", **words}},
             "hud": {"theme": "project", "plain": {"actionbar": {"text": "Mana ", "extra": [{"score": {"name": "@s", "objective": f"{project.ns}.mana"}}, "   ", T("Coins", "Xu") if len(project.languages) == 1 else "Coins", " ", {"score": {"name": "@s", "objective": f"{project.ns}.coins"}}]}},
                     "parts": [{"id": "mana", "gauge": [80, 8], "icon": "drop", "ramp": "theme_glow", "mirror": True, "x": 2, "bottom": 52, "source": f"score:{project.ns}.mana", "max": 100},
                               {"id": "compass", "compass": 120, "x": -60, "top": 4, "source": "yaw"},
                               {"id": "coins", "number": 4, "corner": "bottom_right", "offset": [-6, -5], "source": f"score:{project.ns}.coins"}]}}
 
 
+# The big icon that stands for a weapon in the shop.
+ICON_OF = {"axe": "axe", "hammer": "hammer", "bow": "bow", "crossbow": "bow", "shield": "shield", "anchor": "anchor", "spellbook": "book", "staff": "star", "wand": "star", "fan": "blossom", "pistol": "bolt"}
+
+
 def dialog(project: Project, p: dict, parts: list[str]) -> dict:
     import dialog_styles
     T, ns = Words(project.languages), project.ns
-    dark = dialog_styles.STYLES[project.theme.get("style", "fantasy")]["window"] == "deep"
+    import pack_frames
+    import pack_icons
+    style = dialog_styles.MATERIALS[pack_frames.FAMILIES.index(pack_frames.for_project(project.theme, p))]
+    dark = dialog_styles.STYLES[style]["window"] == "deep"
     strong, soft = ("theme_glow:4", "theme_page:4") if dark else ("theme_accent:1", "theme_deep:2")
     name, person, line_en, line_vi = p["npc"]
     person = {"theme": "project", "emblem": None, **person}
@@ -89,31 +98,36 @@ def dialog(project: Project, p: dict, parts: list[str]) -> dict:
         cards.append(("rules", "quest", "Rules", "Luật chơi", {"open": "rules"}))
     wide = {1: 176, 2: 128, 3: 84, 4: 64}[len(cards)]
     left = (300 - len(cards) * wide - (len(cards) - 1) * 4) // 2
-    pages: dict = {"home": {"title": project.name, "size": [300, 206], "tags": ["quick_actions", "pause_screen_additions"], "external_title": T("Server menu", "Menu máy chủ"), "elements": [
-        {"type": "text", "x": 20, "y": 26, "w": 260, "align": "center", "text": T("Where to?", "Bạn muốn đi đâu?"), "color": soft}, {"type": "line", "x": 40, "y": 42, "w": 220},
-        *({"type": "card", "x": left + i * (wide + 4), "y": 74, "w": wide, "h": 70, "click": click, "plain": False, "elements": [
-            {"type": "icon", "icon": icon, "x": wide // 2 - 5, "y": 16}, {"type": "text", "x": 0, "y": 40, "w": wide, "align": "center", "font": "pixel", "text": T(en, vi)}]} for i, (_, icon, en, vi, click) in enumerate(cards))],
+    pages: dict = {"home": {"title": project.name, "size": [300, 206], "top": 11, "tags": ["quick_actions", "pause_screen_additions"], "external_title": T("Server menu", "Menu máy chủ"), "external_icon": "home", "elements": [
+        {"type": "text", "x": 20, "y": 25, "w": 260, "align": "center", "text": T("Where to?", "Bạn muốn đi đâu?"), "color": soft}, {"type": "line", "x": 40, "y": 40, "w": 220},
+        {"type": "text", "x": 20, "y": 146, "w": 260, "align": "center", "text": T("Press G to open this menu", "Bấm phím G để mở menu này"), "color": soft, "plain": False},
+        *({"type": "card", "x": left + i * (wide + 4), "y": 60, "w": wide, "h": 76, "click": click, "plain": False, "elements": [
+            {"type": "icon", "icon": icon, "size": 24, "x": wide // 2 - 12, "y": 14}, {"type": "text", "x": 0, "y": 50, "w": wide, "align": "center", "font": "pixel", "text": T(en, vi)}]} for i, (_, icon, en, vi, click) in enumerate(cards))],
         "columns": len(cards), "buttons": [{"label": T(en, vi), "icon": icon, "width": wide, "click": click} for _, icon, en, vi, click in cards]}}
-    pages["talk"] = {"title": "{npc}", "npc": "{npc}", "size": [300, 199], "elements": [
-        {"type": "portrait", "character": "guide", "mood": "happy", "x": 16, "y": 57, "base": "minecraft:nautilus_shell"}, {"type": "bubble", "x": 83, "y": 57, "w": 201, "h": 72},
-        {"type": "text", "x": 99, "y": 61, "text": "{npc}", "font": "pixel", "color": strong, "plain": False}, {"type": "typed", "x": 99, "y": 73, "w": 176, "h": 52, "text": T(line_en, line_vi)}],
+    pages["talk"] = {"title": "{npc}", "npc": "{npc}", "size": [300, 177], "top": 30, "emblem": "talk", "elements": [
+        {"type": "portrait", "character": "guide", "mood": "happy", "x": 16, "y": 36, "base": "minecraft:nautilus_shell"}, {"type": "bubble", "x": 83, "y": 35, "w": 201, "h": 72},
+        {"type": "text", "x": 99, "y": 39, "text": "{npc}", "font": "pixel", "color": strong, "plain": False}, {"type": "typed", "x": 99, "y": 51, "w": 176, "h": 52, "text": T(line_en, line_vi)}],
         "columns": 1, "buttons": [{"label": T("Any work for me?", "Có nhiệm vụ gì không?") if "quests" in parts else T("What can I do here?", "Ở đây có gì chơi?"), "icon": "quest", "width": 262, "click": {"open": "quests" if "quests" in parts else "home"}}],
         "exit": {"label": T("Goodbye", "Tạm biệt"), "width": 130, "click": {"close": True}}}
     if "pack" in parts:
-        goods = [(a[0], ("sword", "gem")[i], f"{{item:{a[0]}}}", (60, 90)[i]) for i, a in enumerate(p["arms"])] + [("trinket", "star", "{item:trinket}", 25)]
-        pages["shop"] = {"title": T("Shop", "Cửa Hàng"), "size": [300, 206], "elements": [
-            {"type": "live", "id": "coins", "x": 150, "y": 61, "score": f"{ns}.coins", "font": "pixel", "suffix": T(" coins", " xu"), "color": strong, "preview": 250},
-            *({"type": "card", "x": 20 + 88 * i, "y": 74, "w": 84, "h": 70, "click": {"run": f"{ns}:shop/buy {{item:\"{item}\",price:{price}}}"}, "plain": T(f"» {name}: {price} coins", f"» {name}: {price} xu"), "elements": [
-                {"type": "icon", "icon": icon, "x": 37, "y": 9}, {"type": "text", "x": 4, "y": 25, "w": 76, "align": "center", "text": name}, {"type": "text", "x": 0, "y": 52, "w": 84, "align": "center", "font": "pixel", "text": str(price), "color": "gold:4" if dark else "gold:1"}]} for i, (item, icon, name, price) in enumerate(goods))],
+        goods = [(a[0], (ICON_OF.get(a[1], "sword"), ICON_OF.get(a[1], "gem"))[i], f"{{item:{a[0]}}}", (60, 90)[i]) for i, a in enumerate(p["arms"])] + [("trinket", "star", "{item:trinket}", 25)]
+        pages["shop"] = {"title": T("Shop", "Cửa Hàng"), "size": [300, 191], "top": 26, "emblem": "coins", "elements": [
+            {"type": "live", "id": "coins", "x": 150, "y": 42, "score": f"{ns}.coins", "font": "pixel", "suffix": T(" coins", " xu"), "color": strong, "preview": 250},
+            *({"type": "card", "x": 20 + 88 * i, "y": 57, "w": 84, "h": 86, "click": {"run": f"{ns}:shop/buy {{item:\"{item}\",price:{price}}}"}, "plain": T(f"» {name}: {price} coins", f"» {name}: {price} xu"), "elements": [
+                {"type": "icon", "icon": icon, "size": 24, "x": 30, "y": 7}, {"type": "text", "x": 4, "y": 37, "w": 76, "align": "center", "text": name}, {"type": "icon", "icon": "coin", "x": 26, "y": 66}, {"type": "text", "x": 40, "y": 67, "w": 40, "font": "pixel", "text": str(price), "color": "gold:4" if dark else "gold:1"}]} for i, (item, icon, name, price) in enumerate(goods))],
             "buttons": [back]}
     if "map" in parts:
-        pages["places"] = {"title": T("Places", "Địa Điểm"), "size": [300, 206], "elements": [{"type": "map", "x": 60, "y": 28, "w": 180, "h": 92, "options": {"ground": "steel" if p["land"]["top"] in ("polished_deepslate", "blackstone", "smooth_stone") else "sand" if p["land"]["top"] == "sand" else "leaf", "seed": 7, "marks": [{"icon": p["emblem"], "x": 90, "y": 26}, {"icon": "coin", "x": 40, "y": 48}, {"icon": "potion", "x": 138, "y": 48}]}}],
+        pages["places"] = {"title": T("Places", "Địa Điểm"), "size": [300, 206], "emblem": "map", "elements": [{"type": "map", "x": 60, "y": 28, "w": 180, "h": 92, "options": {"ground": "steel" if p["land"]["top"] in ("polished_deepslate", "blackstone", "smooth_stone") else "sand" if p["land"]["top"] == "sand" else "leaf", "seed": 7, "marks": [{"icon": p["emblem"], "x": 90, "y": 26}, {"icon": "coin", "x": 40, "y": 48}, {"icon": "potion", "x": 138, "y": 48}]}}],
                            "columns": 2, "buttons": [{"label": T("Landmark", "Công trình chính"), "icon": p["emblem"], "width": 128, "click": {"run": f"{ns}:map/go/landmark"}}, {"label": T("Shop street", "Khu mua bán"), "icon": "coin", "width": 128, "click": {"run": f"{ns}:map/go/shop"}},
                                                      {"label": T("Tavern", "Quán trọ"), "icon": "potion", "width": 128, "click": {"run": f"{ns}:map/go/inn"}}, {**back, "width": 128}]}
     if any(c[0] == "rules" for c in cards):
-        pages["rules"] = {"title": T("Rules", "Luật Chơi"), "size": [300, 199], "elements": [{"type": "text", "x": 24, "y": 64 + 24 * i, "w": 252, "text": T(en, vi)} for i, (en, vi) in enumerate((
+        pages["rules"] = {"title": T("Rules", "Luật Chơi"), "size": [300, 199], "emblem": "scroll", "elements": [{"type": "text", "x": 24, "y": 64 + 24 * i, "w": 252, "text": T(en, vi)} for i, (en, vi) in enumerate((
             ("1. Be kind. Nobody here is a stranger twice.", "1. Tử tế với nhau. Gặp lần hai đã là người quen."), ("2. Build with others, not over them.", "2. Xây cùng người khác, đừng xây đè lên họ."), ("3. Ask before you borrow.", "3. Hỏi trước khi mượn.")))], "buttons": [back]}
-    return {"quiet_chat": True, "theme": "project", "widgets": "project", "characters": {"guide": person}, "escape": {"theme": "project", "title": "", "background": ["theme_deep", 1, 150], "labels": {"back": {x: {"vi": "Quay Lại Trò Chơi"}.get(x, "Back to Game") for x in project.languages}}, "elements": [{"type": "text", "text": project.name.upper(), "x": 0, "y": 18, "w": 244, "align": "center", "scale": 2 if len(project.name) <= 13 else 1, "color": "theme_page:5"}]}, "pages": pages}
+    logo = {"logo": project.name.upper()} if pack_icons.can_write(project.name) else {}
+    boards = {"left": {"icon": "compass", "title": T("TIPS", "MẸO"), "lines": [T("Press G for the server menu", "Bấm G để mở menu máy chủ")]}, "right": {"icon": "scroll", "title": T("RULES", "LUẬT"), "lines": [T("Be kind", "Tử tế với nhau"), T("Ask before you borrow", "Hỏi trước khi mượn")]}}
+    if logo and pack_icons.art.text_width(project.name) < 90:
+        boards["news"] = T(f"Welcome to {project.name}", f"Chào mừng đến {project.name}")
+    return {"quiet_chat": True, "style": style, "theme": "project", "widgets": "project", "characters": {"guide": person}, "escape": {**logo, **boards, "theme": "project", "title": "", "background": ["theme_deep", 1, 150], "labels": {"back": {x: {"vi": "Quay Lại Trò Chơi"}.get(x, "Back to Game") for x in project.languages}}, **({} if logo else {"elements": [{"type": "text", "text": project.name.upper(), "x": 0, "y": 18, "w": 244, "align": "center", "color": "theme_page:5"}]})}, "pages": pages}
 
 
 def shader(project: Project, p: dict) -> dict:

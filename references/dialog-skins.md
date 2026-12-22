@@ -38,6 +38,22 @@ Do not calculate glyph positions by hand. If the kit cannot do something, extend
 ## Choose a look first
 
 `style` says how things are built, `theme` in which colours. Every style works with every theme, so most settings need no art of your own.
+**Start with `"style": "auto"`**: a thick frame of real material that fits the theme, a hanging sign with big letters for the title, big icons,
+and buttons that move under the mouse. `pack_frames.py list` names the materials and the settings that use them; the same names work here:
+`timber bough scroll ruin iron brass lacquered candy frost bone hull gilt tome reef`. (Here it is `lacquered`, because `lacquer` is an older flat style.)
+
+With a material:
+
+- Leaves, horns and lanterns stand up to 12 px outside the window. Give a window `top` 10 or 11 when its height allows, or the screen edge cuts them. Content starts at x 14, y 24.
+- `{"type": "icon", "icon": "chest", "size": 24}` is a drawn picture, not the small sign enlarged. `emblem` on the page changes the icon on the sign, null removes it.
+- `{"type": "tabs", "x": 20, "y": 56, "w": 200, "tabs": [{"label": "Active", "icon": "scroll"}, {"label": "Done", "click": {"open": "done"}}], "chosen": 0}`: riders; each tab is a page.
+- `{"type": "player", "x": 50, "y": 47, "size": 40}` is the head of the player who opened the page, in 3D. The name is then in storage: `{"type": "live", "storage": "NS:ui me", "x": 70, "y": 98}`.
+  Its middle can be 80 px from the middle of the window at most, and such a page is live, so it cannot be a tag page.
+- `{"type": "title", "text": "Boss", "ramp": "gold", "scale": 2}` writes the letters of the sign anywhere. They know Latin and Vietnamese; other titles fall back to a plain plate.
+- A short window near the content looks better than an empty one: `size [300, 177], top 30` for a conversation without a line above it.
+- With `widgets` in the same theme the buttons of a page are the vanilla sprites themselves, so they react to the mouse and to Tab. A button with its own `ramp` or `theme` gets a face that covers the sprite.
+
+The older flat styles, for a quiet look:
 
 | Setting | Try |
 |---|---|
@@ -226,7 +242,20 @@ Every colour can also be a ramp of `pack_art.py` or `#RRGGBB`. Making a cast tha
 
 ## ESC menu
 
-The pause screen is not a dialog, but a pack changes most of what you see. `escape` in the description writes it:
+The pause screen is not a dialog, but a pack changes most of what you see. `escape` in the description writes it. With a material style this is enough:
+
+```json
+"style": "auto", "theme": "winter", "widgets": "winter",
+"escape": {"theme": "winter", "title": "", "background": ["ink", 0, 140], "logo": "EMBER ISLE", "news": {"en": "Double XP this weekend", "vi": "Nhân đôi XP cuối tuần này"},
+  "left": {"icon": "calendar", "title": {"en": "EVENTS", "vi": "SỰ KIỆN"}, "lines": [{"en": "Boss at 20:00", "vi": "Boss lúc 20:00"}]}, "right": {"icon": "scroll", "title": "RULES", "lines": ["Be kind"]}}
+```
+
+- Every button gets a big icon (`icons` changes or, with null, removes one) and a short label in English and Vietnamese. `external_icon` on the tagged page does it for the server button.
+- `left` and `right` are boards beside the window, whole from a GUI width of 420 px (1280x720 at scale 3). `news` hangs below. All of it is a still picture:
+  no player name, no online count, no clicks. Put those on the page behind the server button (`player`, `live`).
+- `logo` is written at double size when it fits: up to about 14 letters.
+
+The older form, or the parts one by one:
 
 ```json
 "widgets": {"base": "neutral", "accent": "night"},
@@ -254,6 +283,7 @@ The pause screen is not a dialog, but a pack changes most of what you see. `esca
 |---|---|
 | New texts, icons, window, button faces, background | Removing, moving or resizing a vanilla button |
 | One extra button that opens a dialog | More extra buttons, or a different first screen on Escape |
+| Buttons that move under the mouse (animated sprite) | A picture that depends on the player: head, name, coins, ping |
 | Making a label empty | Doing so honestly: the button still works. Never hide Disconnect or Player Reporting |
 
 `menu.disconnect` is also the exit on the warning screen that lets a player leave a server whose dialogs annoy them. Keep the plain word there; an
@@ -294,6 +324,7 @@ the other guide for the code. Give buttons `{"custom": "ns:id", "inputs": true}`
 | Text on a light card looks bold | A shadow in the same dark colour. Dark text gets no shadow |
 | Card text runs out of its card in one language | Read the `check:` lines; they are computed per language |
 | Bonuses vanish after death | Attribute modifiers from `/attribute` are lost; apply them again after the respawn |
+| A head without a face | `rotation` of the skull turned away; the front is at y 25 to 45, not at 205 |
 | Edited static page looks the same | Dialog files load when the world starts |
 
 ## Test recipe

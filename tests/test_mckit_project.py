@@ -97,6 +97,12 @@ class WholeWay(Case):
         self.assertIn("SalyVn / Salyyy", english)
         self.assertIn("jungle_temple/INSTALL.md", names(dist / "jungle_temple-1.21.11.zip"))
 
+    def test_a_project_only_in_vietnamese(self) -> None:
+        root = self.fresh("Tiệm Trà", "--theme", "hội an phố cổ", "--languages", "vi", "--parts", "pack,dialog", "--style", "bough")
+        self.assertTrue(list((root / "release").glob("*-resources.zip")))
+        code, out, err = call("check", "--project", str(root))
+        self.assertEqual(code, 0, out + err)
+
     def test_cyberpunk_market_with_a_plugin_that_waits(self) -> None:
         folder, state = self.walk("Neon Market", "cyberpunk market")
         self.assertEqual(call("add", "plugin", "--project", str(folder))[0], 0)

@@ -3,6 +3,7 @@
 
     python pack_kit.py example > my-pack.json          # a small description
     python pack_kit.py build my-pack.json out          # writes resource pack, data pack, commands.txt, strings.json, preview.png
+    python pack_kit.py example --theme interface       # shop, profile, skills, crate, quests, calendar, settings, HUD in pixel frames
     python pack_kit.py example --theme desert-pirate   # a complete pack with shapes of its own
     python pack_kit.py kinds                           # every weapon, effect, helmet, wing, widget, look and source
 
@@ -30,7 +31,11 @@ from PIL import Image, ImageEnhance
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pack_art as art  # noqa: E402
 import pack_armour as wear  # noqa: E402
+import pack_frames as frames  # noqa: E402
+import pack_icons as icons  # noqa: E402
 import pack_items as props  # noqa: E402
+import pack_screens as screens  # noqa: E402
+import pack_skin as skin  # noqa: E402
 import pack_vfx as vfx  # noqa: E402
 import pack_weapons as arms  # noqa: E402
 
@@ -259,10 +264,10 @@ class Looks:
 
 
 # ---- glyphs and spaces -------------------------------------------------------------------------------------
-WIDGET_KEYS = {"slots": ("state", "theme"), "label": ("x", "y", "ramp", "level", "align"), "icon": ("x", "y", "ramps"), "panel": ("theme", "body", "studs"), "line": (), "bar": ("fill", "ramp", "ticks"),
-               "button": ("text", "state", "ramp"), "link": ("on",), "picture": ("x", "y")}
+WIDGET_KEYS = {"slots": ("state", "theme"), "label": ("x", "y", "ramp", "level", "align"), "icon": ("x", "y", "ramps", "size"), "panel": ("theme", "body", "studs"), "line": (), "bar": ("fill", "ramp", "ticks"),
+               "button": ("text", "icon", "state", "ramp"), "link": ("on",), "picture": ("x", "y"), **screens.KINDS}
 HUD_KEYS = {"gauge": ("icon", "ramp", "ticks", "mirror", "steps", "source", "max"), "compass": ("steps", "source"), "number": ("ramp", "source"), "frame": ("body", "studs", "border"), "label": ("ramp", "level"), "picture": ("wrap", "source", "max"),
-            "states": ("source", "max", "wrap"), "digits": ("style", "before", "after", "source"), "component": ()}
+            "states": ("source", "max", "wrap"), "digits": ("style", "before", "after", "source"), "component": (), "orb": ("ramp", "source", "max", "mark"), "cells": ("ramp", "icon", "count", "mirror", "source", "max", "hide_full"), "tracker": ("title", "steps", "icon", "source")}
 
 
 class Glyphs:
@@ -341,6 +346,10 @@ class Kit:
         self.strings: dict = {"namespace": namespace, "fonts": {}, "menus": {}, "hud": {}, "effects": {}, "items": {}}
         self.lang: dict[str, dict[str, str]] = {"en_us": {}}
         self.items: dict[str, dict] = {}
+        self.ghosts: dict[str, dict] = {}                              # invisible items of menus: a name to read and a place to click
+        self._look = None                                              # parts that a HUD look of interface() brings
+        self.style = None                                              # frames of menus and buttons that do not say it themselves; None = the flat ones
+        self.skin: dict = {}                                           # replaced vanilla sprites, for the HUD preview
         self.effects: dict[str, dict] = {}
         self._place: dict[str, tuple] = {}                             # where each effect belongs, seen from the player
         self.preview: dict[str, list] = {}                             # section: [(name, pictures)]
@@ -476,7 +485,9 @@ class Kit:
 
     def stack(self, name, count=1, **extra):
         """An item as it is written in block or entity data."""
-        e = self.items[name]
+        if name.startswith("minecraft:") or name == "player_head":        # any vanilla item; player_head becomes the one who opens the menu
+            return {"id": name if ":" in name else "minecraft:player_head", "count": count, **({"components": {f"minecraft:{k}": v for k, v in extra.items()}} if extra else {})}
+        e = self.items.get(name) or self.ghosts[name]
         return {"id": e["id"], "count": count, "components": {**e["components"], **{f"minecraft:{k}": v for k, v in extra.items()}}}
 
     def animated(self, name, image=None, make=None, frames=None, draw=None, colours=None, ticks=None, interpolate=False, order=None, pose=None, base="stick", look=None, **give):
@@ -752,20 +763,63 @@ class Kit:
         return self._rows[drop]
 
     # -- menus
-    def tooltip(self, name, theme="neutral"):
-        back, frame, meta = art.tooltip(theme)
+    def tooltip(self, name, theme="neutral", style=None):
+        if isinstance(theme, dict) and "style" in theme:
+            style, theme = theme["style"], theme.get("theme") or {k: v for k, v in theme.items() if k != "style"}
+        style = style or self.style
+        back, frame, meta = frames.tooltip(theme, style) if style else art.tooltip(theme)
         for part, im in (("background", back), ("frame", frame)):
             self.image(f"textures/gui/sprites/tooltip/{name}_{part}.png", im)
             self.json(f"textures/gui/sprites/tooltip/{name}_{part}.png.mcmeta", meta)
         self.commands.append(("tooltip", f'tooltip_style="{self.ns}:{name}"'))
 
-    def menu(self, name, rows=3, title=None, theme="neutral", body="page", widgets=(), slots="all", ribbon=True, items=None):
+    def menu(self, name, rows=None, title=None, theme="neutral", body=None, widgets=(), slots="all", ribbon=True, items=None, style=None, emblem="", screen=None, **screen_options):
         """Background for a chest screen with 1 to 6 rows. Positions of widgets are pixels from the top left of the vanilla
         screen; slots count from column 0, row 0. items: {slot number: item name or [name, count]} to fill 3 and 6 row menus.
+        style: a frame family of pack_frames.py or "auto"; without it the menu gets the flat frame. screen: a ready layout of pack_screens.py.
         Returns the container name as a text component."""
+        style = style or self.style
+        if screen:
+            given = {k: v for k, v in (("title", title), ("body", body), ("widgets", list(widgets)), ("items", items), ("emblem", emblem)) if v}
+            if rows is not None:
+                raise KitError(f"menu {name}: a screen brings its own number of rows")
+            return self.menu(name, **screens.make(self, name, screen, {**screen_options, **given, "theme": theme, "style": style or "auto"}))
+        if screen_options:
+            raise KitError(f"menu {name}: unknown option {', '.join(sorted(screen_options))}")
+        rows, fam = 3 if rows is None else rows, frames.family(style, theme) if style else None
+        body = body or ("page" if not fam else frames.BODY[fam])
         if not 1 <= rows <= 6:
             raise KitError(f"menu {name}: a chest has 1 to 6 rows, not {rows}")
         look = art.theme(theme)
+        texts = {"en_us": title} if isinstance(title, str) else title or {}
+        if slots == "all":
+            widgets = [{"slots": [0, 0, 9, rows]}, *widgets]
+        if fam:
+            component, drawn, shown = self._material_menu(name, rows, texts if ribbon else {}, texts, look, fam, body, widgets, emblem)
+            px, top = screens.PX, screens.TOP
+        else:
+            component, drawn, shown, px, top = self._flat_menu(name, rows, texts, look, body, widgets, ribbon)
+        return self._menu_done(name, rows, component, items, drawn, shown, px, top)
+
+    def _material_menu(self, name, rows, signs, texts, look, fam, body, widgets, emblem):
+        """One picture for the frame and one per language with the sign and the words."""
+        canvas = screens.Canvas(rows, signs, look, fam, body, emblem)
+        for w in widgets:
+            self._menu_widget(name, w, canvas.s, canvas.put, look, body, rows, canvas)
+        back, layers = canvas.finish()
+        g, whole = self.gui_font, 8 + screens.PX
+        char = g.add(f"menu_{name}", back.image(), 13 + screens.TOP)[0]
+        base, parts = g.shift(-whole) + char + g.shift(whole - g.width[char]), {}
+        style = {"font": f"{self.ns}:{g.font}", "color": "white"}
+        for lang, layer in layers.items():
+            over = g.add(f"menu_{name}_{lang}", layer.image(), 13 + screens.TOP)[0] if layer.px else ""
+            parts[lang] = [{"text": base + (g.shift(-whole) + over + g.shift(whole - g.width[over]) if over else ""), **style}]
+        component = self.packed(f"menu.{self.ns}.{name}", texts.get("en_us") or next(iter(texts.values()), name), parts)
+        self.strings["menus"][name] = {"rows": rows, "size": rows * 9, "title": component, "background": base, "font": f"{self.ns}:{g.font}"}
+        first = layers[next(iter(layers))]
+        return component, back.image(), Image.alpha_composite(back.image(), first.image())
+
+    def _flat_menu(self, name, rows, texts, look, body, widgets, ribbon):
         px, top, bottom = 8, 14, 8
         height = 114 + 18 * rows
         W, H = 176 + 2 * px, height + top + bottom
@@ -782,11 +836,8 @@ class Kit:
                 put(art.slot(look), 7 + 18 * c, height - 83 + 18 * r)
         for c in range(9):
             put(art.slot(look, "accent" if body == "none" else "normal"), 7 + 18 * c, height - 25)
-        if slots == "all":
-            widgets = [{"slots": [0, 0, 9, rows]}, *widgets]
         for w in widgets:
             self._menu_widget(name, w, s, put, look, body, rows)
-        texts = {"en_us": title} if isinstance(title, str) else title or {}
         if ribbon and texts:
             wide = max(art.text_width(t) for t in texts.values()) + 34
             wide += wide % 2
@@ -802,47 +853,72 @@ class Kit:
             parts[lang] = [{"text": base + self.gui_font.shift(x), "font": f"{self.ns}:{self.gui_font.font}", "color": "white"}, words, {"text": back, "font": f"{self.ns}:{self.gui_font.font}"}] if text else [{"text": base, "font": f"{self.ns}:{self.gui_font.font}", "color": "white"}]
         component = self.packed(f"menu.{self.ns}.{name}", texts.get("en_us", name), parts)
         self.strings["menus"][name] = {"rows": rows, "size": rows * 9, "title": component, "background": base, "font": f"{self.ns}:{self.gui_font.font}"}
-        def filled(first):
-            body = {"CustomName": component}
-            chosen = {int(k) - first: v if isinstance(v, (list, tuple)) else [v, 1] for k, v in (items or {}).items() if first <= int(k) < first + 27}
-            if chosen:
-                body["Items"] = [{"Slot": k, **self.stack(v[0], v[1])} for k, v in sorted(chosen.items())]
-            return snbt(body)
-        for k, v in (items or {}).items():
-            wanted = v if isinstance(v, str) else v[0]
-            if wanted not in self.items or not 0 <= int(k) < 9 * rows:
-                raise KitError(f"menu {name}: slot {k} asks for {wanted!r}; make the item first and use slots 0 to {9 * rows - 1}")
-        if rows == 6:                                                  # strict: a lone half would turn into a single chest
-            self.function(f"menu/{name}", ["# A double chest: this block and the one to the west.", f"setblock ~ ~ ~ minecraft:chest[facing=south,type=left]{filled(27)} strict", f"setblock ~-1 ~ ~ minecraft:chest[facing=south,type=right]{filled(0)} strict"])
-        elif rows == 3:
-            self.function(f"menu/{name}", [f"setblock ~ ~ ~ minecraft:barrel{filled(0)}"])
-        self.commands.append(("menu", f"/function {self.ns}:menu/{name}" if rows in (3, 6) else f"{name}: vanilla has no {rows}-row container; open it from a plugin with the title in strings.json"))
         shown = drawn.copy()
         if texts:
             words, page = next(iter(texts.values())), art.Sprite(W, H)
             shown.alpha_composite(art.write(page, px + 88, top - 9, words, "paper", 5, ("ink", 0), "centre").image() if ribbon else art.write(page, px + 8, top + 6, words, "paper" if body == "deep" else "wood", 4 if body == "deep" else 1).image())
+        return component, drawn, shown, px, top
+
+    def _menu_done(self, name, rows, component, items, drawn, shown, px, top):
+        """Fill the container, write its function and the preview."""
+        heads = [int(k) for k, v in (items or {}).items() if (v if isinstance(v, str) else v[0]) == "player_head"]
+
+        def filled(first):
+            body = {"CustomName": component}
+            chosen = {int(k) - first: v if isinstance(v, (list, tuple)) else [v, 1] for k, v in (items or {}).items() if first <= int(k) < first + 27}
+            if chosen:
+                body["Items"] = [{"Slot": k, **self.stack(v[0], v[1] if len(v) > 1 else 1, **(v[2] if len(v) > 2 else {}))} for k, v in sorted(chosen.items())]
+            return snbt(body)
         for k, v in (items or {}).items():
-            icon = self.thumbs.get(v if isinstance(v, str) else v[0])
+            wanted = v if isinstance(v, str) else v[0]
+            if wanted not in self.items and wanted not in self.ghosts and wanted != "player_head" and not re.fullmatch(r"minecraft:[a-z0-9_]+", wanted) or not 0 <= int(k) < 9 * rows:
+                raise KitError(f"menu {name}: slot {k} asks for {wanted!r}; make the item first and use slots 0 to {9 * rows - 1}")
+        if rows == 6:                                                  # strict: a lone half would turn into a single chest
+            self.function(f"menu/{name}", ["# A double chest: this block and the one to the west.", f"setblock ~ ~ ~ minecraft:chest[facing=south,type=left]{filled(27)} strict", f"setblock ~-1 ~ ~ minecraft:chest[facing=south,type=right]{filled(0)} strict", *self._heads(heads, 27)])
+        elif rows == 3:
+            self.function(f"menu/{name}", [f"setblock ~ ~ ~ minecraft:barrel{filled(0)}", *self._heads(heads, 27)])
+        if items:                                                      # what each cell means, for a plugin
+            self.strings["menus"][name]["cells"] = {str(k): (v if isinstance(v, str) else v[0]) for k, v in items.items()}
+        self.commands.append(("menu", f"/function {self.ns}:menu/{name}" if rows in (3, 6) else f"{name}: vanilla has no {rows}-row container; open it from a plugin with the title in strings.json"))
+        for k, v in (items or {}).items():
+            wanted = v if isinstance(v, str) else v[0]
+            icon = self.thumbs.get(wanted)
+            if isinstance(v, (list, tuple)) and len(v) > 2 and "custom_model_data" in v[2]:
+                icon = self.thumbs.get(f"{wanted}:{v[2]['custom_model_data']['strings'][0]}", icon)
+            if icon is None and ":" in wanted:                               # the pictures of the game are not here: a grey stand-in
+                icon = Image.new("RGBA", (16, 16))
+                icon.paste((150, 150, 158, 255), (3, 3, 13, 13)), icon.paste((112, 112, 122, 255), (4, 4, 13, 13))
             if icon is not None:
                 shown.alpha_composite(icon, (px + 8 + 18 * (int(k) % 9), top + 18 + 18 * (int(k) // 9)))
         self._show("menus", name, [shown])
         return component
 
-    WIDGETS = ("slots", "label", "icon", "panel", "line", "bar", "button", "link", "picture")
+    def _heads(self, slots, half):
+        """Vanilla has a loot function that puts the profile of a player into a head: the one who runs the command."""
+        if not slots:
+            return []
+        return [f"# The head of the player who runs this."] + [f'item modify block {"~ ~ ~" if k >= half else "~-1 ~ ~"} container.{k % half} {{function:"minecraft:fill_player_head",entity:"this"}}' for k in slots]
 
-    def _menu_widget(self, menu, w, s, put, look, body, rows):
+    WIDGETS = ("slots", "label", "panel", "line", "bar", "button", "link", "picture", *screens.KINDS, "icon")
+
+    def _menu_widget(self, menu, w, s, put, look, body, rows, canvas=None):
         kind = next((k for k in self.WIDGETS if k in w), None)
         if kind is None:
             raise KitError(f"menu {menu}: widget {w} needs one of the keys {', '.join(self.WIDGETS)}")
         cell = lambda c, r: (7 + 18 * c, 17 + 18 * r)
         self._only(f"menu {menu}: widget {kind}", w, {kind, *WIDGET_KEYS[kind]})
+        if kind in screens.KINDS and canvas is None:
+            raise KitError(f"menu {menu}: {kind} needs a frame family, for example \"style\": \"auto\"")
+        if canvas is not None and self._material_widget(canvas, menu, w, kind, look, body):
+            return
         if kind == "slots":
             c, r, cols, lines = [*w["slots"], 1, 1][:4]
             if c < 0 or r < 0 or c + cols > 9 or r + lines > rows:
                 raise KitError(f"menu {menu}: slots {w['slots']} leave the 9x{rows} grid")
             for i in range(cols):
                 for j in range(lines):
-                    put(art.slot(w.get("theme", look), w.get("state", "normal"), surface=body), *cell(c + i, r + j))
+                    slot = frames.slot(w.get("theme", look), canvas.fam, w.get("state", "normal"), surface=body) if canvas else art.slot(w.get("theme", look), w.get("state", "normal"), surface=body)
+                    put(slot, *cell(c + i, r + j))
         elif kind == "label":
             font_ramp = w.get("ramp", "paper" if body == "deep" else "wood")
             t = art.Sprite(s.w, s.h)
@@ -880,6 +956,40 @@ class Kit:
             im = picture(w["picture"])
             put(art.Sprite.from_image(im), w["x"], w["y"])
 
+    def _material_widget(self, canvas, menu, w, kind, look, body):
+        """Widgets drawn in the material of the frame. True when this did it."""
+        try:
+            if kind in screens.KINDS:
+                screens.widget(canvas, w, kind)
+            elif kind == "label":
+                canvas.write(w["x"], w["y"], w["label"], w.get("ramp"), w.get("level"), w.get("align", "left"))
+            elif kind == "icon":
+                big = w.get("size", 9) == 24
+                canvas.put((icons.big if big else icons.medium)(w["icon"], *w.get("ramps", [])), w["x"] - (not big), w["y"] - (not big))
+            elif kind == "bar":
+                x, y, bw, bh = w["bar"]
+                canvas.put(frames.bar(bw, bh, w.get("fill", 0.5), look, canvas.fam, w.get("ramp", look.accent), w.get("ticks", 0)), x, y)
+            elif kind == "panel":
+                x, y, pw, ph = w["panel"]
+                canvas.put(frames.tile(pw, ph, look, canvas.fam, w.get("body", "deep" if body == "page" else "page")), x, y)
+            elif kind == "link":
+                screens.link(canvas, *w["link"], w.get("on", False))
+            elif kind == "button":
+                c, r, cols = [*w["button"], 1][:3]
+                b = frames.button(18 * cols, 18, look, canvas.fam, w.get("state", "normal"), w.get("ramp"), rich=not w.get("icon"))
+                if w.get("icon"):
+                    b.paste(icons.medium(w["icon"]), (4 if w.get("text") else 9 * cols - 5), 3)
+                canvas.put(b, 7 + 18 * c, 17 + 18 * r)
+                if w.get("text"):
+                    canvas.write(7 + 18 * c + 9 * cols + (5 if w.get("icon") else 0), 21 + 18 * r, w["text"], "paper", 5, "centre")
+            else:
+                return False
+        except (KeyError, TypeError) as problem:
+            raise KitError(f"menu {menu}: widget {w} lacks or misplaces {problem}") from None
+        except ValueError as problem:
+            raise KitError(f"menu {menu}: {problem}") from None
+        return True
+
     def packed(self, key, fallback, parts: dict):
         """A component that shows glyphs with the pack and plain text without it. The language file of the pack contains only
         "%1$s"; a client without the pack has no such key and shows the fallback."""
@@ -889,39 +999,105 @@ class Kit:
             args.append({"text": "", "extra": parts[lang], "shadow_color": 0} if len(parts[lang]) > 1 else {**parts[lang][0], "shadow_color": 0})
         return {"translate": key, "fallback": fallback, "with": args}
 
-    def button(self, name, text="", icon=None, width=1, theme="neutral", ramp=None, base="stick", **give):
+    def button(self, name, text="", icon=None, width=1, theme="neutral", ramp=None, base="stick", style=None, **give):
         """A menu button as an item, `width` slots wide. Its state is custom_model_data strings[0]: normal, hover, pressed, disabled.
         Put it into the leftmost slot and kit item `blank` into the others."""
         if not 1 <= width <= 3:
             raise KitError(f"button {name}: 1 to 3 slots wide; the game limits an item to four times its size")
-        w, h = 18 * width - 2, 16
-        pictures = []
+        w, h, style = 18 * width - 2, 16, style or self.style
+        fam, pictures = frames.family(style, theme) if style else None, []
         for state in ("normal", "hover", "pressed", "disabled"):
-            b = art.button(w, h, theme, state, ramp)
+            b = frames.button(w, h, theme, fam, state, ramp, rich=width > 1 and not icon) if fam else art.button(w, h, theme, state, ramp)
             pictures.append(b)
             down, dim = state == "pressed", state == "disabled"
             x = w // 2
             if icon:
                 x = x + 5 if text else x
-                put = art.icon(icon) if not dim else art.icon(icon).recolour({r: "ink" for r in art.RAMPS})
-                b.paste(put, (4 if text else (w - 9) // 2), 3 + down)
+                put = icons.medium(icon) if fam else art.icon(icon)
+                put = put.recolour({c[0]: "ink" for c in put.px.values()}) if dim else put
+                b.paste(put, (4 if text else (w - 9) // 2) - bool(fam), (2 if fam else 3) + down - bool(fam))
             if text:
-                art.write(b, x, 4 + down, text, "ink" if dim else "paper", 4 if dim else 5, ("ink", 0), "centre")
+                art.write(b, x, (3 if fam else 4) + down, text, "ink" if dim else "paper", 4 if dim else 5, ("ink", 0), "centre")
             if text and art.text_width(text) > w - (18 if icon else 6):
                 raise KitError(f"button {name}: {text!r} is {art.text_width(text)} px wide, a {width}-slot button has room for {w - (18 if icon else 6)}")
             self.image(f"textures/item/button/{name}_{state}.png", b)
             ref = f"{self.ns}:item/button/{name}_{state}"
             self.json(f"models/item/button/{name}_{state}.json", {"gui_light": "front", "textures": {"t": ref, "particle": ref}, "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": False, "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#t"}}}],
                                                                       "display": {"gui": {"rotation": [0, 0, 0], "translation": [9 * (width - 1), 0, 0], "scale": [w / 16, 1, 1]}}})
+        self._blank()
         self.define(f"button/{name}", {"by": "text", "cases": {st: f"button/{name}_{st}" for st in ("hover", "pressed", "disabled")}, "fallback": f"button/{name}_normal"}, oversized_in_gui=True)
-        if "blank" not in self.items:
-            self.define("blank", {"empty": True})
-            self.register("blank", tooltip_display={"hide_tooltip": True}, title=" ")
         self._show("buttons", name, pictures)
         return self.register(f"button/{name}", base, title=give.pop("title", text or name), custom_model_data={"strings": ["normal"]}, **give)
 
+    def _blank(self):
+        if "blank" not in self.items:
+            self.define("blank", {"empty": True})
+            self.register("blank", tooltip_display={"hide_tooltip": True}, title=" ")
+
+    def toggle(self, name, theme="neutral", style=None, base="stick", **give):
+        """A switch two slots wide. custom_model_data strings[0] is on or off."""
+        fam, look, pictures = frames.family(style or self.style or "auto", theme), art.theme(theme), []
+        mat = frames.material(fam, look)
+        for on in (True, False):
+            s = art.Sprite(34, 16)
+            for y in range(2, 14):
+                for x in range(1, 33):
+                    e, c = min(x - 1, 32 - x), min(y - 2, 13 - y)
+                    if e + c < 3:
+                        continue
+                    s.set(x, y, *(("ink", 0) if e == 0 or c == 0 or e + c == 3 else ("leaf" if on else "ink", 2 if c == 1 else 3)))
+            knob = icons.drawn([("disc", [1, 1, 14, 14], mat, 4, "o")], 16, 16)
+            s.paste(knob, 18 if on else 0, 0)
+            s.paste(icons.medium("check" if on else "cross"), 5 if on else 18, 3)
+            pictures.append(s)
+            state = "on" if on else "off"
+            self.image(f"textures/item/toggle/{name}_{state}.png", s)
+            ref = f"{self.ns}:item/toggle/{name}_{state}"
+            self.json(f"models/item/toggle/{name}_{state}.json", {"gui_light": "front", "textures": {"t": ref, "particle": ref}, "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": False, "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#t"}}}],
+                                                                  "display": {"gui": {"rotation": [0, 0, 0], "translation": [9, 0, 0], "scale": [34 / 16, 1, 1]}}})
+            self.thumbs[f"toggle/{name}:{state}"] = s.image()
+        self._blank()
+        self.define(f"toggle/{name}", {"by": "text", "cases": {"off": f"toggle/{name}_off"}, "fallback": f"toggle/{name}_on"}, oversized_in_gui=True)
+        self._show("buttons", f"toggle/{name}", pictures)
+        return self.register(f"toggle/{name}", base, title=give.pop("title", {"en_us": "Switch", "vi_vn": "Bật hoặc tắt"}), custom_model_data={"strings": ["on"]}, **give)
+
     # -- HUD
-    SOURCES = ("health", "food", "air", "xp", "yaw", "score:<objective>")
+    SOURCES = ("health", "food", "armor", "air", "xp", "level", "yaw", "score:<objective>")
+
+    def interface(self, theme="neutral", style="auto", hud="hearts", life=None, food=None, armour=None, parts=skin.PARTS, second=None):
+        """Replace the sprites of the vanilla interface, for everybody who has the pack. hud: hearts, orbs or cells.
+        parts: any of hud hotbar xp boss_bars toasts tooltip cursor. second: what the right globe or plate shows instead of food."""
+        if self.skin:
+            raise KitError("interface can be set once")
+        try:
+            fam = frames.family(style, theme)
+            self.skin = skin.sprites(theme, fam, hud, life, food, armour, parts)
+            extra = skin.look_parts(hud, theme, fam, second) if "hud" in parts else []
+        except (ValueError, TypeError) as problem:
+            raise KitError(f"interface: {problem}") from None
+        if extra:
+            self._look = {"parts": extra, "theme": theme, "style": fam}
+        self._show("interface", "hotbar", [skin.on_screen(self.skin, 260, 60, ground=(0, 0, 0, 0))])
+
+    def boss(self, name, title=None, icon="skull", color="red", notches=10, theme="neutral", style="auto"):
+        """A boss bar in a setting of its own: functions boss/<name>/show and /hide; strings.json has the name for a plugin."""
+        if color not in skin.BOSS or color == "yellow":
+            raise KitError(f"boss {name}: color is one of {', '.join(c for c in skin.BOSS if c != 'yellow')}")
+        if notches not in (0, 6, 10, 12, 20):
+            raise KitError(f"boss {name}: notches is 0, 6, 10, 12 or 20")
+        texts = {"en_us": title or name.replace("_", " ").title()} if not isinstance(title, dict) else title
+        g, parts = self.gui_font, {}
+        for lang, text in texts.items():
+            picture_ = skin.boss_frame(theme, style, icon, text).image()
+            char = g.add(f"boss_{self._name(name)}_{lang}", picture_, 10)[0]
+            parts[lang] = [{"text": char + g.shift(-1), "font": f"{self.ns}:{g.font}", "color": "white"}]
+            self._show("interface", f"{name} {lang}", [picture_])
+        component, bar = self.packed(f"boss.{self.ns}.{name}", next(iter(texts.values())), parts), f"{self.ns}:boss_{name}"
+        self.strings.setdefault("bosses", {})[name] = {"name": component, "color": color.upper(), "overlay": f"NOTCHED_{notches}" if notches else "PROGRESS"}
+        self.function(f"boss/{name}/show", [f"bossbar add {bar} {snbt(component)}", f"bossbar set {bar} color {color}", f"bossbar set {bar} style {f'notched_{notches}' if notches else 'progress'}", f"bossbar set {bar} max 100", f"bossbar set {bar} value 100", f"bossbar set {bar} players @a"])
+        self.function(f"boss/{name}/hide", [f"bossbar remove {bar}"])
+        self.commands += [("boss", f"/function {self.ns}:boss/{name}/show"), ("boss", f"/bossbar set {bar} value 60")]
+        return component
 
     def _hud_place(self, part, h):
         """Turn a screen position into (ascent, x, channel). x counts from the middle of the screen."""
@@ -959,7 +1135,7 @@ class Kit:
         fx, fy, px, py = shaders.SLOTS[corner]
         return round(fx * width + px + offset[0] - fx * size[0]), round(fy * height + py + offset[1] - fy * size[1])
 
-    def hud(self, parts, theme="neutral", every=5, folder="hud", on_show=(), on_draw=(), plain=None, skin_key=None):
+    def hud(self, parts=(), theme="neutral", every=5, folder="hud", on_show=(), on_draw=(), plain=None, skin_key=None, style=None):
         """parts: list of {"id", "x" and "top" | "bottom", or "corner" and "offset", one of picture | frame | gauge | number | compass | label, "source"}.
         Bottom parts travel in the action bar, top parts in the name of an invisible boss bar. Both are centred on the screen and need
         no shader. A list of pictures is a gauge with one picture per step; wrap: true makes it go round (a turning arrow with source yaw).
@@ -967,8 +1143,14 @@ class Kit:
         digits = [[blank, 0 .. 9], ...] strings per place with style, before, after; component = one that never changes.
         plain: {"actionbar": component}: what players without the pack read instead of the glyphs. skin_key: a translation key that some pack
         already defines as "%1$s"; without it this kit defines its own. on_draw: commands that run as the player before each update, for example to fill a score. A corner (top_left, top_right, left, bottom_right ...) works through core_shader_kit.py, whose files are then added."""
-        g, look = self.hud_font, art.theme(theme)
-        for part in parts:
+        g, look, style = self.hud_font, art.theme(theme), style or self.style
+        fam, own = frames.family(style, theme) if style else None, self._look or {}
+        self._look = None
+        for part in [*own.get("parts", ()), *parts]:
+            if own and part in own["parts"]:
+                look, fam = art.theme(own["theme"]), own["style"]
+            else:
+                look, fam = art.theme(theme), frames.family(style, theme) if style else None
             pid = self._name(part.get("id") or "")
             sort = next((k for k in HUD_KEYS if k in part), None)
             if sort in ("states", "digits", "component"):
@@ -981,16 +1163,34 @@ class Kit:
             if "gauge" in part:
                 w, h = part["gauge"]
                 steps = part.get("steps", min(w - 4, 40))
-                images = [self._gauge(part, w, h, i / steps, look) for i in range(steps + 1)]
+                images = [self._gauge(part, w, h, i / steps, look, fam) for i in range(steps + 1)]
+            elif "orb" in part:
+                size, steps = part["orb"], 30
+                images = [skin.globe(size, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("mark")) for i in range(steps + 1)]
+            elif "cells" in part:
+                (w, h), count = part["cells"], part.get("count", 10)
+                steps = count * 2
+                images = [skin.cells(w, h, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("icon"), count, part.get("mirror", False)) for i in range(steps + 1)]
+                if part.get("hide_full"):                               # breath: nothing to see on dry land
+                    images[-1] = art.Sprite(images[-1].w, images[-1].h)
+            elif "tracker" in part:
+                rows = [{**s, "text": screens.said(s.get("text", ""), "en_us")} for s in part.get("steps", [])]
+                if len(rows) < 1:
+                    raise KitError(f"HUD part {pid}: a tracker needs steps: [{{text, share, count}}, ...], one per value of its score")
+                made = [skin.tracker(part["tracker"], part.get("title", "Quest"), s, part.get("icon", "scroll"), look, fam or "auto") for s in rows]
+                high = max(m.h for m in made)
+                images = [_pad(m.image(), high) for m in made]
+                steps = max(1, len(images) - 1) if len(images) > 1 else None
+                part = {**part, "max": steps}
             elif "compass" in part:
                 w, steps = part["compass"], part.get("steps", 72)
-                images = [compass(w, 360 * i / steps, look) for i in range(steps)]
+                images = [compass(w, 360 * i / steps, art.Theme(**{**look.__dict__, "frame": frames.material(fam, look)}) if fam else look) for i in range(steps)]
             elif "number" in part:
                 self._hud_number(part, look)
                 continue
             elif "frame" in part:
                 w, h = part["frame"]
-                images = [art.panel(w, h, look, part.get("body", "none"), studs=part.get("studs", True), border=part.get("border", 5))]
+                images = [frames.tile(w, h, look, fam, part.get("body", "deep"))] if fam else [art.panel(w, h, look, part.get("body", "none"), studs=part.get("studs", True), border=part.get("border", 5))]
             elif "label" in part:
                 w = art.text_width(part["label"]) + 2
                 images = [art.write(art.Sprite(w, 14), 0, 4, part["label"], part.get("ramp", "paper"), part.get("level", 5), ("ink", 0))]
@@ -1042,7 +1242,7 @@ class Kit:
     def _hud_check(self, pid, source):
         if pid in self._gauges or any(pid == e[0] for v in self._hud.values() for e in v):
             raise KitError(f"HUD part {pid!r} exists twice")
-        if source and not re.fullmatch(r"health|food|air|xp|yaw|score:[A-Za-z0-9_.+-]+", source):
+        if source and not re.fullmatch(r"health|food|armor|air|xp|level|yaw|score:[A-Za-z0-9_.+-]+", source):
             raise KitError(f"HUD part {pid}: unknown source {source!r}; use one of {', '.join(self.SOURCES)}")
 
     def _hud_add(self, channel, pid, x, chars, steps, source, most, wrap):
@@ -1053,8 +1253,8 @@ class Kit:
         self._hud.setdefault(channel, []).append((pid, g.shift(x), chars[0] if len(chars) == 1 else None, g.shift(-x - g.width[chars[0]])))
         self.strings["hud"][pid] = {"channel": channel, "before": g.shift(x), "glyphs": chars, "after": g.shift(-x - g.width[chars[0]]), "font": f"{self.ns}:{self.hud_font.font}"}
 
-    def _gauge(self, part, w, h, fill, look):
-        s = art.bar(w, h, fill, part.get("ramp", "blood"), look, part.get("ticks", 0))
+    def _gauge(self, part, w, h, fill, look, fam=None):
+        s = frames.bar(w, h, fill, look, fam, part.get("ramp", "blood"), part.get("ticks", 0)) if fam and h >= 6 else art.bar(w, h, fill, part.get("ramp", "blood"), look, part.get("ticks", 0))
         if part.get("mirror"):                                        # fills from right to left
             m = art.Sprite(w, h)
             m.px = {(w - 1 - x, y): c for (x, y), c in s.px.items()}
@@ -1064,7 +1264,7 @@ class Kit:
         out, y = art.Sprite(w + 9, max(h, 11)), max(0, (11 - h) // 2)
         side = part.get("mirror")
         out.paste(s, 0 if side else 9, y)
-        return out.paste(art.Sprite(11, 11).paste(art.icon(part["icon"]), 1, 1).outline("ink"), w - 2 if side else 0, 0)
+        return out.paste(icons.medium(part["icon"]) if fam else art.Sprite(11, 11).paste(art.icon(part["icon"]), 1, 1).outline("ink"), w - 2 if side else 0, 0)
 
     def _hud_number(self, part, look):
         """A right-aligned number with a fixed count of places, so the rest of the HUD never moves."""
@@ -1127,7 +1327,7 @@ class Kit:
                 draw += [f"scoreboard players set {v} 0", f"scoreboard players operation {v} = @s {src[6:]}", f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} *= #k {own}",
                          f"scoreboard players set #k {own} {most}", f"scoreboard players operation {v} /= #k {own}"]
             else:
-                most = w["max"] or {"health": 20, "food": 20, "air": 300, "xp": 1, "yaw": 360}[src]
+                most = w["max"] or {"health": 20, "food": 20, "air": 300, "xp": 1, "yaw": 360, "armor": 20, "level": 100}[src]
                 draw.append(f"execute store result score {v} run {self._source(src)} {steps / most:.6f}")
             if w["wrap"]:
                 draw += [f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} %= #k {own}"]
@@ -1161,7 +1361,7 @@ class Kit:
         self.commands += [("hud", f"/function {ns}:{self._hud_folder}/show"), ("hud", f"/function {ns}:{self._hud_folder}/hide")]
 
     def _source(self, src):
-        return {"health": "data get entity @s Health", "food": "data get entity @s foodLevel", "air": "data get entity @s Air", "xp": "data get entity @s XpP", "yaw": "data get entity @s Rotation[0]"}[src]
+        return {"health": "data get entity @s Health", "food": "data get entity @s foodLevel", "air": "data get entity @s Air", "xp": "data get entity @s XpP", "yaw": "data get entity @s Rotation[0]", "armor": "attribute @s minecraft:armor get", "level": "data get entity @s XpLevel"}[src]
 
     def _number_functions(self, pid, w):
         st, own, n = f"{self.ns}:{self._hud_folder}", f"{self.ns}.{self._hud_folder}", w["places"]
@@ -1233,6 +1433,15 @@ class Kit:
             return self
         self._done = True
         ns = self.ns
+        if self._look:                                                 # a HUD look without other parts
+            self.hud()
+        hidden = any(c.startswith("bossbar") for c in self._hud) and bool(self.hud_font.width)
+        for path, (im, meta) in self.skin.items():
+            if hidden and path.startswith("boss_bar/yellow"):           # the HUD hangs on invisible yellow bars
+                continue
+            self.image(f"textures/gui/sprites/{path}.png", im, ns="minecraft")
+            if meta:
+                self.json(f"textures/gui/sprites/{path}.png.mcmeta", meta, ns="minecraft")
         if self.gui_font.width:
             self.gui_font.write_file()
         if self.hud_font.width:
@@ -1302,8 +1511,8 @@ class Kit:
     def screen(self, width=427, height=240, scale=2, ground=(96, 118, 104, 255)) -> Image.Image:
         """The HUD on an empty screen of the size that 1280x720 has at GUI scale 3. Grey boxes are vanilla's hotbar, hearts and food.
         ground: colour behind it; (0, 0, 0, 0) gives a layer that can be put on a picture of a map."""
-        out = Image.new("RGBA", (width, height), ground)
-        for x, y, w, h in ((-91, 22, 182, 22), (-91, 39, 81, 9), (10, 39, 81, 9), (-91, 29, 182, 5)):
+        out = skin.on_screen(self.skin, width, height, ground=ground) if "hud/hotbar" in self.skin else Image.new("RGBA", (width, height), ground)
+        for x, y, w, h in () if "hud/hotbar" in self.skin else ((-91, 22, 182, 22), (-91, 39, 81, 9), (10, 39, 81, 9), (-91, 29, 182, 5)):
             out.paste((70, 74, 82, 255), (width // 2 + x, height - y, width // 2 + x + w, height - y + h))
         for im, x, part in self._screen:
             if "corner" in part:
@@ -1436,7 +1645,7 @@ def contact_sheet(preview: dict, scale=3, limit=420) -> Image.Image:
 
 
 EXAMPLE = {
-    "namespace": "demo", "title": "Demo pack",
+    "namespace": "demo", "title": "Demo pack", "style": "auto",
     "effects": {"frost_cut": {"kind": "slash", "ramp": "ice", "accent": "snow", "motif": "flake", "roll": 20, "sound": "minecraft:entity.player.attack.sweep"}, "frost_charge": {"kind": "gather", "ramp": "ice", "motif": "flake"}},
     "weapons": {"frostfang": {"kind": "greatsword", "style": "crystal", "blade": "ice", "metal": "night", "grip": "night", "gem": "gold", "emblem": "flake", "glow": ["ice"], "effect": "frost_cut", "charge": "frost_charge", "title": "Frostfang", "tooltip": "winter"}},
     "armour": {"frost": {"style": "scale", "main": "ice", "trim": "gold", "gem": "coral", "helmet": "horned", "wings": "crystal", "glow": "snow", "tooltip": "winter"}},
@@ -1451,7 +1660,7 @@ EXAMPLE = {
 }
 
 
-EXTEND = {"ramps": art.add_ramp, "themes": art.add_theme, "icons": art.add_icon, "emblems": arms.add_emblem, "motifs": vfx.add_motif, "weapons": arms.add_weapon, "helmets": wear.add_helmet, "wings": wear.add_wings, "drawings": props.add_drawing}
+EXTEND = {"ramps": art.add_ramp, "themes": art.add_theme, "icons": art.add_icon, "big_icons": icons.add_big_icon, "emblems": arms.add_emblem, "motifs": vfx.add_motif, "weapons": arms.add_weapon, "helmets": wear.add_helmet, "wings": wear.add_wings, "drawings": props.add_drawing}
 
 
 def extend(section: dict) -> None:
@@ -1468,7 +1677,7 @@ def extend(section: dict) -> None:
                 raise KitError(f"extend.{key}: {problem}") from None
 
 
-KEYS = ("namespace", "title", "extend", "effects", "particles", "weapons", "armour", "animated", "cooldown_items", "icons", "buttons", "tooltips", "menus", "hud", "shader_features")
+KEYS = ("namespace", "title", "extend", "effects", "particles", "weapons", "armour", "animated", "cooldown_items", "icons", "buttons", "tooltips", "style", "interface", "bosses", "menus", "hud", "shader_features")
 
 
 def build(description: dict, out=None, folder=".") -> Kit:
@@ -1480,7 +1689,16 @@ def build(description: dict, out=None, folder=".") -> Kit:
     _FOLDER[0] = Path(folder)
     extend(description.get("extend", {}))
     kit = Kit(description["namespace"], description.get("title", "Made with pack_kit"))
-    for key, method in (("effects", kit.effect), ("particles", kit.particle), ("weapons", kit.weapon), ("armour", kit.armour), ("animated", kit.animated), ("cooldown_items", kit.cooldown_item), ("icons", kit.item), ("buttons", kit.button), ("menus", kit.menu)):
+    if description.get("style"):
+        try:
+            frames.family(description["style"])
+        except ValueError as problem:
+            raise KitError(f"style: {problem}") from None
+        kit.style = description["style"]
+    if description.get("interface"):
+        given = description["interface"]
+        kit.interface(**({"theme": given} if isinstance(given, str) else given))
+    for key, method in (("bosses", kit.boss), ("effects", kit.effect), ("particles", kit.particle), ("weapons", kit.weapon), ("armour", kit.armour), ("animated", kit.animated), ("cooldown_items", kit.cooldown_item), ("icons", kit.item), ("buttons", kit.button), ("menus", kit.menu)):
         for name, options in description.get(key, {}).items():
             try:
                 method(name, **options)
@@ -1516,7 +1734,7 @@ def main(argv=None) -> int:
     b = sub.add_parser("build", help="build both packs from a JSON description")
     b.add_argument("description"), b.add_argument("out")
     e = sub.add_parser("example", help="print a description to start from")
-    e.add_argument("--theme", help="winter (small, default) or desert-pirate (complete, with its own shapes)")
+    e.add_argument("--theme", help="winter (small, default), interface (all menus and HUD in pixel frames) or desert-pirate (complete, with its own shapes)")
     sub.add_parser("kinds", help="list every name a description may use")
     a = p.parse_args(argv)
     try:
@@ -1526,7 +1744,7 @@ def main(argv=None) -> int:
         elif a.command == "kinds":
             for title, names in (("weapon kinds", arms.TYPES), *((f"  {k} styles", v) for k, v in arms.STYLES.items() if v), ("emblems", arms.SMALL), ("hand poses", arms.POSES), ("effect kinds", vfx.KINDS), ("effect motifs", vfx.MOTIFS),
                                  ("armour styles", wear.STYLES), ("3D helmets", wear.HELMETS), ("wings", [*wear.WINGS, *wear.CAPES]), ("  with room for an emblem", sorted(wear._EMBLEM_ROOM)), ("frame makers", MAKERS), ("looks", Looks.KINDS), ("menu widgets", Kit.WIDGETS), ("HUD sources", Kit.SOURCES),
-                                 ("themes", art.THEMES), ("ramps", sorted(art.RAMPS)), ("item drawings", [*props.DRAWINGS, *props.DIALS]), ("icons", art.ICON_NAMES), ("extend", EXTEND)):
+                                 ("frame families (style)", frames.FAMILIES), ("menu screens", screens.SCREENS), ("rarities", frames.RARITY), ("interface looks", skin.LOOKS), ("interface parts", skin.PARTS), ("big icons", icons.names()), ("themes", art.THEMES), ("ramps", sorted(art.RAMPS)), ("item drawings", [*props.DRAWINGS, *props.DIALS]), ("icons", art.ICON_NAMES), ("extend", EXTEND)):
                 print(f"{title}: {', '.join(names)}")
         else:
             source = Path(a.description)

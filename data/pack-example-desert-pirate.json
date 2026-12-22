@@ -1,6 +1,7 @@
 {
  "namespace": "dunes",
  "title": "Sunken Dunes",
+ "style": "scroll",
  "extend": {
   "ramps": {"sunset": ["#3A1024", "#6E1F2B", "#B0402B", "#E2743A", "#F7B05E", "#FFE8AE"]},
   "themes": {
