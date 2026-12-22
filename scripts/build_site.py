@@ -56,7 +56,7 @@ GROUPS = [
         ("protocol", "winter", ["packets-and-protocols.md"], {"en": "Packets", "vi": "Packet"}),
         ("nms", "autumn", ["nms-and-mappings.md"], {"en": "NMS", "vi": "NMS"})]),
     ({"en": "Testing and hosting", "vi": "Kiểm thử và vận hành"}, [
-        # soon ("server", "autumn", ["server-from-zero.md"], {"en": "Server from zero", "vi": "Dựng server từ đầu"}),
+        ("server", "autumn", ["server-from-zero.md"], {"en": "Server from zero", "vi": "Dựng server từ đầu"}),
         # soon ("eyes", "summer", ["ai-test-client.md"], {"en": "AI test client", "vi": "Client cho AI"}),
         ("bot", "spring", ["autonomous-bot-qa.md"], {"en": "Test bots", "vi": "Bot kiểm thử"}),
         ("qa", "summer", ["end-to-end-qa-pipeline.md"], {"en": "QA reports", "vi": "Báo cáo QA"}),

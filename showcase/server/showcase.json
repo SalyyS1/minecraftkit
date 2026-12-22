@@ -1,0 +1,91 @@
+{
+ "id": "server",
+ "skill": "mc-ops",
+ "source": "showcase/server",
+ "title": {
+  "en": "From an idea to an open server",
+  "vi": "Từ ý tưởng tới server mở cửa"
+ },
+ "tagline": {
+  "en": "Say what you want to play. The assistant chooses the plugins, writes the settings and ranks, tests everything and tells you when friends can join.",
+  "vi": "Bạn chỉ cần nói muốn chơi kiểu gì. Trợ lý chọn plugin, viết cấu hình và phân quyền, chạy thử hết rồi báo khi nào bạn bè vào được."
+ },
+ "what": {
+  "en": "Most people do not need a new plugin. They need the right fifteen, installed and set up so that ranks show in chat, homes work, the shop sells and strangers cannot break anything. This is the whole road in eleven steps, with who does what.",
+  "vi": "Đa số mọi người không cần plugin mới. Họ cần đúng mười mấy plugin, cài và chỉnh sao cho rank hiện trong chat, /home chạy được, shop bán được hàng và người lạ không phá được gì. Đây là toàn bộ quy trình gồm mười một bước, ghi rõ ai làm việc gì."
+ },
+ "prompt": {
+  "en": "Make a survival server for me and 20 friends. Some of them play on phones.",
+  "vi": "Làm cho mình cái sv sinh tồn chơi với 20 đứa bạn, có mấy đứa chơi điện thoại nha."
+ },
+ "files": [
+  {
+   "file": "downloads/server-from-zero.md",
+   "label": {
+    "en": "The whole guide as one text file",
+    "vi": "Toàn bộ hướng dẫn trong một file chữ"
+   },
+   "size": ""
+  }
+ ],
+ "media": [
+  {
+   "file": "media/server/road.webp",
+   "file_vi": "media/server/road-vi.webp",
+   "alt": {
+    "en": "The eleven steps and who does them",
+    "vi": "Mười một bước và người phụ trách từng bước"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Nothing to install by hand: tell your assistant what you want to play and with how many people.",
+   "It shows a short plan: which plugins, why, how much memory, what costs money. Say yes.",
+   "Join, play ten minutes, then let a friend join from outside."
+  ],
+  "vi": [
+   "Không phải tự cài gì: nói với trợ lý bạn muốn chơi kiểu gì, bao nhiêu người.",
+   "Nó đưa ra một kế hoạch ngắn: plugin nào, để làm gì, cần bao nhiêu RAM, thứ gì mất tiền. Bạn chỉ cần gật đầu.",
+   "Vào chơi thử mười phút, rồi rủ một người bạn vào từ bên ngoài."
+  ]
+ },
+ "how": {
+  "en": [
+   "Every plugin comes from its official page (Modrinth, Hangar, GitHub) and is compared with its checksum.",
+   "One plugin per job, all free. Where most people buy one, the page says so and names the free way.",
+   "`check` reads a server or a log and says in plain words what is wrong: a missing plugin, two plugins for one job, a rank without a chat plugin, dangerous rights.",
+   "`join-help` tests from the server outwards why friends cannot join."
+  ],
+  "vi": [
+   "Plugin nào cũng tải từ trang chính thức (Modrinth, Hangar, GitHub) và được so mã kiểm tra.",
+   "Mỗi việc một plugin, tất cả đều miễn phí. Chỗ nào người ta hay mua bản trả phí thì có ghi rõ cùng cách miễn phí.",
+   "`check` đọc server hoặc log rồi nói bằng lời thường chỗ nào sai: thiếu plugin, hai plugin giành một việc, có rank mà không có plugin chat, quyền nguy hiểm.",
+   "`join-help` dò từ trong ra ngoài xem vì sao bạn bè không vào được."
+  ]
+ },
+ "tested": {
+  "en": [
+   "A Vietnamese survival server on Paper 1.21.11: 17 of 17 plugins enabled, no error, every setting kept.",
+   "A test player saw the rank in chat and in the player list, used /home, /menu, a kit, a land claim and sold goods in the shop.",
+   "The same player tried /op, /give, /eco, /ban, /stop and changing ranks: all refused."
+  ],
+  "vi": [
+   "Server sinh tồn tiếng Việt trên Paper 1.21.11: 17 trên 17 plugin chạy, không lỗi, giữ đúng mọi thiết lập.",
+   "Người chơi thử thấy rank trong chat và danh sách người chơi, dùng được /home, /menu, bộ đồ, khoanh đất và bán hàng ở shop.",
+   "Cũng người đó thử /op, /give, /eco, /ban, /stop và tự đổi rank: bị từ chối hết."
+  ]
+ },
+ "limits": {
+  "en": [
+   "No real phone has joined through Geyser yet; only that it starts and listens.",
+   "Windows and macOS start files were written but not run.",
+   "Rented servers with a panel differ: some do not allow a second port, which phone players need."
+  ],
+  "vi": [
+   "Chưa có điện thoại thật nào vào qua Geyser, mới xác nhận nó khởi động và lắng nghe.",
+   "File khởi động cho Windows và macOS đã viết nhưng chưa chạy thử.",
+   "Server thuê qua panel mỗi nơi một khác: có nơi không cho mở cổng thứ hai, mà người chơi điện thoại lại cần cổng đó."
+  ]
+ }
+}

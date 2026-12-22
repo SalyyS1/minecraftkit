@@ -232,7 +232,7 @@ run `//clearhistory` afterwards. Above 300 x 300 use region files, or paste in p
 **Dimension.** Region files plus a small datapack give a spawn its own sky, light, biome and music. In 1.21.11 the look is set
 through environment attributes in `dimension_type`: `visual/sky_color`, `visual/fog_color`, `visual/sky_light_color`,
 `visual/sky_light_factor`, `visual/sun_angle`, `visual/star_brightness`, `gameplay/sky_light_level`. With `has_fixed_time: true`
-and no `timelines`, the light never changes. Region folders for dimension `seasons:spring`:
+and no `timelines`, the light never changes. For a day that moves run `sky_kit.py attach` on the dimension type, see [living sky](living-sky.md). Region folders for dimension `seasons:spring`:
 
 | Server | Folder |
 |---|---|

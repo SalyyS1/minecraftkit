@@ -93,6 +93,8 @@ player.showEntity(plugin, title);
 
 ## Camera
 
+For whole scenes use `scripts/cutscene_kit.py`, see [cutscenes](cutscenes.md). In a plugin of your own: spectate an ItemDisplay and teleport it every tick with teleport duration 3.
+
 `setSpectatorTarget`, or a mount on an invisible display entity, are enough for a short scene. Treat it as a session with one
 exit path that always runs: end, sneak, damage, death, teleport, quit, plugin stop, and a time limit. Restore game mode, location
 and flight as they were. Never leave a player without a way out.

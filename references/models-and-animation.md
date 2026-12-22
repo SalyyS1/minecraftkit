@@ -134,7 +134,7 @@ A resource pack and a data pack are enough for furniture that players place, cli
 
 **Clicks.** Advancements `player_interacted_with_entity` and `player_hurt_entity` with `"nbt": "{Tags:[...]}"`. In the function: `advancement revoke` first, then `execute as @e[type=interaction,...] if data entity @s interaction`, and remove that data. Ask for two strikes to pick up; one strike happens by accident.
 
-**Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays, no plugin: one per moving bone, a command only where the movement bends. Keep it to about 20 moving parts.
+**Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays, no plugin: one per moving bone, a command only where the movement bends. Keep it to about 20 moving parts. To show a clip inside a directed scene use `scripts/cutscene_kit.py`, an actor with `model`.
 
 - `clip_pack.py check MODEL.bbmodel` first: cost of every clip and what would look wrong. Then `clip_pack.py pack OUT MODEL.bbmodel --clips idle,wave`, and `/execute positioned X Y Z rotated YAW 0 run function clips:play/MODEL/CLIP`.
 - Ids are the names in a-z and 0-9; the report prints them. Names in Chinese or Japanese become `clip`, `clip_2`: choose with `--clips "走る=run,待機=idle"`.

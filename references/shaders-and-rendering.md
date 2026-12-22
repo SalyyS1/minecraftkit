@@ -127,7 +127,7 @@ float rain() { return clamp(-FogEnvironmentalStart / 160.0, 0.0, 1.0); }   // fr
 - A biome attribute overrides the same attribute of the dimension type. `plains` sets its own sky colour, so a sky colour in the dimension type has no effect there.
 - The kit's `sky_moods` uses the ends 1152 + 16 n (n = 1 to 6). Keep your own codes outside 1160 to 1256.
 - Boss-bar fog (`min(end, 96)`; the sky is then not drawn at all), lava, powder snow, blindness and darkness replace the values. Fall back to vanilla colours then.
-- Attributes are fixed when the world loads. To switch at runtime, use `/fillbiome` (at most 32768 blocks per command by default) or move the player to another dimension. Per player: boss bar flags (`DARKEN_SCREEN` reaches the light table as a smooth 0 to 1, `CREATE_WORLD_FOG` the fog block), or a text display that only one player sees.
+- Attributes are fixed when the world loads. One long timeline can hold several states: move the time of day by whole days, see [living sky](living-sky.md). To switch at runtime, use `/fillbiome` (at most 32768 blocks per command by default) or move the player to another dimension. Per player: boss bar flags (`DARKEN_SCREEN` reaches the light table as a smooth 0 to 1, `CREATE_WORLD_FOG` the fog block), or a text display that only one player sees.
 
 Other channels: the colour of text, dyed armour or a display entity (per object, exact RGB), a map or item texture with marker pixels (per item), world age sent by a packet (per player, but it breaks every `GameTime` animation).
 
