@@ -269,17 +269,26 @@ class Page:
     def home(self, data) -> str:
         c = json.loads((SITE / "pages" / "home.json").read_text(encoding="utf-8"))
 
-        def s(key):
-            return E(self.say(c[key]))
-        islands = json.dumps([dict(i, file=self.up + i["file"]) for i in c["islands"]])
-        rows = "".join(f'<article><a class="pic" href="{sid}.html" tabindex="-1" aria-hidden="true">{self.cover(data[sid])}</a><div><h3><a href="{sid}.html">{E(self.say(data[sid]["title"]))}</a></h3><p>{say_inline(self.say(data[sid]["tagline"]))}</p><blockquote class="ask">{E(self.say(data[sid]["prompt"]))}</blockquote></div></article>' for sid in c["features"] if sid in data)
-        rest = "".join(f'<li><a href="{sid}.html"><strong>{E(self.say(data[sid]["title"]))}</strong><span>{say_inline(self.say(data[sid]["tagline"]))}</span></a></li>' for sid, *_ in SKILLS if sid in data and sid not in c["features"])
-        steps = "".join(f'<li><h3>{E(self.say(x["title"]))}</h3><p>{say_inline(self.say(x["text"]))}</p></li>' for x in c["steps"])
-        body = f"""<main id="main"><section class="hero"><div class="sky" id="sky"></div><div class="say"><h1>{s('title')}</h1><p>{s('lead')}</p>{code('npx minecraftkit install --target claude')}<p class="go"><a class="btn" href="start.html">{E(self.t['start'])}</a><a href="map.html">{s('island')}</a></p></div><script type="application/json" id="islands">{islands}</script></section>
-<section class="page"><h2>{s('make')}</h2><p class="tagline">{s('make_lead')}</p><div class="features">{rows}</div></section>
-<section class="page"><h2>{s('rest')}</h2><ul class="rest">{rest}</ul></section>
-<section class="page how"><h2>{s('how')}</h2><ol>{steps}</ol></section></main>"""
-        return self.shell("index.html", self.say(c["page"]), self.say(c["lead"]), body)
+        def s(node, key):
+            return E(self.say(node[key]))
+        words, scenes = "", ""
+        for n, x in enumerate(c["scenes"]):
+            word, head = self.say(x["word"]), "h2" if n else "h1"
+            wide = sum({"I": 0.62, "M": 1.3, "W": 1.4, "G": 1.08, "N": 1.08}.get(ch, 1) for ch in word)
+            words += f'<div class="word" style="--n:{wide:.2f}">{E(word)}</div>'
+            extra = f'<p class="say-it">{s(x, "say")}</p>' if "say" in x else ""
+            extra += code(x["code"]) if "code" in x else ""
+            extra += f'<a class="btn" href="start.html">{E(self.t["start"])}</a>' if x.get("start") else ""
+            scenes += f'<li class="step"><div class="label"><{head}>{s(x, "title")}</{head}><p>{s(x, "text")}</p>{extra}</div></li>'
+        art = "".join(f'<a class="art" href="{sid}.html"><span class="pic2">{self.cover(data[sid])}</span><b>{E(self.say(data[sid]["title"]))}</b><span>{say_inline(self.say(data[sid]["tagline"]))}</span></a>' for sid in c["features"] if sid in data)
+        proof = c["proof"]
+        body = f"""<main id="main"><section class="tour"><div class="stick"><div aria-hidden="true">{words}</div><img class="still" src="{self.up}{c['still']}" alt="" loading="lazy"><div class="stage3d" data-map="{self.up}{c['map']}" aria-hidden="true"></div><div class="finder"></div></div><ol class="scenes">{scenes}</ol></section>
+<section class="wall"><header><h2>{s(c, 'wall')}</h2><p>{s(c, 'wall_lead')}</p></header>{art}<p class="more"><a href="showcase.html">{s(c, 'more')}</a></p></section>
+<section class="proof"><img src="{self.up}{proof['image']}" alt="" loading="lazy"><div><h2>{s(proof, 'title')}</h2><p>{s(proof, 'text')}</p><p><a href="{proof['href']}">{s(proof, 'link')}</a></p></div></section>
+<section class="end"><h2>{s(c, 'end')}</h2>{code('npx minecraftkit install --target claude')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
+<script type="module" src="{self.up}landing.js"></script>"""
+        page = self.shell("index.html", self.say(c["page"]), self.say(c["lead"]), body, season="spring")
+        return page.replace("</head><body>", f'<link rel="stylesheet" href="{self.up}landing.css"></head><body class="landing">', 1)
 
 
 def showcase_file(sid: str) -> Path:

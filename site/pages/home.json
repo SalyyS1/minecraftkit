@@ -1,121 +1,155 @@
 {
  "page": {
-  "en": "MCKit: AI skills for Minecraft maps, plugins, shaders and models",
-  "vi": "MCKit: skill AI làm map, plugin, shader và model Minecraft"
- },
- "title": {
-  "en": "Say it. Play it.",
-  "vi": "Nói là có. Vào là chơi."
+  "en": "MCKit: ask for a Minecraft world, then walk into it",
+  "vi": "MCKit: nhờ dựng một thế giới Minecraft, rồi bước vào"
  },
  "lead": {
-  "en": "MCKit teaches Claude Code and Codex to build real Minecraft maps, plugins, shaders, packs and models. This island is one of them.",
-  "vi": "MCKit dạy Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật. Hòn đảo này là một ví dụ."
+  "en": "A free kit that teaches Claude Code and Codex to make Minecraft maps, packs, shaders, dialogs, models and plugins, and to test them in the game.",
+  "vi": "Bộ kit miễn phí dạy Claude Code và Codex làm map, pack, shader, dialog, model và plugin Minecraft, rồi thử ngay trong game."
  },
- "island": {
-  "en": "Download this island",
-  "vi": "Tải hòn đảo này"
+ "map": "maps/spring.bin",
+ "still": "media/map/spring-island.webp",
+ "scenes": [
+  {
+   "word": {
+    "en": "SAY",
+    "vi": "NÓI"
+   },
+   "title": {
+    "en": "Say what your server needs",
+    "vi": "Nói server bạn cần gì"
+   },
+   "text": {
+    "en": "Plain words are enough. This island began as one sentence.",
+    "vi": "Nói bình thường là đủ. Hòn đảo này bắt đầu từ một câu."
+   },
+   "say": {
+    "en": "A spring spawn: a huge cherry tree, a torii gate, a tea house, and somewhere to hide a secret.",
+    "vi": "Một spawn mùa xuân: cây anh đào thật lớn, cổng torii, một quán trà và chỗ để giấu một bí mật."
+   },
+   "start": true
+  },
+  {
+   "word": {
+    "en": "PLAN",
+    "vi": "VẼ"
+   },
+   "title": {
+    "en": "It draws before it builds",
+    "vi": "Vẽ trước, xây sau"
+   },
+   "text": {
+    "en": "Where players arrive, what they see first, where the portals go. You can change your mind while it is still a drawing.",
+    "vi": "Người chơi tới từ đâu, nhìn thấy gì trước, cổng dịch chuyển nằm chỗ nào. Còn là bản vẽ thì đổi ý vẫn dễ."
+   }
+  },
+  {
+   "word": {
+    "en": "BUILD",
+    "vi": "DỰNG"
+   },
+   "title": {
+    "en": "One theme for everything",
+    "vi": "Một chủ đề cho tất cả"
+   },
+   "text": {
+    "en": "Map, weapons, menus, shaders and plugin share the same colours and the same project. One command puts the parts together.",
+    "vi": "Map, vũ khí, menu, shader và plugin dùng chung màu, chung một dự án. Một lệnh ghép mọi phần lại."
+   },
+   "code": "npx minecraftkit build"
+  },
+  {
+   "word": {
+    "en": "LOOK",
+    "vi": "NGẮM"
+   },
+   "title": {
+    "en": "Then it has to look at it",
+    "vi": "Xây xong phải nhìn lại"
+   },
+   "text": {
+    "en": "Bare walls, dark corners, empty rooms, text that does not fit: the kit makes the assistant find them in pictures and fix the worst one first. Three times.",
+    "vi": "Tường trơn, góc tối, phòng trống, chữ tràn khung: kit bắt trợ lý soi ảnh để tìm ra và sửa chỗ tệ nhất trước. Ba lượt."
+   },
+   "code": "npx minecraftkit look"
+  },
+  {
+   "word": {
+    "en": "PLAY",
+    "vi": "CHƠI"
+   },
+   "title": {
+    "en": "Walk in tonight",
+    "vi": "Tối nay vào chơi luôn"
+   },
+   "text": {
+    "en": "A test server starts on your own computer with everything installed. Join localhost and see it the way your players will.",
+    "vi": "Một server thử chạy ngay trên máy bạn, cài sẵn mọi thứ. Vào localhost và nhìn nó như người chơi sẽ nhìn."
+   },
+   "code": "npx minecraftkit try"
+  },
+  {
+   "word": {
+    "en": "SHIP",
+    "vi": "GỬI"
+   },
+   "title": {
+    "en": "Take the files",
+    "vi": "Lấy file mang đi"
+   },
+   "text": {
+    "en": "A folder that is ready for your server, with install steps and a list of what was not tested.",
+    "vi": "Một thư mục sẵn sàng cho server của bạn, kèm hướng dẫn cài và danh sách những gì chưa thử."
+   },
+   "code": "npx minecraftkit ship"
+  }
+ ],
+ "wall": {
+  "en": "Open one, take the files",
+  "vi": "Mở bức nào, lấy file bức đó"
  },
- "make": {
-  "en": "Made with the kit, tested in the game",
-  "vi": "Làm bằng kit, chạy thử trong game"
- },
- "make_lead": {
-  "en": "Each skill has a finished example. Open it to see the request behind it, download the files and read how it was built.",
-  "vi": "Skill nào cũng có một sản phẩm mẫu. Mở ra để xem câu yêu cầu, tải file về và đọc cách làm."
- },
- "rest": {
-  "en": "For the parts players never see",
-  "vi": "Cho những phần người chơi không nhìn thấy"
- },
- "how": {
-  "en": "How it works",
-  "vi": "Cách dùng"
+ "wall_lead": {
+  "en": "Everything here was made with the kit and photographed in the game. Vanilla players see all of it.",
+  "vi": "Tất cả làm bằng kit và chụp ngay trong game. Người chơi không cần cài mod."
  },
  "features": [
-  "map",
   "shader",
+  "map",
   "rpg",
   "dialog",
-  "pack",
-  "model"
+  "model",
+  "pack"
  ],
- "steps": [
-  {
-   "title": {
-    "en": "Install",
-    "vi": "Cài"
-   },
-   "text": {
-    "en": "One command copies the skills into Claude Code or Codex. You need Node.js 18 or newer.",
-    "vi": "Một lệnh là chép skill vào Claude Code hoặc Codex. Cần Node.js 18 trở lên."
-   }
+ "more": {
+  "en": "All fifteen examples",
+  "vi": "Xem đủ mười lăm ví dụ"
+ },
+ "proof": {
+  "image": "media/shader/orbit-nebula.webp",
+  "title": {
+   "en": "This one is not ours",
+   "vi": "Cảnh này không phải tụi mình làm"
   },
-  {
-   "title": {
-    "en": "Ask",
-    "vi": "Yêu cầu"
-   },
-   "text": {
-    "en": "Describe what you want in your own words, in any language. The assistant picks the right skill by itself.",
-    "vi": "Tả thứ bạn muốn bằng lời bình thường, tiếng Việt cũng được. Trợ lý tự chọn đúng skill."
-   }
+  "text": {
+   "en": "We gave the kit to an assistant that had never seen our examples and asked for a space station. It came back with a nebula, an airlock shield, an oxygen bar and a ship computer that talks.",
+   "vi": "Tụi mình đưa bộ kit cho một trợ lý chưa từng xem ví dụ nào và nhờ làm trạm vũ trụ. Nó trả lại bầu trời tinh vân, trường lực ở cửa khí, thanh oxy và một máy tính tàu biết nói."
   },
-  {
-   "title": {
-    "en": "Check",
-    "vi": "Kiểm tra"
-   },
-   "text": {
-    "en": "The skills make the assistant look at pictures, run tests and tell you what it did not test.",
-    "vi": "Skill buộc trợ lý nhìn lại hình ảnh, chạy kiểm thử và nói rõ phần nào chưa thử."
-   }
-  }
- ],
- "islands": [
-  {
-   "season": "spring",
-   "file": "maps/spring.bin",
-   "sky": "#f9dbe5",
-   "view": [
-    24,
-    17
-   ],
-   "zoom": 1.02,
-   "fall": "#f29bb2"
+  "link": {
+   "en": "See the station",
+   "vi": "Xem trạm vũ trụ"
   },
-  {
-   "season": "summer",
-   "file": "maps/summer.bin",
-   "sky": "#bfe9f0",
-   "view": [
-    42,
-    18
-   ],
-   "zoom": 1.02
-  },
-  {
-   "season": "autumn",
-   "file": "maps/autumn.bin",
-   "sky": "#f3c79c",
-   "light": "#fff0dc",
-   "view": [
-    -28,
-    17
-   ],
-   "zoom": 1.02,
-   "fall": "#c4501c"
-  },
-  {
-   "season": "winter",
-   "file": "maps/winter.bin",
-   "sky": "#13214a",
-   "light": "#a9b8e8",
-   "view": [
-    24,
-    16
-   ],
-   "zoom": 1.02,
-   "fall": "#ffffff"
-  }
- ]
+  "href": "shader.html"
+ },
+ "end": {
+  "en": "What will you ask for?",
+  "vi": "Bạn sẽ nhờ nó làm gì?"
+ },
+ "end_text": {
+  "en": "Free, also on servers with a shop. Give credit and do not sell the files. Works with Claude Code and Codex.",
+  "vi": "Miễn phí, server có shop vẫn dùng được. Chỉ cần ghi nguồn và đừng bán lại file. Dùng với Claude Code và Codex."
+ },
+ "end_link": {
+  "en": "Read the guide first",
+  "vi": "Đọc hướng dẫn trước"
+ }
 }
