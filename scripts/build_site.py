@@ -28,13 +28,13 @@ E = html.escape
 # id, season, guide files, short name
 GROUPS = [
     ({"en": "Worlds and art", "vi": "Thế giới và mỹ thuật"}, [
-        ("map", "spring", ["map-building.md"], {"en": "Maps", "vi": "Map"}),
-        ("shader", "winter", ["shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
+        ("map", "spring", ["map-building.md", "map-detailing.md", "map-types.md"], {"en": "Maps", "vi": "Map"}),
+        ("shader", "winter", ["core-shader-effects.md", "shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
-        ("pack", "summer", ["resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
+        ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
     ({"en": "Gameplay", "vi": "Lối chơi"}, [
         ("rpg", "autumn", ["rpg-feature-design.md"], {"en": "RPG", "vi": "RPG"}),
-        ("dialog", "spring", ["dialogs-and-client-actions.md"], {"en": "Dialogs", "vi": "Dialog"}),
+        ("dialog", "spring", ["dialog-skins.md", "dialogs-and-client-actions.md"], {"en": "Dialogs", "vi": "Dialog"}),
         ("build", "summer", ["plugin-build-and-shipping.md", "kotlin-java-gradle.md", "database-config-and-runtime.md", "release-publishing-checklist.md"], {"en": "Plugin builds", "vi": "Build plugin"})]),
     ({"en": "Engine", "vi": "Lõi kỹ thuật"}, [
         ("core", "spring", ["core-platforms-and-versions.md"], {"en": "Platforms", "vi": "Nền tảng"}),
@@ -72,9 +72,15 @@ def link(target: str) -> str:
     """Where a link inside a guide should lead on the website."""
     if target.startswith(("http://", "https://", "#", "mailto:")):
         return target
-    name = target.split("#")[0].split("/")[-1]
+    path = target.split("#")[0]
+    name = path.split("/")[-1]
+    if "/" not in path and name.endswith(".html"):
+        return target
     page = next((sid for sid, _, guides, _ in SKILLS if name in guides), None)
-    return f"{page}.html" if page else f"{REPO}/blob/main/{target.lstrip('./')}"
+    if page:
+        return f"{page}.html"
+    folder = "references/" if "/" not in path and (ROOT / "references" / name).is_file() else ""
+    return f"{REPO}/blob/main/{folder}{target.lstrip('./')}"
 
 
 def md(text: str, shift: int = 1) -> str:

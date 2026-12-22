@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,13 @@ class SiteTest(unittest.TestCase):
 
     def test_no_broken_local_links(self):
         self.assertEqual(self.bad, [])
+
+    def test_repository_links_name_real_files(self):
+        found = set()
+        for page in self.out.rglob("*.html"):
+            found |= set(re.findall(r'href="https://github\.com/SalyyS1/minecraftkit/(?:blob|tree)/main/([^"#]+)', page.read_text(encoding="utf-8")))
+        self.assertTrue(found)
+        self.assertEqual([x for x in sorted(found) if not (ROOT / x).exists()], [])
 
     def test_every_skill_has_a_showcase_with_a_download(self):
         for sid, *_ in build_site.SKILLS:
