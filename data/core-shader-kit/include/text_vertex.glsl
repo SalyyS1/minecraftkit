@@ -50,7 +50,7 @@ void main() {
     mck_tint = Color;
     mck_uv_now = UV0;
     mck_corner = gl_VertexID % 4;
-    mck_gui = ProjMat[3][3] == 1.0;                       // orthographic projection
+    mck_gui = ProjMat[3][3] > 0.5;                       // orthographic projection
     mck_screen = ceil(abs(2.0 / vec2(ProjMat[0][0], ProjMat[1][1])) - 0.01);
     mck_size = vec2(0.0);
     mck_index = mck_find_trigger(Color.rgb);

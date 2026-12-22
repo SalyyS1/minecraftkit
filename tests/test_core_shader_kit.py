@@ -23,6 +23,114 @@ def pick(names):
     return {n: FULL[n] for n in names}
 
 
+class SheetTest(unittest.TestCase):
+    """The drawings behind the effects, and drawings of your own."""
+
+    def png(self, folder, name="mine.png", size=(64, 64), colour=(204, 204, 204, 255)):
+        path = Path(folder) / name
+        path.write_bytes(kit.write_png(*size, bytes(colour) * (size[0] * size[1])))
+        return str(path)
+
+    def test_default_sheets_are_small_pixel_art(self):
+        for name in sorted(set(kit.SHEET_OF.values())):
+            w, h, px = kit.read_png(kit.DATA / "sheets" / f"{name}.png")
+            colours = {bytes(px[i:i + 4]) for i in range(0, len(px), 4)}
+            self.assertLessEqual({c[3] for c in colours}, {0, 255}, name)
+            self.assertLessEqual(len(colours), 20, name)
+            self.assertEqual(kit.load_sheet(name)[:2], (256, 254))
+
+    def test_sheets_match_the_drawing_script(self):
+        try:
+            import effect_sheets
+        except ImportError as e:
+            self.skipTest(str(e))
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in effect_sheets.SHEETS:
+                effect_sheets.save(name, Path(tmp))
+                for f in Path(tmp).glob(f"{name}*"):
+                    self.assertEqual(f.read_bytes(), (kit.DATA / "sheets" / f.name).read_bytes(), f.name)
+
+    def test_your_own_sheet_from_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.png(tmp)
+            mark = {"sheet": "mine.png", "tint": "#336699", "pieces": {p: {"box": [0, 0, 64, 16]} for p in kit.SHEET_PIECES["mark"]}}
+            config = Path(tmp) / "pack.json"
+            config.write_text(json.dumps({"features": {
+                "overlays": {"sheets": {"freeze": {"sheet": "mine.png", "pieces": {"corner": {"box": [0, 0, 64, 64], "slot": "bottom_right"}}},
+                                        "wipe": {"sheet": "mine.png", "pieces": {p: {"box": [0, 0, 32, 32]} for p in kit.SHEET_PIECES["petals"]}}}},
+                "world_fx": {"sheets": {"circle": mark, "portal": {"sheet": "mine.png", "pieces": {p: {"box": [0, 0, 32, 32]} for p in kit.SHEET_PIECES["portal"]}}}}}}))
+            loaded = kit._load_config(config)
+            files, manifest = compose(loaded["features"])
+            self.assertEqual(check(files), [])
+            plain, _ = compose(["overlays", "world_fx"])
+            differs = {g for g, v in manifest["glyphs"].items() if files[f"assets/mck/textures/{v['texture']}"] != plain[f"assets/mck/textures/{v['texture']}"]}
+            self.assertEqual(differs, {"freeze", "freeze_break", "wipe", "wipe_out", "circle", "portal"})
+            self.assertNotIn(tmp, json.dumps(manifest))
+            build(loaded["features"], Path(tmp) / "a.zip")
+            build(["hud_anchor"], Path(tmp) / "b.zip")
+            build(**kit.merge([Path(tmp) / "a.zip", Path(tmp) / "b.zip"]), out=Path(tmp) / "all.zip")
+            path = f"assets/mck/textures/{manifest['glyphs']['circle']['texture']}"
+            self.assertEqual(kit._pack_files(Path(tmp) / "all.zip")[path], files[path])
+
+    def test_wrong_sheets_are_explained(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for spec, words in (({"sheet": self.png(tmp, "wide.png", (300, 20))}, "at most 256"), ({"sheet": self.png(tmp), "pieces": {"rim": {"box": [0, 0, 64, 16]}}}, "missing pieces"),
+                                ({"sheet": self.png(tmp), "pieces": {p: {"box": [0, 0, 99, 16]} for p in kit.SHEET_PIECES["mark"]}}, "does not fit"), ({"picture": 1}, "it knows")):
+                with self.assertRaisesRegex(KitError, words):
+                    compose({"world_fx": {"sheets": {"circle": spec}}})
+            with self.assertRaisesRegex(KitError, "not a drawn effect"):
+                compose({"world_fx": {"sheets": {"shield": {}}}})
+
+    def test_two_halves(self):
+        k = Kit(compose(["overlays"])[1])
+        for name in ("freeze", "wipe"):
+            (first, start), (later, end) = k.sequence(name)
+            self.assertEqual(first, 0)
+            self.assertGreater(later, 20)
+            self.assertIn("title @s times", start[0])
+            self.assertNotEqual(start[-1], end[-1])
+        with self.assertRaises(KitError):
+            k.sequence("burn")
+
+
+class DemoTest(unittest.TestCase):
+    def test_selftest_shows_every_effect(self):
+        folder = Path(__file__).resolve().parents[1] / "showcase" / "shader"
+        if not (folder / "effects.py").exists():
+            self.skipTest("no showcase in this copy")
+        sys.path.insert(0, str(folder))
+        try:
+            import effects
+        except ImportError as e:
+            self.skipTest(str(e))
+        finally:
+            sys.path.remove(str(folder))
+        pack = effects.data_pack()
+        base = "data/seasons/function/fx/"
+        steps, n = "", 1
+        while f"{base}selftest_{n}.mcfunction" in pack:
+            steps, n = steps + pack[f"{base}selftest_{n}.mcfunction"], n + 1
+        self.assertGreater(n, 60)
+        for name in [f"text/{e}" for e in list(EFFECTS)[1:]] + [f"overlay/{o}" for o in kit.OVERLAYS if o not in ("freeze_break", "wipe_out")] + [f"world/{w}" for w in kit.WORLD] + [f"mood/{m}" for m in kit.MOODS]:
+            self.assertIn(f"run function seasons:fx/{name}\n", steps)
+            self.assertIn(f"{base}{name}.mcfunction", pack)
+        self.assertNotIn("schedule function seasons:fx/selftest", pack[f"{base}selftest_{n - 1}.mcfunction"])
+
+
+class PortabilityTest(unittest.TestCase):
+    def test_finds_what_mesa_forgives(self):
+        vertex = "#version 330\nout vec2 a;\nout ivec2 b;\nout vec3 c;\nvoid main() { a = vec2(0.0); b = ivec2(0); }\n"
+        fragment = "#version 330\nin vec3 a;\nin vec2 d;\nout vec4 color;\nvoid main() { }\n"
+        found = "\n".join(kit.portability(vertex, fragment, {"x.glsl": """float f(float x, vec3 v) {
+    float sample = smoothstep(1.0, 0.0, x) + pow(x, 2.0) + atan(x, x) + sqrt(x);
+    if (v == vec3(1.0)) { if (x > 0.0) { x = dFdx(x); } }
+    return length(normalize(v));
+}"""}))
+        for words in ("b needs flat", "output c is never written", "output color is never written", "reads a as vec3", "sends nothing", "smoothstep(1.0, 0.0", "pow()", "atan(y, x)", "sqrt()",
+                      "normalize()", "sample is a reserved word", "derivative inside a branch", "compared exactly"):
+            self.assertIn(words, found)
+
+
 class ComposeTest(unittest.TestCase):
     def test_every_combination_is_complete_and_has_no_duplicate_symbol(self):
         # Text features share generated files, so all of their combinations are tried; the others are independent
@@ -381,6 +489,50 @@ class CompileTest(unittest.TestCase):
     def test_every_feature_alone_and_all_together_compile(self):
         for names in [*((n,) for n in FEATURES), tuple(FEATURES)]:
             self.assertEqual(self.gl.compile_pack(compose(pick(names))[0]), [], names)
+
+    def test_triggers_survive_rounding(self):
+        # A driver may hand over 170/255 a little too high or too low. Half a step is the most that can happen.
+        import core_shader_gl
+        manifest_colors = [kit._rgb(trigger(t, "wave", 1)) for t in kit.PALETTE] + [kit._rgb(trigger(t, "none", 0, "top", "title")) for t in kit.PALETTE]
+        others = [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in VANILLA]
+        colors = manifest_colors + others
+        files, _ = compose({"text_effects": {}, "hud_anchor": {}, "glow_colors": {}})
+        stub = {**files, kit.CORE + "core/probe.fsh": f"""#version 330
+#moj_import <minecraft:globals.glsl>
+#moj_import <mck:base.glsl>
+#moj_import <mck:palette.glsl>
+#moj_import <mck:glow_colors.glsl>
+const ivec3 COLORS[{len(colors)}] = ivec3[]({", ".join("ivec3(%d, %d, %d)" % c for c in colors)});
+const float NUDGE[5] = float[](0.0, 0.45, -0.45, 0.2, -0.2);
+out vec4 result;
+void main() {{
+    ivec2 at = ivec2(gl_FragCoord.xy);
+    vec3 color = (vec3(COLORS[at.x]) + NUDGE[at.y]) / 255.0;
+    result = vec4(float(mck_find_trigger(color) + 1) / 255.0, mck_glow_color(color) == color ? 0.0 : 1.0, 0.0, 1.0);
+}}
+""".encode()}
+        raw = core_shader_gl.evaluate(kit.flatten(stub, kit.CORE + "core/probe.fsh"), len(colors), 5)
+        rows = [raw[i * len(colors) * 4:(i + 1) * len(colors) * 4] for i in range(5)]
+        for row in rows[1:]:
+            self.assertEqual(row, rows[0])
+        found = list(rows[0][0::4])
+        self.assertEqual(found[:len(kit.PALETTE)], list(range(1, len(kit.PALETTE) + 1)))
+        self.assertEqual(found[len(manifest_colors):], [0] * 16)
+        self.assertEqual([VANILLA[i] for i, v in enumerate(rows[0][1::4][len(manifest_colors):]) if v], ["000000", "0000AA", "555555"])
+
+    def test_drawings_survive_rounding(self):
+        import core_shader_gl
+        files, _ = compose(["overlays", "world_fx"])
+        with tempfile.TemporaryDirectory() as tmp:
+            for gid, color in (("freeze", (0xC0, 0, 0)), ("low_health", (0xE0, 0, 0x1F)), ("circle", (232, 97, 58)), ("portal", (242, 155, 178))):
+                pictures = []
+                for nudge in (0.0, 0.3, -0.3):
+                    out = Path(tmp) / "x.png"
+                    core_shader_gl.render_glyph(files, gid, out, color, 200, size=(640, 360), nudge=nudge)
+                    pictures.append(kit.read_png(out)[2])
+                for other in pictures[1:]:
+                    far = sum(abs(a - b) > 3 for a, b in zip(pictures[0], other))
+                    self.assertLess(far, len(other) * 0.01, gid)
 
     def test_errors_are_reported(self):
         files, _ = compose(["glow_colors"])

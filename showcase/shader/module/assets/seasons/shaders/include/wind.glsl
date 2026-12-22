@@ -36,7 +36,7 @@ float seasons_plant(vec2 uv) {
     vec2 inset = abs(texel - round(texel)) * 8.0;       // 1/8 texel becomes 1.0
     vec2 code = round(inset);
     if (any(greaterThan(abs(inset - code), vec2(0.06)))) return -1.0;
-    if (code == vec2(3.0, 1.0)) return 3.0;
+    if (ivec2(code) == ivec2(3, 1)) return 3.0;
     if (code.x == 2.0 && code.y >= 1.0 && code.y <= 3.0) return code.y - 1.0;
     return -1.0;
 }

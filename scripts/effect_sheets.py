@@ -249,14 +249,6 @@ def petals():
     for y in range(48, 176):
         for x in range(100, 228):
             s.dot(x, y, 2)
-    for x, y, a, size, tone in ((108, 92, 24, 58, 0), (150, 74, -20, 44, 0)):      # two groups and an empty half
-        for ox in (-128, 0, 128):
-            for oy in (-128, 0, 128):
-                petal(s, x + ox, y + oy, a, size, ((2, 2, 1), (3, 2, 1))[tone], crease=False)
-    for y in range(48, 176):                                             # only the shaded side of the outlines stays
-        for x in range(100, 228):
-            if tuple(s.rgb[y, x]) == G[3] and not 172 <= x < 212:
-                s.rgb[y, x] = G[2]
     return s
 
 
@@ -477,18 +469,18 @@ def portal():
     for x0, y0, w, step in ((6, 74, 30, 4), (14, 77, 40, 4), (62, 66, 38, 3), (54, 69, 27, 3), (84, 88, 24, 4), (20, 92, 34, 5), (70, 52, 21, 2)):    # flat evening clouds
         for x in range(w):
             for j in range(1 + (3 < x < w - 5) + (8 < x < w - 12)):
-                s.dot(x0 + x, 44 + y0 - 44 + j if False else y0 + j + 30 if y0 + j + 30 < 140 else 139, step + (j == 0 and x % 7 != 2))
+                s.dot(x0 + x, min(y0 + j + 30, 139), step + (j == 0 and x % 7 != 2))
     for y in range(-10, 11):                                             # a low sun, cut by one cloud
         for x in range(-10, 11):
             if x * x + y * y <= 100 and y not in (3, 4, 7):
-                s.dot(50 + x, 44 + 36 + y, 5)
+                s.dot(50 + x, 44 + 46 + y, 5)
     s.box("far", 126, 152, 126, 68)
     ridge = [(0, 25), (12, 17), (20, 20), (31, 8), (37, 11), (44, 4), (52, 13), (63, 18), (74, 14), (86, 21), (99, 12), (107, 15), (118, 9), (126, 14)]
     for x in range(126):
         top = int(knots(ridge, x))
         for y in range(top, 68):
             face = knots(ridge, x + 3) > knots(ridge, x) + 0.2           # slopes that look at the light
-            s.dot(126 + x, 152 + y, 4 if y < top + 1 else 3 if face and y < top + 8 - (x % 4) or y > 30 + 3 * math.sin(x * 0.13) + 2 * math.sin(x * 0.31) else 2)
+            s.dot(126 + x, 152 + y, 4 if y < top + 1 else 3 if face and y < top + 4 + (x // 3) % 3 or y > 30 + 3 * math.sin(x * 0.13) + 2 * math.sin(x * 0.31) else 2)
     s.box("near", 114, 90, 126, 62)
     hill = [(0, 33), (18, 26), (34, 29), (52, 40), (66, 45), (80, 42), (97, 31), (112, 27), (126, 32)]
     for x in range(126):
@@ -500,7 +492,7 @@ def portal():
         for u in range(-w // 2, w // 2 + 1):
             for v in range(h):
                 if (u / (w / 2 + 0.3)) ** 2 + ((v - h * 0.45) / (h * 0.5)) ** 2 <= 1:
-                    s.dot(114 + x + u, 90 + base - h + v, 2 if u + v * 0.9 < h * 0.22 and (u * 3 + v) % 5 != 0 else 1)
+                    s.dot(114 + x + u, 90 + base - h + v, 2 if u + v * 0.9 < h * 0.22 else 1)
     for y in range(40, 62):                                              # a path that leads there
         w = 1 + (y - 40) * 0.42
         c = 114 + 66 + 5 * math.sin((y - 40) * 0.21)

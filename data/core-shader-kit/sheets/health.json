@@ -1,0 +1,61 @@
+{
+ "tint": "#8E1F2C",
+ "pieces": {
+  "tl": {
+   "box": [
+    0,
+    0,
+    128,
+    92
+   ],
+   "slot": "top_left",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.0
+  },
+  "br": {
+   "box": [
+    0,
+    94,
+    124,
+    104
+   ],
+   "slot": "bottom_right",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.08
+  },
+  "tr": {
+   "box": [
+    130,
+    0,
+    84,
+    66
+   ],
+   "slot": "top_right",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.25
+  },
+  "bl": {
+   "box": [
+    130,
+    70,
+    74,
+    62
+   ],
+   "slot": "bottom_left",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.32
+  }
+ }
+}

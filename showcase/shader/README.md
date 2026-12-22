@@ -2,7 +2,7 @@
 
 A resource pack for vanilla Minecraft Java **1.21.11** whose shaders are driven by the server. Players install no mod. The server sends a title, an action bar, a boss bar, a text display or an item, and the pack turns it into an animated HUD, a frozen screen, a boss telegraph or a sword with flowing energy.
 
-It is built by `scripts/core_shader_kit.py` of MinecraftKit, the HUD functions too (`live_hud`). Pick your own features and art and you get your own version.
+It is built by `scripts/core_shader_kit.py` of MCKit, the HUD functions too (`live_hud`). Pick your own features and art and you get your own version.
 
 ## In the download
 
@@ -20,11 +20,11 @@ It is built by `scripts/core_shader_kit.py` of MinecraftKit, the HUD functions t
 |---|---|
 | Text | `text/wave` shake rainbow shine pulse glitch type bounce gradient outline fire frost neon swing |
 | Screen | `overlay/low_health` freeze burn poison cinematic speed void hurt fade iris wipe wipe_spring wipe_summer wipe_autumn wipe_winter wipe_hex wipe_blocks wipe_scan wipe_ink vignette low_oxygen radiation sandstorm mana_low off |
-| HUD | `hud/on`, `hud/off`: logo, health, mana, two dials, coins, boss bar |
+| HUD | `hud/on`, `hud/off`: one carved wooden set: plate with health and mana, two cooldown tags, purse, boss beam with Rowan's hammer |
 | World | `world/circle` cone lane shockwave portal shield wall runes tech target slash aura boss_slam |
 | Sky, for whoever is near | `sky/blood_moon` void storm ember aurora golden_hour off |
 | Arena | `arena` takes you there, then `mood/blood_moon` void storm ember aurora golden_hour |
-| Items | `item/rift_blade` ember_axe star_orb spirit_mask holo_crystal petal_coin, `item/dissolve` for the mask in your hand |
+| Items | `item/rift_blade` ember_axe star_orb spirit_mask holo_crystal petal_coin smith_hammer, `item/dissolve` for the mask in your hand |
 | Armour | `armor/spring` summer autumn winter |
 | Glow | `glow/black` rainbow, `glow/dark_blue` electric, `glow/dark_gray` ember |
 
@@ -60,7 +60,7 @@ Only one pack can own a core shader file. `season-shaders-with-effects.zip` in t
 
 ## Build
 
-`python3 build.py [output folder]`, Python 3.9 or newer, no packages. `effects.py` holds the configuration and the data pack, `art.py` the pixel art, `scene.py` the gardens, `module/` the Season Shaders as a module of the kit. No Mojang files are included.
+`python3 build.py [output folder]`, Python 3.9 or newer with NumPy and Pillow. `effects.py` holds the configuration and the data pack, `art.py` the items, `hud_art.py` the HUD and Rowan's hammer mark (an example of a custom sheet), `scripts/effect_sheets.py` the frost, petals, portal and other drawings, `scene.py` the gardens, `module/` the Season Shaders as a module of the kit. No Mojang files are included.
 
 ## Without the pack
 
@@ -72,4 +72,4 @@ Every effect carries a second, plain look that the client shows when it does not
 
 ## Tested
 
-See `showcase.json`. In short: Paper 1.21.11 and the vanilla 1.21.11 client with software rendering. Not tested: hardware GPUs, Sodium, Iris.
+See `showcase.json`. In short: Paper 1.21.11 and the vanilla 1.21.11 client with software rendering. The self-test (`/function seasons:fx/selftest`) looks the same with Sodium 0.8.15 and with Iris 1.10.8 without a shader pack; Sodium logs a note about the fog include file. Not tested: hardware graphics cards and Iris shader packs; the short `slash` effect was not caught on a screenshot with the mods. If you have a real card, `SELFTEST.md` takes four minutes and helps a lot.

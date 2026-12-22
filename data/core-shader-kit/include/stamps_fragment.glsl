@@ -4,7 +4,7 @@
 vec4 mck_art(vec2 p, float part, float parts) {
     vec4 box = mck_uv_box();
     float texel = 1.0 / float(textureSize(Sampler0, 0).y);
-    float top = floor(box.y / texel) * texel + texel, bottom = floor(box.w / texel) * texel;
+    float top = floor(box.y / texel + 0.3) * texel + texel, bottom = floor(box.w / texel - 0.3) * texel;   // 0.3: corners come back from interpolation, not exact
     vec2 q = clamp(p, 0.0, 0.9999);
     return textureLod(Sampler0, vec2(mix(box.x, box.z, q.x), mix(top, bottom, (part + q.y) / parts)), 0.0);
 }

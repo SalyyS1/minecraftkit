@@ -20,7 +20,7 @@ vec4 mck_item_effect(int alpha, vec4 texel, vec4 lit, vec3 tint, vec3 shade, vec
     if (alpha == 250) {                                                       // hologram: see-through with scan lines
         vec3 beam = min(tint.r, min(tint.g, tint.b)) > 0.98 ? vec3(0.50, 0.90, 1.0) : tint;   // no tint: cyan
         float line = 1.0 - 0.13 * step(0.5, fract(cell.y * 0.25));                              // two rows light, two rows darker
-        float scan = smoothstep(0.08, 0.0, abs(fract(cell.y / 48.0 + mck_cycle(300.0)) - 0.5));
+        float scan = (1.0 - smoothstep(0.0, 0.08, abs(fract(cell.y / 48.0 + mck_cycle(300.0)) - 0.5)));
         vec3 light = beam * (0.22 + 0.95 * luma) + mix(vec3(1.0), beam, 0.3) * smoothstep(0.72, 1.0, luma) * 0.45;
         return vec4(light * line + beam * scan * 0.30, 0.74 + 0.18 * luma);
     }

@@ -148,24 +148,56 @@ Functions cannot turn a number into a hex colour or add zero-width spaces. The t
 
 | Glyph | Colour |
 |---|---|
-| `fade`, `iris`, `wipe` (petals), `wipe_hex`, `wipe_blocks`, `wipe_scan`, `wipe_ink` | `#RRGGBB` is the colour; the title fade is the clock both ways |
-| `low_health`, `freeze`, `poison`, `speed`, `void`, `cinematic`, `vignette` | `#SS0000`, strength 00 to FF, own colour. With `tint` the last four digits hold it as 5, 6 and 5 bits |
-| `burn` | `#SS0000` |
+| `fade`, `iris`, `wipe` (gust of petals), `wipe_out`, `wipe_hex`, `wipe_blocks`, `wipe_scan`, `wipe_ink` | `#RRGGBB` is the colour; the title fade is the clock both ways |
+| `low_health` (brambles), `freeze` (frost ferns), `freeze_break`, `poison` (creeper), `burn` (flames), `speed`, `void`, `cinematic`, `vignette` | `#SS0000`, strength 00 to FF, own colour. With `tint` the last four digits hold it as 5, 6 and 5 bits |
 | `hurt` | `#SSPP00`: PP = angle of the attacker, 00 front, 40 right, 80 behind, C0 left |
 
 | Theme | Recipe |
 |---|---|
 | Low oxygen, blackout | `vignette`, tint `#101828` |
-| Radiation, toxic swamp | `vignette`, tint `#7AC943`; with bubbles: `poison` |
-| Sandstorm, dust, smoke | `void`, tint `#C8A060` or `#606060` |
+| Radiation, toxic swamp | `vignette`, tint `#7AC943`; with leaves: `poison` |
+| Sandstorm, dust, smoke | `vignette`, tint `#C8A060` or `#606060` |
 | Low mana or shield, still with a heartbeat | `low_health`, tint `#35D6E8` |
 | Science fiction transition | `wipe_hex` or `wipe_scan`; building game `wipe_blocks`; horror or pirates `wipe_ink`; fantasy or spring `wipe` |
 
-- Teleport behind a wipe: `times 20 10 20`, send it, move the player 22 ticks later.
+- Two effects end in another way than they begin: `freeze` grows, `freeze_break` lets the feathers fall; `wipe` closes, `wipe_out` moves on. `kit.sequence("freeze")` returns both titles with their ticks. One title alone still works and plays backwards.
+- Teleport behind a wipe: in the tick of the second title of `kit.sequence("wipe")`, or with one title `times 20 10 20` after 22 ticks.
 - Permanent states belong in the boss bar or action bar line, not in a title, because every new title replaces the old one.
 - `cinematic`: strength FF makes each bar a quarter of the screen.
 - Overlays cover the hotbar and lie under chat and open menus. F1 hides them. Keep strengths below about 80 % while the player must act.
 - Nothing flashes fast. The low health pulse runs at 0.9 per second. Offer a setting that turns overlays off.
+
+### Avoiding the generated look
+
+Smooth gradients, a halo around everything, one shape copied in an even grid and four hues of one design tell a player that nobody drew this. The defaults of this kit are pixel art; keep your own art on the same rules.
+
+1. **Draw, do not generate.** The shape comes from a sheet. The shader only moves, reveals and colours it. Noise may roughen an edge.
+2. **One pixel size.** One GUI pixel on the screen, 1/16 block in the world. No blur, no half-transparent border. 4 to 6 steps of one colour, shadows towards violet, lights towards warm white.
+3. **Big, medium, small, and empty space.** Two or three corners, not four equal ones. The middle and the hotbar stay free.
+4. **Material and reason.** Frost grows as feathers and breaks. A telegraph is burnt into the ground and shows the sign of its boss. A portal has the size of its gate and a place behind it. Glow is a few pixels with a cause.
+5. **Timing.** Short wind-up, fast middle, settle, in 8 to 12 drawings a second.
+6. **One family.** HUD parts share wood or metal, corner and light. Suits differ in outline, not only in colour.
+
+| Generated | Drawn |
+|---|---|
+| Voronoi cracks over the whole screen | three frost feathers of different size, bright only on the ribs |
+| flat red disc with a white rim | brushed uneven rim, scorched strokes, a hammer in the middle |
+| purple spiral in a perfect circle | torn edge in the gate's shape, hills and a low sun behind it, colour of the season |
+| four suits in four neon hues | linen with a wreath, brass with a visor, bark with antlers, scales with a hood |
+
+**Your own sheets.** Every drawn effect accepts one: overlays `freeze`, `low_health`, `burn`, `poison`, `void`, `wipe`; world effects `circle`, `cone`, `lane`, `shockwave`, `runes`, `portal`, `slash`.
+
+```json
+{"features": {
+  "overlays": {"sheets": {"freeze": {"sheet": "cobweb.png", "pieces": {"big": {"box": [0, 0, 140, 120], "slot": "top_left"}, "small": {"box": [142, 0, 60, 50], "slot": "bottom_right", "delay": 0.3}}}}},
+  "world_fx": {"sheets": {"circle": {"sheet": "my-mark.png", "tint": "#E8613A"}}}}}
+```
+
+- PNG up to 256 x 252, no half-transparent pixels. Grey pixels (0, 51, 102, 153, 204, 255: dark to light) take the colour that the server sends; up to 16 other colours stay as drawn.
+- Start from `data/core-shader-kit/sheets/NAME.png` and `NAME.json` (`frost`, `health`, `flames`, `vines`, `ink`, `petals`, `mark`, `runes`, `portal`, `slash`). Same layout: give only `sheet`. Other layout: give all `pieces`; a wrong or missing piece is named in the error.
+- Corner sheets have 1 to 16 pieces of any name with `slot`, `offset`, `delay` (0 to 1). They grow from the edge of their box along the drawing. `times`, a second PNG, sets the moment by hand: red = when, green = which of 8 groups falls together.
+- `mark`: `rim` is one long brush stroke, wrapped around any radius; `ground` a 64 x 64 tile; `sign` the motif, revealed first in the middle. Also legible without colour: rim, sign and fill differ in brightness.
+- `python3 <minecraftkit-root>/scripts/effect_sheets.py look mark out.png` shows a sheet as it is coloured (this script needs NumPy and Pillow, the kit itself does not), `core_shader_kit.py render` shows the running effect. Judge it at game size, not enlarged.
 
 ## 7. World effects
 
@@ -178,7 +210,7 @@ data merge entity @n[type=text_display,tag=fx] {start_interpolation:0,interpolat
 - Scale = diameter in blocks. The entity position is the centre. The rotation above lays it flat, no rotation stands it up; the front faces the display's yaw. A flat cone or slash points away from the yaw direction, so for "in front of the player" turn the display by 180 degrees (`rotate @s ~180 0`).
 - `text_opacity` is a **signed byte** and the client interpolates the signed number. The clock therefore runs from `-128` (start) to `-1` (end). From 26 to -1 it would count down through zero, show nothing, and jump to the end. **Start and end in the same tick show no animation.**
 - `kit.world(name, color, radius, flat, ticks=)` returns both commands. In Paper: `setTextOpacity`, `setInterpolationDelay(0)`, `setInterpolationDuration(ticks)`; spawn with `setPersistent(false)` and remove it when done.
-- Kinds: `circle`, `cone`, `lane`, `target` (four brackets that open to the square's corners) announce something; `shockwave`, `slash` happen; `portal`, `shield` (round), `wall` (rectangle, `size=(4, 3)`), `runes` (six-pointed star), `tech` (ring without symbols), `aura` stay.
+- Kinds: `circle`, `cone`, `lane`, `target` (four brackets that open to the square's corners) announce something; `shockwave`, `slash` happen; `portal` (`size=(3, 4)`, the opening of its gate in blocks), `shield` (round), `wall` (rectangle, `size=(4, 3)`), `runes` (circle of letters), `tech` (ring without symbols), `aura` stay.
 - A door or barrier: `kit.world("wall", "#35D6E8", size=(4, 3), flat=False)`, a second display turned by 180 degrees for the back, and a real barrier block, because an effect stops nobody. Playing the clock back to -128 closes it.
 - `circle`, `cone` (90 degrees), `lane` fill up: apply the damage in the tick the clock ends. `shockwave` 10 to 16 ticks, `slash` 5 to 8, `portal` opens in 30 to 40 and then stays.
 - Combine: telegraph, then at its end a shockwave, block particles, a sound and the hurt tilt.
@@ -251,11 +283,21 @@ static Component either(Component skin, Component plain) {
 
 ## 12. Cost, conflicts, other clients
 
-- **Cost.** Text, item and outline features cost next to nothing. An overlay draws every pixel of the screen once with some noise; `freeze`, `wipe` and `poison` are the heaviest. Show one at a time.
+- **Cost.** Text, item and outline features cost next to nothing. An overlay draws every pixel of the screen once; `wipe` and `burn` test the most pieces. Show one at a time.
 - **Conflicts.** Any other pack or plugin that ships `core/rendertype_text*`, `core/entity`, `core/sky` or the item shader. Find them with `check PACK --against OTHER`. A server pack wins over the player's own packs.
-- **Sodium** replaces the terrain renderer only; by its design text, items, entities, sky and light table still use the game's shaders. **Iris** without a shader pack changes nothing, with a shader pack it replaces most world shaders, so expect GUI features to stay and world features to disappear. Neither was tested here.
 - **Bedrock** through Geyser: nothing of this works.
 - **Other versions.** Core shaders fit one version. 26.x renamed the text shaders and changed the import syntax; this kit builds for 1.21.11 only. Players on another client version through ViaVersion get no pack or a broken one: check the client version before you send it.
+
+| Feature | Sodium 0.8.15 | Iris 1.10.8 with Sodium 0.8.14, no shader pack | Iris with a shader pack |
+|---|---|---|---|
+| text, HUD, images, gauges, overlays | works | works | not tested; the shader pack may replace these shaders |
+| world effects, `sky_display` | works | works | not tested, expect them to break |
+| items, armour, glow | works | works | not tested, expect them to break |
+| `sky_moods` | works; Sodium logs "modifies shader include files" | the same | not tested, expect it to break |
+| `arena_light`, fog of a boss bar | not tested | not tested | not tested |
+| A module that replaces `core/terrain` | terrain part ignored, rest works; Sodium logs "replaces terrain shaders" | the same | not tested |
+
+Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, the steps of the self-test compared with the plain client; `slash` was too short for the screenshots and is not confirmed with the mods. Hardware graphics cards were not tested.
 
 ## 13. Pitfalls that really happened
 
@@ -276,8 +318,8 @@ static Component either(Component skin, Component plain) {
 
 ## 14. Test
 
-1. `check PACK --compile` (needs EGL, Mesa is enough), then `render` every overlay you use.
+1. `check PACK --compile` (EGL on Linux, Mesa is enough; Apple's own compiler on a Mac), then `render` every overlay you use. `check` also reports GLSL that Mesa forgives and other drivers may not: undefined edges and zero vectors, unwritten or mismatched varyings, reserved words, derivatives in branches, exact colour compares.
 2. Real client: log without `Couldn't compile`, pack still in the `Reloading ResourceManager` line.
 3. `commands PACK` in a function, one after the other. GUI scale 2, 3 and 4 and one window that is not 16:9 for the HUD.
 4. Pack off: is the server still usable? Another texture pack on top?
-5. Say what you did not test: GPU vendors, Sodium, Iris.
+5. Say what you did not test: GPU vendors, Iris shader packs, other mods.

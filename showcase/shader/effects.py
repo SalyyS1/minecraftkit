@@ -11,28 +11,39 @@ import core_shader_kit as kit
 from core_shader_kit import snbt
 
 import art
+import hud_art
 import scene
 
-EMBER, FROST, LEAF = ((0x8C, 0x2A, 0x1E), (0xD9, 0x4B, 0x33), (0xF7, 0x93, 0x6B)), ((0x2B, 0x5C, 0x9A), (0x4C, 0x92, 0xD6), (0xA9, 0xD8, 0xF7)), \
-                     ((0x9A, 0x5B, 0x14), (0xF2, 0xB1, 0x34), (0xFF, 0xE5, 0x9A))
+
+
+def rowan(pieces=("rim", "ground", "sign", "puff1", "puff2", "puff3", "stone1", "stone2")):
+    """Rowan's hammer as a custom sheet, the way a server owner would give one in JSON: a drawing, times, boxes."""
+    import numpy as np
+    s = hud_art.rowan_sheet()
+    times = np.zeros((s.h, s.w, 4), np.uint8)
+    times[..., 0], times[..., 3] = np.clip(s.birth * 255, 0, 255), 255
+    return {"sheet": (s.w, s.h, np.asarray(s.image()).tobytes()), "times": (s.w, s.h, times.tobytes()), "pieces": {k: s.pieces[k] for k in pieces}, "tint": "#E8613A"}
+
+
 FEATURES = {
     "text_effects": {},
-    "hud_anchor": {"slots": {"coins": [1, 0, -22, 6], "boss_name": [0.5, 0, 0, 6]}},
-    "images": {"images": [{"id": "logo", "art": art.logo(), "slot": "top_left", "offset": [0, 0]}, {"id": "coin", "art": art.PETAL_COIN, "slot": "top_right", "offset": [0, -1]}]},
-    "gauges": {"gauges": [
-        {"id": "health", "kind": "bar", "slot": "bottom_left", "offset": [0, -11], "size": [92, 9], "art": art.bar(92, 9, EMBER)},
-        {"id": "mana", "kind": "bar", "slot": "bottom_left", "offset": [0, 0], "size": [76, 8], "art": art.bar(76, 8, FROST)},
-        {"id": "boss", "kind": "bar", "slot": "top", "offset": [0, 13], "size": [182, 9], "art": art.bar(182, 9, LEAF, notches=8)},
-        {"id": "dash", "kind": "dial", "slot": "bottom_right", "offset": [0, 0], "size": [24, 24], "color": "#1FA7A0"},
-        {"id": "burst", "kind": "dial", "slot": "bottom_right", "offset": [-28, 0], "size": [24, 24], "color": "#F29BB2"}]},
-    "overlays": {}, "world_fx": {}, "sky_display": {}, "item_effects": {}, "glow_colors": {}, "sky_moods": {"boss_mood": "blood_moon"},
-    "arena_light": {"color": "#FF6A55"}, "clean_sidebar": {}, "hide_hud": {"pieces": ["bossbar_white", "bossbar_yellow"]},
+    "hud_anchor": {"slots": {"coins": [1, 0, -20, 7], "boss_name": [0.5, 0, 0, 5]}},
+    "images": {"images": [{"id": "plate", "art": hud_art.plate(), "slot": "bottom_left"}, {"id": "coin", "art": hud_art.pouch(), "slot": "top_right"},
+                          {"id": "boss_frame", "art": hud_art.boss_frame(), "slot": "top", "offset": [0, 11]}]},
+    "gauges": {"gauges": [                                            # each fill sits in a groove of the plank
+        {"id": "health", "kind": "bar", "slot": "bottom_left", "offset": [31, -17], "size": [66, 4], "art": hud_art.liquid(66, 4, hud_art.BLOOD, ((12, 15), (41, 43), (60, 66)))},
+        {"id": "mana", "kind": "bar", "slot": "bottom_left", "offset": [31, -9], "size": [52, 3], "art": hud_art.liquid(52, 3, hud_art.ICE, ((8, 10), (30, 35)))},
+        {"id": "boss", "kind": "bar", "slot": "top", "offset": [9, 18], "size": [160, 5], "art": hud_art.liquid(160, 5, hud_art.GOLD, ((22, 26), (70, 75), (118, 121), (140, 149)))},
+        {"id": "dash", "kind": "dial", "slot": "bottom_right", "offset": [-2, 0], "size": [20, 24], "art": hud_art.tag(hud_art.FEATHER, hud_art.TEAL, hud_art.GOLD)},
+        {"id": "burst", "kind": "dial", "slot": "bottom_right", "offset": [-25, 0], "size": [20, 24], "art": hud_art.tag(hud_art.BLOOM, hud_art.PETAL, hud_art.GOLD)}]},
+    "overlays": {}, "world_fx": {"sheets": {"circle": rowan()}}, "sky_display": {}, "item_effects": {}, "glow_colors": {}, "sky_moods": {"boss_mood": "blood_moon"},
+    "arena_light": {"color": "#E88A6A"}, "clean_sidebar": {}, "hide_hud": {"pieces": ["bossbar_white", "bossbar_yellow"]},
 }
-ITEM_COLORS = {"rift_blade": 0x35D6E8, "ember_axe": 0xF27A24, "star_orb": 0x9A7BFF, "spirit_mask": 0xFFFFFF, "holo_crystal": 0x7FE6F2, "petal_coin": 0xFFFFFF}
-ITEM_NAMES = {"rift_blade": "Rift Blade", "ember_axe": "Ember Axe", "star_orb": "Star Orb", "spirit_mask": "Spirit Mask", "holo_crystal": "Holo Crystal", "petal_coin": "Petal Coin"}
+ITEM_COLORS = {"rift_blade": 0xA9D3EC, "ember_axe": 0xE8873C, "star_orb": 0x8A86C8, "spirit_mask": 0xFFFFFF, "holo_crystal": 0xA6D8DC, "petal_coin": 0xFFFFFF, "smith_hammer": 0xE8873C}
+ITEM_NAMES = {"rift_blade": "Rift Blade", "ember_axe": "Ember Axe", "star_orb": "Star Orb", "spirit_mask": "Spirit Mask", "holo_crystal": "Holo Crystal", "petal_coin": "Petal Coin", "smith_hammer": "Rowan's Hammer"}
 SEASON_COLORS = {"spring": 0xF29BB2, "summer": 0x1FA7A0, "autumn": 0xD9662B, "winter": 0x7FB7E6}
-WORLD_COLORS = {"circle": "#FF5A3C", "cone": "#FF5A3C", "lane": "#FFB030", "shockwave": "#F2CC8F", "portal": "#9A5CFF", "shield": "#5AC8FF",
-                "runes": "#F2B134", "tech": "#35D6E8", "wall": "#35D6E8", "target": "#FF5A3C", "slash": "#8FE8FF", "aura": "#7FE08A"}
+WORLD_COLORS = {"circle": "#E8613A", "cone": "#E8613A", "lane": "#E09A3A", "shockwave": "#D9BE94", "portal": "#F29BB2", "shield": "#7FB7E6",
+                "runes": "#D8B45A", "tech": "#5FB8C4", "wall": "#5FB8C4", "target": "#E8613A", "slash": "#DCE6EE", "aura": "#7FE08A"}
 MOOD_LOOK = {  # time of day, sky light colour, sky light strength
     "blood_moon": (18000, "#ff9a88", 0.55), "void": (18000, "#b9a0ff", 0.5), "storm": (6000, "#aab6c8", 0.6),
     "ember": (6000, "#ffb48a", 0.7), "aurora": (18000, "#9ad8ff", 0.45), "golden_hour": (6000, "#ffd9b0", 0.9)}
@@ -46,6 +57,29 @@ def split(pic, chars_colors):
         hit = tuple(px[i * 4:i * 4 + 3]) in chars_colors
         (a if hit else b)[i * 4:i * 4 + 4] = bytes(4)
     return (w, h, bytes(a)), (w, h, bytes(b))
+
+
+SUITS = {  # four materials, four outlines. The gem is the only pixel that glows, and it has a reason: it is the season's stone
+    "spring": dict(style="cloth", main="linen", trim="leaf", gem="petal", helmet="wreath", wings="cape", emblem="blossom", title="Gardener"),
+    "summer": dict(style="plate", main="brass", trim="verdigris", gem="teal", helmet="visor", title="Diver"),
+    "autumn": dict(style="leaf", main="wood", trim="ink", gem="autumn", helmet="antlers", wings="tattered", title="Smith"),
+    "winter": dict(style="scale", main="steel", trim="snow", gem="ice", helmet="hood", wings="royal", emblem="flake", title="Stargazer")}
+
+
+def suits():
+    """Made by pack_kit.py; afterwards the brightest gem pixels on the chest are marked for the shader."""
+    import pack_art
+    import pack_kit
+    made = pack_kit.Kit("seasons_fx", "Server Effects armour")
+    for season, look in SUITS.items():
+        made.armour(f"{season}_suit", **look)
+        path = f"assets/seasons_fx/textures/entity/equipment/humanoid/{season}_suit.png"
+        w, h, px = kit.read_png(made.res[path])
+        gem = set(pack_art.RAMPS[look["gem"]][3:])
+        chest = lambda x, y, c: tuple(c[:3]) in gem and 20 <= x < 28 and 20 <= y < 32
+        made.res[path] = kit.stamp_item((w, h, bytes(px)), "pulse", where=chest)
+    made.finish()
+    return made
 
 
 def resource_pack(modules=()):
@@ -71,20 +105,12 @@ def resource_pack(modules=()):
             animated(f"fx_{name}", picture, effect)
             layers = {"layer0": f"seasons:item/fx_{name}"}
         tints.append({"type": "minecraft:custom_model_data", "index": 0, "default": ITEM_COLORS[name]})
-        parent = "minecraft:item/handheld" if name in ("rift_blade", "ember_axe") else "minecraft:item/generated"
+        parent = "minecraft:item/handheld" if name in ("rift_blade", "ember_axe", "smith_hammer") else "minecraft:item/generated"
         out[f"{base}models/item/fx_{name}.json"] = {"parent": parent, "textures": layers}
         out[f"{base}items/fx_{name}.json"] = {"model": {"type": "minecraft:model", "model": f"seasons:item/fx_{name}", "tints": tints}}
-    # armour: undyed plate below, dyed runes above
-    for kind, legs in (("humanoid", False), ("humanoid_leggings", True)):
-        plate, runes = art.armor(legs)
-        out[f"{base}textures/entity/equipment/{kind}/fx_rune_plate.png"] = kit.write_png(64, 32, plate)
-        out[f"{base}textures/entity/equipment/{kind}/fx_rune_glow.png"] = kit.stamp_item(kit.write_png(64, 32, runes), "energy")
-    layer = [{"texture": "seasons:fx_rune_plate"}, {"texture": "seasons:fx_rune_glow", "dyeable": {"color_when_undyed": 0x7FB7E6}}]
-    out[f"{base}equipment/fx_rune.json"] = {"layers": {"humanoid": layer, "humanoid_leggings": layer}}
-    for piece in ("helmet", "chestplate", "leggings", "boots"):
-        out[f"{base}textures/item/fx_rune_{piece}.png"] = kit.write_png(*art.armor_icon(piece))
-        out[f"{base}models/item/fx_rune_{piece}.json"] = {"parent": "minecraft:item/generated", "textures": {"layer0": f"seasons:item/fx_rune_{piece}"}}
-        out[f"{base}items/fx_rune_{piece}.json"] = {"model": {"type": "minecraft:model", "model": f"seasons:item/fx_rune_{piece}"}}
+    for path, data in suits().res.items():
+        if path != "pack.mcmeta":
+            out[path] = data
     return out
 
 
@@ -176,17 +202,27 @@ def data_pack():
     # --- overlays
     looks = {"fade": "#26365E", "wipe": "#F29BB2", "iris": "#1E1A24", "wipe_hex": "#1FA7A0", "wipe_blocks": "#7A5A3A", "wipe_scan": "#35D6E8", "wipe_ink": "#1E1A24"}
     for name in kit.OVERLAYS:
+        if name in ("freeze", "wipe"):
+            continue
         if name in looks:
             lines = ["title @s times 25 10 25", "title @s subtitle \"\"", "title @s title " + snbt(KIT.overlay(name, color=looks[name], plain=True))]
+        elif name in ("freeze_break", "wipe_out"):
+            continue                                                  # second halves, see below
         elif name == "hurt":
             lines = ["# The third and fourth digit of the colour are the angle: 00 front, 40 right, 80 behind, C0 left.",
                      "title @s times 2 12 10", "title @s subtitle \"\"", "title @s title " + snbt(KIT.overlay("hurt", 1, 64, plain="Hit from the right!"))]
         else:
             lines = ["title @s times 15 70 25", "title @s subtitle \"\"", "title @s title " + snbt(KIT.overlay(name, 0.55 if name == "burn" else 0.75, plain=True))]
         function(f"overlay/{name}", lines, "Overlay")
+    def two_steps(name, color="#F29BB2", **how):
+        first, last = KIT.sequence(name.split("_")[0], color=color, selector="@s", **how)
+        function(f"overlay/{name}", [f"tag @s add seasons_fx_{name}", *first[1], f"schedule function seasons:fx/overlay/{name}_end {last[0]}t"], "Overlay" if name in ("freeze", "wipe") else None)
+        function(f"overlay/{name}_end", ["# The screen is closed in this tick: teleport here." if name != "freeze" else "# The frost breaks off.",
+                                         *(f"execute as @a[tag=seasons_fx_{name}] run {c}" for c in last[1]), f"tag @a remove seasons_fx_{name}"])
+    two_steps("freeze", strength=0.85), two_steps("wipe", hold=8)
     for s, color in SEASON_COLORS.items():
-        function(f"overlay/wipe_{s}", ["title @s times 25 10 25", "title @s subtitle \"\"", "title @s title " + snbt(KIT.overlay("wipe", color="#%06X" % color, plain=True))])
-    for name, base, strength, tint in (("low_oxygen", "vignette", 0.8, "#101828"), ("radiation", "vignette", 0.7, "#7AC943"), ("sandstorm", "void", 0.7, "#C8A060"), ("mana_low", "low_health", 0.7, "#35D6E8")):
+        two_steps(f"wipe_{s}", "#%06X" % color, hold=8)
+    for name, base, strength, tint in (("low_oxygen", "vignette", 0.8, "#101828"), ("radiation", "vignette", 0.7, "#7AC943"), ("sandstorm", "vignette", 0.85, "#C8A060"), ("mana_low", "low_health", 0.7, "#35D6E8")):
         function(f"overlay/{name}", [f"# {base} in another colour", "title @s times 15 70 25", "title @s subtitle \"\"", "title @s title " + snbt(KIT.overlay(base, strength, tint=tint, plain=name.replace("_", " ").capitalize()))], "Overlay")
     function("overlay/off", ["title @s clear"], "Overlay")
 
@@ -194,9 +230,9 @@ def data_pack():
     ticks = {"circle": 40, "cone": 35, "lane": 35, "shockwave": 14, "portal": 40, "shield": 15, "runes": 50, "tech": 40, "wall": 12, "target": 30, "slash": 7, "aura": 20}
     stay = {"portal": 200, "shield": 140, "wall": 140, "tech": 160, "runes": 160, "aura": 140}
     for name in kit.WORLD:
-        upright, tag, size = name in ("portal", "shield", "slash", "wall"), f"seasons_fx_{name}", (5, 3) if name == "wall" else None
+        upright, tag, size = name in ("portal", "shield", "slash", "wall"), f"seasons_fx_{name}", {"wall": (5, 3), "portal": (3, 4)}.get(name)
         radius = {"portal": 1.6, "shield": 2.0, "slash": 2.2, "aura": 1.6, "shockwave": 6}.get(name, 4)
-        where = {"portal": "^ ^1.6 ^5", "shield": "^ ^1.6 ^4", "wall": "^ ^1.5 ^5", "slash": "^ ^1.3 ^2.6", "aura": "^ ^0.03 ^3"}.get(name, "^ ^0.03 ^7")
+        where = {"portal": "^ ^2 ^5", "shield": "^ ^1.6 ^4", "wall": "^ ^1.5 ^5", "slash": "^ ^1.3 ^2.6", "aura": "^ ^0.03 ^3"}.get(name, "^ ^0.03 ^7")
         function(f"world/{name}", [f"kill @e[type=text_display,tag={tag}]", "# A display in front of you that faces you, then two ticks for the client to draw the start value.",
                                    f"execute at @s rotated ~ 0 positioned {where} summon text_display run function seasons:fx/world/new_{name}",
                                    f"schedule function seasons:fx/world/play_{name} 3t"], "World")
@@ -214,11 +250,11 @@ def data_pack():
     function("sky/end", [f"kill @e[type=text_display,tag={sky}]"])
     # a boss attack made of three of them
     slam = "seasons_fx_slam"
-    function("world/boss_slam", [f"kill @e[type=text_display,tag={slam}]", "execute at @s rotated ~ 0 positioned ^ ^0.03 ^7 run " + KIT.world("circle", "#FF5A3C", 5, at="~ ~ ~", tag=slam)[0],
+    function("world/boss_slam", [f"kill @e[type=text_display,tag={slam}]", "execute at @s rotated ~ 0 positioned ^ ^0.03 ^7 run " + KIT.world("circle", "#E8613A", 5, at="~ ~ ~", tag=slam)[0],
                                  "schedule function seasons:fx/world/boss_slam_2 3t"], "World")
     function("world/boss_slam_2", [f"data merge entity @n[type=text_display,tag={slam}] {{start_interpolation:0,interpolation_duration:35,text_opacity:-1}}",
                                    "schedule function seasons:fx/world/boss_slam_3 36t"])
-    function("world/boss_slam_3", [f"execute at @e[type=text_display,tag={slam}] run " + KIT.world("shockwave", "#FFD9A0", 8, at="~ ~ ~", tag=slam + "_wave")[0],
+    function("world/boss_slam_3", [f"execute at @e[type=text_display,tag={slam}] run " + KIT.world("shockwave", "#D9BE94", 8, at="~ ~ ~", tag=slam + "_wave")[0],
                                    f"execute at @e[type=text_display,tag={slam}] run particle minecraft:block{{block_state:\"minecraft:deepslate_tiles\"}} ~ ~0.3 ~ 1.8 0.2 1.8 0.1 160",
                                    f"execute at @e[type=text_display,tag={slam}] run playsound minecraft:entity.warden.sonic_boom hostile @a ~ ~ ~ 1 0.6",
                                    f"kill @e[type=text_display,tag={slam}]", "schedule function seasons:fx/world/boss_slam_4 2t"])
@@ -242,12 +278,12 @@ def data_pack():
         color = (round(255 * i / steps) << 16) | (0x9B << 8) | 0xE0 if i < steps else 0
         lines = [f"execute as @a[tag=seasons_fx_dissolve] run function seasons:fx/item/dissolve_at {{color:{color}}}"]
         function(f"item/dissolve_{i}", lines + (["tag @a remove seasons_fx_dissolve"] if i == steps else []))
-    for s, color in SEASON_COLORS.items():
-        lines = []
-        for piece, slot in (("helmet", "head"), ("chestplate", "chest"), ("leggings", "legs"), ("boots", "feet")):
-            lines.append(f'item replace entity @s armor.{slot} with minecraft:leather_{piece}'
-                         f'[item_model="seasons:fx_rune_{piece}",dyed_color={color},equippable={{slot:"{slot}",asset_id:"seasons:fx_rune"}},item_name={snbt({"text": f"Rune {piece} ({s})", "color": "#%06X" % color})}]')
-        function(f"armor/{s}", lines, "Armour")
+    made = suits()
+    for path, data in made.dat.items():
+        if path.startswith("data/") and "/function/" in path:
+            out[path] = data
+    for season in SUITS:
+        function(f"armor/{season}", [f"function seasons_fx:wear/{season}_suit"], "Armour")
 
     # --- glowing teams
     for color, look in kit.GLOW_TEAMS.items():
@@ -257,9 +293,10 @@ def data_pack():
     # --- a HUD that a function updates
     # core_shader_kit.live_hud writes the functions; the demo only moves the scores.
     hud = {"namespace": "seasons_fx", "every": 2, "plain": "Health {score:seasons_fx.hp}  Mana {score:seasons_fx.mana}  Petals {score:seasons_fx.petals}", "parts": [
-        {"glyph": "logo"}, {"glyph": "coin"}, *({"gauge": g, "source": f"score:seasons_fx.{o}", "max": 100, "ghost": ghost} for g, o, ghost in (("health", "hp", 0.08), ("mana", "mana", 0.08), ("dash", "dash", 0), ("burst", "burst", 0))),
+        {"glyph": "plate"}, {"glyph": "coin"}, *({"gauge": g, "source": f"score:seasons_fx.{o}", "max": 100, "ghost": ghost} for g, o, ghost in (("health", "hp", 0.08), ("mana", "mana", 0.08), ("dash", "dash", 0), ("burst", "burst", 0))),
         {"id": "petals", "number": 5, "slot": "coins", "source": "score:seasons_fx.petals", "tint": "amber", "effect": "shine", "after": " petals"},
         {"id": "low", "overlay": "low_health", "source": "score:seasons_fx.hp", "max": 100, "from": 30, "to": 0, "strength": 0.9},
+        {"glyph": "boss_frame", "channel": "bossbar0"},
         {"gauge": "boss", "source": "score:seasons_fx.boss", "max": 100, "ghost": 0.05, "channel": "bossbar0"},
         {"id": "boss_name", "text": "Rowan, Keeper of Embers", "slot": "boss_name", "tint": "autumn", "effect": "fire", "channel": "bossbar0"}]}
     out.update(kit.live_hud(KIT, hud) | {"pack.mcmeta": out["pack.mcmeta"]})
@@ -302,6 +339,26 @@ def data_pack():
                              "execute in seasons:fx_arena unless loaded 27 40 27 run return run schedule function seasons:fx/arena_build 1s",
                              "execute in seasons:fx_arena run place template seasons:fx/arena -28 40 -28", "execute in seasons:fx_arena run time set 6000",
                              "execute in seasons:fx_arena as @a[tag=seasons_fx_go] run tp @s 0.0 65 14.0 180 0", "tag @a remove seasons_fx_go"])
+
+    # --- self-test: every effect in a fixed order with its name on the screen, about two and a half minutes. See SELFTEST.md.
+    who, held_item = "@a[tag=seasons_fx_test]", lambda n: next(l for l in out[f"data/seasons/function/fx/item/{n}.mcfunction"].splitlines() if l.startswith("give"))[len("give @s "):]
+    steps = [(n, 32) for n in menu["Text"]] + [("hud/on", 100), ("hud/off", 10)]
+    steps += [(n, 100 if n in ("overlay/freeze", "overlay/wipe") else 26 if n == "overlay/hurt" else 60 if n in {f"overlay/{k}" for k in looks} else 50) for n in menu["Overlay"] if n.split("/")[1] in kit.OVERLAYS]
+    steps += [(n, 70 if n in ("world/portal", "world/runes", "world/boss_slam") else 46) for n in menu["World"]]
+    steps += [(f"item/{n}", 28) for n in art.ITEMS] + [(f"armor/{n}", 30) for n in SUITS] + [(f"glow/{n}", 24) for n in kit.GLOW_TEAMS]
+    steps += [(f"sky/{n}", 44) for n in ("aurora", "void", "off")] + [(f"mood/{n}", 40) for n in kit.MOODS]
+    function("selftest", ["# Use a test world and an empty inventory. Film it and follow SELFTEST.md.", "tag @s add seasons_fx_test", "function seasons:fx/arena", "schedule function seasons:fx/selftest_1 6s replace"], "Test")
+    function("selftest_clear", [f"kill @e[type=text_display,tag=seasons_fx_{n}]" for n in (*kit.WORLD, "slam", "slam_wave")])
+    for i, (name, stay_) in enumerate(steps, 1):
+        label = snbt({"text": f"{i}/{len(steps)}  {name}", "color": "white"})
+        lines = [f"execute as {who} run title @s clear", "function seasons:fx/selftest_clear", f"execute as {who} run " + (f"tellraw @s {label}" if name.startswith("hud") else f"title @s actionbar {label}")]
+        lines.append(f"execute as {who} run item replace entity @s weapon.mainhand with {held_item(name.split('/')[1])}" if name.startswith("item/") else f"execute as {who} at @s run function seasons:fx/{name}")
+        if name == "armor/spring":
+            lines.append(f"item replace entity {who} weapon.mainhand with minecraft:air")
+        lines.append(f"schedule function seasons:fx/selftest_{i + 1} {stay_}t replace")
+        function(f"selftest_{i}", lines)
+    function(f"selftest_{len(steps) + 1}", ["function seasons:fx/selftest_clear", f"tellraw {who} " + snbt({"text": "Self-test finished. Please add your graphics card, driver version, game version and mods to the report.", "color": "green"}),
+                                            f"effect clear {who} minecraft:glowing", f"tag {who} remove seasons_fx_test"])
 
     # --- menu and tour
     lines = ["tellraw @s " + component({"text": "\nServer Effects ", "color": "#F2B134", "bold": True}, {"text": "click to play", "color": "gray"})]

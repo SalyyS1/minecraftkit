@@ -7,11 +7,11 @@ vec3 mck_mood_sky(int mood, vec3 dir) {
     vec2 plane = dir.xz / (dir.y + 0.18);
     vec2 drift = 6.0 * vec2(sin(MCK_TAU * GameTime), cos(MCK_TAU * GameTime));
     if (mood == 1) {                                                   // blood moon
-        vec3 moonDir = normalize(vec3(0.0, 0.42, -1.0));
+        vec3 moonDir = mck_dir(vec3(0.0, 0.42, -1.0));
         float m = dot(dir, moonDir);
         vec3 color = mix(vec3(0.36, 0.05, 0.07), vec3(0.07, 0.01, 0.04), smoothstep(0.0, 0.7, up));
         float cloud = mck_fbm(plane * 1.7 + drift);
-        vec3 right = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
+        vec3 right = mck_dir(cross(moonDir, vec3(0.0, 1.0, 0.0)));
         vec2 q = vec2(dot(dir, right), dot(dir, cross(right, moonDir)));
         vec2 grid = floor(q * 110.0);
         float r = length(grid) / 110.0;
@@ -30,7 +30,7 @@ vec3 mck_mood_sky(int mood, vec3 dir) {
     if (mood == 3) {                                                   // storm: low clouds, slow distant light
         float n = mck_fbm(plane * 1.5 + drift * 1.4), n2 = mck_fbm(plane * 3.2 + drift * 2.0 + 12.0);
         vec3 color = mix(vec3(0.17, 0.20, 0.24), vec3(0.42, 0.46, 0.50), n * 0.65 + n2 * 0.35);
-        float glow = pow(max(0.0, mck_wave(140.0, 0.0)), 10.0) * smoothstep(0.42, 0.75, mck_fbm(plane * 0.55 + drift)) * (0.25 + 1.1 * n2);
+        float glow = mck_pow(max(0.0, mck_wave(140.0, 0.0)), 10.0) * smoothstep(0.42, 0.75, mck_fbm(plane * 0.55 + drift)) * (0.25 + 1.1 * n2);
         return color + vec3(0.30, 0.36, 0.52) * glow;
     }
     if (mood == 4) {                                                   // ember: smoke over fire
@@ -38,7 +38,7 @@ vec3 mck_mood_sky(int mood, vec3 dir) {
         vec3 color = mix(vec3(0.95, 0.36, 0.08), vec3(0.16, 0.05, 0.05), smoothstep(0.0, 0.45, up));
         color = mix(color, vec3(0.08, 0.05, 0.06), 0.8 * smoothstep(0.42, 0.75, n));
         ivec3 cell = ivec3(floor((dir - vec3(0.0, mck_cycle(4.0) * 8.0, 0.0)) * 95.0));
-        return color + vec3(1.0, 0.55, 0.15) * step(0.9975, mck_hash(cell.xy + cell.z * 577)) * smoothstep(0.9, 0.1, up);
+        return color + vec3(1.0, 0.55, 0.15) * step(0.9975, mck_hash(cell.xy + cell.z * 577)) * (1.0 - smoothstep(0.1, 0.9, up));
     }
     if (mood == 5) {                                                   // aurora
         vec3 color = mix(vec3(0.05, 0.12, 0.20), vec3(0.01, 0.02, 0.07), up);
@@ -59,5 +59,5 @@ vec3 mck_mood_sky(int mood, vec3 dir) {
 
 // The whole view: below the horizon the fog colour, above it the painted sky.
 vec3 mck_mood_dome(int mood, vec3 dir) {
-    return mix(mck_mood_fog(mood), mck_mood_sky(mood, normalize(vec3(dir.x, max(dir.y, 0.004), dir.z))), smoothstep(0.0, 0.20, dir.y));
+    return mix(mck_mood_fog(mood), mck_mood_sky(mood, mck_dir(vec3(dir.x, max(dir.y, 0.004), dir.z))), smoothstep(0.0, 0.20, dir.y));
 }

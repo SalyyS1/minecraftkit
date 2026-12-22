@@ -11,6 +11,109 @@ vec3 mck_overlay_tint(vec3 own) {
 }
 // 0 far away .. 1 closed. The clock of a wipe runs over the screen from left to right; n (0..1) staggers its pieces.
 float mck_wipe_open(float along, float n, float show) { return clamp(show * 1.95 - along * 0.75 - n * 0.18, 0.0, 1.0); }
+// Pieces that grow in from the corners (frost, vines, ink, thorns), and fall when they break.
+const vec3 MCK_FALL[8] = vec3[](vec3(0.10, 9.0, 1.0), vec3(0.28, -14.0, 0.8), vec3(0.00, 5.0, 1.2), vec3(0.36, -4.0, 0.9), vec3(0.18, 12.0, 1.1), vec3(0.44, -8.0, 0.8), vec3(0.06, -11.0, 1.0), vec3(0.32, 7.0, 1.2));
+vec4 mck_growth(vec2 px, vec2 screen, vec3 tint, float power, float show, bool breaking, float lift) {
+    if (abs(px.x - screen.x * 0.5) < 97.0 && px.y > screen.y - 25.0) return vec4(0.0);          // never over the hotbar
+    int count = mck_cell(ivec2(81, 0)).r;
+    float t = mck_on_steps(show, 18.0);
+    float full = min(1.0, power * 1.25);
+    for (int k = count - 1; k >= 0; k--) {
+        ivec4 box = mck_box(k), how = mck_cell(ivec2(17 + k * 4, 0)), off = mck_cell(ivec2(18 + k * 4, 0));
+        vec4 slot = MCK_SLOTS[min(how.g, 8)];
+        vec2 origin = floor(slot.xy * (screen - vec2(box.zw))) + vec2(off.rg) - 128.0;
+        ivec2 p = ivec2(px - origin);
+        if (!breaking) {
+            ivec4 cell = mck_piece(k, p);
+            float late = float(how.b) / 255.0;
+            float reach = clamp((smoothstep(0.0, 1.0, t) - late) / (1.0 - late), 0.0, 1.0) * full;
+            float age = reach * 256.0 - float(cell.g);
+            if (cell.a > 0 && age > 0.0) return vec4(mck_paint(cell, tint, lift + (age < 9.0 && t < 0.99 ? 1.0 : 0.0)), 1.0);
+            continue;
+        }
+        float gone = 1.0 - t;                                  // 0 whole .. 1 fallen: a shiver, then every group falls on its own
+        for (int g = 0; g < 8; g++) {
+            float f = max(0.0, gone * 1.55 - 0.16 - MCK_FALL[g].x) * MCK_FALL[g].z;
+            vec2 fall = floor(vec2(MCK_FALL[g].y * f * 1.4, f * f * screen.y * 1.15));
+            if (gone > 0.0 && f == 0.0) fall = vec2(mod(floor(gone * 18.0) + float(g), 2.0), 0.0);
+            ivec4 cell = mck_piece(k, p - ivec2(fall));
+            // the cut ends at the border of the screen crumble first
+            if (cell.a > 0 && (cell.b & 7) == g && float(cell.g) < full * 256.0 && (f == 0.0 || float(cell.g) > 16.0 + f * 190.0 + float((p.x * 7 + p.y * 3) % 5) * 6.0)) return vec4(mck_paint(cell, tint, f > 0.0 ? 1.0 : 0.0), 1.0);
+        }
+    }
+    return vec4(0.0);
+}
+
+// The gust of petals. T: 0 nothing, 1 closed, 2 gone again. Pieces: 6 poses, 4 small ones, 2 big ones, the front, the filling.
+const vec4 MCK_FLIGHT[17] = vec4[](   // start, height on the screen, first pose, swirl. Typed, so that groups and gaps stay
+    vec4(-0.02, 0.18, 0.0, 26.0), vec4(0.03, 0.27, 3.0, 18.0), vec4(0.05, 0.71, 1.0, -30.0), vec4(0.10, 0.44, 4.0, 40.0), vec4(0.13, 0.83, 2.0, -16.0), vec4(0.15, 0.52, 5.0, 34.0),
+    vec4(0.22, 0.12, 1.0, 22.0), vec4(0.24, 0.62, 0.0, -44.0), vec4(0.31, 0.35, 2.0, 28.0), vec4(0.04, 0.38, 6.0, 20.0), vec4(0.09, 0.09, 7.0, -14.0), vec4(0.17, 0.77, 8.0, 24.0), vec4(0.20, 0.31, 9.0, -30.0), vec4(0.27, 0.90, 6.0, -12.0),
+    vec4(0.12, 0.58, 7.0, 36.0), vec4(0.02, 0.80, 10.0, -20.0), vec4(0.30, 0.20, 11.0, 26.0));
+float mck_gust_edge(float y, float T, vec2 screen) {
+    float e = T * T * (3.0 - 2.0 * T);                          // slow in, fast, slow out
+    float bow = 46.0 * sin(y / screen.y * 3.6 + 0.5) - 20.0 * sin(y / screen.y * 8.3 + 2.0 + T * 3.0);
+    return floor(mix(-150.0, screen.x + 70.0, e) + bow * (1.0 - 0.4 * T));
+}
+vec4 mck_gust(vec2 px, vec2 screen, vec3 tint, float T) {
+    T = mck_on_steps(T, 16.0);
+    vec4 seen = vec4(0.0);
+    for (int i = 0; i < 17; i++) {
+        vec4 f = MCK_FLIGHT[i];
+        float go = (T * 0.5 - f.x * 0.62) / 0.62;
+        if (go <= 0.0 || go >= 1.0) continue;
+        float curl = smoothstep(0.25, 0.5, go) * (1.0 - smoothstep(0.55, 0.85, go)) * go * 9.0;
+        vec2 at = vec2(mix(-40.0, screen.x + 40.0, go * go * (3.0 - 2.0 * go)), f.y * screen.y + f.w * sin(go * 4.6)) + vec2(sin(curl), -cos(curl)) * f.w * 0.55 * smoothstep(0.2, 0.45, go) * (1.0 - smoothstep(0.6, 0.9, go));
+        int pose = int(f.z);
+        if (pose < 6) pose = (pose + int(T * 16.0) / 2) % 6;
+        ivec4 cell = mck_piece(pose, ivec2(px - floor(at)));
+        if (cell.a > 0) { seen = vec4(mck_paint(cell, tint, pose >= 6 && pose < 10 ? -1.0 : 0.0), 1.0); if (pose != 11) return seen; }
+    }
+    bool leaving = T > 1.0;
+    float x = leaving ? mck_gust_edge(screen.y - px.y, T - 1.0, screen) - px.x + 98.0 : px.x - mck_gust_edge(px.y, T, screen);
+    if (leaving ? x > 0.0 && x < 98.0 : x >= 0.0) {             // the uneven front itself; what lies behind it is closed
+        ivec4 cell = mck_piece(12, ivec2(leaving ? 97.0 - x : x, mod(px.y, 252.0)));
+        if (leaving) cell = mck_piece(12, ivec2(97.0 - (98.0 - x), mod(px.y, 252.0)));
+        if (cell.a > 0) return vec4(mck_paint(cell, tint, 0.0), 1.0);
+        return seen;
+    }
+    if (leaving && x >= 98.0) return seen;
+    const vec4 SHADE[8] = vec4[](vec4(0.07, 0.16, 11.0, 0.5), vec4(0.21, 0.72, 10.0, 0.3), vec4(0.29, 0.79, 11.0, 0.3), vec4(0.41, 0.24, 10.0, 0.6), vec4(0.62, 0.61, 11.0, 0.4), vec4(0.69, 0.09, 10.0, 0.5), vec4(0.86, 0.38, 11.0, 0.6), vec4(0.90, 0.47, 10.0, 0.6));
+    for (int i = 0; i < 8; i++) {                               // behind the front: a flat colour with the shadows of a few big petals
+        vec4 f = SHADE[i];
+        ivec4 cell = mck_piece(int(f.z), ivec2(px - floor(vec2(f.x * screen.x + (T - 1.0) * 90.0 * f.w, f.y * screen.y))));
+        if (cell.a > 0) return vec4(mix(mck_ramp(tint, 2.0), mck_ramp(tint, 1.0), 0.45), 1.0);
+    }
+    return vec4(mck_paint(mck_piece(13, ivec2(mod(px, 128.0))), tint, 0.0), 1.0);
+}
+
+// Flames: drawings on the lower edge, taller towards the corners. x: place (-1 left .. 1 right), size, first drawing, how much lower.
+const vec4 MCK_FIRE[21] = vec4[](
+    vec4(-0.60, 1.0, 2.0, 18.0), vec4(0.71, 1.0, 1.0, 14.0), vec4(-0.20, 1.0, 3.0, 40.0), vec4(0.30, 1.0, 0.0, 44.0),
+    vec4(-0.97, 0.0, 0.0, 0.0), vec4(0.99, 0.0, 2.0, 0.0), vec4(-0.80, 0.0, 3.0, 13.0), vec4(0.85, 0.0, 1.0, 9.0), vec4(-0.44, 1.0, 1.0, 16.0), vec4(0.55, 1.0, 3.0, 19.0),
+    vec4(-0.90, 1.0, 2.0, 5.0), vec4(0.93, 1.0, 0.0, 3.0), vec4(-0.68, 1.0, 0.0, 12.0), vec4(0.64, 2.0, 2.0, 6.0), vec4(-0.33, 2.0, 1.0, 9.0), vec4(0.12, 2.0, 3.0, 13.0), vec4(0.40, 2.0, 0.0, 10.0), vec4(-0.08, 2.0, 2.0, 15.0),
+    vec4(-0.53, 2.0, 3.0, 6.0), vec4(0.78, 2.0, 1.0, 4.0), vec4(-0.77, 2.0, 0.0, 5.0));
+vec4 mck_fire(vec2 px, vec2 screen, vec3 tint, float power, float show) {
+    float up = smoothstep(0.0, 1.0, mck_on_steps(show, 14.0)) * min(1.0, 0.30 + power * 0.9) * step(0.004, power);
+    int beat = mck_frame(9.0);
+    vec4 seen = vec4(0.0);
+    for (int i = 20; i >= 0; i--) {
+        vec4 f = MCK_FIRE[i];
+        int kind = int(f.y) * 4 + (int(f.z) + beat + i / 3) % 4;
+        ivec2 size = mck_box(kind).zw;
+        vec2 at = floor(vec2(screen.x * (0.5 + 0.5 * f.x) - float(size.x) * 0.5, screen.y - (float(size.y) - f.w) * up));
+        ivec4 cell = mck_piece(kind, ivec2(px - at));
+        if (cell.a > 0) return vec4(mck_paint(cell, tint, 0.0), 1.0);
+    }
+    for (int i = 0; i < 9; i++) {                               // sparks rise on typed lanes
+        float lane = fract(float(i) * 0.379 + 0.07), go = fract(mck_cycle(300.0 + float(i * i % 5) * 60.0) + float(i) * 0.27);
+        lane = lane < 0.5 ? lane * 0.62 : 1.0 - (1.0 - lane) * 0.62;
+        vec2 at = floor(vec2(lane * screen.x + 9.0 * sin(go * 9.0 + float(i)), screen.y * (1.0 - go * 0.62 * up)));
+        ivec4 cell = mck_piece(12 + (go > 0.6 ? 1 + i % 3 : 0), ivec2(px - at));
+        if (cell.a > 0 && up > 0.2 && go < 0.92) return vec4(mck_paint(cell, tint, go > 0.75 ? -2.0 : 0.0), 1.0);
+    }
+    return vec4(0.0);
+}
+
 vec4 mck_overlay_color() {
     vec2 screen = max(mck_size, vec2(1.0));
     vec2 px = floor(mck_local * screen);
@@ -24,82 +127,21 @@ vec4 mck_overlay_color() {
 
     if (style == 0) return mck_raw;                        // fade
 
-    if (style == 1) {                                      // low health: a calm heartbeat
+    if (style == 1) {                                      // low health: thorns close in and flinch with a calm heartbeat
         float t = mck_cycle(1080.0);
-        float beat = exp(-t * 7.0) + 0.7 * exp(-abs(t - 0.24) * 11.0);
-        float a = smoothstep(1.35 - 0.75 * power, 1.45, round_ + 0.10 * beat * power);
-        float grain = mck_noise(px * 0.11) * 0.30;
-        vec3 red = mck_overlay_tint(vec3(0.62, 0.05, 0.09));
-        red = mix(red, mck_raw.gb == vec2(0.0) ? red * vec3(0.45, 0.2, 0.55) : red * 0.45, smoothstep(0.9, 1.5, round_));
-        return vec4(red, clamp(a * (0.80 + 0.25 * beat + grain), 0.0, 0.92) * show * step(0.004, power));
+        float beat = t < 0.10 ? 1.0 : t > 0.22 && t < 0.30 ? 0.5 : 0.0;
+        return mck_growth(px, screen, mck_overlay_tint(mck_own_tint()), power * (0.86 + 0.14 * beat), show, false, beat > 0.7 ? 1.0 : 0.0);
     }
-    if (style == 2) {                                      // freeze: crystals grow in from the edges
-        float reach = power * 0.34 * screen.y;
-        float big = 1.0e6, second = 1.0e6; vec2 cell = floor(px / 26.0); float tone = 0.0;
-        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
-            vec2 n = cell + vec2(x, y);
-            vec2 q = (n + vec2(mck_hash(ivec2(n)), mck_hash(ivec2(n) + 57))) * 26.0;
-            float d = dot(abs(px - q), vec2(1.0, 0.75));
-            if (d < big) { second = big; big = d; tone = mck_hash(ivec2(n) + 131); } else second = min(second, d);
-        }
-        float grow = reach * (0.45 + 0.95 * tone) - edge;
-        if (grow < 0.0 || power < 0.004) return vec4(0.62, 0.84, 1.0, 0.16 * power * smoothstep(0.7, 1.5, round_) * show);
-        float rim = step(second - big, 1.6);
-        vec3 ice = mix(vec3(0.55, 0.78, 0.96), vec3(0.88, 0.96, 1.0), tone * 0.8);
-        ice *= mck_overlay_tint(vec3(1.0));
-        ice = mix(ice, vec3(1.0), rim * 0.85);
-        ice += 0.35 * step(0.985, mck_hash(ivec2(px))) * max(0.0, mck_wave(500.0, mck_hash(ivec2(px) + 9)));
-        float a = mix(0.30, 0.85, clamp(grow / (reach + 1.0) + 0.45 * rim, 0.0, 1.0));
-        return vec4(ice, a * show);
-    }
-    if (style == 3) {                                      // burn: flames along the bottom and the sides
-        float t = mck_cycle(6.0) * 256.0;
-        float wide = side.x / (screen.y * 0.5);
-        float tall = (screen.y - px.y) / screen.y;
-        float n = mck_fbm(vec2(px.x * 0.055, px.y * 0.040 + t * 1.7)) * 0.75 + 0.25 * mck_noise(vec2(px.x * 0.16, px.y * 0.10 + t * 4.0));
-        float heat = n * 1.25 + power * 0.42 - 0.40 - min(tall * 1.55, wide * 1.5 + tall * 0.35);
-        if (heat <= 0.0 || power < 0.004) return vec4(1.0, 0.45, 0.10, 0.22 * power * smoothstep(0.75, 1.5, round_) * show);
-        vec3 fire = heat < 0.08 ? vec3(0.62, 0.10, 0.06) : heat < 0.17 ? vec3(0.90, 0.30, 0.07) : heat < 0.28 ? vec3(0.98, 0.58, 0.12) : vec3(1.0, 0.88, 0.45);
-        return vec4(fire, clamp(0.55 + heat * 1.6, 0.0, 0.94) * show);
-    }
-    if (style == 4) {                                      // poison: slow green swirl and rising bubbles
-        float swirl = mck_fbm(mck_turn(0.5 * round_ + 0.3 * mck_wave(60.0, 0.0)) * c * 2.2 + 5.0);
-        float a = smoothstep(1.15 - 0.6 * power, 1.6, round_ + 0.55 * (swirl - 0.4));
-        vec3 own = mck_overlay_tint(vec3(0.52, 0.76, 0.18));
-        vec3 green = mix(own * vec3(0.31, 0.53, 0.55), own, swirl);
-        for (int i = 0; i < 14; i++) {
-            float id = mck_hash(ivec2(i, 5));
-            float rise = fract(mck_cycle(100.0 + floor(id * 60.0)) + mck_hash(ivec2(i, 9)));
-            float x = i % 2 == 0 ? id * 0.16 : 1.0 - id * 0.16;
-            vec2 q = vec2(x * screen.x + 4.0 * sin(rise * 22.0 + id * 9.0), (1.05 - rise * 0.9) * screen.y);
-            float r = 2.0 + 5.0 * mck_hash(ivec2(i, 3)), d = length(px + 0.5 - q);
-            if (d < r && id < power + 0.15) {
-                float shell = step(r - 1.3, d);
-                float shine = step(length(px + 0.5 - q + r * 0.35), 1.1);
-                return vec4(mix(own * 0.9, mix(own, vec3(1.0), 0.55), max(shell, shine)), mix(0.35, 0.9, max(shell, shine)) * show * (1.0 - rise * 0.6));
-            }
-        }
-        return vec4(green, clamp(a, 0.0, 0.80) * show * step(0.004, power));
-    }
+    if (style == 2 || style == 16)                         // freeze, and the same frost breaking off
+        return mck_growth(px, screen, mck_overlay_tint(mck_own_tint()), power, show, style == 16, 0.0);
+    if (style == 3) return mck_fire(px, screen, mck_overlay_tint(mck_own_tint()), power, show);
+    if (style == 4) return mck_growth(px, screen, mck_overlay_tint(mck_own_tint()), power, show, false, 0.0);   // poison: a creeper
     if (style == 5) {                                      // cinematic bars: red = height, 255 is a quarter of the screen
         float bar = floor(power * 0.25 * screen.y * show + 0.5);
         return side.y < bar ? vec4(mck_overlay_tint(vec3(0.03, 0.025, 0.04)), 1.0) : vec4(0.0);
     }
-    if (style == 6) {                                      // wipe: petals fly over the screen and close it
-        float cell = 22.0;
-        vec2 q = px + vec2(0.0, 0.35 * px.x);
-        float best = -1.0; float tone = 0.0;
-        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
-            vec2 n = floor(q / cell) + vec2(x, y);
-            float h = mck_hash(ivec2(n) + 300);
-            float open = show * 1.75 - (n.x * cell) / screen.x * 0.62 - h * 0.12;
-            vec2 d = mck_turn(h * 6.28 + show * 2.5) * (q - (n + 0.5) * cell) / (cell * clamp(open, 0.0, 1.0) * 1.35 + 0.001);
-            float petal = 1.0 - length(vec2(d.x, d.y * 1.55 + 0.35 * d.x * d.x));
-            if (open > 0.0 && petal > 0.0 && h + 1.0 > best) { best = h + 1.0; tone = h - 0.18 * step(petal, 0.16); }
-        }
-        if (show > 0.985) return vec4(mck_raw.rgb, 1.0);
-        return best < 0.0 ? vec4(0.0) : vec4(mck_raw.rgb * mix(mix(0.80, 1.08, tone), 1.0, smoothstep(0.8, 1.0, show)), 1.0);
-    }
+    if (style == 6) return mck_gust(px, screen, mck_raw.rgb, show);            // wipe: a gust of petals closes the screen
+    if (style == 17) return mck_gust(px, screen, mck_raw.rgb, 2.0 - show);     // wipe_out: the same gust moves on
     if (style == 7) {                                      // iris: a circle that closes on the middle
         float r = (1.0 - show) * length(vec2(screen.x / screen.y, 1.0));
         float d = length(c);
@@ -108,29 +150,32 @@ vec4 mck_overlay_color() {
     }
     if (style == 8) {                                      // hurt direction: green = angle, 0 front, 64 right, 128 behind
         float want = mck_raw.g * 255.0 / 256.0 * MCK_TAU;
-        float a = atan(c.x, -c.y);
+        float a = mck_angle(c.x, -c.y);
         float away = abs(mod(a - want + MCK_TAU * 1.5, MCK_TAU) - MCK_TAU * 0.5);
         float d = length(c);
         float w = 0.62 * (1.0 - (d - 0.50) / 0.16);          // a blade: wide inside, pointed outside
         float arc = step(away, w) * step(0.50, d) * step(d, 0.66);
-        float soft = smoothstep(0.9, 0.0, away) * smoothstep(0.55, 1.5, round_);
+        float soft = (1.0 - smoothstep(0.0, 0.9, away)) * smoothstep(0.55, 1.5, round_);
         vec3 red = mix(vec3(0.95, 0.24, 0.16), vec3(0.62, 0.05, 0.10), smoothstep(0.52, 0.66, d));
         red = mix(red, vec3(1.0, 0.80, 0.62), step(d, 0.53) * arc);
         return vec4(red, max(arc * 0.92, soft * 0.55) * power * show);
     }
     if (style == 9) {                                      // speed lines
-        float a = atan(c.y, c.x) / MCK_TAU * 90.0;
+        float a = mck_angle(c.y, c.x) / MCK_TAU * 90.0;
         float lane = floor(a), h = mck_hash(ivec2(int(lane), 77));
         float run = fract(mck_cycle(1200.0 + floor(h * 5.0) * 120.0) + h);
         float start = mix(1.5, 0.55, power) + 0.35 * h;
         float line = step(0.62, h) * step(start, round_ + 0.25 * run) * step(abs(fract(a) - 0.5), 0.10 + 0.22 * round_);
         return vec4(mck_overlay_tint(vec3(1.0, 0.985, 0.95)), line * 0.62 * smoothstep(start - 0.3, 1.7, round_) * show * step(0.004, power));
     }
-    if (style == 11) {                                     // vignette: soft, still, any colour
+    if (style == 11) {                                     // vignette in any colour: four woven steps, uneven like a worn lens
         vec3 own = mck_overlay_tint(vec3(0.0));
-        float grain = (mck_hash(ivec2(px)) - 0.5) * 0.05;  // breaks the bands of a dark gradient
-        float a = smoothstep(1.30 - 0.85 * power, 1.75 - 0.35 * power, round_ + grain);
-        return vec4(own, a * (0.55 + 0.40 * power) * show * step(0.004, power));
+        const float WEAVE[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+        float bend = 0.07 * sin(c.x * 2.3 + 0.8) + 0.05 * sin(c.y * 3.1 - c.x * 1.4 + 2.0);
+        float a = smoothstep(1.24 - 0.72 * power, 1.78 - 0.30 * power, round_ + bend) * 4.0;
+        ivec2 w = ivec2(px) & 3;
+        float step_ = floor(a + WEAVE[w.y * 4 + w.x] / 16.0) / 4.0;
+        return vec4(mix(own * 1.15 + 0.02, own * 0.72, step_), step_ * (0.55 + 0.38 * power) * show * step(0.004, power));
     }
     if (style >= 12 && style <= 15) {                      // wipes: #RRGGBB, clock = opacity
         vec3 own = mck_raw.rgb, lit = own * 1.12 + 0.05, low = own * 0.78;
@@ -158,7 +203,7 @@ vec4 mck_overlay_color() {
             float from = mod(row, 2.0) == 0.0 ? px.x : screen.x - 1.0 - px.x;
             float head = (show * 1.35 - h * 0.30) * screen.x;
             on = step(from, head);
-            paint = mix(mix(own, low, step(3.0, mod(px.y, 4.0)) * 0.7), mix(own, vec3(1.0), 0.6), smoothstep(26.0, 0.0, head - from));
+            paint = mix(mix(own, low, step(3.0, mod(px.y, 4.0)) * 0.7), mix(own, vec3(1.0), 0.6), (1.0 - smoothstep(0.0, 26.0, head - from)));
         } else {                                           // ink: a blot that spreads from the middle
             float n = mck_fbm(px * 0.035 + 11.0) * 0.75 + mck_fbm(px * 0.012 + 3.0) * 0.55;
             float reach = show * (length(vec2(screen.x / screen.y, 1.0)) + 0.95) - 0.55 - length(c) + (n - 0.62) * 1.25;
@@ -167,10 +212,6 @@ vec4 mck_overlay_color() {
         }
         return on > 0.0 ? vec4(paint, 1.0) : vec4(0.0);
     }
-    // void: dark tendrils that breathe
-    float swirl = mck_fbm(c / max(length(c), 0.05) * 3.1 + c * 0.55 + vec2(9.0, 40.0 - 6.0 * mck_wave(12.0, 0.0)));
-    float a = smoothstep(1.35 - 0.95 * power, 1.45 - 0.45 * power, round_ + 0.55 * (swirl - 0.45));
-    vec3 own = mck_overlay_tint(vec3(0.42, 0.16, 0.66));
-    vec3 deep = mix(own * 0.13 + vec3(0.0, 0.0, 0.01), own, smoothstep(0.55, 0.85, swirl) * (1.0 - a * 0.75));
-    return vec4(deep, a * 0.95 * show * step(0.004, power));
+    // void: arms of ink reach in and curl
+    return mck_growth(px, screen, mck_overlay_tint(mck_own_tint()), power * (0.97 + 0.03 * step(0.5, mck_cycle(420.0))), show, false, 0.0);
 }

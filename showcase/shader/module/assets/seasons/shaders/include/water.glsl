@@ -28,7 +28,7 @@ float seasons_light_lines(vec2 p) {
     float u = sin(SEASONS_TAU * (dot(p, vec2(229.0, 113.0)) / 1024.0 + 0.27 * b + fract(170.0 * GameTime)));
     float v = sin(SEASONS_TAU * (dot(p, vec2(-127.0, 251.0)) / 1024.0 + 0.27 * a - fract(210.0 * GameTime)));
     float line = 1.0 - min(abs(u), abs(v));
-    return pow(line, 9.0);
+    return pow(max(line, 0.0), 9.0);
 }
 
 // world: position modulo 1024, toCamera: camera relative position, light: lightmap colour.
@@ -45,7 +45,7 @@ vec4 seasons_water(vec4 vanilla, vec3 world, vec3 toCamera, vec3 light, bool top
     vec3 normal = normalize(vec3(-swell.y - ripple.y, 1.0, -swell.z - ripple.z));
     vec3 eye = -toCamera / max(dist, 0.001);
     float facing = clamp(abs(dot(normal, eye)), 0.0, 1.0);
-    float mirror = pow(1.0 - facing, 3.0);
+    float mirror = pow(max(1.0 - facing, 0.0), 3.0);
 
     float crest = clamp(0.5 + (swell.x + ripple.x) * 14.0, 0.0, 1.0);
     vec3 color = body * mix(0.78, 1.18, crest) * light;

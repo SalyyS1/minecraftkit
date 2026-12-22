@@ -1,0 +1,33 @@
+{
+ "tint": "#6A3C96",
+ "pieces": {
+  "low": {
+   "box": [
+    0,
+    0,
+    170,
+    128
+   ],
+   "slot": "bottom_left",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.0
+  },
+  "high": {
+   "box": [
+    0,
+    130,
+    150,
+    104
+   ],
+   "slot": "top_right",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.15
+  }
+ }
+}

@@ -83,12 +83,13 @@ The core shader files replace the game's files of the same name, as a pack must.
 - Two biomes that carry the signal themselves (autumn next to winter): colours blend smoothly while walking across the border.
 - A world without a season signal keeps the vanilla colours. Only wind and water differ.
 - The before and after pictures use the same camera with the pack off and on. The clip was recorded one game tick per frame.
-- Not tested: real graphics cards, frame rate, Sodium, Iris, other resource packs in the same stack.
+- With Sodium 0.8.15, and with Iris 1.10.8 without a shader pack: loads without errors, sky and aurora work, everything on the terrain is missing (season colours, wind, water, snow).
+- Not tested: real graphics cards, frame rate, Iris shader packs, other resource packs in the same stack.
 
 ## Limits
 
 - 1.21.11 only. Core shaders are not a stable interface: 26.2 no longer passes a `Normal` to terrain, and 26.3 changed the import syntax and the uniform blocks. The pack declares format 75.0 so other versions mark it as incompatible.
-- It replaces the `terrain`, `sky` and `stars` core shaders. Another pack that replaces the same files, or a mod with its own terrain renderer such as Sodium, cannot be combined with it.
+- It replaces the `terrain`, `sky` and `stars` core shaders. Another pack that replaces the same files cannot be combined with it. Sodium draws the terrain itself, so its players see the sky but not the season colours, wind and water.
 - The plant markers assume 16x plant textures. With 32x or larger plant textures, wind will be wrong or missing.
 - Water in a pack whose water texture is not alpha 180 keeps its waves but loses the new surface. Change `SEASONS_WATER_ALPHA`.
 - The game does not give terrain shaders the position of the sun, so glints on water are stylised. Water mirrors the horizon colour and the aurora, not trees or clouds.

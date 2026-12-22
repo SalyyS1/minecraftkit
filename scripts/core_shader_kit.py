@@ -85,10 +85,21 @@ OVERLAYS = {
     "vignette": "still, soft edge in any tint", "wipe_hex": "growing hexagons, #RRGGBB, clock = title fade",
     "wipe_blocks": "blocks drop into place, #RRGGBB, clock = title fade", "wipe_scan": "scan lines slide in, #RRGGBB, clock = title fade",
     "wipe_ink": "ink blot from the middle, #RRGGBB, clock = title fade",
+    "freeze_break": "the frost of freeze breaks off and falls, clock = title fade-out",
+    "wipe_out": "the gust of wipe moves on and opens the screen, #RRGGBB, clock = title fade-out",
 }
-COLOR_OVERLAYS = {"fade", "wipe", "iris", "wipe_hex", "wipe_blocks", "wipe_scan", "wipe_ink"}     # their colour is #RRGGBB
-TINTED_OVERLAYS = {"low_health", "freeze", "poison", "cinematic", "speed", "void", "vignette"}   # strength plus an own tint
+COLOR_OVERLAYS = {"fade", "wipe", "wipe_out", "iris", "wipe_hex", "wipe_blocks", "wipe_scan", "wipe_ink"}     # their colour is #RRGGBB
+TINTED_OVERLAYS = {"low_health", "freeze", "freeze_break", "burn", "poison", "cinematic", "speed", "void", "vignette"}   # strength plus an own tint
+# Drawn sheets: which effects show which one, and the pieces that must be there, in the order the shader counts them.
+# The corner sheets (frost, health, vines, ink) may have any 1 to 16 pieces.
+SHEET_OF = {"freeze": "frost", "freeze_break": "frost", "low_health": "health", "burn": "flames", "poison": "vines", "void": "ink", "wipe": "petals", "wipe_out": "petals",
+            "circle": "mark", "cone": "mark", "lane": "mark", "shockwave": "mark", "runes": "runes", "portal": "portal", "slash": "slash"}
+SHEET_PIECES = {"petals": ["petal1", "petal2", "petal3", "petal4", "petal5", "petal6", "small1", "small2", "small3", "small4", "near1", "near2", "front", "fill"],
+                "mark": ["rim", "ground", "sign", "puff1", "puff2", "puff3", "stone1", "stone2"], "runes": ["rim", "ground", "sign"], "slash": ["stroke"],
+                "portal": ["rim1", "rim2", "rim3", "sky", "far", "near", "bough", "bit1", "bit2", "bit3", "bit4", "bit5"],
+                "flames": ["big1", "big2", "big3", "big4", "mid1", "mid2", "mid3", "mid4", "low1", "low2", "low3", "low4", "spark1", "spark2", "spark3", "spark4"]}
 PLAIN_OVERLAY = {"low_health": "Low health!", "freeze": "You are freezing!", "burn": "You are burning!", "poison": "Poisoned!", "hurt": "!"}
+OVERLAY_CHARS = {"freeze_break": 0xE930, "wipe_out": 0xE931}
 MODULE_OVERLAY = 64                                                # first style number of overlays from modules
 WORLD = {
     "circle": "round telegraph that fills", "cone": "90 degree telegraph", "lane": "straight telegraph",
@@ -160,11 +171,13 @@ FEATURES = {
         "about": "Full-screen effects from one glyph: " + ", ".join(OVERLAYS) + ".",
         "trigger": "glyph + colour #SSPP00: SS strength, PP parameter. fade, iris and all wipes: #RRGGBB. A tint of its own: `overlay NAME --tint`",
         "limits": "Drawn over the hotbar, under chat. A player with the HUD hidden (F1) sees none.",
+        "options": {"sheets": {"freeze": {"sheet": "optional PNG", "pieces": {"NAME": {"box": "[x, y, w, h]", "slot": "top_left", "offset": [0, 0], "delay": 0.2}}, "tint": "#RRGGBB"}}},
         "core": TEXT_CORE},
     "world_fx": {
         "about": "Effects at a place in the world, on a text display: " + ", ".join(WORLD) + ".",
         "trigger": "text_display with the glyph; colour = tint, text_opacity -128..-1 = clock, interpolated by the client",
         "limits": "Flat. Seen from the front only; add a second display for the back. Does not follow uneven ground.",
+        "options": {"sheets": {"circle": {"sheet": "optional PNG", "pieces": {"sign": {"box": "[x, y, w, h]"}}, "tint": "#RRGGBB"}}},
         "core": TEXT_CORE},
     "sky_display": {
         "about": "A painted sky for chosen players at any time, faded in and out: " + ", ".join(MOODS) + ".",
@@ -314,6 +327,90 @@ def stamp_item(texture, effect: str, out=None, where=None, animated=False) -> by
         if animated:
             Path(f"{out}.mcmeta").write_text('{"animation": {"frametime": 20, "width": %d, "height": %d}}\n' % (w, h))
     return png
+
+
+def _births(w, h, px, box) -> bytearray:
+    """When a pixel of a drawing without times appears: its way along the shape from the border of the sheet piece, 0..255."""
+    x0, y0, bw, bh = box
+    on = {(x, y) for y in range(y0, y0 + bh) for x in range(x0, x0 + bw) if px[(y * w + x) * 4 + 3] > 127}
+    way, front, step = {}, [p for p in on if p[0] in (x0, x0 + bw - 1) or p[1] in (y0, y0 + bh - 1)] or sorted(on)[:1], 0
+    while on:
+        for p in front:
+            way[p] = step
+        on -= set(front)
+        front = sorted({(x + dx, y + dy) for x, y in front for dx in (-1, 0, 1) for dy in (-1, 0, 1)} & on) or (sorted(on)[:1] if on else [])
+        step += 1
+    most = max(way.values(), default=0) or 1
+    out = bytearray(w * h)
+    for (x, y), v in way.items():
+        out[y * w + x] = v * 255 // most
+    return out
+
+
+def load_sheet(name: str, spec=None) -> tuple[int, int, bytes]:
+    """The picture of a drawn effect, encoded for the shader. name: frost, petals ... (see SHEET_OF). spec, from JSON:
+    {"sheet": "mine.png", "pieces": {"sign": {"box": [x, y, w, h]}}, "tint": "#RRGGBB", "times": "mine-birth.png"}.
+    A sheet has at most 256 x 252 pixels. Grey pixels take the tint, coloured ones (at most 16) stay. Pieces you leave out come from the kit's
+    own sheet only if you leave out "sheet" as well."""
+    folder = DATA / "sheets"
+    base = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+    spec = spec or {}
+    if "built" in spec:
+        return spec["built"]
+    odd = set(spec) - {"sheet", "pieces", "tint", "times"}
+    if odd:
+        raise KitError(f"sheet for {name}: unknown {', '.join(sorted(odd))}; it knows sheet, pieces, tint and times")
+    w, h, px = read_png(spec.get("sheet") or folder / f"{name}.png")
+    if w > 256 or h > 252:
+        raise KitError(f"sheet for {name} is {w}x{h}; at most 256 x 252 pixels, one pixel is one GUI pixel or 1/16 block")
+    pieces = spec.get("pieces") or base["pieces"]
+    wanted = SHEET_PIECES.get(name)
+    missing = [p for p in wanted or [] if p not in pieces]
+    if missing or not 1 <= len(pieces) <= 16:
+        raise KitError(f"sheet for {name}: missing pieces {', '.join(missing)}; it needs {', '.join(wanted)}" if missing else f"sheet for {name}: 1 to 16 pieces")
+    order = wanted or list(pieces)
+    for piece in order:
+        x, y, bw, bh = pieces[piece]["box"]
+        if not (0 <= x and 0 <= y and 0 < bw and 0 < bh and x + bw <= w and y + bh <= h) or bw > 255 and x:
+            raise KitError(f"sheet for {name}: box of {piece} {pieces[piece]['box']} does not fit into {w}x{h}")
+    times = read_png(spec["times"]) if spec.get("times") else read_png(folder / f"{name}-birth.png") if not spec.get("sheet") else None
+    if times and times[:2] != (w, h):
+        raise KitError(f"times for {name} must have the size of the sheet, {w}x{h}")
+    if times:
+        birth, group = bytes(times[2][0::4]), bytes(times[2][1::4])
+    else:
+        born, group = bytearray(w * h), bytes((x // 23 * 3 + y // 19 * 5) % 8 for y in range(h) for x in range(w))
+        for piece in pieces.values():
+            for i, v in enumerate(_births(w, h, px, piece["box"])):
+                born[i] = born[i] or v
+        birth = bytes(born)
+    out, colours = bytearray(256 * 254 * 4), {}
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[(y * w + x) * 4:(y * w + x) * 4 + 4]
+            if a < 128:
+                continue
+            code = (r + 25) // 51 if r == g == b else 16 + colours.setdefault((r, g, b), len(colours))
+            i = ((y + 1) * 256 + x) * 4
+            out[i:i + 4] = bytes((min(code, 255), birth[y * w + x], group[y * w + x] & 7, 255))
+    if len(colours) > 16:
+        raise KitError(f"sheet for {name} has {len(colours)} colours beside the greys; at most 16. Reduce the palette, a drawing needs few colours")
+
+    def meta(x, rgb):
+        out[x * 4:x * 4 + 4] = bytes((*(int(v) & 255 for v in rgb), 255))
+    for colour, i in colours.items():
+        meta(i, colour)
+    corners = list(SLOTS)
+    for k, piece in enumerate(order):
+        p = pieces[piece]
+        x, y, bw, bh = p["box"]
+        slot, offset = p.get("slot", "top_left"), p.get("offset", (0, 0))
+        if slot not in SLOTS or slot == "corner":
+            raise KitError(f"sheet for {name}: {piece} has the unknown slot {slot!r}")
+        meta(16 + k * 4, (x, y, bw)), meta(17 + k * 4, (bh, corners.index(slot), round(float(p.get("delay", 0)) * 255)))
+        meta(18 + k * 4, (offset[0] + 128, offset[1] + 128, 0)), meta(19 + k * 4, (bw >> 8, 0, 0))
+    meta(80, _rgb(spec.get("tint") or base["tint"])), meta(81, (len(order), 0, 0))
+    return 256, 254, bytes(out)
 
 
 def _bar_art(w, h, color) -> tuple[int, int, bytes]:
@@ -498,6 +595,8 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         if stamps:
             vertex.append(("stamps_vertex", "mck_stamps_vertex();"))
             fragment.append("stamps_fragment")
+        if {"overlays", "world_fx"} & set(features):
+            fragment.append("sheets_fragment")
         if "sky_display" in features:
             vertex.append(("sky_display_vertex", "if (mck_kind == 6) mck_sky_display_vertex();"))
         if "hud_anchor" in features:
@@ -532,7 +631,7 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
                 glsl(name + ".glsl")
         level = """    // The number above the experience bar and its black outline.
     if (mck_gui && mck_pos.y > mck_screen.y - 38.0 && mck_pos.y < mck_screen.y - 25.0 && abs(mck_pos.x - mck_screen.x / 2.0) < 40.0
-        && (Color.rgb == vec3(0.0) || ivec3(round(Color.rgb * 255.0)) == ivec3(128, 255, 32))) mck_pos.x = -9999.0;
+        && (ivec3(round(Color.rgb * 255.0)) == ivec3(0) || ivec3(round(Color.rgb * 255.0)) == ivec3(128, 255, 32))) mck_pos.x = -9999.0;
 """ if "xp_level" in hide else ""
         put(INCLUDE + "text_features_vertex.glsl", "#version 330\n// Generated by core_shader_kit.py.\n"
             + "".join(f"#moj_import <{NS}:{n}.glsl>\n" for n, _ in vertex)
@@ -611,16 +710,34 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         glyph(entry["id"], entry["kind"], png, entry["height"], entry["ascent"], entry["advance"], entry["char"],
               **{k: entry[k] for k in ("slot", "offset", "size", "style") if k in entry})
     blank = (10, 2, bytes(80))
+    sheets: dict[tuple, tuple] = {}
+
+    def sheet(effect, feature):
+        own = features[feature].get("sheets", {})
+        spec = own.get(effect) or own.get({"freeze_break": "freeze", "wipe_out": "wipe"}.get(effect))
+        key = (SHEET_OF[effect], json.dumps(spec, sort_keys=True, default=str))
+        if key not in sheets:
+            sheets[key] = load_sheet(SHEET_OF[effect], spec)
+        return sheets[key]
+    for feature in ("overlays", "world_fx"):
+        for effect in features.get(feature, {}).get("sheets", {}):
+            if effect not in SHEET_OF or effect not in (OVERLAYS if feature == "overlays" else WORLD):
+                raise KitError(f"{feature} sheets: {effect!r} is not a drawn effect; these are: {', '.join(e for e in SHEET_OF if e in (OVERLAYS if feature == 'overlays' else WORLD))}")
     if "overlays" in features:
         for i, name in enumerate(OVERLAYS):
+            if name in SHEET_OF:                                      # drawn small, so that the advance stays 11 pixels
+                w, h, png = stamp(sheet(name, "overlays"), "overlay", 0, i, (0, 0), (10, 2))
+                glyph(name, "overlay", png, 10, 4, 11, OVERLAY_CHARS.get(name, FIRST["overlay"] + i))
+                continue
             w, h, png = stamp(blank, "overlay", 0, i, (0, 0), (10, 2))
-            glyph(name, "overlay", png, h, 4, w + 1, FIRST["overlay"] + i)
+            glyph(name, "overlay", png, h, 4, w + 1, OVERLAY_CHARS.get(name, FIRST["overlay"] + i))
         for i, (name, _) in enumerate(added):
             w, h, png = stamp(blank, "overlay", 0, MODULE_OVERLAY + i, (0, 0), (10, 2))
             glyph(name, "overlay", png, h, 4, w + 1, FIRST["overlay"] + 24 + i)
     if "world_fx" in features:
         for i, name in enumerate(WORLD):
-            w, h, png = stamp((10, 8, bytes(320)), "world", 0, i)
+            art = sheet(name, "world_fx") if name in SHEET_OF else (10, 8, bytes(320))
+            w, h, png = stamp(art, "world", 0, i, (0, 0), (10, 8))
             glyph(name, "world", png, 40, 18, 41, FIRST["world"] + i)
     if "sky_display" in features:
         for name, number in MOODS.items():
@@ -658,7 +775,7 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
     manifest = {"tool": "core_shader_kit", "minecraft": mc, "font": FONT, "features": {}, "palette": colors,
                 "slots": {k: list(v) for k, v in slots.items()}, "modules": [m["name"] for m in modules], "glyphs": glyphs}
     for name, options in features.items():
-        manifest["features"][name] = {k: v for k, v in options.items() if k not in ("gauges", "images")}
+        manifest["features"][name] = {k: {e: "in this pack" for e in v} if k == "sheets" else v for k, v in options.items() if k not in ("gauges", "images")}
     manifest["files"] = sorted([*files, MANIFEST])
     if copied:
         manifest["copied"] = sorted(copied)
@@ -717,6 +834,13 @@ def merge(parts, extra=None) -> dict:
             mine = features.setdefault(name, {})
             for key, value in options.items():
                 if key == "slots":
+                    continue
+                if key == "sheets":                                   # take the finished sheet out of the glyph
+                    for effect in value:
+                        w, h, px = read_png(content[f"assets/{NS}/textures/{m['glyphs'][effect]['texture']}"])
+                        built = {"built": (w, h - 2, bytes(px[w * 4:-w * 4]))}
+                        if mine.setdefault("sheets", {}).setdefault(effect, built) != built and "sheet" not in mine["sheets"][effect]:
+                            raise KitError(f"{name}: two parts have different sheets for {effect}")
                     continue
                 if key == "pieces":
                     value = sorted({*mine.get(key, []), *value})
@@ -897,6 +1021,18 @@ class Kit:
             color = (round(max(0.0, min(1.0, strength)) * 255), int(param) & 255, 0)
         glyph = self.glyph(name, color)
         return glyph if plain is None else self.either(glyph, PLAIN_OVERLAY.get(name, "") if plain is True else plain)
+
+    def sequence(self, name: str, strength=0.8, color="#F29BB2", tint=None, hold=40, plain=None, selector="@s") -> list[tuple[int, list[str]]]:
+        """[(tick, commands), ...] for the effects that end in another way than they begin: freeze grows, holds and breaks off;
+        wipe closes and moves on. Teleport the player in the tick of the last step, the screen is closed then."""
+        pair = {"freeze": "freeze_break", "wipe": "wipe_out"}
+        if name not in pair:
+            raise KitError(f"only {' and '.join(pair)} have a second half")
+        first, last = ((self.overlay(n, strength, tint=tint, plain=q) for n, q in ((name, True if plain is None else plain), (pair[name], ""))) if name == "freeze" else
+                       (self.overlay(n, color=color, plain="" if plain is None else plain) for n in (name, pair[name])))
+        rise, fall = (24, 26) if name == "freeze" else (22, 24)
+        say = lambda a, b, c, text: [f"title {selector} times {a} {b} {c}", f"title {selector} subtitle \"\"", f"title {selector} title {snbt(text)}"]
+        return [(0, say(rise, hold + 5, 0, first)), (rise + hold, say(0, 1, fall, last))]
 
     def world_nbt(self, name: str, color="#F2B134", radius=3.0, flat=True, tag="mck_fx", see_through=False, size=None, plain=True) -> str:
         """Entity data of the text display. flat lies on the ground (the glyph's top points away from the display's yaw).
@@ -1173,6 +1309,67 @@ def write_zip(target, files: dict[str, bytes]) -> None:
             z.writestr(zipfile.ZipInfo(name, (2025, 1, 1, 0, 0, 0)), files[name], zipfile.ZIP_DEFLATED)
 
 
+# Words that GLSL 3.30 or a later version keeps for itself; Mesa accepts some of them as names, other compilers do not.
+RESERVED = set("""active asm atomic_uint buffer cast class coherent common dmat2 dmat3 dmat4 double dvec2 dvec3 dvec4 enum extern external filter fixed fvec2 fvec3
+fvec4 goto half hvec2 hvec3 hvec4 image1D image2D image3D inline input interface long namespace noinline noise output partition patch precise precision
+public readonly resource restrict sample shared short sizeof static subroutine superp template this typedef union unsigned using varying attribute volatile writeonly""".split())
+
+
+def portability(vertex: str | None, fragment: str | None, own=()) -> list[str]:
+    """What the lenient Mesa compiler accepts and other drivers may refuse, or answer in another way.
+
+    vertex, fragment: complete sources of one program. own: {name: source} of single files whose expressions are checked too."""
+    out, plain = [], lambda s: re.sub(r"//.*|/\*[\s\S]*?\*/", "", s)
+    stages = {}
+    for stage, source in (("vertex", vertex), ("fragment", fragment)):
+        if source is None:
+            continue
+        if not source.startswith("#version 330"):
+            out.append(f"{stage}: the first line must be #version 330")
+        code = plain(source)
+        stages[stage] = {(d, n): (q or "", t) for q, d, t, n in re.findall(r"^\s*(flat\s+|noperspective\s+|centroid\s+)?(in|out)\s+(\w+)\s+(\w+)\s*;", code, re.M)}
+        for (d, n), (q, t) in stages[stage].items():
+            if d == "out" and not re.search(rf"\b{n}(?:\.\w+)?\s*[-+*/]?=[^=]", code):
+                out.append(f"{stage}: output {n} is never written")
+            if t.startswith(("int", "ivec", "uint", "uvec")) and "flat" not in q and (stage, d) in (("vertex", "out"), ("fragment", "in")):
+                out.append(f"{stage}: whole number {n} needs flat")
+        if stage == "fragment" and re.search(r"\bgl_Position\b|\bgl_VertexID\b", code):
+            out.append("fragment: uses a built-in of the vertex stage")
+    if len(stages) == 2:
+        sent = {n: v for (d, n), v in stages["vertex"].items() if d == "out"}
+        for (d, n), v in stages["fragment"].items():
+            if d == "in" and sent.get(n) != v:
+                out.append(f"fragment reads {n} as {' '.join(v).strip()}, the vertex stage sends {' '.join(sent[n]).strip() if n in sent else 'nothing'}")
+    number = r"-?\d+\.?\d*(?:e-?\d+)?"
+    for name, source in dict(own).items():
+        code = plain(source)
+        for a, b in re.findall(rf"\bsmoothstep\(\s*({number})\s*,\s*({number})\s*,", code):
+            if float(a) >= float(b):
+                out.append(f"{name}: smoothstep({a}, {b}, ...) is undefined, the first edge must be smaller; use 1.0 - smoothstep({b}, {a}, ...)")
+        body = re.sub(r"\w+ mck_(?:dir|angle|pow)\([^\n]*", "", code)
+        for call, instead in (("normalize", "mck_dir"), ("pow", "mck_pow")):
+            if re.search(rf"\b{call}\((?!\s*(?:max|abs)\(|vec3\([^;]*, 1\.0, |normal\b)", body):
+                out.append(f"{name}: {call}() is undefined for zero or negative input; use {instead}()")
+        if re.search(r"\batan\([^()]*(?:\([^()]*\)[^()]*)*,", body):
+            out.append(f"{name}: atan(y, x) is undefined at the middle; use mck_angle()")
+        for call in ("sqrt", "log", "log2", "inversesqrt", "asin", "acos"):
+            if re.search(rf"\b{call}\((?!\s*(?:max|min|clamp|abs|dot)\()", body):
+                out.append(f"{name}: {call}() needs max(...), clamp(...) or abs(...) around its input")
+        for left in re.findall(rf"([\w.\[\]]+)\s*[=!]=\s*vec[234]\((?!0\.0\))|(?:[=!]=)\s*{number}(?<=\d)(?=\D)", body):
+            if left:
+                out.append(f"{name}: {left} is compared exactly with a decimal colour; round to 0..255 first")
+        for word in sorted(RESERVED & set(re.findall(r"\b(?:float|int|bool|uint|[iu]?vec[234]|mat[234])\s+(\w+)", code))):
+            out.append(f"{name}: {word} is a reserved word")
+        if re.search(r"\b(?!GL_)\w*__\w*\b", code):
+            out.append(f"{name}: names with two underscores belong to the compiler")
+        depth = 0
+        for part in re.findall(r"[{}]|\b(?:dFdx|dFdy|fwidth)\(", code):
+            depth += {"{": 1, "}": -1}.get(part, 0)
+            if part[-1] == "(" and depth > 1:
+                out.append(f"{name}: a derivative inside a branch is undefined; take it at the top of the function")
+    return list(dict.fromkeys(out))
+
+
 def check(pack, compile=False, against=()) -> list[str]:
     """Problems in a built pack (folder, zip or {path: bytes}), empty when it is fine.
 
@@ -1201,6 +1398,13 @@ def check(pack, compile=False, against=()) -> list[str]:
                 continue
             if not re.search(rf"(?:\b(?:vec[234]|ivec[234]|mat[234]|float|int|bool|void|sampler2D)\s+|#define\s+|,\s*){name}\b", code):
                 problems.append(f"{path}: {name} is used but never defined")
+    for name in sorted({p[:-4] for p in shaders if p in owned}):
+        try:
+            both = [flatten(files, name + end) if name + end in files else None for end in (".vsh", ".fsh")]
+        except KitError:
+            continue
+        problems += [f"{name}: {m}" for m in portability(*both)]
+    problems += portability(None, None, {p.rsplit("/", 1)[1]: files[p].decode() for p in sorted(owned) if p in files and p.endswith((".vsh", ".fsh", ".glsl"))})
     fonts = [p for p in files if re.fullmatch(r"assets/[^/]+/font/.+\.json", p)]
     for path in fonts:
         chars = {}
@@ -1275,6 +1479,10 @@ def _load_config(path) -> dict:
             for entry in (options or {}).get("images", []) + (options or {}).get("gauges", []):
                 if entry.get("art"):
                     entry["art"] = str(path.parent / entry["art"])
+            for entry in (options or {}).get("sheets", {}).values():
+                for key in ("sheet", "times"):
+                    if entry.get(key):
+                        entry[key] = str(path.parent / entry[key])
     config["modules"] = [path.parent / m for m in config.get("modules", [])]
     return config
 

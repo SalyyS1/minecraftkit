@@ -1,232 +1,248 @@
 {
-  "id": "shader",
-  "skill": "mc-shader",
-  "title": {
-    "en": "Server Effects",
-    "vi": "Hiệu ứng do máy chủ điều khiển"
+ "id": "shader",
+ "skill": "mc-shader",
+ "title": {
+  "en": "Boss fights that hit the screen",
+  "vi": "Trận boss đánh thẳng vào màn hình"
+ },
+ "tagline": {
+  "en": "Ground marks, frozen screens, portals and a HUD that stays put. Nobody installs a mod.",
+  "vi": "Vòng báo đòn, màn hình đóng băng, cổng dịch chuyển và HUD nằm yên một chỗ. Không ai phải cài mod."
+ },
+ "what": {
+  "en": "Rowan raises his hammer and the ground warns you before it lands. Get hit by frost and ice creeps in from the corners. All of it lives in the server resource pack: your plugin or a command block says when, the pack draws it. The demo has a menu, so you can click through every effect before you write a line of code.",
+  "vi": "Rowan giơ búa lên và mặt đất báo trước chỗ búa sắp giáng xuống. Trúng đòn băng thì sương giá bò vào từ góc màn hình. Tất cả nằm trong resource pack của server: plugin hoặc command block ra lệnh, pack lo phần vẽ. Bản demo có sẵn menu, bạn bấm xem từng hiệu ứng trước khi viết dòng code nào."
+ },
+ "prompt": {
+  "en": "Make a resource pack for my 1.21.11 server: health and mana bars in the corners, a freeze effect on the screen, telegraph circles for boss attacks and a red arena sky. Players must not need a mod, and I want the commands and a Paper example.",
+  "vi": "Làm cho mình resource pack cho máy chủ 1.21.11: thanh máu và mana ở góc màn hình, hiệu ứng đóng băng, vòng báo đòn cho boss và bầu trời đỏ trong đấu trường. Người chơi không phải cài mod, kèm sẵn lệnh và ví dụ plugin Paper."
+ },
+ "files": [
+  {
+   "file": "server-effects.zip",
+   "label": {
+    "en": "Server Effects: resource pack, demo data pack, Paper example, README",
+    "vi": "Hiệu ứng máy chủ: resource pack, datapack chạy thử, ví dụ Paper và hướng dẫn"
+   },
+   "size": 313558
   },
-  "tagline": {
-    "en": "Animated HUD, screen effects, boss telegraphs and living items for vanilla players, triggered by plain commands.",
-    "vi": "HUD động, hiệu ứng màn hình, vùng báo đòn của boss và vật phẩm phát sáng cho người chơi vanilla, kích hoạt bằng lệnh thường."
+  {
+   "file": "four-seasons-shaders.zip",
+   "label": {
+    "en": "Season Shaders: alone, combined with the effects, demo data pack, README",
+    "vi": "Shader bốn mùa: bản riêng, bản gộp hiệu ứng, datapack xem thử và hướng dẫn"
+   },
+   "size": 517665
+  }
+ ],
+ "media": [
+  {
+   "file": "boss.webp",
+   "alt": {
+    "en": "Autumn square at sunset: Rowan lifts the hammer and its burnt sign glows on the ground in front of a gardener",
+    "vi": "Quảng trường mùa thu lúc hoàng hôn: Rowan giơ búa, dấu búa cháy đỏ hiện trên mặt đất trước mặt người làm vườn"
+   }
   },
-  "what": {
-    "en": "A resource pack whose core shaders are driven by the server. A title freezes the screen, a text display becomes a telegraph circle or a portal, a boss bar carries a HUD that stays in the corners at every GUI scale, and an item tint lights up a sword. It is made with core_shader_kit.py, which joins the effects you pick into one set without conflicts. The Season Shaders for wind, water, leaves and aurora are still here, alone or combined with every effect.",
-    "vi": "Resource pack có core shader do máy chủ điều khiển. Một title làm đóng băng màn hình, một text display trở thành vòng báo đòn hoặc cổng dịch chuyển, một boss bar mang theo HUD luôn nằm đúng góc ở mọi GUI scale, còn màu của vật phẩm làm thanh kiếm phát sáng. Pack được tạo bằng core_shader_kit.py: bạn chọn hiệu ứng, công cụ ghép thành một bộ không xung đột. Bộ shader bốn mùa với gió, nước, lá cây và cực quang vẫn còn, dùng riêng hoặc gộp chung với toàn bộ hiệu ứng."
+  {
+   "file": "impact.webp",
+   "alt": {
+    "en": "The hammer has landed: the ground splits, dust and stones fly",
+    "vi": "Búa vừa giáng xuống: mặt đất nứt ra, bụi và đá văng lên"
+   }
   },
-  "prompt": {
-    "en": "Make a resource pack for my 1.21.11 server: health and mana bars in the corners, a freeze effect on the screen, telegraph circles for boss attacks and a red arena sky. Players must not need a mod, and I want the commands and a Paper example.",
-    "vi": "Làm cho mình resource pack cho máy chủ 1.21.11: thanh máu và mana ở góc màn hình, hiệu ứng đóng băng, vòng báo đòn cho boss và bầu trời đỏ trong đấu trường. Người chơi không phải cài mod, kèm sẵn lệnh và ví dụ plugin Paper."
+  {
+   "file": "freeze.webp",
+   "alt": {
+    "en": "Frost feathers grow from three corners of the screen on the winter square, the middle stays free",
+    "vi": "Sương giá hình lông vũ mọc từ ba góc màn hình ở quảng trường mùa đông, phần giữa vẫn trống"
+   }
   },
-  "files": [
-    {
-      "file": "server-effects.zip",
-      "label": {
-        "en": "Server Effects: resource pack, demo data pack, Paper example, README",
-        "vi": "Hiệu ứng máy chủ: resource pack, datapack chạy thử, ví dụ Paper và hướng dẫn"
-      },
-      "size": 135986
-    },
-    {
-      "file": "four-seasons-shaders.zip",
-      "label": {
-        "en": "Season Shaders: alone, combined with the effects, demo data pack, README",
-        "vi": "Shader bốn mùa: bản riêng, bản gộp hiệu ứng, datapack xem thử và hướng dẫn"
-      },
-      "size": 360753
-    }
+  {
+   "file": "freeze-break.webp",
+   "alt": {
+    "en": "The frost breaks and its pieces fall off the screen",
+    "vi": "Sương giá vỡ ra, từng mảnh rơi khỏi màn hình"
+   }
+  },
+  {
+   "file": "portal.webp",
+   "alt": {
+    "en": "A diver walks to a mossy stone gate; the portal fills its opening and shows an autumn sunset behind it",
+    "vi": "Người thợ lặn bước tới cổng đá phủ rêu; cổng dịch chuyển lấp vừa khung và mở ra cảnh hoàng hôn mùa thu"
+   }
+  },
+  {
+   "file": "wipe.webp",
+   "alt": {
+    "en": "A gust of petals sweeps over the spring square and closes the screen for a teleport",
+    "vi": "Cơn gió cuốn cánh hoa quét qua quảng trường mùa xuân và che kín màn hình để dịch chuyển"
+   }
+  },
+  {
+   "file": "items.webp",
+   "alt": {
+    "en": "Four travellers under the red gate: smith in bark with antlers, gardener in linen, stargazer in steel scales, diver in brass",
+    "vi": "Bốn lữ khách dưới cổng đỏ: thợ rèn mặc giáp vỏ cây có gạc hươu, người làm vườn áo vải lanh, người ngắm sao giáp vảy thép, thợ lặn giáp đồng"
+   }
+  },
+  {
+   "file": "hud.webp",
+   "alt": {
+    "en": "One carved wooden HUD: health plate, cooldown tags, purse and a boss beam with a hammer",
+    "vi": "Bộ HUD gỗ chạm cùng một kiểu: bảng máu, thẻ hồi chiêu, túi tiền và thanh máu boss có chiếc búa"
+   }
+  },
+  {
+   "file": "skies.webp",
+   "alt": {
+    "en": "Four painted arena skies: blood moon, void, ember and aurora",
+    "vi": "Bốn bầu trời đấu trường: trăng máu, hư không, lửa tàn và cực quang"
+   }
+  },
+  {
+   "file": "without-pack.webp",
+   "alt": {
+    "en": "The same place for a player without the pack: frames of ordinary characters and a line of text",
+    "vi": "Cùng nơi đó khi người chơi không có pack: khung bằng ký tự thường và một dòng chữ"
+   }
+  },
+  {
+   "file": "winter.webp",
+   "alt": {
+    "en": "Season Shaders: winter night with a green aurora over snowy spruces and a frozen pond",
+    "vi": "Shader bốn mùa: đêm đông với cực quang xanh trên rừng vân sam phủ tuyết và hồ đóng băng"
+   }
+  },
+  {
+   "file": "autumn.webp",
+   "alt": {
+    "en": "Season Shaders: autumn trees in gold, orange and red around a dark teal pond",
+    "vi": "Shader bốn mùa: hàng cây mùa thu vàng, cam và đỏ quanh hồ nước xanh sẫm"
+   }
+  },
+  {
+   "file": "clip.mp4",
+   "alt": {
+    "en": "Petals close the screen, Rowan's hammer lands, frost grows and breaks, a portal opens in its gate, four suits",
+    "vi": "Cánh hoa che kín màn hình, búa của Rowan giáng xuống, sương giá mọc rồi vỡ, cổng dịch chuyển mở ra trong khung cổng, bốn bộ giáp"
+   },
+   "poster": "media/shader/boss.webp"
+  }
+ ],
+ "install": {
+  "en": [
+   "Unzip server-effects.zip. Copy server-effects-demo.zip into the datapacks folder of a test world and restart the server.",
+   "Turn on server-effects-pack.zip in Options, Resource Packs, or send it as the server resource pack.",
+   "As an operator, run /function seasons:fx/menu and click any effect. /function seasons:fx/hud/on shows the HUD.",
+   "For your own server, choose features and art in one JSON file and run core_shader_kit.py build. For Paper, start from ServerEffects.java."
   ],
-  "media": [
-    {
-      "file": "boss.webp",
-      "alt": {
-        "en": "Boss fight on the autumn square: placed HUD, burning boss name, red telegraph circle and a blood red sky",
-        "vi": "Trận đánh boss ở quảng trường mùa thu: HUD ở các góc, tên boss bốc cháy, vòng báo đòn đỏ và bầu trời đỏ máu"
-      }
-    },
-    {
-      "file": "freeze.webp",
-      "alt": {
-        "en": "Ice crystals close in from the edges of the screen on the winter square",
-        "vi": "Tinh thể băng lan vào từ mép màn hình ở quảng trường mùa đông"
-      }
-    },
-    {
-      "file": "portal.webp",
-      "alt": {
-        "en": "A violet portal under the red gate of the spring village",
-        "vi": "Cổng dịch chuyển tím dưới cổng đỏ của làng mùa xuân"
-      }
-    },
-    {
-      "file": "items.webp",
-      "alt": {
-        "en": "Six items with moving pixels and four sets of rune armour coloured by dye, one with a rainbow outline",
-        "vi": "Sáu vật phẩm có điểm ảnh chuyển động và bốn bộ giáp cổ ngữ đổi màu theo thuốc nhuộm, một bộ có viền cầu vồng"
-      }
-    },
-    {
-      "file": "wipe.webp",
-      "alt": {
-        "en": "Petals fly over the screen and close it, ready for a teleport",
-        "vi": "Cánh hoa bay phủ kín màn hình, sẵn sàng cho một lần dịch chuyển"
-      }
-    },
-    {
-      "file": "skies.webp",
-      "alt": {
-        "en": "Four painted arena skies: blood moon, void, ember and aurora",
-        "vi": "Bốn bầu trời đấu trường: trăng máu, hư không, lửa tàn và cực quang"
-      }
-    },
-    {
-      "file": "station.webp",
-      "alt": {
-        "en": "Another theme with the same kit: space station deck with a force field wall, a technical ring, a telegraph and an oxygen display",
-        "vi": "Chủ đề khác, cùng công cụ: trạm vũ trụ với tường năng lượng, vòng kỹ thuật, vùng báo đòn và chỉ số dưỡng khí"
-      }
-    },
-    {
-      "file": "without-pack.webp",
-      "alt": {
-        "en": "The same place for a player without the pack: frames of ordinary characters and a line of text",
-        "vi": "Cùng nơi đó khi người chơi không có pack: khung bằng ký tự thường và một dòng chữ"
-      }
-    },
-    {
-      "file": "winter.webp",
-      "alt": {
-        "en": "Season Shaders: winter night with a green aurora over snowy spruces and a frozen pond",
-        "vi": "Shader bốn mùa: đêm đông với cực quang xanh trên rừng vân sam phủ tuyết và hồ đóng băng"
-      }
-    },
-    {
-      "file": "autumn.webp",
-      "alt": {
-        "en": "Season Shaders: autumn trees in gold, orange and red around a dark teal pond",
-        "vi": "Shader bốn mùa: hàng cây mùa thu vàng, cam và đỏ quanh hồ nước xanh sẫm"
-      }
-    },
-    {
-      "file": "clip.mp4",
-      "alt": {
-        "en": "The sky turns red, a boss slams the ground, petals close the screen, then runes, a portal, a slash and frost",
-        "vi": "Bầu trời chuyển đỏ, boss giáng đòn xuống đất, cánh hoa phủ màn hình, rồi vòng cổ ngữ, cổng dịch chuyển, nhát chém và băng giá"
-      },
-      "poster": "media/shader/boss.webp"
-    }
-  ],
-  "install": {
-    "en": [
-      "Unzip server-effects.zip. Copy server-effects-demo.zip into the datapacks folder of a test world and restart the server.",
-      "Turn on server-effects-pack.zip in Options, Resource Packs, or send it as the server resource pack.",
-      "As an operator, run /function seasons:fx/menu and click any effect. /function seasons:fx/hud/on shows the HUD.",
-      "For your own server, choose features and art in one JSON file and run core_shader_kit.py build. For Paper, start from ServerEffects.java."
-    ],
-    "vi": [
-      "Giải nén server-effects.zip. Chép server-effects-demo.zip vào thư mục datapacks của một thế giới thử nghiệm rồi khởi động lại máy chủ.",
-      "Bật server-effects-pack.zip trong Tùy chọn, Gói tài nguyên, hoặc đặt làm resource pack của máy chủ.",
-      "Dùng quyền operator chạy /function seasons:fx/menu rồi bấm vào hiệu ứng muốn xem. /function seasons:fx/hud/on để bật HUD.",
-      "Với máy chủ của bạn, chọn tính năng và hình ảnh trong một file JSON rồi chạy core_shader_kit.py build. Nếu dùng Paper, bắt đầu từ ServerEffects.java."
-    ]
-  },
-  "how": {
-    "en": [
-      "A placed picture carries its corner, offset and size in four almost invisible pixels per corner. The vertex shader reads them, so it lands in the same place at every GUI scale.",
-      "Text colours are triggers: the first hex digits are the colour, the second digits choose the effect. The shader restores the exact colour.",
-      "The client animates title fades and the opacity of text displays for every frame. The shader uses them as a clock, so one command gives a smooth animation.",
-      "Pixels of an item texture choose an effect with their alpha value, and the item's tint or dye gives the colour.",
-      "Every effect also carries a plain look. Only the pack knows its translation key, so the client of a player without the pack shows the plain one.",
-      "The kit writes one version of each shader file for all chosen features, because two packs with the same file overwrite each other."
-    ],
-    "vi": [
-      "Mỗi hình đặt sẵn mang theo góc, độ lệch và kích thước trong bốn điểm ảnh gần như vô hình ở mỗi góc. Vertex shader đọc chúng nên hình luôn nằm đúng chỗ ở mọi GUI scale.",
-      "Màu chữ là tín hiệu: chữ số hex đầu của mỗi kênh là màu, chữ số thứ hai chọn hiệu ứng. Shader trả lại đúng màu gốc.",
-      "Client tự làm mượt độ mờ của title và text display theo từng khung hình. Shader dùng nó làm đồng hồ, nên chỉ một lệnh là có chuyển động mượt.",
-      "Điểm ảnh trong texture vật phẩm chọn hiệu ứng bằng giá trị alpha, còn màu lấy từ tint hoặc thuốc nhuộm.",
-      "Mỗi hiệu ứng mang kèm một dạng đơn giản. Chỉ pack mới biết khóa dịch của nó, nên client không có pack sẽ tự hiện dạng đơn giản.",
-      "Công cụ ghi một phiên bản duy nhất của mỗi file shader cho mọi tính năng đã chọn, vì hai pack có cùng file sẽ ghi đè lên nhau."
-    ]
-  },
-  "tested": {
-    "en": [
-      "Paper 1.21.11 (build 133) with the vanilla 1.21.11 client, software rendering: every function of the demo was played, no shader error in the log.",
-      "HUD at GUI scale 2 in a 1000 x 760 window, scale 3 in 1280 x 720 and scale 4 in 1600 x 960: every element in its corner.",
-      "Pack off: the HUD becomes a line of text, overlays a short title, telegraphs and force fields frames of ordinary characters. Only the demo items show as missing models.",
-      "Season Shaders alone and combined with all effects load without errors.",
-      "ServerEffects.java compiled against the Paper 1.21.11 API and ran on that server: mood, HUD, slam and the arc towards the attacker for hits from four sides.",
-      "Every feature alone and every combination of the text features is checked by unit tests for missing and duplicate functions."
-    ],
-    "vi": [
-      "Paper 1.21.11 (build 133) với client 1.21.11 gốc, kết xuất bằng phần mềm: đã chạy mọi hàm trong bản demo, log không có lỗi shader.",
-      "HUD ở GUI scale 2 với cửa sổ 1000 x 760, scale 3 với 1280 x 720 và scale 4 với 1600 x 960: mọi thành phần nằm đúng góc.",
-      "Khi tắt pack: HUD thành một dòng chữ, hiệu ứng màn hình thành title ngắn, vùng báo đòn và tường năng lượng thành khung ký tự thường. Chỉ vật phẩm trong bản demo hiện thành khối tím đen.",
-      "Shader bốn mùa bản riêng và bản gộp với mọi hiệu ứng đều nạp không lỗi.",
-      "ServerEffects.java được biên dịch với Paper API 1.21.11 và chạy trên chính máy chủ đó: bầu không khí boss, HUD, đòn giáng đất và vòng cung chỉ hướng bị đánh từ bốn phía.",
-      "Từng tính năng riêng lẻ và mọi tổ hợp của các tính năng chữ đều được unit test kiểm tra hàm thiếu và hàm trùng."
-    ]
-  },
-  "limits": {
-    "en": [
-      "Minecraft 1.21.11 only. Core shaders fit one version.",
-      "World effects are flat and seen from the front. They do not bend over steps.",
-      "A shader cannot shake the camera. The Paper example uses the vanilla hurt tilt instead.",
-      "Inventory icons move only when their texture is animated.",
-      "A sky for one player and the red arena light need a plugin; commands show the sky to everybody nearby.",
-      "Hardware graphics cards, Sodium and Iris were not tested."
-    ],
-    "vi": [
-      "Chỉ dành cho Minecraft 1.21.11. Core shader chỉ khớp đúng một phiên bản.",
-      "Hiệu ứng trong thế giới là mặt phẳng, chỉ nhìn được từ phía trước và không uốn theo bậc thang.",
-      "Shader không rung được camera. Ví dụ Paper dùng hiệu ứng nghiêng khi trúng đòn có sẵn của game.",
-      "Biểu tượng trong túi đồ chỉ chuyển động khi texture là ảnh động.",
-      "Bầu trời riêng cho một người chơi và ánh sáng đỏ của đấu trường cần plugin; lệnh thường sẽ hiện bầu trời cho mọi người ở gần.",
-      "Chưa thử với card đồ họa rời, Sodium và Iris."
-    ]
-  },
-  "extra": [
-    {
-      "title": {
-        "en": "Orbit Nine: the skill put to the test",
-        "vi": "Orbit Nine: thử tay nghề của skill"
-      },
-      "text": {
-        "en": [
-          "We gave a fresh agent only the installed skills and one request: effects for a space station server. It had not seen our examples. These are its screenshots; it wrote no GLSL."
-        ],
-        "vi": [
-          "Chúng tôi giao cho một agent mới, chỉ có bộ skill đã cài, một yêu cầu: làm hiệu ứng cho server trạm vũ trụ. Agent này chưa xem các ví dụ của chúng tôi. Đây là ảnh chụp trong game của nó, và nó không viết dòng GLSL nào."
-        ]
-      },
-      "media": [
-        {
-          "file": "orbit-shield.webp",
-          "alt": {
-            "en": "Airlock force field with oxygen and radiation in the corners",
-            "vi": "Trường lực ở cửa khí, thanh oxy và phóng xạ ở hai góc"
-          }
-        },
-        {
-          "file": "orbit-meteor.webp",
-          "alt": {
-            "en": "Warning circle before a meteor strike",
-            "vi": "Vòng cảnh báo trước khi thiên thạch rơi"
-          }
-        },
-        {
-          "file": "orbit-nebula.webp",
-          "alt": {
-            "en": "Nebula sky in its own dimension",
-            "vi": "Bầu trời tinh vân trong chiều không gian riêng"
-          }
-        },
-        {
-          "file": "orbit-glitch.webp",
-          "alt": {
-            "en": "Signal lost: glitching title",
-            "vi": "Mất tín hiệu: tiêu đề nhiễu sóng"
-          }
-        }
-      ]
-    }
+  "vi": [
+   "Giải nén server-effects.zip. Chép server-effects-demo.zip vào thư mục datapacks của một thế giới thử nghiệm rồi khởi động lại máy chủ.",
+   "Bật server-effects-pack.zip trong Tùy chọn, Gói tài nguyên, hoặc đặt làm resource pack của máy chủ.",
+   "Dùng quyền operator chạy /function seasons:fx/menu rồi bấm vào hiệu ứng muốn xem. /function seasons:fx/hud/on để bật HUD.",
+   "Với máy chủ của bạn, chọn tính năng và hình ảnh trong một file JSON rồi chạy core_shader_kit.py build. Nếu dùng Paper, bắt đầu từ ServerEffects.java."
   ]
+ },
+ "how": {
+  "en": [
+   "A placed picture carries its corner, offset and size in four almost invisible pixels per corner. The vertex shader reads them, so it lands in the same place at every GUI scale.",
+   "Text colours are triggers: the first hex digits are the colour, the second digits choose the effect. The shader restores the exact colour.",
+   "The client animates title fades and the opacity of text displays for every frame. The shader uses them as a clock, so one command gives a smooth animation.",
+   "Pixels of an item texture choose an effect with their alpha value, and the item's tint or dye gives the colour.",
+   "Every effect also carries a plain look. Only the pack knows its translation key, so the client of a player without the pack shows the plain one.",
+   "The kit writes one version of each shader file for all chosen features, because two packs with the same file overwrite each other."
+  ],
+  "vi": [
+   "Mỗi hình đặt sẵn mang theo góc, độ lệch và kích thước trong bốn điểm ảnh gần như vô hình ở mỗi góc. Vertex shader đọc chúng nên hình luôn nằm đúng chỗ ở mọi GUI scale.",
+   "Màu chữ là tín hiệu: chữ số hex đầu của mỗi kênh là màu, chữ số thứ hai chọn hiệu ứng. Shader trả lại đúng màu gốc.",
+   "Client tự làm mượt độ mờ của title và text display theo từng khung hình. Shader dùng nó làm đồng hồ, nên chỉ một lệnh là có chuyển động mượt.",
+   "Điểm ảnh trong texture vật phẩm chọn hiệu ứng bằng giá trị alpha, còn màu lấy từ tint hoặc thuốc nhuộm.",
+   "Mỗi hiệu ứng mang kèm một dạng đơn giản. Chỉ pack mới biết khóa dịch của nó, nên client không có pack sẽ tự hiện dạng đơn giản.",
+   "Công cụ ghi một phiên bản duy nhất của mỗi file shader cho mọi tính năng đã chọn, vì hai pack có cùng file sẽ ghi đè lên nhau."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 (build 133) with the vanilla 1.21.11 client, software rendering: every function of the demo was played, no shader error in the log.",
+   "HUD at GUI scale 2 in a 1000 x 760 window, scale 3 in 1280 x 720 and scale 4 in 1600 x 960: every element in its corner.",
+   "Pack off: the HUD becomes a line of text, overlays a short title, telegraphs and force fields frames of ordinary characters. Only the demo items show as missing models.",
+   "Season Shaders alone and combined with all effects load without errors.",
+   "ServerEffects.java compiled against the Paper 1.21.11 API and ran on that server: mood, HUD, slam and the arc towards the attacker for hits from four sides.",
+   "Every feature alone and every combination of the text features is checked by unit tests for missing and duplicate functions.",
+   "Sodium 0.8.15, and Iris 1.10.8 with Sodium 0.8.14 and no shader pack: the self-test looks like the plain client (the short slash effect was not caught on a screenshot). Season Shaders lose their terrain part there, the sky stays."
+  ],
+  "vi": [
+   "Paper 1.21.11 (build 133) với client 1.21.11 gốc, kết xuất bằng phần mềm: đã chạy mọi hàm trong bản demo, log không có lỗi shader.",
+   "HUD ở GUI scale 2 với cửa sổ 1000 x 760, scale 3 với 1280 x 720 và scale 4 với 1600 x 960: mọi thành phần nằm đúng góc.",
+   "Khi tắt pack: HUD thành một dòng chữ, hiệu ứng màn hình thành title ngắn, vùng báo đòn và tường năng lượng thành khung ký tự thường. Chỉ vật phẩm trong bản demo hiện thành khối tím đen.",
+   "Shader bốn mùa bản riêng và bản gộp với mọi hiệu ứng đều nạp không lỗi.",
+   "ServerEffects.java được biên dịch với Paper API 1.21.11 và chạy trên chính máy chủ đó: bầu không khí boss, HUD, đòn giáng đất và vòng cung chỉ hướng bị đánh từ bốn phía.",
+   "Từng tính năng riêng lẻ và mọi tổ hợp của các tính năng chữ đều được unit test kiểm tra hàm thiếu và hàm trùng.",
+   "Sodium 0.8.15, và Iris 1.10.8 cùng Sodium 0.8.14 khi không bật shader pack: phần tự kiểm tra trông giống client gốc (riêng nhát chém quá ngắn nên chưa chụp được). Riêng Shader bốn mùa mất phần địa hình, bầu trời vẫn hoạt động."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Minecraft 1.21.11 only. Core shaders fit one version.",
+   "World effects are flat and seen from the front. They do not bend over steps.",
+   "A shader cannot shake the camera. The Paper example uses the vanilla hurt tilt instead.",
+   "Inventory icons move only when their texture is animated.",
+   "A sky for one player and the red arena light need a plugin; commands show the sky to everybody nearby.",
+   "Not tested on hardware graphics cards or with Iris shader packs. SELFTEST.md in the download shows how to check your card in four minutes."
+  ],
+  "vi": [
+   "Chỉ dành cho Minecraft 1.21.11. Core shader chỉ khớp đúng một phiên bản.",
+   "Hiệu ứng trong thế giới là mặt phẳng, chỉ nhìn được từ phía trước và không uốn theo bậc thang.",
+   "Shader không rung được camera. Ví dụ Paper dùng hiệu ứng nghiêng khi trúng đòn có sẵn của game.",
+   "Biểu tượng trong túi đồ chỉ chuyển động khi texture là ảnh động.",
+   "Bầu trời riêng cho một người chơi và ánh sáng đỏ của đấu trường cần plugin; lệnh thường sẽ hiện bầu trời cho mọi người ở gần.",
+   "Chưa thử trên card đồ họa thật và với shader pack của Iris. File SELFTEST.md trong bản tải về hướng dẫn cách kiểm tra máy của bạn trong bốn phút."
+  ]
+ },
+ "extra": [
+  {
+   "title": {
+    "en": "Same kit, different server: Orbit Nine",
+    "vi": "Cùng bộ đồ nghề, server khác: Orbit Nine"
+   },
+   "text": {
+    "en": [
+     "We asked an AI assistant that had only this kit, and had never seen our examples, for a space station. These screenshots are from its first try."
+    ],
+    "vi": [
+     "Chúng tôi nhờ một trợ lý AI chỉ có bộ kit này, chưa từng xem ví dụ nào, làm một trạm vũ trụ. Đây là ảnh chụp trong game từ lần làm đầu tiên."
+    ]
+   },
+   "media": [
+    {
+     "file": "orbit-shield.webp",
+     "alt": {
+      "en": "Airlock force field with oxygen and radiation in the corners",
+      "vi": "Trường lực ở cửa khí, thanh oxy và phóng xạ ở hai góc"
+     }
+    },
+    {
+     "file": "orbit-meteor.webp",
+     "alt": {
+      "en": "Warning circle before a meteor strike",
+      "vi": "Vòng cảnh báo trước khi thiên thạch rơi"
+     }
+    },
+    {
+     "file": "orbit-nebula.webp",
+     "alt": {
+      "en": "Nebula sky in its own dimension",
+      "vi": "Bầu trời tinh vân trong chiều không gian riêng"
+     }
+    },
+    {
+     "file": "orbit-glitch.webp",
+     "alt": {
+      "en": "Signal lost: glitching title",
+      "vi": "Mất tín hiệu: tiêu đề nhiễu sóng"
+     }
+    }
+   ]
+  }
+ ]
 }

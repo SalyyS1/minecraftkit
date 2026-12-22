@@ -5,22 +5,26 @@ description: "Build, debug, or review Minecraft shaders, above all core shaders 
 
 # Minecraft Shaders And Rendering
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+More than one of map, items, menus, dialogs, HUD and effects, or a look for a whole server: make a project instead, see `KIT/references/project-workflow.md`.
+
 A server cannot install a mod, but it can send a resource pack and trigger what the pack's core shaders do. Start there: `scripts/core_shader_kit.py` builds a tested, conflict-free set of effects without writing GLSL.
 
 ## Workflow
 
 1. Record the exact Minecraft version, whether players may install mods, and which other packs, plugins or renderers are in use. Core shaders fit one version; the kit builds for 1.21.11.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Decide with the table at the top of `<minecraftkit-root>/references/shaders-and-rendering.md`.
-4. **Server-driven effect** (text, HUD, gauge, overlay, world effect, item, armour, glow, arena mood): load `<minecraftkit-root>/references/core-shader-effects.md`, then
-   - `python3 <minecraftkit-root>/scripts/core_shader_kit.py list` and `build PACK --config effects.json`
+2. Decide with the table at the top of `KIT/references/shaders-and-rendering.md`.
+3. **Server-driven effect** (text, HUD, gauge, overlay, world effect, item, armour, glow, arena mood): load `KIT/references/core-shader-effects.md`, then
+   - `python3 KIT/scripts/core_shader_kit.py list` and `build PACK --config effects.json`
    - `check PACK --compile`, `render PACK NAME out.png` and look at the picture
    - `commands PACK` for test commands; `Kit(PACK)` in Python for finished text components
+   - own look: read "Avoiding the generated look" there; every drawn effect takes your own pixel art sheet from the JSON file
    - give the server owner the commands and a Paper snippet for each effect, with its limits and an off switch.
-5. **Scenery** (wind, water, sky, colour): follow sections 2 to 9 of `shaders-and-rendering.md`. Extract that version's sources from a client jar and read them first; never write names, uniforms or inputs from memory. Pack the result as a module so that it shares one build with the server effects.
-6. More than one resource pack (dialogs, items, effects): keep each in its own folder and join them last with `build FINAL --merge A --merge B --zip FINAL.zip`. Two core shader files of the same name never load together.
+4. **Scenery** (wind, water, sky, colour): follow sections 2 to 9 of `shaders-and-rendering.md`. Extract that version's sources from a client jar and read them first; never write names, uniforms or inputs from memory. Pack the result as a module so that it shares one build with the server effects.
+5. More than one resource pack (dialogs, items, effects): keep each in its own folder and join them last with `build FINAL --merge A --merge B --zip FINAL.zip`. Two core shader files of the same name never load together.
    Without a plugin: `hud PACK DATAPACK --config hud.json` makes a live HUD from scores, `dimension DATAPACK ns:name --mood void` a dimension with a painted sky. Give every effect a plain look for players without the pack (`Kit.either`, guide section 11).
-7. Test in the real client: compile log clean, pack off and on, GUI scale 2, 3 and 4 and a window that is not 16:9 for anything on screen; rain, night and under water for anything in the world.
+6. Test in the real client: compile log clean, pack off and on, GUI scale 2, 3 and 4 and a window that is not 16:9 for anything on screen; rain, night and under water for anything in the world.
 
 ## Scope And Security
 

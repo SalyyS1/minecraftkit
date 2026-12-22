@@ -196,6 +196,7 @@ def main():
         files["README.md"] = (HERE / readme).read_bytes()
         if readme == "README.md":
             files["ServerEffects.java"] = (HERE / "ServerEffects.java").read_bytes()
+            files["SELFTEST.md"] = (HERE / "SELFTEST.md").read_bytes()
         write_zip(out / bundle, files)
 
 

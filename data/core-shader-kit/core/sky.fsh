@@ -13,5 +13,5 @@ out vec4 fragColor;
 void main() {
     vec4 color = apply_fog(ColorModulator, fog_spherical_distance(mck_direction), fog_cylindrical_distance(mck_direction),
         0.0, FogSkyEnd, FogSkyEnd, FogSkyEnd, FogColor);
-    fragColor = vec4(mck_sky_color(color.rgb, normalize(mck_direction)), color.a);
+    fragColor = vec4(mck_sky_color(color.rgb, mck_dir(mck_direction)), color.a);
 }

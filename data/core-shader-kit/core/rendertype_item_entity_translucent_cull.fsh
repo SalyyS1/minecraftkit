@@ -18,7 +18,7 @@ out vec4 fragColor;
 void main() {
     vec4 texel = texture(Sampler0, mck_uv);
     vec2 at = mck_uv * vec2(textureSize(Sampler0, 0));
-    vec4 exact = texelFetch(Sampler0, ivec2(at), 0);          // the alpha code must not be blended by mipmaps
+    vec4 exact = texelFetch(Sampler0, clamp(ivec2(at), ivec2(0), textureSize(Sampler0, 0) - 1), 0);          // the alpha code must not be blended by mipmaps
     vec4 color = mck_item_effect(int(round(exact.a * 255.0)), exact, texel * mck_color, mck_tint, mck_shade, at) * ColorModulator;
     if (color.a < 0.1) discard;
     fragColor = apply_fog(color, fog_spherical_distance(mck_world), fog_cylindrical_distance(mck_world),

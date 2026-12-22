@@ -25,7 +25,7 @@ vec3 seasons_aurora(vec3 dir) {
         rays = 0.18 + 1.05 * rays * rays;
         vec3 tint = mix(vec3(0.16, 0.95, 0.62), vec3(0.42, 0.55, 1.00), smoothstep(0.05, 0.50, h));
         tint = mix(tint, vec3(0.95, 0.42, 0.72), smoothstep(0.50, 1.0, h));
-        sum += tint * ribbon * rays * pow(1.0 - h, 1.3);
+        sum += tint * ribbon * rays * pow(max(1.0 - h, 0.0), 1.3);
     }
     return sum / float(STEPS) * 3.6 * smoothstep(0.04, 0.22, dir.y);
 }

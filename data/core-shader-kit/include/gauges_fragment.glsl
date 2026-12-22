@@ -9,7 +9,7 @@ vec4 mck_gauge_color(bool radial) {
         if (y < 0.0 || y >= size.y) return vec4(0.0);
         p.y = y / size.y;
     }
-    float along = radial ? fract(atan(p.x - 0.5, 0.5 - p.y) / MCK_TAU + 1.0) : p.x;
+    float along = radial ? fract(mck_angle(p.x - 0.5, 0.5 - p.y) / MCK_TAU + 1.0) : p.x;
     float fill = mck_raw.r, ghost = max(mck_raw.g, fill);
     if (fill >= 0.998) fill = 1.01;
     vec4 empty = mck_art(p, 0.0, 2.0), full = mck_art(p, 1.0, 2.0);
@@ -17,8 +17,7 @@ vec4 mck_gauge_color(bool radial) {
     if (along < fill) {
         color = full.a > 0.04 ? vec4(mix(empty.rgb, full.rgb, full.a), max(empty.a, full.a)) : empty;
         float edge = radial ? (fill - along) * MCK_TAU * length((p - 0.5) * size) : (fill - along) * size.x;
-        if (fill < 1.0 && full.a > 0.5) color.rgb += 0.35 * step(edge, 1.0);
-        if (full.a > 0.5 && !radial) color.rgb += 0.12 * smoothstep(0.10, 0.0, abs(fract(p.x * 0.5 - mck_cycle(360.0)) - 0.5));
+        if (fill < 1.0 && full.a > 0.5 && !radial) color.rgb = mix(color.rgb, vec3(1.0, 0.97, 0.90), 0.45 * step(edge, 1.0));
     } else if (along < ghost && full.a > 0.04) {
         color = vec4(mix(empty.rgb, vec3(1.0, 0.93, 0.80), 0.72 * full.a), max(empty.a, full.a));
     }

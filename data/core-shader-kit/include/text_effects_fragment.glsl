@@ -27,7 +27,7 @@ vec4 mck_text_effects_color() {
         color.rgb *= mck_soft_hue(at.x / 150.0 - mck_cycle(300.0)) / max(mck_color.rgb, 0.05) * max(mck_color.r, max(mck_color.g, mck_color.b));
     } else if (effect == 4) {                              // shine: a light band crosses every 170 pixels
         float band = fract((at.x + at.y * 0.8) / 170.0 - mck_cycle(420.0));
-        color.rgb = mix(color.rgb, vec3(1.0), 0.85 * smoothstep(0.075, 0.0, abs(band - 0.5)));
+        color.rgb = mix(color.rgb, vec3(1.0), 0.85 * (1.0 - smoothstep(0.0, 0.075, abs(band - 0.5))));
     } else if (effect == 5) {                              // pulse
         color.rgb *= 0.80 + 0.30 * mck_wave(900.0, 0.0);
     } else if (effect == 9) {                              // gradient: tint at the top, second palette colour below

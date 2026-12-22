@@ -25,4 +25,9 @@ float mck_fbm(vec2 p) { return mck_noise(p) * 0.55 + mck_noise(p * 2.07 + 17.0) 
 vec3 mck_hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 vec3 mck_soft_hue(float h) { return mix(vec3(1.0), mck_hue(h), 0.72); }
 
+// normalize(), atan() and pow() are undefined for a zero vector or a negative base; drivers answer with NaN, zero or garbage.
+vec3 mck_dir(vec3 v) { float n = dot(v, v); return n > 1.0e-20 ? v * inversesqrt(n) : vec3(0.0, 1.0, 0.0); }
+float mck_angle(float y, float x) { return abs(x) + abs(y) > 1.0e-9 ? atan(y, x) : 0.0; }
+float mck_pow(float base, float power) { return pow(max(base, 1.0e-6), power); }
+
 mat2 mck_turn(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }

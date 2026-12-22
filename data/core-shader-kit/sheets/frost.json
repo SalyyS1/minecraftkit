@@ -1,0 +1,47 @@
+{
+ "tint": "#7FB7E6",
+ "pieces": {
+  "big": {
+   "box": [
+    0,
+    0,
+    158,
+    150
+   ],
+   "slot": "top_left",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.0
+  },
+  "small": {
+   "box": [
+    160,
+    0,
+    96,
+    100
+   ],
+   "slot": "top_right",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.2
+  },
+  "sprig": {
+   "box": [
+    160,
+    102,
+    74,
+    56
+   ],
+   "slot": "bottom_left",
+   "offset": [
+    0,
+    0
+   ],
+   "delay": 0.42
+  }
+ }
+}
