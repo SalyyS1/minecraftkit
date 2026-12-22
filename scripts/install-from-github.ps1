@@ -204,7 +204,7 @@ function Select-ReleaseAssets {
     $archive = $archives[0]
     $archiveName = [string]$archive.name
     if ($archiveName -cnotmatch '^minecraftkit-(?<version>[0-9]+\.[0-9]+\.[0-9]+)\.zip$') {
-        throw "Unsafe MinecraftKit archive name: $archiveName"
+        throw "Unsafe MCKit archive name: $archiveName"
     }
     $assetVersion = $Matches.version
     $checksumName = "$archiveName.sha256"
@@ -555,7 +555,7 @@ function Expand-SafeArchive {
             }
     )
     if ($candidates.Count -ne 1) {
-        throw "Archive must contain exactly one canonical MinecraftKit package root; found $($candidates.Count)."
+        throw "Archive must contain exactly one canonical MCKit package root; found $($candidates.Count)."
     }
     $canonicalRoot = Get-FullPath $candidates[0].FullName
     Assert-DirectChild -Child $canonicalRoot -Parent $destinationPath

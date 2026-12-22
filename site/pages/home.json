@@ -1,15 +1,15 @@
 {
  "page": {
-  "en": "MinecraftKit: AI skills for Minecraft maps, plugins, shaders and models",
-  "vi": "MinecraftKit: skill AI làm map, plugin, shader và model Minecraft"
+  "en": "MCKit: AI skills for Minecraft maps, plugins, shaders and models",
+  "vi": "MCKit: skill AI làm map, plugin, shader và model Minecraft"
  },
  "title": {
   "en": "Say it. Play it.",
   "vi": "Nói là có. Vào là chơi."
  },
  "lead": {
-  "en": "MinecraftKit teaches Claude Code and Codex to build real Minecraft maps, plugins, shaders, packs and models. This island is one of them.",
-  "vi": "MinecraftKit dạy Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật. Hòn đảo này là một ví dụ."
+  "en": "MCKit teaches Claude Code and Codex to build real Minecraft maps, plugins, shaders, packs and models. This island is one of them.",
+  "vi": "MCKit dạy Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật. Hòn đảo này là một ví dụ."
  },
  "island": {
   "en": "Download this island",

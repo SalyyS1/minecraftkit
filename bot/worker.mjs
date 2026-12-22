@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Salyyy MinecraftKit - headless protocol bot worker, one process per bot (126 to 154 MB each on 1.21.11).
+ * MCKit - headless protocol bot worker, one process per bot (126 to 154 MB each on 1.21.11).
  * Zero desktop GUI, zero screen lock, auto-register/login (AuthMe, nLogin,
  * OpeNLogin, LimboAuth, Vietnamese/English prompts) with strict password redaction,
  * stage-driven assertions (chat, GUI, inventory, scoreboard, movement), and live
@@ -363,7 +363,7 @@ export function buildUnsupportedProtocolDiagnostic({
     detail: errorMessage || `Mineflayer/minecraft-data does not yet include native packet definitions for Minecraft ${requestedVersion}.`,
     remediation: [
       "If the Paper 26.3 server runs ViaVersion + ViaBackwards, pass an explicit client override such as --version 1.21.11 or --version 1.21.4 (or set plan.version / plan.fallback_version).",
-      "For zero-dependency native protocol 777 checks without ViaBackwards, use MinecraftKit's pure-Python mc_bot_ping_server, mc_bot_login_handshake_probe, or mc_bot_play_command_probe with protocol_version=777.",
+      "For zero-dependency native protocol 777 checks without ViaBackwards, use MCKit's pure-Python mc_bot_ping_server, mc_bot_login_handshake_probe, or mc_bot_play_command_probe with protocol_version=777.",
     ],
   };
 }
@@ -661,7 +661,7 @@ async function main() {
     }
 
     const finalState = snapshotState(bot, ctx);
-    bot.quit("MinecraftKit QA complete");
+    bot.quit("MCKit QA complete");
     process.stdout.write(JSON.stringify({
       ok: ctx.allPassed,
       screen_lock_free: true,

@@ -1,4 +1,4 @@
-"""End-to-end Source RCON loopback, SFTP safety, and 8-preset bot QA tests (MinecraftKit v5.6.0)."""
+"""End-to-end Source RCON loopback, SFTP safety, and 8-preset bot QA tests (MCKit v5.6.0)."""
 
 from __future__ import annotations
 

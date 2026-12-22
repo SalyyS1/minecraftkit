@@ -45,7 +45,7 @@ class PresetsAndBadgeV67Tests(unittest.TestCase):
         )
         badge = rep["badge_json"]
         self.assertEqual(badge["schemaVersion"], 1)
-        self.assertEqual(badge["label"], "MinecraftKit tests")
+        self.assertEqual(badge["label"], "MCKit tests")
         self.assertEqual(badge["color"], "brightgreen")
         self.assertIn("PASS 3/3", badge["message"])
 

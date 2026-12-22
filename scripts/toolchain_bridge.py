@@ -1,6 +1,6 @@
 """Unified SalyyS1 Minecraft Toolchain Orchestrator & QA Pipeline Engine.
 
-Integrates all companion SalyyS1 Minecraft repositories into MinecraftKit's
+Integrates all companion SalyyS1 Minecraft repositories into MCKit's
 MCP server, CLI, and automated end-to-end QA workflow:
   - mcstage       : Real Paper/Folia/Purpur integration server runner
   - shadersmith   : GLSL core/post shader validator, std140 checker, 26.3 migrator
@@ -425,7 +425,7 @@ def generate_mcstage_suite(
     expect_gui_title: str = "",
     include_shaders: bool = False,
 ) -> dict[str, Any]:
-    """Generate a synced mcstage.yml (v0.9.0) + GitHub Actions CI QA workflow integrating MinecraftKit."""
+    """Generate a synced mcstage.yml (v0.9.0) + GitHub Actions CI QA workflow integrating MCKit."""
     versions = mc_versions or ["latest", "26.3"]
     platforms = ["paper", "folia", "purpur"] if include_folia else ["paper", "purpur"]
     yaml_lines = [
@@ -473,7 +473,7 @@ def generate_mcstage_suite(
     ])
 
     ci_lines = [
-        f"name: {plugin_name} MinecraftKit Full QA",
+        f"name: {plugin_name} MCKit Full QA",
         "on: [push, pull_request]",
         "jobs:",
         "  qa:",

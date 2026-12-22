@@ -48,7 +48,7 @@ export function resolveMcpScript({
   if (kitRoot) {
     const explicitRoot = resolve(kitRoot);
     if (!isValidKitRoot(explicitRoot)) {
-      return { error: `Invalid MinecraftKit root (missing scripts/mcp_server.py or data/api-index.json): ${explicitRoot}` };
+      return { error: `Invalid MCKit root (missing scripts/mcp_server.py or data/api-index.json): ${explicitRoot}` };
     }
     return { root: explicitRoot, scriptPath: join(explicitRoot, "scripts", "mcp_server.py") };
   }
@@ -123,7 +123,7 @@ export function runMcpCommand(
 
   if (!resolved) {
     error(
-      "MinecraftKit catalogs were not found locally. Run 'npx minecraftkit install --target both' first, or run from a minecraftkit checkout (or pass --root <dir>)."
+      "MCKit catalogs were not found locally. Run 'npx minecraftkit install --target both' first, or run from a minecraftkit checkout (or pass --root <dir>)."
     );
     return 1;
   }

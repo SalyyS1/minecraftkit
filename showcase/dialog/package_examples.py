@@ -22,7 +22,7 @@ Minecraft Java 1.21.11. Install one theme:
 The pages show and store values; what a purchase or a contract does is up to your server.
 Players without the resource pack get plain readable dialogs.
 
-NAME.json is the whole source. Change it and build again with MinecraftKit:
+NAME.json is the whole source. Change it and build again with MCKit:
 python scripts/dialog_kit.py build NAME.json OUT --preview --zip NAME
 """
 

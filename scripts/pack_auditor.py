@@ -1,7 +1,7 @@
 """Pure-Python Minecraft Resource Pack Bundle Auditor (pack.mcmeta, items/, font/, models/).
 
 Integrates SalyyS1's packmigrate, packmerge, and glyphsmith contracts directly into
-MinecraftKit's stdio MCP server with zero external dependencies.
+MCKit's stdio MCP server with zero external dependencies.
 """
 
 from __future__ import annotations

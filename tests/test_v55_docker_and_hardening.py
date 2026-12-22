@@ -1,4 +1,4 @@
-"""Verification tests for MinecraftKit v5.5.0 Docker hardening and off-screen Xvfb capture scripts."""
+"""Verification tests for MCKit v5.5.0 Docker hardening and off-screen Xvfb capture scripts."""
 
 from __future__ import annotations
 

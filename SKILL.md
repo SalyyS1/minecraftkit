@@ -3,7 +3,7 @@ name: minecraftkit
 description: Research, design, build, debug, review, test and release Minecraft Java work of any kind - maps and spawns, plugins (Paper, Folia, Purpur), mods (Fabric, NeoForge, Forge), proxies, RPG systems, dialogs, shaders, resource and data packs, Blockbench models and animation, packets, NMS, bots, QA and server hosting. Routes the task to one focused mc:* guide and checks facts against pinned version data.
 ---
 
-# MinecraftKit
+# MCKit
 
 By SalyVn / Salyyy.
 
@@ -71,7 +71,7 @@ python <skill-root>/scripts/query_sources.py shader --domain shader --priority P
 
 When it matters where a claim comes from, label it: `VERIFIED_UPSTREAM` (official source or docs), `VERIFIED_BYTECODE` (read from the actual jar), `DERIVED_SOURCE` (inferred from code), `ORIGINAL_DESIGN` (your own idea), `UNVERIFIED`.
 
-If the MinecraftKit MCP server is connected, prefer its tools for validation, rendering and inspection. Their descriptions say what they do and return.
+If the MCKit MCP server is connected, prefer its tools for validation, rendering and inspection. Their descriptions say what they do and return.
 
 ## 4. Build and check
 

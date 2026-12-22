@@ -1,4 +1,4 @@
-"""Render the deterministic, offline MinecraftKit ecosystem web payload."""
+"""Render the deterministic, offline MCKit ecosystem web payload."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def validate_domains(document: Any) -> list[dict[str, Any]]:
         item = require_object(domain, label="domain")
         domain_id = item.get("id")
         if not isinstance(domain_id, str) or domain_id not in DOMAIN_IDS:
-            raise ValueError(f"unknown MinecraftKit domain: {domain_id!r}")
+            raise ValueError(f"unknown MCKit domain: {domain_id!r}")
         if item.get("route") != f"mc:{domain_id}":
             raise ValueError(f"domain route does not match id: {domain_id}")
         if not isinstance(item.get("name"), str) or not item["name"].strip():
@@ -68,7 +68,7 @@ def validate_domains(document: Any) -> list[dict[str, Any]]:
             raise ValueError(f"domain keywords are invalid: {domain_id}")
         ids.append(domain_id)
     if set(ids) != DOMAIN_IDS or len(ids) != len(set(ids)):
-        raise ValueError("domain catalog must contain all fifteen unique MinecraftKit domains")
+        raise ValueError("domain catalog must contain all fifteen unique MCKit domains")
     return domains
 
 

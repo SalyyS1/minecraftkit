@@ -1,7 +1,7 @@
 """Hardened Linux systemd Service & Anti-OOM Unit Generator for Minecraft VPS / Dedicated Hosts.
 
 Generates production-grade systemd unit files for Paper, Folia, Purpur, Velocity, and
-MinecraftKit headless bot grids with ZGC/G1GC JVM flags, non-root sandboxing, graceful
+MCKit headless bot grids with ZGC/G1GC JVM flags, non-root sandboxing, graceful
 RCON/bridge shutdown hooks, and OOM protection.
 """
 
@@ -79,7 +79,7 @@ def generate_systemd_unit(
 
     lines = [
         "[Unit]",
-        f"Description=Minecraft {stype.upper()} Server ({safe_name}) — Managed by MinecraftKit",
+        f"Description=Minecraft {stype.upper()} Server ({safe_name}) — Managed by MCKit",
         "After=network-online.target",
         "Wants=network-online.target",
         "",

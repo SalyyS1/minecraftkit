@@ -136,7 +136,7 @@ ALLOWED_DIRECTORY_EXTENSIONS = {
     "agents": {".yaml"},
     "assets": set(),
     "commands": {".md"},
-    "data": {".json", ".glsl", ".vsh", ".fsh"},  # shader modules of core_shader_kit
+    "data": {".json", ".glsl", ".vsh", ".fsh", ".png"},  # shader modules and drawn sheets of core_shader_kit
     "docs": {".md"},
     "references": {".md"},
     "scripts": {".py", ".ps1"},
@@ -520,11 +520,11 @@ def main() -> int:
     root = args.root.resolve()
     errors = validate(root)
     if errors:
-        print(f"MinecraftKit validation: FAIL ({len(errors)} issues)")
+        print(f"MCKit validation: FAIL ({len(errors)} issues)")
         for error in errors:
             print(f"- {error}")
         return 1
-    print("MinecraftKit validation: PASS")
+    print("MCKit validation: PASS")
     print("10 domains; 10 deep RPG plugins; 4,947 plugin-owned types; 41,887 members; 965 API shards")
     return 0
 

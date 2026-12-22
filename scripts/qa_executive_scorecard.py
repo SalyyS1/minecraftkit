@@ -13,7 +13,7 @@ def generate_executive_scorecard(
     release_name: str = "Server Release",
     checks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Aggregate multiple MinecraftKit audit/bot QA checks into a GO / NO-GO executive scorecard."""
+    """Aggregate multiple MCKit audit/bot QA checks into a GO / NO-GO executive scorecard."""
     items = [c for c in (checks or []) if isinstance(c, dict) and c.get("name")]
     if not items:
         raise ValueError("'checks' must be a non-empty list of {name, grade, detail?} objects.")

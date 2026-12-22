@@ -2,7 +2,7 @@
 """Build Four Seasons Dialogs: python3 build.py [output folder] [--preview] [--client client.jar]
 
 Writes four-seasons-dialogs.zip (datapack) and four-seasons-dialogs-resources.zip (resource pack). Each works without
-the other. The skins come from scripts/dialog_kit.py of the MinecraftKit; only Pillow is needed besides Python 3.10+.
+the other. The skins come from scripts/dialog_kit.py of the MCKit; only Pillow is needed besides Python 3.10+.
 """
 import argparse
 import json

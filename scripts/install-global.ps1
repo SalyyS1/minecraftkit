@@ -239,7 +239,7 @@ function Enter-InstallLocks {
                     $acquired = $true
                 }
                 if (-not $acquired) {
-                    throw "Another MinecraftKit installation is already using root: $root"
+                    throw "Another MCKit installation is already using root: $root"
                 }
                 $locks.Add([pscustomobject]@{
                     Root = $root
@@ -329,7 +329,7 @@ function New-InstallRecord {
 
 $source = Get-FullPath $SourceRoot
 if (-not (Test-Path -LiteralPath (Join-Path $source 'SKILL.md') -PathType Leaf)) {
-    throw "Invalid MinecraftKit source: $source"
+    throw "Invalid MCKit source: $source"
 }
 Assert-NoReparseAncestors $source
 Assert-PhysicalTree $source

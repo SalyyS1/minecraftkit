@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Documentation for Salyyy Minecraft Kit in English and Vietnamese: installation, connecting an AI client, and each feature with output from real tool runs.">
-  <title>Docs · Salyyy Minecraft Kit v10.5.0</title>
+  <meta name="description" content="Documentation for MCKit in English and Vietnamese: installation, connecting an AI client, and each feature with output from real tool runs.">
+  <title>Docs · MCKit v10.5.0</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2315803d'/%3E%3Cpath d='M18 46V18h8l6 11 6-11h8v28h-7V31l-7 11-7-11v15z' fill='%23fff'/%3E%3C/svg%3E">
   <script>
     /* Pick the language before first paint so both languages never flash. */
@@ -31,7 +31,7 @@
     <div class="site-header-inner">
       <a class="brand" href="docs.html">
         <img src="assets/salyyy-minecraft-kit-logo.webp" width="28" height="28" alt="">
-        <span class="brand-name">Minecraft Kit</span>
+        <span class="brand-name">MCKit</span>
         <span class="brand-section">Docs</span>
       </a>
       <span class="version-tag">v10.5.0</span>
@@ -93,10 +93,10 @@
     <main id="docs-main" class="content" tabindex="-1">
 
       <section class="doc-section" id="overview" aria-labelledby="overview-title">
-        <p class="eyebrow"><span lang="en">Salyyy Minecraft Kit documentation</span><span lang="vi">Tài liệu Salyyy Minecraft Kit</span></p>
+        <p class="eyebrow"><span lang="en">MCKit documentation</span><span lang="vi">Tài liệu MCKit</span></p>
         <h1 id="overview-title"><span lang="en">Overview</span><span lang="vi">Tổng quan</span></h1>
-        <p class="lede" lang="en">Minecraft Kit gives an AI coding assistant (Claude Code, Cursor, Codex and other MCP clients) 108 tools for Minecraft work: testing servers with bots, reading crash reports, looking up real plugin APIs, building resource packs and mod projects, and operating hosted servers. The assistant calls the tools; you read the results.</p>
-        <p class="lede" lang="vi">Minecraft Kit cung cấp cho trợ lý AI lập trình (Claude Code, Cursor, Codex và các ứng dụng MCP khác) 108 công cụ dành cho Minecraft: kiểm thử server bằng bot, đọc crash report, tra API thật của plugin, làm resource pack và dự án mod, vận hành server thuê. Trợ lý gọi công cụ, còn bạn đọc kết quả.</p>
+        <p class="lede" lang="en">MCKit gives an AI coding assistant (Claude Code, Cursor, Codex and other MCP clients) 108 tools for Minecraft work: testing servers with bots, reading crash reports, looking up real plugin APIs, building resource packs and mod projects, and operating hosted servers. The assistant calls the tools; you read the results.</p>
+        <p class="lede" lang="vi">MCKit cung cấp cho trợ lý AI lập trình (Claude Code, Cursor, Codex và các ứng dụng MCP khác) 108 công cụ dành cho Minecraft: kiểm thử server bằng bot, đọc crash report, tra API thật của plugin, làm resource pack và dự án mod, vận hành server thuê. Trợ lý gọi công cụ, còn bạn đọc kết quả.</p>
 
         <h3 id="overview-audience"><span lang="en">Who it is for</span><span lang="vi">Dành cho ai</span></h3>
         <ul lang="en">
@@ -1381,7 +1381,7 @@ ruby:
         <p lang="en">The MCP server runs on Python. Install Python 3.10 or newer, make sure <code>python</code> (Windows) or <code>python3</code> (macOS, Linux) works in a terminal, then run <code>npx minecraftkit doctor</code>.</p>
         <p lang="vi">MCP server chạy bằng Python. Cài Python 3.10 trở lên, đảm bảo lệnh <code>python</code> (Windows) hoặc <code>python3</code> (macOS, Linux) chạy được trong terminal, rồi chạy <code>npx minecraftkit doctor</code>.</p>
 
-        <h3 id="faq-catalogs"><span lang="en">“MinecraftKit catalogs were not found locally”</span><span lang="vi">Báo lỗi “MinecraftKit catalogs were not found locally”</span></h3>
+        <h3 id="faq-catalogs"><span lang="en">“MCKit catalogs were not found locally”</span><span lang="vi">Báo lỗi “MCKit catalogs were not found locally”</span></h3>
         <p lang="en">The kit is not installed yet. Run <code>npx minecraftkit install --target both</code>, start the server from a clone, or pass <code>--root &lt;dir&gt;</code>.</p>
         <p lang="vi">Kit chưa được cài. Chạy <code>npx minecraftkit install --target both</code>, chạy server từ bản clone, hoặc truyền <code>--root &lt;thư-mục&gt;</code>.</p>
 
@@ -1512,7 +1512,7 @@ ruby:
 <li data-section="faq"><a href="#faq"><span lang="en">FAQ and troubleshooting</span><span lang="vi">Hỏi đáp và sửa lỗi</span></a>
 <ul>
 <li><a href="#faq-python"><span lang="en">“Python 3.10+ was not found on PATH”</span><span lang="vi">Báo lỗi “Python 3.10+ was not found on PATH”</span></a></li>
-<li><a href="#faq-catalogs"><span lang="en">“MinecraftKit catalogs were not found locally”</span><span lang="vi">Báo lỗi “MinecraftKit catalogs were not found locally”</span></a></li>
+<li><a href="#faq-catalogs"><span lang="en">“MCKit catalogs were not found locally”</span><span lang="vi">Báo lỗi “MCKit catalogs were not found locally”</span></a></li>
 <li><a href="#faq-java"><span lang="en">Which Java version do I need?</span><span lang="vi">Cần Java phiên bản nào?</span></a></li>
 <li><a href="#faq-aseprite"><span lang="en">Aseprite is not installed or not found</span><span lang="vi">Chưa cài Aseprite hoặc kit không tìm thấy</span></a></li>
 <li><a href="#faq-sftp"><span lang="en">How do I give SFTP credentials without pasting a password into the chat?</span><span lang="vi">Làm sao đưa thông tin SFTP mà không dán mật khẩu vào chat?</span></a></li>
@@ -1529,7 +1529,7 @@ ruby:
   </div>
 
   <footer class="site-footer">
-    <p><span lang="en">Salyyy Minecraft Kit by SalyVn. Showcase outputs are generated by</span><span lang="vi">Salyyy Minecraft Kit của SalyVn. Kết quả minh họa được tạo bằng</span> <code>scripts/build_docs_showcases.py</code>.</p>
+    <p><span lang="en">MCKit by SalyVn. Showcase outputs are generated by</span><span lang="vi">MCKit của SalyVn. Kết quả minh họa được tạo bằng</span> <code>scripts/build_docs_showcases.py</code>.</p>
   </footer>
 </body>
 </html>

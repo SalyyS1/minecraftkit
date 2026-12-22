@@ -1,4 +1,4 @@
-"""Refresh a reviewed MinecraftKit GitHub source catalog into a pinned snapshot."""
+"""Refresh a reviewed MCKit GitHub source catalog into a pinned snapshot."""
 
 from __future__ import annotations
 

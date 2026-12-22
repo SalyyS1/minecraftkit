@@ -83,7 +83,7 @@ class GitHubBootstrapInstallerTests(unittest.TestCase):
         (fixture / "ignored.txt").write_text("decoy", encoding="utf-8")
         metadata = {
             "tag_name": f"v{VERSION}",
-            "name": f"MinecraftKit v{VERSION}",
+            "name": f"MCKit v{VERSION}",
             "draft": draft,
             "prerelease": prerelease,
             "assets": [

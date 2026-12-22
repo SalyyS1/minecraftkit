@@ -88,7 +88,7 @@ The ecosystem atlas is also generated as a static JavaScript assignment from the
 
 The supplied CursorCs 1.9.9-SNAPSHOT JAR was hashed before/after and decompiled locally with a pinned Vineflower tool under Java 21. The private report covers all 294 class records and 50 resources by inventory; two obfuscated methods failed decompilation and related claims remain qualified.
 
-Only descriptor/API names, architecture, integration boundaries, safe original summaries, and hashes informed MinecraftKit. Raw decompiled files, method bodies, resources, binaries, and an observed marketplace token are excluded from the repository and release payload.
+Only descriptor/API names, architecture, integration boundaries, safe original summaries, and hashes informed MCKit. Raw decompiled files, method bodies, resources, binaries, and an observed marketplace token are excluded from the repository and release payload.
 
 ## AgentKit Research Boundary
 

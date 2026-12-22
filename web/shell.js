@@ -19,13 +19,13 @@
 
   function addNavigation() {
     var nav = make("nav", "mk-global-nav");
-    nav.setAttribute("aria-label", "Salyyy Minecraft Kit navigation");
+    nav.setAttribute("aria-label", "MCKit navigation");
     var brand = make("a", "mk-global-brand");
     brand.href = "docs.html";
     var image = document.createElement("img");
     image.src = "assets/salyyy-minecraft-kit-logo.webp";
     image.alt = "";
-    brand.append(image, document.createTextNode("Salyyy Minecraft Kit"));
+    brand.append(image, document.createTextNode("MCKit"));
     nav.append(brand);
     pages.forEach(function (item) {
       var link = make("a", "mk-global-link", item.label);
@@ -55,13 +55,13 @@
     if (!firstVisit) { loader.classList.add("is-quick"); }
     if (continuation) { loader.classList.add("is-continuation"); }
     loader.setAttribute("role", "status");
-    loader.setAttribute("aria-label", "Loading Salyyy Minecraft Kit");
+    loader.setAttribute("aria-label", "Loading MCKit");
     var mark = make("div", "mk-loader-mark");
     mark.append(make("div", "mk-loader-lines"));
     var image = document.createElement("img");
     image.src = "assets/salyyy-minecraft-kit-logo.webp";
     image.alt = "";
-    mark.append(image, make("h1", "", "Minecraft Kit"), make("small", "", "by SalyVn"));
+    mark.append(image, make("h1", "", "MCKit"), make("small", "", "by SalyVn"));
     loader.append(mark);
     document.body.append(loader);
     window.setTimeout(function () {

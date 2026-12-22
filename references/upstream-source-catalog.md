@@ -1,6 +1,6 @@
 # Upstream Source Catalog
 
-MinecraftKit uses a reviewed allowlist, not open-ended GitHub search at answer time. This keeps repository identity, freshness, licensing and evidence reproducible.
+MCKit uses a reviewed allowlist, not open-ended GitHub search at answer time. This keeps repository identity, freshness, licensing and evidence reproducible.
 
 ## Pinned Snapshot
 
@@ -41,7 +41,7 @@ Priority never overrides source authority. A P0 implementation cannot override M
 
 ## Ingestion Policies
 
-| Policy | MinecraftKit may store | It must not do |
+| Policy | MCKit may store | It must not do |
 |---|---|---|
 | `index` | public symbols, artifacts, module names, documented contracts, metadata and original summaries | copy method bodies/assets or ignore license/NOTICE obligations |
 | `derive` | original architectural/algorithmic synthesis tied to revision and evidence | present inferred behavior as a public API or reproduce implementation |
@@ -54,7 +54,7 @@ Public visibility is not an ingestion policy. Custom/commercial, mixed-provenanc
 
 - Mojang binaries, assets and mappings are outside the GitHub catalog and never redistributed.
 - Sodium is `metadata-only` because PolyForm Shield requires product-specific review.
-- Fabric docs are `metadata-only` because their noncommercial ShareAlike terms may not match every MinecraftKit use.
+- Fabric docs are `metadata-only` because their noncommercial ShareAlike terms may not match every MCKit use.
 - Towny and Oraxen remain `metadata-only` under restrictive/custom licenses.
 - ItemsAdder and Nexo public API/docs repositories are `link-only`; paid runtime/default content is not ingested.
 - minecraft-data and mcmeta stay `link-only` because repository-level labels do not settle every generated/derived file's provenance.

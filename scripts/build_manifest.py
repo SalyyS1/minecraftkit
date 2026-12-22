@@ -1,4 +1,4 @@
-"""Build the deterministic top-level MinecraftKit release manifest."""
+"""Build the deterministic top-level MCKit release manifest."""
 
 from __future__ import annotations
 

@@ -1011,7 +1011,7 @@ VALID_STAGE_ACTIONS = frozenset(live_bot.ACTIONS)
 
 
 def _parse_stage_yaml_or_json(text: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Pure-Python parser for MinecraftKit Bot Stage YAML or JSON recipes."""
+    """Pure-Python parser for MCKit Bot Stage YAML or JSON recipes."""
     stripped = text.strip()
     if not stripped:
         return {}, []
@@ -1282,7 +1282,7 @@ def query_bridge_plugin(
     url = base_url.rstrip("/") + allowed_endpoints[endpoint]
     if endpoint == "gui" and player:
         url += "?player=" + urllib.request.quote(player)
-    headers = {"Accept": "application/json", "User-Agent": "MinecraftKit-MCP/3.3"}
+    headers = {"Accept": "application/json", "User-Agent": "MCKit-MCP/3.3"}
     if token:
         headers["X-MCKit-Token"] = token
 

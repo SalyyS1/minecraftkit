@@ -1,4 +1,4 @@
-"""Integration tests for MinecraftKit v11.2.0 Studio, PixelFX engine, Remaker v3 (clean_dejam), Judge v8.0 Clean-Skin + judge_ui_pack, and 83-preset catalog."""
+"""Integration tests for MCKit v11.2.0 Studio, PixelFX engine, Remaker v3 (clean_dejam), Judge v8.0 Clean-Skin + judge_ui_pack, and 83-preset catalog."""
 
 from __future__ import annotations
 

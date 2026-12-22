@@ -375,7 +375,7 @@
       },
       {
         "name": "mc_ops_generate_docker_stack",
-        "description": "Generate a docker-compose file with a Paper, Folia or Purpur server in offline mode, optional Velocity, and bots that join it once. For local tests only; run it from a clone of the MinecraftKit repository. Returns the file text."
+        "description": "Generate a docker-compose file with a Paper, Folia or Purpur server in offline mode, optional Velocity, and bots that join it once. For local tests only; run it from a clone of the MCKit repository. Returns the file text."
       }
     ]
   },
@@ -491,7 +491,7 @@
       },
       {
         "name": "mc_bot_generate_docker_grid",
-        "description": "Generate a docker-compose file that lets test bots join your server once and print a summary. Run it from a clone of the MinecraftKit repository, where the image is built. Returns the file text."
+        "description": "Generate a docker-compose file that lets test bots join your server once and print a summary. Run it from a clone of the MCKit repository, where the image is built. Returns the file text."
       },
       {
         "name": "mc_bot_generate_cloud_deploy",

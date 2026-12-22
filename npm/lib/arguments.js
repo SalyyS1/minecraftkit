@@ -70,7 +70,7 @@ export function parseCliArguments(argv) {
 }
 
 export function usage() {
-  return `Salyyy Minecraft Kit CLI
+  return `MCKit CLI
 
 Usage:
   minecraftkit install [codex|claude|both] [--dry-run] [--version x.y.z]

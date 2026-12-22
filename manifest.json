@@ -185,16 +185,16 @@
       "sha256": "a4fc0a5e6cb51993a4ce82d478a6cda1d3c2f5c877d10eb143417b31f9de543e"
     },
     "web/index.html": {
-      "bytes": 10067,
-      "sha256": "e7d7aaaa276f1d7c9ae386b8ac85e0f78529ac9de52b83540b6ce5057d9f19b4"
+      "bytes": 10007,
+      "sha256": "697062513a9e9c6813ffb49b22b6f2aa20c7b809edf56a4a82819ae5e7ccd086"
     },
     "web/styles.css": {
       "bytes": 23865,
       "sha256": "ee4ef80ff9662d82e926eeca44adc2e938012db949ba8a42c4ad29475e8f2e44"
     },
     "web/ecosystem.html": {
-      "bytes": 11176,
-      "sha256": "8cff0c0adda78d8c17c0ab4853cc90bf3c39a372ea29e0692f59794e73040dc7"
+      "bytes": 11116,
+      "sha256": "f27d564cb3f21ace3aadab43cffaa5556f55bbb6ac16fa31df15d4117140203f"
     },
     "web/ecosystem.css": {
       "bytes": 25145,
@@ -209,24 +209,24 @@
       "sha256": "8d51b1ce5f08a61f36bb198661b2c222d18eb289bcf525d39b6f73cbe728eb1c"
     },
     "docs/plugin-engineering-handbook.md": {
-      "bytes": 20980,
-      "sha256": "26c58123a2cc4a8527b32aab4b6afeaa9617b7368b7ddcb4f0e8f5ca74c8dd47"
+      "bytes": 20950,
+      "sha256": "0a54551b9702fea5376e2ffcc7334d2e8ecedbfc13cec5a2a2bbfb8b1702cbea"
     },
     "scripts/install-global.ps1": {
-      "bytes": 23078,
-      "sha256": "d20a3ee0129965b3dd4e8110090b3d3132bcb405d50b1a275a071ed4ce93ee06"
+      "bytes": 23064,
+      "sha256": "128750ea83973b4261be4bf9bfe85829aeca55defaea3eff183de7358c8ddb97"
     },
     "scripts/install-from-github.ps1": {
-      "bytes": 28029,
-      "sha256": "1aa9a39d5d4ab625326848f4674313797a389a45729fc60dd9b1ef2c73f82e9e"
+      "bytes": 28015,
+      "sha256": "b9487afe910cd091a706cf127412442a1e63e03c728a37b0d893f184b3eff8d8"
     },
     "tests/test_install_layout.py": {
       "bytes": 23385,
       "sha256": "2a629e65d539b0a9744a2b12d9b14a6b1da318f3a570bc6fd65171c4aaf01479"
     },
     "tests/test_github_bootstrap_installer.py": {
-      "bytes": 16614,
-      "sha256": "bcc5284292e2ad6034ad3ee9bc1fb93fb7c7cba5aefca230d2aff306486be954"
+      "bytes": 16607,
+      "sha256": "516820324343dd7684b1b9899d3665ba1f91312cf105f34977637917fe2f68d5"
     }
   },
   "install_targets": {

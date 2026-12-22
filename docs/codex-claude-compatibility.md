@@ -1,6 +1,6 @@
 # Codex And Claude Compatibility
 
-Salyyy Minecraft Kit by **SalyVn / Salyyy** installs one canonical knowledge root plus ten thin route skills for both clients. Claude also receives path-based `/mc:*` command wrappers.
+MCKit by **SalyVn / Salyyy** installs one canonical knowledge root plus ten thin route skills for both clients. Claude also receives path-based `/mc:*` command wrappers.
 
 ## Compatibility Matrix
 

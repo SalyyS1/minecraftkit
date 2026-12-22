@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Off-screen Xvfb + ffmpeg recorder (PNG keyframe + MP4 + optional palettegen GIF)
-# for Tier-2 MinecraftKit visual client tests.
+# for Tier-2 MCKit visual client tests.
 # Never interacts with or steals focus from the host user's primary display.
 set -euo pipefail
 

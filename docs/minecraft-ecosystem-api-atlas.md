@@ -1,6 +1,6 @@
 # Minecraft Ecosystem API Atlas
 
-This atlas routes high-value public API families across MinecraftKit. The exact repository/revision is in the pinned source snapshot. The ten supplied RPG artifacts retain their exhaustive, class/member-level shards under [RPG API index](api/index.md).
+This atlas routes high-value public API families across MCKit. The exact repository/revision is in the pinned source snapshot. The ten supplied RPG artifacts retain their exhaustive, class/member-level shards under [RPG API index](api/index.md).
 
 The entries below are navigation surfaces, not copied source and not a promise of cross-version compatibility.
 

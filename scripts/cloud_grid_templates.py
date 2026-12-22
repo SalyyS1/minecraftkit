@@ -139,7 +139,7 @@ primary_region = "sin"
 #   {clone} /opt/minecraftkit
 #   npm install --omit=optional --prefix /opt/minecraftkit/bot
 [Unit]
-Description=MinecraftKit bots join {host}:{port}
+Description=MCKit bots join {host}:{port}
 After=network-online.target
 Wants=network-online.target
 
@@ -185,7 +185,7 @@ sudo --preserve-env=BOT_AUTH_PASSWORD docker compose up --build --exit-code-from
                 "docker push YOUR-REGISTRY/mckit-bot), then pass its name as 'image'.")
         filename = "k8s-mckit-bot-job.yaml"
         settings = "\n".join(f'            - name: {name}\n              value: "{value}"' for name, value in environment.items())
-        content = f"""# The image comes from dockerfile: docker/Dockerfile.protocol-bot in the MinecraftKit repository
+        content = f"""# The image comes from dockerfile: docker/Dockerfile.protocol-bot in the MCKit repository
 apiVersion: batch/v1
 kind: Job
 metadata:

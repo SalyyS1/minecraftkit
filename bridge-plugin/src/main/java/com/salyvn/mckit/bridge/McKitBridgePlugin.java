@@ -28,7 +28,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 /**
- * Salyyy MinecraftKit Companion QA Bridge Plugin (Paper & Folia compatible).
+ * MCKit Companion QA Bridge Plugin (Paper & Folia compatible).
  *
  * Exposes a token-authenticated loopback-only (127.0.0.1) HTTP/JSON API for:
  *  - /api/v1/health      : liveness + server version

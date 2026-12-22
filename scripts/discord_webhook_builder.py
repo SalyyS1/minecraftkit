@@ -1,4 +1,4 @@
-"""Secret-Redacted Discord Webhook Rich Embed Builder for MinecraftKit Bot QA & Ops."""
+"""Secret-Redacted Discord Webhook Rich Embed Builder for MCKit Bot QA & Ops."""
 
 from __future__ import annotations
 
@@ -63,20 +63,20 @@ def build_discord_qa_webhook(
         })
 
     embed: dict[str, Any] = {
-        "title": f"MinecraftKit QA · {clean_server}",
+        "title": f"MCKit QA · {clean_server}",
         "color": color_map[norm_verdict],
         "fields": fields,
-        "footer": {"text": "Results as supplied to MinecraftKit · secrets removed"},
+        "footer": {"text": "Results as supplied to MCKit · secrets removed"},
     }
     if report_url and report_url.strip().startswith(("https://", "http://")):
         embed["url"] = _scrub(report_url.strip())
 
     content = ""
     if norm_verdict == "FAIL" and re.fullmatch(r"\d{15,22}", str(fail_mention_role_id or "").strip()):
-        content = f"<@&{fail_mention_role_id.strip()}> MinecraftKit QA regression detected on **{clean_server}**!"
+        content = f"<@&{fail_mention_role_id.strip()}> MCKit QA regression detected on **{clean_server}**!"
 
     webhook_payload: dict[str, Any] = {
-        "username": "MinecraftKit QA Bot",
+        "username": "MCKit QA Bot",
         "allowed_mentions": {"parse": ["roles"] if content else []},
         "embeds": [embed],
     }

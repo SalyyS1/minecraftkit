@@ -1,4 +1,4 @@
-"""Create a deterministic MinecraftKit ZIP and SHA-256 checksum."""
+"""Create a deterministic MCKit ZIP and SHA-256 checksum."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Validate MinecraftKit's upstream, version, domain, skill, and command contracts."""
+"""Validate MCKit's upstream, version, domain, skill, and command contracts."""
 
 from __future__ import annotations
 
@@ -206,7 +206,7 @@ def validate_minecraftkit(root: Path) -> list[str]:
         release_capabilities = load(root / "data" / "minecraft-release-capabilities.json")
         snapshot = load(root / "data" / "github-source-snapshot.json")
     except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as error:
-        return [f"MinecraftKit catalog read failed: {error}"]
+        return [f"MCKit catalog read failed: {error}"]
     domain_errors = validate_domains(root, domains)
     domain_ids = {
         item.get("id") for item in domains.get("domains", [])

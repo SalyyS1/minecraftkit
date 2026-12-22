@@ -1,4 +1,4 @@
-"""Off-screen visual snapshot and timelapse renderer for MinecraftKit test bots.
+"""Off-screen visual snapshot and timelapse renderer for MCKit test bots.
 
 Renders crisp PNG visual inspection cards (HUD telemetry, GUI/inventory grids,
 chat/scoreboard panels, and 2D entity minimaps) using 100% Python stdlib
@@ -96,7 +96,7 @@ _FONT_5X7: dict[str, tuple[int, ...]] = {
 
 Color = tuple[int, int, int]
 
-# Color palette matching MinecraftKit's dark emerald/obsidian workstation aesthetic.
+# Color palette matching MCKit's dark emerald/obsidian workstation aesthetic.
 BG_BASE: Color = (10, 16, 24)
 BG_PANEL: Color = (17, 26, 38)
 BG_SLOT: Color = (25, 36, 52)
@@ -516,7 +516,7 @@ def assemble_timelapse_video(
 
 
 def decode_rgb_png(png_bytes: bytes) -> tuple[int, int, bytes]:
-    """Decode an uncompressed-filter-0 8-bit RGB PNG (such as MinecraftKit snapshots)."""
+    """Decode an uncompressed-filter-0 8-bit RGB PNG (such as MCKit snapshots)."""
     if not png_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         raise ValueError("Invalid PNG signature.")
     pos = 8

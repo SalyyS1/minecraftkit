@@ -1,4 +1,4 @@
-"""Local-first encrypted/redacted server & hosting profile vault for MinecraftKit.
+"""Local-first encrypted/redacted server & hosting profile vault for MCKit.
 
 Stores named profiles (hosting panel domain, panel type, SFTP host/port/user,
 Minecraft server host/port, bot username, env-var references for secrets) under

@@ -1,7 +1,7 @@
 # Sunken Dunes: a desert pirate pack
 
 A second, smaller example for Minecraft Java 1.21.11. All of it comes from one text file, `desert-pirate.json`, and the pack tool of
-MinecraftKit: ten weapons with effects, three armour sets, animated items, three menus and a HUD. No image files, no Python.
+MCKit: ten weapons with effects, three armour sets, animated items, three menus and a HUD. No image files, no Python.
 
 ## Install
 
@@ -32,4 +32,4 @@ Change names and colours, then open `out/preview.png`. The section `extend` hold
 a scarab, two icons and one colour ramp.
 
 This pack hides the vanilla hearts and food bars and makes yellow boss bars invisible for everybody who uses it, and it brings text shaders.
-All art was made for this pack. Use, change and share it for non-commercial purposes with credit: "MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit" (CC BY-NC 4.0; code: PolyForm Noncommercial 1.0.0). Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+All art was made for this pack. Free with credit, also on servers that earn money: "MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit". Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

@@ -1,8 +1,8 @@
-# MinecraftKit
+# MCKit, bộ công cụ xây dựng cho Minecraft
 
 [English](README.md) · [Website](https://salyys1.github.io/minecraftkit/vi/) · [Showcase](https://salyys1.github.io/minecraftkit/vi/showcase.html) · [npm](https://www.npmjs.com/package/minecraftkit) · [Bản phát hành](https://github.com/SalyyS1/minecraftkit/releases)
 
-Bộ skill và công cụ giúp trợ lý AI như Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật trong game. Tác giả: SalyVn / Salyyy.
+Bộ skill và công cụ giúp trợ lý AI như Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật trong game. Tác giả: SalyVn / Salyyy. Trước đây dự án tên là MinecraftKit; repo, gói npm và lệnh cài vẫn mang tên `minecraftkit`.
 
 [![Bốn đảo spawn quay trong Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/vi/map.html)
 
@@ -62,12 +62,13 @@ Không bắt buộc. MCP server cho phép trợ lý kiểm tra pack, render mode
 
 ## Giấy phép
 
-Bạn được dùng, sửa và chia sẻ MinecraftKit cho mục đích **phi thương mại**, với điều kiện **ghi nguồn**.
+Được dùng, sửa và chia sẻ miễn phí, kể cả trên server có kiếm tiền. Có hai điều kiện:
 
-- Mã chương trình, shader và plugin: [PolyForm Noncommercial 1.0.0](LICENSE)
-- Map, hình ảnh và tài liệu: [CC BY-NC 4.0](LICENSE-ASSETS)
-- Dòng ghi nguồn: `MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+1. **Ghi nguồn:** `MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+2. **Không bán lại file**, dù đã sửa hay chưa, dù bán lẻ hay gộp trong pack, map, plugin hoặc bộ setup trả phí.
 
-Thứ bạn tự viết hoặc tự thiết kế bằng bộ công cụ là của bạn. Phần lấy từ bộ công cụ nằm trong đó, như code shader, file mẫu hay hình có sẵn, vẫn theo hai giấy phép trên. Muốn dùng cho mục đích thương mại, kể cả sản phẩm để bán, hãy hỏi trước bằng một [issue trên GitHub](https://github.com/SalyyS1/minecraftkit/issues).
+Bán vật phẩm, model hay rank bên trong server của bạn thì được. Thứ bạn tự thiết kế bằng bộ công cụ là của bạn. Những gì server được bán vẫn phải theo [EULA của Minecraft](https://www.minecraft.net/eula).
+
+Văn bản pháp lý: [LICENSE](LICENSE) cho mã nguồn (PolyForm Noncommercial 1.0.0 kèm quyền dùng thương mại), [LICENSE-ASSETS](LICENSE-ASSETS) cho map, hình ảnh và tài liệu (CC BY-NC 4.0 kèm cùng quyền đó).
 
 Đây không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ. Đọc [NOTICE.md](NOTICE.md) trước khi phân phối lại dữ liệu API.

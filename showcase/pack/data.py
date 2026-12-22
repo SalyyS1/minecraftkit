@@ -46,7 +46,7 @@ def registries():
             {"rolls": 1, "entries": [drop(n) for n, v in ANIMATED.items() if v[2] == s]},
             {"rolls": 1, "entries": [drop(foods[s], 3, (1, 3)), drop(f"{s}_planter", 2), drop(f"{s}_painting", 1)]}]}
         out[f"painting_variant/same_tree_{s}"] = {"asset_id": f"{NS}:same_tree_{s}", "width": 3, "height": 4, "title": {**say(f"painting.seasons.same_tree_{s}.title", f"The Same Tree: {EN[s]}", f"Vẫn Cây Ấy: {VI[s]}"), "color": COLOUR[s]},
-                                                  "author": {**say("painting.seasons.author", "MinecraftKit", "MinecraftKit"), "color": "gray"}}
+                                                  "author": {**say("painting.seasons.author", "MCKit", "MCKit"), "color": "gray"}}
     out["enchantment/petal_step"] = {
         "description": {**say("enchantment.seasons.petal_step", "Petal Step", "Bước Chân Hoa"), "color": COLOUR["spring"]}, "supported_items": "#minecraft:enchantable/foot_armor", "weight": 2, "max_level": 3, "anvil_cost": 4,
         "min_cost": {"base": 10, "per_level_above_first": 10}, "max_cost": {"base": 25, "per_level_above_first": 10}, "slots": ["feet"],

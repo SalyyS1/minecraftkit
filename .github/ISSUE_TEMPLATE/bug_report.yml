@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug in MinecraftKit MCP tools, headless bot runner, hosting/SFTP bridge, or skills
+description: Report a bug in MCKit MCP tools, headless bot runner, hosting/SFTP bridge, or skills
 labels: ["bug", "triage"]
 body:
   - type: dropdown

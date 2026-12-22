@@ -2,7 +2,7 @@
 
 Resolves engine modules from ``OMNI_FACTORY_DIR`` when that environment variable
 points to an existing directory; otherwise loads directly from this vendored
-``scripts/studio_engines/`` package so MinecraftKit remains self-contained.
+``scripts/studio_engines/`` package so MCKit remains self-contained.
 """
 
 from __future__ import annotations

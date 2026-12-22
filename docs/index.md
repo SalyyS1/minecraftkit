@@ -1,6 +1,6 @@
-# MinecraftKit Documentation
+# MCKit Documentation
 
-MinecraftKit separates upstream facts, bytecode facts, source-derived architecture, and original design ideas. Start with the smallest document that answers the task.
+MCKit separates upstream facts, bytecode facts, source-derived architecture, and original design ideas. Start with the smallest document that answers the task.
 
 ## Ecosystem Snapshot
 

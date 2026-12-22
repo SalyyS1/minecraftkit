@@ -116,7 +116,7 @@
       "Cards are pictures inside the text with a click event. Every click sends a number through /trigger; the server looks up what it means and checks petals, quest state and distance before it acts.",
       "Typed text is the same page sent ten times a second with three more letters. Letters still to come are paper-coloured, so nothing jumps.",
       "The ESC window hides in the label of Back to Game, because that text is drawn after the first button and before all others.",
-      "dialog_kit.py from the MinecraftKit calculates all positions from one readable description."
+      "dialog_kit.py from the MCKit calculates all positions from one readable description."
     ],
     "vi": [
       "Khung vẽ thật ra là một chữ cái khổng lồ nằm trong tiêu đề hộp thoại. Client vẽ tiêu đề trước tiên và không bao giờ cắt nó, nên chữ, thẻ và nút nằm đè lên trên.",
@@ -124,7 +124,7 @@
       "Các thẻ là hình nằm trong chữ, có gắn sự kiện bấm. Mỗi cú bấm gửi một con số qua /trigger; máy chủ tra xem số đó nghĩa là gì, kiểm tra cánh hoa, nhiệm vụ và khoảng cách rồi mới xử lý.",
       "Chữ chạy là cùng một trang được gửi lại mười lần mỗi giây, mỗi lần thêm ba chữ cái. Phần chưa hiện có màu trùng với giấy nên không dòng nào bị xê dịch.",
       "Khung của menu ESC nằm trong nhãn nút Quay lại trò chơi, vì dòng chữ này được vẽ sau nút đầu tiên và trước mọi nút còn lại.",
-      "dialog_kit.py của MinecraftKit tính mọi vị trí từ một bản mô tả dễ đọc."
+      "dialog_kit.py của MCKit tính mọi vị trí từ một bản mô tả dễ đọc."
     ]
   },
   "tested": {

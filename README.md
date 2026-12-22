@@ -1,11 +1,11 @@
-# MinecraftKit
+# MCKit, a build kit for Minecraft
 
 [Tiếng Việt](README.vi.md) · [Website](https://salyys1.github.io/minecraftkit/) · [Showcase](https://salyys1.github.io/minecraftkit/showcase.html) · [npm](https://www.npmjs.com/package/minecraftkit) · [Releases](https://github.com/SalyyS1/minecraftkit/releases)
 
 [![CI](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml/badge.svg)](https://github.com/SalyyS1/minecraftkit/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/minecraftkit)](https://www.npmjs.com/package/minecraftkit)
 
-Skills and tools that help AI assistants such as Claude Code and Codex build Minecraft maps, plugins, shaders, packs and models that work in the game. By SalyVn / Salyyy.
+Skills and tools that help AI assistants such as Claude Code and Codex build Minecraft maps, plugins, shaders, packs and models that work in the game. By SalyVn / Salyyy. The project was called MinecraftKit before; the repository, the npm package and the install command are still named `minecraftkit`.
 
 [![Four floating spawn islands filmed in Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/map.html)
 
@@ -88,12 +88,13 @@ Python packages used by some tools: `numpy pillow pyyaml nbtlib lz4 xxhash httpx
 
 ## License
 
-You may use, change and share MinecraftKit for **non-commercial** purposes if you **give credit**.
+Free to use, change and share, also on servers that earn money. Two rules:
 
-- Program code, shaders and plugins: [PolyForm Noncommercial 1.0.0](LICENSE)
-- Maps, art, pictures and guides: [CC BY-NC 4.0](LICENSE-ASSETS)
-- Credit line: `MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+1. **Give credit:** `MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+2. **Do not sell the files**, changed or unchanged, alone or inside a paid pack, map, plugin or setup.
 
-What you write or design yourself with the kit is yours. Kit parts inside it, such as shader code, template files or ready art, keep these licenses. For commercial use, including products you sell, ask first in a [GitHub issue](https://github.com/SalyyS1/minecraftkit/issues).
+Selling items, models or ranks inside your own server is fine, and what you design yourself with the tools is yours. Minecraft's own [EULA](https://www.minecraft.net/eula) still applies to what a server may sell.
+
+Legal text: [LICENSE](LICENSE) for code (PolyForm Noncommercial 1.0.0 plus a permission for commercial use), [LICENSE-ASSETS](LICENSE-ASSETS) for maps, art and guides (CC BY-NC 4.0 plus the same permission).
 
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Read [NOTICE.md](NOTICE.md) before redistributing the API catalogs.

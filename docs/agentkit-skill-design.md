@@ -28,7 +28,7 @@ The local line distribution ranged from 6 to 902, with median 133 and p90 365. L
 - **Scripts** perform deterministic operations without loading implementation into prompt context.
 - **References** load focused context on demand; **assets** are copied/used in output.
 
-MinecraftKit installs one canonical skill plus ten focused sibling skills. Claude additionally receives static `/mc:*` command files. It does not add global hooks, rules, agents, MCP servers, or client configuration.
+MCKit installs one canonical skill plus ten focused sibling skills. Claude additionally receives static `/mc:*` command files. It does not add global hooks, rules, agents, MCP servers, or client configuration.
 
 ## Effective Skill Anatomy
 

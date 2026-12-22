@@ -63,7 +63,7 @@ def compare_bot_stage_runs(
         })
 
     md_lines = [
-        f"### MinecraftKit Bot QA Replay Diff ({'PASS' if not regressions else f'REGRESSION ({len(regressions)})'})",
+        f"### MCKit Bot QA Replay Diff ({'PASS' if not regressions else f'REGRESSION ({len(regressions)})'})",
         "",
         "| Stage | Baseline | Candidate | Latency Delta | Status |",
         "| --- | --- | --- | --- | --- |",

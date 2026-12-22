@@ -24,10 +24,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Salyyy MinecraftKit Companion Fabric Client Mod (Tier-2 Off-Screen Visual QA).
+ * MCKit Companion Fabric Client Mod (Tier-2 Off-Screen Visual QA).
  *
  * Designed to run inside an isolated Xvfb/Docker headless visual container so
- * MinecraftKit's MCP server can request:
+ * MCKit's MCP server can request:
  *   - GET /api/v1/status         : active screen class, FPS, resource pack & shader status
  *   - GET /api/v1/pack-status    : loaded resource packs, active shader pack, FPS, missing assets
  *   - GET /api/v1/shader-info    : active shader pipeline, pack reload duration ms, reload count & error state

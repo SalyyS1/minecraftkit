@@ -1,6 +1,6 @@
-# Salyyy Minecraft Kit CLI
+# MCKit CLI
 
-`minecraftkit` is the small npm CLI for **Salyyy Minecraft Kit** by **SalyVn / Salyyy**. It keeps installation and MCP server startup convenient while delegating all mutations to the Kit's bundled, checksum-verified GitHub-release installer.
+`minecraftkit` is the small npm CLI for **MCKit** by **SalyVn / Salyyy**. It keeps installation and MCP server startup convenient while delegating all mutations to the Kit's bundled, checksum-verified GitHub-release installer.
 
 ## Install
 

@@ -44,7 +44,7 @@ function printShowcase(metadata, json, output) {
   const payload = {
     name: metadata.name,
     version: metadata.version,
-    mcpTools: 108,
+    mcpTools: 122,
     inlinePngCharts: 7,
     offlineLabEngines: 10,
     showcase: SHOWCASE_URL,
@@ -55,7 +55,7 @@ function printShowcase(metadata, json, output) {
   };
   if (json) return output(JSON.stringify(payload, null, 2));
   output([
-    `MinecraftKit ${metadata.version} — Live Web Suite (108 MCP Tools · 7 PNG Charts · 9-Engine Lab)`,
+    `MCKit ${metadata.version}: examples, guides and tools`,
     `  Showcase : ${SHOWCASE_URL}`,
     `  Docs     : ${DOCS_URL}`,
     `  Atlas    : ${ATLAS_URL}`,
@@ -90,7 +90,7 @@ export function runCli(
       output(JSON.stringify(plan, null, 2));
     } else {
       output([
-        `MinecraftKit Anti-OOM Bot Plan (${plan.bots} bots on ${plan.hostRamGb} GB host)`,
+        `MCKit Anti-OOM Bot Plan (${plan.bots} bots on ${plan.hostRamGb} GB host)`,
         `  Strategy       : ${plan.strategy}`,
         `  Estimated RAM  : ${plan.estimatedRamMb} MB (vs ${plan.desktopTabsRamMb} MB desktop tabs — saves ${plan.ramSavingsPercent}%)`,
         `  Safe Budget    : ${plan.safeLocalBudgetMb} MB (${plan.fitsLocalHost ? "FITS LOCALLY" : "OFFLOAD TO CLOUD"})`,
@@ -108,7 +108,7 @@ export function runCli(
     return doctorExitCode(report);
   }
 
-  output(`${options.dryRun ? "Planning" : "Installing"} MinecraftKit ${metadata.version} for ${options.target} via the bundled verified bootstrap.`);
+  output(`${options.dryRun ? "Planning" : "Installing"} MCKit ${metadata.version} for ${options.target} via the bundled verified bootstrap.`);
   const result = runInstaller(options);
   if (result.error) error(result.error);
   return result.code;

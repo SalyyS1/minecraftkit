@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Salyyy MinecraftKit — Resource-Governed Headless Bot Pool Runner.
+ * MCKit — Resource-Governed Headless Bot Pool Runner.
  * Spawns N concurrent Tier-1 protocol bots with stagger delay, anti-OOM RAM guard,
  * and latency/RSS telemetry summary so stress-testing 10+ players never explodes
  * host RAM or steals desktop focus.

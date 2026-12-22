@@ -1,4 +1,4 @@
-"""Tests for MinecraftKit v5.8.0 HTML QA proof dual-PNG embedding and Protocol-aware E2E lifecycle."""
+"""Tests for MCKit v5.8.0 HTML QA proof dual-PNG embedding and Protocol-aware E2E lifecycle."""
 
 from __future__ import annotations
 

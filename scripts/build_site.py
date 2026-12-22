@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the MinecraftKit website into a folder:  python scripts/build_site.py OUT [--serve PORT]
+"""Build the MCKit website into a folder:  python scripts/build_site.py OUT [--serve PORT]
 
 English pages go to OUT/, Vietnamese pages to OUT/vi/. Every skill page is made from
 showcase/<id>/showcase.json (text, downloads, pictures) and the skill's guide in references/.
@@ -52,20 +52,21 @@ SKILLS = [s for _, group in GROUPS for s in group]
 SEASONS = {"spring": {"en": "Spring", "vi": "Xuân"}, "summer": {"en": "Summer", "vi": "Hạ"}, "autumn": {"en": "Autumn", "vi": "Thu"}, "winter": {"en": "Winter", "vi": "Đông"}}
 T = {
     "en": dict(start="Get started", showcase="Showcase", tools="MCP tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
-               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free for non-commercial use with credit. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", guide_note="", next="Next", prev="Previous",
+               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free with credit, also on servers that earn money. Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", guide_note="", next="Next", prev="Previous",
                skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", all="Every item is a real file you can download, install and change."),
     "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ MCP", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
-               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí cho mục đích phi thương mại, cần ghi nguồn. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
+               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
                skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
 }
 FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"
-LICENSE_NOTE = """MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
+LICENSE_NOTE = """MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
 
-You may use, change and share this for non-commercial purposes if you keep this credit.
-Code, shaders and plugins: PolyForm Noncommercial 1.0.0, https://polyformproject.org/licenses/noncommercial/1.0.0
-Maps, art and texts: CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
-Commercial use: ask first at https://github.com/SalyyS1/minecraftkit/issues
+Free to use, change and share, also on servers that earn money, under two conditions:
+1. Keep this credit where people can find it.
+2. Do not sell these files, changed or unchanged, alone or inside a paid product.
+Selling items, models or ranks inside your own server is fine.
 
+Full terms: LICENSE (code) and LICENSE-ASSETS (maps, art, texts) at the address above.
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 """
 # "build" is a name that ignore rules and tools treat as generated output
@@ -142,7 +143,7 @@ class Page:
 <script type="importmap">{json.dumps(THREE)}</script>
 </head><body>
 <a class="skip" href="#main">{E(t['skip'])}</a>
-<header class="top"><a class="brand" href="index.html"><img src="{self.up}logo.webp" alt="" width="30" height="30">MinecraftKit</a><nav aria-label="{E(t['menu'])}">{nav}</nav>{chooser}<a class="lang" href="{other}" hreflang="{other_lang}" data-lang="{other_lang}">{E(t['other'])}</a></header>
+<header class="top"><a class="brand" href="index.html"><img src="{self.up}logo.webp" alt="" width="30" height="30">MCKit</a><nav aria-label="{E(t['menu'])}">{nav}</nav>{chooser}<a class="lang" href="{other}" hreflang="{other_lang}" data-lang="{other_lang}">{E(t['other'])}</a></header>
 {body}
 <footer><p>{E(t['footer'])}</p><p><a href="{REPO}">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="{REPO}/releases">Releases</a> <a href="{REPO}#license">{E(t['license'])}</a></p></footer>
 <script type="application/json" id="words">{words}</script><script type="module" src="{self.up}site.js"></script>
@@ -240,7 +241,7 @@ class Page:
 <section><h2>{t['guide']}</h2>{f"<p>{E(t['guide_note'])}</p>" if t['guide_note'] else ''}<div>{self.guides(guides)}</div></section>
 {pager}</main></div>"""
         image = next((m["file"] for m in d.get("media", []) if not m["file"].endswith(".mp4")), "")
-        return self.shell(f"{sid}.html", f"{self.say(d['title'])} | {label[self.l]} | MinecraftKit", self.say(d["tagline"]), body, season, image, "showcase")
+        return self.shell(f"{sid}.html", f"{self.say(d['title'])} | {label[self.l]} | MCKit", self.say(d["tagline"]), body, season, image, "showcase")
 
     def gallery(self, data) -> str:
         t, out = self.t, []
@@ -249,14 +250,14 @@ class Page:
             if cards:
                 out.append(f'<section class="group"><h2>{E(name[self.l])}</h2><div class="cards">{cards}</div></section>')
         lead = {"en": "One imaginary server, Four Seasons, built skill by skill.", "vi": "Một server tưởng tượng tên Four Seasons, dựng lần lượt bằng từng skill."}[self.l]
-        return self.shell("showcase.html", "Showcase | MinecraftKit", lead, f'<main id="main" class="page"><h1>Showcase</h1><p class="tagline">{lead} {E(t["all"])}</p>{"".join(out)}</main>', active="showcase")
+        return self.shell("showcase.html", "Showcase | MCKit", lead, f'<main id="main" class="page"><h1>Showcase</h1><p class="tagline">{lead} {E(t["all"])}</p>{"".join(out)}</main>', active="showcase")
 
     def simple(self, active, data) -> str:
         text = (SITE / "pages" / f"{active}.{self.l}.md").read_text(encoding="utf-8")
         blocks = [b for b in text.split("\n\n") if b.strip()]
         title, intro = blocks[0].lstrip("# ").strip(), blocks[1].replace("`", "").replace("*", "")
         body = f'<div class="doc">{self.aside(active, data)}<main id="main" class="prose">{md(text, 0)}{self.tools() if active == "tools" else ""}</main></div>'
-        return self.shell(f"{active}.html", f"{title} | MinecraftKit", intro[:155], body, active=active)
+        return self.shell(f"{active}.html", f"{title} | MCKit", intro[:155], body, active=active)
 
     def tools(self) -> str:
         path, out = SITE / "tools.json", []
@@ -341,7 +342,7 @@ def build(out: Path) -> list[str]:
         for name, text in made.items():
             (out / prefix / name).write_text(text, encoding="utf-8")
             names.append(prefix + name)
-    moved = '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={0}"><title>MinecraftKit</title><a href="{0}">MinecraftKit</a>'
+    moved = '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={0}"><title>MCKit</title><a href="{0}">MCKit</a>'
     (out / "docs.html").write_text(moved.format("start.html"), encoding="utf-8")
     (out / "404.html").write_text(moved.format("/minecraftkit/"), encoding="utf-8")
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{URL}{n.removesuffix('index.html')}</loc></url>" for n in names) + "</urlset>\n", encoding="utf-8")

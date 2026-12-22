@@ -15,7 +15,7 @@ test("install forwards the selected target to the verified bootstrap", () => {
   assert.deepEqual(received, {
     command: "install", target: "claude", dryRun: true, json: false, releaseVersion: "2.2.1"
   });
-  assert.match(output[0], /Planning MinecraftKit/);
+  assert.match(output[0], /Planning MCKit/);
 });
 
 test("doctor returns structured JSON without invoking the installer", () => {
@@ -62,7 +62,7 @@ test("showcase prints live URLs in JSON and text mode", () => {
   });
   assert.equal(code, 0);
   const payload = JSON.parse(output[0]);
-  assert.equal(payload.mcpTools, 108);
+  assert.equal(payload.mcpTools, 122);
   assert.equal(payload.inlinePngCharts, 7);
   assert.equal(payload.offlineLabEngines, 10);
   assert.match(payload.showcase, /showcase\.html$/);

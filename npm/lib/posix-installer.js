@@ -217,7 +217,7 @@ export function selectReleaseAssets(release, requestedVersion = null) {
   const archive = archives[0];
   const archiveName = String(archive.name);
   const versionMatch = /^minecraftkit-(\d+\.\d+\.\d+)\.zip$/.exec(archiveName);
-  if (!versionMatch) throw new Error(`Unsafe MinecraftKit archive name: ${archiveName}`);
+  if (!versionMatch) throw new Error(`Unsafe MCKit archive name: ${archiveName}`);
   const assetVersion = versionMatch[1];
 
   const checksumName = `${archiveName}.sha256`;
@@ -357,7 +357,7 @@ function parseZipEntries(buffer) {
     throw new Error("Multi-disk ZIP archives are not supported.");
   }
   if (totalEntries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
-    throw new Error("ZIP64 archives are not supported for MinecraftKit release bundles.");
+    throw new Error("ZIP64 archives are not supported for MCKit release bundles.");
   }
   if (totalEntries > MAX_ARCHIVE_ENTRIES) {
     throw new Error(`Archive contains too many entries: ${totalEntries}`);
@@ -640,7 +640,7 @@ function acquireLocks(roots) {
         writeFileSync(join(lockDir, "pid"), `${process.pid}\n`, "utf8");
         acquired.push({ root, lockDir });
       } catch {
-        throw new Error(`Another MinecraftKit installation is already using root: ${root}`);
+        throw new Error(`Another MCKit installation is already using root: ${root}`);
       }
     }
     return acquired;
@@ -671,7 +671,7 @@ export function installFromSourceRoot({
 }) {
   const source = resolve(sourceRoot);
   if (!existsSync(join(source, "SKILL.md"))) {
-    throw new Error(`Invalid MinecraftKit source: ${source}`);
+    throw new Error(`Invalid MCKit source: ${source}`);
   }
   assertNoSymlinkAncestors(source);
   assertPhysicalTree(source, { skipExcluded: true });
@@ -788,7 +788,7 @@ export function installFromSourceRoot({
 
   const resolvedPython = pythonExecutable || resolvePython({ spawn })?.executable;
   if (!resolvedPython) {
-    throw new Error("Python 3.10+ was not found on PATH; install python3 before installing MinecraftKit.");
+    throw new Error("Python 3.10+ was not found on PATH; install python3 before installing MCKit.");
   }
 
   const locks = acquireLocks(destinationRoots);

@@ -1,8 +1,8 @@
-# MinecraftKit npm CLI
+# MCKit npm CLI
 
 ## Overview
 
-The `minecraftkit` npm package provides a short command surface for installing and diagnosing **Salyyy Minecraft Kit**. It is deliberately small and dependency-free: the package contains a byte-synchronized copy of the reviewed PowerShell bootstrap, while the bootstrap remains responsible for GitHub-release SHA-256 verification, bounded archive extraction and transactional installation.
+The `minecraftkit` npm package provides a short command surface for installing and diagnosing **MCKit**. It is deliberately small and dependency-free: the package contains a byte-synchronized copy of the reviewed PowerShell bootstrap, while the bootstrap remains responsible for GitHub-release SHA-256 verification, bounded archive extraction and transactional installation.
 
 ## Public usage
 

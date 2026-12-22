@@ -20,7 +20,7 @@ Choose the runtime before the authoring format. A Blockbench project is not itse
 
 ## MCP tools
 
-When the MinecraftKit MCP server is connected: `mc_studio_audit_3d_geometry` finds overlapping and flickering faces, `mc_studio_render_blockbench_gifs` renders any `.bbmodel`, `mc_studio_export_bb_plugin` converts to GeckoLib, `mc_studio_remake_model` repairs an existing file, `mc_studio_generate_3d_asset` lists ready-made presets. A preset is a starting point: compare it with the playbook before you hand it over.
+When the MCKit MCP server is connected: `mc_studio_audit_3d_geometry` finds overlapping and flickering faces, `mc_studio_render_blockbench_gifs` renders any `.bbmodel`, `mc_studio_export_bb_plugin` converts to GeckoLib, `mc_studio_remake_model` repairs an existing file, `mc_studio_generate_3d_asset` lists ready-made presets. A preset is a starting point: compare it with the playbook before you hand it over.
 
 ## Scope And Security
 

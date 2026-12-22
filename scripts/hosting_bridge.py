@@ -219,7 +219,7 @@ def build_hosting_connection_plan(
 
     reachability: dict[str, Any] | None = None
     if probe_reachability:
-        req = urllib.request.Request(base_url, headers={"User-Agent": "MinecraftKit-MCP/3.1"}, method="HEAD")
+        req = urllib.request.Request(base_url, headers={"User-Agent": "MCKit-MCP/3.1"}, method="HEAD")
         t0 = time.monotonic()
         try:
             with urllib.request.urlopen(req, timeout=4.0) as resp:
@@ -354,7 +354,7 @@ def execute_hosting_action(
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "User-Agent": "MinecraftKit-MCP/3.1",
+        "User-Agent": "MCKit-MCP/3.1",
     }
     data = json.dumps(body_obj).encode("utf-8") if body_obj is not None else None
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -797,7 +797,7 @@ def get_panel_websocket_plan(
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Accept": "application/json",
-                "User-Agent": "MinecraftKit-MCP/3.3",
+                "User-Agent": "MCKit-MCP/3.3",
             },
             method="GET",
         )
@@ -924,7 +924,7 @@ def verify_backup_plan(
         headers={
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
-            "User-Agent": "MinecraftKit-MCP/3.7",
+            "User-Agent": "MCKit-MCP/3.7",
         },
         method="GET",
     )

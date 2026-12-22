@@ -1,4 +1,4 @@
-"""Unit tests for MinecraftKit Bot QA Engine, Visual Capture, Hosting/2FA/SFTP, and Unified Suite."""
+"""Unit tests for MCKit Bot QA Engine, Visual Capture, Hosting/2FA/SFTP, and Unified Suite."""
 
 from __future__ import annotations
 

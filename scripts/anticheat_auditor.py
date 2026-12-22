@@ -2,7 +2,7 @@
 
 Audits GrimAC, Vulcan, Matrix, Polar, Spartan, and Negativity plugin stacks alongside
 RPG skill plugins (MythicMobs, MMOCore, MMOItems, ModelEngine), Geyser/Floodgate Bedrock
-crossplay, and MinecraftKit autonomous QA bot permissions.
+crossplay, and MCKit autonomous QA bot permissions.
 """
 
 from __future__ import annotations

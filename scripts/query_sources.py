@@ -1,4 +1,4 @@
-"""Query MinecraftKit's reviewed upstream source catalog without network access."""
+"""Query MCKit's reviewed upstream source catalog without network access."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
             limit=args.limit,
         )
     except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as error:
-        print(f"MinecraftKit source query failed: {error}", file=sys.stderr)
+        print(f"MCKit source query failed: {error}", file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps({"count": len(matches), "sources": matches}, indent=2, ensure_ascii=False, allow_nan=False))

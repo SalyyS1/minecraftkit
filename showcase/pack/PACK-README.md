@@ -42,7 +42,7 @@ A resource pack and a datapack for Minecraft Java 1.21.11. No mods and no plugin
 The RPG HUD reads scores. Set them from your own functions or plugin: `seasons.mana` (0-100), `seasons.quest` (0-4),
 `seasons.petals`, and `seasons.mira`, `seasons.koa`, `seasons.rowan` (0-20) for the companions. Health, food and
 direction are read from the player. Parts in the screen corners need the core shaders in this pack; if another pack
-of yours also changes `rendertype_text`, merge the two with `core_shader_kit.py` from MinecraftKit.
+of yours also changes `rendertype_text`, merge the two with `core_shader_kit.py` from MCKit.
 
 ## Vanilla files this pack replaces for every player
 
@@ -53,5 +53,5 @@ White boss bar (season bar frame), yellow boss bar (invisible carrier of the HUD
 Run `/function seasons:room/clear`, `/function seasons:gallery/clear`, `/function seasons:hud/hide` and `/function seasons:status/hide`, pick up your planters, then delete
 the datapack. Items keep working as plain vanilla items.
 
-All art was made for this pack. Use, change and share it for non-commercial purposes with credit: "MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit" (CC BY-NC 4.0; code: PolyForm Noncommercial 1.0.0). It contains no Mojang files.
+All art was made for this pack. Free with credit, also on servers that earn money: "MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit". Do not sell the files. It contains no Mojang files.
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

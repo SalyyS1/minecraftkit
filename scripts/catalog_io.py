@@ -1,4 +1,4 @@
-"""Shared deterministic I/O and validation helpers for MinecraftKit catalogs."""
+"""Shared deterministic I/O and validation helpers for MCKit catalogs."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Zero-dependency JSON-RPC 2.0 stdio MCP server for Salyyy Minecraft Kit."""
+"""Zero-dependency JSON-RPC 2.0 stdio MCP server for MCKit."""
 
 from __future__ import annotations
 
@@ -209,7 +209,7 @@ def _parse_catalog(value: Any, *, default: str) -> str:
 
 
 class CatalogStore:
-    """Lazy-loaded, read-only in-memory cache over MinecraftKit's offline JSON catalogs."""
+    """Lazy-loaded, read-only in-memory cache over MCKit's offline JSON catalogs."""
 
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
@@ -1298,7 +1298,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Generate a Docker Compose file for bots",
         "description": (
             "Generate a docker-compose file that lets test bots join your server once and print a summary. Run "
-            "it from a clone of the MinecraftKit repository, where the image is built. Returns the file text."
+            "it from a clone of the MCKit repository, where the image is built. Returns the file text."
         ),
         "inputSchema": {
             "type": "object",
@@ -1928,7 +1928,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "type": "object",
             "properties": {
                 "image": {"type": "string", "description": "Bot image that your cluster can pull; needed for kubernetes_job only."},
-                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MCKit repository to use; pin a commit for stable runs."},
                 "target": {"type": "string", "enum": list(cloud_grid_templates.SUPPORTED_TARGETS), "default": "github_actions", "description": "Where the bots should run."},
                 "server_host": {"type": "string", "description": "Server the bots join; must be reachable from there. Only name servers you run yourself."},
                 "server_port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
@@ -2098,7 +2098,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "type": "object",
             "properties": {
                 "accept_eula": {"type": "boolean", "default": False, "description": "Must be true: you accept https://aka.ms/MinecraftEULA for the test server."},
-                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MCKit repository to use; pin a commit for stable runs."},
                 "plugin_name": {"type": "string", "default": "MyPlugin", "description": "Plugin name used in the generated text."},
                 "build_tool": {"type": "string", "enum": ["gradle", "maven"], "default": "gradle", "description": "Build tool of the plugin project: gradle or maven."},
                 "platforms": {"type": "array", "items": {"type": "string"}, "description": "Only paper; for other servers use mc_suite_generate_mcstage_suite."},
@@ -2228,7 +2228,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Generate a Docker Compose test server",
         "description": (
             "Generate a docker-compose file with a Paper, Folia or Purpur server in offline mode, optional "
-            "Velocity, and bots that join it once. For local tests only; run it from a clone of the MinecraftKit "
+            "Velocity, and bots that join it once. For local tests only; run it from a clone of the MCKit "
             "repository. Returns the file text."
         ),
         "inputSchema": {
@@ -2808,7 +2808,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "type": "object",
             "properties": {
                 "accept_eula": {"type": "boolean", "default": False, "description": "Must be true: you accept https://aka.ms/MinecraftEULA for the test server."},
-                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MinecraftKit repository to use; pin a commit for stable runs."},
+                "kit_ref": {"type": "string", "default": "main", "description": "Branch, tag or commit of the MCKit repository to use; pin a commit for stable runs."},
                 "plugin_name": {"type": "string", "default": "MyPlugin", "description": "Plugin name used in the generated text."},
                 "build_tool": {"type": "string", "default": "gradle", "description": "Build tool of the plugin project: gradle or maven."},
                 "mc_version": {"type": "string", "default": "1.21.11", "description": "Must be the version the runner starts (1.21.11)."},
@@ -3960,7 +3960,7 @@ def _format_pack_tuple(fmt: tuple[int, int | None]) -> str:
 
 
 class MinecraftKitMcpServer:
-    """Pure-Python MCP server exposing MinecraftKit's offline catalogs over JSON-RPC 2.0."""
+    """Pure-Python MCP server exposing MCKit's offline catalogs over JSON-RPC 2.0."""
 
     def __init__(self, root: Path | None = None) -> None:
         self.store = CatalogStore(root or SCRIPTS_DIR.parent)
@@ -4177,7 +4177,7 @@ class MinecraftKitMcpServer:
             {
                 "uri": "minecraftkit://catalog/overview",
                 "name": "catalog-overview",
-                "title": "MinecraftKit Catalog Overview",
+                "title": "MCKit Catalog Overview",
                 "description": "JSON summary of indexed RPG plugins, Mojang release capabilities, and /mc:* engineering domains.",
                 "mimeType": "application/json",
             },
@@ -12225,12 +12225,12 @@ def main(argv: list[str] | None = None) -> int:
         "--root",
         type=Path,
         default=SCRIPTS_DIR.parent,
-        help="Path to the canonical MinecraftKit root directory.",
+        help="Path to the canonical MCKit root directory.",
     )
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if not (root / "data").is_dir():
-        print(f"MinecraftKit MCP server error: missing data directory under {root}", file=sys.stderr)
+        print(f"MCKit MCP server error: missing data directory under {root}", file=sys.stderr)
         return 2
     server = MinecraftKitMcpServer(root=root)
     reader, writer = _claim_protocol_streams()

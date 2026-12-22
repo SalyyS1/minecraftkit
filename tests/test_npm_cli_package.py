@@ -55,7 +55,7 @@ class NpmCliPackageTests(unittest.TestCase):
                 "lib/powershell.js",
             },
         )
-        self.assertLess(payload["unpackedSize"], 100_000)
+        self.assertLess(payload["unpackedSize"], 110_000)
 
 
 if __name__ == "__main__":

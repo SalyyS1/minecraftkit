@@ -1,7 +1,7 @@
 {
   "name": "minecraftkit",
   "version": "12.0.0",
-  "description": "Secure CLI installer and doctor for Salyyy Minecraft Kit.",
+  "description": "Secure CLI installer and doctor for MCKit.",
   "type": "module",
   "bin": {
     "minecraftkit": "bin/minecraftkit.js"
@@ -34,7 +34,7 @@
     "cli"
   ],
   "author": "SalyVn / Salyyy",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SalyyS1/minecraftkit.git"

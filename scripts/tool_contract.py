@@ -210,7 +210,7 @@ def describe_exception(error: BaseException) -> str:
     frame = traceback.extract_tb(error.__traceback__)[-1:] or None
     place = f" at {Path(frame[0].filename).name}:{frame[0].lineno}" if frame else ""
     return (f"{INTERNAL_ERROR_PREFIX} ({type(error).__name__}: {error}{place}). "
-            "This is a bug in MinecraftKit; please report it with the arguments you used.")
+            "This is a bug in MCKit; please report it with the arguments you used.")
 
 
 # --------------------------------------------------------------------------- results

@@ -1,4 +1,4 @@
-"""End-to-end loopback integration tests for MinecraftKit v5.1.0.
+"""End-to-end loopback integration tests for MCKit v5.1.0.
 
 Exercises:
   1. Pure-Python Minecraft wire protocol bot (Handshake -> SetCompression -> LoginSuccess

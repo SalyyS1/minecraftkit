@@ -1,4 +1,4 @@
-"""Regression checks for the shared Minecraft Kit web shell and the docs page."""
+"""Regression checks for the shared MCKit web shell and the docs page."""
 
 from __future__ import annotations
 

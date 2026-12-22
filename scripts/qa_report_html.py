@@ -215,7 +215,7 @@ def generate_qa_html_report(
       <div class="chat">{chat_html}</div>
     </section>
 
-    <footer>Written by MinecraftKit from the results it was given. "Not measured" means that nobody supplied a value.</footer>
+    <footer>Written by MCKit from the results it was given. "Not measured" means that nobody supplied a value.</footer>
   </div>
 </body>
 </html>
@@ -230,7 +230,7 @@ def generate_qa_html_report(
 
     badge_json = {
         "schemaVersion": 1,
-        "label": "MinecraftKit tests",
+        "label": "MCKit tests",
         "message": f"{verdict.replace('_', ' ')} {passed}/{total}" + (f" · {tps:.1f} TPS" if tps is not None else ""),
         "color": _BADGE_COLORS[verdict],
     }

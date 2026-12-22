@@ -1,4 +1,4 @@
-"""The drawing toolkit lives in scripts/pack_art.py of MinecraftKit; the source download carries a copy in tools/."""
+"""The drawing toolkit lives in scripts/pack_art.py of MCKit; the source download carries a copy in tools/."""
 import sys
 from pathlib import Path
 

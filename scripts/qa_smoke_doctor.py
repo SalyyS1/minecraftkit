@@ -1,4 +1,4 @@
-"""MinecraftKit Local Environment & Autonomous QA Readiness Doctor."""
+"""MCKit Local Environment & Autonomous QA Readiness Doctor."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any
 
 
 def detect_kit_version(root: Path) -> str:
-    """Resolve the MinecraftKit version dynamically from project metadata."""
+    """Resolve the MCKit version dynamically from project metadata."""
     pyproject = root / "pyproject.toml"
     if pyproject.is_file():
         try:

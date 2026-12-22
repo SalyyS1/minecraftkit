@@ -28,7 +28,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import bbb_publisher  # noqa: E402
 import omni_lint  # noqa: E402
 
-HTTP_USER_AGENT = "MinecraftKit (+https://github.com/SalyyS1/minecraftkit)"
+HTTP_USER_AGENT = "MCKit (+https://github.com/SalyyS1/minecraftkit)"
 PUBLISH_STATE_SCHEMA_VERSION = 2
 
 MODRINTH_API_BASE = "https://api.modrinth.com/v2"

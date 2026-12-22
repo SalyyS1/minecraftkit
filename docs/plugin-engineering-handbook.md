@@ -1,6 +1,6 @@
 # Production Minecraft Plugin Engineering Handbook
 
-Use `/mc:build` for build, runtime, database and release work. This handbook is the production decision map for Salyyy Minecraft Kit v2.1; focused recipes live in the linked root references.
+Use `/mc:build` for build, runtime, database and release work. This handbook is the production decision map for MCKit v2.1; focused recipes live in the linked root references.
 
 Maintainer identity / nametag: **SalyVn / Salyyy**.
 
@@ -24,7 +24,7 @@ Maintainer identity / nametag: **SalyVn / Salyyy**.
 This handbook uses three authority levels:
 
 - **[PLATFORM]** An upstream contract documented by Paper, Purpur, Gradle, Kotlin, a database vendor, SemVer, or a publishing platform. Version-sensitive contracts still need an exact target.
-- **[KIT]** A conservative Salyyy Minecraft Kit recommendation derived from those contracts. It is not an upstream rule.
+- **[KIT]** A conservative MCKit recommendation derived from those contracts. It is not an upstream rule.
 - **[PROJECT]** A choice that must be made from product scope, deployment, licensing and measured evidence.
 
 If a fact cannot be tied to the selected target, mark it `UNVERIFIED`. Never hard-code a universal “current” Java, Minecraft, Paper, Gradle or plugin version; accept those as compatibility inputs.

@@ -1,14 +1,14 @@
 # Headless Hosting Panel (2FA) & Atomic VPS SFTP Guide (EN / VI)
 
-Connect MinecraftKit to your **Pterodactyl, Pelican, Crafty Controller, PufferPanel, Multicraft, or Linux VPS** completely **off-screen** (zero browser popups, zero desktop window hijacking, zero leaked credentials).
+Connect MCKit to your **Pterodactyl, Pelican, Crafty Controller, PufferPanel, Multicraft, or Linux VPS** completely **off-screen** (zero browser popups, zero desktop window hijacking, zero leaked credentials).
 
-> **Tiếng Việt:** Hướng dẫn kết nối MinecraftKit tự động tới Hosting Panel (hỗ trợ cả **TOTP 2FA**) và **VPS SFTP** hoàn toàn chạy ngầm, không chiếm màn hình, tự động ẩn mật khẩu/token và tạo bản sao lưu `.mckit.bak` trước khi sửa file.
+> **Tiếng Việt:** Hướng dẫn kết nối MCKit tự động tới Hosting Panel (hỗ trợ cả **TOTP 2FA**) và **VPS SFTP** hoàn toàn chạy ngầm, không chiếm màn hình, tự động ẩn mật khẩu/token và tạo bản sao lưu `.mckit.bak` trước khi sửa file.
 
 ---
 
 ## 1. Security Model (Zero Leaks / Bảo mật tuyệt đối)
 
-| Safeguard | How MinecraftKit Enforces It |
+| Safeguard | How MCKit Enforces It |
 |---|---|
 | **Local Vault (`chmod 0600`)** | `mc_ops_profile_vault` stores profiles only on your machine with strict owner-only permissions and **always returns masked values** (`****`) to AI chat. |
 | **RFC 6238 TOTP 2FA** | Pure-Python HMAC-SHA1 6-digit OTP generator (`mc_hosting_connect_plan`) computes live 2FA codes locally from `env:MCKIT_TOTP_SECRET` without opening a browser or phone app. |

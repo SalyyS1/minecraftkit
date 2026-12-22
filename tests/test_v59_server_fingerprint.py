@@ -1,4 +1,4 @@
-"""Loopback E2E tests for MinecraftKit v5.9.0 75th MCP tool `mc_bot_fingerprint_server`."""
+"""Loopback E2E tests for MCKit v5.9.0 75th MCP tool `mc_bot_fingerprint_server`."""
 
 from __future__ import annotations
 

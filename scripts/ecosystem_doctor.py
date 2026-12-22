@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified SalyVn MinecraftKit + 10-Tool Ecosystem Readiness Scorecard."""
+"""Unified SalyVn MCKit + 10-Tool Ecosystem Readiness Scorecard."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Turnkey MCP tool bridge for vendored OmniFactory studio, devtest, world, ops, and publish engines.
 
-Exposes 14 self-validating MCP tools matching the MinecraftKit plugin bridge contract:
+Exposes 14 self-validating MCP tools matching the MCKit plugin bridge contract:
   - TOOL_DEFINITIONS: list[dict[str, Any]]
   - TOOL_NAMES: tuple[str, ...]
   - call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]

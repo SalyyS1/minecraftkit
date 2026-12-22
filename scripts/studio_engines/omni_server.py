@@ -34,7 +34,7 @@ try:
 except ModuleNotFoundError:  # only the server-jar and plugin downloads need it
     httpx = None  # type: ignore[assignment]
 
-USER_AGENT = "MinecraftKit (https://github.com/SalyyS1/minecraftkit)"
+USER_AGENT = "MCKit (https://github.com/SalyyS1/minecraftkit)"
 FILL_V3_BASE = "https://fill.papermc.io/v3"
 PURPUR_V2_BASE = "https://api.purpurmc.org/v2"
 MODRINTH_V2_BASE = "https://api.modrinth.com/v2"
