@@ -1,0 +1,252 @@
+{
+ "id": "boss_beast",
+ "name": {
+  "en": "Crescent Horn",
+  "vi": "Sừng Trăng"
+ },
+ "title": {
+  "en": "Warlord of the flooded fields",
+  "vi": "Lãnh chúa đồng ngập"
+ },
+ "scale": 1.0,
+ "hitbox": [
+  2.8,
+  5.0
+ ],
+ "health": 720,
+ "speed": 0.234,
+ "walk_speed": 2.4,
+ "bar": "#8FE9F4",
+ "phase2_at": 0.5,
+ "skills": [
+  {
+   "id": "skill_reap",
+   "name": {
+    "en": "Harvest Reap",
+    "vi": "Gặt Mùa"
+   },
+   "clip": "skill_reap",
+   "length": 3.2,
+   "cooldown": 6,
+   "range": [
+    0,
+    7
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.0,
+     "shape": "cone",
+     "radius": 6.5,
+     "angle": 150,
+     "damage": 7,
+     "push": 0.45,
+     "lift": 0.1,
+     "effect": "none",
+     "particle": "minecraft:enchanted_hit",
+     "sound": "minecraft:entity.player.attack.sweep"
+    },
+    {
+     "at": 1.55,
+     "shape": "cone",
+     "radius": 6.5,
+     "angle": 150,
+     "damage": 7,
+     "push": 0.45,
+     "lift": 0.1,
+     "effect": "none",
+     "particle": "minecraft:enchanted_hit",
+     "sound": "minecraft:entity.player.attack.sweep"
+    },
+    {
+     "at": 2.4,
+     "shape": "lane",
+     "width": 3.5,
+     "length": 8,
+     "damage": 11,
+     "push": 0.6,
+     "lift": 0.5,
+     "effect": "slow",
+     "particle": "minecraft:splash",
+     "sound": "minecraft:entity.generic.splash"
+    }
+   ]
+  },
+  {
+   "id": "skill_moonfall",
+   "name": {
+    "en": "Moonfall",
+    "vi": "Trăng Rơi"
+   },
+   "clip": "skill_moonfall",
+   "length": 3.1,
+   "cooldown": 11,
+   "range": [
+    2,
+    12
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.8,
+     "shape": "circle",
+     "radius": 7,
+     "damage": 13,
+     "push": 1.0,
+     "lift": 0.6,
+     "effect": "slow",
+     "particle": "minecraft:splash",
+     "sound": "minecraft:entity.generic.explode"
+    }
+   ]
+  },
+  {
+   "id": "skill_bellow",
+   "name": {
+    "en": "War Bellow",
+    "vi": "Tiếng Rống Xung Trận"
+   },
+   "clip": "skill_bellow",
+   "length": 3.0,
+   "cooldown": 18,
+   "range": [
+    0,
+    12
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.15,
+     "shape": "self",
+     "damage": 0,
+     "push": 0,
+     "lift": 0,
+     "effect": "heal",
+     "particle": "minecraft:heart",
+     "sound": "minecraft:entity.ravager.roar"
+    },
+    {
+     "at": 1.2,
+     "shape": "circle",
+     "radius": 8,
+     "damage": 4,
+     "push": 1.4,
+     "lift": 0.3,
+     "effect": "slow",
+     "particle": "minecraft:sonic_boom",
+     "sound": "minecraft:entity.warden.roar"
+    }
+   ]
+  },
+  {
+   "id": "skill_furrow",
+   "name": {
+    "en": "Moon Furrow",
+    "vi": "Luống Cày Trăng"
+   },
+   "clip": "skill_furrow",
+   "length": 3.0,
+   "cooldown": 8,
+   "range": [
+    3,
+    15
+   ],
+   "phase": 1,
+   "hits": [
+    {
+     "at": 1.3,
+     "shape": "lane",
+     "width": 3,
+     "length": 15,
+     "damage": 12,
+     "push": 0.8,
+     "lift": 0.55,
+     "effect": "slow",
+     "particle": "minecraft:splash",
+     "sound": "minecraft:item.hoe.till"
+    }
+   ]
+  },
+  {
+   "id": "skill_drum",
+   "name": {
+    "en": "Bronze War Drum",
+    "vi": "Trống Đồng Xuất Trận"
+   },
+   "clip": "skill_drum",
+   "length": 4.0,
+   "cooldown": 16,
+   "range": [
+    0,
+    10
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.45,
+     "shape": "circle",
+     "radius": 4.5,
+     "damage": 6,
+     "push": 0.5,
+     "lift": 0.35,
+     "effect": "none",
+     "particle": "minecraft:note",
+     "sound": "minecraft:block.bell.use"
+    },
+    {
+     "at": 1.95,
+     "shape": "ring",
+     "radius": 7,
+     "width": 3,
+     "damage": 7,
+     "push": 0.5,
+     "lift": 0.35,
+     "effect": "none",
+     "particle": "minecraft:note",
+     "sound": "minecraft:block.bell.use"
+    },
+    {
+     "at": 2.55,
+     "shape": "ring",
+     "radius": 10,
+     "width": 4,
+     "damage": 10,
+     "push": 0.8,
+     "lift": 0.5,
+     "effect": "blind",
+     "particle": "minecraft:splash",
+     "sound": "minecraft:block.bell.resonate"
+    }
+   ]
+  },
+  {
+   "id": "skill_gore",
+   "name": {
+    "en": "Horn Toss",
+    "vi": "Húc Tung"
+   },
+   "clip": "skill_gore",
+   "length": 2.8,
+   "cooldown": 8,
+   "range": [
+    0,
+    8
+   ],
+   "phase": 2,
+   "hits": [
+    {
+     "at": 1.35,
+     "shape": "lane",
+     "width": 4,
+     "length": 8,
+     "damage": 13,
+     "push": 0.6,
+     "lift": 1.0,
+     "effect": "none",
+     "particle": "minecraft:crit",
+     "sound": "minecraft:entity.goat.ram_impact"
+    }
+   ]
+  }
+ ]
+}

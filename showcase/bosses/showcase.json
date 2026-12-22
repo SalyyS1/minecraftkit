@@ -1,18 +1,18 @@
 {
  "id": "bosses",
  "skill": "mc-model",
- "source": "site/src",
+ "source": "showcase/bosses",
  "title": {
-  "en": "Bosses with skills and a second form",
-  "vi": "Boss có skill và hình thái thứ hai"
+  "en": "Five bosses that really fight",
+  "vi": "Năm con boss đánh thật"
  },
  "tagline": {
-  "en": "A storm dragon, a temple colossus and a nutcracker king. Six skills each, and each changes when it is half beaten.",
-  "vi": "Rồng bão, khổng lồ đền cổ và Vua Kẹp Hạt Dẻ. Mỗi con sáu skill, còn nửa máu là biến hình."
+  "en": "A storm dragon, a temple colossus, a road-works giant, a buffalo warlord and a nutcracker king. Six skills each, a second form, and a plugin that runs the fight.",
+  "vi": "Rồng bão, khổng lồ đền cổ, gã khổng lồ công trường, tướng quân trâu và Vua Kẹp Hạt Dẻ. Mỗi con sáu skill, có hình thái thứ hai, kèm plugin điều khiển trận đấu."
  },
  "what": {
-  "en": "Each boss is one Blockbench file: body, effects and up to 21 animation clips together. Every skill has a wind-up that players can read, a hit and a recovery. A small data file beside the model says when and where each hit lands, so that a plugin can play the fight.",
-  "vi": "Mỗi boss là một file Blockbench duy nhất, gồm cả thân, hiệu ứng và tối đa 21 clip chuyển động. Skill nào cũng có nhịp lấy đà để người chơi kịp né, nhịp ra đòn và nhịp hồi. File dữ liệu đi kèm ghi rõ đòn đánh vào giây nào, trúng vùng nào, để plugin dựng thành trận đấu."
+  "en": "Each boss is one Blockbench file: body, effects and all animation clips together. Every skill has a wind-up that players can read, a hit and a recovery. The plugin BossStage brings them to life on a Paper server: the boss walks, chooses its skills, warns with a red mark on the ground, hits, changes form at half health, falls and leaves loot.",
+  "vi": "Mỗi boss là một file Blockbench duy nhất, gồm cả thân, hiệu ứng và mọi chuyển động. Skill nào cũng có nhịp lấy đà để người chơi kịp né, nhịp ra đòn và nhịp hồi. Plugin BossStage đưa chúng vào server Paper: boss tự đi, tự chọn skill, báo trước bằng vệt đỏ trên mặt đất, ra đòn, biến hình khi còn nửa máu, gục ngã rồi rơi đồ."
  },
  "prompt": {
   "en": "Five bosses with skills: a storm dragon, an ancient one, a modern one, a beastman and one for Christmas.",
@@ -240,66 +240,291 @@
     ],
     "zoom": 0.95,
     "frame": "idle"
+   },
+   {
+    "file": "models/boss_modern.bbmodel",
+    "name": {
+     "en": "Red Light",
+     "vi": "Đèn Đỏ"
+    },
+    "poster": "media/bosses/modern.webp",
+    "download": "models/boss_modern.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "walk": {
+      "en": "Walk",
+      "vi": "Đi"
+     },
+     "spawn": {
+      "en": "Entrance",
+      "vi": "Xuất hiện"
+     },
+     "skill_piledriver": {
+      "en": "Pile Driver",
+      "vi": "Búa Đóng Cọc"
+     },
+     "skill_magnet": {
+      "en": "Scrap Magnet",
+      "vi": "Nam Châm Phế Liệu"
+     },
+     "skill_redlight": {
+      "en": "Red Light",
+      "vi": "Đèn Đỏ Quét Ngang"
+     },
+     "skill_cones": {
+      "en": "Cone Barrage",
+      "vi": "Mưa Cọc Tiêu"
+     },
+     "skill_greenlight": {
+      "en": "Green Light, Go!",
+      "vi": "Đèn Xanh, Chạy!"
+     },
+     "skill_overheat": {
+      "en": "Overheat",
+      "vi": "Quá Nhiệt"
+     },
+     "phase2": {
+      "en": "Second phase",
+      "vi": "Sang giai đoạn 2"
+     },
+     "idle2": {
+      "en": "Idle, phase 2",
+      "vi": "Đứng yên, giai đoạn 2"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Death",
+      "vi": "Gục ngã"
+     }
+    },
+    "sky": "#2a2438",
+    "ground": "",
+    "view": [
+     30,
+     12
+    ]
+   },
+   {
+    "file": "models/boss_beast.bbmodel",
+    "name": {
+     "en": "Crescent Horn",
+     "vi": "Sừng Trăng"
+    },
+    "poster": "media/bosses/beast.webp",
+    "download": "models/boss_beast.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "walk": {
+      "en": "Walk",
+      "vi": "Đi"
+     },
+     "spawn": {
+      "en": "Entrance",
+      "vi": "Xuất hiện"
+     },
+     "skill_reap": {
+      "en": "Harvest Reap",
+      "vi": "Gặt Mùa"
+     },
+     "skill_moonfall": {
+      "en": "Moonfall",
+      "vi": "Trăng Rơi"
+     },
+     "skill_bellow": {
+      "en": "War Bellow",
+      "vi": "Tiếng Rống Xung Trận"
+     },
+     "skill_furrow": {
+      "en": "Moon Furrow",
+      "vi": "Luống Cày Trăng"
+     },
+     "skill_drum": {
+      "en": "Bronze War Drum",
+      "vi": "Trống Đồng Xuất Trận"
+     },
+     "skill_gore": {
+      "en": "Horn Toss",
+      "vi": "Húc Tung"
+     },
+     "phase2": {
+      "en": "Second phase",
+      "vi": "Sang giai đoạn 2"
+     },
+     "idle2": {
+      "en": "Idle, phase 2",
+      "vi": "Đứng yên, giai đoạn 2"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Death",
+      "vi": "Gục ngã"
+     }
+    },
+    "sky": "#14343c",
+    "ground": "",
+    "view": [
+     25,
+     10
+    ]
    }
   ]
  },
  "files": [
   {
+   "file": "downloads/BossStage-1.0.0.jar",
+   "label": {
+    "en": "BossStage: the plugin with all five bosses and five villagers inside",
+    "vi": "BossStage: plugin có sẵn cả năm boss và năm dân làng"
+   },
+   "size": "4.3 MB"
+  },
+  {
+   "file": "downloads/BossStage-source.zip",
+   "label": {
+    "en": "Source of the plugin",
+    "vi": "Mã nguồn của plugin"
+   },
+   "size": "4.3 MB"
+  },
+  {
    "file": "models/boss_tempest.bbmodel",
    "label": {
-    "en": "Orzhakar, Blockbench model",
-    "vi": "Orzhakar, model Blockbench"
+    "en": "Orzhakar, The Unchained Storm, Blockbench model",
+    "vi": "Orzhakar, Cơn Bão Phá Xiềng, model Blockbench"
    },
    "size": "4.0 MB"
   },
   {
    "file": "models/boss_ancient.bbmodel",
    "label": {
-    "en": "Khorundal, Blockbench model",
-    "vi": "Khorundal, model Blockbench"
+    "en": "Khorundal, Warden of the Buried Sun, Blockbench model",
+    "vi": "Khorundal, Kẻ Canh Giữ Mặt Trời Ngủ Quên, model Blockbench"
+   },
+   "size": "3.3 MB"
+  },
+  {
+   "file": "models/boss_modern.bbmodel",
+   "label": {
+    "en": "Red Light, Blockbench model",
+    "vi": "Đèn Đỏ, model Blockbench"
+   },
+   "size": "2.2 MB"
+  },
+  {
+   "file": "models/boss_beast.bbmodel",
+   "label": {
+    "en": "Crescent Horn, Blockbench model",
+    "vi": "Sừng Trăng, model Blockbench"
    },
    "size": "3.3 MB"
   },
   {
    "file": "models/boss_yule.bbmodel",
    "label": {
-    "en": "Krakemund, Blockbench model",
-    "vi": "Krakemund, model Blockbench"
+    "en": "Krakemund, The Nutcracker King, Blockbench model",
+    "vi": "Krakemund, Vua Kẹp Hạt Dẻ, model Blockbench"
    },
    "size": "2.5 MB"
   }
  ],
  "media": [
   {
+   "file": "media/bosses/clip.mp4",
+   "alt": {
+    "en": "Fights with the bosses, filmed in the game",
+    "vi": "Các trận đánh boss, quay trong game"
+   }
+  },
+  {
+   "file": "media/bosses/game-overheat.webp",
+   "alt": {
+    "en": "The road-works giant overheats inside a ring of fire, in the game",
+    "vi": "Gã khổng lồ công trường quá nhiệt giữa vòng lửa, chụp trong game"
+   }
+  },
+  {
+   "file": "media/bosses/game-bellow.webp",
+   "alt": {
+    "en": "The buffalo warlord bellows, bamboo of light grows out of the ground, in the game",
+    "vi": "Tướng quân trâu rống lên, măng ánh sáng mọc khỏi mặt đất, chụp trong game"
+   }
+  },
+  {
+   "file": "media/bosses/game-redlight.webp",
+   "alt": {
+    "en": "A red mark shows where the laser will sweep, in the game",
+    "vi": "Vệt đỏ báo trước chỗ tia laser sắp quét qua, chụp trong game"
+   }
+  },
+  {
+   "file": "media/bosses/game-bossbar.webp",
+   "alt": {
+    "en": "Boss bar with name and title, in the game",
+    "vi": "Thanh máu boss có tên và danh hiệu, chụp trong game"
+   }
+  },
+  {
    "file": "media/bosses/tempest-skills.webp",
    "alt": {
-    "en": "The six skills of Orzhakar",
-    "vi": "Sáu skill của Orzhakar"
+    "en": "The six skills of Orzhakar, The Unchained Storm",
+    "vi": "Sáu skill của Orzhakar, Cơn Bão Phá Xiềng"
    }
   },
   {
    "file": "media/bosses/ancient-skills.webp",
    "alt": {
-    "en": "The six skills of Khorundal",
-    "vi": "Sáu skill của Khorundal"
+    "en": "The six skills of Khorundal, Warden of the Buried Sun",
+    "vi": "Sáu skill của Khorundal, Kẻ Canh Giữ Mặt Trời Ngủ Quên"
+   }
+  },
+  {
+   "file": "media/bosses/modern-skills.webp",
+   "alt": {
+    "en": "The six skills of Red Light",
+    "vi": "Sáu skill của Đèn Đỏ"
+   }
+  },
+  {
+   "file": "media/bosses/beast-skills.webp",
+   "alt": {
+    "en": "The six skills of Crescent Horn",
+    "vi": "Sáu skill của Sừng Trăng"
    }
   },
   {
    "file": "media/bosses/yule-skills.webp",
    "alt": {
-    "en": "The six skills of Krakemund",
-    "vi": "Sáu skill của Krakemund"
+    "en": "The six skills of Krakemund, The Nutcracker King",
+    "vi": "Sáu skill của Krakemund, Vua Kẹp Hạt Dẻ"
    }
   }
  ],
  "install": {
   "en": [
-   "Open the `.bbmodel` in Blockbench to look at it or change it.",
-   "Every clip can be saved as a GIF here: choose the clip, turn the model, press GIF."
+   "You need Paper 1.21.11. Put [BetterModel](https://modrinth.com/plugin/bettermodel) into `plugins/`: 2.2.0 for Java 21, 3.x for Java 25.",
+   "Put `BossStage-1.0.0.jar` beside it and start the server.",
+   "Give players the resource pack that BetterModel writes to `plugins/BetterModel/build.zip`.",
+   "Stand on flat ground and type `/boss spawn boss_modern`. `/boss list` shows all of them, `/boss stop` clears the stage."
   ],
   "vi": [
-   "Mở file `.bbmodel` bằng Blockbench để xem hoặc chỉnh sửa.",
-   "Clip nào cũng tải được dạng GIF ngay tại đây: chọn clip, xoay model rồi bấm GIF."
+   "Cần Paper 1.21.11. Chép [BetterModel](https://modrinth.com/plugin/bettermodel) vào `plugins/`: bản 2.2.0 cho Java 21, bản 3.x cho Java 25.",
+   "Chép `BossStage-1.0.0.jar` vào cùng chỗ rồi khởi động server.",
+   "Cho người chơi tải resource pack mà BetterModel tạo ra ở `plugins/BetterModel/build.zip`.",
+   "Đứng ở chỗ đất phẳng, gõ `/boss spawn boss_modern`. `/boss list` xem cả danh sách, `/boss stop` dọn sân."
   ]
  },
  "how": {
@@ -307,32 +532,38 @@
    "The outline comes first. Each boss was judged as a flat shadow from three sides before it got a texture.",
    "Feet stay where they step: the generator solves the legs, so body and breath can move freely.",
    "Tails, chains, beards and bells follow with a spring of their own and arrive late.",
-   "The second form changes the outline: the seal breaks, the stone shell orbits, antlers of ice grow."
+   "The second form changes the outline: the seal breaks, the stone shell orbits, antlers of ice grow.",
+   "A small data file beside each model says at which second and in which shape every hit lands. Copy one, change the numbers, and you have a boss of your own."
   ],
   "vi": [
    "Dáng trước, chi tiết sau: mỗi con được soi dưới dạng cái bóng một màu từ ba phía rồi mới vẽ texture.",
    "Chân đặt đâu đứng yên đó, không trượt: bộ sinh tự giải khớp chân nên thân vẫn nhún và thở thoải mái.",
    "Đuôi, xích, râu và chuông có độ đàn hồi riêng, luôn tới trễ một nhịp.",
-   "Hình thái hai đổi hẳn dáng: phong ấn vỡ, vỏ đá bay vòng quanh, sừng băng mọc ra."
+   "Hình thái hai đổi hẳn dáng: phong ấn vỡ, vỏ đá bay vòng quanh, sừng băng mọc ra.",
+   "Mỗi model có một file dữ liệu nhỏ ghi đòn nào trúng vào giây nào, trong vùng nào. Chép ra, đổi số là bạn có boss của riêng mình."
   ]
  },
  "tested": {
   "en": [
-   "Every clip played and checked frame by frame in the viewer on this page.",
-   "Cube sizes, angles, bone names, loops and the hit times of all skills checked by script."
+   "Paper 1.21.11 with a real client: every skill of all five bosses, and one full fight each against a survival player controlled by a bot.",
+   "No plugin errors in the log, and nothing left behind after a fight or after `/boss stop` in the middle of a skill.",
+   "Walking speed measured in the game, so that feet do not slide."
   ],
   "vi": [
-   "Mọi clip đã phát và soi từng khung hình trong trình xem ở trang này.",
-   "Kích thước khối, góc xoay, tên xương, vòng lặp và thời điểm ra đòn đều được kiểm bằng script."
+   "Paper 1.21.11 với Minecraft thật: chạy hết skill của cả năm con, mỗi con một trận trọn vẹn với người chơi sinh tồn do bot điều khiển.",
+   "Log không có lỗi plugin, và không sót lại gì sau trận đấu hay khi gõ `/boss stop` giữa chừng skill.",
+   "Tốc độ đi được đo ngay trong game để chân boss không trượt."
   ]
  },
  "limits": {
   "en": [
-   "Not yet tried on a server: the plugin that plays the fights is in the making.",
+   "Not tried yet with several players at once or on uneven ground: give the boss a flat arena.",
+   "Players in spectator mode see the hidden iron golem as a ghost.",
    "In the largest falls some parts dip a little into the ground."
   ],
   "vi": [
-   "Chưa chạy thử trên server: plugin điều khiển trận đấu đang được làm.",
+   "Chưa thử với nhiều người chơi cùng lúc hay trên đất gồ ghề: nên cho boss một sân phẳng.",
+   "Người ở chế độ khán giả sẽ thấy bóng mờ của con golem sắt làm thân ẩn.",
    "Ở vài cú ngã mạnh, một số bộ phận lún nhẹ xuống đất."
   ]
  }

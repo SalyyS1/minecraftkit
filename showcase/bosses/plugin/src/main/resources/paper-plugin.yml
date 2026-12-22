@@ -1,0 +1,16 @@
+name: BossStage
+version: '${version}'
+main: io.github.salyys1.bossstage.BossStage
+api-version: '${apiVersion}'
+description: Plays animated Blockbench bosses and characters with BetterModel.
+authors: [SalyVn, Salyyy]
+dependencies:
+  server:
+    BetterModel:
+      load: BEFORE
+      required: true
+      join-classpath: true
+permissions:
+  bossstage.admin:
+    description: Spawn, preview and stop bosses and characters.
+    default: op

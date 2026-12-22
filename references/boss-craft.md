@@ -2,7 +2,8 @@
 
 For creatures with phases and several attacks. Read [model-craft-playbook.md](model-craft-playbook.md) first; shapes, textures and the
 library `scripts/model_kit.py` are explained there. Finished examples with source: `site/src/boss_*.py`, `site/models/boss_*.bbmodel`,
-data in `showcase/bosses/data/`, and the Paper plugin BossStage in `showcase/bosses/plugin/` that plays them.
+data in `showcase/bosses/data/`, and the Paper plugin BossStage in `showcase/bosses/plugin/` that plays them (`/boss spawn`, `/boss skill`, `/boss npc`; own bosses go into
+`plugins/BossStage/`).
 
 ## Order of work
 
