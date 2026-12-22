@@ -1,3 +1,6 @@
+/* Moc, the kit's own pixel letters (scripts/pixel_font.py). One pixel is a 20th of the font size: sizes in steps of 20px stay sharp. */
+@font-face{font-family:Moc;src:url(fonts/moc-heavy.woff) format('woff');size-adjust:160%;ascent-override:62%;descent-override:16%;line-gap-override:0%;font-display:swap}
+@font-face{font-family:'Moc Light';src:url(fonts/moc-display.woff) format('woff');size-adjust:160%;ascent-override:62%;descent-override:16%;line-gap-override:0%;font-display:swap}
 /* The whole site takes its colours from one season, set on <html data-season>. */
 :root{--sky:#f9dbe5;--bg:#fff8fa;--panel:#fce9ef;--ink:#33202a;--soft:#6d4f5d;--line:#efcdd9;--go:#b23464;--on:#fff;--leaf:#4c7a3a;--code:#2c1b25;--codeink:#fbe6ee;--note:#e59ab5;color-scheme:light}
 [data-season=summer]{--sky:#bfe9f0;--bg:#f5fcfb;--panel:#e0f4f1;--ink:#0d2f33;--soft:#3d6266;--line:#bfe0dc;--go:#0b716c;--leaf:#8a5a13;--code:#0b2b30;--codeink:#dcf5f2;--note:#7fd6cd}
@@ -6,10 +9,10 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 'Be Vietnam Pro',system-ui,sans-serif;transition:background-color .6s,color .6s}
-h1,h2,h3{font-family:'Dela Gothic One','Be Vietnam Pro',sans-serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance;overflow-wrap:break-word}
-h1{font-size:clamp(34px,4.8vw,60px)}
-h2{font-size:clamp(23px,2.6vw,32px)}
-h3{font-size:21px}
+h1,h2,h3{font-family:Moc,'Be Vietnam Pro',sans-serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance;overflow-wrap:break-word}
+h1{font-size:40px;font-size:round(clamp(40px,4.4vw,60px),20px)}
+h2{font-size:20px;font-size:round(clamp(20px,2.4vw,40px),20px)}
+h3{font-size:20px}
 p,ul,ol,figure,blockquote{margin:0}
 a{color:var(--go);text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
@@ -24,7 +27,7 @@ code,pre{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.88em}
 .top a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 .top nav{display:flex;flex-wrap:wrap;gap:4px 22px}
 .top nav a:hover,.top nav a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
-.top .brand{display:flex;align-items:center;gap:10px;font:400 18px 'Dela Gothic One',sans-serif}
+.top .brand{display:flex;align-items:center;gap:10px;font:400 20px 'Moc Light',sans-serif}
 .brand img{border-radius:6px}
 .lang{margin-left:auto;padding:6px 4px}
 .seasons{display:flex;gap:6px;margin-left:auto}
@@ -90,7 +93,7 @@ h3 a:hover{text-decoration:underline}
 main{min-width:0}
 .doc main{padding:36px 0 80px;display:grid;gap:34px;align-content:start;grid-template-columns:minmax(0,1fr)}
 .title{display:grid;gap:10px}
-.doc h1{font-size:clamp(31px,4.2vw,50px)}
+.doc h1{font-size:40px;font-size:round(clamp(40px,3.6vw,60px),20px)}
 .skill-id{font:15px 'JetBrains Mono',monospace;color:var(--leaf)}
 .doc section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 48px;align-items:start}
@@ -129,7 +132,7 @@ figcaption{padding-top:8px}
 .guide>div{padding:4px 0 30px}
 .prose{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .doc main.prose{gap:18px}
-.prose h2{margin-top:24px;font-size:27px}
+.prose h2{margin-top:24px;font-size:20px}
 .prose h3{margin-top:16px;font-size:20px}
 .prose h4,.prose h5{font:700 17px 'Be Vietnam Pro',sans-serif;margin:8px 0 0}
 .wide{overflow-x:auto}
@@ -162,11 +165,11 @@ footer a{margin-right:16px}
  .top{gap:6px 9px;padding:10px 16px}
  .top nav{order:5;width:100%;gap:2px 18px}
  .top nav a{padding:6px 0}
- .top .brand{font-size:16px;gap:8px}
+ .top .brand{font-size:20px;gap:8px}
  .seasons{gap:3px}
  .seasons button{width:25px;height:25px;border-radius:6px}
  .top .lang{font-size:13.5px;padding:6px 0}
- .top .brand{font-size:15px}
+ .top .brand{font-size:20px}
  .guide summary small{display:block;margin:4px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

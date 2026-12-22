@@ -20,9 +20,9 @@
 /* The tour */
 .tour{position:relative;background:var(--paper,#f4a3ba)}
 .stick{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--paper,#f4a3ba)}
-.word{position:absolute;left:50%;top:43%;font:400 min(calc(108vw / var(--n)),66svh)/1.3 'Dela Gothic One',sans-serif;color:var(--word,#c92f63);white-space:nowrap;will-change:transform;user-select:none}
+.word{position:absolute;left:50%;top:48%;font:400 min(calc(108vw / var(--n)),56svh)/1.3 Moc,sans-serif;color:var(--word,#c92f63);white-space:nowrap;will-change:transform;user-select:none}
 .word span{display:block}
-.word:first-child{top:38%}
+.word:first-child{top:46%}
 .word:nth-child(n+2){transform:translate(-50%,100svh)}
 .stage3d{position:absolute;inset:0}
 .stage3d canvas{width:100%;height:100%;display:block}
@@ -41,7 +41,7 @@
 .opening{height:100svh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px clamp(24px,5vw,90px);align-items:end;padding-bottom:clamp(20px,4.4svh,44px)}
 .pitch,.desk,.label{pointer-events:auto}
 .pitch{display:grid;gap:12px}
-.pitch h1{font-size:clamp(38px,5.2vw,82px);line-height:1.04}
+.pitch h1{font-size:40px;font-size:round(clamp(40px,4.6vw,80px),20px);line-height:1.04}
 .pitch p{font-size:18px;max-width:33em;font-weight:500;margin:0}
 .desk{display:grid;gap:12px}
 .desk .chat{min-height:104px;font-size:clamp(16px,1.35vw,20px);padding-block:18px}
@@ -54,7 +54,7 @@
 .label{transform:translateY(calc(50svh - 50% - 34px));width:min(430px,100%)}
 .step:nth-child(odd) .label{margin-left:auto}
 .answer{background:#fff;padding:22px 26px 26px;display:grid;gap:10px;clip-path:var(--notch);margin-top:8px}
-.label h2{font-size:clamp(27px,2.7vw,38px)}
+.label h2{font-size:20px;font-size:round(clamp(20px,2.6vw,40px),20px)}
 .answer p{font-size:16.5px;margin:0}
 .step:nth-child(5) .label{transform:translateY(calc(50svh - 50% - 84px))}
 
@@ -65,11 +65,11 @@
 .reel.on .panel{position:absolute;inset:0}
 .panel video,.dragon{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cap{position:absolute;left:0;bottom:0;background:var(--c);padding:24px clamp(20px,3.4vw,52px) 24px;width:min(600px,100%);box-sizing:border-box;display:grid;gap:10px;clip-path:polygon(0 0,calc(100% - 48px) 0,calc(100% - 48px) 16px,calc(100% - 32px) 16px,calc(100% - 32px) 32px,calc(100% - 16px) 32px,calc(100% - 16px) 48px,100% 48px,100% 100%,0 100%)}
-.cap h2{font-size:clamp(30px,3.5vw,54px);line-height:1.06;padding-right:40px}
+.cap h2{font-size:40px;font-size:round(clamp(40px,3.2vw,60px),20px);line-height:1.06;padding-right:40px}
 .cap p{margin:0;font-size:16px;max-width:36em}
 .cap a{color:#fff;font-weight:600;justify-self:start;padding:8px 0;text-underline-offset:5px}
 .giant~.cap{background:none}
-.giant{position:absolute;left:50%;top:36%;translate:-50% -50%;font:400 min(calc(108vw / var(--n)),58svh)/1.3 'Dela Gothic One',sans-serif;color:#c4552a;white-space:nowrap}
+.giant{position:absolute;left:50%;top:50%;translate:-50% -50%;font:400 min(calc(108vw / var(--n)),50svh)/1.3 Moc,sans-serif;color:#c4552a;white-space:nowrap}
 .more{margin:0;background:#1b1626;text-align:center;font-size:clamp(19px,2vw,26px)}
 .more a{display:block;color:#fff;font-weight:600;padding:34px 20px;text-underline-offset:7px}
 .more a:hover{background:#2b2440}
@@ -77,10 +77,10 @@
 .proof{background:#100b2a;color:#fff;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch}
 .proof>img{width:100%;height:100%;object-fit:cover;min-height:72vh}
 .proof>div{padding:clamp(40px,6vw,90px) clamp(20px,4vw,60px);display:grid;gap:18px;align-content:center}
-.proof h2{font-size:clamp(30px,3.8vw,58px);line-height:1.1}
+.proof h2{font-size:40px;font-size:round(clamp(40px,3.4vw,60px),20px);line-height:1.1}
 .proof p{font-size:18px;margin:0}.proof a{color:#9fe0ff}
 .end{background:var(--end,#f5b92e);transition:background-color .9s;color:#1b1626;min-height:100svh;padding:clamp(90px,12vw,170px) clamp(16px,5vw,72px);display:grid;gap:26px;align-content:center;justify-items:start}
-.end h2{font-size:clamp(40px,8.2vw,132px);line-height:1.02}
+.end h2{font-size:40px;font-size:round(clamp(40px,7vw,120px),20px);line-height:1.02}
 .end .chat{width:min(980px,100%);box-sizing:border-box;font-size:clamp(18px,2.2vw,32px);min-height:4.4em;padding:.9em 1em .9em 2.1em}
 .end .chat::before{left:.9em}
 .end .cmd{border-radius:0;clip-path:var(--notch);width:min(640px,100%);font-size:18px}
@@ -94,4 +94,4 @@
 .answer{padding:18px 20px 20px}.of-dialog video{object-fit:contain;height:66%}.proof{grid-template-columns:minmax(0,1fr)}.proof>img{min-height:52vh}
 .finder{inset:12svh 5vw 40svh}.hud b{width:324px;scale:.86;transform-origin:bottom;display:none}
 }
-@media(max-height:640px) and (min-width:761px){.pitch h1{font-size:clamp(32px,4vw,48px)}.pitch p{font-size:16px}.desk .chat{min-height:84px;padding-block:12px}}
+@media(max-height:640px) and (min-width:761px){.pitch h1{font-size:40px}.pitch p{font-size:16px}.desk .chat{min-height:84px;padding-block:12px}}
