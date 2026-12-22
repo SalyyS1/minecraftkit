@@ -26,6 +26,10 @@ Trong Claude Code, bạn cũng có thể bắt đầu bằng `/mc`. Viết sai c
 
 Chín bản đầu tiên, mỗi bản dựng từ một câu: phố đèn lồng, tông môn tu tiên, vịnh viking, miền viễn tây, đảo kẹo, làng nấm, thiên đường, bệnh viện bỏ hoang, chợ Giáng sinh. Từ đó bạn sửa tiếp bằng lời.
 
+![Phố đèn lồng nhìn từ mắt người chơi trong Minecraft](media/start/lantern-town.webp)
+
+Còn đây là lúc vào game, ngay sau câu "hội an phố cổ đèn lồng có nhiệm vụ". Chưa chỉnh gì thêm.
+
 ## 3. Cứ thế nói tiếp
 
 | Bạn nói | Bạn nhận được |

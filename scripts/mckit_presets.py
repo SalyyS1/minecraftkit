@@ -127,7 +127,7 @@ PRESETS = {
         ("vignette", "wave", "void"), ("Sunken City", "Thành Phố Dưới Biển")),
     "vietnam": _p("vietnam vietnamese hoian hoi_an hội_an phố_cổ việt_nam đèn_lồng miền_tây sông_nước chợ_nổi áo_dài cố_đô huế lantern_town floating_market paper_lanterns", "autumn", "lacquer", "blossom", "wood burgundy blood paper gold",
         (("bamboo_spear", "spear", {}, "Bamboo Spear", "Giáo Tre"), ("lotus_fan", "fan", {}, "Lotus Fan", "Quạt Hoa Sen")),
-        ("lotus", "cloth", "conical", "feather", "Lotus", "Hoa Sen"), ("thrust", "spin", "petal", "gather"), ("lamp", "Silk Lantern", "Đèn Lồng Lụa"),
+        ("lotus", "cloth", "conical", "feather", "Lotus", "Hoa Sen"), ("thrust", "spin", "petal", "gather"), ("firefly_jar", "River Lantern", "Hoa Đăng"),
         ("Lan", dict(skin="fair", hair={"style": "long", "color": "black"}, headwear="straw_hat", clothes={"style": "robe", "color": "blood", "trim": "gold"}, background="rays", lashes=True),
          "Choose a lantern and make a wish. The river carries it for you, free of charge.", "Chọn một chiếc đèn rồi ước đi. Sông chở điều ước giúp bạn, không lấy tiền."),
         _land("hoian", "hoian", "palm", "covered bridge", "river", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("stone_bricks", "bricks"), ("bricks", "andesite"), "stone_brick", "yellow", ("red", "yellow"), "fruit", {"grass": "#8FBF55", "leaf": "#5FA04A"}, "shrine", "#F3D9B4", extra=("village",), things=("lanterns",)),

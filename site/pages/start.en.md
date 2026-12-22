@@ -26,6 +26,10 @@ In Claude Code you can also start with `/mc`. Spelling does not matter, and any 
 
 Nine first drafts, each from one sentence: a lantern town, a cultivation sect, a Viking bay, the Wild West, candy land, a toadstool village, heaven, an abandoned hospital, a Christmas market. You shape them from there by talking.
 
+![The lantern town through the eyes of a player in Minecraft](media/start/lantern-town.webp)
+
+And this is the game, right after the sentence "old town of Hoi An with lanterns and quests". Nothing was changed by hand.
+
 ## 3. Keep talking
 
 | You say | You get |
