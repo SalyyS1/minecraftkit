@@ -1,0 +1,141 @@
+{
+  "id": "minestom",
+  "skill": "mc-core",
+  "title": {
+    "en": "Petal Rush: a whole server that is one game",
+    "vi": "Petal Rush: cả máy chủ là một trò chơi"
+  },
+  "tagline": {
+    "en": "Gather blossoms against your friends and a cheeky fox. One file, no Paper, no plugins.",
+    "vi": "Thi nhặt hoa với bạn bè và một chú cáo tinh ranh. Chỉ một file, không cần Paper, không cần plugin."
+  },
+  "what": {
+    "en": "The wind has scattered Mira's blossoms over the spring island, and you have 90 seconds to gather the most. It is a complete round-based game with lobby, countdown, winner and reset, written with Minestom, a library for servers without vanilla Minecraft inside. The map, resource packs, dialog look and screen effects of the other showcases run on it unchanged.",
+    "vi": "Gió cuốn hoa của Mira bay khắp đảo mùa xuân, và bạn có 90 giây để nhặt được nhiều nhất. Đây là một minigame hoàn chỉnh, có sảnh chờ, đếm ngược, công bố người thắng rồi tự chơi lại, viết bằng Minestom, thư viện làm máy chủ không có sẵn luật chơi vanilla. Map, resource pack, kiểu hội thoại và hiệu ứng màn hình của các showcase khác chạy trên đó mà không phải sửa gì."
+  },
+  "prompt": {
+    "en": "Use mc-core to make a small Minestom server for 1.21.11: a round-based blossom hunt for 1 to 8 players on our spring island.",
+    "vi": "Dùng mc-core làm một máy chủ Minestom nhỏ cho 1.21.11: minigame nhặt hoa theo vòng cho 1 đến 8 người trên đảo mùa xuân."
+  },
+  "files": [
+    {
+      "file": "PetalRush-1.0.0.jar",
+      "label": {
+        "en": "The server, ready to run (Java 25)",
+        "vi": "Máy chủ chạy được ngay (Java 25)"
+      },
+      "size": "10 MB",
+      "url": "https://github.com/SalyyS1/minecraftkit/releases/download/v13.0.0/PetalRush-1.0.0.jar"
+    },
+    {
+      "file": "downloads/PetalRush-source.zip",
+      "label": {
+        "en": "Source code, Gradle project",
+        "vi": "Mã nguồn, project Gradle"
+      },
+      "size": "754 KB"
+    }
+  ],
+  "media": [
+    {
+      "file": "media/minestom/clip.mp4",
+      "alt": {
+        "en": "Countdown, a round on the plaza, and the winner",
+        "vi": "Đếm ngược, một vòng chơi ở quảng trường và người thắng"
+      }
+    },
+    {
+      "file": "media/minestom/play.webp",
+      "alt": {
+        "en": "Players race for the blossoms around the great cherry tree",
+        "vi": "Người chơi đua nhau nhặt hoa quanh cây anh đào lớn"
+      }
+    },
+    {
+      "file": "media/minestom/dialog.webp",
+      "alt": {
+        "en": "Mira explains the rules in a skinned dialog",
+        "vi": "Mira giới thiệu luật chơi trong bảng hội thoại có giao diện riêng"
+      }
+    },
+    {
+      "file": "media/minestom/start.webp",
+      "alt": {
+        "en": "The start line while the blossom curtain opens",
+        "vi": "Vạch xuất phát khi màn hoa vừa mở ra"
+      }
+    },
+    {
+      "file": "media/minestom/winner.webp",
+      "alt": {
+        "en": "The end of a round",
+        "vi": "Kết thúc một vòng chơi"
+      }
+    },
+    {
+      "file": "media/minestom/island.webp",
+      "alt": {
+        "en": "The spring island, loaded from its schematic",
+        "vi": "Đảo mùa xuân, nạp từ file schematic"
+      }
+    }
+  ],
+  "install": {
+    "en": [
+      "Install Java 25 and put `PetalRush-1.0.0.jar` into an empty folder.",
+      "Run `java -jar PetalRush-1.0.0.jar`. Type `stop` to close it.",
+      "In Minecraft 1.21.11 choose Multiplayer, Direct Connection, `localhost`. Accept the resource packs and press \"I'm ready\".",
+      "To play with friends, set `address` and `pack-address` in `petal-rush.properties`; the file explains each line."
+    ],
+    "vi": [
+      "Cài Java 25 rồi để `PetalRush-1.0.0.jar` vào một thư mục trống.",
+      "Chạy `java -jar PetalRush-1.0.0.jar`. Gõ `stop` để tắt.",
+      "Trong Minecraft 1.21.11 chọn Chơi mạng, Kết nối trực tiếp, nhập `localhost`. Đồng ý tải resource pack rồi bấm \"Sẵn sàng\".",
+      "Muốn chơi cùng bạn bè, sửa `address` và `pack-address` trong `petal-rush.properties`; trong file có giải thích từng dòng."
+    ]
+  },
+  "how": {
+    "en": [
+      "All rules live in one class without a Minestom import. Its tests play whole rounds in milliseconds.",
+      "The map is a schematic, read into chunks at start. A search from the arrival point finds every place a player can walk to, so no blossom lands on a roof.",
+      "The dialog, the biome and the dimension are data pack files, read by Minestom's own codecs.",
+      "The fox uses Minestom's path finding: nearest blossom, a new goal after six seconds, dizzy when hit.",
+      "Texts follow the language of the player's game, English or Vietnamese."
+    ],
+    "vi": [
+      "Toàn bộ luật chơi nằm trong một lớp không dùng gì của Minestom. Test chơi hết cả vòng chỉ trong vài mili giây.",
+      "Map là file schematic, được đọc vào chunk lúc khởi động. Server dò từ điểm xuất phát để tìm mọi chỗ người chơi đi tới được, nên không có bông hoa nào rơi trên mái nhà.",
+      "Bảng hội thoại, biome và dimension là file data pack, đọc bằng codec có sẵn của Minestom.",
+      "Chú cáo dùng chức năng tìm đường của Minestom: chạy tới bông hoa gần nhất, sau sáu giây không tới được thì đổi mục tiêu, bị đánh thì choáng.",
+      "Chữ hiển thị theo ngôn ngữ trong game của người chơi, tiếng Anh hoặc tiếng Việt."
+    ]
+  },
+  "tested": {
+    "en": [
+      "Real 1.21.11 client: packs, dialog, ready button, countdown, blossoms, dash, golden blossom, winner and reset. Pictures and clip come from that game, with other players played by bots.",
+      "26 automated tests; the ones for the game play whole rounds on a real Minestom process without a network.",
+      "20 headless players at once, three runs. Ready 2 to 3 seconds after the start, about 300 MB of memory. Paper with the same island: 7.5 to 12 seconds and 0.9 to 1.3 GB.",
+      "Behind a Velocity 4.4.2 proxy: joining through it works, joining past it is refused."
+    ],
+    "vi": [
+      "Client 1.21.11 thật: resource pack, bảng hội thoại, nút sẵn sàng, đếm ngược, nhặt hoa, lướt gió, hoa vàng, người thắng và vòng mới. Ảnh và clip quay từ chính game đó, những người chơi khác là bot.",
+      "26 bài test tự động; phần test trò chơi chạy hết cả vòng trên tiến trình Minestom thật, không cần mạng.",
+      "20 người chơi không giao diện vào cùng lúc, đo ba lần. Sẵn sàng sau 2 đến 3 giây, dùng khoảng 300 MB bộ nhớ. Paper với cùng hòn đảo: 7,5 đến 12 giây và 0,9 đến 1,3 GB.",
+      "Chạy sau proxy Velocity 4.4.2: vào qua proxy được, vào thẳng thì bị từ chối."
+    ]
+  },
+  "limits": {
+    "en": [
+      "No plugins and no data pack functions run on Minestom. For survival or existing plugins take Paper.",
+      "Minestom trusts the position the client reports, and the game has no protection against cheating.",
+      "Nothing is saved: no statistics, no ranking after a restart.",
+      "Login with real accounts and play over a real network were not tried."
+    ],
+    "vi": [
+      "Minestom không chạy plugin và cũng không chạy function của data pack. Làm survival hoặc cần plugin có sẵn thì nên dùng Paper.",
+      "Minestom tin vào vị trí mà client gửi lên, và game này không có chống hack.",
+      "Không lưu gì cả: khởi động lại là mất điểm, không có bảng xếp hạng lâu dài.",
+      "Chưa thử đăng nhập bằng tài khoản Minecraft thật và chơi qua mạng thật."
+    ]
+  }
+}

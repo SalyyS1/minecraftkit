@@ -16,3 +16,4 @@ showcase/**/.gradle/
 showcase/**/artifacts/
 showcase/**/run/
 showcase/*/logs/
+site/downloads/PetalRush-*.jar
