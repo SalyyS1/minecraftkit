@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pixel letters for Minecraft and for everything around it: one original drawing, three cuts, every Vietnamese accent.
+"""Pixel letters for Minecraft and for everything around it: one original drawing, four cuts, every Vietnamese accent.
 
     python3 scripts/pixel_font.py show out.png "Cửa Hàng" --cut display      a picture of a text
     python3 scripts/pixel_font.py sheet out.png                              all letters
@@ -9,7 +9,8 @@
 
 Cuts:  text     7 pixels high, strokes of one pixel, for lines and buttons
        bold     the same with strokes of two pixels
-       display  letters of 14 pixels with cut corners, for titles and logos
+       display  letters of 14 pixels with cut corners, for titles
+       heavy    the same with strokes of three pixels, for logos and one big word
 
 Accents are built, not stretched: marks never make a letter wider, two marks on one letter stand side by side the way
 Vietnamese sign painters do it, and capitals keep their height. Letters come from data/pixel-font/moc.json: edit it and
@@ -40,7 +41,7 @@ PAIRS = {
 }
 VIETNAMESE = "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
 LATIN = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿąćęłńóśźżčďěňřšťůžāēīōūğışőűøæœß"
-CUTS = ("text", "bold", "display")
+CUTS = ("text", "bold", "display", "heavy")
 
 
 @lru_cache(None)
@@ -151,12 +152,18 @@ def display(ch: str) -> tuple[int, tuple[tuple[int, int], ...]]:
     return 2 * w, tuple(sorted(out - cut))
 
 
+def heavy(ch: str) -> tuple[int, tuple[tuple[int, int], ...]]:
+    """The display cut grown by one pixel to the right and down."""
+    w, px = display(ch)
+    return w + 1, tuple(sorted({(x + i, y + j) for x, y in px for i in (0, 1) for j in (0, 1)}))
+
+
 def glyph(ch: str, cut: str = "text"):
-    return {"text": cells, "bold": bold, "display": display}[cut](ch)
+    return {"text": cells, "bold": bold, "display": display, "heavy": heavy}[cut](ch)
 
 
 def scale(cut: str) -> int:
-    return 2 if cut == "display" else 1
+    return 2 if cut in ("display", "heavy") else 1
 
 
 def width(text: str, cut: str = "text", space: int = 3) -> int:
@@ -258,7 +265,7 @@ def ttf(out: Path, cut: str = "text", family: str = "Moc Pixel") -> Path:
         else:
             w, px = glyph(c, cut)
             glyphs[names[c]], metrics[names[c]] = outline(px), ((w + k) * unit, 0)
-    style = {"text": "Regular", "bold": "Bold", "display": "Display"}[cut]
+    style = {"text": "Regular", "bold": "Bold", "display": "Display", "heavy": "Heavy"}[cut]
     b = FontBuilder(16 * 128, isTTF=True)
     b.setupGlyphOrder([".notdef", *(names[c] for c in chars)])
     b.setupCharacterMap({ord(c): names[c] for c in chars})
@@ -266,7 +273,7 @@ def ttf(out: Path, cut: str = "text", family: str = "Moc Pixel") -> Path:
     b.setupHorizontalMetrics({n: (a, min((p[0] for p in glyphs[n].coordinates), default=0) if glyphs[n].numberOfContours else 0) for n, (a, _) in metrics.items()})
     up, down = (CAP + ABOVE) * 128, (BELOW + 2) * 128
     b.setupHorizontalHeader(ascent=up, descent=-down)
-    b.setupNameTable({"familyName": f"{family}{'' if style != 'Display' else ' Display'}", "styleName": "Bold" if style == "Bold" else "Regular", "copyright": "MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit", "licenseDescription": "CC BY-NC 4.0 with an additional permission for servers, see LICENSE-ASSETS"})
+    b.setupNameTable({"familyName": f"{family}{'' if style in ('Regular', 'Bold') else ' ' + style}", "styleName": "Bold" if style == "Bold" else "Regular", "copyright": "MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit", "licenseDescription": "CC BY-NC 4.0 with an additional permission for servers, see LICENSE-ASSETS"})
     b.setupOS2(sTypoAscender=up, sTypoDescender=-down, usWinAscent=up, usWinDescent=down, sxHeight=5 * 128, sCapHeight=CAP * 128, usWeightClass=700 if style == "Bold" else 400)
     b.setupPost()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -291,8 +298,8 @@ def main(argv=None) -> int:
         picture(a.text, a.cut, a.ink, a.ground, a.shadow, a.zoom).save(a.out)
     elif a.do == "sheet":
         chars = charset()
-        step = 32 if a.cut != "display" else 20
-        picture("\n".join(" ".join(chars[i:i + step]) for i in range(0, len(chars), step)), a.cut, ground="#28223A", zoom=3 if a.cut != "display" else 2).save(a.out)
+        step = 32 if scale(a.cut) == 1 else 20
+        picture("\n".join(" ".join(chars[i:i + step]) for i in range(0, len(chars), step)), a.cut, ground="#28223A", zoom=3 if scale(a.cut) == 1 else 2).save(a.out)
     elif a.do == "pack":
         for f in pack(a.out, a.id, a.cut, a.replace):
             print(f)
