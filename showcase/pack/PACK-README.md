@@ -53,5 +53,5 @@ White boss bar (season bar frame), yellow boss bar (invisible carrier of the HUD
 Run `/function seasons:room/clear`, `/function seasons:gallery/clear`, `/function seasons:hud/hide` and `/function seasons:status/hide`, pick up your planters, then delete
 the datapack. Items keep working as plain vanilla items.
 
-All art was made for this pack. Free to use, change and share; it contains no Mojang files.
+All art was made for this pack. Use, change and share it for non-commercial purposes with credit: "MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit" (CC BY-NC 4.0; code: PolyForm Noncommercial 1.0.0). It contains no Mojang files.
 Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

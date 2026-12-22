@@ -28,7 +28,7 @@ from ecosystem_api_catalog import validate_catalog as validate_ecosystem_catalog
 
 
 REQUIRED = (
-    "SKILL.md", "README.md", "NOTICE.md", "manifest.json", "agents/openai.yaml",
+    "SKILL.md", "README.md", "NOTICE.md", "LICENSE", "LICENSE-ASSETS", "manifest.json", "agents/openai.yaml",
     "data/api-index.json", "data/api-coverage.json", "data/docs-manifest.json",
     "data/source-inventory.json", "data/plugin-insights.json", "data/feature-catalog.json", "data/addon-ideas.json",
     "data/minecraft-domain-catalog.json", "data/minecraft-version-catalog.json",
@@ -131,7 +131,7 @@ REQUIRED = (
     "data/core-shader-kit/default-font-widths.json",
 )
 
-ALLOWED_TOP_LEVEL_FILES = {"SKILL.md", "README.md", "README.vi.md", "NOTICE.md", "manifest.json"}
+ALLOWED_TOP_LEVEL_FILES = {"SKILL.md", "README.md", "README.vi.md", "NOTICE.md", "LICENSE", "LICENSE-ASSETS", "manifest.json"}
 ALLOWED_DIRECTORY_EXTENSIONS = {
     "agents": {".yaml"},
     "assets": set(),

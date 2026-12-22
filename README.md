@@ -86,4 +86,14 @@ npm --prefix npm run check
 
 Python packages used by some tools: `numpy pillow pyyaml nbtlib lz4 xxhash httpx`.
 
-Not affiliated with Mojang or Microsoft. Read [NOTICE.md](NOTICE.md) before redistributing the API catalogs.
+## License
+
+You may use, change and share MinecraftKit for **non-commercial** purposes if you **give credit**.
+
+- Program code, shaders and plugins: [PolyForm Noncommercial 1.0.0](LICENSE)
+- Maps, art, pictures and guides: [CC BY-NC 4.0](LICENSE-ASSETS)
+- Credit line: `MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+
+What you write or design yourself with the kit is yours. Kit parts inside it, such as shader code, template files or ready art, keep these licenses. For commercial use, including products you sell, ask first in a [GitHub issue](https://github.com/SalyyS1/minecraftkit/issues).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Read [NOTICE.md](NOTICE.md) before redistributing the API catalogs.

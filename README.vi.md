@@ -60,4 +60,14 @@ Không bắt buộc. MCP server cho phép trợ lý kiểm tra pack, render mode
 
 [Danh sách công cụ](https://salyys1.github.io/minecraftkit/vi/tools.html)
 
-Dự án không liên kết với Mojang hay Microsoft. Đọc [NOTICE.md](NOTICE.md) trước khi phân phối lại dữ liệu API.
+## Giấy phép
+
+Bạn được dùng, sửa và chia sẻ MinecraftKit cho mục đích **phi thương mại**, với điều kiện **ghi nguồn**.
+
+- Mã chương trình, shader và plugin: [PolyForm Noncommercial 1.0.0](LICENSE)
+- Map, hình ảnh và tài liệu: [CC BY-NC 4.0](LICENSE-ASSETS)
+- Dòng ghi nguồn: `MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit`
+
+Thứ bạn tự viết hoặc tự thiết kế bằng bộ công cụ là của bạn. Phần lấy từ bộ công cụ nằm trong đó, như code shader, file mẫu hay hình có sẵn, vẫn theo hai giấy phép trên. Muốn dùng cho mục đích thương mại, kể cả sản phẩm để bán, hãy hỏi trước bằng một [issue trên GitHub](https://github.com/SalyyS1/minecraftkit/issues).
+
+Đây không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ. Đọc [NOTICE.md](NOTICE.md) trước khi phân phối lại dữ liệu API.

@@ -32,4 +32,4 @@ Change names and colours, then open `out/preview.png`. The section `extend` hold
 a scarab, two icons and one colour ramp.
 
 This pack hides the vanilla hearts and food bars and makes yellow boss bars invisible for everybody who uses it, and it brings text shaders.
-All art was made for this pack. Free to use, change and share. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+All art was made for this pack. Use, change and share it for non-commercial purposes with credit: "MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit" (CC BY-NC 4.0; code: PolyForm Noncommercial 1.0.0). Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

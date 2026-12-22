@@ -10,7 +10,8 @@
     "bin",
     "lib",
     "README.md",
-    "NOTICE.md"
+    "NOTICE.md",
+    "LICENSE"
   ],
   "scripts": {
     "test": "node --test",
@@ -33,7 +34,7 @@
     "cli"
   ],
   "author": "SalyVn / Salyyy",
-  "license": "UNLICENSED",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SalyyS1/minecraftkit.git"

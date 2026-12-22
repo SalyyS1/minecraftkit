@@ -15,6 +15,7 @@ import http.server
 import json
 import re
 import shutil
+import zipfile
 from pathlib import Path
 
 from site_markdown import code, inline, markdown
@@ -51,13 +52,22 @@ SKILLS = [s for _, group in GROUPS for s in group]
 SEASONS = {"spring": {"en": "Spring", "vi": "Xuân"}, "summer": {"en": "Summer", "vi": "Hạ"}, "autumn": {"en": "Autumn", "vi": "Thu"}, "winter": {"en": "Winter", "vi": "Đông"}}
 T = {
     "en": dict(start="Get started", showcase="Showcase", tools="MCP tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
-               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Not affiliated with Mojang or Microsoft.", guide_note="", next="Next", prev="Previous",
+               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free for non-commercial use with credit. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", guide_note="", next="Next", prev="Previous",
                skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", all="Every item is a real file you can download, install and change."),
     "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ MCP", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
-               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Không liên kết với Mojang hay Microsoft.", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
+               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí cho mục đích phi thương mại, cần ghi nguồn. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
                skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
 }
 FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"
+LICENSE_NOTE = """MinecraftKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
+
+You may use, change and share this for non-commercial purposes if you keep this credit.
+Code, shaders and plugins: PolyForm Noncommercial 1.0.0, https://polyformproject.org/licenses/noncommercial/1.0.0
+Maps, art and texts: CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+Commercial use: ask first at https://github.com/SalyyS1/minecraftkit/issues
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+"""
 # "build" is a name that ignore rules and tools treat as generated output
 FOLDERS = {"build": "paper-plugin-template"}
 MEDIA = {"build": "template"}
@@ -134,7 +144,7 @@ class Page:
 <a class="skip" href="#main">{E(t['skip'])}</a>
 <header class="top"><a class="brand" href="index.html"><img src="{self.up}logo.webp" alt="" width="30" height="30">MinecraftKit</a><nav aria-label="{E(t['menu'])}">{nav}</nav>{chooser}<a class="lang" href="{other}" hreflang="{other_lang}" data-lang="{other_lang}">{E(t['other'])}</a></header>
 {body}
-<footer><p>{E(t['footer'])}</p><p><a href="{REPO}">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="{REPO}/releases">Releases</a></p></footer>
+<footer><p>{E(t['footer'])}</p><p><a href="{REPO}">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="{REPO}/releases">Releases</a> <a href="{REPO}#license">{E(t['license'])}</a></p></footer>
 <script type="application/json" id="words">{words}</script><script type="module" src="{self.up}site.js"></script>
 </body></html>
 """
@@ -307,12 +317,21 @@ def problems(out: Path) -> list[str]:
     return sorted(bad)
 
 
+def add_license(archive: Path) -> None:
+    """Every download says how it may be used, also when somebody passes it on."""
+    with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as z:
+        if "LICENSE.txt" not in z.namelist():
+            z.writestr(zipfile.ZipInfo("LICENSE.txt", (2026, 1, 1, 0, 0, 0)), LICENSE_NOTE)
+
+
 def build(out: Path) -> list[str]:
     data = showcases()
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("src", "pages", "tools.json", "*.html"))
     (out / ".nojekyll").touch()
+    for archive in sorted((out / "downloads").glob("*.zip")):
+        add_license(archive)
     (out / "vi").mkdir()
     names = []
     for lang in ("en", "vi"):

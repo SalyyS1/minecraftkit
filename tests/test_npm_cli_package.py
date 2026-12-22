@@ -49,7 +49,7 @@ class NpmCliPackageTests(unittest.TestCase):
         self.assertEqual(
             files,
             {
-                "NOTICE.md", "README.md", "package.json", "bin/minecraftkit.js",
+                "LICENSE", "NOTICE.md", "README.md", "package.json", "bin/minecraftkit.js",
                 "lib/arguments.js", "lib/cli.js", "lib/constants.js", "lib/doctor.js",
                 "lib/install-from-github.ps1", "lib/mcp.js", "lib/posix-installer.js",
                 "lib/powershell.js",

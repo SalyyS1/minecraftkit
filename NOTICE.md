@@ -2,6 +2,8 @@
 
 Salyyy Minecraft Kit is authored and maintained under the nametag **SalyVn / Salyyy**. MinecraftKit is an independent research and engineering artifact. Minecraft, plugin, mod, library, and product names and trademarks belong to their owners.
 
+MinecraftKit is licensed for non-commercial use with credit: code under PolyForm Noncommercial 1.0.0 (`LICENSE`), maps, art and texts under CC BY-NC 4.0 (`LICENSE-ASSETS`). Third-party parts, such as the Gradle wrapper and npm packages, keep their own licenses.
+
 The kit contains factual metadata, public API symbol indexes, original summaries, architecture research, compatibility warnings, and independently designed feature compositions. It deliberately excludes:
 
 - Mojang client/server JARs, mappings bodies, shaders, textures, models, sounds, fonts, or other game assets;
