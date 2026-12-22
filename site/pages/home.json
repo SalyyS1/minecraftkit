@@ -8,6 +8,15 @@
   "vi": "Bộ kit miễn phí dạy Claude Code và Codex làm map, pack, shader, dialog, model và plugin Minecraft, rồi thử ngay trong game."
  },
  "map": "maps/spring.bin",
+ "film": "media/film",
+ "motion_on": {
+  "en": "Turn motion on",
+  "vi": "Bật chuyển động"
+ },
+ "motion_off": {
+  "en": "Turn motion off",
+  "vi": "Tắt chuyển động"
+ },
  "still": "media/map/spring-island.webp",
  "scenes": [
   {

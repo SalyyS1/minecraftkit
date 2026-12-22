@@ -71,7 +71,7 @@ The optional MCP server lets the assistant validate packs, render models, inspec
 | `scripts/` | MCP server, builders, validators |
 | `data/` | Version, block and API catalogs with their sources |
 | `showcase/` | Source of every example on the website |
-| `site/` | Website sources; build with `python scripts/build_site.py OUT` |
+| `site/` | Website sources; build with `python scripts/build_site.py OUT`; `scripts/film_landing.py` redraws the front page's pictures for devices without 3D |
 | `bot/`, `bridge-plugin/`, `client-mod/`, `docker/` | Test bots and their companions |
 | `npm/` | The installer |
 

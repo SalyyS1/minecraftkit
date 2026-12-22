@@ -70,6 +70,15 @@ class SiteTest(unittest.TestCase):
         for path in [*(ROOT / "showcase").glob("*/showcase.json"), ROOT / "site" / "pages" / "home.json"]:
             walk(json.loads(path.read_text(encoding="utf-8")), path.parent.name)
 
+    def test_front_page_film_is_complete(self):
+        # The page shows these pictures wherever 3D is missing, so a gap would freeze the island there.
+        import film_landing
+        script = (ROOT / "site" / "landing.js").read_text(encoding="utf-8")
+        self.assertIn(f"FILM_STEP = {film_landing.STEP},", script)
+        self.assertEqual(film_landing.SCENES, len(re.findall(r"^  \{ paper:", script, re.M)))
+        wanted = {f"{i:03}.webp" for i in range((film_landing.SCENES - 1) * film_landing.STEP + 1)}
+        self.assertEqual(wanted, {p.name for p in (ROOT / "site" / "media" / "film").iterdir()})
+
 
 if __name__ == "__main__":
     unittest.main()

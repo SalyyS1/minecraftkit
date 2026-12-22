@@ -1,11 +1,17 @@
 // The front page: one island that is asked for, drawn, built, looked at, played on and handed over while you scroll.
-import * as THREE from 'three';
-import { loadMap } from './mapview.js';
+// Devices without a graphics card get the same island as a strip of ready-made pictures (site/media/film, made by
+// scripts/film_landing.py), so it moves for them too.
+let THREE;
 
 const tour = document.querySelector('.tour'), stage = tour.querySelector('.stage3d'), steps = [...tour.querySelectorAll('.step')];
 const words = [...tour.querySelectorAll('.word')], frame = tour.querySelector('.finder');
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, GROUND = 53;
+const button = tour.querySelector('.motion'), film = new URLSearchParams(location.search).has('film'), GROUND = 53;
+const choice = () => { try { return localStorage.mckitMotion; } catch { return ''; } };
+let calm = choice() ? choice() === 'off' : matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+// The film: pictures per scene change, and how much more it shows above and below than the screen does.
+const FILM_STEP = 20, FILM_ROOM = 1.25;
 // One line per scene. yaw, pitch and dist place the camera around target; show is how much of the island exists,
 // build how much of it has risen from the drawing, ink the blueprint look, night the light.
 const SCENES = [
@@ -15,10 +21,14 @@ const SCENES = [
   { paper: '#8fd6d0', word: '#0d8a84', yaw: 52, pitch: 1, dist: 92, at: [40, 72, -24], show: 1.1, build: 1, ink: 0, night: 0 },
   { paper: '#17204a', word: '#33439a', yaw: -22, pitch: 5, dist: 172, at: [0, 74, 0], show: 1.1, build: 1, ink: 0, night: 1 },
   { paper: '#ffffff', word: '#f4a3ba', yaw: -62, pitch: 18, dist: 300, at: [0, 52, 0], show: 1.1, build: 1, ink: 0, night: 0 },
-].map(s => ({ ...s, paper: new THREE.Color(s.paper), word: new THREE.Color(s.word) }));
+].map(s => ({ ...s, paper: rgb(s.paper), word: rgb(s.word) }));
+
+// The island never stands quite still: it turns a little from side to side and floats.
+const sway = () => Math.sin(now.time * 0.42) * 11, bob = () => Math.sin(now.time * 0.9) * 1.3;
 
 const mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-const now = { p: 0, paper: new THREE.Color(), word: new THREE.Color() };
+const blend = (a, b, t) => a.map((v, k) => Math.round(mix(v, b[k], t)));
+const now = { p: 0, paper: [0, 0, 0], time: 0, intro: film ? 1 : 0 };
 
 // How far the reader is: 0 at the first scene, 1 at the second and so on. Each scene holds still for a while.
 function place() {
@@ -29,12 +39,19 @@ function place() {
   return at.length - 1;
 }
 
+// A label fades before it slides under the menu, unless the screen is so low that it rests there.
+const menu = document.querySelector('.top'), labels = steps.map(s => s.querySelector('.label'));
+function fade() {
+  const edge = menu.offsetHeight;
+  const tops = labels.map(l => l.getBoundingClientRect());
+  labels.forEach((l, i) => { l.style.opacity = innerHeight - 34 - tops[i].height < edge + 70 ? 1 : Math.min(1, Math.max(0, (tops[i].top - edge) / 70)); });
+}
+
 function paint(p) {
   const i = Math.min(SCENES.length - 2, Math.floor(p)), t = p - i, a = SCENES[i], b = SCENES[i + 1];
-  now.paper.copy(a.paper).lerp(b.paper, t);
-  now.word.copy(a.word).lerp(b.word, t);
-  tour.style.setProperty('--paper', `#${now.paper.getHexString()}`);
-  tour.style.setProperty('--word', `#${now.word.getHexString()}`);
+  now.paper = blend(a.paper, b.paper, t);
+  tour.style.setProperty('--paper', `rgb(${now.paper})`);
+  tour.style.setProperty('--word', `rgb(${blend(a.word, b.word, t)})`);
   document.body.classList.toggle('dark', p > 0.5 && p < 1.5 || p > 3.5 && p < 4.5);
   words.forEach((w, n) => { w.style.transform = `translate(-50%, calc(-50% + ${(n - p) * 100}svh))`; });
   frame.style.opacity = Math.max(0, 1 - Math.abs(p - 3) * 3);
@@ -43,12 +60,12 @@ function paint(p) {
 
 class Island {
   constructor(group) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: film });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     stage.append(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(36, 1, 1, 1200);
-    this.u = { uShow: { value: 0 }, uBuild: { value: 1 }, uInk: { value: 0 }, uNight: { value: 0 }, uPaper: { value: now.paper }, uTime: { value: 0 } };
+    this.u = { uShow: { value: 0 }, uBuild: { value: 1 }, uInk: { value: 0 }, uNight: { value: 0 }, uPaper: { value: new THREE.Color() }, uTime: { value: 0 } };
     for (const mesh of group.children) this.dress(mesh);
     this.scene.add(group);
     this.petals();
@@ -128,19 +145,20 @@ class Island {
   }
 
   draw({ a, b, t }, dt) {
+    this.u.uPaper.value.setRGB(...now.paper.map(v => v / 255), THREE.SRGBColorSpace);
     for (const [key, name] of [['uShow', 'show'], ['uBuild', 'build'], ['uInk', 'ink'], ['uNight', 'night']]) this.u[key].value = mix(a[name], b[name], t);
-    const yaw = mix(a.yaw, b.yaw, t) * Math.PI / 180, pitch = mix(a.pitch, b.pitch, t) * Math.PI / 180;
+    this.u.uShow.value *= ease(now.intro);
+    const yaw = (mix(a.yaw, b.yaw, t) + sway()) * Math.PI / 180, pitch = mix(a.pitch, b.pitch, t) * Math.PI / 180;
     const close = Math.min(mix(a.dist, b.dist, t) / 90, 1), dist = mix(a.dist, b.dist, t) * mix(1, this.tall, close);
-    const at = a.at.map((v, k) => mix(v, b.at[k], t));
+    const at = a.at.map((v, k) => mix(v, b.at[k], t) - (k === 1 ? bob() : 0));
     this.camera.position.set(at[0] + Math.sin(yaw) * Math.cos(pitch) * dist, at[1] + Math.sin(pitch) * dist, at[2] + Math.cos(yaw) * Math.cos(pitch) * dist);
     this.camera.lookAt(...at);
     if (this.halo) { this.halo.material.opacity = this.u.uNight.value * 0.9; this.halo.visible = this.u.uNight.value > 0.02; }
     this.fall.material.opacity = 1 - this.u.uInk.value;
     if (dt) {
       const spots = this.fall.geometry.attributes.position, v = spots.array;
-      this.time = (this.time || 0) + dt;
       for (let i = 0; i < spots.count; i++) {
-        v[i * 3] += Math.sin(this.time + i) * dt * 1.8;
+        v[i * 3] += Math.sin(now.time + i) * dt * 1.8;
         v[i * 3 + 1] -= dt * (2 + i % 4);
         if (v[i * 3 + 1] < 30) v[i * 3 + 1] = 100;
       }
@@ -150,20 +168,80 @@ class Island {
   }
 }
 
-let island, last = 0, seen = true;
+// The same trip as pictures, 20 for each scene change. Every fourth one is fetched first, so scrolling works early.
+class Film {
+  constructor(folder) {
+    this.canvas = document.createElement('canvas');
+    this.pen = this.canvas.getContext('2d');
+    this.frames = [];
+    this.petals = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random()]);
+    this.first = this.fetch(folder);
+  }
+
+  async fetch(folder) {
+    const count = (SCENES.length - 1) * FILM_STEP + 1, order = [];
+    for (const gap of [FILM_STEP, 4, 1]) for (let i = 0; i < count; i += gap) if (!order.includes(i)) order.push(i);
+    const one = async i => {
+      const picture = new Image();
+      picture.src = `${folder}/${String(i).padStart(3, '0')}.webp`;
+      await picture.decode();
+      this.frames[i] = picture;
+    };
+    await one(order.shift());
+    const next = async () => { while (order.length) await one(order.shift()).catch(() => {}); };
+    for (let k = 0; k < 6; k++) next();
+  }
+
+  draw({ a, b, t }, dt) {
+    const w = stage.clientWidth, h = stage.clientHeight, at = now.p * FILM_STEP, { canvas, pen } = this;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    pen.clearRect(0, 0, w, h);
+    let near;
+    this.frames.forEach((_, i) => { if (near === undefined || Math.abs(i - at) < Math.abs(near - at)) near = i; });
+    const picture = this.frames[near], size = h / (w / h < 1 ? Math.min(1.9, 1.05 * h / w) : 1) * FILM_ROOM * mix(0.9, 1, ease(now.intro));
+    const wide = size * picture.width / picture.height;
+    pen.globalAlpha = ease(now.intro);
+    pen.save();
+    pen.translate(w / 2 + sway() * size * 0.0022, h * (w < 761 ? 0.38 : 0.5) + bob() * size * 0.009 + (1 - ease(now.intro)) * 60);
+    pen.rotate(sway() * 0.0011);
+    pen.drawImage(picture, -wide / 2, -size / 2, wide, size);
+    pen.restore();
+    pen.globalAlpha = 1 - mix(a.ink, b.ink, t);
+    pen.fillStyle = '#ffd3df';
+    for (const petal of this.petals) {
+      petal[0] = (petal[0] + Math.sin(now.time + petal[2] * 20) * dt * 0.03 + 1) % 1;
+      petal[1] = (petal[1] + dt * 0.06 * petal[2]) % 1;
+      pen.fillRect(petal[0] * w, petal[1] * h, 5 * petal[2], 5 * petal[2]);
+    }
+    pen.globalAlpha = 1;
+  }
+}
+
+let island, last = 0, seen = true, slow = 0, asked = 0;
+const awake = () => seen && !document.hidden;
 now.p = place();
 paint(now.p);
+const again = () => { asked ||= requestAnimationFrame(frameLoop); };
 function frameLoop(time) {
-  if (!seen || document.hidden) { last = 0; return; }
-  const dt = last ? Math.min(0.05, (time - last) / 1000) : 0;
+  asked = 0;
+  if (!awake()) { last = 0; return; }
+  again();
+  const gap = last ? (time - last) / 1000 : 0, dt = Math.min(0.05, gap);
   last = time;
   const want = place();
+  fade();
   now.p = calm ? Math.round(want) : Math.abs(want - now.p) < 0.0005 ? want : mix(now.p, want, 1 - Math.exp(-dt * 7));
-  const scene = paint(now.p);
-  island?.draw(scene, calm ? 0 : dt);
-  requestAnimationFrame(frameLoop);
+  if (island) now.intro = calm ? 1 : Math.min(1, now.intro + dt / 1.6);
+  if (!calm) now.time += dt;
+  island?.draw(paint(now.p), calm ? 0 : dt);
+  if (!island) paint(now.p);
+  // Twenty slow frames, counted against the fast ones, mean this device cannot keep up.
+  if (THREE && island instanceof Island) {
+    slow = Math.max(0, slow + (gap > 0.09 && gap < 2 ? 1 : -1));
+    if (slow > 20) showFilm();
+  }
 }
-const wake = () => { if (seen && !document.hidden && !last) requestAnimationFrame(frameLoop); };
+const wake = () => { if (awake() && !film) again(); };
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(tour);
 document.addEventListener('visibilitychange', wake);
 wake();
@@ -171,11 +249,59 @@ const past = () => document.body.classList.toggle('past', tour.getBoundingClient
 addEventListener('scroll', past, { passive: true });
 past();
 
-try {
-  const { group } = await loadMap(stage.dataset.map);
-  island = new Island(group);
+const tell = () => { button.textContent = calm ? button.dataset.on : button.dataset.off; };
+button.addEventListener('click', () => {
+  calm = !calm;
+  try { localStorage.mckitMotion = calm ? 'off' : 'on'; } catch { /* private mode */ }
+  tell();
+});
+tell();
+
+function show(next) {
+  stage.replaceChildren(next.canvas || next.renderer.domElement);
+  island = next;
   tour.classList.add('ready');
-} catch (error) {
-  console.warn('no 3D on this device, showing photographs', error);
-  tour.classList.add('flat');
 }
+
+let filming;
+function showFilm() {
+  return filming ??= (async () => {
+    const next = new Film(stage.dataset.film);
+    await next.first;
+    island?.renderer?.dispose();
+    show(next);
+  })().catch(error => { console.warn('no moving island on this device, showing a photograph', error); if (!island) tour.classList.add('flat'); });
+}
+
+// A browser that draws 3D on the processor would crawl, so it gets the film from the start.
+function hasCard() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
+try {
+  if (!film && !hasCard()) throw new Error('no graphics card');
+  const [three, { loadMap }] = await Promise.all([import('three'), import('./mapview.js')]);
+  THREE = three;
+  const next = new Island((await loadMap(stage.dataset.map)).group);
+  next.renderer.domElement.addEventListener('webglcontextlost', showFilm);
+  show(next);
+} catch {
+  await showFilm();
+}
+
+// film_landing.py asks for one picture at a time.
+if (film) window.landingFrame = (p, width, height) => {
+  stage.style.cssText = `inset:auto;left:0;top:0;width:${width}px;height:${height}px`;
+  island.renderer.setPixelRatio(1);
+  island.size();
+  island.camera.fov = 2 * Math.atan(Math.tan(18 * Math.PI / 180) * FILM_ROOM) * 180 / Math.PI;
+  island.camera.updateProjectionMatrix();
+  island.fall.visible = false;
+  now.p = p;
+  island.draw(paint(p), 0);
+  return island.renderer.domElement.toDataURL('image/webp', 0.8);
+};
