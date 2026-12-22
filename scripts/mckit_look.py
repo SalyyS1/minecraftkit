@@ -59,7 +59,7 @@ def map_pictures(project: Project, info: dict, out: Path) -> tuple[list, list[st
 
 def default_tint(project: Project) -> dict:
     import mckit_themes
-    return mckit_themes.resolve(project.theme.get("name", ""))[1]["land"]["tint"]
+    return mckit_themes.of_project(project.theme)["land"]["tint"]
 
 
 def pack_pictures(project: Project, info: dict, out: Path) -> tuple[list, list[str]]:

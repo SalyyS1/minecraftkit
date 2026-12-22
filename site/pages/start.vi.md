@@ -20,7 +20,11 @@ Mở trợ lý và dán câu này, hoặc tự viết câu của bạn:
 Dùng MCKit làm cho mình khu spawn đền cổ trong rừng cho server Minecraft. Cho mình xem ảnh trước nhé.
 ```
 
-Trong Claude Code, bạn cũng có thể bắt đầu bằng `/mc`. Viết sai chính tả hay không dấu đều được. Chỗ nào bạn không nói, trợ lý tự quyết rồi báo lại.
+Trong Claude Code, bạn cũng có thể bắt đầu bằng `/mc`. Viết sai chính tả hay không dấu đều được: "hoi an pho co den long" hay "miền tây sông nước chợ nổi" nó đều hiểu. Chỗ nào bạn không nói, trợ lý tự quyết rồi báo lại.
+
+![Chín hòn đảo: phố đèn lồng, tông môn tu tiên, vịnh viking, thị trấn cao bồi, đảo kẹo, làng nấm, thiên đường, bệnh viện bỏ hoang, chợ Giáng sinh](media/start/themes.webp)
+
+Chín bản đầu tiên, mỗi bản dựng từ một câu: phố đèn lồng, tông môn tu tiên, vịnh viking, miền viễn tây, đảo kẹo, làng nấm, thiên đường, bệnh viện bỏ hoang, chợ Giáng sinh. Từ đó bạn sửa tiếp bằng lời.
 
 ## 3. Cứ thế nói tiếp
 

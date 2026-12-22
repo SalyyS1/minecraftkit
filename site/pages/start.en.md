@@ -22,6 +22,10 @@ Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pic
 
 In Claude Code you can also start with `/mc`. Spelling does not matter, and any language works. Whatever you leave out, the assistant decides and tells you.
 
+![Nine islands: lantern town, cultivation sect, Viking bay, Wild West town, candy island, toadstool village, heaven, abandoned hospital, Christmas market](media/start/themes.webp)
+
+Nine first drafts, each from one sentence: a lantern town, a cultivation sect, a Viking bay, the Wild West, candy land, a toadstool village, heaven, an abandoned hospital, a Christmas market. You shape them from there by talking.
+
 ## 3. Keep talking
 
 | You say | You get |

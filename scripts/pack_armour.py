@@ -639,6 +639,29 @@ def _elements(spec, name, base):
     return make
 
 
+def _cowboy(m, main, trim, gem):
+    felt, dark = material(main, 3, lambda x, y, f: 1 if (x * 3 + y) % 7 == 0 else 0), material(main, 2)
+    for z, half in ((-1.4, 3.4), (0.6, 5.4), (2.6, 6.6), (4.6, 7.2), (6.6, 7.4), (8.6, 7.2), (10.6, 6.6), (12.6, 5.4), (14.6, 3.6)):      # brim, long to the front and back
+        m.box([8 - half, 9.7, z], (2 * half, 0.6, 2), dark)
+    for k in (1, -1):                                                                          # its sides roll up
+        x = 14.6 if k > 0 else 1.4
+        m.box([x - 0.4, 9.9, 3], (0.8, 2.6, 10), felt, {"origin": [x, 9.9, 8], "axis": "z", "angle": -22.5 * k})
+    m.box([3.6, 10.2, 3.4], (8.8, 4, 9.2), felt, skip=("down",)).box([3.4, 10.3, 3.2], (9.2, 1.2, 9.6), material(trim, 3, bevel=False), skip=("up", "down"))
+    for k in (1, -1):                                                                          # two ridges with the crease between them
+        m.box([8.9 if k > 0 else 4.1, 14, 3.9], (3, 1.6, 8.2), felt, skip=("down",))
+    star = Sprite(7, 7).text(["...5...", "...5...", "5555554", ".55a54.", "..554..", ".54.44.", ".4...3."], 0, 0, [gem, "ink"])
+    m.extrude(star, (4.5, 9.6, 2.6), glow=5)
+
+
+def _conical(m, main, trim, gem):
+    weave = lambda level: material("straw", level, lambda x, y, f: 1 if y % 2 == 0 else -1 if x % 5 == 0 else 0, False)
+    for i, half in enumerate((9.2, 8, 6.7, 5.4, 4.1, 2.8, 1.5)):                                # a cone of palm leaves in rings
+        m.box([8 - half, 9 + i * 1.15, 8 - half], (2 * half, 1.2, 2 * half), weave(3 + (i > 2)), skip=("down",) if i else ())
+    m.box([7.4, 17, 7.4], (1.2, 0.8, 1.2), material(trim, 4))
+    for k in (1, -1):                                                                          # silk ribbon under the chin
+        m.box([12.2 if k > 0 else 3.2, 0.6, 7], (0.6, 8.6, 2), material(main, 4, bevel=False))
+
+
 def register_helmet(name: str, build) -> None:
     """A 3D helmet of your own. build(m, main, trim, gem) adds cuboids to a pack_art.Model: m.box(...), m.extrude(...)."""
     _free("helmet", name, HELMETS)
@@ -652,7 +675,7 @@ def add_helmet(name: str, spec: dict, base=None) -> None:
 
 
 HELMETS = {"horned": _horned, "winged": _winged, "antlers": _antlers, "finned": _finned, "kabuto": _kabuto, "crown": _crown, "star": _star, "wreath": _wreath, "wizard": _wizard,
-           "tricorne": _tricorne, "turban": _turban, "hood": _hood, "visor": _visor, "skull": _skull}
+           "tricorne": _tricorne, "turban": _turban, "hood": _hood, "visor": _visor, "skull": _skull, "cowboy": _cowboy, "conical": _conical}
 
 
 def helmet(kind="horned", main="silver", trim="gold", gem="coral"):

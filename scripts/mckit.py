@@ -51,16 +51,24 @@ def new(a) -> int:
     words = a.theme if a.theme is not None else a.name
     import mckit_themes
     parts = parts_of(a.parts)
-    if "quests" in mckit_themes.resolve(words)[1]["land"]["extra"] and "dialog" in parts:
+    if a.theme and not a.chosen and not mckit_themes.resolve(words)[2]:
+        raise Stop(f"No setting of the kit goes by the words {words!r}. You know what they mean: choose what comes closest. Nothing was written yet.",
+                   f"Run the same command with --as and words of this list, for example --as \"xianxia keep mountain\"; --as neutral for none of them. Build the rest of the wish yourself afterwards.\n{mckit_themes.menu()}")
+    if a.chosen and (strange := mckit_themes.resolve(a.chosen)[1]["unused"]):
+        raise Stop(f"--as does not know: {', '.join(strange)}.", f"Take words of this list:\n{mckit_themes.menu()}")
+    if "quests" in mckit_themes.resolve(a.chosen or words)[1]["land"]["extra"] and "dialog" in parts:
         parts.append("quests")
-    project, made, brief = mckit_starter.create(folder, a.name, ns, words, parts, languages, a.platform, a.style, [c if c.startswith("#") or not all(x in "0123456789abcdefABCDEF" for x in c) else "#" + c for c in split(a.colors)] if a.colors else None)
+    project, made, brief = mckit_starter.create(folder, a.name, ns, words, parts, languages, a.platform, a.style, [c if c.startswith("#") or not all(x in "0123456789abcdefABCDEF" for x in c) else "#" + c for c in split(a.colors)] if a.colors else None, a.chosen)
     say(f"{a.name} is ready in {folder}")
     say(f"  theme   {project.theme['name']}: colours {', '.join(f'{k} {v}' for k, v in project.theme['colors'].items())}; frames {project.theme['style']}")
     has_map = "map" in project.parts
     said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting")]
     say(f"  heard   {'; '.join(said) or 'no word that names a setting, so this is the neutral one'}")
+    if a.chosen:
+        say(f"  chosen by you with --as. Compare with the wish {words!r}: what is missing you build yourself, or tell the user.")
     left = brief["unused"] + ([] if has_map else [w for what, ws in brief["heard"].items() if not what.endswith("setting") for w in ws])
-    say(f"  not in it yet: {', '.join(dict.fromkeys(left))}. Build these yourself or tell the user." if left else "  not in it yet: nothing, every word was used")
+    if left or not a.chosen:
+        say(f"  not in it yet: {', '.join(dict.fromkeys(left))}. Build these yourself or tell the user; if the setting itself is wrong, delete the folder and use --as." if left else "  not in it yet: nothing, every word was used")
     for f in made[1:]:
         if f.name not in (".gitignore",):
             say(f"  yours   {f.relative_to(folder).as_posix()}")
@@ -79,7 +87,7 @@ def add(a) -> int:
     import mckit_themes
     project = Project.find(a.project)
     menu = project.source("dialog")
-    _, preset, _ = mckit_themes.resolve(project.theme.get("name", ""))
+    preset = mckit_themes.of_project(project.theme)
     project.config.setdefault("npc", preset["npc"][0])
     untouched = menu.is_file() and menu.read_text(encoding="utf-8") == mckit_starter.as_json(mckit_starter.dialog(project, preset, project.parts))
     for part in parts_of(a.part):
@@ -107,7 +115,7 @@ def themes(a) -> int:
     for name, p in mckit_themes.PRESETS.items():
         say(f"  {name:10} {' '.join(p['words'][:9])}")
     say("\nWords for the place work with every setting:")
-    for title, table in (("landmark", mckit_themes.LANDMARK), ("ground", mckit_themes.GROUND), ("on the map", mckit_themes.EXTRA)):
+    for title, table in (("landmark", mckit_themes.LANDMARK), ("ground", mckit_themes.GROUND), ("on the map", {**mckit_themes.EXTRA, **mckit_themes.THINGS})):
         say(f"  {title:10} " + "; ".join(f"{k}: {' '.join(v.split()[:4])}" for k, v in table.items()))
     say(f'Own colours: {command("new")} "Name" --theme "words" --colors "#accent,#deep,#frame,#glow"')
     return 0
@@ -222,6 +230,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--parts", default="pack,dialog,shader,map", help="any of pack,dialog,quests,shader,map,plugin (default: %(default)s; the word quests in the theme adds quests)")
     c.add_argument("--languages", default="en", help="for example en,vi; the first is the default")
     c.add_argument("--platform", default="paper", choices=PLATFORMS)
+    c.add_argument("--as", dest="chosen", metavar="WORDS", help='your choice when the kit does not know the words of the wish: words of "themes", for example "xianxia keep mountain lanterns red"')
     c.add_argument("--colors", metavar="LIST", help='own colours "accent,deep,frame,glow,page", as many as you like: "#E0357F,#1E1A24"')
     c.add_argument("--style", choices=("fantasy", "tech", "stone", "parchment", "neon", "minimal", "lacquer"), help="shape of windows and buttons; default: fits the theme")
     c.add_argument("--namespace", help="id used in commands, a-z 0-9 _; default: made from the name")

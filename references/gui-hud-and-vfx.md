@@ -183,7 +183,7 @@ new BukkitRunnable() { int i = 0; public void run() { if (++i >= FRAMES) { d.rem
 "armour": {"frost": {"style": "scale", "main": "ice", "trim": "gold", "gem": "coral", "helmet": "horned", "wings": "crystal", "glow": "snow", "tooltip": "winter"}}
 ```
 
-- `helmet`: `horned winged antlers finned kabuto crown star wreath wizard tricorne turban hood visor skull`, real 3D on the head. Leave it out for a flat one.
+- `helmet`: `horned winged antlers finned kabuto crown star wreath wizard tricorne turban hood visor skull cowboy conical`, real 3D on the head. Leave it out for a flat one.
 - `wings`: `petal fin leaf crystal feather` hang open; `cape tattered royal bat` are drawn as seen from behind. `emblem` puts any icon in the middle of the first three capes.
 - **Why capes are special** *(seen)*: the two halves hang from the shoulders, turned by 15 degrees, and cross at the spine. A picture painted straight onto the texture shows only in part and a
   centred emblem falls into two pieces. The tool projects the straight drawing onto the turned halves (texture 256x128). At rest there is room for 11 px at the top and 20 px at the bottom. Both

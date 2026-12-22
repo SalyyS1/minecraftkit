@@ -137,6 +137,8 @@ REQUIRED = (
     "scripts/mckit_figures.py",
     "scripts/mckit_history.py",
     "scripts/mckit_look.py",
+    "scripts/mckit_places.py",
+    "scripts/mckit_presets.py",
     "scripts/mckit_map_starter.py",
     "scripts/mckit_prepare.py",
     "scripts/mckit_project.py",

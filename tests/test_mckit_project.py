@@ -330,6 +330,20 @@ class Messages(Case):
         (folder / "map/spawn.py").write_text("def make(theme):\n    return 5\n", encoding="utf-8")
         self.assertIn("instead of the Map", self.stop("build", "--project", str(folder)))
 
+    def test_unknown_words_are_handed_to_the_assistant(self) -> None:
+        folder = self.base / "school"
+        code, _, err = call("new", "School", "--folder", str(folder), "--theme", "sv trường học", "--no-build")
+        self.assertEqual(code, 2)
+        self.assertIn("--as", err)
+        self.assertIn("xianxia", err)
+        self.assertFalse(folder.exists(), "nothing was written")
+        code, out, err = call("new", "School", "--folder", str(folder), "--theme", "sv trường học", "--as", "royal arena red", "--parts", "map", "--no-build")
+        self.assertEqual(code, 0, out + err)
+        theme = json.loads((self.base / "school" / "mckit.json").read_text(encoding="utf-8"))["theme"]
+        self.assertEqual((theme["name"], theme["as"], theme["colors"]["accent"]), ("sv trường học", "royal arena red", "blood"))
+        self.assertIn("Round arena", (self.base / "school" / "map" / "spawn.py").read_text(encoding="utf-8"))
+        self.assertEqual(mckit_themes.of_project(theme)["land"]["landmark"], "arena")
+
     def test_status_names_one_next_step(self) -> None:
         folder = self.fresh("Steps", "--theme", "tech", "--parts", "shader", "--no-build")
         self.assertRegex(call("status", "--project", str(folder))[1], r"Next: .* build ")
@@ -359,15 +373,37 @@ class Pieces(unittest.TestCase):
                 _, found, known = mckit_themes.resolve(text)
                 land = found["land"]
                 self.assertEqual((known, found["name"], land["landmark"], land["ground"], land["extra"], found["unused"]), (True, setting, landmark, ground, extra, unused))
+        for text, setting, landmark, ground, things, unused in (                 # wishes as people wrote them; these once became a neon city or a palace
+            ("sv sinh tồn kiểu tu tiên trung quốc có tông môn", "xianxia", "pagoda", ["mountain"], ["floating rocks"], []),
+            ("miền tây sông nước chợ nổi", "vietnam", "covered bridge", ["harbour"], ["lanterns", "floating market"], []),
+            ("hoi an pho co den long", "vietnam", "covered bridge", [], ["lanterns"], []),
+            ("miền viễn tây", "western", "saloon", [], [], []),
+            ("sv kinh dị bệnh viện bỏ hoang", "horror", "asylum", [], [], []),
+            ("skyblock spawn trên mây có thiên thần", "heaven", "sky gate", ["island"], ["clouds"], []),
+            ("bedwars lobby kẹo ngọt màu hồng", "candy", "cake", [], [], ["bedwars"]),
+            ("vuon co tich nam lun nha nam khong lo", "fairytale", "mushroom", [], [], []),
+            ("noel có ông già noel", "holiday", "holiday tree", [], [], []),
+            ("viking village with longships", "viking", "longhouse", ["harbour"], [], []),
+            ("server pokemon với gym", "neutral", "arena", [], [], ["pokemon"]),
+            ("sv làng quê việt nam", "vietnam", "covered bridge", [], ["lanterns"], []),
+            ("fantasy elf forest", "fairytale", "mushroom", [], [], []),
+            ("thành phố bay steampunk", "tech", "spire", ["island"], [], []),
+            ("chợ", "neutral", "tree", [], [], []),
+        ):
+            with self.subTest(text=text):
+                _, found, _ = mckit_themes.resolve(text)
+                land = found["land"]
+                self.assertEqual((found["name"], land["landmark"], land["ground"], land["things"], found["unused"]), (setting, landmark, ground, things, unused))
+        self.assertEqual(mckit_themes.resolve("lobby mau tim den")[0]["colors"] | {"frame": ""}, {"frame": "", "deep": "ink", "accent": "violet", "page": "paper", "glow": "gold"})
         theme, found, known = mckit_themes.resolve("qwertz")
         self.assertEqual((found["name"], known, found["unused"]), ("neutral", False, ["qwertz"]))
         self.assertEqual(mckit_themes.resolve("cave harbour")[1]["unused"], ["harbour"], "one closed cave or open land")
         self.assertEqual(mckit_themes.resolve("winter", palette=["#112233"])[0]["colors"]["accent"], "#112233")
 
-    def test_places_really_change_the_map(self) -> None:
+    def walk_the_map(self, *wishes) -> None:
         import importlib.util
         import mckit_map_starter
-        for text, name, block, height in (("cyberpunk harbour", "harbour", "water", 0), ("winter mountain", "landmark", "snow_block", 95), ("arcane cave", "spawn", "shroomlight", 0), ("atlantis", "spawn", "water", 100)):
+        for text, name, block, height in wishes:
             with self.subTest(text=text), tempfile.TemporaryDirectory() as folder:
                 _, preset, _ = mckit_themes.resolve(text)
                 file = Path(folder) / "spawn.py"
@@ -381,6 +417,18 @@ class Pieces(unittest.TestCase):
                 self.assertGreater(int(m.a.any((1, 2)).nonzero()[0].max()), height)
                 self.assertEqual(m.problems(), [])
                 self.assertEqual([k for k, ok in m.walkable(m.marks["spawn"], m.marks).items() if not ok], [])
+
+    def test_places_really_change_the_map(self) -> None:
+        self.walk_the_map(("cyberpunk harbour", "harbour", "water", 0), ("winter mountain", "landmark", "snow_block", 95), ("arcane cave", "spawn", "shroomlight", 0), ("atlantis", "spawn", "water", 100))
+
+    def test_maps_of_sweets_toadstools_lanterns_and_boats(self) -> None:
+        self.walk_the_map(("candy", "landmark", "pink_wool", 80), ("fairytale", "landmark", "red_mushroom_block", 75), ("hội an", "landmark", "bricks", 0), ("chợ nổi", "harbour", "dark_oak_planks", 0))
+
+    def test_maps_of_the_west_the_north_and_the_holidays(self) -> None:
+        self.walk_the_map(("wild west", "landmark", "green_terracotta", 75), ("viking", "harbour", "water", 0), ("noel", "landmark", "spruce_leaves", 90))
+
+    def test_maps_of_heaven_horror_and_the_sect(self) -> None:
+        self.walk_the_map(("thiên đường", "landmark", "white_wool", 80), ("bệnh viện bỏ hoang", "landmark", "podzol", 70), ("tu tiên", "landmark", "cherry_leaves", 95))
 
     def test_every_preset_names_things_the_kits_know(self) -> None:
         import dialog_styles

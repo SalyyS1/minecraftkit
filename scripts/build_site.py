@@ -84,6 +84,8 @@ def link(target: str) -> str:
     """Where a link inside a guide should lead on the website."""
     if target.startswith(("http://", "https://", "#", "mailto:")):
         return target
+    if target.startswith("media/"):
+        return "@UP@" + target                                               # simple() knows how deep its page lies
     path = target.split("#")[0]
     name = path.split("/")[-1]
     if "/" not in path and name.endswith(".html"):
@@ -260,7 +262,7 @@ class Page:
         text = (SITE / "pages" / f"{active}.{self.l}.md").read_text(encoding="utf-8")
         blocks = [b for b in text.split("\n\n") if b.strip()]
         title, intro = blocks[0].lstrip("# ").strip(), blocks[1].replace("`", "").replace("*", "")
-        body = f'<div class="doc">{self.aside(active, data)}<main id="main" class="prose">{md(text, 0)}{self.tools() if active == "tools" else ""}</main></div>'
+        body = f'<div class="doc">{self.aside(active, data)}<main id="main" class="prose">{md(text, 0).replace("@UP@", self.up)}{self.tools() if active == "tools" else ""}</main></div>'
         return self.shell(f"{active}.html", f"{title} | MCKit", intro[:155], body, active=active)
 
     def tools(self) -> str:

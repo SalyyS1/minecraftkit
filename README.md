@@ -23,6 +23,10 @@ Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pic
 
 Go on in plain words: "show me", "make it darker", "undo", "add a shop", "let me try it", "put it on my server". You never have to type another command. [How it works](https://salyys1.github.io/minecraftkit/start.html)
 
+![Nine spawn islands, each built from one sentence](site/media/start/themes.webp)
+
+Nine first drafts, each from one sentence: "lantern town", "Viking village with longships", "abandoned hospital". The kit knows 25 settings; for everything else the assistant picks what comes closest and builds the rest.
+
 ## Skills
 
 Each skill has a finished example with downloads and source.

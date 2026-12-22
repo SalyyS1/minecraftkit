@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+import mckit_places as places
+
 LANDMARKS = {
     "tree": '''    """A tree large enough to be the sign of the place, with lanterns in its crown."""
     d.grand_tree(m, x, G + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "oak", 2.0, lanterns=7)
@@ -115,6 +117,7 @@ LANDMARKS = {
     m.box(x, G + 35, z, x, G + 41, z, "lightning_rod[facing=up]")
     d.crate_stand(m, x, z - 2, "south", label="Vault", y=G + 1)
 ''',
+    **places.LANDMARKS,
 }
 
 HEAD = '''"""The spawn map of this project. mckit.py calls make(theme) and does the rest: checks, .schem, world folder, pictures.
@@ -197,7 +200,7 @@ NATURE = '''    wild = (edge > 5) & (r > 17) & (far > 5) & (np.hypot(m.gx, m.gz 
             @TREE@
 @SCATTER@
 '''
-TREES = {"rock": "d.spire(m, x, m.ground(x, z), z, 7 + i % 5, 2.4, mix((LAND[\"rock\"][0], 4), (\"magma_block\", 1)))", "palm": "d.palm(m, x, m.ground(x, z), z, size, seed=i)", "fir": "d.fir(m, x, m.ground(x, z), z, size, snow=.6, seed=i)"}
+TREES = {**places.TREES, "rock": "d.spire(m, x, m.ground(x, z), z, 7 + i % 5, 2.4, mix((LAND[\"rock\"][0], 4), (\"magma_block\", 1)))", "palm": "d.palm(m, x, m.ground(x, z), z, size, seed=i)", "fir": "d.fir(m, x, m.ground(x, z), z, size, snow=.6, seed=i)"}
 CITY = '''    plots = [(-18, -25, 24), (18, -25, 19), (-29, -17, 16), (30, -18, 27), (-9, -37, 21), (10, -38, 15), (-37, -8, 12), (37, -9, 13), (-37, 12, 18), (38, 11, 9), (-27, 17, 9), (27, 17, 14), (-17, 29, 8), (18, 30, 10), (-28, 28, 13), (29, 27, 7)]
     for i, (x, z, high) in enumerate(plots):                                  # x, z, height: lower in front, so that the landmark stays visible
         if edge[z - m.z0, x - m.x0] > 4@PLOTS@:
@@ -363,23 +366,29 @@ def source(preset: dict, namespace: str, title: str, language: str = "en") -> st
     look = preset["land"]
     land = {k: (list(v) if isinstance(v, tuple) else v) for k, v in look.items() if k in ("house", "second", "tree", "top", "soil", "rock", "floor", "path", "trim", "glow", "wool", "goods", "lamp")}
     land["wood"] = look.get("wood", "warped" if look["house"] == "undersea" else "spruce")
-    land["tower"] = {"nordic": "night", "harbour": "stone", "reed": "stone", "modern": "scifi"}.get(land["house"], land["house"])
+    land["tower"] = {"nordic": "night", "harbour": "stone", "reed": "stone", "modern": "scifi", "hoian": "harbour", "western": "stone", "candy": "elven", "mushroom": "stone", "cloud": "elven", "clinic": "ruin"}.get(land["house"], land["house"])
     city, green = look["landmark"] == "spire", look["top"] in ("grass_block", "podzol", "snow_block")
     plants = '[("dead_bush", 1)]' if look["top"] == "sand" else '[("fern", 4), ("short_grass", 4), ("large_fern", 1)]' if look["tree"] in ("jungle", "elder") else '[("short_grass", 6), ("oxeye_daisy", 1), ("fern", 1)]'
     nature = NATURE.replace("@TREE@", TREES.get(look["tree"], 'd.grand_tree(m, x, m.ground(x, z), z, LAND["tree"], size, seed=i)'))
     ring = "[(round(a * np.cos(b)), round(a * np.sin(b))) for a in (24, 34) for b in np.arange(.2, 6.3, .55) if wild[round(a * np.sin(b)) - m.z0, round(a * np.cos(b)) - m.x0] and all(np.hypot(a * np.cos(b) - q[0], a * np.sin(b) - q[2]) > 8 for q in m.marks.values())]"
     if look["tree"] == "coral":                                               # the reef comes with the sea
         nature = nature[:nature.index("    for i, (x, z)")]
-    nature = nature.replace("@SPOTS@", ring if look["tree"] == "rock" else "d.free_spots(m, wild, @COUNT@)")
+    nature = nature.replace("@SPOTS@", ring if look["tree"] in ("rock", "lollipop") else "d.free_spots(m, wild, @COUNT@)")
     nature = nature.replace("@SCATTER@", f"    m.scatter({plants}, .5, wild)\n" if green or look["top"] == "sand" else "")
     grounds = [g for g in look.get("ground", []) if g != "island"]
     chosen = [{"harbour": HARBOUR, "mountain": MOUNTAIN, "cave": CAVE, "undersea": UNDERSEA}[g] for g in grounds] + ([VILLAGE] if "village" in look.get("extra", []) and not city else [])
     joined = {k: "".join(c.get(k, "") for c in chosen) for k in ("GROUND", "ROADS", "PADS", "SHAPE", "WATER", "BUILT", "ROOFED", "LAST", "VIEWS")}
+    things = look.get("things", [])
+    joined["ROOFED"] = "".join(places.FEATURES[t]["ROOFED"] for t in things if t in places.FEATURES) + joined["ROOFED"]
+    if "floating market" in things and "harbour" in grounds:
+        joined["BUILT"] = joined["BUILT"].replace(HARBOUR["BUILT"], places.FLOATING_MARKET)
     joined["PLOTS"] = " and (x > -33 or abs(z) > 20)" if "harbour" in grounds else ""
     size = "118, 118, 118" if "undersea" in grounds else f"{184 if 'harbour' in grounds else 108}, 118, {184 if 'mountain' in grounds else 108}"
     out = HEAD
+    called = LANDMARKS[look["landmark"]] + joined["ROOFED"] + (nature if not city else "")
+    helpers = "".join(code for name, code in places.HELPERS.items() if name + "(" in called)
     plots = joined.pop("PLOTS")
-    for key, value in {**joined, "SIZE": size, "LAND": "{\n" + "".join(f'    "{k}": {json.dumps(v)},\n' for k, v in land.items()) + "}", "SKY": look["sky"], "EYE": "61", "LANDMARK": LANDMARKS[look["landmark"]], "EXTRA": (REEF if "undersea" in grounds else "") + (BLOCK if city else ""),
+    for key, value in {**joined, "SIZE": size, "LAND": "{\n" + "".join(f'    "{k}": {json.dumps(v)},\n' for k, v in land.items()) + "}", "SKY": look["sky"], "EYE": "61", "LANDMARK": LANDMARKS[look["landmark"]], "EXTRA": (REEF if "undersea" in grounds else "") + (BLOCK if city else "") + helpers,
                        "WILD": CITY if city else nature, "ROOF": ', roof="flat", parapet="glass", chimney=False, extras=()' if city else "", "FLOORS": "2" if city else "1", **dict(zip(("SHOP", "INN", "SURVIVAL", "ARENA", "HELLO", "TYPE"), ("Cửa Hàng", "Quán Trọ", "Sinh Tồn", "Đấu Trường", "Chào mừng!", "Gõ") if language == "vi" else ("Shop", "Tavern", "Survival", "Arena", "Welcome!", "Type"))),
                        "TITLE": title.replace('"', "'")[:14], "NS": namespace, "BIOME": "lukewarm_ocean" if "undersea" in grounds else look["biome"],
                        "STALLS": ', (-10, 13, "east"), (10, 13, "west"), (-19, -9, "south"), (19, -9, "south")' if look["market"] else "", "PLOTS": plots, "COUNT": "38, 6" if "forest" in look.get("extra", []) else "20, 8"}.items():

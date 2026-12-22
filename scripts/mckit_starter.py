@@ -60,7 +60,7 @@ def pack(project: Project, p: dict) -> dict:
     first, second = (a[0] for a in p["arms"])
     items = {"0": first, "1": second, "3": f"{name}_helmet", "4": f"{name}_chestplate", "5": f"{name}_leggings", "6": f"{name}_boots", "8": "trinket", "18": "button/buy", "19": "blank", "20": "blank", "24": "button/close", "25": "blank", "26": "blank"}
     return {"title": project.name, "effects": effects, "weapons": weapons, "armour": armour,
-            "animated": {"trinket": {"draw": draw, "colours": {"ramp": "theme_glow", "cap": "theme_frame"}, "title": T(en, vi), "tooltip": "project"}},
+            "animated": {"trinket": {"draw": draw, "colours": {"ramp": "theme_glow", "cap": "theme_frame", **({"accent": p["emblem"]} if draw == "medal" else {})}, "title": T(en, vi), "tooltip": "project"}},
             "tooltips": {"project": "project"},
             "buttons": {"buy": {"text": "Buy" if project.languages[0] != "vi" else "Mua", "icon": "coin", "width": 3, "theme": "project"}, "close": {"text": "Close" if project.languages[0] != "vi" else "Đóng", "icon": "cross", "width": 3, "theme": "project"}},
             "menus": {"shop": {"rows": 3, "title": T("Shop", "Cửa Hàng"), "theme": "project", "slots": "none", "widgets": [{"slots": [0, 0, 2, 1], "state": "accent"}, {"slots": [3, 0, 4, 1]}, {"slots": [8, 0, 1, 1], "state": "chosen"}], "items": items}},
@@ -240,10 +240,12 @@ def write_part(project: Project, part: str, preset: dict, parts: list[str]) -> l
     return made
 
 
-def create(folder: Path, name: str, namespace: str, theme_words: str, parts: list[str], languages: list[str], platform: str, style: str | None, colours: list[str] | None) -> tuple[Project, list[Path], dict]:
+def create(folder: Path, name: str, namespace: str, theme_words: str, parts: list[str], languages: list[str], platform: str, style: str | None, colours: list[str] | None, chosen: str | None = None) -> tuple[Project, list[Path], dict]:
     if (folder / "mckit.json").exists():
         raise Stop(f"{folder} is already a project.", "Go into it and run status, or choose another name or --folder.")
-    theme, preset, known = mckit_themes.resolve(theme_words, style, colours)
+    theme, preset, known = mckit_themes.resolve(chosen or theme_words, style, colours)
+    if chosen:
+        theme.update({"name": theme_words.strip() or theme["name"], "as": chosen})
     screen = preset["screen"]
     config = {"name": name, "namespace": namespace, "minecraft": "1.21.11", "platform": platform, "languages": languages, "theme": theme, "parts": [p for p in PARTS if p in parts], "npc": preset["npc"][0],
               "welcome": {"title": name, "subtitle": Words(languages)("Welcome", "Chào mừng"), "effect": screen[1], "overlay": "cinematic", "sky": screen[2]}}

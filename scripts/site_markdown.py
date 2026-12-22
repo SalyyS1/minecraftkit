@@ -107,6 +107,9 @@ def markdown(text: str, link=lambda target: target, shift: int = 1) -> str:
                 body.append(lines[i].lstrip()[1:].removeprefix(" "))
                 i += 1
             out.append(f"<blockquote>{markdown(chr(10).join(body), link, shift)}</blockquote>")
+        elif m := re.fullmatch(r"!\[(.*?)\]\((.*?)\)", bare.strip()):
+            out.append(f'<p class="picture"><img src="{link(m[2])}" alt="{html.escape(m[1])}" loading="lazy"></p>')
+            i += 1
         elif bare.strip("-") == "" or bare.strip("*") == "":
             i += 1
         else:

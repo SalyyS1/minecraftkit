@@ -20,6 +20,10 @@ Dùng MCKit làm cho mình khu spawn đền cổ trong rừng cho server Minecra
 
 Rồi nói tiếp như bình thường: "cho xem đi", "tối hơn chút", "quay lại như cũ", "thêm shop", "cho vào chơi thử", "đưa lên server của mình". Bạn không phải gõ thêm lệnh nào. [Cách dùng](https://salyys1.github.io/minecraftkit/vi/start.html)
 
+![Chín hòn đảo spawn, mỗi đảo dựng từ một câu](site/media/start/themes.webp)
+
+Chín bản đầu tiên, mỗi bản từ một câu: "hội an phố cổ đèn lồng", "sv tu tiên có tông môn", "bệnh viện bỏ hoang". Kit có sẵn 25 bối cảnh; ngoài ra trợ lý tự chọn cái gần nhất rồi dựng nốt phần còn lại.
+
 ## Các skill
 
 Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã nguồn.
