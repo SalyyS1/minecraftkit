@@ -499,7 +499,7 @@ def film_functions(film, ns, fn, extras):
     n, frames = ticks_of(clip), {}
     riders, lit = [], "" if film.light is None else f"brightness:{{sky:15,block:{int(film.light)}}},"
     for p in film.parts:
-        riders.append(f'{{id:"minecraft:item_display",Tags:["{ns}","{ns}.part","{ns}.{p.name}"],item:{{id:"minecraft:stick",count:1,'
+        riders.append(f'{{id:"minecraft:item_display",Tags:["{ns}","{ns}.part","{ns}.p.{p.name}"],item:{{id:"minecraft:stick",count:1,'
                       f'components:{{"minecraft:item_model":"{ns}:{film.id}/{p.name}"}}}},{lit}{shape(film.start[p.name], p.factor)}}}')
     fn[f"{at}/start"] = [f"# Starts at the place and the turn of the caller. {len(film.parts)} displays ride on one root.",
                          f'summon minecraft:item_display ~ ~ ~ {{Tags:["{ns}","{ns}.root","{ns}.new"],Passengers:[{",".join(riders)}]}}',
@@ -511,9 +511,9 @@ def film_functions(film, ns, fn, extras):
             moves.setdefault(t, []).append((p.name, f"data merge entity @s {{start_interpolation:0,interpolation_duration:{d},{shape(pose, p.factor)}}}"))
     for t, todo in moves.items():
         if len(todo) == 1:
-            frames.setdefault(t, []).append(f"execute on passengers if entity @s[tag={ns}.{todo[0][0]}] run {todo[0][1]}")
+            frames.setdefault(t, []).append(f"execute on passengers if entity @s[tag={ns}.p.{todo[0][0]}] run {todo[0][1]}")
         else:                                                  # one walk over the riders, each stops at its own line
-            fn[f"{at}/p{t}"] = [f"execute if entity @s[tag={ns}.{name}] run return run {line}" for name, line in todo]
+            fn[f"{at}/p{t}"] = [f"execute if entity @s[tag={ns}.p.{name}] run return run {line}" for name, line in todo]
             frames.setdefault(t, []).append(f"execute on passengers run function {ns}:{at}/p{t}")
     for t, lines in extras.items():
         if t < n: frames.setdefault(t, []).extend(lines)

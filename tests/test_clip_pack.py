@@ -86,7 +86,7 @@ class Replay:
         start = next(line for line in self.fn[f"film/{film.id}/start"] if line.startswith("summon"))
         self.now, self.goal = {}, {}
         for p in film.parts:
-            self.now[p.name] = pose(start.split(f'"{ns}.{p.name}"')[1])
+            self.now[p.name] = pose(start.split(f'"{ns}.p.{p.name}"')[1])
         self.other = []
 
     def at(self, tick: int) -> None:
@@ -105,7 +105,7 @@ class Replay:
         if line.startswith("return run "):
             self.line(line[11:], tick, rider)
             return True
-        m = re.match(rf"execute if entity @s\[tag={self.ns}\.(\w+)\] run (.*)", line)
+        m = re.match(rf"execute if entity @s\[tag={self.ns}\.p\.(\w+)\] run (.*)", line)
         if m: return self.line(m[2], tick, rider) if m[1] == rider else False
         if line.startswith("execute on passengers "):
             rest = line[len("execute on passengers "):]
@@ -228,6 +228,13 @@ class ClipPackTests(unittest.TestCase):
             self.assertIn(self.packs.data[f"data/kill_effect/advancement/{hook}.json"]["rewards"]["function"].split(":")[1], fn)
         items = set(re.findall(r'"minecraft:item_model":"kill_effect:([a-z0-9_/]+)"', text))
         self.assertTrue(items and all(f"assets/kill_effect/items/{i}.json" in self.packs.resources for i in items))
+
+    def test_bone_names_never_meet_the_tags_of_the_pack(self) -> None:
+        """A bone called head or root must not be found by the lines that remove the helper of that name."""
+        text = "\n".join(v for k, v in self.packs.data.items() if k.endswith(".mcfunction"))
+        bones = {t for tags in re.findall(r"Tags:\[([^\]]+)\],item:", text) for t in re.findall(r'"([^"]+)"', tags)} - {"kill_effect", "kill_effect.part"}
+        self.assertEqual({t.split(".")[1] for t in bones}, {"p"})
+        self.assertFalse({t for t in re.findall(r"tag=!?([a-z_.0-9]+)", text) if not t.startswith("kill_effect.p.")} & bones)
 
     def test_menu_and_languages(self) -> None:
         menu = self.packs.data["data/kill_effect/dialog/menu.json"]
