@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi" data-season="summer" data-fixed><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mẫu dự án plugin Paper | Build plugin | MinecraftKit</title><meta name="description" content="Dự án Gradle gọn gàng cho plugin Paper 1.21.11, giải nén ra là build được ngay.">
+<link rel="canonical" href="https://salyys1.github.io/minecraftkit/vi/build.html"><link rel="alternate" hreflang="en" href="https://salyys1.github.io/minecraftkit/build.html"><link rel="alternate" hreflang="vi" href="https://salyys1.github.io/minecraftkit/vi/build.html">
+<meta property="og:title" content="Mẫu dự án plugin Paper | Build plugin | MinecraftKit"><meta property="og:description" content="Dự án Gradle gọn gàng cho plugin Paper 1.21.11, giải nén ra là build được ngay."><meta property="og:image" content="https://salyys1.github.io/minecraftkit/media/template/hello.webp"><meta property="og:url" content="https://salyys1.github.io/minecraftkit/vi/build.html"><meta name="twitter:card" content="summary_large_image">
+<script>const d=document.documentElement;let s,l;try{s=localStorage.mckSeason;l=localStorage.mckLang}catch(e){}
+if(!d.hasAttribute('data-fixed'))d.dataset.season=['spring','summer','autumn','winter'].includes(s)?s:['spring','summer','autumn','winter'][Math.floor(((new Date().getMonth()+10)%12)/3)];
+if(d.lang==='en'&&!l&&/^vi/i.test(navigator.language)&&!navigator.webdriver){try{localStorage.mckLang='vi'}catch(e){}location.replace('vi/'+(location.pathname.split('/').pop()||'index.html')+location.hash)}</script>
+<link rel="icon" href="../logo.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"><link rel="stylesheet" href="../site.css">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<a class="skip" href="#main">Tới nội dung</a>
+<header class="top"><a class="brand" href="index.html"><img src="../logo.webp" alt="" width="30" height="30">MinecraftKit</a><nav aria-label="Menu"><a href="start.html">Bắt đầu</a><a href="showcase.html" aria-current=page>Showcase</a><a href="tools.html">Công cụ MCP</a><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a></nav><a class="lang" href="../build.html" hreflang="en" data-lang="en">English</a></header>
+<div class="doc"><aside class="side"><details open><summary>Menu</summary><div><div><ul><li><a href="start.html">Bắt đầu</a></li><li><a href="tools.html">Công cụ MCP</a></li></ul></div><div><h2>Thế giới và mỹ thuật</h2><ul><li><a href="map.html">Map</a></li><li><a href="shader.html">Shader</a></li><li><a href="model.html">Model</a></li><li><a href="pack.html">Resource pack</a></li></ul></div><div><h2>Lối chơi</h2><ul><li><a href="rpg.html">RPG</a></li><li><a href="dialog.html">Dialog</a></li><li><a href="build.html" aria-current=page>Build plugin</a></li></ul></div><div><h2>Lõi kỹ thuật</h2><ul><li><a href="core.html">Nền tảng</a></li><li><a href="client.html">Hiển thị client</a></li><li><a href="protocol.html">Packet</a></li><li><a href="nms.html">NMS</a></li></ul></div><div><h2>Kiểm thử và vận hành</h2><ul><li><a href="bot.html">Bot kiểm thử</a></li><li><a href="qa.html">Báo cáo QA</a></li><li><a href="ops.html">Vận hành server</a></li><li><a href="suite.html">Bộ công cụ</a></li></ul></div></div></details></aside><main id="main"><p class="preview-note" role="note" style="margin:0 0 1.5rem;padding:.7rem 1rem;background:color-mix(in srgb,currentColor 9%,transparent);font-size:.95rem;max-width:none">Bản xem trước. Shader, dialog, resource pack và map đang được làm lại lớn hơn. Các skill mới, gồm mc-map, sẽ vào npm ở bản phát hành tới.</p>
+<div class="title"><p class="skill-id">mc-build</p><h1>Mẫu dự án plugin Paper</h1><p class="tagline">Dự án Gradle gọn gàng cho plugin Paper 1.21.11, giải nén ra là build được ngay.</p></div>
+<div class="lead"><figure><a href="../media/template/hello.webp"><img src="../media/template/hello.webp" alt="Plugin mẫu chào người chơi trong khung chat rồi báo cần chờ ba giây" width="1280" height="720" decoding="async"></a><figcaption>Plugin mẫu chào người chơi trong khung chat rồi báo cần chờ ba giây</figcaption></figure></div>
+<div class="split"><section><h2>Đây là gì</h2><p>Một dự án plugin nhỏ nhưng đầy đủ: Gradle Wrapper, version catalog, paper-plugin.yml, một lệnh mẫu, cấu hình được kiểm tra và tải lại an toàn, unit test, tác vụ chạy máy chủ thử, quy trình GitHub Actions và danh sách kiểm tra trước khi phát hành. Sửa bốn dòng, đổi tên package là bắt đầu được ý tưởng của bạn.</p></section><section><h2>Câu yêu cầu</h2><blockquote class="ask">Hãy tạo một dự án Gradle gọn gàng cho plugin Paper 1.21.11, có test, máy chủ thử và quy trình phát hành trên GitHub.</blockquote></section></div>
+<section><h2>Tải về</h2><ul class="files"><li><a class="btn" href="../downloads/paper-plugin-template.zip" download>Tải về</a><span><strong>Dự án mẫu</strong><small>paper-plugin-template.zip, 60 KB</small></span></li></ul></section>
+<section class="shots"><figure><a href="../media/template/safe-reload.webp"><img src="../media/template/safe-reload.webp" alt="Cấu hình sai bị từ chối kèm thông báo rõ ràng, sau khi sửa thì tải lại thành công" width="1280" height="720" loading=lazy decoding="async"></a><figcaption>Cấu hình sai bị từ chối kèm thông báo rõ ràng, sau khi sửa thì tải lại thành công</figcaption></figure><figure><a href="../media/template/command.webp"><img src="../media/template/command.webp" alt="Lệnh /hello gợi ý tùy chọn reload ngay khi đang gõ" width="1280" height="720" loading=lazy decoding="async"></a><figcaption>Lệnh /hello gợi ý tùy chọn reload ngay khi đang gõ</figcaption></figure></section>
+<section><h2>Cài đặt</h2><ol class="steps"><li>Giải nén và mở terminal trong thư mục đó. Máy cần Java 17 trở lên.</li><li>Chạy ./gradlew build (trên Windows: gradlew.bat build). File jar nằm trong build/libs.</li><li>Chạy ./gradlew runServer để thử plugin trên một máy chủ Paper tại máy của bạn.</li><li>Làm theo mục "Make it yours" trong README.</li></ol></section>
+
+<section><h2>Cách hoạt động</h2><ul><li>Tên, phiên bản và lớp chính chỉ khai báo một lần trong gradle.properties. Gradle tự điền vào file mô tả và tên file jar.</li><li>Trình biên dịch coi cảnh báo là lỗi, nên hàm Paper lỗi thời sẽ lộ ra ngay ngày bạn nâng cấp.</li><li>Phần luật nằm trong các lớp không dính tới Bukkit, vì vậy test chạy rất nhanh và không cần máy chủ.</li><li>Khi đẩy tag, quy trình phát hành sẽ đăng đúng file jar đã test kèm mã kiểm tra dưới dạng bản nháp.</li></ul></section>
+<div class="split"><section><h2>Đã kiểm thử</h2><ul><li>Giải nén vào hai thư mục trống và build bằng Gradle 9.9.4 trên Java 21: hai file jar có cùng mã SHA-256.</li><li>./gradlew runServer tự tải Paper 1.21.11, khởi động kèm plugin và dừng êm.</li><li>Đã thử lệnh, thời gian chờ, tải lại và cấu hình sai trong game bằng client gốc 1.21.11.</li></ul></section><section><h2>Giới hạn</h2><ul><li>paper-plugin.yml chỉ chạy trên Paper và các bản fork, không chạy trên Spigot.</li><li>File quy trình đã được đối chiếu với phiên bản action hiện hành nhưng chưa chạy thật trên GitHub.</li><li>Chưa thử trên Folia và Windows.</li></ul></section></div>
+<section><h2>Cẩm nang mà trợ lý AI sẽ đọc</h2><p>Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.</p><div><details class="guide"><summary>Plugin Build And Shipping<small>references/plugin-build-and-shipping.md</small></summary><div class="prose" lang="en"><p>How to structure, describe, check and release a Paper plugin. Load this first for any build task, then:</p>
+<ul><li><a href="build.html">Kotlin, Java, and Gradle</a>: build files, versions, shading, NMS toolchain</li><li><a href="build.html">Database, configuration, and runtime</a>: config files, SQL, threads, shutdown</li><li><a href="build.html">Release and publishing checklist</a>: versions, CI, marketplaces</li></ul>
+<p>A complete project that follows this page: <code>showcase/paper-plugin-template</code> (one module) and <code>showcase/rpg</code> (four modules, two plugins). Start from the template instead of typing a build file from memory.</p>
+<p>Versions and platform facts below were checked in December 2026. Check again before you copy a number into a new project.</p>
+<h3 id="g-contents">Contents</h3>
+<ul><li><a href="#decide-first">Decide first</a></li><li><a href="#descriptor">Descriptor</a></li><li><a href="#modules">Modules</a></li><li><a href="#dependencies-at-runtime">Dependencies at runtime</a></li><li><a href="#threads-paper-and-folia">Threads: Paper and Folia</a></li><li><a href="#lifecycle-and-reload">Lifecycle and reload</a></li><li><a href="#optional-link-to-another-plugin">Optional link to another plugin</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#before-release">Before release</a></li></ul>
+<h3 id="g-decide-first">Decide First</h3>
+<p>Write these down. Ask or look them up; do not guess a version.</p>
+<div class="wide"><table><thead><tr><th>Question</th><th>Default when nobody cares</th></tr></thead><tbody><tr><td>Which exact server and version?</td><td>the version the owner runs</td></tr><tr><td>Java level</td><td>1.21.11: Java 21. Paper 26.1 and later: Java 25</td></tr><tr><td><code>plugin.yml</code> or <code>paper-plugin.yml</code></td><td>see the next table</td></tr><tr><td>Java or Kotlin</td><td>Java, unless the team writes Kotlin</td></tr><tr><td>Storage</td><td>YAML for settings, SQLite for player data on one server, MySQL or PostgreSQL for a network</td></tr><tr><td>Which jars must be on the server</td><td>none</td></tr><tr><td>Reload</td><td>config only; new jars need a restart</td></tr><tr><td>Author in the metadata</td><td><code>SalyVn / Salyyy</code> for kit projects</td></tr></tbody></table></div>
+<p>Mark an unknown target as <code>UNVERIFIED</code> in your answer.</p>
+<h3 id="g-descriptor">Descriptor</h3>
+<div class="wide"><table><thead><tr><th></th><th><code>plugin.yml</code></th><th><code>paper-plugin.yml</code></th></tr></thead><tbody><tr><td>Runs on</td><td>Bukkit, Spigot, Paper, forks</td><td>Paper and forks</td></tr><tr><td>Commands</td><td><code>commands:</code> section or Brigadier in code</td><td>Brigadier in code only</td></tr><tr><td>Other plugins' classes</td><td>visible to everyone</td><td>only with a declared dependency and <code>join-classpath: true</code></td></tr><tr><td>Libraries</td><td><code>libraries:</code> from Maven Central</td><td>a <code>PluginLoader</code> class</td></tr><tr><td>Before the server starts</td><td>nothing</td><td>a bootstrapper: registries, data packs</td></tr><tr><td>Status</td><td>stable</td><td>documented as experimental</td></tr></tbody></table></div>
+<p>Choose <code>plugin.yml</code> for the widest support. Choose <code>paper-plugin.yml</code> for a Paper-only plugin that wants isolation or a bootstrapper. Do not ship both unless you test both.</p>
+<div class="cmd"><pre tabindex="0"><code>name: ExamplePlugin
+version: '${version}'
+main: dev.salyvn.example.ExamplePlugin
+api-version: '${paperDescriptorApiVersion}'
+authors: [SalyVn, Salyyy]</code></pre></div>
+<ul><li>Fill the placeholders in <code>processResources</code>, so the version exists in one place.</li><li><code>api-version</code> is the oldest server that loads the plugin. It is not the Maven version: <code>1.21.11</code> against <code>1.21.11-R0.1-SNAPSHOT</code>, or <code>26.3</code> against <code>26.3.build.277-stable</code>. A plugin that says <code>1.21.11</code> does not load on 1.21.10.</li><li>Add <code>folia-supported: true</code> only after a test on Folia. Without it Folia refuses the plugin, which is the safe result.</li></ul>
+<h3 id="g-modules">Modules</h3>
+<p>Start with one. Add a module only for one of these reasons:</p>
+<ul><li>another plugin compiles against it (<code>-api</code>: small interfaces, events, no implementation);</li><li>two plugins share code (<code>common</code>, copied into both jars);</li><li>it depends on server internals (one module for each exact version, see <a href="nms.html">NMS and mappings</a>).</li></ul>
+<p>Inside a module, keep rules free of Bukkit types: damage, cooldowns, quest state, config checks. Those classes need no server in a test. Give them numbers and a clock; let a thin class next to them touch the world.</p>
+<h3 id="g-dependencies-at-runtime">Dependencies At Runtime</h3>
+<p>A Gradle scope is not a delivery plan. Decide where each class comes from on the server.</p>
+<div class="wide"><table><thead><tr><th>Dependency</th><th>Scope</th><th>At runtime</th></tr></thead><tbody><tr><td>Paper API</td><td><code>compileOnly</code></td><td>the server. It must not be in your jar</td></tr><tr><td>SQLite driver, MySQL Connector/J</td><td>none, or <code>testRuntimeOnly</code></td><td>Paper ships both (1.21.11: sqlite-jdbc 3.49.1.0, mysql-connector-j 9.2.0)</td></tr><tr><td>Another plugin's API</td><td><code>compileOnly</code></td><td>that plugin, plus a dependency in the descriptor</td></tr><tr><td>Your own shared module</td><td><code>implementation</code></td><td>copied into the jar</td></tr><tr><td>Any other library, for example HikariCP</td><td><code>implementation</code></td><td><code>libraries:</code> / plugin loader, or shaded and relocated</td></tr></tbody></table></div>
+<p>A normal <code>jar</code> task embeds nothing. <code>implementation</code> alone means <code>NoClassDefFoundError</code> on the server. Keep the licence notices of everything you ship.</p>
+<h3 id="g-threads-paper-and-folia">Threads: Paper And Folia</h3>
+<div class="wide"><table><thead><tr><th>What you touch</th><th>Scheduler</th></tr></thead><tbody><tr><td>an entity or player</td><td><code>entity.getScheduler()</code>; it follows the entity and stops when it is removed</td></tr><tr><td>blocks or a place</td><td><code>server.getRegionScheduler()</code></td></tr><tr><td>time, weather, a server-wide timer</td><td><code>server.getGlobalRegionScheduler()</code></td></tr><tr><td>files, SQL, HTTP</td><td><code>server.getAsyncScheduler()</code> or your own thread</td></tr></tbody></table></div>
+<p>These work on Paper too, where the first three run on the main thread. Use them from the start and hide them behind one small class. That makes a later Folia port possible; it does not prove it. Known trap: the Folia README lists the <strong>whole scoreboard API</strong> as broken, so a sidebar plugin needs packets there.</p>
+<p>Never touch the world from an async callback. Take the UUID out, do the slow work, come back through the entity scheduler, and check that the player is still there.</p>
+<h3 id="g-lifecycle-and-reload">Lifecycle And Reload</h3>
+<ul><li><strong>Enable</strong>: read and check the config, open storage, then register commands, listeners and services. When something required fails, log one clear line and disable the plugin.</li><li><strong>Reload</strong>: read all files into a new object. Any mistake: report every problem and keep the old object. All good: stop the running parts and start them from the new object.</li><li><strong>Disable</strong>: cancel timers, remove your entities, save, wait a limited time for the save, close files.</li></ul>
+<p>One pattern covers all three. Put everything that was built from the config into one record, for example <code>Game</code>. <code>start(config)</code> creates it, <code>stop()</code> ends it, reload is <code>stop()</code> plus <code>start(newConfig)</code>. No part can keep an old value. Never call <code>onDisable()</code> or <code>onEnable()</code> yourself. A new jar always needs a server restart.</p>
+<h3 id="g-optional-link-to-another-plugin">Optional Link To Another Plugin</h3>
+<ol><li>The other plugin registers an interface with <code>ServicesManager</code>. The interface is in its <code>-api</code> module.</li><li>You compile against that module with <code>compileOnly</code>.</li><li>Descriptor of a Paper plugin:<div class="cmd"><pre tabindex="0"><code>dependencies:
+  server:
+    SeasonBlades: {load: BEFORE, required: false, join-classpath: true}</code></pre></div></li><li>Put every line that names the foreign classes into one class. Create that class only when <code>isPluginEnabled("SeasonBlades")</code> is true. Otherwise Java throws <code>NoClassDefFoundError</code>.</li><li>Ask <code>ServicesManager</code> for the service on every use. A reload of the other plugin replaces the object.</li></ol>
+<h3 id="g-pitfalls">Pitfalls</h3>
+<div class="wide"><table><thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead><tbody><tr><td><code>NoClassDefFoundError</code> for your own module</td><td>it was not copied into the jar; list the jar's content after each build change</td></tr><tr><td><code>NoClassDefFoundError</code> for an optional plugin</td><td>see step 4 above</td></tr><tr><td>Entities stay after disable</td><td>a scheduled clean-up never runs once the plugin is disabled; remove them directly in <code>onDisable</code>, passengers too</td></tr><tr><td>Player data is reset</td><td>loading failed and a new empty profile was saved over the old one; on failure switch the feature off and save nothing</td></tr><tr><td>A setting seems ignored</td><td>a listener kept the old config object after a reload</td></tr><tr><td><code>reloadConfig()</code> hides a broken file</td><td>it logs and continues with defaults; read with <code>YamlConfiguration.load</code>, which throws</td></tr></tbody></table></div>
+<h3 id="g-before-release">Before Release</h3>
+<ol><li><code>./gradlew clean build</code> has no warning and all tests pass.</li><li>List the jar: one descriptor with the right version, your packages, nothing from Paper, no local config or key.</li><li>Start the jar on a clean server, and on a copy of an old data folder.</li><li>Try each command as player, console and player without permission.</li><li>Break the config, reload, and see a useful message.</li><li>Stop the server and look for errors, threads that hang, and entities that remain after the next start.</li><li>Fight, trade or whatever the plugin does for ten minutes with the entity count and <code>/mspt</code> in view.</li><li>Publish the file you tested, with its SHA-256. Do not build again for each marketplace.</li></ol>
+<p>Sources: <a href="https://docs.papermc.io/paper/dev/plugin-yml/">plugin.yml</a>, <a href="https://docs.papermc.io/paper/dev/getting-started/paper-plugins/">Paper plugins</a>, <a href="https://docs.papermc.io/paper/dev/project-setup/">project setup</a>, <a href="https://docs.papermc.io/paper/dev/folia-support/">Folia support</a>, <a href="https://github.com/PaperMC/Folia">Folia README</a>.</p></div></details><details class="guide"><summary>Kotlin, Java, And Gradle<small>references/kotlin-java-gradle.md</small></summary><div class="prose" lang="en"><p>Build files for Paper plugins. Load <a href="build.html">Plugin build and shipping</a> first for the decisions. <code>showcase/paper-plugin-template</code> contains everything on this page as a project that builds.</p>
+<h3 id="g-contents">Contents</h3>
+<ul><li><a href="#versions">Versions</a></li><li><a href="#java-build-file">Java build file</a></li><li><a href="#wrapper-and-jdk">Wrapper and JDK</a></li><li><a href="#kotlin">Kotlin</a></li><li><a href="#several-modules">Several modules</a></li><li><a href="#shading">Shading</a></li><li><a href="#server-internals">Server internals</a></li><li><a href="#ci">CI</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#checks">Checks</a></li></ul>
+<h3 id="g-versions">Versions</h3>
+<p>Current on 22 December 2026. "Used" means a showcase of this kit builds with it.</p>
+<div class="wide"><table><thead><tr><th>Tool</th><th>Version</th><th></th></tr></thead><tbody><tr><td>Gradle</td><td>9.9.4</td><td>used; runs on Java 17 or newer</td></tr><tr><td>Paper API for 1.21.11</td><td><code>1.21.11-R0.1-SNAPSHOT</code>, Java 21</td><td>used</td></tr><tr><td>Paper API for 26.x</td><td><code>26.3.build.277-stable</code>, Java 25</td><td>from the Maven metadata and Paper docs</td></tr><tr><td><code>xyz.jpenilla.run-paper</code></td><td>3.2.0</td><td>used</td></tr><tr><td><code>org.gradle.toolchains.foojay-resolver-convention</code></td><td>1.0.0</td><td>used</td></tr><tr><td>JUnit</td><td>6.1.3</td><td>used</td></tr><tr><td><code>com.gradleup.shadow</code></td><td>9.6.1</td><td>latest release, not used here</td></tr><tr><td><code>io.papermc.paperweight.userdev</code></td><td>2.0.0-beta.24</td><td>latest release, not used here</td></tr></tbody></table></div>
+<p>Look a version up before you write it:</p>
+<div class="cmd text"><pre tabindex="0"><code>https://services.gradle.org/versions/current
+https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml
+https://plugins.gradle.org/m2/&lt;id with slashes&gt;/&lt;id&gt;.gradle.plugin/maven-metadata.xml</code></pre></div>
+<p>Since 26.1 the Paper API has real build numbers: <code>&lt;version&gt;.build.&lt;number&gt;-&lt;channel&gt;</code>, with the channels alpha, beta and stable. Pin one. The docs also show <code>26.3.build.+</code>, which changes by itself and is wrong for a release build.</p>
+<h3 id="g-java-build-file">Java Build File</h3>
+<p><code>gradle.properties</code> keeps the two version values apart, because they are not the same thing:</p>
+<div class="cmd"><pre tabindex="0"><code>version=1.0.0
+paperApiDependencyVersion=1.21.11-R0.1-SNAPSHOT
+paperDescriptorApiVersion=1.21.11
+org.gradle.configuration-cache=true</code></pre></div>
+<p><code>build.gradle.kts</code>:</p>
+<div class="cmd"><pre tabindex="0"><code>plugins {
+    java
+    alias(libs.plugins.run.paper)
+}
+
+<i class="c">// Read properties here. Inside a task block, property() looks at the task.</i>
+val paperApi = <i class="s">"io.papermc.paper:paper-api:${property("</i>paperApiDependencyVersion<i class="s">")}"</i>
+val descriptorApiVersion = property(<i class="s">"paperDescriptorApiVersion"</i>).toString()
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
+
+dependencies {
+    compileOnly(paperApi)
+    testImplementation(paperApi)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)   <i class="c">// Gradle 9 no longer adds it for you</i>
+}
+
+tasks.withType&lt;JavaCompile&gt;().configureEach {
+    options.encoding = <i class="s">"UTF-8"</i>
+    options.release = 21
+    options.compilerArgs.addAll(listOf(<i class="s">"-Xlint:all,-serial,-processing,-classfile"</i>, <i class="s">"-Werror"</i>))
+}
+
+tasks.processResources {
+    val values = mapOf(<i class="s">"version"</i> to project.version.toString(), <i class="s">"paperDescriptorApiVersion"</i> to descriptorApiVersion)
+    inputs.properties(values)
+    filesMatching(listOf(<i class="s">"plugin.yml"</i>, <i class="s">"paper-plugin.yml"</i>)) { expand(values) }
+}
+
+tasks.test { useJUnitPlatform() }
+tasks.runServer { minecraftVersion(<i class="s">"1.21.11"</i>) }</code></pre></div>
+<p><code>settings.gradle.kts</code>:</p>
+<div class="cmd"><pre tabindex="0"><code>plugins { id(<i class="s">"org.gradle.toolchains.foojay-resolver-convention"</i>) version <i class="s">"1.0.0"</i> }
+
+rootProject.name = <i class="s">"example"</i>
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+        maven(<i class="s">"https://repo.papermc.io/repository/maven-public/"</i>)
+    }
+}</code></pre></div>
+<p><code>gradle/libs.versions.toml</code> holds the versions from the table. <code>-Werror</code> is worth it: it turns a removed or deprecated Paper method into a build error on the day you update.</p>
+<h3 id="g-wrapper-and-jdk">Wrapper And JDK</h3>
+<div class="cmd text"><pre tabindex="0"><code>gradle wrapper --gradle-version 9.9.4 --gradle-distribution-sha256-sum &lt;sha256 from services.gradle.org&gt;
+./gradlew wrapper --gradle-version 9.9.4 --gradle-distribution-sha256-sum &lt;same&gt;</code></pre></div>
+<p>Run it twice. The first run copies the <code>gradle-wrapper.jar</code> of the old Gradle; the second writes the one that belongs to the new version. Compare it with <code>https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256</code>. Commit <code>gradlew</code>, <code>gradlew.bat</code> and <code>gradle/wrapper/*</code>.</p>
+<p>The JDK that runs Gradle and the JDK that compiles are two things. The toolchain picks the compiler; <code>options.release</code> sets the oldest JVM that can run the result.</p>
+<h3 id="g-kotlin">Kotlin</h3>
+<p>Kotlin is a normal choice when the team writes it. Plan for these:</p>
+<ul><li>The standard library is not on the server. Deliver it with <code>libraries:</code>, a plugin loader, or shading. Without that: <code>NoClassDefFoundError: kotlin/jvm/internal/Intrinsics</code>.</li><li>Do not relocate <code>kotlin.*</code> without tests for reflection and serialization.</li><li>An API for other plugins should look like Java: interfaces, records, Java collections, no default arguments, no <code>Unit</code>.</li><li>A coroutine scope belongs to the plugin and is cancelled in <code>onDisable</code>. <code>Dispatchers.IO</code> may never touch the world.</li><li>Set the JVM target through <code>kotlin { jvmToolchain(21) }</code>, the same value as Java.</li></ul>
+<h3 id="g-several-modules">Several Modules</h3>
+<p>To copy your own modules into one plugin jar you do not need Shadow:</p>
+<div class="cmd"><pre tabindex="0"><code>val embedded = configurations.create(<i class="s">"embedded"</i>) {
+    isTransitive = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.CLASSES))
+    }
+}
+configurations.implementation { extendsFrom(embedded) }
+dependencies { embedded(project(<i class="s">":common"</i>)) }
+tasks.jar { from(embedded) }</code></pre></div>
+<p><code>CLASSES</code> gives folders with class files. Resources of such a module would need the <code>RESOURCES</code> variant as well. Two plugins may carry the same shared classes: with <code>paper-plugin.yml</code> each plugin sees its own copy. With <code>plugin.yml</code> classes are shared between plugins, so give each copy its own package (relocate).</p>
+<h3 id="g-shading">Shading</h3>
+<p>Shade a third-party library only when the server and <code>libraries:</code> cannot provide it.</p>
+<div class="cmd"><pre tabindex="0"><code>plugins { alias(libs.plugins.shadow) }
+
+tasks.shadowJar {
+    archiveClassifier.set(<i class="s">""</i>)
+    relocate(<i class="s">"com.zaxxer.hikari"</i>, <i class="s">"dev.salyvn.example.libs.hikari"</i>)
+    mergeServiceFiles()
+}
+tasks.jar { enabled = false }
+tasks.assemble { dependsOn(tasks.shadowJar) }</code></pre></div>
+<ul><li>Turning the plain <code>jar</code> task off leaves exactly one jar, so nobody uploads the wrong one.</li><li>Relocate only the library's own package. Never relocate Paper, Bukkit or another plugin's API.</li><li><code>mergeServiceFiles()</code> keeps <code>META-INF/services</code>, which JDBC drivers need.</li><li>Avoid <code>minimize()</code>. It removes classes that are only reached by reflection.</li></ul>
+<h3 id="g-server-internals">Server Internals</h3>
+<p>Use <code>paperweight-userdev</code> in its own module, one for each exact version: <code>paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")</code>.</p>
+<ul><li>Up to 1.21.11 a jar can be Mojang-mapped (default for Paper) or reobfuscated to Spigot names with <code>reobfJar</code>.</li><li>From 26.1 Minecraft is not obfuscated. <code>reobfJar</code> no longer works, and reobfuscated plugins do not load on Paper.</li></ul>
+<p>Read <a href="nms.html">NMS and mappings</a> before you write such a module.</p>
+<h3 id="g-ci">CI</h3>
+<p><code>showcase/paper-plugin-template/.github/workflows/ci.yml</code> builds each push, and for a tag creates a draft release from the same files. Action versions in December 2026: <code>actions/checkout@v7</code>, <code>actions/setup-java@v6</code>, <code>gradle/actions/setup-gradle@v6</code>, <code>actions/upload-artifact@v7</code>, <code>actions/download-artifact@v8</code>.</p>
+<p><code>setup-gradle</code> checks the wrapper jar by itself. Its default cache is a proprietary Gradle service that is free for public repositories; <code>cache-provider: basic</code> selects the open one.</p>
+<p>For a release with third-party libraries add dependency verification: <code>./gradlew --write-verification-metadata sha256 build</code>, then review and commit <code>gradle/verification-metadata.xml</code>. A <code>-SNAPSHOT</code> such as the 1.21.11 Paper API changes its bytes, so its entry has to be renewed when it does.</p>
+<h3 id="g-pitfalls">Pitfalls</h3>
+<p>All of these happened while the showcases were built.</p>
+<div class="wide"><table><thead><tr><th>Message</th><th>Fix</th></tr></thead><tbody><tr><td><code>Could not get unknown property 'x' for task ':processResources'</code></td><td>read <code>property("x")</code> outside the task block</td></tr><tr><td><code>cannot serialize Gradle script object references</code></td><td><code>zipTree</code> inside a lazy block of <code>tasks.jar</code>; use the <code>embedded</code> configuration above</td></tr><tr><td><code>'by creating' / 'by registering' is deprecated</code> (Gradle 9.6 and later)</td><td><code>configurations.create("name")</code>, <code>tasks.register&lt;Type&gt;("name")</code></td></tr><tr><td>Tests fail but no reason is printed</td><td>set <code>testLogging.exceptionFormat = FULL</code> and do not use <code>-q</code></td></tr><tr><td>Test needs a server class</td><td>the rule and the Bukkit call are in one class; separate them</td></tr></tbody></table></div>
+<h3 id="g-checks">Checks</h3>
+<div class="cmd text"><pre tabindex="0"><code>./gradlew clean build
+unzip -l &lt;the jar&gt;        # descriptor, your packages, no org/bukkit or io/papermc</code></pre></div>
+<p>For reproducible jars set <code>isPreserveFileTimestamps = false</code> and <code>isReproducibleFileOrder = true</code> on <code>AbstractArchiveTask</code>, and put no build time into the jar. Build twice in two folders and compare the checksums before you claim it.</p>
+<p>Sources: <a href="https://docs.papermc.io/paper/dev/project-setup/">Paper project setup</a>, <a href="https://docs.papermc.io/paper/dev/userdev/">paperweight-userdev</a>, <a href="https://docs.gradle.org/current/userguide/gradle_wrapper.html">Gradle wrapper</a>, <a href="https://docs.gradle.org/current/userguide/configuration_cache.html">configuration cache</a>, <a href="https://gradleup.com/shadow/">Shadow</a>.</p></div></details><details class="guide"><summary>Database, Configuration, And Runtime<small>references/database-config-and-runtime.md</small></summary><div class="prose" lang="en"><p>Settings files, player data and the threads between them. Load <a href="build.html">Plugin build and shipping</a> first. Working code: <code>showcase/rpg/common</code> (<code>ConfigReader</code>, <code>PluginFiles</code>, <code>Database</code>, <code>PlayerSessions</code>) with tests.</p>
+<h3 id="g-contents">Contents</h3>
+<ul><li><a href="#which-storage">Which storage</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#sqlite-in-one-class">SQLite in one class</a></li><li><a href="#mysql-mariadb-postgresql">MySQL, MariaDB, PostgreSQL</a></li><li><a href="#player-data-load-change-save">Player data: load, change, save</a></li><li><a href="#migrations-and-backups">Migrations and backups</a></li><li><a href="#shutdown">Shutdown</a></li><li><a href="#security">Security</a></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#tests">Tests</a></li></ul>
+<h3 id="g-which-storage">Which Storage</h3>
+<div class="wide"><table><thead><tr><th>Data</th><th>Use</th><th>Reason</th></tr></thead><tbody><tr><td>Settings that an owner edits</td><td>YAML</td><td>comments; everybody knows it</td></tr><tr><td>Positions or toggles the plugin writes itself</td><td>a separate YAML or JSON file</td><td>rewriting never destroys the owner's comments</td></tr><tr><td>Player data, one server</td><td>SQLite</td><td>Paper ships the driver; transactions; one file to back up</td></tr><tr><td>Player data, several servers</td><td>MySQL, MariaDB or PostgreSQL</td><td>several writers</td></tr><tr><td>A few values on an item or entity</td><td><code>PersistentDataContainer</code></td><td>moves with the object</td></tr></tbody></table></div>
+<p>Never put a database file, password or real player data into the jar or the repository.</p>
+<h3 id="g-configuration">Configuration</h3>
+<p>Read files into one immutable object and check everything at that moment. Game code sees only that object.</p>
+<ul><li>Collect <strong>all</strong> problems, then fail once: <code>classes.yml: classes.winter.skills.frost_lance.mana needs a number</code>.</li><li>Check ranges and references too: a quest that names an unknown NPC, a skill id without code, two equal combos.</li><li>Load with <code>YamlConfiguration.load(...)</code>. It throws on a broken file. <code>JavaPlugin.reloadConfig()</code> only logs and continues with defaults.</li><li>Never rewrite the owner's file to add a missing key. For language files, start from the texts in the jar and put the owner's texts on top, so new texts of an update appear by themselves.</li><li>Reload: read and check first, replace after. On a mistake the old object stays.</li><li>YAML traps: <code>no</code>, <code>on</code> and <code>off</code> become booleans; <code>#D9662B</code> without quotes is a comment; <code>1.10</code> is the number 1.1.</li></ul>
+<p>Write files that the plugin owns in one step, off the main thread. After a crash the old or the new file is there, never half of one:</p>
+<div class="cmd"><pre tabindex="0"><code>Path temporary = file.resolveSibling(file.getFileName() + <i class="s">".tmp"</i>);
+Files.writeString(temporary, content);
+Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);</code></pre></div>
+<p>The temporary file must be in the same folder. An atomic move between two disks fails.</p>
+<h3 id="g-sqlite-in-one-class">SQLite In One Class</h3>
+<p>One file, one connection, one thread. SQLite has a single writer anyway, and a queue gives something more valuable than speed: a load after a quick reconnect always sees the save from the quit before it.</p>
+<div class="cmd"><pre tabindex="0"><code>Class.forName(<i class="s">"org.sqlite.JDBC"</i>);                       <i class="c">// Paper has the driver, nothing to shade</i>
+connection = DriverManager.getConnection(<i class="s">"jdbc:sqlite:"</i> + file.toAbsolutePath());
+<i class="c">// PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON</i>
+thread = Executors.newSingleThreadExecutor();
+
+public &lt;T&gt; CompletableFuture&lt;T&gt; submit(Work&lt;T&gt; work) {
+    CompletableFuture&lt;T&gt; future = new CompletableFuture&lt;&gt;();
+    try {
+        thread.execute(() -&gt; {
+            try { future.complete(transaction(connection, work)); }
+            catch (Throwable failure) { future.completeExceptionally(failure); }
+        });
+    } catch (RejectedExecutionException closed) { future.completeExceptionally(closed); }
+    return future;
+}</code></pre></div>
+<p>Each unit of work is one transaction: commit at the end, roll back on any exception. Use the same driver version in tests as the server (<code>testRuntimeOnly("org.xerial:sqlite-jdbc:3.49.1.0")</code> for Paper 1.21.11).</p>
+<h3 id="g-mysql-mariadb-postgresql">MySQL, MariaDB, PostgreSQL</h3>
+<ul><li>Use a pool. HikariCP (7.1.0 in December 2026) is the usual one and is not part of Paper: shade and relocate it, or load it as a library.</li><li>Paper 1.21.11 ships MySQL Connector/J 9.2.0. It has no PostgreSQL driver.</li><li>Start with <code>maximumPoolSize</code> 4 to 8. More connections than the database can serve make everything slower.</li><li>Set <code>connectionTimeout</code>, a socket timeout, and a limit for waiting work. A dead database must end in an error message, not in a growing queue.</li><li>Two servers may hold the same player for a moment during a switch. Use a version column or a lock row, and let the new server wait until the old one has saved.</li><li>Retry only network errors, a few times, with a pause. A wrong password does not get better.</li></ul>
+<h3 id="g-player-data-load-change-save">Player Data: Load, Change, Save</h3>
+<div class="cmd text"><pre tabindex="0"><code>join   -&gt; load on the database thread -&gt; back through player.getScheduler() -&gt; keep in memory
+play   -&gt; change memory only, mark dirty
+timer  -&gt; save dirty players (every 60 s)
+quit   -&gt; save if dirty, forget
+stop   -&gt; save dirty players, wait up to 10 s, close</code></pre></div>
+<p>Rules that prevent lost progress:</p>
+<ol><li><strong>Loading failed is not "new player".</strong> Without data the feature is off and nothing is saved.</li><li>The load comes back after the player left: <code>entity.getScheduler()</code> drops the task by itself. Check <code>player.isConnected()</code> as well.</li><li>Give the saver an immutable copy. The game changes the original while the thread writes.</li><li>A failed save marks the player dirty again.</li><li>Things that belong together go into one transaction: "quest finished" and "petals paid" in the same save. After a crash the player has both or neither.</li></ol>
+<h3 id="g-migrations-and-backups">Migrations And Backups</h3>
+<p>SQLite has a free version number in the file:</p>
+<div class="cmd"><pre tabindex="0"><code>int version = query(<i class="s">"PRAGMA user_version"</i>);
+for (int next = version; next &lt; MIGRATIONS.size(); next++)
+    transaction: run MIGRATIONS.get(next), then <i class="s">"PRAGMA user_version="</i> + (next + 1)</code></pre></div>
+<ul><li>Only append to the list. Never edit a script that was released.</li><li>Refuse to start when the file is newer than the plugin. An old plugin would damage it.</li><li>On MySQL most <code>ALTER TABLE</code> statements commit at once and cannot be rolled back. Make each step safe to run again.</li><li>Before a step that deletes or rewrites data, make a copy: <code>VACUUM INTO 'backup.db'</code> works on an open SQLite file. Copying the <code>.db</code> file alone misses what is still in the <code>-wal</code> file.</li><li>A backup counts after you have restored it once.</li></ul>
+<h3 id="g-shutdown">Shutdown</h3>
+<p><code>onDisable</code> runs on the main thread and the server waits for it.</p>
+<ol><li>Cancel timers and unregister listeners, so nothing new starts.</li><li>Queue the last saves.</li><li><code>thread.shutdown()</code>, then <code>awaitTermination(10, SECONDS)</code>. Log an error when it is not enough.</li><li>Close the connection or pool.</li></ol>
+<p>The entity, region and async schedulers do not run your tasks after the plugin is disabled. A save that is started there is lost; use your own thread and wait for it.</p>
+<h3 id="g-security">Security</h3>
+<ul><li><code>PreparedStatement</code> for every value. A table or column name from a config needs a fixed list of allowed names.</li><li>The database user may change its own schema and nothing else.</li><li>Never log a JDBC URL with a password, not in an exception either.</li><li>Player names in a MiniMessage text go through <code>Placeholder.unparsed</code>. Otherwise a name or an anvil text can carry tags.</li><li>Build file names from UUIDs, never from player input.</li></ul>
+<h3 id="g-pitfalls">Pitfalls</h3>
+<div class="wide"><table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td>Lag spike on join</td><td>SQL on the main thread</td></tr><tr><td>Progress lost after a fast reconnect</td><td>load and save ran on different threads</td></tr><tr><td>Quest reward paid twice after a crash</td><td>reward and quest state saved separately</td></tr><tr><td><code>SQLITE_BUSY</code></td><td>a second connection to the same file</td></tr><tr><td>Server hangs on stop</td><td>waiting without a time limit</td></tr><tr><td><code>IllegalStateException: async</code></td><td>Bukkit call inside <code>thenAccept</code>; go through the entity scheduler</td></tr></tbody></table></div>
+<h3 id="g-tests">Tests</h3>
+<p>With a temporary folder and the real driver, no server is needed:</p>
+<ul><li>200 queued writes, close, open again: all 200 are there;</li><li>an exception in the second statement removes the first one;</li><li>each migration runs once and keeps the data; a newer file is refused;</li><li>save and load in a loop always returns the last save;</li><li>the config files inside the jar are valid, and two broken values give two messages;</li><li>all language files have the same keys.</li></ul>
+<p>Sources: <a href="https://docs.papermc.io/paper/dev/using-databases/">Paper: using databases</a>, <a href="https://docs.papermc.io/paper/dev/plugin-configurations/">Paper: configuration</a>, <a href="https://www.sqlite.org/wal.html">SQLite WAL</a>, <a href="https://github.com/brettwooldridge/HikariCP">HikariCP</a>.</p></div></details><details class="guide"><summary>Release And Publishing Checklist<small>references/release-publishing-checklist.md</small></summary><div class="prose" lang="en"><p>Use this reference with <code>mc:build</code> for versioning, CI, immutable artifacts and publication to GitHub Releases, Hangar, Modrinth and SpigotMC. Build once, test that exact checksum, and promote the same bytes.</p>
+<h3 id="g-contents">Contents</h3>
+<ul><li><a href="#version-contract">Version contract</a></li><li><a href="#release-evidence-bundle">Release evidence bundle</a></li><li><a href="#compatibility-matrix">Compatibility matrix</a></li><li><a href="#build-once-pipeline">Build-once pipeline</a></li><li><a href="#ci-secrets-and-supply-chain">CI secrets and supply chain</a></li><li><a href="#publishing-channels">Publishing channels</a></li><li><a href="#post-release-and-rollback">Post-release and rollback</a></li><li><a href="#gate-checklist">Gate checklist</a></li></ul>
+<h3 id="g-version-contract">Version Contract</h3>
+<p><strong>Platform contract:</strong> <a href="https://semver.org/">Semantic Versioning 2.0.0</a> applies to a declared public API. Define that API before assigning meaning to a bump.</p>
+<p>SemVer examples from <code>1.0.0</code>, evaluated against that declared public API:</p>
+<ul><li><code>1.0.0 -&gt; 1.0.1</code>: backward-compatible defect/security fix.</li><li><code>1.0.0 -&gt; 1.1.0</code>: backward-compatible functionality or deprecation.</li><li><code>1.0.0 -&gt; 2.0.0</code>: incompatible public API change.</li><li><code>2.0.0-rc.1 -&gt; 2.0.0</code>: promote a tested release candidate; prerelease identifiers have lower precedence than the normal release.</li><li><code>1.0.0+build.7</code>: build metadata identifies provenance but does not change SemVer precedence.</li></ul>
+<p><strong>Kit/project policy:</strong> explicitly decide whether operator actions, configuration, persisted data, required dependencies, supported runtimes and observable behavior are part of the plugin's declared public product contract. If they are, keep old consumers/config/data valid for PATCH/MINOR releases and use MAJOR for an incompatible contract change. A dependency update is not automatically breaking; judge the public contract it changes.</p>
+<p>For <code>0.y.z</code>, SemVer treats the public API as unstable; still publish and document a project-specific compatibility policy. Minecraft/Paper support changes do not mechanically dictate a bump: decide whether dropping a runtime breaks the plugin's declared public product contract.</p>
+<p>Released version contents are immutable. If <code>1.0.0</code> bytes or metadata are wrong, issue <code>1.0.1</code> or a documented replacement/yank; never overwrite <code>1.0.0</code> with different bytes.</p>
+<p>Keep one version source and verify it matches:</p>
+<ul><li>Git tag/release title;</li><li>Gradle project/publication version;</li><li><code>plugin.yml</code> and/or <code>paper-plugin.yml</code>;</li><li>JAR filename/manifest where used;</li><li>SBOM, checksums, changelog and marketplace version.</li></ul>
+<h3 id="g-release-evidence-bundle">Release Evidence Bundle</h3>
+<p>Produce these side by side:</p>
+<div class="cmd text"><pre tabindex="0"><code>ExamplePlugin-&lt;version&gt;.jar       exact tested artifact
+ExamplePlugin-&lt;version&gt;.jar.sha256
+ExamplePlugin-&lt;version&gt;.spdx.json or .cdx.json
+CHANGELOG excerpt/release notes
+compatibility-matrix.md or .json
+LICENSE + required third-party notices
+build provenance/attestation when available</code></pre></div>
+<p>The SHA-256 file should identify the artifact unambiguously. Examples:</p>
+<div class="cmd text"><pre tabindex="0"><code>Get-FileHash .\build\libs\ExamplePlugin-&lt;version&gt;.jar -Algorithm SHA256
+sha256sum build/libs/ExamplePlugin-&lt;version&gt;.jar</code></pre></div>
+<p><strong>Kit recommendation:</strong> an SBOM includes bundled/shaded components and runtime-provisioned libraries, with relationship/scope, resolved version, license and hash when available. Use a standard such as <a href="https://spdx.dev/">SPDX</a> or <a href="https://cyclonedx.org/">CycloneDX</a>. Scan the final JAR too; a dependency graph alone can miss relocated or generated bytes.</p>
+<p>Release notes should state:</p>
+<ul><li>user-visible changes, fixes, deprecations and removals;</li><li>required Minecraft/Java/platform changes;</li><li>configuration/schema migrations and backup steps;</li><li>public API and integration changes;</li><li>new/removed runtime libraries or permissions;</li><li>security fixes without exploit instructions where disclosure is coordinated;</li><li>known issues, fallback and rollback path.</li></ul>
+<h3 id="g-compatibility-matrix">Compatibility Matrix</h3>
+<p>Do not use “works on latest.” Attach the matrix to the artifact checksum:</p>
+<div class="wide"><table><thead><tr><th>Dimension</th><th>Declared value</th><th>Evidence/status</th></tr></thead><tbody><tr><td>Artifact</td><td>filename + SHA-256</td><td>two clean builds / final inspection</td></tr><tr><td>Minecraft</td><td>exact IDs or tested range</td><td>exact server integration runs</td></tr><tr><td>Java</td><td>minimum/maximum claimed runtime + emitted bytecode</td><td>toolchain and launch runs</td></tr><tr><td>Paper</td><td>exact tested builds</td><td>pass/fail + test run link</td></tr><tr><td>Purpur</td><td>exact tested builds and capability fallback</td><td>pass/fail + test run link</td></tr><tr><td>Folia</td><td>exact tested builds; descriptor flag</td><td>global/region/entity/async ownership tests</td></tr><tr><td>Descriptor</td><td><code>plugin.yml</code>, <code>paper-plugin.yml</code>, or both</td><td>parsed resource + startup path</td></tr><tr><td>NMS</td><td>none or exact adapter/build</td><td>compile/linkage/runtime probe</td></tr><tr><td>Dependencies</td><td>required/optional versions and provider</td><td>absence/mismatch tests</td></tr><tr><td>Storage</td><td>engine/driver/pool/schema versions</td><td>migration/outage/recovery tests</td></tr><tr><td>Clients/packs</td><td>exact variants if relevant</td><td>clean-client load/degradation</td></tr><tr><td>Reload</td><td>unsupported restart-only or exact tested scope</td><td>lifecycle test</td></tr></tbody></table></div>
+<p>Keep <code>available</code>, <code>tested</code>, <code>supported</code>, and <code>compatible</code> separate. A marketplace version selector is metadata, not runtime evidence.</p>
+<h3 id="g-build-once-pipeline">Build-Once Pipeline</h3>
+<p>Recommended release stages:</p>
+<ol><li><strong>Prepare:</strong> select SemVer, target matrix, source commit/tag, changelog and migration/backup plan. Confirm author/nametag <code>SalyVn / Salyyy</code>.</li><li><strong>Resolve:</strong> use the committed Gradle Wrapper/toolchain; enforce dependency locks and verification; reject unreviewed dynamic/changing inputs.</li><li><strong>Check:</strong> compile, unit/static tests, descriptor/config/JSON validation, license/security checks and public API compatibility checks.</li><li><strong>Integrate:</strong> start exact Paper/Purpur/Folia targets; exercise lifecycle, ownership, database, missing dependency, NMS/pack and load tests.</li><li><strong>Build once:</strong> create one release JAR in a clean CI job. Inspect contents and compute SHA-256.</li><li><strong>Prove:</strong> rebuild in an isolated clean directory, compare hashes, generate SBOM/notices/provenance, and bind all evidence to the artifact hash.</li><li><strong>Promote:</strong> pass the stored artifact to a secret-scoped publishing job. Do not run <code>build</code> again in channel-specific jobs.</li><li><strong>Publish:</strong> upload identical bytes and matching metadata to approved channels after manual/environment approval when appropriate.</li><li><strong>Verify:</strong> download each public asset, recompute SHA-256, install on a clean declared target and verify the listing/download path.</li><li><strong>Observe:</strong> monitor startup errors, migration failures and support channels; retain the artifact/evidence for rollback and audit.</li></ol>
+<p>When CI cannot preserve an artifact between jobs with integrity, publish from one gated job after all tests and record the hash before each upload. Never let a marketplace plugin silently transform or rebuild the JAR.</p>
+<h3 id="g-ci-secrets-and-supply-chain">CI Secrets And Supply Chain</h3>
+<p>Split CI trust zones:</p>
+<div class="cmd text"><pre tabindex="0"><code>untrusted pull request -&gt; build/test only, no publishing secrets
+trusted tag/release -&gt; reproduce or promote tested artifact
+protected environment -&gt; checksum gate + scoped marketplace upload</code></pre></div>
+<ul><li>Store Hangar/Modrinth/Spigot/GitHub credentials in CI secret/environment storage, not Gradle files, source, caches, artifacts or logs.</li><li>Use one token per service/repository with the smallest publication scope; rotate and revoke independently. Prefer short-lived/OIDC credentials when a platform supports them.</li><li>Give the build job no marketplace secrets. Release them only to a protected publishing job after tag, branch, approval and checksum conditions pass.</li><li>Never execute or check out untrusted fork code in a privileged <code>pull_request_target</code>-style context. Fork pull requests must not receive secrets.</li><li>Pin third-party CI actions/plugins to reviewed immutable commit SHAs where supported. Validate the Gradle Wrapper and dependency verification metadata.</li><li>Avoid shell tracing and printing environment/config. Mask values, sanitize exception output and do not upload debug archives containing environment state.</li><li>Set explicit workflow permissions; GitHub's <code>GITHUB_TOKEN</code> should have only the permissions used by that job.</li><li>Keep a dry-run/staging channel and test token expiry, permission denial, duplicate version, network timeout and partial multi-channel publication.</li></ul>
+<p>See GitHub's <a href="https://docs.github.com/en/actions/concepts/security/secrets">secrets guidance</a> and <a href="https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations">artifact attestations</a>.</p>
+<h3 id="g-publishing-channels">Publishing Channels</h3>
+<h4 id="g-github-releases">GitHub Releases</h4>
+<ul><li>Create the release from the reviewed source tag/commit; do not move a released tag.</li><li>Attach the exact JAR, SHA-256, SBOM, notices, compatibility matrix and release notes.</li><li>Use release provenance/attestations when appropriate and verify them with the documented client.</li><li>Make the primary download obvious; mark prerelease/draft status accurately.</li><li>After upload, download and hash the asset. Link issues/security policy and support scope.</li></ul>
+<p>Use GitHub's <a href="https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository">release management</a> and <a href="https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations">artifact attestation</a> documentation.</p>
+<h4 id="g-npm-trusted-publishing">npm (Trusted Publishing)</h4>
+<ul><li>Publish from CI with <a href="https://docs.npmjs.com/trusted-publishers">npm Trusted Publishing</a> (OIDC): GitHub-hosted runner, <code>permissions: id-token: write</code>, npm CLI &gt;= 11.5.1 on Node &gt;= 22.14.0, and <code>repository.url</code> matching the GitHub repository. No <code>NPM_TOKEN</code>; provenance is attached automatically for public repositories.</li><li>The trusted-publisher entry on npmjs.com names the workflow <strong>filename</strong>, allows <code>npm publish</code> explicitly, and must complete its first publish within 2 days. Keep <code>npm publish</code> in that workflow, not in a called workflow.</li><li>After the first OIDC publish succeeds, set Publishing access to "Require two-factor authentication and disallow tokens" and revoke old automation tokens.</li></ul>
+<p>This Kit's own flow: publishing a GitHub release <code>vX.Y.Z</code> runs <code>.github/workflows/release.yml</code>, which checks that the tag, <code>manifest.json</code>, <code>npm/package.json</code> and <code>server.json</code> versions agree, re-runs <code>ci.yml</code> on the tag, builds <code>minecraftkit-X.Y.Z.zip</code> + <code>.zip.sha256</code> with <code>scripts/package_kit.py</code>, attaches them (skipped when identical assets exist) and publishes <code>npm/</code> via OIDC (skipped when that version is already on npm). Run it manually with <code>workflow_dispatch</code> (<code>tag</code>, <code>dry_run</code>) to rebuild or rehearse without uploading.</p>
+<h4 id="g-hangar">Hangar</h4>
+<ul><li>Create the project/channel and token with only the required version-publication permission.</li><li>Keep <code>HANGAR_API_TOKEN</code> in the protected CI environment described by Hangar.</li><li>Set exact Paper/Velocity/Waterfall platform versions and plugin dependencies; do not copy a server range from another marketplace without evidence.</li><li>Point publication at the stored release JAR and matching changelog/channel; do not rebuild in <code>publishPluginPublicationToHangar</code> without verifying the produced input hash.</li><li>Verify the public download hash, listing dependencies, channel and compatibility metadata.</li></ul>
+<p>Follow the current <a href="https://docs.papermc.io/misc/hangar-publishing/">Hangar auto-publishing guide</a> for the pinned publishing plugin; its examples are not permanent version recommendations.</p>
+<h4 id="g-modrinth">Modrinth</h4>
+<ul><li>Create a version with correct project, version number/name, release type, loaders, game versions, dependencies and changelog.</li><li>A non-draft version requires an accepted uploaded file; upload the already-tested JAR as the primary file.</li><li>Keep the token scoped and secret, detect duplicate versions, and verify the returned file hash/download.</li><li>Do not infer Paper/Purpur/Folia support merely from a loader label; keep the detailed matrix in release notes/docs.</li></ul>
+<p>Use Modrinth's current <a href="https://docs.modrinth.com/api/operations/createversion/">create-version API</a> or an audited publisher that preserves the exact artifact.</p>
+<h4 id="g-spigotmc">SpigotMC</h4>
+<ul><li>Review the current <a href="https://www.spigotmc.org/wiki/resources/">resource guidelines</a> and account/resource rules before each release.</li><li>Upload the same JAR manually unless an explicitly supported publishing mechanism is available and authorized.</li><li>State tested Minecraft/Java/server range, dependencies, commands/permissions, install/upgrade/migration steps and support link accurately.</li><li>Do not advertise Paper/Purpur/Folia/NMS compatibility that the matrix did not test. Verify the downloaded file hash after approval/publication.</li><li>Never automate through scraped sessions, browser cookies or stored personal credentials.</li></ul>
+<h3 id="g-post-release-and-rollback">Post-Release And Rollback</h3>
+<ul><li>Record listing URLs, version IDs, publication timestamps and observed SHA-256 for every channel.</li><li>Smoke-test a clean install and an upgrade from the oldest supported data/config schema.</li><li>If distribution metadata is wrong but bytes are correct, amend metadata only where the platform preserves artifact identity and audit history.</li><li>If bytes, dependencies or migrations are wrong, stop/mark the release unsupported where possible and publish a new SemVer version. Do not replace the old bytes.</li><li>For database incidents, stop writes, preserve evidence, restore through the tested engine-aware backup plan, and run a forward repair migration. A JAR rollback alone may not reverse schema/data changes.</li><li>Revoke tokens immediately after suspected exposure and audit channel/version history.</li></ul>
+<h3 id="g-gate-checklist">Gate Checklist</h3>
+<ul><li>[ ] Public compatibility contract and SemVer bump approved.</li><li>[ ] Exact Minecraft, Java, Paper, Purpur, Folia, dependency and storage matrix recorded.</li><li>[ ] Wrapper, plugins, dependencies, locks and verification metadata reviewed.</li><li>[ ] Descriptor version/authors (<code>SalyVn / Salyyy</code>) and YAML/JSON resources validated.</li><li>[ ] Unit, integration, ownership, database, lifecycle, performance and failure tests pass.</li><li>[ ] Final JAR inspected; no secrets, mutable production data, server APIs or Minecraft binaries bundled.</li><li>[ ] Licenses/notices, vulnerability review, SBOM and compatibility matrix complete.</li><li>[ ] Two clean builds match; release JAR SHA-256 recorded.</li><li>[ ] Changelog, migrations, backups, upgrade and rollback instructions complete.</li><li>[ ] Publishing jobs use protected scoped secrets and the stored artifact, without rebuilding.</li><li>[ ] GitHub, Hangar, Modrinth and SpigotMC metadata match the artifact and evidence.</li><li>[ ] Public downloads re-hashed and clean-install/upgrade smoke tests pass.</li></ul>
+<p>Unmet gates remain <code>UNVERIFIED</code>; do not convert them into release claims.</p></div></details></div></section>
+<nav class="pager"><a href="dialog.html"><small>Trước</small>Dialog</a><a href="core.html"><small>Tiếp</small>Nền tảng</a></nav></main></div>
+<footer><p>SalyVn thực hiện. Không liên kết với Mojang hay Microsoft.</p><p><a href="https://github.com/SalyyS1/minecraftkit">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="https://github.com/SalyyS1/minecraftkit/releases">Releases</a></p></footer>
+<script type="application/json" id="words">{"copy": "Chép", "copied": "Đã chép", "loading": "Đang tải…", "fail": "Trình duyệt này không hiển thị được 3D.", "play": "Phát", "pause": "Dừng", "more": "Phóng to", "less": "Thu nhỏ"}</script><script type="module" src="../site.js"></script>
+</body></html>
