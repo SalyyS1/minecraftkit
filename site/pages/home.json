@@ -1,0 +1,121 @@
+{
+ "page": {
+  "en": "MinecraftKit: AI skills for Minecraft maps, plugins, shaders and models",
+  "vi": "MinecraftKit: skill AI làm map, plugin, shader và model Minecraft"
+ },
+ "title": {
+  "en": "Say it. Play it.",
+  "vi": "Nói là có. Vào là chơi."
+ },
+ "lead": {
+  "en": "MinecraftKit teaches Claude Code and Codex to build real Minecraft maps, plugins, shaders, packs and models. This island is one of them.",
+  "vi": "MinecraftKit dạy Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật. Hòn đảo này là một ví dụ."
+ },
+ "island": {
+  "en": "Download this island",
+  "vi": "Tải hòn đảo này"
+ },
+ "make": {
+  "en": "Made with the kit, tested in the game",
+  "vi": "Làm bằng kit, chạy thử trong game"
+ },
+ "make_lead": {
+  "en": "Each skill has a finished example. Open it to see the request behind it, download the files and read how it was built.",
+  "vi": "Skill nào cũng có một sản phẩm mẫu. Mở ra để xem câu yêu cầu, tải file về và đọc cách làm."
+ },
+ "rest": {
+  "en": "For the parts players never see",
+  "vi": "Cho những phần người chơi không nhìn thấy"
+ },
+ "how": {
+  "en": "How it works",
+  "vi": "Cách dùng"
+ },
+ "features": [
+  "map",
+  "shader",
+  "rpg",
+  "dialog",
+  "pack",
+  "model"
+ ],
+ "steps": [
+  {
+   "title": {
+    "en": "Install",
+    "vi": "Cài"
+   },
+   "text": {
+    "en": "One command copies the skills into Claude Code or Codex. You need Node.js 18 or newer.",
+    "vi": "Một lệnh là chép skill vào Claude Code hoặc Codex. Cần Node.js 18 trở lên."
+   }
+  },
+  {
+   "title": {
+    "en": "Ask",
+    "vi": "Yêu cầu"
+   },
+   "text": {
+    "en": "Describe what you want in your own words, in any language. The assistant picks the right skill by itself.",
+    "vi": "Tả thứ bạn muốn bằng lời bình thường, tiếng Việt cũng được. Trợ lý tự chọn đúng skill."
+   }
+  },
+  {
+   "title": {
+    "en": "Check",
+    "vi": "Kiểm tra"
+   },
+   "text": {
+    "en": "The skills make the assistant look at pictures, run tests and tell you what it did not test.",
+    "vi": "Skill buộc trợ lý nhìn lại hình ảnh, chạy kiểm thử và nói rõ phần nào chưa thử."
+   }
+  }
+ ],
+ "islands": [
+  {
+   "season": "spring",
+   "file": "maps/spring.bin",
+   "sky": "#f9dbe5",
+   "view": [
+    24,
+    17
+   ],
+   "zoom": 1.02,
+   "fall": "#f29bb2"
+  },
+  {
+   "season": "summer",
+   "file": "maps/summer.bin",
+   "sky": "#bfe9f0",
+   "view": [
+    42,
+    18
+   ],
+   "zoom": 1.02
+  },
+  {
+   "season": "autumn",
+   "file": "maps/autumn.bin",
+   "sky": "#f3c79c",
+   "light": "#fff0dc",
+   "view": [
+    -28,
+    17
+   ],
+   "zoom": 1.02,
+   "fall": "#c4501c"
+  },
+  {
+   "season": "winter",
+   "file": "maps/winter.bin",
+   "sky": "#13214a",
+   "light": "#a9b8e8",
+   "view": [
+    24,
+    16
+   ],
+   "zoom": 1.02,
+   "fall": "#ffffff"
+  }
+ ]
+}
