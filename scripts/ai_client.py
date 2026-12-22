@@ -51,7 +51,7 @@ LOADER = (
 )
 MOD_NAME = "mckit-eyes-1.0.0.jar"
 MOD_URL = f"https://salyys1.github.io/minecraftkit/downloads/{MOD_NAME}"
-MOD_SHA256 = "2c330fc7814ac16d399e7dca4febcd3991f9ca6898718d715c84f12b96813184"
+MOD_SHA256 = "52be4672623dc0da4f763ae78fd598c85a994ea7be6edab3587a7c87919ac169"
 PLAYER = "MCKitEyes"
 MARK = "-Dmckit.eyes.name="                                  # in the command line of our client, so that only ours is ever stopped
 # Lines the client must have; the user's own changes to all other options stay.

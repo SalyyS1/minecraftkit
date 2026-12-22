@@ -3,7 +3,7 @@
 Run: python3 -B hands_crate.py  ->  ../models/hands_crate.bbmodel and ../models/hands_key.bbmodel
 
 Contract for crate_kit.py: bones `prize` (the winner) and `other_1` .. `other_4` are replaced by the real items in the
-game; bones that start with `tint_` take the colour of the rarity. The front looks north (-Z).
+game; bones that start with `tint_` take the colour of the rarity, `shine` stays pale. The front looks north (-Z).
 """
 import math
 
@@ -24,11 +24,20 @@ def planks(f, p, u, v, w, hh):
 
 m = Kit("hands_crate", density=1)
 m.bone("chest", (0, 0, 0))
-m.cube("chest", "body", (-W, 1, -D), (W, H, D), planks)
-for x in (-W - 1, W - 3): m.cube("chest", f"band{x}", (x, 0, -D - 1), (x + 4, H, D + 1), plain(BRASS, 2))
+def deep(f, p, u, v, w, hh):
+    """Inner side of a wall: a little warm light at the rim, black wood below."""
+    return pick(LACQUER, 2 if p[1] > H - 1 else 1 if p[1] > H - 3 else 0)
+
+
+# four real walls and a floor: whoever looks in sees a dark box, not a lid of colour
+for name, a, b, inner in (("front", (-W, 1, -D), (W, H, -D + 1), "south"), ("back", (-W, 1, D - 1), (W, H, D), "north"), ("left", (-W, 1, -D + 1), (-W + 1, H, D - 1), "east"), ("right", (W - 1, 1, -D + 1), (W, H, D - 1), "west")):
+    m.cube("chest", name, a, b, lambda f, p, u, v, w, hh, inner=inner: deep(f, p, u, v, w, hh) if f == inner else planks(f, p, u, v, w, hh))
+m.cube("chest", "floor", (-W + 1, 1, -D + 1), (W - 1, 2, D - 1), plain(LACQUER, 0))
+for x in (-W - 1, W - 3): 
+    for k, (z0, z1) in enumerate(((-D - 1, -D), (D, D + 1))): m.cube("chest", f"band{x}_{k}", (x, 0, z0), (x + 4, H, z1), plain(BRASS, 2))
 m.cube("chest", "sill", (-W - .5, 0, -D - .5), (W + .5, 2, D + .5), plain(STEEL, 1))
-m.cube("chest", "rim", (-W - .5, H - 2, -D - .5), (W + .5, H, D + .5), plain(BRASS, 2))
-m.cube("chest", "inside", (-W + 1, H, -D + 1), (W - 1, H + .01, D - 1), lambda f, p, u, v, w, hh: pick(LACQUER, 0))
+for k, (a, b) in enumerate((((-W - .5, H - 2, -D - .5), (W + .5, H, -D + .5)), ((-W - .5, H - 2, D - .5), (W + .5, H, D + .5)), ((-W - 1, H - 2, -D + .5), (-W + .5, H, D - .5)), ((W - .5, H - 2, -D + .5), (W + 1, H, D - .5)))):
+    m.cube("chest", f"rim{k}", a, b, plain(BRASS, 2))
 for s in (-1, 1):                                          # rope handles at the sides
     a, b = sorted((s * (W + 1), s * (W + 3)))
     m.cube("chest", f"handle{s}", (a, 5, -4), (b, 7, 4), cord(TEAL, 2))
@@ -43,32 +52,43 @@ m.bone("lock", (0, H + 1, -D - 1), "chest")
 FACE = ["bbbbbb", "bccccb", "bcddcb", "bcddcb", "bccdcb", "bccccb", ".bccb.", "..bb.."]
 m.cube("lock", "plate", (-3, H - 5, -D - 3), (3, H + 3, -D - 1), lambda f, p, u, v, w, hh:
        {"b": BRASS[1], "c": BRASS[3], "d": STEEL[0], ".": BRASS[1]}[FACE[v][u]] if f == "north" else plain(BRASS, 2)(f, p, u, v, w, hh))
-# light in the gap between lid and body, and the beam
+# light in the gap between lid and body: a thin frame on the rim, the middle stays open
 m.bone("tint_slit", (0, H, 0), "chest")
-m.cube("tint_slit", "slit", (-W + .5, H - .5, -D + .5), (W - .5, H + 2, D - .5), lambda f, p, u, v, w, hh: GLOW[0] if f == "up" and (min(u, w - 1 - u) < 2 or min(v, hh - 1 - v) < 2) else GLOW[2] if f == "up" and (min(u, w - 1 - u) < 6 or min(v, hh - 1 - v) < 5) else GLOW[3], glow=True)
+for k, (a, b) in enumerate((((-W + .5, H - 1, -D + .5), (W - .5, H + 2, -D + 1.5)), ((-W + .5, H - 1, D - 1.5), (W - .5, H + 2, D - .5)), ((-W + .5, H - 1, -D + 1.5), (-W + 1.5, H + 2, D - 1.5)), ((W - 1.5, H - 1, -D + 1.5), (W - .5, H + 2, D - 1.5)))):
+    m.cube("tint_slit", f"slit{k}", a, b, lambda f, p, u, v, w, hh: GLOW[3], glow=True)
+
+# The beam: streaks one unit wide. Runs of light get shorter and the gaps longer on the way up, so it ends in single pixels.
+RUNS = ((22, 1), (7, 1), (4, 1), (3, 2), (2, 2), (1, 2), (1, 3), (1, 4))       # lit, dark, from the foot to the top
+LIT = [k for a, b in RUNS for k in [1] * a + [0] * b]
+STREAKS = ({1: 34, 6: 49, 10: 62, 15: 40}, {3: 43, 8: 56, 13: 30}, {2: 28, 11: 52, 16: 37})     # per plane: column and height
+FOOT, TALL = 3, 62                                         # the light starts on the floor of the chest
 
 
-def ray(f, p, u, v, w, hh):
-    """Single streaks of light, two units wide, each with its own height: air between them, so prizes stay readable."""
-    k = u // 2
-    if k % 2: return CLEAR
-    tall = (.45, 0, .8, 0, 1, 0, .62)[k]
-    y = 1 - (v + .5) / hh
-    if y > tall: return CLEAR
-    return GLOW[3 if y < tall * .45 else 2 if y < tall * .8 else 1]
+def ray(k, low, high):
+    """Plane k of the beam, only the part between two heights."""
+    def paint(f, p, u, v, w, hh):
+        y = hh - 1 - v
+        tall = STREAKS[k].get(u, 0)
+        if y >= tall or not low <= y < high: return CLEAR
+        return GLOW[3 if y < tall * .55 else 2 if y < tall * .8 else 1] if LIT[y * len(LIT) // tall] else CLEAR
+    return paint
 
 
-m.bone("tint_beam", (0, H, 0))
-for k, turn in enumerate((0, 60, 120)): m.cube("tint_beam", f"beam{k}", (-7, H, 0), (7, H + 46, 0), ray, rot=("y", turn), glow=True)
+for bone, low, high in (("shine", 0, 15), ("tint_beam", 15, 36), ("tint_sparks", 36, TALL)):
+    m.bone(bone, (0, FOOT, 0))
+    for k, turn in enumerate((0, 60, 120)):
+        paint = ray(k, low, high)
+        m.cube(bone, f"beam{k}", (-9, FOOT, 0), (9, FOOT + TALL, 0), (lambda f, p, u, v, w, hh, paint=paint: CLEAR if paint(f, p, u, v, w, hh) == CLEAR else SPARK[4]) if bone == "shine" else paint, rot=("y", turn), glow=True)
 m.bone("tint_ring", (0, 30, 0))
 def hoop(f, p, u, v, w, hh):
     d = math.hypot(p[0], p[2])
     return CLEAR if not 13 <= d < 16 else GLOW[3] if d >= 14.5 else GLOW[1]
 m.plane("tint_ring", "ring", (-16, 30, -16), (16, 30, 16), hoop, glow=True)
 def star(f, p, u, v, w, hh):
-    x, y = p[0], p[1] - 38
-    d, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) % 45
-    return CLEAR if d < 5 or d > (17 if math.degrees(math.atan2(y, x)) % 90 < 45 else 13) or not 14 < a < 31 else GLOW[2 if d > 10 else 3]
+    """Eight thin rays, long and short in turn, the long ones with a loose last piece."""
+    a, b = sorted((abs(p[0]), abs(p[1] - 38)))
+    if a > b * .5: return GLOW[3] if b - a < 1 and 7 <= b < 11 else CLEAR
+    return GLOW[3] if a < 1 and 9 <= b < 18 and int(b) != 15 else CLEAR
 m.bone("tint_star", (0, 38, 0))
 m.plane("tint_star", "star", (-18, 20, 0), (18, 56, 0), star, glow=True)
 # splinters of the bursting lid
@@ -127,8 +147,12 @@ def show(c, land, end, others=True, t0=None):
         c.rot("prize", (0, (0, 0, 0)), (t0, (0, 0, 0)), (land, (0, 360, 0), "out"), (land + .5, (0, 360, 0)), (land + 1.2, (0, 395, 0)), (end, (0, 340, 0)))
         c.scale("prize", (0, 0), (t0, 0), (t0 + .3, 1.2, "out"), (land + .05, 1.0), (end - .4, 1.0), (end - .1, 0, "in"), (end, 0))
         c.hide(*OTHERS)
-    c.scale("tint_beam", (0, 0), (t0, 0), (t0 + .1, (1.25, 1, 1.25), "out"), (t0 + .35, (.8, .85, .8)), (land - .5, (.7, .7, .7)), (land - .15, 0, "in"), (end, 0))
-    c.spin("tint_beam", .5)
+    # The light shoots up and is over after 0.6 s. A display cannot fade, so it goes from the foot upwards: foot, beam, last pixels.
+    c.scale("shine", (0, 0), (t0, 0), (t0 + .05, (1, .7, 1), "hold"), (t0 + .1, (1, 1.2, 1), "linear"), (t0 + .25, (.8, .8, .8)), (t0 + .3, 0, "hold"), (end, 0))
+    c.scale("tint_beam", (0, 0), (t0, 0), (t0 + .05, (1, .5, 1), "hold"), (t0 + .15, (1.1, 1.1, 1.1), "out"), (t0 + .4, (.8, 1.1, .8)), (t0 + .45, 0, "hold"), (end, 0))
+    c.scale("tint_sparks", (0, 0), (t0 + .05, 0), (t0 + .1, (1, .6, 1), "hold"), (t0 + .2, 1, "out"), (t0 + .55, (1.25, 1, 1.25)), (t0 + .6, 0, "hold"), (end, 0))
+    c.pos("tint_beam", (0, (0, 0, 0)), (t0 + .15, (0, 0, 0)), (t0 + .45, (0, 9, 0)), (end, (0, 9, 0)))
+    c.pos("tint_sparks", (0, (0, 0, 0)), (t0 + .15, (0, 0, 0)), (t0 + .6, (0, 15, 0), "out"), (end, (0, 15, 0)))
     c.scale("tint_ring", (0, 0), (land - .05, 0), (land, .3, "linear"), (land + .3, 1.7, "out"), (land + .4, 0, "linear"), (end, 0))
     c.scale("tint_star", (0, 0), (land - .05, 0), (land + .15, 1.1, "back"), (land + .3, .95), (end - .45, .95), (end - .2, 0, "in"), (end, 0))
     c.rot("tint_star", (0, (0, 0, 0)), (land, (0, 0, 0)), (end, (0, 0, 60), "linear"))
@@ -160,19 +184,19 @@ for t, big in ((1.15, .5), (1.65, .75), (2.15, 1.0)):     # three knocks from th
     c.pos("chest", (0, (0, 0, 0)), (t, (0, 0, 0)), (t + .08, (0, 3.5 * big, 0), "out"), (t + .2, (0, 0, 0), "in"), (END, (0, 0, 0)))
     c.rot("lid", (0, (0, 0, 0)), (t, (0, 0, 0)), (t + .07, (11 * big, 0, 0), "out"), (t + .2, (0, 0, 0), "in"), (END, (0, 0, 0)))
 c.scale("chest", *squash, (BURST - .3, 1), (BURST - .15, (1.12, .82, 1.12)), (BURST - .05, 1, "linear"), (END - .4, 1), (END - .1, 0, "in"), (END, 0))
-c.scale("tint_slit", (0, (1, .2, 1)), (1.1, (1, .2, 1)), (1.2, 1), (1.4, (1, .3, 1)), (BURST, 1), (END, 1))
+c.scale("tint_slit", (0, (1, .2, 1)), (1.1, (1, .2, 1)), (1.2, 1), (1.4, (1, .3, 1)), (BURST, 1), (BURST + .5, (1, .25, 1)), (END, (1, .25, 1)))
 burst(c, BURST, END); show(c, LAND, END); c.done()
 
 # ---- the short way for a player who skips: chest, burst, one prize
 c = Clip(m, "short", 3.0)
 c.pos("chest", (0, (0, 0, 0)))
 c.scale("chest", (0, .3), (.15, 1.12, "out"), (.2, (1.1, .84, 1.1)), (.25, 1, "linear"), (2.6, 1), (2.9, 0, "in"), (3.0, 0))
-c.scale("tint_slit", (0, 1))
+c.scale("tint_slit", (0, 1), (.3, 1), (.8, (1, .25, 1)), (3.0, (1, .25, 1)))
 burst(c, .3, 3.0); show(c, .9, 3.0, others=False, t0=.3); c.done()
 
 # ---- poster and resting pose
 c = Clip(m, "idle", 4.0, loop=True)
-c.sway("chest", pos=(0, .6, 0)); c.hide("tint_slit", "tint_beam", "tint_ring", "tint_star", *(f"chip{k}" for _, k in CHIPS), *ALL).done()
+c.sway("chest", pos=(0, .6, 0)); c.hide("tint_slit", "shine", "tint_beam", "tint_sparks", "tint_ring", "tint_star", *(f"chip{k}" for _, k in CHIPS), *ALL).done()
 
 # ---------------------------------------------------------------- the key
 key = Kit("hands_key", density=1)

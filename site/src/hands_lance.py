@@ -43,11 +43,16 @@ def head(bone):
 
 
 m.bone("gui_short", (0, 0, 0))                             # the slot shows this one: same head, short shaft
-m.cube("gui_short", "shaft", (-1.5, -1, -62), (1.5, 2, -44), spiral)
-m.cube("gui_short", "guard", (-5, -4.5, -46), (5, 5.5, -44), plain(BRASS, 2))
-m.cube("gui_short", "guard2", (-3, -2.5, -48), (3, 3.5, -46), plain(STEEL, 2))
-m.cube("gui_short", "butt", (-1.5, -1, -44), (1.5, 2, -36), cord(TEAL, 2))
-for b in ("pole", "gui_short"): head(b)
+for k, (w_, z0, z1) in enumerate(((2.5, -73, -71), (4, -77, -73), (3, -81, -77), (1.5, -85, -81))):
+    m.cube("gui_short", f"head{k}", (-w_, -.5, z0), (w_, 1.5, z1), lambda f, p, u, v, w, hh: pick(STEEL, 4 if p[0] > 0 else 3))
+m.cube("gui_short", "shaft", (-2, -1.5, -71), (2, 2.5, -55), lambda f, p, u, v, w, hh: pick(TEAL if (p[2] + p[0] + 80) % 8 < 3 else LACQUER, 3))
+m.cube("gui_short", "flag", (2, 0, -70), (9, 1, -64), lambda f, p, u, v, w, hh: pick(TEAL, 4 if p[0] < 3 else 3))
+m.cube("gui_short", "flag_end", (9, 0, -70), (12, 1, -67), plain(TEAL, 3))
+m.cube("gui_short", "guard", (-7, -4.5, -55), (7, 5.5, -52), plain(BRASS, 3))
+m.cube("gui_short", "guard2", (-4, -3, -57), (4, 4, -55), plain(BRASS, 4))
+m.cube("gui_short", "butt", (-2.5, -2, -52), (2.5, 3, -44), plain(LACQUER, 3))
+m.cube("gui_short", "end", (-3, -2.5, -44), (3, 3.5, -42), plain(BRASS, 3))
+head("pole")
 # pennant: three pieces that hang behind each other
 FLAG = ["cccccccccc", "bbbbbbbbbb", "abbyybbbba", "bbyyyybbb.", "abbyybbbb.", "bbbbbbbb..", "aaaaaaaa.."]
 KEY = {"a": TEAL[1], "b": TEAL[2], "c": TEAL[3], "y": BRASS[3]}

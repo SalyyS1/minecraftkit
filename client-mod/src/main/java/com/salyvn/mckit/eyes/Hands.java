@@ -40,6 +40,12 @@ final class Hands {
     record Spot(double x, double y, String kind, String text) {
     }
 
+    private static final class SwitchedOff extends Exception {
+        SwitchedOff(String message) {
+            super(message);
+        }
+    }
+
     private Hands() {
     }
 
@@ -55,7 +61,17 @@ final class Hands {
         } else if (slot >= 0) {
             spot = Eyes.call(() -> slot(slot));
         } else if (words != null) {
-            spot = Eyes.call(() -> find(words, nth));
+            for (int left = 40; spot == null && left >= 0; left--) {    // "Respawn" and others switch on a moment after they appear
+                try {
+                    spot = Eyes.call(() -> find(words, nth));
+                    break;
+                } catch (SwitchedOff notYet) {
+                    if (left == 0) {
+                        throw new Eyes.Refused(notYet.getMessage());
+                    }
+                    Eyes.waitTicks(1);
+                }
+            }
             if (spot == null) {
                 spot = drawn(words, nth);
             }
@@ -90,7 +106,7 @@ final class Hands {
     }
 
     /** Controls first, then items by name, then items by lore. An exact text wins over a text that only contains the words. */
-    private static Spot find(String words, int nth) throws Eyes.Refused {
+    private static Spot find(String words, int nth) throws Eyes.Refused, SwitchedOff {
         Screen screen = Look.game().screen;
         if (screen == null) {
             throw new Eyes.Refused("no screen is open, so there is nothing to click. Use `use` or `attack` for the world");
@@ -111,7 +127,7 @@ final class Hands {
         if (exact.size() >= nth) {
             AbstractWidget widget = exact.get(nth - 1);
             if (!widget.active) {
-                throw new Eyes.Refused("\"" + Texts.plain(widget.getMessage()) + "\" is there but switched off");
+                throw new SwitchedOff("\"" + Texts.plain(widget.getMessage()) + "\" is there but switched off");
             }
             reveal(screen, widget);
             return new Spot(widget.getX() + widget.getWidth() / 2.0, widget.getY() + widget.getHeight() / 2.0, "control", Texts.plain(widget.getMessage()));

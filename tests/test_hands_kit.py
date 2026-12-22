@@ -106,9 +106,34 @@ class Settings(unittest.TestCase):
         self.wrong({"kind": "sword"}, "kind must be one of")
         self.wrong({"damge": 3}, "unknown setting 'damge'")
         self.wrong({"magazine": 40}, "magazine must be 1 to 12")
-        self.wrong({"model": "nothing.bbmodel"}, "not found")
+        self.wrong({"model": "nothing.bbmodel"}, "there is no model nothing.bbmodel")
         self.wrong({"model": "hands_lance.bbmodel"}, "no clip named fire")
         self.wrong({"range": 500}, "range must be")
+        self.wrong({"spread": 50}, "spread is how far")
+        self.wrong({"lore": 7}, "lore is a text")
+        self.wrong({"color": "gold"}, "color is the colour of the name")
+
+    def test_a_weapon_without_a_model_gets_the_way_on(self):
+        with self.assertRaises(hk.Bad) as e: hk.build({"weapons": [{"id": "katana", "kind": "melee"}]}, ROOT)
+        for words in ('"model": "hands_daggers.bbmodel"', "hands_halberd.bbmodel", "copy site/src/hands_daggers.py"): self.assertIn(words, str(e.exception))
+        self.assertNotIn("hands_lance.bbmodel", str(e.exception))
+        self.assertTrue(hk.build({"weapons": [{"id": "katana", "kind": "melee", "model": "hands_daggers.bbmodel"}]}, ROOT)["report"])
+
+    def test_every_setting_changes_the_pack(self):
+        """A setting that is taken without a word and does nothing is worse than an error."""
+        packed = lambda **more: (lambda p: hk.zipped(p["resources"]) + hk.zipped(p["data"]))(hk.build({"weapons": [{"id": "crossbow", "kind": "bow", **more}]}, ROOT))
+        plain = packed()
+        for k, v in {"spread": 2, "lore": "From the old pier", "color": "#4FA3E0", "damage": 9, "speed": 2, "kick": 2, "rate": 20, "magazine": 3, "auto": False, "hud": False, "scale": 1.2, "in_hand": 60, "reload_at": 9, "feed": "arrow", "shot": "ray"}.items():
+            self.assertNotEqual(plain, packed(**{k: v}), k)
+
+    def test_a_bolt_is_born_with_its_flight(self):
+        """Clients hear about a new entity at once; direction and flight that follow later show it lying across the screen."""
+        fn = functions(hk.build({"weapons": [{"id": "crossbow", "kind": "bow", "spread": 1.5}]}, ROOT)["data"])
+        fly = next(x for x in fn["crossbow/fly"] if x.startswith("$summon"))
+        for part in ("Motion:$(motion)", "Rotation:$(turn)", "Owner:$(owner)"): self.assertIn(part, fly)
+        self.assertNotIn("summon minecraft:arrow", "\n".join(fn["crossbow/out"]))
+        self.assertIn("function hands:crossbow/stray", "\n".join(fn["crossbow/shoot"]))
+        self.assertIn("random value -150..150", "\n".join(fn["crossbow/stray"]))
 
     def test_ammunition_from_the_bag(self):
         s = {"weapons": [{"id": "pistol", "kind": "gun", "feed": "iron_nugget"}]}

@@ -853,7 +853,8 @@ class Writer:
                 starting += ["# The same show is already on here.", f"execute if entity @e[type=minecraft:marker,tag={ns}.stage.{i},distance=..64] run tag @a remove {ns}.new", f"execute unless entity @a[tag={ns}.new] run return fail"]
             else:
                 starting += ["# Actors can be seen by everybody. A second showing on the same spot would double them, so it waits for its turn.", f"scoreboard players set #busy {ns} 0",
-                             f"execute as @a[tag={ns}.in] if score @s {ns}.f matches {x.number} run scoreboard players set #busy {ns} 1", f"execute if score #busy {ns} matches 1 run return run execute as @a[tag={ns}.new] run function {ns}:{i}/wait"]
+                             f"execute as @a[tag={ns}.in] if score @s {ns}.f matches {x.number} run scoreboard players set #busy {ns} 1", "# Two lines on purpose: \"return run execute as\" ends after the first of several players.",
+                             f"execute if score #busy {ns} matches 1 as @a[tag={ns}.new] run function {ns}:{i}/wait", f"execute if score #busy {ns} matches 1 run return fail"]
         starting += [f"scoreboard players add #next {ns} 1"]
         staying = [a for a in x.actors.values() if a.raw.get("stay")]
         if x.here:

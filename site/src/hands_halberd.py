@@ -8,8 +8,11 @@ m = Kit("hands_halberd", density=1)
 m.bone("rig", (0, 0, 0))
 m.bone("pole", (0, 0, 0), "rig")
 m.bone("gui_short", (0, 0, 0))                             # the slot shows this one: same head, short shaft
-m.cube("gui_short", "shaft", (-1.5, -1, -40), (1.5, 2, -22), bar(LACQUER, 2, [(-34, -33), (-30, -29)], BRASS))
-m.cube("gui_short", "foot", (-2, -1.5, -24), (2, 2.5, -20), plain(BRASS, 2))
+m.cube("gui_short", "shaft", (-2, -1.5, -39), (2, 2.5, -29), plain(LACQUER, 3))
+m.cube("gui_short", "foot", (-3, -2.5, -29), (3, 3.5, -25), plain(BRASS, 3))
+m.cube("gui_short", "ring", (-3.5, -2, -43), (3.5, 3, -39), plain(BRASS, 3))
+m.cube("gui_short", "neck", (-2.5, -1.5, -55), (2.5, 2.5, -43), plain(STEEL, 2))
+m.cube("gui_short", "point", (-1.5, -1, -62), (1.5, 2, -55), plain(STEEL, 4))
 m.cube("pole", "shaft", (-1.5, -1, -40), (1.5, 2, 12), bar(LACQUER, 2, [(-34, -33), (-30, -29), (8, 9)], BRASS))
 m.cube("pole", "grip", (-2, -1.5, -24), (2, 2.5, -12), cord(TEAL, 2))
 m.cube("pole", "foot", (-2, -1.5, 11), (2, 2.5, 14), plain(BRASS, 2))
@@ -51,7 +54,8 @@ def blades(bone):
     m.cube(bone, "hook2", (9, 0, -46), (11, 1, -43), plain(STEEL, 4))
 
 
-for b in ("pole", "gui_short"): head(b); blades(b)
+head("pole")
+for b in ("pole", "gui_short"): blades(b)
 # tassel under the collar
 m.bone("tassel", (0, -2, -38), "pole")
 m.cube("tassel", "knot", (-1.5, -4, -39), (1.5, -2, -36), plain(BRASS, 3))

@@ -140,6 +140,13 @@ final class Walk {
             plan(me);
             return true;
         }
+        if (straight && !flying && me.onGround()) {
+            double far = Math.max(0.01, Math.hypot(next.x - here.x, next.z - here.z));
+            BlockPos ahead = BlockPos.containing(here.x + (next.x - here.x) / far * 1.2, here.y + 0.1, here.z + (next.z - here.z) / far * 1.2);
+            if (foot(Look.game().level, ahead, 4) == null && free(Look.game().level, ahead)) {
+                return finish("no way was found, and straight ahead is a deep drop");
+            }
+        }
         var keys = Look.game().options;
         // Turning like a person, 30 degrees per tick, keeps films from this player watchable.
         float turn = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-(next.x - here.x), next.z - here.z)) - me.getYRot());

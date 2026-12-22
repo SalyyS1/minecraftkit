@@ -207,7 +207,8 @@ KINDS = {
                          "smash": [[0, "entity.player.attack.sweep", .8, .7], [2, "item.mace.smash_ground", .7, 1.1]]}},
     "lance": {"base": {"damage": 4, "attack_speed": .9, "reach": [2, 5], "ready": 1.0, "speed_damage": 1.1, "delay": 2, "hold_seconds": 8, "min_speed": 6.0, "dismount_speed": 9.0},
               "sounds": {"draw": [[1, "item.armor.equip_chain", .5, .9]], "strike": [[0, "item.spear.attack", .8, .9]]}}}
-COMMON = {"id", "kind", "name", "model", "lore", "sounds", "scale", "give", "recolour", "feed", "hud", "reload_at", "smash", "in_hand"}
+COMMON = {"id", "kind", "name", "model", "lore", "sounds", "scale", "give", "recolour", "feed", "hud", "reload_at", "smash", "in_hand", "color"}
+NAME = "#E5BC5C"                     # light brass, as on the weapons. Without an own colour the game paints every enchanted item aqua
 SMASH = {"at": 2, "distance": 2.6, "radius": 2.7, "damage": 10, "cooldown": 60}
 HELP = {"gun": ("Right click: fire. Left click: reload.", "Chuột phải: bắn. Chuột trái: nạp đạn."), "bow": ("Hold right click: fire. Left click: reload.", "Giữ chuột phải: bắn liên tục. Chuột trái: nạp tên."),
         "melee": ("Left click: strike.", "Chuột trái: đánh."), "charge": ("Left click: strike. Hold right click: wind up, let go.", "Chuột trái: đánh. Giữ chuột phải: lấy đà, thả ra để bổ xuống."),
@@ -216,6 +217,31 @@ HELP = {"gun": ("Right click: fire. Left click: reload.", "Chuột phải: bắn
 
 class Bad(ValueError):
     """A mistake in the settings, told in plain words."""
+
+
+NEEDS = {"gun": ["idle", "draw", "fire", "reload"], "bow": ["idle", "draw", "fire", "reload"], "melee": ["idle", "draw", "strike1"], "lance": ["idle", "draw", "strike1", "use"]}
+FIRST = {"gun": "hands_pistol", "bow": "hands_crossbow", "melee": "hands_daggers", "lance": "hands_lance"}     # the model to offer first, and the source to copy
+SHOP = Path(__file__).resolve().parents[1] / "site/models"
+
+
+def no_model(name, file, kind):
+    """The sentence for a weapon without a model: what is there already, and the two ways on."""
+    ready = []
+    for f in sorted(SHOP.glob("hands_*.bbmodel"), key=lambda f: (f.stem != FIRST[kind], f.name)):
+        clips = Rig(f).clips
+        if all(c in clips for c in NEEDS[kind]) and ("use" in clips) == (kind == "lance"): ready.append(f.name)
+    use = f"Either take a finished model of this kind ({', '.join(ready)}): write \"model\": \"{ready[0]}\" into this weapon, with \"recolour\" for other colours. Or draw your own: " if ready else "Draw your own: "
+    return f"{name}: there is no model {file} yet, not next to the settings and not in site/models. {use}copy site/src/{FIRST[kind]}.py, change the shape and run it; the guide weapons-in-hand-and-crates.md, part \"Making a model\", shows how."
+
+
+def texts(v, what):
+    """One text or a list of texts, each plain or as {"en", "vi"}."""
+    out = []
+    for x in v if isinstance(v, list) else [v]:
+        if isinstance(x, str): x = {"en": x}
+        if not isinstance(x, dict) or not isinstance(x.get("en"), str): raise Bad(f"{what} is a text, {{\"en\": ..., \"vi\": ...}}, or a list of these")
+        out.append(x)
+    return out
 
 
 def settle(raw, folder):
@@ -228,11 +254,12 @@ def settle(raw, folder):
     for k in raw:
         if k not in COMMON and k not in base: raise Bad(f"{name}: unknown setting {k!r}. A {kind} knows {', '.join(sorted(set(base) | COMMON))}")
     w = {**base, "hud": True, "scale": 1.0, **raw}
-    path = next((p for p in (folder / w.get("model", f"hands_{name}.bbmodel"), Path(__file__).resolve().parents[1] / "site/models" / w.get("model", f"hands_{name}.bbmodel")) if p.is_file()), None)
-    if path is None: raise Bad(f"{name}: model file {w.get('model', f'hands_{name}.bbmodel')} not found next to the settings or in site/models")
+    file = w.get("model", f"hands_{name}.bbmodel")
+    path = next((p for p in (folder / file, SHOP / file) if p.is_file()), None)
+    if path is None: raise Bad(no_model(name, file, kind))
     w["rig"] = rig = Rig(path)
     if w.get("recolour"): recolour(rig, w["recolour"])
-    need = {"gun": ["idle", "draw", "fire", "reload"], "bow": ["idle", "draw", "fire", "reload"], "melee": ["idle", "draw", "strike1"], "lance": ["idle", "draw", "strike1", "use"]}[kind]
+    need = list(NEEDS[kind])
     if w.get("charge"):
         need += ["charge", "smash"]
         w["smash"] = {**SMASH, **w.get("smash", {})}
@@ -242,6 +269,7 @@ def settle(raw, folder):
         if not 1 <= w["magazine"] <= 12: raise Bad(f"{name}: magazine must be 1 to 12, the row of icons has no more room")
         if w["shot"] not in ("ray", "arrow"): raise Bad(f"{name}: shot is \"ray\" (hits at once) or \"arrow\" (flies)")
         if w["shot"] == "ray" and not 4 <= w["range"] <= 100: raise Bad(f"{name}: range must be 4 to 100 blocks")
+        if isinstance(w["spread"], bool) or not isinstance(w["spread"], (int, float)) or not 0 <= w["spread"] <= 20: raise Bad(f"{name}: spread is how far a shot may stray to each side, 0 to 20 degrees")
         if w["rate"] < 2: raise Bad(f"{name}: rate is the time between two shots in ticks, at least 2")
     else:
         lo, hi = w["reach"]
@@ -249,6 +277,9 @@ def settle(raw, folder):
         if kind == "lance" and w["hold_seconds"] < 5: raise Bad(f"{name}: hold_seconds is at least 5, the game needs the time to show how the arm gets tired")
         if not 0 <= w["ready"] <= 1: raise Bad(f"{name}: ready is 0 to 1, the part of the pause after which the next blow is allowed")
     w["sounds"] = {**KINDS[kind]["sounds"], **raw.get("sounds", {})}
+    w["lore"] = texts(raw.get("lore", []), f"{name}: lore")
+    w["color"] = raw.get("color", NAME)
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(w["color"])): raise Bad(f"{name}: color is the colour of the name and looks like {NAME}")
     names = w.get("name") or name.replace("_", " ").capitalize()
     w["name"] = names if isinstance(names, dict) else {"en": names}
     return w
@@ -446,9 +477,9 @@ def item_text(w, ns, sc):
     """The components after `minecraft:stick`, as in a give command."""
     kind, lo_hi = w["kind"], w.get("reach")
     t = lambda key, en, **more: {"translate": f"{ns}.{key}", "fallback": en, "italic": False, **more}
-    lines = [t(f"help.{'charge' if w.get('charge') else kind}", HELP["charge" if w.get("charge") else kind][0], color="gray"), t("help.look", HELP["look"][0], color="dark_gray")]
+    lines = [t(f"lore.{w['id']}.{k}", x["en"], color="#B9C4BE") for k, x in enumerate(w["lore"])] + [t(f"help.{'charge' if w.get('charge') else kind}", HELP["charge" if w.get("charge") else kind][0], color="gray"), t("help.look", HELP["look"][0], color="dark_gray")]
     shooter = kind in ("gun", "bow")
-    c = {"item_model": f"{ns}:{w['id']}", "item_name": t(f"item.{w['id']}", w["name"].get("en", w["id"])), "lore": lines, "max_stack_size": 1, "rarity": "uncommon",
+    c = {"item_model": f"{ns}:{w['id']}", "item_name": t(f"item.{w['id']}", w["name"].get("en", w["id"]), color=w["color"]), "lore": lines, "max_stack_size": 1, "rarity": "uncommon",
          "custom_data": {ns: {"id": w["id"]}}, "custom_model_data": {"floats": [0.0, float(w["magazine"]) if shooter else 1.0]},
          "enchantments": {f"{ns}:click": 1, **({f"{ns}:leap": 1} if w.get("leap") else {})}, "enchantment_glint_override": False,
          "tooltip_display": {"hidden_components": ["minecraft:enchantments", "minecraft:attribute_modifiers", "minecraft:damage", "minecraft:unbreakable"]},
@@ -599,7 +630,7 @@ def weapon_functions(w, sc, ns, fn, files, play, show, me):
         if feed: fn[f"{wid}/feed"] = ["# One piece for every empty place, as long as there are any.", f"execute if score {S('a')} matches {N}.. run return 0", f"execute store result score #got {ns}.t run clear @s {feed} 1", f"execute if score #got {ns}.t matches 0 run return 0", f"scoreboard players add {S('a')} 1", f"function {ns}:{wid}/feed"]
         fn[f"{wid}/step/reload"].insert(1, f"execute if score {S('t')} matches {load_at} run function {ns}:{wid}/loaded")
         kick = w["kick"]
-        fn[f"{wid}/shoot"] = [f"scoreboard players remove {S('a')} 1", f"function {ns}:{wid}/go/fire", f"function {ns}:{wid}/write", f"tag @s add {ns}.me", f"execute anchored eyes positioned ^ ^ ^ run function {ns}:{wid}/out", f"tag @s remove {ns}.me"] + \
+        fn[f"{wid}/shoot"] = [f"scoreboard players remove {S('a')} 1", f"function {ns}:{wid}/go/fire", f"function {ns}:{wid}/write", f"tag @s add {ns}.me", f"execute anchored eyes positioned ^ ^ ^ run function {ns}:{wid}/{'stray' if w['spread'] else 'out'}", f"tag @s remove {ns}.me"] + \
                              ([f"# The view jumps up and sinks back by itself.", f"rotate @s ~ ~-{kick}"] if kick else [])
         if kick:
             for t, part in ((2, .3), (3, .25), (4, .2), (5, .1)): fn[f"{wid}/step/fire"].insert(1, f"execute if score {S('t')} matches {t} run rotate @s ~ ~{round(kick * part, 3)}")
@@ -609,6 +640,10 @@ def weapon_functions(w, sc, ns, fn, files, play, show, me):
         fn[f"{wid}/fired"] = [f"function {ns}:{wid}/rest", f"function {ns}:{wid}/spent"]
         fn[f"{wid}/run"] += [f"{let_go} run scoreboard players set {S('h')} 0"] + ([f"execute if score {S('h')} matches 1 run function {ns}:{wid}/try"] if w["auto"] else []) + ([f"execute if score #slow {ns}.t matches 0 run function {ns}:{wid}/show"] if w["hud"] else [])
         fn[f"{wid}/show"] = [f"function {ns}:{wid}/count", f"function {ns}:{wid}/hud"]
+        if w["spread"]:
+            far = round(w["spread"] * 100)
+            fn[f"{wid}/stray"] = [f"# A different direction for every shot, up to {w['spread']} degrees to each side.", *(f"execute store result storage {ns}:io {x} float 0.01 run random value -{far}..{far}" for x in ("yaw", "pitch")), f"function {ns}:{wid}/aside with storage {ns}:io"]
+            fn[f"{wid}/aside"] = [f"$execute rotated ~$(yaw) ~$(pitch) run function {ns}:{wid}/out"]
         if w["shot"] == "ray":
             steps, half = round(w["range"] * 2), round(w["range"])
             fn[f"{wid}/out"] = [f"scoreboard players set #left {ns}.t {steps}", f"particle minecraft:campfire_cosy_smoke ^-0.28 ^-0.12 ^1.3 0.02 0.02 0.02 0.004 2 normal @a[tag=!{ns}.me]", f"particle minecraft:small_flame ^-0.28 ^-0.12 ^1.2 0.05 0.05 0.05 0.02 4 normal @a[tag=!{ns}.me]",
@@ -620,9 +655,15 @@ def weapon_functions(w, sc, ns, fn, files, play, show, me):
             fn[f"{wid}/wall"] = ["particle minecraft:smoke ^ ^ ^-0.5 0.03 0.03 0.03 0.02 4", "particle minecraft:crit ^ ^ ^-0.5 0.05 0.05 0.05 0.15 5", "playsound minecraft:item.spear.hit block @a ~ ~ ~ 0.35 1.9"]
         else:
             sp = w["speed"]
-            fn[f"{wid}/out"] = [f"execute rotated as @s positioned 0.0 0.0 0.0 positioned ^ ^ ^{sp} summon minecraft:marker run function {ns}:{wid}/aim", f"execute positioned ^-0.12 ^-0.16 ^0.6 summon minecraft:arrow run function {ns}:{wid}/bolt"]
-            fn[f"{wid}/aim"] = ["# The place of this marker, counted from 0 0 0, is the flight of the bolt.", f"data modify storage {ns}:io motion set from entity @s Pos", "kill @s"]
-            fn[f"{wid}/bolt"] = [f"data merge entity @s {{pickup:0b,life:1100s,damage:{round(w['damage'] / sp, 3)}d,Tags:[\"{ns}.bolt\"]}}", f"data modify entity @s Owner set from entity {me} UUID", f"data modify entity @s Motion set from storage {ns}:io motion", f"rotate @s ~ ~"]
+            free = f"unless entity @e[dx=0,type=!#{ns}:ignore,tag=!{ns}.me]"
+            fn[f"{wid}/out"] = [f"execute positioned 0.0 0.0 0.0 positioned ^ ^ ^{sp} summon minecraft:marker run function {ns}:{wid}/aim", f"data modify storage {ns}:io owner set from entity {me} UUID",
+                                "# Up to two blocks ahead of the eye, as far as neither a block nor a body is in the way: right at the eye the bolt would fill the screen.", f"scoreboard players set #free {ns}.t 0",
+                                *(f"execute if score #free {ns}.t matches {k - 1} positioned ^ ^ ^{k / 2:g} if block ~ ~ ~ #{ns}:open positioned ~-0.5 ~-0.5 ~-0.5 {free} run scoreboard players set #free {ns}.t {k}" for k in range(1, 5)),
+                                *(f"execute if score #free {ns}.t matches {k} positioned ^-0.1 ^-0.12 ^{k / 2 or .1:g} run function {ns}:{wid}/fly with storage {ns}:io" for k in range(5))]
+            fn[f"{wid}/aim"] = ["# The place of this marker, counted from 0 0 0, is the flight of the bolt. An arrow counts both angles the other way round.", "rotate @s ~ ~", f"data modify storage {ns}:io motion set from entity @s Pos",
+                                f"data modify storage {ns}:io turn set value [0f,0f]", *(f"execute store result storage {ns}:io turn[{k}] float -0.01 run data get entity @s Rotation[{k}] 100" for k in (0, 1)), "kill @s"]
+            fn[f"{wid}/fly"] = ["# Flight and direction stand in the summon itself: the players are told about a new entity at once, what is set afterwards comes a picture too late.",
+                                f"$summon minecraft:arrow ~ ~ ~ {{Motion:$(motion),Rotation:$(turn),Owner:$(owner),pickup:0b,life:1100s,damage:{round(w['damage'] / sp, 3)}d,Tags:[\"{ns}.bolt\"]}}"]
         return
 
     if kind == "melee":
@@ -678,6 +719,7 @@ def build(settings, folder=Path(".")):
         res.update(files); scenes.append(sc)
         wid = w["id"]
         en[f"{ns}.item.{wid}"], vi[f"{ns}.item.{wid}"] = w["name"].get("en", wid), w["name"].get("vi", w["name"].get("en", wid))
+        for k, x in enumerate(w["lore"]): en[f"{ns}.lore.{wid}.{k}"], vi[f"{ns}.lore.{wid}.{k}"] = x["en"], x.get("vi", x["en"])
         for d, text, more in ((en, "%1$s was struck down by %2$s", ""), (vi, "%1$s bị %2$s hạ gục", "")):
             d[f"death.attack.{ns}.{wid}"] = d[f"death.attack.{ns}.{wid}.player"] = text
             d[f"death.attack.{ns}.{wid}.item"] = text + (" using %3$s" if d is en else " bằng %3$s")

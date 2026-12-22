@@ -1039,6 +1039,11 @@ class Site:
         """Floors whose foundation ends above the ground."""
         out, m = [], self.m
         void = np.array([k == 0 or t.startswith(("water", "lava")) or bool(mb._PLANTS.search(t.partition("[")[0])) for k, t in enumerate(m.palette)])
+        hollow_ = void[m.a]                                                   # a cave under the ground is no gap: only air that daylight reaches counts
+        seen = hollow_ & ~np.flip(np.logical_or.accumulate(np.flip(~hollow_, 0), 0), 0)
+        for _ in range(3):
+            big = np.pad(seen, ((0, 0), (1, 1), (1, 1)))
+            seen = seen | hollow_ & (big[:, :-2, 1:-1] | big[:, 2:, 1:-1] | big[:, 1:-1, :-2] | big[:, 1:-1, 2:])
         for i, p in enumerate(self.puts):
             floor = p.piece.feet - 1 + p.at[1]
             if p.piece.follow or not 0 < floor < m.h or self.place.ground not in ("surface", "water") or self.place.ground == "water" and p.pool != "start":
@@ -1049,7 +1054,7 @@ class Site:
                 while y > 0 and self.owner[y, z, x] >= 0 and not void[m.a[y, z, x]]:
                     y -= 1
                 gap = 0
-                while y - gap > 0 and void[m.a[y - gap, z, x]]:
+                while y - gap > 0 and seen[y - gap, z, x]:
                     gap += 1
                 if gap:
                     low += 1

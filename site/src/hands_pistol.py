@@ -63,6 +63,17 @@ m.bone("fp_rod", F, "fp_hand_l")
 m.cube("fp_rod", "rod", (F[0] + 1.5, F[1] + 2.5, F[2] - 6), (F[0] + 2.5, F[1] + 3.5, F[2] + 12), grain(LACQUER, 3, 4))
 m.cube("fp_rod", "tip", (F[0] + 1, F[1] + 2, F[2] + 12), (F[0] + 3, F[1] + 4, F[2] + 14), plain(BRASS, 3))
 
+# the slot shows this one: short thick barrel, oversized lock. It lies on its side, because the slot looks from above
+m.bone("gui_short", (0, 0, 0), rot=(0, 0, -90))
+m.cube("gui_short", "barrel", (-2, 4, -15), (2, 9, 2), bar(STEEL, 3, [(-7, -5)], BRASS))
+m.cube("gui_short", "muzzle", (-3, 3, -19), (3, 10, -15), plain(BRASS, 3))
+m.cube("gui_short", "stock", (-2.5, 0, -11), (2.5, 4, 5), plain(LACQUER, 3))
+m.cube("gui_short", "lock", (-3.5, 3, -3), (3.5, 8, 3), plain(BRASS, 3))
+m.cube("gui_short", "hammer", (-1.5, 8, 0), (1.5, 13, 4), plain(STEEL, 4))
+m.cube("gui_short", "jaw", (-1.5, 11, -4), (1.5, 14, 0), plain(STEEL, 3))
+m.cube("gui_short", "grip", (-2, -9, 1), (2, 2, 7), cord(TEAL, 3, axis=1), rot=("x", -24), origin=(0, 2, 3))
+m.cube("gui_short", "butt", (-3, -13, .5), (3, -9, 7.5), plain(BRASS, 3), rot=("x", -24), origin=(0, 2, 3))
+
 PUFF = [f"fp_smoke{k}" for k in range(4)]
 HIP, AIM = (-3, 3, -2), (5, 15, 2)
 COCK = (-38, 0, 0)
@@ -72,7 +83,7 @@ at = lambda x, y, z: (x - F[0], y - F[1], z - F[2])     # offset that puts the l
 def clip(name, seconds, hide=(), cocked=True, loop=False):
     c = Clip(m, name, seconds, loop)
     if cocked: c.rot("hammer", (0, COCK))
-    return c.hide(*hide)
+    return c.hide("gui_short", *hide)
 
 
 # ---- at rest

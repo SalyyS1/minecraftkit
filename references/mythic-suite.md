@@ -184,7 +184,10 @@ Several hits less than half a second apart need `ignoreinvulnerability=true;prev
 5. After a new model: `/meg reload models`, then `/nexo reload pack` (or `/mm items generate` with Crucible).
 6. **Two plugins, one shader file: the last one wins.** ModelEngine and MythicArmors both bring `core/entity`; MythicHUD and Nexo's animated glyphs both bring
    `core/rendertype_text`; the kit's own shader packs may bring either. Nexo leaves out ModelEngine's shaders by default. Decide who keeps the file and test it.
-7. **Nexo's default `Pack.server.type` uploads the merged pack to a server of the Nexo team.** If your pack must stay with you, set `SELFHOST` or `NONE`.
+7. **Two plugins put your pack on the internet by default.** MythicCrucible: `Generation.Deployment.Enabled: true` with `Type: MCPACKS` in
+   `MythicMobs/config/config-generation.yml` uploads the pack to a public pack host at every start and asks every player to load it. Nexo:
+   `Pack.server.type` is a server of the Nexo team. For packs with bought or private art, and on every test server, set `Enabled: false` and `type: NONE`
+   (or `SELFHOST`) **before the first start with your files**. It also ends the second pack question that players get when both plugins are installed.
 
 ## Mistakes that really happen
 

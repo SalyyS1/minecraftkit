@@ -108,7 +108,7 @@ them. Never use `block_rot` on a whole building: it also takes the block below a
 | Wish | Call | Remember |
 |---|---|---|
 | Monsters that come back | `spawner(m, x, y, z, "skeleton")` | Dark place, 4 free blocks around |
-| A fair fight for several players | `kit.fight("guard", "drowned", total=3, pay="prize")`, `trial(m, x, y, z, "guard")` | It has to see the player: no block on it. Off in peaceful |
+| A fair fight for several players | `kit.fight("guard", "drowned", total=3, pay="prize")`, `trial(m, x, y, z, "guard")` | It has to see the player: no block on it |
 | Everybody gets the treasure once | `vault(m, x, y, z, "treasure", key)`, the fight pays the same key | Key: `item`, `name`, `lore` as in the loot table |
 | Mini boss | `fight` with `total=1`, `CustomName`, `attributes`, `equipment`, `Tags` | One trick with a warning, see `toll()` in `shrine.py` |
 | Puzzle door | `lock(m, x, y, z, levers, "1010", (x1, y1, z1, x2, y2, z2))` | Works in all four directions, needs no redstone |
@@ -128,8 +128,10 @@ them. Never use `block_rot` on a whole building: it also takes the block below a
   stands on the ground column by column (`gravity`, 16 blocks). So `legs()` in your build says where support belongs, not how deep.
 - Camps generated on lakes and coasts, on square plates of earth. The game knows no "not on water". The kit sets
   `dimension_padding` so that nothing may lie below y 64; `land=False` switches it off (needed in flat worlds and other dimensions).
-- Caves open holes in the ground, and the height that the game keeps for structures (`OCEAN_FLOOR_WG`) does not know them. Legs that
-  used it left wagons over a hole. `OCEAN_FLOOR` is measured after the caves.
+- `visit` first reported wagons over holes. These were caves under a thin crust, and the floor had replaced the crust. Now only
+  gaps that daylight reaches are reported.
+- Traders climbed over a half-high counter and walked off. A gap one block high above the counter keeps them in and still shows them.
+- Trial spawners stay asleep in peaceful **and** when the game rule `spawn_mobs` is false.
 - Ore veins, gravel and dirt patches are made after the structures and eat into `stone`, `andesite`, `granite`, `diorite`, `tuff` and
   `deepslate`, in walls as well. Build with bricks, cobblestone or the polished kinds; `check` prints a note.
 - Processors cannot keep the facing of stairs. Age whole blocks only.

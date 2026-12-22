@@ -28,14 +28,17 @@ The smallest weapon is `{"id": "pistol", "kind": "gun"}`. Everything else has a 
 
 | kind | Buttons | Own settings (defaults) |
 |---|---|---|
-| `gun` | right: fire, left: reload | `magazine` 1, `damage` 13, `range` 48, `rate` 10 ticks between shots, `kick` 3 degrees, `shot` "ray" |
-| `bow` | hold right: fire, left: reload | `magazine` 6, `damage` 6, `rate` 10, `speed` 2.8 blocks a tick, `shot` "arrow", `auto` true |
+| `gun` | right: fire, left: reload | `magazine` 1, `damage` 13, `range` 48, `rate` 10 ticks between shots, `kick` 3 degrees, `shot` "ray", `spread` 0 degrees a shot may stray |
+| `bow` | hold right: fire, left: reload | `magazine` 6, `damage` 6, `rate` 10, `speed` 2.8 blocks a tick, `shot` "arrow", `auto` true, `kick` 0.8, `spread` 0 |
 | `melee` | left: blows in a row; hold right with `charge` | `damage` 7, `attack_speed` 1.6, `reach` [0, 3], `ready` 0.9, `charge` ticks of wind-up, `smash` {damage, radius, distance, cooldown}, `leap` push of the third blow |
 | `lance` | left: thrust; ride and hold right | `damage` 4, `speed_damage` 1.1, `min_speed` 6, `dismount_speed` 9, `hold_seconds` 8 |
 
-For all: `name` {"en", "vi"}, `model`, `scale`, `sounds` {scene: [[tick, sound, volume, pitch]]}, `feed` (an item that a reload uses up, for
+For all: `name` {"en", "vi"}, `color` of the name, `lore` (a text, {"en", "vi"} or a list of these, stands above the help lines), `model`, `scale`, `sounds` {scene: [[tick, sound, volume, pitch]]}, `feed` (an item that a reload uses up, for
 example "iron_nugget"), `recolour` [["7f2d28", "2c5a8c"]] moves one colour of the model to another and keeps light and shade, `hud` false,
 `give` {component: value} for anything else. Sneak and left click plays `inspect`. `"marker": false` at the top switches the hit mark off.
+
+A wish without a finished model ("a katana"): `{"id": "katana", "kind": "melee", "model": "hands_daggers.bbmodel"}` works at once with a borrowed
+body. Say so to the user, and offer to draw the real one: see "Making a model". Without `model` the script lists what fits the kind.
 
 ## The components, checked in the 1.21.11 server
 
@@ -89,7 +92,7 @@ Copy `site/src/hands_pistol.py` or `hands_halberd.py`; colours, gloves and arms 
 | First-person display has only a scale | Then the pose in the clip is the pose on the screen, and `look` shows the truth |
 | 1 texel = 1 unit in the whole set, cube sizes in whole units | One pixel size. At .62 a texel is as large as one of a vanilla sword |
 | Bones `fp_*` | gloves, muzzle flash, smoke, cartridge: only for the holder |
-| Bones `gui_*` | A short version for the slot. A lance of 90 units would be a hair there |
+| Bones `gui_*` | An own version for the slot: at most 45 units long, shaft at least 4 units, head or lock oversized, one clear brass or red area. Look at it at 16x16 pixels on a dark ground, beside the other weapons. A lance of 90 units is a hair there |
 | `arms(c)` after the fists have moved | Turns both forearms to fixed elbows below the picture. Hand-set forearms pointed at the sky as soon as the weapon was raised |
 | Clips `idle draw inspect` + `fire reload` / `strike1 strike2 .. charge smash` / `strike1 use` (lance) | the names the kit looks for. `idle` is one still frame; the game's own hand sway makes it live |
 
@@ -118,9 +121,10 @@ Rhythm that reads well at 20 frames a second:
 
 What makes it fair:
 1. Key away, draw, and a note (score `owed`) in one function. Nothing can come between.
-2. The note is paid when the prize lands. If the show is gone (left, `/reload`, restart), it is paid as soon as the player is there. A dead player waits until he is alive, because items given to the dead are lost.
+2. The note is paid 28 ticks after the prize has landed (`HOLD` in the script), so the player sees it before it is in his hand. If the show is gone (left, `/reload`, restart), it is paid as soon as the player is there. A dead player waits until he is alive, because items given to the dead are lost.
 3. `pay` clears the note **before** it gives. It is the only function that gives.
-4. The preview (sneak + right click, or left click on a station) prints the same numbers the draw uses.
+4. The name and the rarity float above the prize; the winner gets no second line in the action bar or the chat. The others read the announcement.
+5. The preview (sneak + right click, or left click on a station) prints the same numbers the draw uses.
 
 Everybody near sees the scene; a data pack cannot show displays to one player only. "Only for me" = open it in a room of his own.
 
@@ -136,7 +140,12 @@ Everybody near sees the scene; a data pack cannot show displays to one player on
 | A sleeve ended in the air | Forearms need 45 units: they must leave the picture in every pose |
 | The left arm hid the whole weapon | Handles belong beside or below the weapon, never on top. For a reload pass another elbow: `arms(c, left=(-62, -16, -2))` |
 | Lid and lock of the crate looked sheared | A display cannot shear: no uneven scale on a bone while its child is turned. Finish the squash one tick before the lid opens |
-| A beam of solid light hid the prize | Single streaks with air between them, and gone before the prize lands |
+| The beam looked like yellow planks | It was two units wide, opaque, one flat colour, and stood for two seconds in a flat yellow lid. Now: streaks one unit wide, pale at the foot (`shine`, not tinted), broken into single pixels at the top, over after 0.6 seconds, and the chest has real walls and a dark floor. Displays cannot fade: let the foot vanish first, then the beam, then the last pixels |
+| The won halberd covered its own prize scene | Paid in the tick of the landing, it jumped into the empty hand and played its draw scene. Pay later |
+| White sheets across the screen at a shot | It was the arrow, half a block from the eye and lying sideways. `execute summon` tells all clients about the entity **before** the function sets its motion. Put `Motion`, `Rotation` and `Owner` into the summon itself (a macro line), two blocks ahead. `Rotation` of an arrow is minus yaw, minus pitch of the shooter |
+| Bolts flew through somebody who stood close | An arrow that starts inside a body misses it. The kit starts it before the first body or block |
+| Item names were aqua whatever the rarity said | The game lifts the rarity of everything enchanted. Give `item_name` its own `color` |
+| Rows of the chances dialog were ragged | A dialog centres each line. The kit ends each line with more spaces than fit: the game cuts at the border, all lines are equally wide. Numbers are lined up with spaces of 4 and bold spaces of 5 pixels |
 | For other players the couched lance pointed sideways | In third person the game turns what looks along +Y of the hand to the front. The kit keeps two views: upright at rest, `ahead` while the button is held |
 | Prizes stayed coins, all light stayed white | The tags of the displays belong to `clip_pack.py`. Read them from the start function it writes, do not guess them |
 | Weapon as crate prize filled the screen | Set `item_display:"gui"` for shown items; the kit does |
@@ -146,6 +155,8 @@ Everybody near sees the scene; a data pack cannot show displays to one player on
 1. Difficulty above peaceful (on Paper every world has its own: `execute in WORLD run difficulty easy`), a husk with `NoAI:1b` and 40 health 8 blocks ahead. Fire, reload, empty the magazine, let go too early, change the slot in mid-reload.
 2. `/tick rate 5` shows every frame; the client follows. Good for films as well: record, then play four times faster.
 3. Crate: open; open and sneak; open and `/reload`; open and leave, then come back. Count the items each time, `/scoreboard players get NAME crate.owed` must be 0 afterwards.
-4. Second player beside you: does he see the blows, and no gloves?
+4. For pictures and films: a data pack with only `"filter": {"block": [{"namespace": "minecraft", "path": "advancement/.*"}]}` in its `pack.mcmeta` keeps
+   advancement and recipe messages away. `/xp set NAME 0 levels`. After mounting wait three seconds until the dismount line has gone.
+5. Second player beside you: does he see the blows, and no gloves?
 
 Cost: a scene sends the held item once a tick to its holder and to everybody who sees him, by our count of its fields under 1 KB each (not measured on the wire). At rest nothing is sent. Reloads of 2 seconds are harmless; do not make an endless idle film this way.

@@ -9,11 +9,11 @@ In the game: /function crate:key/ID gives a key, /function crate:place/ID puts u
 Right click with the key opens, left click on the station (or a sneaking right click with the key in the air) shows all chances.
 Sneaking during the show skips to the prize.
 
-Fair by construction: the prize is drawn and written down in the same moment the key is taken. It is paid when it lands, or,
-if the player left, died or the server stopped, as soon as he is back. The note is removed before the prize is given.
+Fair by construction: the prize is drawn and written down in the same moment the key is taken. It is paid 1.4 seconds after it has
+landed, or, if the player left, died or the server stopped, as soon as he is back. The note is removed before the prize is given.
 
 Model contract (default: hands_crate.bbmodel): clips `open` and `short`; bones `prize`, `other_1` .. `other_4` are replaced by the
-real items, bones named tint_* take the colour of the rarity.
+real items, bones named tint_* take the colour of the rarity, everything else keeps its own.
 """
 from __future__ import annotations
 
@@ -38,11 +38,18 @@ RARITIES = {"common": {"name": {"en": "Common", "vi": "Thường"}, "color": "#C
 WORDS = {"use": ("Right click: open. Sneak + right click: chances.", "Chuột phải: mở. Ngồi + chuột phải: xem tỉ lệ."), "nokey": ("You need the key: %s", "Bạn cần chìa khóa: %s"), "busy": ("Somebody is opening here", "Đang có người mở ở đây"),
          "one": ("Your last crate is still open", "Rương trước của bạn vẫn đang mở"), "won": ("You got: %s", "Bạn nhận được: %s"), "all": ("%1$s got %2$s from %3$s", "%1$s nhận được %2$s từ %3$s"), "late": ("Your prize from last time: %s", "Phần thưởng lần trước của bạn: %s"),
          "chances": ("Every key opens one crate. These are the real chances.", "Mỗi chìa mở được một rương. Đây là tỉ lệ thật."), "close": ("Close", "Đóng"), "skip": ("Sneak to skip", "Ngồi xuống để bỏ qua"), "station": ("Right click with the key, left click for the chances", "Cầm chìa bấm chuột phải, chuột trái xem tỉ lệ")}
+HOLD = 28                          # ticks the landed prize floats before it jumps into the hand: long enough to see it and to read its name
 FULL = 100_000                     # draws are whole numbers from 1 to this: a step is a thousandth of a percent
 
 
 class Bad(ValueError):
     """A mistake in the settings, told in plain words."""
+
+
+def gap(width):
+    """Empty space of exactly this many pixels: a space of the game's font is 4 wide, a bold one 5. Works for every width from 12 on."""
+    bold = next(b for b in range(4) if (width - 5 * b) % 4 == 0)
+    return [{"text": " " * ((width - 5 * bold) // 4)}, {"text": " " * bold, "bold": True}]
 
 
 def both(v, what):
@@ -235,8 +242,15 @@ def build(settings, folder=Path(".")):
                              f"scoreboard players add #next {ns}.id 1", f"scoreboard players operation {S('id')} = #next {ns}.id", f"scoreboard players operation #win {ns}.t = {S('owed')}", f"title @s actionbar {J(say('skip', color='gray'))}",
                              f"function {ns}:film/{c['film']}/open/start", f"execute as @e[type=minecraft:item_display,tag={ns}.root,distance=..1] unless score @s {ns}.id matches 1.. run function {ns}:claim"]
         body = [{"type": "minecraft:plain_message", "contents": say("chances", color="gray"), "width": 260}]
+        number = lambda p: f"{p['percent']:.3f}".rstrip("0").rstrip(".")
+        before = lambda p: 6 * len(number(p).split(".")[0])                        # pixels in front of the point
+        after = lambda p: sum(2 if ch == "." else 6 for ch in number(p)) - before(p)
+        wide, deep = max(map(before, c["prizes"])), max(map(after, c["prizes"]))
         for p in sorted(c["prizes"], key=lambda p: -p["percent"]):
-            line = {"text": "", "extra": [prize_text(p), {"text": "   "}, {"translate": f"{ns}.rarity.{p['rarity']}", "fallback": rar[p["rarity"]]["name"]["en"], "color": "gray"}, {"text": f"   {p['percent']:.3f}".rstrip("0").rstrip(".") + " %", "color": "white"}]}
+            # A dialog centres every line and knows no columns. The run of spaces at the end is longer than the line: the game cuts it
+            # exactly at the border, so all lines have the same width and the numbers stand under each other, whatever the names are.
+            line = {"text": "", "extra": [*gap(12 + wide - before(p)), {"text": number(p) + " %", "color": "white"}, *gap(12 + deep - after(p)), prize_text(p),
+                                          {"text": "  "}, {"translate": f"{ns}.rarity.{p['rarity']}", "fallback": rar[p["rarity"]]["name"]["en"], "color": "gray"}, {"text": " " * 52}]}
             item, extra = p["raw"]
             body.append({"type": "minecraft:item", "item": {"id": item if ":" in item else f"minecraft:{item}", "count": min(p["count"], 64), **({"components": {a if ":" in a else f"minecraft:{a}": b for a, b in extra.items()}} if extra else {})}, "description": {"contents": line, "width": 230}, "show_tooltip": True})
         fn[f"preview/{cid}"] = [f"dialog show @s {snbt({'type': 'minecraft:notice', 'title': cname(c), 'body': body, 'can_close_with_escape': True, 'pause': False, 'action': {'label': say('close'), 'width': 120}})}"]
@@ -256,7 +270,7 @@ def build(settings, folder=Path(".")):
         film = next(f for f in shots if f.id == f"{c['film']}/open")
         rig = film.rig
         calm = rig.poses({"length": .05, "tracks": {}})
-        els = frame(rig, calm, 0, skip=("prize", "other_*", "tint_*", "chip*", "fp_*"))
+        els = frame(rig, calm, 0, skip=("prize", "other_*", "tint_*", "shine", "chip*", "fp_*"))
         q = max(1, reach(els) / 23.5)
         res[f"assets/{ns}/models/item/stand_{c['film']}.json"] = {"textures": {**{str(i): f"{ns}:item/{film.id}_{i}" for i in sorted({int(f['texture'][1:]) for e in els for f in e['faces'].values()})}, "particle": f"{ns}:item/{film.id}_0"}, "elements": boxed(els, q), "display": {"fixed": {"scale": [round(q, 4)] * 3}}}
         res[f"assets/{ns}/items/stand_{c['film']}.json"] = {"model": {"type": "minecraft:model", "model": f"{ns}:item/stand_{c['film']}"}}
@@ -286,20 +300,22 @@ def build(settings, folder=Path(".")):
     fn["paint"] = [f"execute if score #paint {ns}.t matches {n} run data modify entity @s item.components.\"minecraft:custom_model_data\" set value {{colors:[{col}]}}" for col, ns_ in by_colour.items() for n in ns_]
     fn["dress"].insert(1, f"scoreboard players operation #paint {ns}.t = {S('win')}")
     fn["land"] = ["# As the root, in the moment the prize lands.", *(f"execute if score {S('win')} matches {p['number']} run function {ns}:name/{p['number']}" for p in everything),
-                  f"execute as @e[type=minecraft:text_display,tag={ns}.fresh,distance=..4] run ride @s mount @e[type=minecraft:item_display,tag={ns}.here,limit=1]", f"tag @s remove {ns}.here", f"tag @e[type=minecraft:text_display,tag={ns}.fresh] remove {ns}.fresh",
-                  f"scoreboard players operation #id {ns}.id = {S('id')}", f"execute as @a[scores={{{ns}.owed=1..}}] if score {S('id')} = #id {ns}.id at @s run function {ns}:pay"]
+                  f"execute as @e[type=minecraft:text_display,tag={ns}.fresh,distance=..4] run ride @s mount @e[type=minecraft:item_display,tag={ns}.here,limit=1]", f"tag @s remove {ns}.here", f"tag @e[type=minecraft:text_display,tag={ns}.fresh] remove {ns}.fresh"]
+    fn["reward"] = [f"# As the root, {HOLD} ticks after the landing. Paid at once, a weapon would jump into the hand and cover its own prize scene.",
+                    f"scoreboard players operation #id {ns}.id = {S('id')}", f"execute as @a[scores={{{ns}.owed=1..}}] if score {S('id')} = #id {ns}.id at @s run function {ns}:pay"]
     fn["land"].insert(1, f"tag @s add {ns}.here")
     for c in crates:
         for p in c["prizes"]:
             r = rar[p["rarity"]]
-            text = {"text": "", "extra": [prize_text(p), {"text": "\n"}, {"translate": f"{ns}.rarity.{p['rarity']}", "fallback": r["name"]["en"], "color": "gray"}]}
+            text = {"text": "", "extra": [prize_text(p), {"text": "\n"}, {"translate": f"{ns}.rarity.{p['rarity']}", "fallback": r["name"]["en"], "color": r["color"]}]}
             fn[f"name/{p['number']}"] = [f'summon minecraft:text_display ~ ~ ~ {{Tags:["{ns}","{ns}.part","{ns}.fresh"],billboard:"center",background:0,shadow:1b,brightness:{{sky:15,block:15}},transformation:{{translation:[0f,2.95f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.1f,1.1f,1.1f]}},text:{snbt(text)}}}',
                                          f"playsound minecraft:{r.get('sound', 'ui.toast.challenge_complete' if r.get('announce') else 'entity.player.levelup')} player @a ~ ~1 ~ {.7 if r.get('announce') else .5} {1 if r.get('announce') else 1.3}"]
-            pay = [f"title @s actionbar {J(say('won', prize_text(p)))}"]
+            # near the crate the name already floats above the prize: no second line that says the same
+            pay = [f"execute unless score #late {ns}.t matches 1 unless entity @e[type=minecraft:item_display,tag={ns}.root,distance=..16] run title @s actionbar {J(say('won', prize_text(p)))}"]
             pay.append(f"execute if score #late {ns}.t matches 1 run tellraw @s {J(say('late', prize_text(p), color='gray'))}")
             if p["give"]: pay.append(f"give @s {p['give']} {p['count']}")
             if p["command"]: pay.append(p["command"].lstrip("/"))
-            if r.get("announce"): pay.append(f"tellraw @a {J(say('all', {'selector': '@s'}, prize_text(p), cname(c), color='gray'))}")
+            if r.get("announce"): pay += [f"tag @s add {ns}.me", f"tellraw @a[tag=!{ns}.me] {J(say('all', {'selector': '@s'}, prize_text(p), cname(c), color='gray'))}", f"tag @s remove {ns}.me"]
             fn[f"pay/{p['number']}"] = pay
     # ---- paying: the note goes away first, then the prize is given. There is no way to come here twice.
     fn["pay"] = ["# As a player who has a prize to come. The dead wait: what a dead player gets is lost.", "execute if entity @s[nbt={Health:0.0f}] run return 0", f"scoreboard players operation #pay {ns}.t = {S('owed')}", f"scoreboard players set {S('owed')} 0"] + \
@@ -336,7 +352,8 @@ def build(settings, folder=Path(".")):
     # ---- into the functions that clip_pack wrote
     for f in shots:
         p = f"data/{ns}/function/film/{f.id}/run.mcfunction"
-        dat[p] = f"execute if score @s {ns}.t matches {land[f.id]} run function {ns}:land\n" + dat[p]
+        if land[f.id] + HOLD >= ticks_of(f.rig.clips[f.clip]): raise Bad(f"{f.id}: the prize lands too late in the clip {f.clip}, it needs {HOLD} ticks and a little more after the landing")
+        dat[p] = f"execute if score @s {ns}.t matches {land[f.id]} run function {ns}:land\nexecute if score @s {ns}.t matches {land[f.id] + HOLD} run function {ns}:reward\n" + dat[p]
     for o in ("owed", "win", "last", "id"): dat[f"data/{ns}/function/load.mcfunction"] = f"scoreboard objectives add {ns}.{o} dummy\n" + dat[f"data/{ns}/function/load.mcfunction"]
     dat[f"data/{ns}/function/tick.mcfunction"] += f"execute as @a[scores={{{ns}.owed=1..}}] at @s run function {ns}:owner\nexecute store result score #ten {ns}.t run time query gametime\nscoreboard players operation #ten {ns}.t %= #4 {ns}.t\nexecute if score #ten {ns}.t matches 0 run function {ns}:stands\n"
     dat[f"data/{ns}/function/load.mcfunction"] += f"scoreboard players set #4 {ns}.t 4\n"

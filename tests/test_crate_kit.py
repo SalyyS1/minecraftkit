@@ -63,8 +63,8 @@ class Pack(unittest.TestCase):
         """The tags that dress a show must be tags that clip_pack really gives to its displays."""
         start = "\n".join(self.fn["film/show1/open/start"])
         used = {t for n in ("dress", "tint", "others/river") for x in self.fn[n] for t in re.findall(r"@s\[tag=([a-z0-9_.]+)\]", x)}
-        self.assertEqual(len([t for t in used if "tint_" in t]), 4)
-        self.assertEqual(len(used), 9)
+        self.assertEqual(len([t for t in used if "tint_" in t]), 5)
+        self.assertEqual(len(used), 10)
         for t in used: self.assertIn(f'"{t}"', start)
 
     def test_key_first_then_prize_in_one_function(self):
@@ -95,10 +95,40 @@ class Pack(unittest.TestCase):
         for key, tick in self.packs["land"].items():
             end = int(re.search(r"matches (\d+)\.\. run return", "\n".join(self.fn[f"film/{key}/run"]))[1])
             self.assertTrue(10 < tick < end - 20, key)
+            lines = self.fn[f"film/{key}/run"]
+            at = lambda name: int(re.search(r"matches (\d+) ", next(x for x in lines if x.endswith(f"function crate:{name}")))[1])
+            self.assertEqual((at("land"), at("reward")), (tick, tick + ck.HOLD))
+            self.assertLess(tick + ck.HOLD, end)
+
+    def test_a_prize_is_named_once(self):
+        """The name floats over the prize: no action bar beside it, and no chat line for the winner himself."""
+        rare = next(l for n, l in self.fn.items() if n.startswith("pay/") and any("tellraw @a" in x for x in l))
+        self.assertIn("unless entity @e[type=minecraft:item_display,tag=crate.root", next(x for x in rare if "actionbar" in x))
+        self.assertTrue(all("tag=!crate.me" in x for x in rare if "tellraw @a" in x))
+        self.assertNotIn("crate:pay", "\n".join(self.fn["land"]))
+        self.assertIn('"color":"#F2B134"', "\n".join(self.fn["name/6"]).split("rarity.legendary")[1])
+
+    def test_light_of_the_burst_is_short(self):
+        rig = ck.Rig(ROOT / "site/models/hands_crate.bbmodel")
+        for clip in ("open", "short"):
+            poses = rig.poses(rig.clips[clip])
+            for bone in ("shine", "tint_beam", "tint_sparks"):
+                seen = [t for t, p in enumerate(poses[rig.find(bone)]) if ck.np.linalg.norm(p[0], axis=0).mean() > .05]
+                self.assertTrue(0 < seen[-1] - seen[0] <= 12, bone)
 
     def test_preview_shows_the_real_chances(self):
         text = "\n".join(self.fn["preview/river"])
         for c in ("40 %", "17 %", "1 %"): self.assertIn(c, text)
+
+    def test_numbers_of_the_preview_stand_under_each_other(self):
+        """Text in front of every name must be equally wide: digits 6, point 2, space 4, bold space 5 pixels."""
+        prizes = [{"item": "stone", "chance": 87.5}, {"item": "dirt", "chance": 12.25}, {"item": "bread", "chance": .245}, {"item": "stick", "chance": .005}]
+        line = functions(ck.build(crate(prizes), ROOT)["data"])["preview/a"][0]
+        rows = re.findall(r'"extra":\[\{"text":"( *)"\},\{"text":"( *)","bold":true\},\{"text":"([\d.]+) %","color":"white"\},\{"text":"( *)"\},\{"text":"( *)","bold":true\}', line)
+        self.assertEqual([r[2] for r in rows], ["87.5", "12.25", "0.245", "0.005"])
+        size = lambda n: sum(2 if c == "." else 6 for c in n)
+        self.assertEqual(len({4 * len(a) + 5 * len(b) + size(n.split(".")[0]) for a, b, n, *_ in rows}), 1)
+        self.assertEqual(len({4 * len(a + c) + 5 * len(b + d) + size(n) for a, b, n, c, d in rows}), 1)
 
     def test_dialog_lists_every_prize(self):
         self.assertEqual("\n".join(self.fn["preview/river"]).count('"minecraft:item"'), len(ck.EXAMPLE["crates"][0]["prizes"]))
