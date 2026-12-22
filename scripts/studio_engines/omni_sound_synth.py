@@ -23,7 +23,7 @@ import wave
 import numpy as np
 
 SCHEMA_VERSION = "7.0"
-NAMESPACE = "omnistudio"
+NAMESPACE = "mypack"
 SAMPLE_RATE = 44100
 TARGET_PEAK_DBFS = -1.5
 TARGET_PEAK_LINEAR = 10.0 ** (TARGET_PEAK_DBFS / 20.0)

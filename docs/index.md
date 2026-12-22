@@ -1,46 +1,37 @@
-# MCKit Documentation
+# MCKit documents
 
-MCKit separates upstream facts, bytecode facts, source-derived architecture, and original design ideas. Start with the smallest document that answers the task.
-
-## Ecosystem Snapshot
-
-- 103 reviewed GitHub sources pinned to canonical identity and commit SHA.
-- 901 official Mojang Java Edition version records in manifest order.
-- 10 focused routes across production builds, core, RPG, shaders, dialogs, clients, packs, models, protocols, and NMS.
-- Static VI/EN docs page, ecosystem/source/version atlas, and deep RPG API explorer.
-
-## Catalog Snapshot
-
-- 10 supplied plugin artifacts and 10 matching decompiled roots.
-- 5,345 public/protected namespace types and 41,887 public/protected members.
-- 4,947 types and 39,262 members classified as plugin-owned.
-- 398 types and 2,625 members retained but labeled `bundled-third-party`.
-- 965 generated Markdown API shards.
-- Zero unexplained class parser errors.
-
-## Research Map
+Start with the smallest document that answers the question. The guides that the skills use are in
+[`references/`](../references/); the pages here go deeper.
 
 | Need | Document |
 |---|---|
-| Build and ship a Kotlin/Java plugin | [Plugin engineering handbook](plugin-engineering-handbook.md) |
-| Route public Minecraft platform/plugin APIs | [Minecraft ecosystem API atlas](minecraft-ecosystem-api-atlas.md) |
-| Browse every extracted symbol | [Complete API catalog](api/index.md) |
-| Understand architecture and logic | [Plugin architecture and logic](plugin-architecture-and-logic.md) |
-| Reuse professional engineering patterns | [Professional engineering patterns](professional-engineering-patterns.md) |
-| Map RPG capabilities across plugins | [RPG feature catalog](rpg-feature-catalog.md) |
-| Design new addons | [Original addon blueprints](original-addon-blueprints.md) |
-| Understand AgentKit research and skill shape | [AgentKit skill design](agentkit-skill-design.md) |
-| Install for Codex and Claude | [Codex and Claude compatibility](codex-claude-compatibility.md) |
-| Audit provenance and limitations | [Research methodology](research-methodology.md) |
+| Build and ship a Kotlin or Java plugin | [Plugin engineering handbook](plugin-engineering-handbook.md) |
+| Choose a public Minecraft platform or plugin API | [Minecraft ecosystem API atlas](minecraft-ecosystem-api-atlas.md) |
+| Understand how the ten indexed RPG plugins work | [Plugin architecture and logic](plugin-architecture-and-logic.md) |
+| Reuse proven engineering patterns | [Professional engineering patterns](professional-engineering-patterns.md) |
+| See which plugin offers which RPG feature | [RPG feature catalog](rpg-feature-catalog.md) |
+| Design a new addon | [Original addon blueprints](original-addon-blueprints.md) |
+| Draw in Aseprite and export to a pack | [Aseprite resource pack pipeline](aseprite-resource-pack-pipeline.md) |
+| Deploy to Nexo, CraftEngine or ItemsAdder | [Custom content deploy](custom-content-deploy.md) |
+| Connect to a hosting panel or a VPS | [Hosting, 2FA and SFTP](HOSTING_2FA_SFTP_GUIDE.md) |
+| Plan memory for test bots | [Memory use of test bots](BOT_OPTIMIZATION_BENCHMARKS.md) |
 
-For upstream lookup, run `python scripts/query_sources.py <terms> --domain <route>`. For exact supplied RPG symbols, run `python scripts/query_api.py <terms>`. Agents should not load the 40 MB RPG API index into context.
+Look up symbols with the tools instead of opening the index files:
 
-## Confidence Labels
+```text
+python scripts/query_api.py <terms>                    # classes and methods of the indexed plugins
+python scripts/query_sources.py <terms> --domain <id>  # reviewed GitHub repositories
+```
 
-- `VERIFIED_UPSTREAM`: exact pinned canonical project/source/document evidence.
-- `VERIFIED_BYTECODE`: direct JVM metadata from the supplied artifact.
-- `DERIVED_SOURCE`: behavior inferred from decompiled source and cited paths.
-- `ORIGINAL_DESIGN`: a new composition produced by this kit.
-- `UNVERIFIED`: runtime or version-sensitive claim that needs an empirical test.
+How the data was collected, and how the kit is built and installed, is described in
+[`docs/maintainers/`](https://github.com/SalyyS1/minecraftkit/tree/main/docs/maintainers) of the repository.
 
-The kit contains no Minecraft/plugin JAR, class file, decompiled method body, or proprietary asset.
+## Confidence labels
+
+- `VERIFIED_UPSTREAM`: the pinned original project, source or document shows it.
+- `VERIFIED_BYTECODE`: read directly from the class files of the plugin.
+- `DERIVED_SOURCE`: behaviour concluded from decompiled source, with the path.
+- `ORIGINAL_DESIGN`: a new idea of this kit.
+- `UNVERIFIED`: depends on the version or the running server and needs a test.
+
+The kit contains no Minecraft or plugin jar, no class file and no decompiled method body.

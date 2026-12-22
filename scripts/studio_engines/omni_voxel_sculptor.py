@@ -36,7 +36,7 @@ import omni_pixelpack as pp
 import omni_weapon_polish as owp
 
 
-NAMESPACE = "omnisamp"
+NAMESPACE = "mypack"
 DEFAULT_STAGE_DIR = Path(
     "mckit-studio-output"
     "/rnd_media/training_history/v54_voxel3d"

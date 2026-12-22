@@ -2750,8 +2750,9 @@ def compile_commercial_plugin_configs(
     chroma_variant_count: Optional[int] = None,
     custom_sound_count: int = 0,
     geckolib_rig_count: int = 0,
+    namespace: str = "omnistudio",
 ) -> Dict[str, Any]:
-    """Compile turnkey YAML server configs (8 core or 11 enterprise) plus README_INSTALL.txt."""
+    """Write the server configs and README_INSTALL.txt for the resource pack with this namespace."""
     root = Path(out_dir)
     root.mkdir(parents=True, exist_ok=True)
     pfx = config_prefix.strip("/") or "configs"
@@ -2828,9 +2829,10 @@ def compile_commercial_plugin_configs(
     written_yaml: List[Dict[str, Any]] = []
     total_yaml_lines = 0
     for rel_path, header, payload in yaml_specs:
+        rel_path = rel_path.replace("omnistudio", namespace)
         dest = root / rel_path
         dest.parent.mkdir(parents=True, exist_ok=True)
-        text = _dump_yaml(payload, header)
+        text = _dump_yaml(payload, header).replace("omnistudio", namespace)
         dest.write_text(text, encoding="ascii")
         parsed = yaml.safe_load(text)
         assert isinstance(parsed, dict) and len(parsed) > 0, f"Invalid YAML generated for {rel_path}"
@@ -2856,7 +2858,7 @@ def compile_commercial_plugin_configs(
         custom_sound_count=custom_sound_count,
         geckolib_rig_count=geckolib_rig_count,
     )
-    readme_path.write_text(readme_text, encoding="ascii")
+    readme_path.write_text(readme_text.replace("omnistudio", namespace), encoding="ascii")
 
     return {
         "schema_version": SCHEMA_VERSION,

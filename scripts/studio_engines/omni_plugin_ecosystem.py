@@ -28,7 +28,7 @@ import yaml
 # Canonical Constants & 50-Asset Studio Catalog
 # ---------------------------------------------------------------------------
 
-DEFAULT_NAMESPACE = "omnistudio"
+DEFAULT_NAMESPACE = "mypack"
 
 CANONICAL_CHANGEPART_SLOTS: Tuple[str, ...] = (
     "h_hat",
@@ -3496,6 +3496,12 @@ def compile_full_ecosystem_bundle(
     for finfo in all_files:
         fpath = Path(finfo["abs_path"])
         raw = fpath.read_text(encoding="utf-8")
+        # The example entries carry the engines' own names; the pack's namespace takes their place.
+        renamed = raw.replace("omnistudio", namespace).replace("omnisamp", namespace)
+        if renamed != raw:
+            raw = renamed
+            fpath.write_text(raw, encoding="utf-8", newline="\n")
+            finfo["bytes"] = len(raw.encode("utf-8"))
         total_lines += int(finfo["lines"])
 
         if not raw.isascii():

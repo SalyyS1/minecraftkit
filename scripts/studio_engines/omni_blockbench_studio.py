@@ -40,7 +40,7 @@ import omni_pixelpack as pp
 import omni_weapon_polish as weapon_polish
 
 
-NAMESPACE = "omnistudio"
+NAMESPACE = "mypack"
 VALID_MC_ANGLES: frozenset[float] = frozenset({-45.0, -22.5, 0.0, 22.5, 45.0})
 
 # Corpus-calibrated display transforms derived from deep_5_families.json medians
@@ -8767,7 +8767,7 @@ def _build_pack_readme_md(
         "",
         "- **Server Plugins (`server_configs/`)**: Built and validated for `Paper & Purpur 1.21.4 - 26.3` with ModelEngine v4 (`R4.0+`), MythicMobs `5.7+`, MCPets `4.x`, Nexo, ItemsAdder `4.x`, CraftEngine `0.0.40+`, CustomCrops `3.6+`, BetterHUD, TAB / LuckPerms, and HMCCosmetics.",
         "- **Important runtime note**: Third-party MythicMobs and ModelEngine server configs target `Paper & Purpur 1.21.4 - 26.3` only; no Folia support is claimed or verified for those plugin configs.",
-        "- **Resource Pack (`pack.mcmeta`)**: Dual-era Minecraft `1.21.4 - 26.3` resource pack supporting vanilla client item definitions (`assets/omnistudio/items/*.json`) and bitmap font registries.",
+        f"- **Resource Pack (`pack.mcmeta`)**: Dual-era Minecraft `1.21.4 - 26.3` resource pack supporting vanilla client item definitions (`assets/{NAMESPACE}/items/*.json`) and bitmap font registries.",
         "- **Modloader Rigs (`geckolib/`)**: GeckoLib 4 / AzureLib geometry (`1.12.0`) and animation (`1.8.0`) exports for Fabric, NeoForge, and Forge.",
         "",
         "## Reconciled Asset Inventory",
@@ -8775,17 +8775,17 @@ def _build_pack_readme_md(
         "| Category | Count | Pack Location |",
         "| :--- | ---: | :--- |",
         f"| Studio 3D `.bbmodel` Rigs | {studio_bbmodels} | `modelengine/blueprints/` |",
-        f"| Studio UI / HUD / Font Packs | {ui_pack_count} | `assets/omnistudio/` & `assets/exotic/` |",
+        f"| Studio UI / HUD / Font Packs | {ui_pack_count} | `assets/{NAMESPACE}/` & `assets/exotic/` |",
         f"| Total Studio Catalog Assets | {studio_total} | 7 studio families |",
-        f"| 3D-Pixel Voxel Models | {voxel_3dpixel_models} | `blueprints/voxel_3dpixel/` & `assets/omnistudio/models/item/voxel3d/` |",
-        f"| Animated `32x32` Item Sprites | {sprites32_count} | `assets/omnistudio/textures/item/sprites32/` |",
-        f"| Animated `16x16` Item Icons | {icons16_count} | `assets/omnistudio/textures/item/icons16/` |",
-        f"| Animated `64x64` PixelFX Combat VFX | {pixelfx_vfx_count} | `assets/omnistudio/textures/item/pixelfx/` |",
+        f"| 3D-Pixel Voxel Models | {voxel_3dpixel_models} | `blueprints/voxel_3dpixel/` & `assets/{NAMESPACE}/models/item/voxel3d/` |",
+        f"| Animated `32x32` Item Sprites | {sprites32_count} | `assets/{NAMESPACE}/textures/item/sprites32/` |",
+        f"| Animated `16x16` Item Icons | {icons16_count} | `assets/{NAMESPACE}/textures/item/icons16/` |",
+        f"| Animated `64x64` PixelFX Combat VFX | {pixelfx_vfx_count} | `assets/{NAMESPACE}/textures/item/pixelfx/` |",
         f"| **Total Base Products** | **{total_products}** | Reconciled across all studio & 2D/voxel/VFX tiers |",
-        f"| Oklch Chroma Elemental Variants | {chroma_variants} | `blueprints/chroma_variants/` & `assets/omnistudio/items/` |",
+        f"| Oklch Chroma Elemental Variants | {chroma_variants} | `blueprints/chroma_variants/` & `assets/{NAMESPACE}/items/` |",
         f"| **Total Visual Products + Variants** | **{total_visual}** | Base products + Chroma variants |",
         f"| GeckoLib 4 / AzureLib Rigs | {geckolib_rigs} | `geckolib/geo/` & `geckolib/animations/` |",
-        f"| Procedural `.ogg` Foley Sounds | {custom_sounds} | `assets/omnistudio/sounds/` & `sounds.json` |",
+        f"| Procedural `.ogg` Foley Sounds | {custom_sounds} | `assets/{NAMESPACE}/sounds/` & `sounds.json` |",
         f"| Server Plugin Config Files | {total_configs} | `server_configs/` ({yaml_config_count} core + {ecosystem_config_count} ecosystem) |",
         f"| Exotic Font JSON Registries | {len(exotic_font_files)} | `assets/exotic/font/` ({exotic_wired_texture_count}/{exotic_texture_count} PNGs wired, {exotic_cov:.1f}%, {exotic_orphan_texture_count} orphans) |",
         "",
@@ -9501,12 +9501,13 @@ def compile_all_in_one_pack(
                 chroma_variant_count=chroma_variant_count,
                 custom_sound_count=custom_sound_count,
                 geckolib_rig_count=geckolib_count,
+                namespace=NAMESPACE,
             )
             for yitem in cfg_res.get("yaml_files") or []:
                 rel_cfg = str(yitem["rel_path"])
                 raw_bytes = Path(yitem["abs_path"]).read_bytes()
                 # Wire all 10 KillFX & Scene custom Foley sound events into omnistudio_skills.yml
-                if rel_cfg == "server_configs/MythicMobs/Skills/omnistudio_skills.yml":
+                if rel_cfg == f"server_configs/MythicMobs/Skills/{NAMESPACE}_skills.yml":
                     skills_doc = yaml.safe_load(raw_bytes.decode("utf-8")) or {}
                     for spec_snd in sfx.SOUND_SPECS:
                         if spec_snd.category in ("kill_fx", "scenes"):

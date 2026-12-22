@@ -1,12 +1,12 @@
-# Headless Hosting Panel (2FA) & Atomic VPS SFTP Guide (EN / VI)
+# Hosting panels with 2FA and SFTP
 
-Connect MCKit to your **Pterodactyl, Pelican, Crafty Controller, PufferPanel, Multicraft, or Linux VPS** completely **off-screen** (zero browser popups, zero desktop window hijacking, zero leaked credentials).
+Connect MCKit to Pterodactyl, Pelican, Crafty Controller, PufferPanel, Multicraft or a Linux VPS without opening a browser. The tools show the plan first; they send something only with `dry_run=false`.
 
 > **Tiếng Việt:** Hướng dẫn kết nối MCKit tự động tới Hosting Panel (hỗ trợ cả **TOTP 2FA**) và **VPS SFTP** hoàn toàn chạy ngầm, không chiếm màn hình, tự động ẩn mật khẩu/token và tạo bản sao lưu `.mckit.bak` trước khi sửa file.
 
 ---
 
-## 1. Security Model (Zero Leaks / Bảo mật tuyệt đối)
+## 1. How your data is protected
 
 | Safeguard | How MCKit Enforces It |
 |---|---|
@@ -57,13 +57,4 @@ Use `mc_sftp_operations` with IP/domain, port (`22` for VPS, `2022` for Pterodac
 - **Atomic plugin JAR deploy & SHA-256 verification**: `operation="deploy_jar"`, `local_path="build/libs/MyRPG.jar"`, `remote_path="/plugins/MyRPG.jar"` followed by `operation="verify_jar"` (asserts `PK\x03\x04` ZIP/JAR header + remote SHA-256 match)
 - **Remote Anvil World Integrity Stat (`stat_world`)**: `operation="stat_world"`, `remote_path="/world"` (checks remote `level.dat` GZIP header, `session.lock` state, and `region/*.mca` 4096-byte sector alignment headlessly)
 
----
-
-## 4. Full 5-Phase Autonomous QA Loop (1 MCP Call)
-
-Once your hosting/SFTP profile is configured, run **`mc_qa_run_full_lifecycle`**:
-1. **Phase 0**: `mc_bot_probe_protocol_matrix` (1.20.4..26.3 compatibility check)
-2. **Phase 1**: Static JAR / Folia / exploit / permission audit (`pluginscope` + `foliascan`)
-3. **Phase 2**: Headless SFTP atomic upload + Hosting Panel restart
-4. **Phase 3**: Off-screen Tier-1 headless bot auto-join, AuthMe/nLogin auto-auth (passwords scrubbed), GUI/stage assertions
-5. **Phase 4**: Companion `mckit-bridge-plugin` 60s TPS/MSPT sparkline PNG + single-file dark-mode HTML QA proof artifact attached directly into chat!
+Your assistant finds and runs these tools by itself; there is nothing to switch on. Without the MCP server, `python scripts/mckit.py tool change <name> --json '{...}'` runs those that act on the server, and `tool run` the others.
