@@ -7,8 +7,7 @@ Exercises:
   2. Headless hosting panel connector (`hosting_bridge.execute_hosting_action`) against
      a real local HTTP loopback mock Pterodactyl + Crafty API server, verifying RFC 6238
      TOTP 2FA and secret redaction.
-  3. Companion Java 21 `BridgeContractTest` (6/6 PASS) and `McKitVisualClientMod` real
-     compilation + loopback `/api/v1/status` and `/api/v1/errors` verification.
+  3. Companion Java 21 `BridgeContractTest`. The client mod MCKit Eyes needs Gradle and has its own test, test_ai_client.
 """
 
 from __future__ import annotations
@@ -74,17 +73,17 @@ def _mock_mc_server(listen_sock: socket.socket, received_cmds: list[str]) -> Non
             pid_fin, _ = mc_proto_client.read_packet(conn, compression_threshold=64)
             assert pid_fin == 0x03
 
-            # 5. Play phase: read 2 ChatCommand (0x04) packets and send a SystemChat reply (0x6C)
+            # 5. Play phase: read 2 ChatCommand (0x06) packets and send a SystemChat reply (0x77)
             for _ in range(2):
                 pid_cmd, payload = mc_proto_client.read_packet(conn, compression_threshold=64)
-                assert pid_cmd == 0x04
+                assert pid_cmd == 0x06
                 cmd_str, _ = mc_proto_client.decode_mc_string(payload, 0)
                 received_cmds.append(cmd_str)
 
             conn.sendall(
                 mc_proto_client.frame_packet(
-                    0x6C,
-                    mc_proto_client.encode_mc_string("[AuthMe] Logged in successfully! Shop ready."),
+                    0x77,
+                    b"\x08" + len(b"[AuthMe] Logged in successfully! Shop ready.").to_bytes(2, "big") + b"[AuthMe] Logged in successfully! Shop ready.",
                     compression_threshold=64,
                 )
             )
@@ -152,7 +151,7 @@ class V51LoopbackE2ETests(unittest.TestCase):
                 "127.0.0.1",
                 port,
                 username="MCKitE2E",
-                protocol_version=769,
+                protocol_version=774,
                 commands=["/login TopSecretPass999", "/shop"],
                 timeout_seconds=3.0,
             )
@@ -220,7 +219,7 @@ class V51LoopbackE2ETests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
 
-    def test_companion_java_bridge_contract_and_visual_client_mod_compile(self) -> None:
+    def test_companion_java_bridge_contract(self) -> None:
         javac = shutil.which("javac")
         java = shutil.which("java")
         if not javac or not java:
@@ -234,11 +233,6 @@ class V51LoopbackE2ETests(unittest.TestCase):
             run = subprocess.run([java, "-cp", tmp, "com.salyvn.mckit.bridge.BridgeContractTest"], capture_output=True, text=True, check=False)
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn("11/11 PASS", run.stdout)
-
-            # 2. Compile McKitVisualClientMod cleanly (zero Fabric JAR dependency needed for loopback server)
-            client_mod = ROOT / "client-mod" / "src" / "main" / "java" / "com" / "salyvn" / "mckit" / "client" / "McKitVisualClientMod.java"
-            comp2 = subprocess.run([javac, "-d", tmp, str(client_mod)], capture_output=True, text=True, check=False)
-            self.assertEqual(comp2.returncode, 0, comp2.stderr)
 
     def test_bridge_tps_history_and_entities_e2e_with_inline_png_sparkline(self) -> None:
         import base64

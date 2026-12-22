@@ -1,20 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "mckit_visual_client",
-  "version": "1.0.0",
-  "name": "MCKit Visual QA Client Bridge",
-  "description": "Off-screen framebuffer screenshot, HUD/GUI layout exporter, and shader/resource-pack reload error reporter for MCKit Tier-2 Xvfb/Docker visual tests.",
+  "id": "mckit_eyes",
+  "version": "${version}",
+  "name": "MCKit Eyes",
+  "description": "Lets an AI assistant on the same computer look at and use the game: a local control port that answers with text and pictures. For testing your own server.",
   "authors": ["SalyVn", "Salyyy"],
-  "license": "MIT",
+  "contact": { "sources": "https://github.com/SalyyS1/minecraftkit" },
+  "license": "PolyForm-Noncommercial-1.0.0",
   "environment": "client",
-  "entrypoints": {
-    "client": [
-      "com.salyvn.mckit.client.McKitVisualClientMod"
-    ]
-  },
+  "entrypoints": { "client": ["com.salyvn.mckit.eyes.Eyes"] },
+  "mixins": ["mckit_eyes.mixins.json"],
+  "accessWidener": "mckit_eyes.accesswidener",
   "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": ">=1.21.4",
+    "fabricloader": ">=0.17.0",
+    "minecraft": "1.21.11",
     "java": ">=21"
   }
 }

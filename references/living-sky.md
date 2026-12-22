@@ -98,7 +98,7 @@ A curve is `"06:30 #7fc2b4, 12 #63b5c0"`. The last entry blends back into the fi
 
 ## Facts
 
-Read out of the 1.21.11 server and client code. @SEEN@
+Read out of the 1.21.11 server and client code. Seen in a running client: colours, fog, stars, sun and moons of several moods, and the change through the mist. Checked on a Paper server without looking: a storm called at 21:00 ends in real thunder and `hold` keeps it, `/reload` during a change, hour kept, day length, `/time set`. **Not yet seen in a client:** rain and thunder on the screen, the aurora glow, the redrawn banyan moon, the menu, areas, Clear Day, a whole day, several players, the plain Mojang server. Try these on a copy of the world and look before you promise them.
 
 - 45 environment attributes exist; `sky_kit.py attributes [word]` prints type, range, default and modifiers. The list was read out of the game's own registry; names, types and defaults agree with minecraft.wiki. According to the wiki, 26.1 adds a `clock` field to timelines and more attributes: this kit writes the 1.21.11 form only.
 - Order of layers: dimension type, then biome, then timelines in the order of the list, then rain and thunder. So **a timeline without `modifier` covers the biome**. The vanilla day multiplies sky, fog, clouds and light, and therefore darkens an area by itself, but it sets sun, moon and star angle and the sunrise colour outright.

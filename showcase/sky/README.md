@@ -51,7 +51,7 @@ function sky:scene/storm_front
 function sky:hold
 ```
 
-It takes 8 to 16 seconds until the storm stands. `hold` keeps it: without it the thunder ends when the sky's clock reaches six in the evening, about four minutes later. When the boss is dead:
+It takes 8 to 17 seconds until the storm stands. `hold` keeps it: without it the thunder ends when the sky's clock reaches six in the evening, about four minutes later. When the boss is dead:
 
 ```
 function sky:go

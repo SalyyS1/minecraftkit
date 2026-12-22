@@ -207,7 +207,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
                     # Reply with 26.x SystemChat (0x79)
                     conn.sendall(mc_proto_client.frame_packet(
                         0x79,
-                        mc_proto_client.encode_mc_string("Paper 26.3 TPS: 20.0"),
+                        b"\x08" + len(b"Paper 26.3 TPS: 20.0").to_bytes(2, "big") + b"Paper 26.3 TPS: 20.0",
                         compression_threshold=16,
                     ))
             finally:

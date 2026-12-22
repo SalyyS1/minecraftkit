@@ -198,7 +198,7 @@ test("installFromSourceRoot performs verified transactional install and preserve
       output: (line) => logs.push(line)
     });
     const entryCommand = existsSync(join(REPO_ROOT, "commands", "mc.md"));
-    assert.equal(result.installed, entryCommand ? 18 : 17);
+    assert.equal(result.installed, entryCommand ? 19 : 18);
     assert.equal(existsSync(join(claudeCommands, "mc.md")), entryCommand);
     for (const left of ["tests", "web", "site", "showcase", "npm", "docs/maintainers", "data/source-inventory.json"]) {
       assert.equal(existsSync(join(claudeSkills, "minecraftkit", left)), false, `${left} must not be installed`);

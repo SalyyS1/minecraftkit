@@ -504,7 +504,7 @@ TEXTS = {
         "sections": {"Blocks": "Blocks", "Decoration": "Decoration", "Dyes": "Dyes", "Farming": "Farming", "Food": "Food", "Miscellaneous": "Other things", "Mobs": "Mob drops", "Ores": "Ores", "Redstone": "Redstone", "Workstations": "Workstations"},
         "buttons": {"spawn": ("&aSpawn", "Back to the start"), "home": ("&aHome", "To your home. Set it with /sethome"), "shop": ("&6Shop", "Buy and sell"), "kit": ("&eDaily gift", "Bread and torches, once a day"), "claim": ("&eProtect your land", "How to keep what you build"), "tpa": ("&bVisit a friend", "Type /tpa NAME"), "rules": ("&fRules", "Please read them once"),
                     "island": ("&aIsland", "Go to your island or start one"), "level": ("&eIsland level", "How far is your island?"), "bedwars": ("&cBedWars", "Join a round"), "skills": ("&dSkills", "Your levels"), "quests": ("&eQuests", "What you can do")},
-        "claimhelp": ["&6Protect your land", "&f1. Take a golden shovel. The shop sells gold.", "&f2. Right-click one corner of your land, then the opposite corner.", "&f3. &e/trust NAME &flets a friend build there."],
+        "claimhelp": ["&6Protect your land", "&f1. Take the golden shovel into your hand.", "&f2. Type &e/claim 5&f: five blocks to every side are yours. Or right-click two opposite corners.", "&f3. &e/trust NAME &flets a friend build there."],
     },
     "vi": {
         "prefix": {"default": "&7[Thành viên] &f", "vip": "&6[VIP] &f", "mod": "&b[Mod] &f", "admin": "&c[Quản trị] &f"},
@@ -516,7 +516,7 @@ TEXTS = {
         "sections": {"Blocks": "Khối xây dựng", "Decoration": "Trang trí", "Dyes": "Thuốc nhuộm", "Farming": "Nông sản", "Food": "Đồ ăn", "Miscellaneous": "Đồ lặt vặt", "Mobs": "Đồ rơi từ quái", "Ores": "Khoáng sản", "Redstone": "Đá đỏ", "Workstations": "Bàn chế tạo"},
         "buttons": {"spawn": ("&aVề spawn", "Quay lại chỗ ban đầu"), "home": ("&aVề nhà", "Đặt nhà bằng /sethome"), "shop": ("&6Cửa hàng", "Mua và bán đồ"), "kit": ("&eQuà mỗi ngày", "Bánh mì và đuốc, mỗi ngày một lần"), "claim": ("&eGiữ đất", "Cách bảo vệ công trình của bạn"), "tpa": ("&bSang chỗ bạn bè", "Gõ /tpa TÊN"), "rules": ("&fLuật server", "Đọc qua một lần nhé"),
                     "island": ("&aĐảo của bạn", "Về đảo hoặc tạo đảo mới"), "level": ("&eCấp đảo", "Đảo của bạn đến đâu rồi?"), "bedwars": ("&cBedWars", "Vào một trận"), "skills": ("&dKỹ năng", "Cấp kỹ năng của bạn"), "quests": ("&eNhiệm vụ", "Những việc có thể làm")},
-        "claimhelp": ["&6Cách giữ đất", "&f1. Cầm xẻng vàng. Cửa hàng có bán vàng.", "&f2. Bấm chuột phải vào một góc đất, rồi bấm vào góc đối diện.", "&f3. &e/trust TÊN &fđể bạn bè cùng xây."],
+        "claimhelp": ["&6Cách giữ đất", "&f1. Cầm xẻng vàng trên tay.", "&f2. Gõ &e/claim 5&f: mỗi phía 5 ô là của bạn. Hoặc bấm chuột phải vào hai góc đối diện.", "&f3. &e/trust TÊN &fđể bạn bè cùng xây."],
     },
 }
 
@@ -526,7 +526,7 @@ CLAIM_MESSAGES_VI = {
     "CreateClaimFailOverlapOtherPlayer": "Không giữ được, vì sẽ đè lên đất của {0}.", "CreateClaimFailOverlap": "Không giữ được, vì đè lên phần đất khác của bạn. Dùng /abandonclaim để bỏ, hoặc cầm xẻng bấm vào góc để chỉnh lại.", "NewClaimTooNarrow": "Đất nhỏ quá. Mỗi cạnh phải dài ít nhất {0} ô.",
     "ResizeStart": "Đang chỉnh đất. Cầm xẻng bấm vào vị trí mới của góc này.", "ClaimResizeSuccess": "Đã chỉnh đất. Bạn còn {0} ô.", "AbandonSuccess": "Đã bỏ đất. Bạn còn {0} ô.", "GrantPermissionConfirmation": "Đã cho {0} quyền {1} {2}.", "BuildPermission": "xây dựng", "ContainersPermission": "mở rương và dùng thú nuôi", "AccessPermission": "bấm nút, gạt cần", "LocationCurrentClaim": "trong khu đất này",
     "ClaimStart": "Đã chọn một góc! Bấm xẻng vào góc đối diện để giữ đất. Muốn hủy thì cất xẻng đi.", "RemainingBlocks": "Bạn còn giữ được thêm {0} ô.", "PvPImmunityStart": "Khi túi đồ còn trống, người khác chưa đánh được bạn.", "PvPImmunityEnd": "Từ giờ bạn có thể đánh nhau với người chơi khác.",
-    "AutomaticClaimNotification": "Rương này và các khối xung quanh đã được bảo vệ.", "TooFarAway": "Xa quá.", "TrappedInstructions": "Bị kẹt trong đất của người khác? Gõ /trapped.",
+    "AutomaticClaimNotification": "Rương này và các khối xung quanh đã được bảo vệ.", "TooFarAway": "Xa quá.", "SurvivalBasicsVideo2": "Video hướng dẫn giữ đất (tiếng Anh): {0}", "StartBlockMath": "{0} ô do chơi + {1} ô thưởng = {2} ô.", "ClaimsListHeader": "Đất của bạn:", "ContinueBlockMath": " (-{0} ô)", "EndBlockMath": " = còn {0} ô", "TrappedInstructions": "Bị kẹt trong đất của người khác? Gõ /trapped.",
 }
 
 

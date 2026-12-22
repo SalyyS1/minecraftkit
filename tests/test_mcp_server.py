@@ -415,7 +415,7 @@ class MinecraftKitMcpServerTests(unittest.TestCase):
         assert overview_resp is not None
         overview_data = json.loads(overview_resp["result"]["contents"][0]["text"])
         self.assertEqual(overview_data["plugin_count"], 10)
-        self.assertEqual(len(overview_data["routes"]), 15)
+        self.assertEqual(len(overview_data["routes"]), 16)
 
         handbook_resp = self.rpc({
             "jsonrpc": "2.0",
@@ -439,7 +439,7 @@ class MinecraftKitMcpServerTests(unittest.TestCase):
         prompts_resp = self.rpc({"jsonrpc": "2.0", "id": 34, "method": "prompts/list"})
         assert prompts_resp is not None
         prompt_names = {p["name"] for p in prompts_resp["result"]["prompts"]}
-        self.assertEqual(len(prompt_names), 15)
+        self.assertEqual(len(prompt_names), 16)
         self.assertIn("mc-core", prompt_names)
         self.assertIn("mc-build", prompt_names)
         self.assertIn("mc-bot", prompt_names)

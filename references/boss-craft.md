@@ -15,12 +15,13 @@ change form at half health, fall and leave loot.
 | `boss_modern` | Red Light, a giant of road works, traffic light as head; 800 HP | city, robot, cyberpunk |
 | `boss_beast` | Crescent Horn, a buffalo warlord with a bronze drum; 720 HP | beast, field, tribe, Vietnam |
 | `boss_yule` | Krakemund, the nutcracker king with a candy scythe; 800 HP | Christmas, winter, toys |
+| `boss_slime` | King Glup, a slime with crown and moustache; mini boss, three skills, no second form; 300 HP | starter dungeon, fun, fantasy |
 
 The files are not in the installed kit. In a project `mckit.py get BossStage-1.0.1` fetches the plugin; by hand (Paper 1.21.11):
 
 | File | SHA-256 |
 |---|---|
-| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all five bosses inside | `6d518e16965536eb01c8896e5576831a06d11582c08238c029bcfcc2531127f4` |
+| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all six bosses inside | `6d518e16965536eb01c8896e5576831a06d11582c08238c029bcfcc2531127f4` |
 | `BetterModel-2.2.0-paper.jar` from [Modrinth](https://modrinth.com/plugin/bettermodel/versions), draws the models; the last version for Java 21 | `625b96e1e710c530656eba4973070b4433b349f4636c1fe92f4249d238ff83af` |
 | [BossStage-source.zip](https://salyys1.github.io/minecraftkit/downloads/BossStage-source.zip), only to change the plugin | |
 
@@ -158,3 +159,7 @@ phase and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle con
 - `sight-trace` hides a model that is behind blocks; `TrackerModifier.builder().sightTrace(false)` for large bosses.
 - Text displays with one space and a background colour are good floor warnings: scale (8, 4, 1) after moving by (0.4, 0, 0) is exactly one block, and the background colour blends over `interpolation_duration`.
 - Entities at `difficulty peaceful` deal no damage to players; an iron golem as hidden body is not removed there, a zombie is.
+
+**A mini boss** sets `phase2_at` to 0, gives every skill phase 1 and leaves out the clips `phase2`, `idle2` and `walk2`; see `boss_slime.json`.
+**Effects that flash between two clips.** For a moment the engine shows the rest pose, where every scale is 1. Park effect bones out of sight in the rest
+pose (64 units under the ground, a mouth inside the body) and lift them with a position key in every clip that shows them.

@@ -216,7 +216,7 @@ Made with this kit, free to use on servers. `M get christmas-furniture` download
 |---|---|---|---|
 | `christmas-furniture.zip` | twelve pieces to sit on, light and open: tree, fireplace, sleigh, chair, train, lamp, table | joins; `xmas:set/fireplace` in `things` | `4ab9d3675c1d0059be151e4aed41ee59d48d243b` |
 | `kill-effects.zip` | five scenes when a player kills a player: shark, gate to hell, lotus, black hole, sword from the sky | joins; players choose with `/trigger kill_effect` | `8a0a4ef4e8a856f96bab788b97f89ebe59f08f87` |
-| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `01c960c9f37716ddb9b925fa87ac6489a0a5a7f7` |
+| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `3216e66dccb21a180331f4c583deed7cde5cd770` |
 | `moc-font.zip` | pixel letters with all Vietnamese accents | joins; `font: "moc:bold"` in texts | `db1400d07396ec6df1e83663031b1f48edd1c17a` |
 | `five-npcs.zip` | baker bear, fishing cat, lantern rabbit, drumming toad, sleepy guard, each with five clips | Blockbench files in models/; `clip_pack.py` makes packs of them without a plugin | `84e66bed94df641e4252829db1176892c2b6f614` |
 | `five-animated-models.zip` | dragon, alchemist at work, sword, triple bow, film lantern | Blockbench files in models/ | `6ec4c2990d67c66d46984f44ec50f421fce626a9` |
