@@ -147,7 +147,8 @@ class World:
         if w[0] == "execute": return s.execute(line[8:], at)
         if w[0] in QUIET: return 1
         if w[0] == "return":
-            if w[1] == "run": s.do(line[11:], at)
+            if line.startswith("return run execute "): s.execute(line[19:], at, first=True)
+            elif w[1] == "run": s.do(line[11:], at)
             raise Return
         if w[0] == "function":
             args = s.get(w[4].split(":")[0], w[5] if len(w) > 5 else "") if len(w) > 3 else None
@@ -216,7 +217,8 @@ class World:
             out = t[k]
         return out
 
-    def execute(s, rest, at):
+    def execute(s, rest, at, first=False):
+        """first: "return run execute as" with several players. In the game the first function that is called ends everything."""
         places, keep = [at], None
         while True:
             word, rest = rest.split(" ", 1)
@@ -245,6 +247,7 @@ class World:
         for p in places:
             v = s.do(rest, p)
             done += bool(v)
+            if first and rest.startswith("function "): break
             if keep and keep[0] == "score":
                 for t in s.table(keep[1][0], p): t[s.key(*keep[1])] = v
             elif keep: s.store.setdefault(keep[1][0].split(":")[0], {})[keep[1][1]] = v
@@ -391,6 +394,19 @@ class WorldTests(unittest.TestCase):
         self.w.run(60)
         self.assertEqual([p.mode for p in late], [0, 0, 0])
         self.clean()
+
+    def test_who_leaves_the_queue_is_not_pulled_in_later(self):
+        late = [self.w.join(n, (50 + k, 64, 50)) for k, n in enumerate(("Binh", "Chi"))]
+        self.play("cast", self.an)
+        self.w.run(5)
+        for p in late: self.play("cast", p)
+        self.w.run(45)                                              # long enough to be asked twice while the scene is busy
+        for p in late: self.assertEqual({t for t in p.tags if t in ("film.wait", "film.new")}, {"film.wait"})
+        for p in (*late, self.an): self.w.call("film:stop", Place(p, p.pos, 0, p.world))
+        self.w.run(30)
+        self.play("cast", self.an)
+        self.w.run(45)
+        self.assertEqual([self.an.mode, *(p.mode for p in late)], [3, 0, 0])
 
     def test_an_actor_who_stays_is_replaced_by_the_next_showing(self):
         at = Place(None, (0, 64, 0))
@@ -639,6 +655,24 @@ class ModelTests(unittest.TestCase):
     def tearDownClass(cls): cls.tmp.cleanup()
 
     def spec(self): return scene(actors={"beast": {"model": str(self.model), "at": [0, 64, 5], "do": [{"at": 0, "clip": "spawn"}]}})
+
+    def test_a_model_that_stays_stands_there_in_idle(self):
+        spec = self.spec()
+        spec["scenes"]["one"]["actors"]["beast"].update(stay=True, do=[{"at": 0, "clip": "spawn"}, {"at": 1.5, "walk": [[4, 64, 5]]}])
+        packs = ck.build(spec)
+        have = {n.split("/")[1] + ":" + n.split("/function/")[1][:-11] for n in packs.data if n.endswith(".mcfunction")}
+        text = "\n".join(lines(packs, "one/stay"))
+        self.assertIn("positioned ^4 ^64 ^5", text)
+        self.assertEqual({m for m in re.findall(r"function (\S+)", text)} - have, set())
+        self.assertIn("film_m:film/beast_idle/start", text)
+        self.assertIn("run function film:one/stay", "\n".join(lines(packs, "over")))
+        self.assertIn("tag=film.left", "\n".join(lines(packs, "stop_all")))
+
+    def test_only_a_looping_clip_can_stay(self):
+        spec = self.spec()
+        spec["scenes"]["one"]["actors"]["beast"].update(stay=True, do=[{"at": 3.5, "clip": "spawn"}])
+        with self.assertRaises(ck.Problem) as e: ck.build(spec)
+        self.assertIn("looping clip", str(e.exception))
 
     def test_clip_goes_over_into_idle(self):
         x = ck.read(self.spec()).scenes[0]

@@ -132,10 +132,11 @@ and when somebody who left or a server that stopped comes back. Everything else 
   number runs in parallel.
 - A plugin that gives flight in survival has to give it again. Riding ends at the start.
 - F1 hides fades, bars, titles and captions. F5 shows the camera from outside. Chat lines lie over the picture.
-- Tried on Paper 1.21.11 with one real client and two bots: first join, waiting, a group, skipping, leaving and coming back,
-  far cuts, `finish`, `doubles`. **Not tried in a game**, only in the tests, which run the functions in a small imitation of a
-  server: a restart or `/reload` in the middle and different scenes at the same time. **Not tried at all**: the plain Mojang
-  server, a slow connection. Try these on the user's server before you promise them.
+- Tried on Paper 1.21.11 with one real client and three bots: first join, waiting together, `/trigger`, three scenes in two worlds at
+  once, `/reload` and a restart in the middle, a group, skipping, leaving and coming back, far cuts, `finish`, `doubles`.
+  **Not tried in a game**, only in the tests and the command parser: `stay`, the hard cut back to the player, no double near the
+  camera path, starts with `near`. **Not tried at all**: the plain Mojang server, a slow connection. Try these on the user's
+  server before you promise them.
 - Players without the resource pack see one empty boss bar while the bars are on. Set `"bars": false` if the pack is optional.
 
 ## Pitfalls
@@ -151,6 +152,7 @@ and when somebody who left or a server that stopped comes back. Everything else 
 | An effect of the clip flew through the camera | look at the preview at the moment of the hit and step back two blocks |
 | `tp` to a whole number lands in the middle of the block | relative numbers: `positioned 0.0 0.0 0.0 run tp @s ~12 ~64 ~5` |
 | `[Server: Running function ...]` stood in the film | `gamerule send_command_feedback false` and `log_admin_commands false`, on Paper in every dimension: `execute in ID run gamerule ...` |
+| A player who had left the queue was pulled into the next scene | `return run execute as @a[...] run function` calls the function for the first player only. Write two lines: the `execute as`, then `return` |
 | New players were sent into the tour in the loading screen | the pack waits three seconds after the first join |
 
 Offline tests: `python3 -m unittest tests.test_cutscene_kit`. Examples: `showcase/cutscene/tour.json`, `boss.json`.

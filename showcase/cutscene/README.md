@@ -49,9 +49,17 @@ Or tell your assistant: "Make a flight around our castle at 120 80 -40 with the 
 
 ## Tested
 
-Paper 1.21.11 build 133 with the vanilla 1.21.11 client and two bots. Both scenes were played from start to end and filmed; the film on the website is that recording. New players were sent into the tour, the second one waited until the first was out. Two players watched the boss together; one skipped, the other saw the end. Place, game mode and creative flight were given back, also to a player who left the server in the middle and came back. A cut over 135 blocks waited in the dark, and nothing was left in the world. All commands passed the parser of 1.21.11.
+Paper 1.21.11 build 133 with the vanilla 1.21.11 client and three bots:
 
-Not tried in the game: a restart or `/reload` in the middle of a scene, two different scenes at the same time, the Mojang server without Paper, a slow connection. Nobody has listened to the sounds yet.
+- New players are sent into the tour. Two who joined during a tour waited and then saw the next one together.
+- Three players in three different scenes and two worlds at once. After `/reload`, and after a restart in the middle, all had their place and game mode back and nothing was left in the world.
+- Two players watched the boss together; one skipped, the other saw the end. Creative flight came back, also to a player who left the server in the middle. A cut over 135 blocks waited in the dark.
+- The tour from start to end, started with `/trigger welcome`. Vietnamese letters in title and caption.
+- The boss up to the picture with his name. All commands passed the parser of 1.21.11.
+
+The film on the website shows excerpts, recorded in slow motion and played at normal speed. The part of the boss who walks past comes from an earlier recording of the same shot, slightly enlarged because the black bars were thicker then.
+
+Not seen in the game yet: the present roar, the last push towards the boss, the cut back to the player and the boss who stays (they were checked in the preview, by the parser and by tests); the Mojang server without Paper; a slow connection. Nobody has listened to the sounds.
 
 ## Limits
 
