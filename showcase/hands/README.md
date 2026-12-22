@@ -51,7 +51,7 @@ python3 scripts/crate_kit.py pack crates.json out
 
 ## Tested
 
-Paper 1.21.11 with a real client: all scenes of all five weapons; damage of pistol, crossbow, halberd and daggers on husks; crates with full show, skip, `/reload` in the middle, a player who left before the prize landed, two crates at once. Each key gave exactly one prize.
+Paper 1.21.11 with a real client: all five weapons drawn and used, the scenes for inspecting them not filmed; damage of pistol, crossbow, halberd and daggers on husks; crates with full show, skip, `/reload` in the middle, a player who left before the prize landed, two crates at once. Each key gave exactly one prize.
 
 Not seen yet: the damage of the lance from the saddle (in the test it passed over the target), clicks on a placed crate station, changing the slot in the middle of a reload.
 

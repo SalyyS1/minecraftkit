@@ -399,14 +399,14 @@
  },
  "tested": {
   "en": [
-   "Paper 1.21.11 with a real 1.21.11 client: all five weapons drawn, fired, reloaded, swung and looked at; the film shows it.",
+   "Paper 1.21.11 with a real 1.21.11 client: all five weapons drawn and used, pistol and crossbow reloaded; the film shows it. The scenes for inspecting a weapon were not filmed.",
    "Damage on husks: pistol, crossbow, both halberd attacks and the three dagger blows took health away, the third dagger blow leaps.",
    "Crates: full show, skipping with sneak, `/reload` in the middle, a player who left before the prize landed and got it on his return. Every key gave exactly one prize.",
    "Two crates of two players at the same time.",
    "The server needed about 3 ms a tick in all of this, with one or two players."
   ],
   "vi": [
-   "Paper 1.21.11 với client 1.21.11 thật: đã rút, bắn, nạp đạn, vung và ngắm đủ năm món, xem trong phim.",
+   "Paper 1.21.11 với client 1.21.11 thật: đã rút và dùng đủ năm món, nạp đạn cho súng và nỏ, xem trong phim. Cảnh ngắm nghía vũ khí thì chưa quay.",
    "Đánh thử lên husk: súng kíp, nỏ, hai đòn của kích và ba nhát song đao đều làm mất máu, nhát thứ ba lao người tới.",
    "Rương: xem hết cảnh, ngồi để bỏ qua, `/reload` giữa chừng, và người chơi thoát trước khi phần thưởng đáp xuống rồi vào lại vẫn nhận đủ. Mỗi chìa đúng một phần thưởng.",
    "Hai người mở hai rương cùng lúc.",
