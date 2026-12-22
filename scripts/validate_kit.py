@@ -167,6 +167,8 @@ REQUIRED = (
     "scripts/pack_skin.py",
     "scripts/pack_vfx.py",
     "scripts/pack_weapons.py",
+    "scripts/pixel_font.py",
+    "scripts/pixel_lint.py",
     "scripts/portrait_kit.py",
     "scripts/site_markdown.py",
     "scripts/tool_contract.py",
