@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "minecraftkit",
-  "version": "11.4.0",
+  "version": "12.0.0",
   "research_date": "2026-07-15",
   "catalog": {
     "plugin_count": 10,
@@ -12,7 +12,7 @@
     "parse_errors": 0,
     "addon_ideas": 30,
     "decompiled_files_inventoried": 11490,
-    "minecraft_domains": 14,
+    "minecraft_domains": 15,
     "upstream_sources": 103,
     "minecraft_versions": 901,
     "latest_minecraft_release": "26.2",
@@ -141,8 +141,8 @@
       "sha256": "c72db5bc64d522570e8c0302317d64b490261f8f9078c59132d8a3e525ec4014"
     },
     "data/minecraft-domain-catalog.json": {
-      "bytes": 5162,
-      "sha256": "401a3595552f0a036819e96f6ecc9f33a5ec497cd07ccfec4fd8d047e6ff5ad8"
+      "bytes": 5476,
+      "sha256": "187ac14046e7c9e839e364a3154f33071251cc7974ac471e1ad9b37bbde5ea49"
     },
     "data/minecraft-version-catalog.json": {
       "bytes": 323457,
@@ -181,8 +181,8 @@
       "sha256": "e734a34f06014d1523b0e94a076e62691a6aea2af87b34b3785796799de51583"
     },
     "web/data/ecosystem.js": {
-      "bytes": 375556,
-      "sha256": "976eb61b6367f3f30fe5be9ca6aba0220bf0313a527db92406eda261bb38b8df"
+      "bytes": 375811,
+      "sha256": "a4fc0a5e6cb51993a4ce82d478a6cda1d3c2f5c877d10eb143417b31f9de543e"
     },
     "web/index.html": {
       "bytes": 10067,

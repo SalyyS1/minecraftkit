@@ -1,6 +1,6 @@
 {
   "name": "minecraftkit",
-  "version": "11.4.0",
+  "version": "12.0.0",
   "description": "Secure CLI installer and doctor for Salyyy Minecraft Kit.",
   "type": "module",
   "bin": {
@@ -41,7 +41,7 @@
   "bugs": {
     "url": "https://github.com/SalyyS1/minecraftkit/issues"
   },
-  "homepage": "https://salyys1.github.io/minecraftkit/docs.html",
+  "homepage": "https://salyys1.github.io/minecraftkit/start.html",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"

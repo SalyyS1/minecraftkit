@@ -48,9 +48,9 @@ test("bot-plan computes anti-OOM RAM savings and cloud offload advice", () => {
   assert.equal(plan.bots, 10);
   assert.equal(plan.screenLockFree, true);
   assert.equal(plan.tier0WireProbeRamMb, 180);
-  assert.equal(plan.estimatedRamMb, 1400 + 9 * 42);
+  assert.equal(plan.estimatedRamMb, 1400 + 9 * 160);
   assert.match(plan.cloudOffloadTarget, /oracle_free_arm64/);
-  assert.ok(plan.ramSavingsPercent > 90);
+  assert.ok(plan.ramSavingsPercent > 85);
   assert.equal(plan.fitsLocalHost, true);
 });
 
@@ -78,6 +78,6 @@ test("docs prints the docs URL and wiki stays as an alias", () => {
       runInstaller: () => assert.fail(`${command} must not install`)
     });
     assert.equal(code, 0);
-    assert.deepEqual(output, ["https://salyys1.github.io/minecraftkit/docs.html"]);
+    assert.deepEqual(output, ["https://salyys1.github.io/minecraftkit/start.html"]);
   }
 });

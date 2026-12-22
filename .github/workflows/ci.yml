@@ -30,10 +30,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Validate kit catalogs and release payload invariants
         run: python3 scripts/validate_kit.py
@@ -49,8 +49,10 @@ jobs:
       - name: Run Node CLI & bootstrap sync checks
         run: npm --prefix npm run check
 
-      - name: Run headless bot worker syntax & guard tests
-        run: node --test bot/test/worker.test.mjs
+      - name: Run headless bot tests
+        run: |
+          npm --prefix bot ci --ignore-scripts
+          npm --prefix bot test
 
       - name: Verify companion Fabric client-mod Java 21 compilation
         uses: actions/setup-java@v4
