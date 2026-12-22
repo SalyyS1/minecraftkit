@@ -153,6 +153,8 @@ Geyser translates, Floodgate lets them in without a Java account, ViaVersion is 
 
 `online-mode=true` means Minecraft proves who somebody is. With `false` a name is only a claim: a stranger types the owner's name and is the owner. Minecraft's rules expect bought accounts.
 
+AuthMe asks for the password in a Minecraft window before the player is in the world; commands (`/register`, `/login`) are the second way. A test player without a screen cannot answer the window and is thrown out after the time limit: for such a test set `settings.registration.dialog.preJoin.enable` and `postJoin.enable` to false.
+
 When the user still wants it: AuthMe (passwords are stored with BCrypt), nobody operator, rights only through ranks. Tell them: who later joins with a bought account in online mode has another id, so inventory and homes stay behind. Never switch online mode off to "fix" an invalid session. Behind Velocity the servers have `online-mode=false` on purpose: then they must be reachable through the proxy only.
 
 ## Payments and votes

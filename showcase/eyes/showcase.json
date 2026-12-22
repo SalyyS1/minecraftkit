@@ -28,7 +28,43 @@
    "size": ""
   }
  ],
- "media": [],
+ "media": [
+  {
+   "file": "media/eyes/report.webp",
+   "alt": {
+    "en": "The picture sheet of one test: form filled in, chest opened, view from a free camera, a filmed walk",
+    "vi": "Bảng ảnh của một bài thử: điền form, mở rương, nhìn từ camera tự do, quay cảnh đi bộ"
+   }
+  },
+  {
+   "file": "media/eyes/dialog.webp",
+   "alt": {
+    "en": "The assistant typed the name and ticked the box by command",
+    "vi": "Trợ lý tự gõ tên và tick ô bằng lệnh"
+   }
+  },
+  {
+   "file": "media/eyes/chest.webp",
+   "alt": {
+    "en": "It hovers over an item and reads name and lore",
+    "vi": "Nó rê chuột lên vật phẩm rồi đọc tên và mô tả"
+   }
+  },
+  {
+   "file": "media/eyes/outside.webp",
+   "alt": {
+    "en": "The same moment from a free camera",
+    "vi": "Cùng lúc đó nhìn từ camera tự do"
+   }
+  },
+  {
+   "file": "media/eyes/walk.mp4",
+   "alt": {
+    "en": "Filmed by the client itself, picture by picture",
+    "vi": "Do chính client quay, từng khung hình một"
+   }
+  }
+ ],
  "install": {
   "en": [
    "Nothing by hand: ask your assistant to look at your server in the game. It says how much it downloads and waits for your yes.",
@@ -54,21 +90,29 @@
   ]
  },
  "tested": {
-  "en": [],
-  "vi": []
+  "en": [
+   "On Paper 1.21.11 with the real game: joined in 6 seconds, loaded the server pack, filled in a dialog, hovered and clicked in a chest, walked, took pictures and filmed.",
+   "That test ran 30 of 31 steps. The one that failed had a wrong expectation in the test itself, and the report showed exactly what the chat said instead."
+  ],
+  "vi": [
+   "Trên Paper 1.21.11 với game thật: vào server trong 6 giây, tải pack của server, điền dialog, rê và bấm trong rương, đi bộ, chụp ảnh và quay phim.",
+   "Bài thử đó chạy đúng 30 trên 31 bước. Bước trượt là do câu mong đợi trong bài viết sai, và báo cáo chỉ rõ khung chat thật ra hiện gì."
+  ]
  },
  "limits": {
   "en": [
    "Without an account it joins only your own computer and your local network. It refuses other addresses on purpose.",
    "Use it only on servers you own or may test: clicking programs break the rules of most public servers.",
    "It needs about 1.3 GB of memory. Linux on ARM is not possible.",
-   "Only for 1.21.11."
+   "Only for 1.21.11.",
+   "So far tried on Linux without a screen and without a graphics card, not on Windows or macOS."
   ],
   "vi": [
    "Không có tài khoản thì chỉ vào được máy của bạn và mạng nội bộ. Địa chỉ khác bị từ chối, đây là chủ ý.",
    "Chỉ dùng trên server của bạn hoặc nơi bạn được phép thử: chương trình tự bấm vi phạm luật của hầu hết server công cộng.",
    "Cần khoảng 1,3 GB RAM. Không chạy được trên Linux ARM.",
-   "Chỉ dành cho bản 1.21.11."
+   "Chỉ dành cho bản 1.21.11.",
+   "Mới thử trên Linux không màn hình, không card đồ họa; chưa thử trên Windows và macOS."
   ]
  }
 }

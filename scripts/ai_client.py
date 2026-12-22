@@ -51,7 +51,7 @@ LOADER = (
 )
 MOD_NAME = "mckit-eyes-1.0.0.jar"
 MOD_URL = f"https://salyys1.github.io/minecraftkit/downloads/{MOD_NAME}"
-MOD_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
+MOD_SHA256 = "60be458c81b32d31bd7ad01540f0d732dd65650cfa25ce4e5d615b33ae8ebd86"
 PLAYER = "MCKitEyes"
 MARK = "-Dmckit.eyes.name="                                  # in the command line of our client, so that only ours is ever stopped
 # Lines the client must have; the user's own changes to all other options stay.
@@ -141,11 +141,11 @@ def allowed(rules: list | None) -> bool:
 
 
 def fitting(name: str) -> bool:
-    """The native libraries of this processor only."""
+    """No native libraries of other processors. ARM keeps the common ones too: not every library has its own for ARM."""
     if "natives-" not in name:
         return True
     arm = platform.machine().lower() in ("arm64", "aarch64")
-    return not name.endswith("-x86") and name.endswith("-arm64") == arm
+    return not name.endswith("-x86") and (arm or not name.endswith("-arm64"))
 
 
 def game_files(meta: dict) -> tuple[list[File], list[Path]]:

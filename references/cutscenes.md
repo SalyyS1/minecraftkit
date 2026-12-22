@@ -8,10 +8,12 @@ other players can watch other scenes at the same time.
 
 1. Find the place: the middle of the thing as `X Y Z` and its largest side in blocks. Ask the user or read the map report.
 2. `cutscene_kit.py moves scene.json --target X Y Z --size N --moves reveal,orbit,approach` writes a scene that works.
-   With `--map place.schem` each move takes the side from which nothing stands in the way.
+   With `--map place.schem` each move takes the side, height and distance with a clear view and little empty sky. A move that
+   has no clear way is left out and the script says why. Always give the map when there is one.
 3. Add titles, captions, sounds, actors. Keep the shots few: three to five, each with one idea.
 4. `cutscene_kit.py preview look.jpg scene.json --map place.schem` and **look at the picture**. It shows the film with
-   blocks, models, bars and texts, the path from above and a timeline. Fix what is hidden, cut off or empty.
+   blocks, models, bars and texts, the path from above and a timeline. Fix what is hidden, cut off or empty. Without a map
+   grey boxes of the given size stand for the targets. `--gui 3` or `2` shows it for players with a smaller interface.
 5. `cutscene_kit.py pack OUT scene.json`. The data pack goes into `world/datapacks`, the resource pack to the players.
 6. In the game: `/function NS:check/ID` near the place names the seconds in which the camera is inside a block.
 
@@ -20,7 +22,7 @@ other players can watch other scenes at the same time.
 | `/function NS:play/ID` | the player who runs it watches alone |
 | `/execute positioned X Y Z run function NS:near/ID` | everybody within `radius` (32) watches together |
 | `/function NS:all/ID` | the whole server watches together |
-| `/function NS:stop`, `NS:stop_all` | out of the scene, one player or everybody |
+| `/function NS:stop`, `NS:stop_all` | out of the scene, one player or everybody; `stop_all` also removes actors who stayed |
 | `/function NS:forget/ID` | this player may see the first showing again |
 | `/function NS:uninstall` | before the data pack is deleted |
 
@@ -47,9 +49,9 @@ when a shot gets longer. **Texts** are a string, `{"en": ..., "vi": ...}` or a t
 | `place` | `world` | `here`: all coordinates are relative to where the scene is started, turned with the caller. x is left, y up, z ahead |
 | `start` | only by command | `first_join`, `trigger` (players type `/trigger ID`), `{"near": [x, y, z], "radius": 8}` once per player |
 | `skip` | true | sneaking ends the scene for that player |
-| `bars`, `fade`, `fade_color` | true, 0.4, black | black bars; seconds of the fades; both need the resource pack |
+| `bars`, `fade`, `fade_color` | true, 0.4, black | black bars; seconds of the fades, or `[0.4, 0]`: dark at the start, a hard cut back to the player; both need the resource pack |
 | `leave_at` | where he was | `[x, y, z, yaw, pitch]` for everybody afterwards |
-| `doubles` | false | a figure with skin and armour of every viewer stays where he stood |
+| `doubles` | false | a figure with skin and armour of every viewer stays where he stood, except within 3 blocks of the camera path or in the way of an actor |
 | `finish` | | commands that run once at the end, also when all skip or leave: summon the real boss here |
 | `share` | false | let scenes with actors overlap on the same spot |
 
@@ -62,6 +64,7 @@ when a shot gets longer. **Texts** are a string, `{"en": ..., "vi": ...}` or a t
 | `zoom` | `1.5` or `[1, 1.5]`: goes closer to the target. The field of view belongs to the client; distance is the only lens |
 | `fade` | true or seconds: this cut goes through black |
 | `move`, `target`, `size`, `side`, `turn` | a named move; `side` is where the camera stands (`south`, `north-east`, degrees) |
+| `height`, `distance` | for a named move: blocks higher, and a factor (1.25 is a quarter farther away) |
 
 | Move | Good for | Remember |
 |---|---|---|
@@ -77,16 +80,22 @@ Other lists: `sounds` (`sound`, `volume`, `pitch`, `pos`), `particles` (`particl
 **Actors.** `at`, `face` (yaw, place or `camera`), `from`, `until`, `name`, and either `skin` (a 64x64 `.png` beside the JSON,
 a texture id or a player name), `slim`, `pose`, `hold`, `offhand`, `wear`, or `model`: a `.bbmodel`. The list `do` holds steps
 with `walk`, `speed`, `face`, `pose`, `hold` or `clip`. A step without `at` begins when the one before is over. A clip that
-ends goes over into `idle`.
+ends goes over into `idle`. `"stay": true` leaves him standing at his last place when the scene is over, until the next showing
+or `NS:stop_all` (a model also until `/reload` or a restart). For a fight summon the real mob with `finish` instead.
 
 ## What makes it look directed
 
 - **One idea a shot**: where are we, who is there, what happens, back to the player. A cut needs a new angle or a new size.
 - **Something close and something far.** A gate, a branch or a roof edge that slides past gives depth and speed.
 - **Rest.** Slow is 1 to 4 blocks a second near people, up to 12 over a town. Let the last half second of a shot stand.
-- **Titles stand in the middle of the screen.** Aim lower than the face (`look_height`), or the name covers it.
+- **Titles stand in the middle of the screen.** Show the action without text and the name in the calm shot after it. Aim lower
+  than the face (`look_height`), so that the letters fall on chest or legs.
+- **Show where a thing stands.** A tower against empty sky says nothing. Put the camera on the outer side, 6 to 10 blocks higher,
+  with the town behind it: `"side": "east", "height": 8`.
 - **End in the player's own eyes.** Last point = his feet + 1.62, last look = his view, `leave_at` = the same place. Nobody
   notices where the film ends.
+- **A boss scene ends on the boss**: a slow push towards his face, then `"fade": [0.4, 0]` and `"stay": true`. The player is back
+  in his own body and the boss still looks at him.
 - A first tour: 15 to 25 seconds, always with `skip`. A boss: 8 to 15.
 
 ## How it plays
@@ -109,6 +118,8 @@ with late packets; the first row was also recorded on a real server and filmed:
 - A cut of more than 80 blocks needs new chunks. The scene goes through black and its clock waits until the place is loaded.
 - Fades and bars are letters of an own font in the action bar and in a boss bar. Titles stay free. Without the pack
   players see no boxes, only no fades.
+- Each bar is 28 GUI pixels, so **bars and titles grow with the player's GUI scale**: 8 percent of a Full HD screen at scale 3,
+  10 at Auto, 12 in a small window. Keep faces out of the outer eighth.
 
 Place, game mode and flight of a viewer lie in the world's storage. They are given back at the end, on skip, after `/reload`,
 and when somebody who left or a server that stopped comes back. Everything else is removed within two seconds.
@@ -117,7 +128,8 @@ and when somebody who left or a server that stopped comes back. Everything else 
 
 - Viewers leave the world for the others, as spectators do: use `doubles`. The camera, sounds and particles of a scene reach
   only its viewers, but **actors are real entities and everybody near them sees them**. So a scene with actors plays once at
-  a time on one spot and the next viewer waits. Without actors any number runs in parallel.
+  a time on one spot. Whoever comes later waits, at most one showing, and then all who wait go in together. Without actors any
+  number runs in parallel.
 - A plugin that gives flight in survival has to give it again. Riding ends at the start.
 - F1 hides fades, bars, titles and captions. F5 shows the camera from outside. Chat lines lie over the picture.
 - Tried on Paper 1.21.11 with one real client and two bots: first join, waiting, a group, skipping, leaving and coming back,
@@ -132,7 +144,10 @@ and when somebody who left or a server that stopped comes back. Everything else 
 |---|---|
 | Grass and lantern posts filled the picture in low shots | run `check` with `--map`: it names blocks right in front of the lens |
 | The boss was tiny in his own entrance | stay within twice his height; from the knee upwards he looks big |
-| His name covered his face | aim at the chest, not at the eyes |
+| His name covered his face | let him roar without text, name him in the next shot, aim below the face |
+| A golden cube pushed into the last shot | it was the helmet of a viewer's double; the pack now leaves none near the camera path |
+| A tower stood alone in milky sky | `check --map` says so; go higher, look down, choose the side with the town behind |
+| The recorded film stuttered although the game did not | record at `tick rate 5` and speed it up four times; fades, titles and models slow down with it. Turn the chat off first, its lines stay four times longer too |
 | An effect of the clip flew through the camera | look at the preview at the moment of the hit and step back two blocks |
 | `tp` to a whole number lands in the middle of the block | relative numbers: `positioned 0.0 0.0 0.0 run tp @s ~12 ~64 ~5` |
 | `[Server: Running function ...]` stood in the film | `gamerule send_command_feedback false` and `log_admin_commands false`, on Paper in every dimension: `execute in ID run gamerule ...` |

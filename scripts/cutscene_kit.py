@@ -38,8 +38,9 @@ GLIDE = 3                     # teleport_duration of the camera
 SETTLE = 20                   # ticks of black after a jump, so that the client has the chunks
 FAR = 80                      # a cut longer than this needs new chunks: the kit goes through black
 FADES, BARS = 10, 6           # steps of the fade and of the sliding bars
-BAR_HEIGHT = 40               # GUI pixels
+BAR_HEIGHT = 28               # GUI pixels: 8 to 12 percent of the screen, depending on the GUI scale of the player
 EYES = 1.62
+CLEAR = 3                     # blocks around the camera path in which no double of a viewer is left
 LANGUAGES = {"en": "en_us", "vi": "vi_vn", "de": "de_de", "fr": "fr_fr", "es": "es_es", "pt": "pt_br", "ru": "ru_ru", "zh": "zh_cn", "ja": "ja_jp", "ko": "ko_kr"}
 SKIP_TEXT = {"en": "%s to skip", "vi": "%s để bỏ qua"}
 WAIT_TEXT = {"en": "The scene starts in a moment", "vi": "Cảnh phim sắp bắt đầu"}
@@ -198,6 +199,14 @@ def move_shot(kind, shot, where):
     t, s = point(shot["target"], where), num(shot.get("size", 12), where)
     if s <= 0: raise Problem(f"{where}: \"size\" must be larger than 0")
     a, turn = side(shot.get("side", "south"), where), num(shot.get("turn", 110), where)
+    wide, lift = num(shot.get("distance", 1), where), num(shot.get("height", 0), where)
+    if not .3 <= wide <= 4: raise Problem(f"{where}: \"distance\" is a factor from 0.3 to 4, 1 is the normal distance")
+    points, looks, how, seconds = plan_move(kind, t, s, a, turn)
+    if kind == "dolly": return [p + [0, lift, 0] for p in points], looks, how, seconds
+    return [t + (p - t) * [wide, 1, wide] + [0, lift, 0] for p in points], looks, how, seconds
+
+
+def plan_move(kind, t, s, a, turn):
     fit = max(3.0, s * 1.05)                                    # at 70 degrees a thing of size s fills about two thirds of the picture
     if kind == "orbit":
         n = max(3, int(abs(turn) / 20) + 1)
@@ -217,7 +226,7 @@ def move_shot(kind, shot, where):
 
 
 # ================================================================ reading the JSON
-SHOT = ("seconds", "from", "to", "path", "look", "look_height", "ease", "zoom", "fade", "move", "target", "size", "side", "turn")
+SHOT = ("seconds", "from", "to", "path", "look", "look_height", "ease", "zoom", "fade", "move", "target", "size", "side", "turn", "distance", "height")
 SCENE = ("world", "place", "start", "radius", "skip", "bars", "fade", "fade_color", "shots", "titles", "captions", "sounds", "particles", "commands", "shakes", "actors",
          "finish", "leave_at", "doubles", "share")
 
@@ -231,6 +240,7 @@ class Shot:
     fade: int = 0               # ticks of black before and after its start
     far: bool = False           # new chunks: the clock waits in the dark
     name: str = ""
+    goal: tuple | None = None   # middle and size of what a named move shows
 
 
 @dataclass
@@ -259,6 +269,7 @@ class Scene:
     n: int
     actors: dict
     fade: int
+    fade_out: int
     color: str
     level: np.ndarray           # darkness 0..FADES for every tick
     captions: list
@@ -337,9 +348,11 @@ def read_scene(sid, number, raw, folder):
         t += n
     end = t
     if end > 600 * RATE: raise Problem(f"{sid}: the scene is longer than ten minutes")
-    fade = raw.get("fade", .4)
-    fade = 0 if fade is False else round(num(.4 if fade is True else fade, sid) * RATE)
-    if not 0 <= fade <= 60: raise Problem(f"{sid}: \"fade\" is a number of seconds from 0 to 3")
+    pair = raw.get("fade", .4)
+    pair = pair if isinstance(pair, list) else [pair, pair]
+    if len(pair) != 2: raise Problem(f"{sid}: \"fade\" is a number of seconds or [at the start, at the end]")
+    fade, fade_out = (0 if v is False else round(num(.4 if v is True else v, f"{sid}, fade") * RATE) for v in pair)
+    if not 0 <= min(fade, fade_out) <= max(fade, fade_out) <= 60: raise Problem(f"{sid}: \"fade\" is a number of seconds from 0 to 3")
 
     # ---- the camera first, without shots that follow an actor; then the actors, who may look at the camera; then the rest
     made = [None] * len(plans)
@@ -350,12 +363,11 @@ def read_scene(sid, number, raw, folder):
     for k, (shot, where, points, looks, how, n, at) in enumerate(plans):
         if made[k] is None: made[k] = camera(shot, where, points, looks, how, n, at, actors, notes)
     level = np.zeros(end)
-    if fade:
-        for i in range(min(fade, end)):
-            level[i] = max(level[i], 1 - (i + 1) / fade)
-            level[end - 1 - i] = max(level[end - 1 - i], 1 - i / fade)
+    for i in range(min(fade, end)): level[i] = max(level[i], 1 - (i + 1) / fade)
+    for i in range(min(fade_out, end)): level[end - 1 - i] = max(level[end - 1 - i], 1 - i / fade_out)
     for k, m in enumerate(made):
         shot, m.name = plans[k][0], plans[k][0].get("move") or ("fixed" if np.ptp(made[k].pos, 0).max() < .01 else "flight")
+        if shot.get("move"): m.goal = point(shot["target"], sid), float(shot.get("size", 12)), shot["move"]
         if not k: continue
         jump = float(np.linalg.norm(m.pos[0] - made[k - 1].pos[-1]))
         m.far = jump > FAR
@@ -378,7 +390,7 @@ def read_scene(sid, number, raw, folder):
             for i in range(max(0, t - m.start), min(m.n, t + n - m.start)):
                 k = m.start + i - t
                 m.rot[i] += np.array([math.sin(k * 1.9), 1.3 * math.sin(k * 2.4 + 1)]) * power * 1.6 * (1 - k / n) ** 2
-    s = Scene(sid, number, raw, place == "here", world, made, end, actors, fade, raw.get("fade_color", "black"), np.round(level * FADES).astype(int), [], [], notes)
+    s = Scene(sid, number, raw, place == "here", world, made, end, actors, fade, fade_out, raw.get("fade_color", "black"), np.round(level * FADES).astype(int), [], [], notes)
     read_texts(s, starts)
     judge(s)
     return s
@@ -466,7 +478,7 @@ POSES = ("standing", "crouching", "swimming", "fall_flying", "sleeping")
 def read_actor(sid, name, raw, starts, end, eye, folder, notes):
     where = f"{sid}, actor {name}"
     if not re.fullmatch(r"[a-z0-9_]+", name): raise Problem(f"{where}: a name may hold a-z, 0-9 and _")
-    only(raw, ("skin", "slim", "name", "model", "at", "face", "hold", "offhand", "wear", "pose", "from", "until", "do", "light"), where)
+    only(raw, ("skin", "slim", "name", "model", "at", "face", "hold", "offhand", "wear", "pose", "from", "until", "do", "light", "stay"), where)
     if "at" not in raw: raise Problem(f"{where}: \"at\": [x, y, z] is missing, the place of the feet")
     model = raw.get("model")
     a = Actor(name, raw, "model" if model else "figure", when(raw.get("from", 0), starts, where, end), when(raw["until"], starts, where) if "until" in raw else end)
@@ -632,6 +644,10 @@ def judge(s):
         elif d[a.start] > 90:
             a.start = max(close, a.start)
             a.clips = [(max(t, a.start), c) for t, c in a.clips]
+    if s.here and s.raw.get("doubles"):
+        low = np.nonzero((s.pos[:, 1] > -2) & (s.pos[:, 1] < 4) & (np.linalg.norm(s.pos[:, [0, 2]], axis=1) > 8))[0]
+        if len(low): s.notes.append(f"from second {low[0] / RATE:g} on the camera passes where viewers may stand (x {s.pos[low, 0].min():.0f} to {s.pos[low, 0].max():.0f}, z {s.pos[low, 2].min():.0f} to {s.pos[low, 2].max():.0f}). "
+                                    f"Whoever stands within {CLEAR} blocks of the lens gets no double, so others see him vanish")
     if s.n > 45 * RATE and not s.raw.get("skip", True): s.notes.append("a long scene that cannot be skipped makes players leave the server")
 
 
@@ -765,7 +781,7 @@ class Writer:
                       f"execute store result score @s {ns}.mode run data get entity @s playerGameType", f"execute store result score @s {ns}.fly run data get entity @s abilities.flying",
                       f"data modify storage {ns}:now p set value {{}}", *(f"data modify storage {ns}:now p.{k} set from entity @s {v}" for k, v in (("x", "Pos[0]"), ("y", "Pos[1]"), ("z", "Pos[2]"), ("yaw", "Rotation[0]"), ("pitch", "Rotation[1]"), ("dim", "Dimension"))),
                       f"execute store result storage {ns}:now id int 1 run scoreboard players get @s {ns}.id", f"function {ns}:save/put with storage {ns}:now",
-                      *(f"execute if score #f {ns} matches {x.number} run function {ns}:double" for x in scenes if x.raw.get("doubles")), "gamemode spectator @s"]
+                      *(f"execute if score #f {ns} matches {x.number} run function {ns}:{x.id}/double" for x in scenes if x.raw.get("doubles")), "gamemode spectator @s"]
         fn["save/put"] = [f"$data modify storage {ns}:saved p$(id) set from storage {ns}:now p"]
         fn["double"] = ["# Leaves a figure with his skin and his things where he stood, so that others do not see him vanish.",
                         f'summon minecraft:item_display ~ ~ ~ {{Tags:["{ns}.head"]}}', f"loot replace entity @e[type=minecraft:item_display,tag={ns}.head,distance=..1,limit=1] contents loot {ns}:head",
@@ -791,7 +807,7 @@ class Writer:
         fn["back"] = [f"scoreboard players set #live {ns} 1", *(f"execute if score @s {ns}.f matches {x.number} run function {ns}:{x.id}/back" for x in scenes), f"scoreboard players add @s {ns}.t 1"]
         fn["bars"] = ["# Every height of the upper bar is a boss bar of its own, shown to the players who are at that height."] + [f"bossbar set {ns}:bars_{k} players @a[scores={{{ns}.bars={k}}}]" for k in range(1, BARS + 1)]
         fn["over"] = ["# Ends session #s of scene #f: last commands, then every entity of it goes.", f"execute as {things}] if score @s {ns}.s = #s {ns} run tag @s add {ns}.old",
-                      *(f"execute if score #f {ns} matches {x.number} {s.context(x).replace(ns + '.now', ns + '.old')} run function {ns}:{x.id}/finish" for x in scenes if x.raw.get("finish")),
+                      *(f"execute if score #f {ns} matches {x.number} {s.context(x).replace(ns + '.now', ns + '.old')} run function {ns}:{x.id}/{do}" for x in scenes for do, on in (("stay", any(a.raw.get("stay") for a in x.actors.values())), ("finish", x.raw.get("finish"))) if on),
                       f"execute as @e[type=#{ns}:things,tag={ns}.old] at @s run function {ns}:gone"]
         fn["gone"] = ["# As one entity of a scene.", f"tag @s remove {ns}.thing", f"tag @s remove {ns}.old", *([f"execute if entity @s[tag={ns}.model] run return run function {ns}_m:clear"] if s.films else []),
                       "# A killed figure lies there for a second, so it is made tiny and sent far below first.",
@@ -799,17 +815,18 @@ class Writer:
         near = [(x, near_of(x)) for x in scenes if near_of(x)]
         fn["sweep"] = ["# Once a second: finds what a crash, a restart or a player who left has left behind, and starts waiting players.", f"schedule function {ns}:sweep 1s",
                        "# Somebody may come back to a server where nothing else is going on.", f"execute if entity @a[tag={ns}.in] run scoreboard players set #live {ns} 1", f"execute if entity @a[tag={ns}.back] run scoreboard players set #live {ns} 1",
-                       f"execute as {things}] run function {ns}:sweep/one", f"execute as @a[tag={ns}.wait] at @s run function {ns}:waiting",
+                       f"execute as {things}] run function {ns}:sweep/one", f"execute as @a[tag={ns}.wait,scores={{{ns}.w=1..}}] run scoreboard players remove @s {ns}.w 1",
+                       "# Everybody who is ready goes in together: one showing for all, not one after the other.",
+                       *(f"execute if entity @a[tag={ns}.wait,tag=!mck.scene,scores={{{ns}.q={x.number},{ns}.w=..0}}] run function {ns}:{x.id}/together" for x in scenes if not x.here),
                        *(f"scoreboard players enable @a {x.id}" for x in triggers),
                        *(f"execute in {x.world} positioned {' '.join(f'{v:.3f}' for v in p)} rotated {show(yaw)} 0 if entity @a[distance=..{show(r)},gamemode=!spectator,tag=!{ns}.seen.{x.id}] run function {ns}:{x.id}/arrive" for x, (p, r, yaw) in near)]
         fn["sweep/one"] = [f"execute unless entity @s[tag={ns}.thing] run return 0", f"scoreboard players operation #s {ns} = @s {ns}.s", f"scoreboard players operation #f {ns} = @s {ns}.f",
                            f"scoreboard players operation #id {ns} = @s {ns}.id", f"scoreboard players set #ok {ns} 0", f"scoreboard players set #mine {ns} 0",
                            f"execute as @a[tag={ns}.in] if score @s {ns}.s = #s {ns} run scoreboard players set #ok {ns} 1", f"execute as @a[tag={ns}.in] if score @s {ns}.id = #id {ns} run scoreboard players set #mine {ns} 1",
                            f"execute if score #ok {ns} matches 0 run return run function {ns}:over", f"execute if entity @s[tag={ns}.double] if score #mine {ns} matches 0 at @s run function {ns}:gone"]
-        fn["waiting"] = ["# As a player whose scene is about to start, once a second.", f"scoreboard players remove @s {ns}.w 1", f"execute if score @s {ns}.w matches 1.. run return 0", f"tag @s remove {ns}.wait",
-                         *(f"execute if score @s {ns}.q matches {x.number} run function {ns}:play/{x.id}" for x in scenes)]
         fn["stop"] = ["# As a player: out of the scene.", f"tag @s remove {ns}.wait", f"execute if entity @s[tag={ns}.in] run function {ns}:leave"]
-        fn["stop_all"] = [f"tag @a remove {ns}.wait", f"execute as @a[tag={ns}.in] run function {ns}:home", f"execute as @a[tag={ns}.back] run function {ns}:light", f"execute as {things}] run function {ns}:sweep/one"]
+        fn["stop_all"] = [f"tag @a remove {ns}.wait", f"execute as @a[tag={ns}.in] run function {ns}:home", f"execute as @a[tag={ns}.back] run function {ns}:light", f"execute as {things}] run function {ns}:sweep/one",
+                          f"execute as @e[type=#{ns}:things,tag={ns}.left] at @s run function {ns}:gone"]
         fn["light"] = [f"tag @s remove {ns}.back", f"scoreboard players set @s {ns}.bars 0", f"function {ns}:bars", 'title @s actionbar ""']
         fn["uninstall"] = ["# Run this before the pack is deleted.", f"function {ns}:stop_all", f"schedule clear {ns}:sweep", *(f"bossbar remove {ns}:bars_{k}" for k in range(1, BARS + 1)), f"team remove {ns}.cast",
                            f"scoreboard objectives remove {ns}", *(f"scoreboard objectives remove {ns}.{o}" for o in objectives), *(f"scoreboard objectives remove {x.id}" for x in triggers),
@@ -838,12 +855,15 @@ class Writer:
                 starting += ["# Actors can be seen by everybody. A second showing on the same spot would double them, so it waits for its turn.", f"scoreboard players set #busy {ns} 0",
                              f"execute as @a[tag={ns}.in] if score @s {ns}.f matches {x.number} run scoreboard players set #busy {ns} 1", f"execute if score #busy {ns} matches 1 run return run execute as @a[tag={ns}.new] run function {ns}:{i}/wait"]
         starting += [f"scoreboard players add #next {ns} 1"]
+        staying = [a for a in x.actors.values() if a.raw.get("stay")]
         if x.here:
             starting += [f'summon minecraft:marker ~ ~ ~ {{Tags:["{ns}.thing","{ns}.stage","{ns}.stage.{i}","{ns}.new"]}}', f"scoreboard players operation #s {ns} = #next {ns}", f"scoreboard players set #f {ns} {x.number}",
                          f"execute as @e[type=minecraft:marker,tag={ns}.new] rotated ~ 0 run function {ns}:adopt"]
         starting += [f"execute store result score #now {ns} run time query gametime", f"scoreboard players remove #now {ns} 1", f"execute as @a[tag={ns}.new] run function {ns}:{i}/enter", f"scoreboard players set #live {ns} 1"]
         fn[f"{i}/start"] = starting
-        fn[f"{i}/wait"] = [f"tag @s remove {ns}.new", f"tag @s add {ns}.wait", f"scoreboard players set @s {ns}.q {x.number}", f"scoreboard players set @s {ns}.w 2", f"title @s actionbar {dump(s.text(WAIT_TEXT, color='gray'))}"]
+        ready = f"@a[tag={ns}.wait,tag=!mck.scene,scores={{{ns}.q={x.number},{ns}.w=..0}}]"
+        if not x.here: fn[f"{i}/together"] = [f"tag {ready} add {ns}.new", f"tag @a[tag={ns}.new] remove {ns}.wait", f"function {ns}:{i}/start"]
+        fn[f"{i}/wait"] = [f"tag @s remove {ns}.new", f"tag @s add {ns}.wait", f"scoreboard players set @s {ns}.q {x.number}", f"scoreboard players set @s {ns}.w 0", f"title @s actionbar {dump(s.text(WAIT_TEXT, color='gray'))}"]
         fn[f"{i}/enter"] = [f"tag @s remove {ns}.new", f"tag @s remove {ns}.back", f"tag @s add {ns}.in", "tag @s add mck.scene", f"scoreboard players operation @s {ns}.s = #next {ns}", f"scoreboard players operation @s {ns}.n = #now {ns}",
                             *(f"scoreboard players set @s {ns}.{o} {v}" for o, v in (("f", x.number), ("t", -1), ("p", 1), ("w", 0), ("k", 0)))]
         began = starts_of(x)
@@ -866,6 +886,9 @@ class Writer:
             dim.append(f"execute if score #w {ns} matches {k} run title {me} actionbar {s.hud(b, d, x.color)}")
             if bars and b != (math.ceil((k - 1) / fade * BARS)): dim += [f"execute if score #w {ns} matches {k} run scoreboard players set {me} {ns}.bars {b}", f"execute if score #w {ns} matches {k} run function {ns}:bars"]
         fn[f"{i}/dim"] = [*dim, f"execute if score #w {ns} matches {fade + 1}.. run function {ns}:{i}/go"]
+        if x.raw.get("doubles"):
+            fn[f"{i}/double"] = ["# Nobody leaves a double where the camera or an actor passes: a helmet in front of the lens spoils the shot.",
+                                 *(f"execute {s.context(x)} positioned {local(p)} if entity @s[distance=..{show(r)}] run return 0" for p, r in s.lanes(x)), f"function {ns}:double"]
         fn[f"{i}/go"] = [f"execute as {me} at @s run function {ns}:save", f"scoreboard players set #p {ns} 2", f"scoreboard players set #w {ns} 0"]
         black = s.hud(BARS if bars else 0, FADES if fade else 0, x.color)
         places = [m for k, m in enumerate(x.shots) if not k or m.far]
@@ -878,6 +901,7 @@ class Writer:
                                    f"execute unless entity {cam} as {me} run tp @s {p} {spin(yaw)} {show(pitch)}", f"execute unless entity {cam} positioned {p} rotated {spin(yaw)} {show(pitch)} if loaded ~ ~ ~ run function {ns}:cam"]
         # ---- the film, tick by tick
         ticks = [[] for _ in range(x.n)]
+        if staying: ticks[0].append(f"execute as @e[type=#{ns}:things,tag={ns}.left.{i}{',distance=..64' if x.here else ''}] at @s run function {ns}:gone")
         s.act(x, ticks)
         last = None
         cuts = {m.start for m in x.shots[1:] if not m.far}
@@ -907,16 +931,27 @@ class Writer:
                            f"scoreboard players operation #odd {ns} = #t {ns}", f"scoreboard players operation #odd {ns} %= #2 {ns}", f"execute if score #odd {ns} matches 1 as {cam} run data modify entity @s OnGround set value 0b"]
         fn[f"{i}/end"] = [f"execute as {me} run function {ns}:leave", f"function {ns}:over"]
         back, hold, shown = [], 5, (0, 0)
-        if fade:
-            for t in range(hold + fade + 1):
-                level = min(1, max(0, 1 - (t - hold) / fade))
+        out = x.fade_out
+        if out:
+            for t in range(hold + out + 1):
+                level = min(1, max(0, 1 - (t - hold) / out))
                 b, d = math.ceil(level * BARS) if bars else 0, round(level * FADES)
                 if (b, d) != shown: back.append(f"execute if score @s {ns}.t matches {t} run title @s actionbar {s.hud(b, d, x.color)}")
                 if b != shown[0]: back += [f"execute if score @s {ns}.t matches {t} run scoreboard players set @s {ns}.bars {b}", f"execute if score @s {ns}.t matches {t} run function {ns}:bars"]
                 shown = b, d
-        fn[f"{i}/back"] = [*back, f"execute if score @s {ns}.t matches {hold + fade + 1 if fade else 0}.. run tag @s remove {ns}.back"]
+        fn[f"{i}/back"] = [*back, f"execute if score @s {ns}.t matches {hold + out + 1 if out else 0}.. run tag @s remove {ns}.back"]
+        if staying: fn[f"{i}/stay"] = s.stayers(x, staying)
         if x.raw.get("finish"): fn[f"{i}/finish"] = ["# Once for every showing, also when all viewers skipped or left.", *command_list(x.raw["finish"], f"{i}, finish")]
         fn[f"check/{i}"] = s.checker(x)
+
+    def lanes(s, x):
+        """Points along the ways of the camera and of the actors, with the room they need."""
+        out = []
+        for way, room in ((x.pos, CLEAR), *((a.pos[a.start:a.stop], max(1.2, a.height * .45)) for a in x.actors.values())):
+            last = None
+            for p in way:
+                if last is None or np.linalg.norm(p - last) >= 1.5: out.append((p - [0, EYES * .5, 0] if way is x.pos else p, room)); last = p
+        return out[:240]
 
     def act(s, x, ticks):
         """Actors: summon, walk, turn, change, leave."""
@@ -945,6 +980,25 @@ class Writer:
                 ticks[t].append(f"tp {who} {local(a.pos[t])} {angle}")
                 if a.kind == "model" and turned: ticks[t].append(f"execute as {who} on passengers run rotate @s {angle}")
             if a.stop < x.n: ticks[a.stop].append(f"execute as {who} at @s run function {ns}:gone")
+
+    def stayers(s, x, staying):
+        """Puts an actor to his last place once more when the scene is over, also when everybody skipped. He stays until the next
+        showing, stop_all, or for a model /reload."""
+        ns, out = s.ns, ["# Actors with \"stay\": they stand here after the scene."]
+        for a in staying:
+            at, mark = f"positioned {local(a.pos[-1])} rotated {spin((a.rot[-1, 0] + 180) % 360 - 180)} {show(a.rot[-1, 1])}", f"{x.id}/stay/{a.name}"
+            tags = [f"tag @s add {ns}.left", f"tag @s add {ns}.left.{x.id}", f"tag @s add {ns}.a.{a.name}"]
+            if a.kind == "model":
+                rest = a.clips[-1][1]
+                if not a.rig.clips[rest]["loop"]: raise Problem(f"{x.id}, actor {a.name}: he can only \"stay\" with a looping clip at the end, for example \"idle\"")
+                out += [f"execute {at} run function {ns}_m:film/{s.film(a, rest)}/start", f"execute {at} as @e[type=minecraft:item_display,tag={ns}_m.root,tag=!{ns}.thing,tag=!{ns}.old,tag=!{ns}.left,distance=..1] run function {ns}:{mark}"]
+                s.fn[mark] = [f"tag @s add {ns}.model", *tags]
+            else:
+                last = {what: v for _, what, v in a.events}
+                kept = Actor(a.name, {**a.raw, **last}, a.kind, a.start, a.stop)
+                out += [f"execute {at} run summon minecraft:mannequin ~ ~ ~ {s.figure(kept, f'{ns}.a.{a.name}')}", f"execute {at} as @e[type=minecraft:mannequin,tag={ns}.new,distance=..1] run function {ns}:{mark}"]
+                s.fn[mark] = [f"tag @s remove {ns}.new", f"tag @s remove {ns}.now", f"tag @s remove {ns}.thing", "rotate @s ~ ~", f"team join {ns}.cast @s", *tags]
+        return out
 
     def figure(s, a, tag):
         """SNBT of a mannequin."""
@@ -1113,7 +1167,7 @@ def build(source, folder=None):
     for key, texts in w.lang.items():
         for code, text in texts.items(): tables.setdefault(LANGUAGES.get(code, code), {})[key] = text
     for code, table in tables.items(): resources[f"assets/{ns}/lang/{code}.json"] = table
-    if not (w.films or w.assets or any(x.fade or x.raw.get("bars", True) or x.level.any() for x in spec.scenes) or any(v not in (SKIP_TEXT, WAIT_TEXT) for v in w.lang.values())): resources = {}
+    if not (w.films or w.assets or any(x.fade or x.fade_out or x.raw.get("bars", True) or x.level.any() for x in spec.scenes) or any(v not in (SKIP_TEXT, WAIT_TEXT) for v in w.lang.values())): resources = {}
     return Packs(w.files, resources, [describe(x) for x in spec.scenes], spec)
 
 
@@ -1130,49 +1184,118 @@ def corner(m):
     return np.array([m.x0, getattr(m, "y0", 0), m.z0], float)
 
 
-def look_at_map(x, m):
-    """What a map file can tell: camera inside blocks, view blocked."""
-    import map_builder as mb
-    names = [mb.parse(p)[0] if i else "air" for i, p in enumerate(m.palette)]
-    full = np.array([i > 0 and (mb.is_full(n) or n.endswith("_leaves")) for i, n in enumerate(names)])
-    plants = np.array([n.endswith(("grass", "fern", "bush", "vine", "wheat", "roots", "sapling", "cane", "leaves", "bars", "fence", "wall")) for n in names])
-    pos, rot, notes = x.pos, x.rot, []
+class Sight:
+    """A map file as the camera sees it. The same blocks are asked many times, so the lists are made once."""
 
-    def filled(p, solid=full):
-        c = np.floor(p - corner(m)).astype(int)
-        ok = ((c >= 0) & (c < (m.w, m.h, m.d))).all(1)
-        out = np.zeros(len(p), bool)
-        out[ok] = solid[m.a[c[ok, 1], c[ok, 2], c[ok, 0]]]
+    def __init__(s, m):
+        import map_builder as mb
+        names = [mb.parse(p)[0] if i else "air" for i, p in enumerate(m.palette)]
+        s.m, s.low = m, corner(m)
+        s.full = np.array([i > 0 and (mb.is_full(n) or n.endswith("_leaves")) for i, n in enumerate(names)])
+        s.wall = np.array([i > 0 and mb.is_full(n) for i, n in enumerate(names)])
+        s.near = s.full | np.array([n.endswith(("grass", "fern", "bush", "vine", "wheat", "roots", "sapling", "cane", "leaves", "bars", "fence", "wall")) for n in names])
+        s.seen = np.array([i > 0 and not n.endswith(("air", "light", "void", "barrier")) for i, n in enumerate(names)])
+
+    def at(s, p, kind):
+        c = np.floor(p - s.low).astype(int)
+        ok = ((c >= 0) & (c < (s.m.w, s.m.h, s.m.d))).all(-1)
+        out = np.zeros(p.shape[:-1], bool)
+        out[ok] = kind[s.m.a[c[ok, 1], c[ok, 2], c[ok, 0]]]
         return out
+
+    def sky(s, pos, rot, far=110):
+        """For every camera given: the share of the picture between the bars that is nothing but sky, and the share filled by
+        something closer than six blocks."""
+        across, up = np.meshgrid(np.linspace(-.94, .94, 13) * 16 / 9, np.linspace(-.8, .8, 9))
+        k, f = math.tan(math.radians(35)), np.array([facing(*r) for r in rot])
+        right = np.stack([-f[:, 2], 0 * f[:, 0], f[:, 0]], 1)
+        right /= np.maximum(1e-6, np.linalg.norm(right, axis=1))[:, None]
+        rays = f[:, None] + right[:, None] * (across.ravel() * k)[None, :, None] + np.cross(right, f)[:, None] * (up.ravel() * k)[None, :, None]
+        rays /= np.linalg.norm(rays, axis=2)[..., None]
+        hit, close = np.zeros(rays.shape[:2], bool), 0
+        for d in np.concatenate([np.arange(.5, 30, .8), np.arange(30, far, 1.6)]):
+            hit |= s.at(pos[:, None] + rays * d, s.seen)
+            if d < 6: close = hit.mean(1)
+        return 1 - hit.mean(1), close
+
+
+SIGHTS = {}
+
+
+def sight(m):
+    """One Sight for a map, as long as its blocks stay the same object."""
+    if SIGHTS.get("of") is not m.a: SIGHTS.update(of=m.a, sight=Sight(m))
+    SIGHTS["sight"].m, SIGHTS["sight"].low = m, corner(m)
+    return SIGHTS["sight"]
+
+
+EMPTY = .72                    # from this share of sky on a picture looks empty
+
+
+def look_at_map(x, m):
+    """What a map file can tell: camera inside blocks, view blocked, nothing but sky."""
+    pos, rot, notes, eye = x.pos, x.rot, [], sight(m)
     for k, s in enumerate(x.shots, 1):
-        here, view = pos[s.start:s.start + s.n], np.array([facing(*r) for r in rot[s.start:s.start + s.n]])
-        inside = np.nonzero(filled(here))[0]
+        here, angle = pos[s.start:s.start + s.n], rot[s.start:s.start + s.n]
+        view = np.array([facing(*r) for r in angle])
+        inside = np.nonzero(eye.at(here, eye.full))[0]
         if len(inside): notes.append(f"shot {k} flies through blocks at second {(s.start + inside[0]) / RATE:g} ({' '.join(f'{v:.0f}' for v in here[inside[0]])})")
         shut = np.zeros(s.n, bool)
-        for d in (.3, .6, 1.0, 1.4): shut |= filled(here + view * d, full | plants)
+        for d in (.3, .6, 1.0, 1.4): shut |= eye.at(here + view * d, eye.near)
         shut[inside] = False
         if shut.mean() > .15: notes.append(f"shot {k} has a block right in front of the lens for {shut.sum() / RATE:.1f} s, from second {(s.start + np.argmax(shut)) / RATE:g}")
+        empty = eye.sky(here[::10], angle[::10])[0] > EMPTY
+        if empty.sum() >= 3: notes.append(f"shot {k} shows almost only sky for {empty.sum() / 2:.1f} s, from second {(s.start + 10 * np.argmax(empty)) / RATE:g}. Go higher and look down, or change the side")
     return notes
 
 
+def verdict(shot, m):
+    """How bad a move is on a map, and the reasons why it must not be used."""
+    x = read_scene("look", 1, {"shots": [shot]}, Path("."))
+    s, target, size = x.shots[0], np.array(shot["target"], float), shot["size"]
+    why = [re.sub(r"^shot 1 (.*?)(?:\. Go higher.*)?$", r"\1", n) for n in look_at_map(x, m)]
+    if s.name != "dolly":
+        hidden = blocked(x, m, target, size)
+        if hidden > .3: why.append(f"something stands in front of the target for {hidden:.0%} of the time")
+    else: hidden = 0
+    sky, close = sight(m).sky(s.pos[::12], s.rot[::12])
+    return 100 * len(why) + 40 * hidden + 30 * float(np.maximum(0, sky - .35).mean()) + 25 * max(0, float(sky[-1]) - .5) + 60 * float(np.maximum(0, close - .15).mean()), why
+
+
 def propose(target, size, moves=None, m=None, world="minecraft:overworld", ns="scenes", sid="look"):
-    """A working scene around a target. With a map, every move takes the side from which the thing can be seen best."""
-    names = list(moves or ("reveal", "orbit", "approach"))
-    shots, tried = [], []
-    for k, kind in enumerate(names):
-        best = None
+    """A working scene around a target. With a map every move takes the side, height and distance from which the thing is seen best.
+    A move that finds no clear way is left out. Returns the file and what the user should know."""
+    names, shots, tried, said = list(moves or ("reveal", "orbit", "approach")), [], [], []
+    for k in names:
+        if k not in MOVES: raise Problem(f"unknown move {k!r}. There are {', '.join(MOVES)}")
+
+    def best(kind):
+        found = None
         for angle in range(0, 360, 30):
-            shot = {"move": kind, "target": [float(v) for v in target], "size": float(size), "side": angle}
-            if m is None:
-                best = (0, {**shot, "side": (20, 335, 0, 45, 315)[k % 5]})
-                break
-            x = read_scene("look", 1, {"shots": [shot]}, Path("."))
-            bad = sum(20 if "through" in n else 6 for n in look_at_map(x, m)) + blocked(x, m, np.array(target, float), size) * 30 + 4 * sum(abs(nearest(angle, a) - angle) < 45 for a in tried)
-            if best is None or bad < best[0]: best = (bad, shot)
-        tried.append(best[1]["side"])
-        if best[0] >= 20: print(f"note: no clear way for \"{kind}\" here, the best one is in the file. Look at the preview")
-        shots.append(best[1])
-    return {"namespace": ns, "scenes": {sid: {"world": world, "start": "trigger", "shots": shots, "titles": [{"at": 1, "text": "Name of the place", "for": 3}]}}}
+            for lift, wide in ((0, 1), (.3, 1), (.3, 1.25)) if kind != "dolly" else ((0, 1),):
+                shot = {"move": kind, "target": [float(v) for v in target], "size": float(size), "side": angle}
+                if lift: shot["height"] = round(size * lift, 1)
+                if wide != 1: shot["distance"] = wide
+                bad, why = verdict(shot, m)
+                bad += 4 * sum(abs(nearest(angle, a) - angle) < 45 for a in tried) + 3 * (lift > 0) + 2 * (wide > 1)
+                if found is None or bad < found[0]: found = bad, shot, why
+        return found
+    for k, kind in enumerate(names):
+        if m is None:
+            shots.append({"move": kind, "target": [float(v) for v in target], "size": float(size), "side": (20, 335, 0, 45, 315)[k % 5]})
+            continue
+        bad, shot, why = best(kind)
+        if why:
+            said.append(f"\"{kind}\" is left out: from every side {'it ' if why[0].startswith(('flies', 'has', 'shows')) else ''}{why[0]}"
+                        + (". A dolly needs a street: --target = its middle at the ground, --size = its length" if kind == "dolly" else ""))
+            continue
+        shots.append(shot); tried.append(shot["side"])
+    if not shots:                                                # nothing of the wish list works: offer what does
+        for kind in (n for n in MOVES if n not in names and n != "dolly"):
+            bad, shot, why = best(kind)
+            if not why: shots.append(shot); tried.append(shot["side"]); said.append(f"\"{kind}\" works here and takes its place")
+        if not shots: raise Problem("no move finds a clear way around this target. " + "; ".join(said) + ". Is --target the middle of the thing and --map-at right? Otherwise write \"path\" points of your own")
+    return {"namespace": ns, "scenes": {sid: {"world": world, "start": "trigger", "shots": shots, "titles": [{"at": 1, "text": "Name of the place", "for": 3}]}}}, said
 
 
 def staged(x, at, yaw=0.0):
@@ -1183,21 +1306,18 @@ def staged(x, at, yaw=0.0):
     y = copy.copy(x)
     y.here, y.shots, y.actors = False, [copy.copy(m) for m in x.shots], {k: copy.copy(v) for k, v in x.actors.items()}
     for m in (*y.shots, *y.actors.values()): m.pos, m.rot = turn(m.pos), m.rot + [yaw, 0]
+    for m in y.shots:
+        if m.goal: m.goal = turn(m.goal[0][None])[0], *m.goal[1:]
     return y
 
 
 def blocked(x, m, target, size):
     """Share of the flight during which the target cannot be seen."""
-    import map_builder as mb
-    solid = np.array([i > 0 and mb.is_full(mb.parse(p)[0]) for i, p in enumerate(m.palette)])
-    pos, miss = x.pos[::5], 0
+    eye, pos, miss = sight(m), x.pos[::5], 0
     for p in pos:
         d = target - p
         far = np.linalg.norm(d)
-        q = p + d / far * np.arange(1, max(2, far - size * .55), .5)[:, None]
-        c = np.floor(q - corner(m)).astype(int)
-        ok = ((c >= 0) & (c < (m.w, m.h, m.d))).all(1)
-        miss += solid[m.a[c[ok, 1], c[ok, 2], c[ok, 0]]].any()
+        miss += eye.at(p + d / far * np.arange(1, max(2, far - size * .55), .5)[:, None], eye.wall).any()
     return miss / len(pos)
 
 
@@ -1228,6 +1348,7 @@ def main(argv=None):
     p["preview"].add_argument("out", type=Path); p["preview"].add_argument("scene", type=Path)
     p["preview"].add_argument("--scene", dest="only")
     p["preview"].add_argument("--frames", type=int, default=9)
+    p["preview"].add_argument("--gui", type=int, default=4, choices=(1, 2, 3, 4), help="GUI scale of the player in a Full HD window, for the size of titles and bars. 4 is what Auto gives there")
     p["preview"].add_argument("--tint", default="", help="biome colours of the map: grass=#A7CE72,leaf=#7FB069,water=#5DB7EF")
     p["pack"].add_argument("out", type=Path); p["pack"].add_argument("scene", type=Path)
     p["pack"].add_argument("--folders", action="store_true", help="folders instead of zip files")
@@ -1239,10 +1360,12 @@ def main(argv=None):
     try:
         m = load_map(a.map, a.map_at) if getattr(a, "map", None) else None
         if a.do == "moves":
-            spec = propose(a.target, a.size, [k.strip() for k in a.moves.split(",")], m, a.world, sid=a.name)
+            spec, said = propose(a.target, a.size, [k.strip() for k in a.moves.split(",") if k.strip()], m, a.world, sid=a.name)
             read(spec)
             a.out.write_text(json.dumps(spec, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            print(f"{a.out}: {len(spec['scenes'][a.name]['shots'])} shots. Next: cutscene_kit.py preview look.jpg {a.out}")
+            print(f"{a.out}: {len(spec['scenes'][a.name]['shots'])} shots. Next: cutscene_kit.py preview look.jpg {a.out}{f' --map {a.map}' if a.map else ''}")
+            for n in said: print(f"  ! {n}")
+            if m is None: print("  ! no --map was given, so nobody has looked whether something stands in the way. In the game: /function scenes:check/" + a.name)
             return 0
         if a.do == "pack":
             packs = build(a.scene)
@@ -1272,7 +1395,8 @@ def main(argv=None):
             import cutscene_preview
             x = next((x for x in spec.scenes if x.id == (a.only or spec.scenes[0].id)), None)
             if x is None: raise Problem(f"there is no scene {a.only}. The file has {', '.join(y.id for y in spec.scenes)}")
-            cutscene_preview.sheet(x, a.out, m, a.frames, dict(v.split("=") for v in a.tint.split(",") if v), folder=a.scene.parent)
+            cutscene_preview.sheet(x, a.out, m, a.frames, dict(v.split("=") for v in a.tint.split(",") if v), folder=a.scene.parent, gui=a.gui)
+            if m is None: print("  ! without --map there are no blocks in the picture" + ("; the grey boxes stand for the targets" if any(s.goal for s in x.shots) else ""))
             print(a.out)
         return 0
     except Problem as e:

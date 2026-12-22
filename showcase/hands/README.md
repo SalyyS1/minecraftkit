@@ -50,3 +50,9 @@ python3 scripts/crate_kit.py pack crates.json out
 `check` stops with a clear sentence if the chances do not add up to 100. All settings, and how to make an own weapon: `references/weapons-in-hand-and-crates.md`.
 
 ## Limits
+
+- A blow or a shot starts after one trip to the server and back. Above about 150 ms of ping it feels late; only the wind-up of the halberd starts at once.
+- Everybody near a crate sees it. To keep a show private, open it in a room of its own.
+- Other players see one dagger, not two.
+- The sounds are sounds of the game, chosen by name. Change them per scene in `weapons.json`, for example `"sounds": {"fire": [[0, "entity.generic.explode", 0.6, 1.8]]}`.
+- `/reload` is enough for new prizes, but new weapons need a restart.

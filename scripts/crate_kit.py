@@ -209,6 +209,9 @@ def build(settings, folder=Path(".")):
     colour = lambda p: int(rar[p["rarity"]]["color"][1:], 16)
     J = lambda v: json.dumps(v, ensure_ascii=False)
     root = f"@e[type=minecraft:item_display,tag={ns}.root]"
+    # how clip_pack names the tag of a part is its own business: read it from the start function it wrote
+    start = dat[f"data/{ns}/function/film/{shots[0].id}/start.mcfunction"]
+    part = re.search(rf'"({ns}\.[a-z.]*)prize"', start)[1]
     everything = [p for c in crates for p in c["prizes"]]
     fn = {}
     en, vi = ({f"{ns}.{k}": w[i] for k, w in WORDS.items()} for i in (0, 1))
@@ -243,7 +246,7 @@ def build(settings, folder=Path(".")):
         fn[f"station/{cid}"] = ["rotate @s ~ 0", f'summon minecraft:item_display ~ ~ ~ {{Tags:["{ns}.stand","{ns}.stand_chest"],item:{{id:"minecraft:stick",count:1,components:{{"minecraft:item_model":"{ns}:stand_{c["film"]}"}}}},brightness:{{sky:15,block:9}}}}',
                                 f"execute as @e[type=minecraft:item_display,tag={ns}.stand_chest,distance=..0.5] run rotate @s ~ 0", f'summon minecraft:text_display ~ ~1.75 ~ {{Tags:["{ns}.stand"],billboard:"center",background:0,shadow:1b,text:{snbt({**cname(c), "color": "#F2D9A0"})}}}']
         fn[f"use/{cid}"] = [f"execute if predicate {ns}:sneaking run return run function {ns}:preview/{cid}",
-                            *([f"execute rotated ~ 0 positioned ^ ^ ^2.8 if block ~ ~ ~ #{ns}:open if block ~ ~1 ~ #{ns}:open rotated ~180 0 run return run function {ns}:ground/{cid}", f"execute rotated ~ 0 positioned ^ ^ ^1.6 rotated ~180 0 run function {ns}:ground/{cid}"] if c["open"] == "here" else [f"title @s actionbar {J(say('station', color='gray'))}"])]
+                            *([f"execute rotated ~ 0 positioned ^ ^ ^3.5 if block ~ ~ ~ #{ns}:open if block ~ ~1 ~ #{ns}:open rotated ~180 0 run return run function {ns}:ground/{cid}", f"execute rotated ~ 0 positioned ^ ^ ^2.2 rotated ~180 0 run function {ns}:ground/{cid}"] if c["open"] == "here" else [f"title @s actionbar {J(say('station', color='gray'))}"])]
         fn[f"ground/{cid}"] = ["# Down to the floor, three blocks at most, so the chest never hangs in the air on a slope.", *(f"execute if block ~ ~-{d} ~ #{ns}:open unless block ~ ~-{d + 1} ~ #{ns}:open align y positioned ~ ~-{d} ~ run return run function {ns}:open/{cid}" for d in (1, 2, 3)), f"function {ns}:open/{cid}"]
     # ---- the still chest of a station
     done = set()
@@ -262,14 +265,14 @@ def build(settings, folder=Path(".")):
 
     # ---- the root of a running show
     fn["claim"] = ["# As the root of a new show: whose it is and what is in it.", f"scoreboard players operation {S('id')} = #next {ns}.id", f"scoreboard players operation {S('win')} = #win {ns}.t", f"function {ns}:dress"]
-    fn["dress"] = [f"scoreboard players operation #show {ns}.t = {S('win')}", f"execute on passengers if entity @s[tag={ns}.prize] run function {ns}:show", f"execute on passengers run function {ns}:tint"]
+    fn["dress"] = [f"scoreboard players operation #show {ns}.t = {S('win')}", f"execute on passengers if entity @s[tag={part}prize] run function {ns}:show", f"execute on passengers run function {ns}:tint"]
     for c in crates:
         nums = [p["number"] for p in c["prizes"]]
         a, n = nums[0], len(nums)
         fn["dress"] += [f"execute if score {S('win')} matches {a}..{nums[-1]} run function {ns}:others/{c['id']}"]
         o = [f"execute store result score #step {ns}.t run random value 0..{n - 2}"]
         for k in range(1, 5):
-            who = f"execute on passengers if entity @s[tag={ns}.other_{k}] run"
+            who = f"execute on passengers if entity @s[tag={part}other_{k}] run"
             if k > n - 1: o.append(f"{who} item replace entity @s contents with minecraft:air"); continue
             # counting on from the winner over all the rest: never the winner, never one twice
             o += [f"scoreboard players operation #show {ns}.t = {S('win')}", f"scoreboard players remove #show {ns}.t {a}", f"scoreboard players set #far {ns}.t {k - 1}", f"scoreboard players operation #far {ns}.t += #step {ns}.t", f"scoreboard players set #n {ns}.t {n - 1}", f"scoreboard players operation #far {ns}.t %= #n {ns}.t",
@@ -277,7 +280,7 @@ def build(settings, folder=Path(".")):
         fn[f"others/{c['id']}"] = o
     fn["show"] = ["# As one display: puts on the prize with the number #show."] + [f"execute if score #show {ns}.t matches {p['number']} run item replace entity @s contents with {p['show']}" for p in everything] + ['data merge entity @s {item_display:"gui"}']
     tints = sorted({n for f in shots for part in f.parts if (n := part.name).startswith("tint_")})
-    fn["tint"] = [f"execute unless entity @s[tag=!{ns}.{t}] run function {ns}:paint" for t in tints]
+    fn["tint"] = [f"execute if entity @s[tag={part}{t}] run function {ns}:paint" for t in tints]
     by_colour = {}
     for p in everything: by_colour.setdefault(colour(p), []).append(p["number"])
     fn["paint"] = [f"execute if score #paint {ns}.t matches {n} run data modify entity @s item.components.\"minecraft:custom_model_data\" set value {{colors:[{col}]}}" for col, ns_ in by_colour.items() for n in ns_]

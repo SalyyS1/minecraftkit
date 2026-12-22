@@ -1,7 +1,7 @@
 """Pictures of a cutscene without Minecraft: a film strip with actors, bars and texts, a timeline and the path from above.
 
 Used by cutscene_kit.py preview. With a .schem of the place the strip shows the real blocks (map_render), without one a plain
-floor. Models and skins are drawn with their own textures, so size, place and timing can be judged. Light is only a guess.
+floor and a grey box for every target of a named move. Models and skins are drawn with their own textures, so size, place and timing can be judged. Light is only a guess.
 """
 from __future__ import annotations
 
@@ -166,8 +166,32 @@ def draw_model(view, a, t):
             view.box(low, high, turn @ R, base + turn @ (P + M @ (o - r.bones[bone].origin)), arts, glow)
 
 
-def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232)):
-    """One picture of the scene at tick t, as PIL image."""
+def dummy(wide, high):
+    """The side of a grey box, with a line every four blocks, so that its size can be read."""
+    art = np.full((max(8, round(high * 4)), max(8, round(wide * 4)), 4), 255, np.uint8)
+    art[..., :3] = (201, 194, 180)
+    for k in range(0, art.shape[0], 16): art[-1 - k, :, :3] = (170, 162, 147)
+    for k in range(0, art.shape[1], 16): art[:, k, :3] = (186, 178, 163)
+    art[:2], art[-2:], art[:, :2], art[:, -2:] = ((112, 104, 92, 255),) * 4
+    return art
+
+
+def draw_target(view, shot):
+    """A plain box as large as the thing the shot is about; for a dolly the two sides of the street."""
+    middle, size, kind = shot.goal
+    boxes = [(middle, size * .62, size)]
+    if kind == "dolly":
+        f = (shot.pos[-1] - shot.pos[0]) * [1, 0, 1]
+        f /= max(1e-6, np.linalg.norm(f))
+        boxes = [(middle + f * k * 9 + np.array([-f[2], 0, f[0]]) * side + [0, 3.5, 0], 6, 7) for k in range(-int(size // 14), int(size // 14) + 1) for side in (-7.5, 7.5)]
+    for mid, wide, high in boxes:
+        half = np.array([wide, high, wide]) / 2
+        wall = dummy(wide, high)
+        view.box(-half, half, np.eye(3), mid, {f: wall if f not in ("up", "down") else dummy(wide, wide) for f in FACES})
+
+
+def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232), gui=4):
+    """One picture of the scene at tick t, as PIL image. gui: the player's GUI scale in a window of 1920x1080."""
     eye, (yaw, pitch) = x.pos[t], x.rot[t]
     view = View(eye, yaw, pitch, size)
     if renderer is not None:
@@ -177,8 +201,12 @@ def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232)):
         view.color = renderer.view(f"eye:{ck_eye[0]:.4f}:{ck_eye[1] - lift:.4f}:{ck_eye[2]:.4f}:{yaw:.3f}:{pitch:.3f}", size, sky).astype(float)
         view.far = np.concatenate(renderer.depths).reshape(size[1], size[0])
     else:
-        feet = [a.pos[t][1] for a in x.actors.values()]
+        feet, goals = [a.pos[t][1] for a in x.actors.values()], {(*s.goal[0], s.goal[1], s.goal[2] == "dolly"): s for s in x.shots if s.goal}.values()
+        feet = feet or [s.goal[0][1] - (0 if s.goal[2] == "dolly" else s.goal[1] / 2) for s in goals]
         view.floor(min(feet) if feet else min(0 if x.here else 1e9, x.pos[:, 1].min() - 2))
+        now = next(s.goal for s in x.shots if s.start <= t < s.start + s.n)
+        for s in goals:
+            if (s.goal[2] == "dolly") == bool(now and now[2] == "dolly"): draw_target(view, s)   # houses only in the shot along the street
     for a in x.actors.values():
         if not a.start <= t < a.stop: continue
         if a.kind == "model": draw_model(view, a, t)
@@ -189,7 +217,7 @@ def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232)):
         from PIL import ImageColor
         img = Image.blend(img, Image.new("RGB", size, ImageColor.getrgb(x.color)), dark)
     draw, w, h = ImageDraw.Draw(img), *size
-    unit = h / 360                                                # the screen of a player with 360 GUI pixels in height
+    unit = h / (1080 / gui)                                       # titles and bars grow with the GUI scale of the player
     if x.raw.get("bars", True):
         draw.rectangle((0, 0, w, ck.BAR_HEIGHT * unit), fill="black"); draw.rectangle((0, h - ck.BAR_HEIGHT * unit, w, h), fill="black")
     cap = next((c for c in reversed(x.captions) if c[0] <= t < c[1]), None)
@@ -231,7 +259,7 @@ def moments(x, count):
     return out
 
 
-def sheet(x, out, m=None, frames=9, tint=None, size=(416, 234), folder=None):
+def sheet(x, out, m=None, frames=9, tint=None, size=(416, 234), folder=None, gui=4):
     out = Path(out)
     renderer = None
     if m is not None and not x.here:
@@ -247,7 +275,7 @@ def sheet(x, out, m=None, frames=9, tint=None, size=(416, 234), folder=None):
     write(page, f"{x.id}  {x.n / RATE:g} s", gap, 17, INK, "bold", None, 0)
     for k, t in enumerate(ticks):
         px, py = gap + k % cols * (size[0] + gap), top + k // cols * (size[1] + 22)
-        page.paste(frame(x, t, size, renderer, folder), (px, py))
+        page.paste(frame(x, t, size, renderer, folder, gui=gui), (px, py))
         shot = next(i for i, s in enumerate(x.shots) if s.start <= t < s.start + s.n)
         draw.rectangle((px, py + size[1] + 3, px + 7, py + size[1] + 12), fill=SHOT_COLORS[shot % len(SHOT_COLORS)])
         write(page, f"{t / RATE:.1f} s  shot {shot + 1}, {x.shots[shot].name}", px + 13, py + size[1] + 7, INK, "text", None, 0)

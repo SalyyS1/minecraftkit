@@ -439,7 +439,7 @@ class LanguageTest(unittest.TestCase):
                 self.assertNotIn(sk.MOODS[m]["about"]["en"], raw)
         said = "".join(v for k, v in data.items() if k.endswith(".mcfunction"))
         self.assertIn("Đang là Bão Kéo Tới rồi.", said)
-        self.assertIn("Khu a chưa được tải", said)
+        self.assertIn("Khu a chưa tải xong", said)
         for en, vi in sk.TEXT.values():
             self.assertNotEqual(en, vi)
             self.assertEqual(en.count("{}"), vi.count("{}"))
@@ -478,7 +478,7 @@ class AreaTest(unittest.TestCase):
         self.assertEqual(biome["effects"]["grass_color"], sk.MOODS["ember_dusk"]["grass"])
         self.assertTrue(set(biome["attributes"]) <= set(sk.ATTRIBUTES))
         self.assertEqual(plan.moods, [])
-        lines = [l for l in data["data/lab/function/area/market/on.mcfunction"].splitlines() if " fillbiome " in l]
+        lines = [l for l in data["data/lab/function/area/market/on_paint.mcfunction"].splitlines() if " fillbiome " in l]
         cells = 0
         for l in lines:
             p = [int(v) for v in re.search(r"fillbiome (.*) lab:ember_dusk_1800$", l)[1].split()]
@@ -487,7 +487,22 @@ class AreaTest(unittest.TestCase):
             self.assertFalse(any(v % 4 for v in (*p[:3], *size)))
             cells += np.prod(size)
         self.assertEqual(cells, 72 * 52 * 72)                 # -8..63, 60..111, 0..71 without gaps or overlaps
-        self.assertIn("minecraft:plains", data["data/lab/function/area/market/off.mcfunction"])
+        self.assertIn("minecraft:plains", data["data/lab/function/area/market/off_paint.mcfunction"])
+
+    def test_a_large_area_loads_its_own_chunks_and_lets_them_go(self):
+        """Without this nothing happened in areas wider than the simulation distance."""
+        _, data, _ = sk.build({"namespace": "lab", "areas": [{"name": "a", "mood": "ember_dusk", "from": [-88, 40, -80], "to": [-9, 140, 80]}]})
+        on, paint, loaded = (data[f"data/lab/function/area/a/{n}.mcfunction"] for n in ("on", "on_paint", "loaded"))
+        added = re.findall(r"forceload add (.*)", on)
+        self.assertEqual(added, re.findall(r"forceload remove (.*)", paint))
+        chunks = set()
+        for box in added:
+            x, z, x2, z2 = map(int, box.split())
+            chunks |= {(cx, cz) for cx in range(x // 16, x2 // 16 + 1) for cz in range(z // 16, z2 // 16 + 1)}
+        self.assertEqual({(int(x) // 16, int(z) // 16) for x, z in re.findall(r"unless loaded (-?\d+) \d+ (-?\d+)", loaded)}, chunks)
+        self.assertTrue({(-6, -5), (-1, 5)} <= chunks)
+        self.assertIn("schedule function lab:area/a/on_paint", on)
+        self.assertNotIn("@s", paint)                         # a scheduled function has no player
 
     def test_no_ice_or_snow_on_somebodys_map(self):
         for m in sk.MOODS:
@@ -516,6 +531,23 @@ class PictureTest(unittest.TestCase):
         self.assertEqual(look("aurora_winter", 3.5), "east")
         self.assertEqual(look("moon_festival", 20.5), "east")   # the moon
         self.assertEqual((look("ember_dusk", 17.8), look("jade_morning", 6.6)), ("west", "east"))
+
+    def test_the_ordinary_moon_never_pushes_a_drawn_one_out(self):
+        festival = sk.png(sky_art.moon("festival"))
+        art = "assets/minecraft/textures/environment/celestial/moon/"
+        for moods in (["clear_day", "moon_festival"], ["moon_festival", "clear_day"], list(sk.MOODS), ["clear_day", *EIGHT]):
+            plan, data, pack = sk.build({"moods": moods})
+            self.assertEqual(pack[art + plan.moon_slot["festival"] + ".png"], festival, moods)
+            seen = data["data/sky/timeline/mood.json"]["tracks"][V + "moon_phase"]["keyframes"]
+            self.assertIn(plan.moon_slot["festival"], [k["value"] for k in seen])
+        plan, _, pack = sk.build({"moods": ["clear_day", "moon_festival"]})
+        self.assertEqual(pack[art + plan.moon_slot["plain"] + ".png"], sk.png(sky_art.moon("plain")))
+
+    def test_the_storm_is_dark_but_not_murky(self):
+        storm = sky_art.State(sk.Mood("storm_front", sk.MOODS["storm_front"]), sk.ticks(13))
+        self.assertGreater(storm.end, 200)                    # the first version was solid fog at 96 blocks
+        self.assertLess(float(storm.haze(50)), .35)
+        self.assertGreater(storm.fog[2], storm.fog[0])        # slate, not olive
 
     def test_strip_and_view(self):
         ember, storm = (sk.Mood(m, sk.MOODS[m]) for m in ("ember_dusk", "storm_front"))

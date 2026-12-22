@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REFERENCE = ROOT / "data" / "mythic-reference.json"
 MAX_HEALTH = 1024              # attribute.maxHealth.max in spigot.yml until the owner raises it
 PRIORITY_SKILL = 20            # ModelEngine: a skill clip lies above idle and walk
+NO_CULL = "cullconfig{verticalcull=false;backcull=false;blockedcull=false} @self ~onSpawn"
 FONT_COLOURS = {"RED": (229, 57, 53), "YELLOW": (255, 193, 46), "BLUE": (70, 170, 240), "GREEN": (110, 190, 80),
                 "PURPLE": (150, 80, 210), "PINK": (240, 120, 180), "WHITE": (235, 235, 235)}
 
@@ -272,6 +273,7 @@ class Marks:
         self.mobs[name] = {
             "Template": self.prefix,
             "Skills": [f"model{{mid={model};scale={number(scale)};hitbox=false;damagetint=false;showhitbox=false}} @self ~onSpawn",
+                       NO_CULL,                                     # a mark lies on the floor, which counts as hidden behind blocks
                        f"state{{mid={model};s=warn;sp={number(20 / max(1, warn))};li=0;lo=0}} @self ~onSpawn",
                        f"remove{{delay={stay}}} @self ~onSpawn"]}
         return name
@@ -367,6 +369,8 @@ def blueprint(model, data) -> dict:
     for clip in out.get("animations", []):
         if clip["name"] == "death":
             clip["loop"] = "hold"
+        # a single clip holds the whole pose; without this flag ModelEngine multiplies it with idle, where all effect bones have scale 0
+        clip["override"] = clip.get("loop") != "loop"
     out["name"] = data["id"]
     return out
 
@@ -530,7 +534,7 @@ def boss(data, model, lang="en", pack="MCKitBosses", marks=None, warn=1.0, healt
         skills[f"{prefix}_Hurt"] = {"Cooldown": 1.5, "Conditions": ["offgcd true"], "Skills": lines}
     health = float(data["health"])
     near = data["hitbox"][0] / 2 + 2
-    trigger = [f"model{{mid={mid};scale={number(data.get('scale', 1))};usestatemachine=true;damagetint=true;radius=96}} @self ~onSpawn",
+    trigger = [f"model{{mid={mid};scale={number(data.get('scale', 1))};usestatemachine=true;damagetint=true;radius=96}} @self ~onSpawn", NO_CULL,
                "bodyrotation{playermode=true} @self ~onSpawn",
                f"skill{{s={prefix}_Enter}} @self ~onSpawn",
                f"randomskill{{skills={','.join(chances)}}} @target ~onTimer:10"]

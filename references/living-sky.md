@@ -48,7 +48,7 @@ A sky is part of the world registries. **`/reload` never loads or changes it**: 
 | `/function sky:hold`, `sky:go` | stop the hour, let it run; may be said during a change |
 | `/function sky:menu` | all moods at their show hour, all hours, stop and go; a second page keeps the hour |
 | `/function sky:random`, `sky:every_day/on` | a random mood now, or a new one after every night |
-| `/function sky:area/NAME/on`, `off` | an area; somebody must stand near, only loaded chunks change |
+| `/function sky:area/NAME/on`, `off` | an area; it force-loads its chunks for about a second and releases them, so nobody has to stand there |
 | `/function sky:remove` | gives clock and weather back; then take the pack out and restart |
 
 **Storm for a boss.** On spawn, from the console: `function sky:scene/storm_front`, then `function sky:hold`. On death: `function sky:go`, then `function sky:mood/NAME`.
@@ -116,7 +116,7 @@ Read out of the 1.21.11 server and client code. Seen in a running client: colour
 
 ## Pitfalls
 
-The first five happened while this was built, the others follow from the code.
+The first ten happened while this was built, the others follow from the code.
 
 | Seen | Reason | Do |
 |---|---|---|
@@ -125,6 +125,11 @@ The first five happened while this was built, the others follow from the code.
 | The storm mood is on, but no rain | the hour is dry: moods have their weather at fixed hours | `scene/NAME` instead of `mood/NAME` |
 | "Confirm Command Execution" on every button of a menu | the button ran an operator command | the kit's menu sends a trigger; do the same in own menus |
 | Specks of the last mood in the picture | particles live for several seconds after a change | wait ten seconds before a screenshot |
+| Storm without a drop of rain | the biome has `has_precipitation: false` (desert, savanna, many custom biomes) | paint the arena with a rainy biome first, or live with a dry storm |
+| Storm is olive mud, nothing to see at 50 blocks | rain moves the start of the fog 160 blocks nearer and its end 256 | in wet hours `near` about 140 and `haze` about 480; horizon nearly white with a little blue |
+| Drawn moon does not appear | the game has eight moon pictures; two moods had the same | the kit gives each drawn moon its own; `plain` yields and may show the festival moon |
+| Area command does nothing | `if loaded` is true only within the simulation distance of a player | `forceload` first, test, paint, release, as the kit does. It also releases chunks you had force-loaded there yourself |
+| Menu labels look switched off | grey text on the grey button | white, or a light warm tone |
 | Nothing changed after `/reload` | registries load at world start | restart, join again |
 | An area shows grass but not its sky | the dimension has a mood of its own, which lies above the biome | areas in a normal world, moods in their own dimension |
 | Area keeps its colour at the edge | the border is blended | make the box 12 blocks larger than the place, also upwards |

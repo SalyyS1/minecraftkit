@@ -107,6 +107,7 @@ def middle(lang, kind):
                     (-6, 1, "spruce_log[axis=z]"), (-6, 2, "spruce_log[axis=z]"), (6, 2, "jukebox")):
         if m.get(x, G, z) == "air" and abs(z) > 0:
             m.set(x, G, z, b)
+    sk.chest(m, 5, G, -2, "camp_maps", "west")                                # the way to the shrine is in every camp
     if m.get(-5, G + 1, -4) == "air":
         m.set(-5, G + 1, -4, "lantern")
     m.set(-2, G, 6 * side, "spruce_sign[rotation=%d]" % (8 if side > 0 else 0), data=sign(lang, ("Sit down.", "Soup is free,", "stories are", "one emerald."), ("Ngồi đi.", "Canh miễn phí,", "chuyện kể thì", "một ngọc.")))
@@ -409,4 +410,4 @@ def camp(kit, lang):
     kit.place("traders_camp", {"en": "The Traders' Camp", "vi": "Trại Buôn Dọc Đường"}, {
         "start": [middle(lang, k) for k in ("umbrella", "two umbrellas", "old tree")], "ways_maps": [path(lang, 0, "maps"), path(lang, 1, "maps")], "ways": [path(lang, k) for k in range(3)], "maps": [merchant(lang, "maps")],
         "plots": [merchant(lang, "cloth"), merchant(lang, "herbs"), repair(lang), bell_tent(lang, 0), bell_tent(lang, 1), pen(lang), cook(lang)]}, hint={"en": "Soup is free, stories cost an emerald", "vi": "Canh miễn phí, chuyện kể một viên ngọc"},
-        where="plains", every=480, size=4, reach=48, age=(), chests="camp", icon="bell", needs=("maps", "plots"))
+        where="plains", every=480, size=4, reach=48, age=(), chests="camp", icon="bell", needs=("plots",))

@@ -639,7 +639,7 @@ class Kit:
                            "processors": f"{ns}:{at}" if ageing else "minecraft:empty", **({"override_liquid_settings": "ignore_waterlogging"} if p.dry else {})}
                     if q.legs:
                         out[f"{d}/structure/{at}_legs.nbt"] = self.legs_template(p, q)
-                        down = {"processor_type": "minecraft:gravity", "heightmap": "OCEAN_FLOOR_WG", "offset": -1}
+                        down = {"processor_type": "minecraft:gravity", "heightmap": "OCEAN_FLOOR", "offset": -1}
                         out[f"{d}/worldgen/processor_list/{at}_legs.json"] = {"processors": [down, *(a for a in ageing if a["processor_type"] == "minecraft:rule")]}
                         one = {"element_type": "minecraft:list_pool_element", "projection": "rigid", "elements": [{**one, "location": f"{ns}:{at}_legs", "processors": f"{ns}:{at}_legs"}, one]}
                     elements.append({"weight": q.weight, "element": one})
@@ -1041,7 +1041,7 @@ class Site:
         void = np.array([k == 0 or t.startswith(("water", "lava")) or bool(mb._PLANTS.search(t.partition("[")[0])) for k, t in enumerate(m.palette)])
         for i, p in enumerate(self.puts):
             floor = p.piece.feet - 1 + p.at[1]
-            if p.piece.follow or not 0 < floor < m.h or self.place.ground not in ("surface", "water") or p.piece.box[1] + p.at[1] < floor - 24 and p.pool != "start":
+            if p.piece.follow or not 0 < floor < m.h or self.place.ground not in ("surface", "water") or self.place.ground == "water" and p.pool != "start":
                 continue
             low, deep, at = 0, 0, None
             for z, x in np.argwhere((self.owner[floor] == i) & (m.a[floor] > 0)).tolist():
@@ -1083,6 +1083,9 @@ class Site:
                 ok[k] = ok.get(k) or self.m._feet(self.seen, v) is not None
             if ok and all(ok.values()):
                 break
+        for k in [k for k, good in ok.items() if not good]:         # a cliff may part a place: it is enough when a way leads out of the picture
+            seen = self.m.reach(goals[k])
+            ok[k] = bool(seen[:, 0].any() or seen[:, -1].any() or seen[:, :, 0].any() or seen[:, :, -1].any())
         return [f"closed: nobody can walk to {k} at {goals[k][0]} {goals[k][1]} {goals[k][2]}" for k, good in ok.items() if not good]
 
     def _flooded(self):
@@ -1266,6 +1269,7 @@ def _dug_up(place: Place, puts: list, region) -> Site | None:
     for p in puts:
         for v in getattr(p.piece.m, "locks", {}).values():
             m.box(*site.spot(p, v["box"][:3]), *site.spot(p, v["box"][3:]), "air")
+    m.a[((owner < 0) | dry) & np.array(["_leaves" in t for t in m.palette])[m.a]] = 0      # nobody is stopped by a tree in front of a door
     return site
 
 

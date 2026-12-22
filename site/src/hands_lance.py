@@ -23,9 +23,18 @@ def spiral(f, p, u, v, w, hh):
 m.cube("pole", "shaft", (-1.5, -1, -62), (1.5, 2, -14), spiral)
 m.cube("pole", "butt", (-2, -1.5, 4), (2, 2.5, 20), bar(LACQUER, 2, [(16, 20), (9, 10)], BRASS))
 m.cube("pole", "grip", (-1.5, -1, -8), (1.5, 2, 4), cord(TEAL, 2))
-# hand guard: three stairs of brass and steel in front of the fist
-for k, (r, z0, z1, ramp_) in enumerate(((6, -10, -8, BRASS), (5, -12, -10, STEEL), (4, -14, -12, STEEL), (3, -16, -14, BRASS))):
-    m.cube("pole", f"guard{k}", (-r, .5 - r + (k > 9), z0), (r, .5 + r, z1), plain(ramp_, 2))
+# hand guard: eight-sided stairs, brass rim around red lacquer on the side of the holder
+def shield(f, p, u, v, w, hh):
+    if f != "south": return pick(BRASS, 3 if f == "up" else 1 if f == "down" else 2)
+    d = max(abs(p[0]), abs(p[1] - .5), (abs(p[0]) + abs(p[1] - .5)) * .7071)
+    return pick(BRASS, 3 if p[1] > .5 else 2) if d > 4.6 else pick(LACQUER, 1 if d > 3.6 else 2 + (p[1] > .5)) if d > 2.4 else BRASS[1]
+
+
+m.drum("pole", "guard0", (0, .5), 5.5, -10, -8, shield, axis=2)
+for k, (r, z0, z1, ramp_) in enumerate(((4.5, -12, -10, STEEL), (3.5, -14, -12, STEEL), (2.5, -16, -14, BRASS)), 1):
+    m.drum("pole", f"guard{k}", (0, .5), r, z0, z1, plain(ramp_, 2), axis=2)
+
+
 def head(bone):
     m.cube(bone, "collar", (-2.5, -2, -65), (2.5, 3, -61), plain(BRASS, 2))
     for k, (w_, h_, z0, z1) in enumerate(((2, 1, -70, -65), (3, 1, -75, -70), (2, 1, -80, -75), (1, 1, -85, -80))):

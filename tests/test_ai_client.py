@@ -274,7 +274,7 @@ class Preparing(unittest.TestCase):
             self.assertFalse(ai_client.allowed([{"action": "allow", "os": {"name": "linux"}}]))
             self.assertFalse(ai_client.allowed([{"action": "allow"}, {"action": "disallow", "os": {"name": "osx"}}]))
             self.assertTrue(ai_client.fitting("org.lwjgl:lwjgl:3.3.3:natives-macos-arm64"))
-            self.assertFalse(ai_client.fitting("org.lwjgl:lwjgl:3.3.3:natives-macos"))
+            self.assertTrue(ai_client.fitting("com.mojang:jtracy:1.0.37:natives-macos"))
         with mock.patch.object(ai_client, "system", return_value="windows"), mock.patch.object(ai_client.platform, "machine", return_value="AMD64"):
             self.assertTrue(ai_client.fitting("org.lwjgl:lwjgl:3.3.3:natives-windows"))
             self.assertFalse(ai_client.fitting("org.lwjgl:lwjgl:3.3.3:natives-windows-arm64"))

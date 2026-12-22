@@ -116,7 +116,7 @@ BIOME_COLOURS = {"grass": "grass_color", "leaves": "foliage_color", "dry_leaves"
 LANGUAGES = ("en", "vi")
 TEXT = {                         # everything players read; names and descriptions of the moods stand in sky_moods.py
     "there": ("{} is already there.", "Đang là {} rồi."),
-    "lost": ("Area {} is not loaded. Stand inside it and try again.", "Khu {} chưa được tải. Hãy đứng vào trong khu rồi thử lại."),
+    "lost": ("Area {} could not be loaded within 30 seconds. Run the command again.", "Khu {} chưa tải xong sau 30 giây. Hãy gõ lại lệnh."),
     "gone": ("The sky has stopped. Take the data pack out of the world folder and restart the server.", "Bầu trời đã tắt. Hãy lấy datapack ra khỏi thư mục world rồi khởi động lại server."),
     "title": ("The sky", "Bầu trời"),
     "ask": ("The sky changes behind mist, then the clock runs to its best hour.", "Trời đổi trong màn sương, rồi thời gian chạy tới giờ đẹp nhất."),
@@ -364,6 +364,7 @@ class Plan:
         self.weather = any("weather" in m.steps for m in self.moods)
         self.every_day = bool(config.get("every_day", False))
         self.sun = config.get("sun", "gold")
+        self.moon_slot = self._moon_slots()
         # Every mood has a pair of days in three versions (normal, mist closing, mist opening). The version comes from a second
         # timeline that is three pairs long, so the number of moods must not be a multiple of three.
         self.slots = list(self.moods) + ([self.moods[0]] if self.moods and len(self.moods) % 3 == 0 else [])
@@ -384,6 +385,16 @@ class Plan:
         if max(h - l for l, h in zip(low, high)) > 512:
             raise SkyError(f"area {name}: larger than 512 blocks on one side. For so much, use a dimension of its own.")
         return {"name": name, "mood_id": a["mood"], "low": low, "high": high, "restore": a.get("restore", "minecraft:plains"), "at": a.get("at")}
+
+    def _moon_slots(self) -> dict[str, str]:
+        """Drawn moon -> its place among the eight moon pictures of the game. Nine moons exist: the ordinary one takes a free place,
+        and where none is left it shares the picture of the festival. It must never push a drawn moon out."""
+        used = list(dict.fromkeys(m.moon for m in [*self.moods, *(a["mood"] for a in self.areas)]))
+        slots = {m: MOON_SLOT[m] for m in used if m != "plain"}
+        if "plain" in used:
+            free = [p for p in PHASES if p not in slots.values()]
+            slots["plain"] = free[0] if free else MOON_SLOT["plain"]
+        return slots
 
     def say(self, key: str, *values) -> str:
         return TEXT[key][LANGUAGES.index(self.language)].format(*values)
@@ -447,7 +458,7 @@ def mood_timeline(plan: Plan) -> dict:
             keys += [(i * 2 * DAY + t, step_value(mood, name, t)) for t in at]
         tracks[attribute] = step_track(keys)
     every = lambda pick: step_track([(i * 2 * DAY, pick(m)) for i, m in enumerate(plan.slots)])
-    tracks[V + "moon_phase"] = every(lambda m: MOON_SLOT[m.moon])
+    tracks[V + "moon_phase"] = every(lambda m: plan.moon_slot[m.moon])
     tracks["minecraft:audio/background_music"] = every(lambda m: background_music(m.spec.get("music")))
     return {"period_ticks": period, "tracks": tracks}
 
@@ -526,12 +537,12 @@ def clock_angle(tick: float) -> float:
     return 360 * bend(lo, .241, .759)
 
 
-def area_biome(mood: Mood, h: float) -> dict:
+def area_biome(mood: Mood, h: float, moon: str | None = None) -> dict:
     """The mood at one hour as a biome. In a world with a normal day the game darkens these colours at night by itself."""
     t, rains, mood = ticks(h), "weather" in mood.steps, dried(mood)
     attributes = {a: tone(mood.at(n, t), kind) for n, (a, kind, *_) in CURVES.items()}
     angle = round(clock_angle(t), 2)
-    attributes |= {V + "sun_angle": angle, V + "star_angle": angle, V + "moon_angle": round((angle + 180) % 360, 2), V + "moon_phase": MOON_SLOT[mood.moon],
+    attributes |= {V + "sun_angle": angle, V + "star_angle": angle, V + "moon_angle": round((angle + 180) % 360, 2), V + "moon_phase": moon or MOON_SLOT[mood.moon],
                    V + "ambient_particles": step_value(mood, "particles", t), "minecraft:audio/ambient_sounds": step_value(mood, "sound", t),
                    "minecraft:audio/background_music": background_music(mood.spec.get("music"))}
     if mood.spec.get("water_fog"):
@@ -567,11 +578,23 @@ def functions(plan: Plan) -> dict[str, list[str]]:
         fn |= weather_functions(plan, obj, here)
     for a in plan.areas:
         ident = area_id(plan, a)
-        corners = [f"if loaded {x} {a['low'][1]} {z}" for x in (a["low"][0], a["high"][0]) for z in (a["low"][2], a["high"][2])]
-        guard = f"execute in {dim} unless function {ns}:area/{a['name']}/loaded run return run " + say(plan.say("lost", a["name"]), "red")
-        fn[f"area/{a['name']}/loaded"] = [f"execute {' '.join(corners)} run return 1", "return fail"]
+        # "if loaded" is true only close to a player (simulation distance), so a larger area could never pass. The area holds its own
+        # chunks for a moment instead, waits for them, paints, and lets go. Nobody has to stand there.
+        boxes, name = list(tiles(a["low"], a["high"])), f"{ns}:area/{a['name']}"
+        columns = list(dict.fromkeys((p[0], p[2], q[0], q[2]) for p, q in boxes))
+        hold = [f"{here}forceload {{}} {x} {z} {x2} {z2}" for x, z, x2, z2 in columns]
+        spots = [f"execute in {dim} unless loaded {x} {a['low'][1]} {z} run return fail" for x, z in dict.fromkeys(
+            (cx * 16, cz * 16) for x, z, x2, z2 in columns for cx in range(x // 16, x2 // 16 + 1) for cz in range(z // 16, z2 // 16 + 1))]
+        fn[f"area/{a['name']}/loaded"] = [*spots, "return 1"]
         for word, biome in (("on", ident), ("off", a["restore"])):
-            fn[f"area/{a['name']}/{word}"] = [guard] + [f"{here}fillbiome {' '.join(map(str, p))} {' '.join(map(str, q))} {biome}" for p, q in tiles(a["low"], a["high"])]
+            other = "off" if word == "on" else "on"
+            fn[f"area/{a['name']}/{word}"] = [f"scoreboard objectives add {obj} dummy", *(h.format("add") for h in hold), f"schedule clear {name}/{other}_paint",
+                                              f"scoreboard players set #{a['name']} {obj} 0", f"schedule function {name}/{word}_paint 5t"]
+            fn[f"area/{a['name']}/{word}_paint"] = [
+                f"scoreboard players add #{a['name']} {obj} 1",
+                f"execute if score #{a['name']} {obj} matches ..60 unless function {name}/loaded run return run schedule function {name}/{word}_paint 10t",
+                f"execute unless function {name}/loaded run tellraw @a {json.dumps({'text': plan.say('lost', a['name']), 'color': 'red'}, ensure_ascii=False)}",
+                *(f"{here}fillbiome {' '.join(map(str, p))} {' '.join(map(str, q))} {biome}" for p, q in boxes), *(h.format("remove") for h in hold)]
     return fn
 
 
@@ -762,9 +785,9 @@ def build(config: dict) -> tuple[Plan, dict, dict]:
         data[f"data/{space}/dimension/{path}.json"] = {"type": dim, "generator": {"type": "minecraft:flat", "settings": {
             "biome": "minecraft:plains", "features": False, "lakes": False, "structure_overrides": [], "layers": layers}}}
     for a in plan.areas:
-        data[f"data/{ns}/worldgen/biome/{area_id(plan, a).split(':')[1]}.json"] = area_biome(a["mood"], a["hour"])
+        data[f"data/{ns}/worldgen/biome/{area_id(plan, a).split(':')[1]}.json"] = area_biome(a["mood"], a["hour"], plan.moon_slot[a["mood"].moon])
     import sky_art
-    moons = {MOON_SLOT[m.moon]: m.moon for m in [*(a["mood"] for a in plan.areas), *reversed(plan.moods)]}
+    moons = {slot: name for name, slot in sorted(plan.moon_slot.items(), key=lambda e: e[0] != "plain")}     # a drawn moon beats the plain one
     art = "assets/minecraft/textures/environment/celestial/"
     pack = {"pack.mcmeta": {"pack": {"description": "Sun and moons of the living sky", "min_format": RESOURCE_FORMAT, "max_format": 75}},
             art + "sun.png": png(sky_art.sun(plan.sun))}
@@ -783,14 +806,14 @@ def menus(plan: Plan) -> dict[str, dict]:
                 "action": {"type": "minecraft:run_command", "command": f"trigger {plan.ns}.pick set {number[run]}"}}
 
     def page(ask, actions, **more):
-        return {"type": "minecraft:multi_action", "title": plan.say("title"), "body": {"type": "minecraft:plain_message", "contents": ask, "width": 300}, "columns": 3,
+        return {"type": "minecraft:multi_action", "title": plan.say("title"), "body": {"type": "minecraft:plain_message", "contents": ask, "width": 370}, "columns": 3,
                 "can_close_with_escape": True, "after_action": "close", "actions": actions, **more}
     show = lambda label, tip, name: {"label": label, **({"tooltip": tip} if tip else {}), "width": 122, "action": {"type": "minecraft:show_dialog", "dialog": f"{plan.ns}:{name}"}}
     moods = plan.moods if len(plan.moods) > 1 else []
     first = [button(m.title, f"{m.about} {plan.say('runs', clock(m.hour))}", "scene/" + m.id) for m in moods]
-    first += [button(plan.say(n), plan.say("runs", clock(h)), "hour/" + n, "gray") for n, h in HOURS.items()]
+    first += [button(plan.say(n), plan.say("runs", clock(h)), "hour/" + n, "#F2D583") for n, h in HOURS.items()]
     first += [show(plan.say("keep"), plan.say("keep_tip"), "menu_keep")] if moods else []
-    first += [button(plan.say("stop"), plan.say("stop_tip"), "hold", "gray"), button(plan.say("go"), plan.say("go_tip"), "go", "gray")]
+    first += [button(plan.say("stop"), plan.say("stop_tip"), "hold"), button(plan.say("go"), plan.say("go_tip"), "go")]
     out = {"menu": page(plan.say("ask" if moods else "ask_hour"), first)}
     if moods:
         out["menu_keep"] = page(plan.say("keep_tip"), [button(m.title, m.about, "mood/" + m.id) for m in moods], exit_action=show(plan.say("back"), "", "menu"))
@@ -943,7 +966,7 @@ def main(argv=None) -> int:
                 if not plan.create and not plan.dim.startswith("minecraft:"):
                     print(f"{plan.dim} is your own dimension: run `sky_kit.py attach` on its dimension_type file, otherwise nothing changes there.")
             for x in plan.areas:
-                print(f"Area {x['name']}: stand in it, /function {plan.ns}:area/{x['name']}/on, back with .../off")
+                print(f"Area {x['name']}: /function {plan.ns}:area/{x['name']}/on, back with .../off")
     except SkyError as e:
         print(f"sky_kit: {e}", file=sys.stderr)
         return 2

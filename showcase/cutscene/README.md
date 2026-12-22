@@ -4,8 +4,8 @@ Two short films inside Minecraft Java 1.21.11: a tour for new players and the en
 
 | File | What it is |
 |---|---|
-| `tour-datapack.zip`, `tour-resourcepack.zip` | 25 seconds over the spring island of the Four Seasons spawns. Mira the gardener walks up and talks. Starts by itself for new players |
-| `boss-datapack.zip`, `boss-resourcepack.zip` | 14 seconds: Crescent Horn rises, walks to the players and roars. Plays wherever you start it |
+| `tour-datapack.zip`, `tour-resourcepack.zip` | 23 seconds over the spring island of the Four Seasons spawns. Mira the gardener walks up and talks. Starts by itself for new players |
+| `boss-datapack.zip`, `boss-resourcepack.zip` | 15 seconds: Crescent Horn rises, walks to the players, roars and stares into the camera. Afterwards he stands there. Plays wherever you start it |
 | `tour.json`, `boss.json`, `mira.png`, `boss_beast.bbmodel` | what the packs were made from: change them and build again |
 
 ## Install
@@ -22,12 +22,12 @@ Two short films inside Minecraft Java 1.21.11: a tour for new players and the en
 | `/function tour:play/welcome` | operator | the tour for yourself |
 | `/execute positioned X Y Z rotated 0 0 run function boss:near/crescent_horn` | operator, command block | the entrance for everybody within 40 blocks. The boss walks from 10 blocks behind this place towards the south. Needs 20 free blocks ahead and 12 behind |
 | `/function boss:check/crescent_horn` | operator | says when the camera would be inside a block here |
-| `/function tour:stop_all`, `boss:stop_all` | operator | everybody out at once |
+| `/function tour:stop_all`, `boss:stop_all` | operator | everybody out at once; the boss who was left standing goes too |
 | `/function tour:uninstall`, `boss:uninstall` | operator | before you delete the pack |
 
-Sneaking skips. Afterwards everybody stands where he stood, with his game mode and flight.
+Sneaking skips. Afterwards everybody stands where he stood, with his game mode and flight. If several new players join during a tour, they wait for its end and then see the next one together.
 
-To let the fight begin, add a line to the scene in `boss.json`. It runs once when the film is over, also when everybody skips:
+After the scene the boss only stands there (`"stay": true` in `boss.json`), until the next showing, `boss:stop_all`, `/reload` or a restart. To let a fight begin, take that line out and summon your own mob. The command runs once when the film is over, also when everybody skips:
 
 ```json
 "finish": ["summon minecraft:ravager ^ ^ ^-2"]
@@ -38,10 +38,12 @@ To let the fight begin, add a line to the scene in `boss.json`. It runs once whe
 You need Python 3.10 or newer with numpy and Pillow, and a clone of the kit:
 
 ```
-python scripts/cutscene_kit.py moves scene.json --target 43 76 -33 --size 34 --moves reveal,orbit,approach
-python scripts/cutscene_kit.py preview look.jpg scene.json
+python scripts/cutscene_kit.py moves scene.json --target 43 76 -33 --size 34 --moves reveal,orbit,approach --map spawn.schem
+python scripts/cutscene_kit.py preview look.jpg scene.json --map spawn.schem
 python scripts/cutscene_kit.py pack out scene.json
 ```
+
+`--map` is a WorldEdit file of the place (`//copy`, `//schem save spawn`). With it the script looks for sides with a clear view and leaves out moves that would fly through blocks; without it grey boxes stand for the targets in the preview.
 
 Or tell your assistant: "Make a flight around our castle at 120 80 -40 with the name of the server at the end." All fields of the JSON file are in `references/cutscenes.md`.
 
@@ -53,6 +55,7 @@ Not tried in the game: a restart or `/reload` in the middle of a scene, two diff
 
 ## Limits
 
-- Mira and the boss are real entities: everybody nearby sees them. A scene with actors therefore plays once at a time on one spot, and the next viewer waits.
+- Mira and the boss are real entities: everybody nearby sees them. A scene with actors therefore plays once at a time on one spot. Whoever comes later waits for its end.
+- The black bars and titles grow with the player's GUI scale: 8 percent of a Full HD screen each at scale 3, 10 at Auto.
 - Without the resource pack there are no fades and bars, and one empty boss bar stands at the top.
 - Flight that a plugin gives in survival has to be given again. Whoever was riding gets off.

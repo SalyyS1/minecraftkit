@@ -38,7 +38,7 @@ Nine skies for plain Minecraft Java 1.21.11, each with its own whole day: colour
 | `storm_front` | 13:00 | thunder until six, rain until eight |
 | `dead_world` | 15:30 | a brown sky with stars by day; the broken moon stands there at night |
 | `sunken_city` | 11:00 | the bottom of the sea |
-| `clear_day` | 09:00 | an ordinary day |
+| `clear_day` | 09:00 | an ordinary day; with all nine moods in one pack its nights share the festival moon, the game has room for eight |
 
 `preview.png` shows the whole day of each one.
 
@@ -62,10 +62,11 @@ Do not use `mood/storm_front` for this: it keeps the hour, and storm front has t
 
 ## One district only
 
-`fields-datapack.zip` is an example for a world that keeps its normal day: two areas of 80 blocks beside the point 0 0. Change the corners in `areas.json`, build again, restart. Then stand in the area and run `/function fields:area/festival/on`; `off` gives the biome back that `restore` names. Grass, leaves and water change their colour too. Do not combine it with the first pack in the same dimension: the big sky covers the small one.
+`fields-datapack.zip` is an example for a world that keeps its normal day: two areas of 80 blocks beside the point 0 0. Change the corners in `areas.json`, build again, restart. Then run `/function fields:area/festival/on` (it loads the area by itself, two seconds); `off` gives the biome back that `restore` names. Grass, leaves and water change their colour too. Do not combine it with the first pack in the same dimension: the big sky covers the small one.
 
 ## Good to know
 
+- Rain falls only where the biome has rain. In a desert or savanna the storm is dark and thunders, but stays dry.
 - Storm front brings real thunder. Lightning can set wood on fire: set `"weather": false` in `sky.json` for a wooden town. The sky then darkens at the same hours, without rain.
 - The pack counts days in its own way. Plugins that read the day number will see it jump.
 - On Paper every world has its own clock. The plain Mojang server has one for all dimensions.

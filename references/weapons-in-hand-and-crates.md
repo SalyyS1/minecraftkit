@@ -137,11 +137,13 @@ Everybody near sees the scene; a data pack cannot show displays to one player on
 | The left arm hid the whole weapon | Handles belong beside or below the weapon, never on top. For a reload pass another elbow: `arms(c, left=(-62, -16, -2))` |
 | Lid and lock of the crate looked sheared | A display cannot shear: no uneven scale on a bone while its child is turned. Finish the squash one tick before the lid opens |
 | A beam of solid light hid the prize | Single streaks with air between them, and gone before the prize lands |
+| For other players the couched lance pointed sideways | In third person the game turns what looks along +Y of the hand to the front. The kit keeps two views: upright at rest, `ahead` while the button is held |
+| Prizes stayed coins, all light stayed white | The tags of the displays belong to `clip_pack.py`. Read them from the start function it writes, do not guess them |
 | Weapon as crate prize filled the screen | Set `item_display:"gui"` for shown items; the kit does |
 
 ## Test in the game
 
-1. Difficulty above peaceful, a husk with `NoAI:1b` and 40 health 8 blocks ahead. Fire, reload, empty the magazine, let go too early, change the slot in mid-reload.
+1. Difficulty above peaceful (on Paper every world has its own: `execute in WORLD run difficulty easy`), a husk with `NoAI:1b` and 40 health 8 blocks ahead. Fire, reload, empty the magazine, let go too early, change the slot in mid-reload.
 2. `/tick rate 5` shows every frame; the client follows. Good for films as well: record, then play four times faster.
 3. Crate: open; open and sneak; open and `/reload`; open and leave, then come back. Count the items each time, `/scoreboard players get NAME crate.owed` must be 0 afterwards.
 4. Second player beside you: does he see the blows, and no gloves?

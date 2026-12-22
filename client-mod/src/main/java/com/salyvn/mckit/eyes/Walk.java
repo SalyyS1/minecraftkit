@@ -141,8 +141,11 @@ final class Walk {
             return true;
         }
         var keys = Look.game().options;
-        Hands.turn(me, (float) Math.toDegrees(Math.atan2(-(next.x - here.x), next.z - here.z)), 0);
-        keys.keyUp.setDown(Math.hypot(next.x - here.x, next.z - here.z) > 0.12);
+        // Turning like a person, 30 degrees per tick, keeps films from this player watchable.
+        float turn = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-(next.x - here.x), next.z - here.z)) - me.getYRot());
+        me.setYRot(me.getYRot() + net.minecraft.util.Mth.clamp(turn, -30, 30));
+        me.setXRot(me.getXRot() * 0.7f);
+        keys.keyUp.setDown(Math.hypot(next.x - here.x, next.z - here.z) > 0.12 && Math.abs(turn) < 50);
         keys.keySprint.setDown(sprint && !flying);
         double rise = next.y - here.y;
         if (flying) {

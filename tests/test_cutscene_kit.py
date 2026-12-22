@@ -285,7 +285,8 @@ class WorldTests(unittest.TestCase):
             "one": {"shots": flight}, "two": {"world": "nether", "shots": flight, "finish": "scoreboard players add #finished film 1"},
             "cast": {"shots": flight, "actors": {"a": {"at": [0, 64, 5]}}},
             "far": {"shots": flight + [{"seconds": 2, "from": [500, 70, 0], "look": [505, 65, 20]}]},
-            "show": {"place": "here", "doubles": True, "shots": flight, "finish": "scoreboard players add #finished film 1"}}}).data
+            "show": {"place": "here", "doubles": True, "shots": flight, "finish": "scoreboard players add #finished film 1"},
+            "guard": {"place": "here", "fade": [0.4, 0], "shots": flight, "actors": {"g": {"at": [0, 0, 5], "stay": True, "do": [{"walk": [4, 0, 5]}]}}}}}).data
 
     def setUp(self):
         self.w = World(self.files)
@@ -371,6 +372,50 @@ class WorldTests(unittest.TestCase):
         self.w.run(110)
         self.assertEqual((self.an.mode, binh.mode), (0, 3))
 
+    def test_all_who_wait_go_in_together(self):
+        """Not one after the other: with ten newcomers the last one would wait for minutes."""
+        late = [self.w.join(n, (50 + k, 64, 50)) for k, n in enumerate(("Binh", "Chi", "Dung"))]
+        self.play("cast", self.an)
+        for p in late:
+            self.w.run(9)
+            self.play("cast", p)
+        self.w.run(20)
+        self.assertEqual([p.mode for p in late], [0, 0, 0])
+        while self.an.mode == 3 or not any(p.mode for p in late): self.w.run(1)
+        self.w.run(40)
+        self.assertEqual([p.mode for p in late], [3, 3, 3])
+        self.assertEqual(len({id(p.eyes) for p in late}), 1)
+        self.assertEqual(sum("film.a.a" in b.tags for b in self.w.bodies), 1)
+        self.w.run(100)
+        for k, p in enumerate(late): self.home(p, (50 + k, 64, 50), 0)
+        self.w.run(60)
+        self.assertEqual([p.mode for p in late], [0, 0, 0])
+        self.clean()
+
+    def test_an_actor_who_stays_is_replaced_by_the_next_showing(self):
+        at = Place(None, (0, 64, 0))
+        left = lambda: [b for b in self.w.bodies if "film.left.guard" in b.tags]
+        for _ in range(2):
+            self.w.call("film:near/guard", at)
+            self.w.run(35)
+            self.assertEqual(sum(b.kind == "mannequin" for b in self.w.bodies), 1)
+            self.w.run(110)
+            self.assertEqual([b.pos for b in left()], [(4, 64, 5)])
+        self.w.call("film:near/guard", at)
+        self.w.run(35)
+        self.an.sneaks = True                                       # everybody skips: he still stands at his last place
+        self.w.run(45)
+        self.assertEqual([b.pos for b in left()], [(4, 64, 5)])
+        self.w.call("film:stop_all")
+        self.clean()
+
+    def test_no_double_stands_in_front_of_the_lens(self):
+        binh = self.w.join("Binh", (6, 133, 0))                     # the camera of "show" passes 70 above the start
+        self.w.call("film:all/show", Place(None, (0, 64, 0)))
+        self.w.run(40)
+        doubles = [b for b in self.w.bodies if "film.double" in b.tags]
+        self.assertEqual([b.pos for b in doubles], [(3.5, 64, -7.25)])
+
     def test_one_skips_the_other_stays(self):
         binh = self.w.join("Binh", (6, 64, 0))
         self.w.call("film:near/show", Place(None, (0, 64, 0)))
@@ -426,6 +471,46 @@ class CameraTests(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(ck.main(["moves", str(out), "--target", "0", "70", "0", "--size", "20", "--moves", ",".join(ck.MOVES)]), 0)
             self.assertEqual(len(ck.read(out).scenes[0].shots), 5)
+
+
+class MapTests(unittest.TestCase):
+    """What the kit reads from a map file: a tower on a plain, a wall close to it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import map_builder as mb
+        cls.m = m = mb.Map(120, 60, 120)
+        at = lambda y0, y1, z0, z1, x0, x1, block: m.a.__setitem__((slice(y0, y1), slice(z0 - m.z0, z1 - m.z0), slice(x0 - m.x0, x1 - m.x0)), m.id(block))
+        at(0, 4, -58, 58, -58, 58, "stone")
+        at(4, 24, -4, 4, -4, 4, "bricks")
+        at(4, 40, 10, 12, -20, 20, "stone")                         # the wall stands south of it
+
+    def test_moves_take_a_side_with_a_clear_view(self):
+        spec, said = ck.propose([0, 14, 0], 20, ["orbit", "approach"], self.m)
+        self.assertEqual((said, len(spec["scenes"]["look"]["shots"])), ([], 2))
+        for shot in spec["scenes"]["look"]["shots"]: self.assertGreater(abs(ck.nearest(0, shot["side"])), 60)
+        self.assertEqual(ck.look_at_map(ck.read(spec).scenes[0], self.m), [])
+
+    def test_a_move_without_a_way_is_left_out_with_the_reason(self):
+        spec, said = ck.propose([0, 14, 0], 20, ["approach", "dolly"], self.m)
+        self.assertEqual([s["move"] for s in spec["scenes"]["look"]["shots"]], ["approach"])
+        self.assertIn('"dolly" is left out', said[0])
+        self.assertIn("flies through blocks", said[0])
+        spec, said = ck.propose([0, 14, 0], 20, ["dolly"], self.m)
+        self.assertTrue(spec["scenes"]["look"]["shots"])            # something that works takes its place
+        self.assertNotIn("dolly", [s["move"] for s in spec["scenes"]["look"]["shots"]])
+
+    def test_empty_sky_is_named(self):
+        x = first(shots=[{"seconds": 3, "from": [0, 30, 40], "to": [5, 30, 40], "look": [0, 60, 80]}])
+        self.assertIn("almost only sky", " ".join(ck.look_at_map(x, self.m)))
+
+    def test_without_a_map_the_picture_shows_a_box_of_that_size(self):
+        shown = []
+        for size in (10, 20):
+            x = ck.read(ck.propose([0, 70, 0], size, ["orbit"])[0]).scenes[0]
+            box = (np.array(cp.frame(x, 40, (160, 90))) != np.array(cp.frame(ck.read(scene(shots=[{"seconds": 8, "path": [p.tolist() for p in x.pos[::40]], "look": [0, 70, 0]}])).scenes[0], 40, (160, 90)))).any(2)
+            shown.append(box.mean())
+        self.assertGreater(min(shown), .05)
 
 
 class MistakeTests(unittest.TestCase):
@@ -502,6 +587,15 @@ class PackTests(unittest.TestCase):
     def test_no_resource_pack_when_nothing_needs_one(self):
         self.assertEqual(ck.build(scene(bars=False, fade=0)).resources, {})
         self.assertIn("assets/film/font/screen.json", ck.build(scene()).resources)
+
+    def test_a_hard_cut_back_to_the_player(self):
+        packs = ck.build(scene(fade=[.4, 0]))
+        x = packs.spec.scenes[0]
+        self.assertEqual((x.level[0] > 0, x.level[-1]), (True, 0))
+        self.assertEqual(lines(packs, "one/back"), ["execute if score @s film.t matches 0.. run tag @s remove film.back"])
+
+    def test_bars_leave_room_on_a_small_screen(self):
+        self.assertLess(ck.BAR_HEIGHT * 2 / 240, .25)               # 1280x720 with automatic GUI scale has 240 pixels
 
     def test_two_languages(self):
         packs = ck.build(scene(titles=[{"at": 0, "text": {"en": "Harbour", "vi": "Bến Cảng"}}]))

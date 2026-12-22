@@ -77,7 +77,7 @@ class PackTest(unittest.TestCase):
         files = kit_with([hut()]).files()
         pair = files["data/test/worldgen/template_pool/spot/start.json"]["elements"][0]["element"]
         self.assertEqual(["test:spot/hut_legs", "test:spot/hut"], [e["location"] for e in pair["elements"]])
-        self.assertEqual({"processor_type": "minecraft:gravity", "heightmap": "OCEAN_FLOOR_WG", "offset": -1}, files["data/test/worldgen/processor_list/spot/hut_legs.json"]["processors"][0])
+        self.assertEqual({"processor_type": "minecraft:gravity", "heightmap": "OCEAN_FLOOR", "offset": -1}, files["data/test/worldgen/processor_list/spot/hut_legs.json"]["processors"][0])
         legs, house = (read(files[f"data/test/structure/spot/{n}.nbt"]) for n in ("hut_legs", "hut"))
         self.assertEqual(house["size"], legs["size"])                          # both lie at the same place
         def joints(body):

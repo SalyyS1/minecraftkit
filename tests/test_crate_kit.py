@@ -59,6 +59,14 @@ class Pack(unittest.TestCase):
                 self.assertEqual(line.count("{"), line.count("}"), f"{name}: {line}")
                 for f in re.findall(r"\bfunction crate:([a-z0-9_/]+)", line): self.assertIn(f, self.fn, f"{name} calls {f}")
 
+    def test_prizes_and_colours_find_their_displays(self):
+        """The tags that dress a show must be tags that clip_pack really gives to its displays."""
+        start = "\n".join(self.fn["film/show1/open/start"])
+        used = {t for n in ("dress", "tint", "others/river") for x in self.fn[n] for t in re.findall(r"@s\[tag=([a-z0-9_.]+)\]", x)}
+        self.assertEqual(len([t for t in used if "tint_" in t]), 4)
+        self.assertEqual(len(used), 9)
+        for t in used: self.assertIn(f'"{t}"', start)
+
     def test_key_first_then_prize_in_one_function(self):
         lines = self.fn["open/river"]
         key = next(k for k, x in enumerate(lines) if "run clear @s" in x)

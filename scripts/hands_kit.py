@@ -381,7 +381,6 @@ def resources_of(w, ns):
     slot = matrix((0, 0, 45)) @ matrix((24, 0, 0)) @ matrix((0, -90, 0)) if not icon else matrix((0, 0, 45)) @ matrix((-68, 0, 0)) @ matrix((0, -90, 0))
     pitch, shift = {"gun": (74, [0, 1, 0]), "bow": (78, [0, 1, 0]), "melee": (120 if w.get("charge") else 104, [0, 1, 0]), "lance": (86, [0, 1, 0])}[w["kind"]]
     pitch = w.get("in_hand", pitch)
-    # the game moves the arms of a rider for a spear that stands upright in the fist, so a lance does the same
     hand = lambda k: {"rotation": [0, 180, 0] if native else [pitch, 0, 0], "translation": [0, 2, 2] if native else shift, "scale": [round(SCALE * w["scale"] * k, 4)] * 3}
     flat = lambda k: {"gui": fitted(short, slot, k), "fixed": fitted(short, matrix((0, 180, 0)) @ slot, k, 14), "on_shelf": fitted(short, matrix((0, 180, 0)) @ slot, k, 14), "ground": {"rotation": [0, 0, 90], "translation": [0, 3, 0], "scale": [round(.4 * k, 4)] * 3},
                       "head": {"translation": [0, 14, 0], "scale": [round(.6 * k, 4)] * 3}}
@@ -399,6 +398,10 @@ def resources_of(w, ns):
             if node != last_o: others.append({"threshold": sc.first[n] + t, "model": node}); last_o = node
     if others[-1]["model"] != still: others.append({"threshold": sc.total, "model": still})
     outside = {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0, "entries": others, "fallback": still}
+    if native:                                                     # upright at rest; while riding with it the game turns what looks along +Y to the front
+        couched = {"rotation": [90, 0, 0], "translation": [0, 2, 2]}
+        ahead = put("ahead", calm, lambda k: {**body(k), **{h: {**couched, "scale": hand(k)["scale"]} for h in ("thirdperson_righthand", "thirdperson_lefthand")}})
+        outside = {"type": "minecraft:condition", "property": "minecraft:using_item", "on_true": ahead, "on_false": still}
     main = lambda side: {"type": "minecraft:select", "property": "minecraft:main_hand", "cases": [{"when": side, "model": own}], "fallback": still}
     files[f"assets/{ns}/items/{wid}.json"] = {
         "model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [
@@ -598,7 +601,7 @@ def weapon_functions(w, sc, ns, fn, files, play, show, me):
         fn[f"{wid}/show"] = [f"function {ns}:{wid}/count", f"function {ns}:{wid}/hud"]
         if w["shot"] == "ray":
             steps, half = round(w["range"] * 2), round(w["range"])
-            fn[f"{wid}/out"] = [f"scoreboard players set #left {ns}.t {steps}", "particle minecraft:campfire_cosy_smoke ^-0.28 ^-0.12 ^1.3 0.02 0.02 0.02 0.004 2 normal @a[distance=1..]", "particle minecraft:small_flame ^-0.28 ^-0.12 ^1.2 0.05 0.05 0.05 0.02 4 normal @a[distance=1..]",
+            fn[f"{wid}/out"] = [f"scoreboard players set #left {ns}.t {steps}", f"particle minecraft:campfire_cosy_smoke ^-0.28 ^-0.12 ^1.3 0.02 0.02 0.02 0.004 2 normal @a[tag=!{ns}.me]", f"particle minecraft:small_flame ^-0.28 ^-0.12 ^1.2 0.05 0.05 0.05 0.02 4 normal @a[tag=!{ns}.me]",
                                 f"function {ns}:{wid}/ray"]
             fn[f"{wid}/ray"] = ["# Half a block a step. Two boxes of one block that overlap in a point: only what stands exactly there is hit.", f"scoreboard players remove #left {ns}.t 1",
                                 f"execute positioned ~-0.05 ~-0.05 ~-0.05 as @e[dx=0,type=!#{ns}:ignore,tag=!{ns}.me] unless entity @s[gamemode=spectator] positioned ~-0.9 ~-0.9 ~-0.9 if entity @s[dx=0] positioned ~0.95 ~0.95 ~0.95 run return run function {ns}:{wid}/struck",

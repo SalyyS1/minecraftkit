@@ -160,13 +160,15 @@ The same chair in Crucible: `Type: FURNITURE`, `Options: ItemModel: demo:oak_cha
 what to copy when you write a boss by hand:
 
 1. **Blueprint.** Adds the bone `hitbox` (cube = size, height of the pivot = eyes; without it the boss suffocates), renames `h_head` to `hi_head` so that jaw
-   and horns turn along, lets `death` hold its last frame.
+   and horns turn along, lets `death` hold its last frame, and sets the **override** flag on every clip that plays once. Without it ModelEngine mixes the clip with `idle`,
+   and effect bones that idle keeps at scale 0 (beams, rings, flames) stay invisible.
 2. **Base entity.** Iron golem with `Damage: 0`, AI cleared, then only `movewithindistanceoftarget` and `lookattarget`: all damage comes from skills.
 3. **One skill at a time.** `~onTimer:10` calls one `randomskill`. Every skill has the condition `offgcd`, a distance and an own cooldown, and starts with
    `gcd{ticks=length + pause}`. `randomskill` leaves out what is not ready.
 4. **Lock.** `look @target`, then `aura{...;components=[ - stun{facing=false} ]}` for the length of the clip. An aura ends by itself, `setai{ai=false}` does not.
 5. **Mark on the ground.** A hidden mob per size with a flat model whose red floor fills up in one second. It removes itself with `remove{delay=N} ~onSpawn`,
-   so nothing stays behind when the boss dies in the middle of a cast.
+   so nothing stays behind when the boss dies in the middle of a cast. It needs `cullconfig{blockedcull=false}`: ModelEngine hides models that lie behind
+   blocks, and a flat mark on the floor counts as behind the floor.
 6. **Hit.** On the tick of the clip: particles, sound, and one small skill on `@PlayersInRadius`, `@PlayersInRing`, `@LivingInCone` or `@LivingInLine`.
 7. **Second form.** A stance. `~onTimer:5 <50%` starts it once, `defaultstate` swaps idle and walk, an aura cancels damage during the change.
 8. **Arrival and death** play by themselves: ModelEngine starts the clips `spawn`, `idle`, `walk` and `death`. Do not start them again.
@@ -192,6 +194,7 @@ Several hits less than half a second apart need `ignoreinvulnerability=true;prev
 | A skill never runs, no message | Trigger misspelled (`~onAtack`), trigger inside a metaskill, missing targeter, creative mode |
 | Something does nothing, and the log is clean | MythicMobs reports unknown mechanics, conditions, targeters, skills and drops. It says **nothing** about unknown triggers, parameters, options, AI goals, potion types, bar colours, an unclosed bracket or a missing animation. `check` finds these |
 | Boss dies too fast | `Health` above 1024: `settings.attribute.maxHealth.max` in `spigot.yml` caps it |
+| Effects of a clip are missing, the body moves | Override flag missing on that animation (Blockbench: right click on the animation), see Bosses |
 | Model stands still or is a horse armour item | Player has no resource pack, or the state name differs from the clip name |
 | Mob suffocates or looks at the feet | Bone `hitbox` missing, or its pivot is not above 0 |
 | Server freezes on a cast | Two skills call each other without a delay |

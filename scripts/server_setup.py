@@ -596,9 +596,11 @@ def settings(plan: dict) -> dict[str, list[tuple[str, str | None, dict]]]:
         "sethome-multiple/default": (3, "homes of a member"), "sethome-multiple/vip": (5, "homes of a VIP: comfort, no advantage in a fight"),
         "respawn-at-home": (playing, "after death back home, without a home to the spawn"), "starting-balance": (100 if playing else 0, "enough for the first purchase"),
         "chat/format": ("{PREFIX}{NICKNAME}&7: &f{MESSAGE}", "the rank in front of the name"),
-        "newbies/announce-format": (t["welcome" if menu else "welcome_plain"], "greeting for new players"), "newbies/spawnpoint": ("none", "new players arrive at the normal spawn"), "newbies/kit": ("starter" if playing else "", "tools at the first visit"),
+        "newbies/announce-format": (t["welcome" if menu else "welcome_plain"], "greeting for new players"), "newbies/spawnpoint": ("newbies" if lobby else "none", "new players arrive at the normal spawn"), "newbies/kit": ("starter" if playing else "", "tools at the first visit"),
         "update-check": (False, "the operator updates on purpose, not by a chat message"),
     }
+    if lobby:                                                            # also because Paper puts players in adventure mode below the ground when the spawn is not loaded yet
+        ess["spawn-on-join"] = (True, "everybody arrives in the middle of the lobby")
     if vi:
         ess["locale"] = ("vi", "messages in Vietnamese")
     out: dict = {
@@ -718,6 +720,7 @@ WHY_VI = {
     "groups are readable files, so that they can be checked and copied": "các nhóm là tệp đọc được, dễ kiểm tra và sao chép", "no chat spam for staff": "không làm phiền ban quản trị trong chat", "operators look like everybody, the rank shows who they are": "op hiện như mọi người, cấp bậc cho biết họ là ai",
     "no escape from a fight with /home": "không chạy trốn bằng /home khi đang đánh nhau", "no jumping back and forth": "không dịch chuyển qua lại liên tục", "homes of a member": "số nhà của thành viên", "homes of a VIP: comfort, no advantage in a fight": "số nhà của VIP: tiện hơn, không mạnh hơn khi đánh nhau",
     "after death back home, without a home to the spawn": "chết thì về nhà, chưa có nhà thì về spawn", "enough for the first purchase": "đủ mua món đầu tiên", "the rank in front of the name": "cấp bậc đứng trước tên", "greeting for new players": "lời chào người mới", "new players arrive at the normal spawn": "người mới xuất hiện ở spawn thường",
+    "everybody arrives in the middle of the lobby": "ai vào cũng xuất hiện ở giữa sảnh",
     "tools at the first visit": "đồ nghề cho lần đầu vào", "the operator updates on purpose, not by a chat message": "tự cập nhật khi muốn, không cần tin nhắn nhắc", "messages in Vietnamese": "thông báo bằng tiếng Việt", "team first in the list": "ban quản trị đứng đầu danh sách",
     "minigames set the name colours themselves": "minigame tự đặt màu tên", "one server, no proxy": "chỉ một server, không có proxy", "language of the shop": "ngôn ngữ của cửa hàng", "how numbers are written": "cách viết số", "no messages in the chat": "không hiện thông báo trong chat", "short log": "nhật ký gọn",
     "would replace playing by buying": "bán thứ này thì người ta mua chứ không chơi nữa", "land for a house from the start": "đủ đất làm nhà ngay từ đầu", "the menu explains it": "menu đã hướng dẫn rồi", "a talkative child is not banned by a machine": "trẻ em nói nhiều không bị máy tự cấm",
@@ -1142,13 +1145,15 @@ def start(data: dict, folder: Path, a) -> int:
         clean = server.stop()
         signal.signal(signal.SIGTERM, old or signal.SIG_DFL)
     log = [x for x in (split_log(line) for line in server.lines) if x]
+    end = next((i for i, (_, t) in enumerate(log) if t.startswith(("Stopping server", "Stopping the server"))), len(log))
     if not ready:
         if server.process.returncode in (-9, 137) and time.time() - began < a.seconds:
             raise Stop("The system ended Java, because the computer had no memory left.", "Close other programs, or start with less: --heap 900")
-        raise Stop("The server did not finish starting.", "\n".join(f"{w.title}: {w.what} {w.todo}" for w in read_log("\n".join(server.lines))) or f"Look at the end of {folder / 'first-start.log'}. The last line was: {(log or [('', 'nothing')])[-1][1][:160]}. On a slow computer run the same command again: downloads are kept.")
+        raise Stop("The server did not finish starting.", "\n".join(f"{w.title}: {w.what} {w.todo}" for w in read_log("\n".join(server.lines))) or f"Look at the end of {folder / 'first-start.log'}. The last line was: {(log[:end] or [('', 'nothing')])[-1][1][:160]}. On a slow computer run the same command again: downloads are kept.")
     enabled = set(re.findall(r"Enabling ([\w-]+) v?\(?[\d]", "\n".join(t for _, t in log)))
     missing = [data["plugins"][i]["name"] for i in plan["plugins"] if data["plugins"][i]["plugin"] not in enabled and not any(re.search(rf"\[{re.escape(data['plugins'][i]['plugin'])}\]", t) and "nabl" in t for _, t in log)]
     checks.append((not missing, f"{len(plan['plugins']) - len(missing)} of {len(plan['plugins'])} plugins are enabled" + (f"; missing: {', '.join(missing)}" if missing else "")))
+    log = [x for i, x in enumerate(log) if i < end or not re.search(r"TickThread|Error executing task on Server", x[1])]      # Paper itself, when it stops while a village is being made
     bad = list(dict.fromkeys(f"{level}: {t[:220]}" for level, t in log if level != "INFO" and t.strip() and not t.startswith(("\tat ", "at ")) and not HARMLESS.search(t)))
     checks.append((not any(b.startswith(("ERROR", "FATAL")) for b in bad), f"{sum(b.startswith(('ERROR', 'FATAL')) for b in bad)} errors, {sum(b.startswith('WARN') for b in bad)} warnings to read"))
     lost = not_kept(folder, mark["kept"])
