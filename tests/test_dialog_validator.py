@@ -169,6 +169,17 @@ class DatapackTests(unittest.TestCase):
         files["data/demo/function/x.mcfunction"] = f"dialog show @s {dialog}\n"
         self.assertNotIn("macro-eats-template", codes(validate_datapack(files)))
 
+    def test_macro_values_are_no_text_to_measure(self) -> None:
+        from dialog_validator import without_macros
+        page = {"title": {"text": "a$(m21)b", "color": "#$(h0)$(h1)"}, "actions": [{"label": "$(name)", "width": 20}]}
+        self.assertEqual(without_macros(page), {"title": {"text": "ab"}, "actions": [{"label": "", "width": 20}]})
+
+    def test_empty_picture_tiles_are_no_dead_buttons(self) -> None:
+        tile = {"label": {"text": "\ue900$(m1)", "font": "mck:wardrobe", "color": "#FFFFFF"}, "width": 20}
+        self.assertNotIn("dead-button", check(notice(after_action="none", pause=False, action=tile)))
+        for wrong in ({**tile, "tooltip": "Hat"}, {**tile, "label": {"text": "Close", "font": "mck:wardrobe"}}):
+            self.assertIn("dead-button", check(notice(after_action="none", pause=False, action=wrong)))
+
     def test_folder_zip_and_exit_codes(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root, archive = Path(folder) / "pack", Path(folder) / "pack.zip"

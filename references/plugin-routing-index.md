@@ -13,8 +13,20 @@ How each of them works inside: [plugin architecture and logic](../docs/plugin-ar
 | Mythic item mechanics, equipment skills, furniture, recipes | MythicCrucible | item/recipe registries, mechanics/conditions/targeters, Bukkit/Mythic events |
 | Instanced dungeons, rooms, checkpoints, objectives, matchmaking | MythicDungeons | dungeon/session/instance managers, registries, lifecycle events |
 | Enchant definitions, levels, triggers, mechanics | MythicEnchants | enchant registry/config loaders, Mythic skill hooks, enchant events |
+| Mob, boss and skill definitions, drop tables, spawners | MythicMobs | config packs, own mechanics/conditions/targeters/drops through its events ([ecosystem catalog](ecosystem-plugin-apis.md)) |
 | Mythic-centric RPG profiles, stats, classes, quests, storage | MythicRPG | managers/registries, player aggregate, storage providers, events |
 | Config scripting, variables, stations, shops, auction, economy, multi-source items | CoreTools | script context/factories, variables/station events, item-source registration |
+
+## Config Or Code
+
+Most wishes for this family need no Java. Try the config first, with [mythic-suite.md](mythic-suite.md) and `scripts/mythic_kit.py`:
+
+| Wish | Way |
+|---|---|
+| Mob, boss, skill, drop table, spawner, set, station, furniture | Config, written by `mythic_kit.py boss`, `mobs`, `items` |
+| Something in the configs does nothing | `mythic_kit.py check` and `log`, before anybody opens an IDE |
+| A mechanic, condition or drop that no plugin has | Addon that registers it in the MythicMobs load events; name it with an own prefix |
+| Own data, quests, economy around the fights | Addon that listens to the death, spawn and loot events and keeps its own state |
 
 ## Boundary Rules
 

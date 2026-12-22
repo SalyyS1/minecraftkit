@@ -13,7 +13,10 @@ stretches are found that stay within `tol` units of the real movement, and only 
 the gap. A part that rests or is hidden costs no command.
 
 `pack` mode: `/execute positioned X Y Z rotated YAW 0 run function NS:play/MODEL/CLIP` plays a clip, looping clips run until
-`/function NS:stop` (the nearest) or `NS:stop_all`.
+`/function NS:stop` (the nearest) or `NS:stop_all`. MODEL and CLIP are the names in a-z and 0-9; the report prints every id.
+A name without such letters becomes "clip", "clip_2"; choose better ones with --clips "走る=run,待機=idle".
+
+Molang in key frames (math.sin(query.anim_time * 90)) is worked out. What cannot be played is named in the report.
 
 `kill` mode: the clip "kill" plays where a player was slain, the bone "victim" is replaced by a mannequin with the skin of the
 player who died. Contract for such models and the JSON format: showcase/kill-effects/README.md.
@@ -24,10 +27,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import binascii
 import fnmatch
 import io
 import json
 import math
+import operator
 import re
 import sys
 import zipfile
@@ -39,6 +44,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import core_shader_kit  # noqa: E402
+from mckit_project import slug  # noqa: E402
 from model_kit import RATE, euler, matrix  # noqa: E402
 
 TOL = .35                       # units (1/16 block) a part may leave its true path between two commands
@@ -58,6 +64,81 @@ def num(v, default=0.0):
         return default
 
 
+MOLANG = re.compile(r"\s*(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[a-z_][a-z0-9_.]*|&&|\|\||[<>=!]=|[-+*/()?:,<>!])")
+SIGNS = ({"||": lambda a, b: float(bool(a) or bool(b))}, {"&&": lambda a, b: float(bool(a) and bool(b))}, {"==": operator.eq, "!=": operator.ne},
+         {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}, {"+": operator.add, "-": operator.sub}, {"*": operator.mul, "/": lambda a, b: a / b if b else 0.0})
+CALLS = {"abs": abs, "sqrt": math.sqrt, "pow": pow, "exp": math.exp, "ln": math.log, "floor": math.floor, "ceil": math.ceil, "round": lambda a: math.floor(a + .5), "trunc": math.trunc,
+         "min": min, "max": max, "mod": math.fmod, "clamp": lambda v, a, b: max(a, min(b, v)), "lerp": lambda a, b, x: a + (b - a) * x, "hermite_blend": lambda x: 3 * x * x - 2 * x ** 3,
+         "sin": lambda a: math.sin(math.radians(a)), "cos": lambda a: math.cos(math.radians(a)), "asin": lambda a: math.degrees(math.asin(a)), "acos": lambda a: math.degrees(math.acos(a)),
+         "atan": lambda a: math.degrees(math.atan(a)), "atan2": lambda a, b: math.degrees(math.atan2(a, b))}
+
+
+def molang(text):
+    """A formula of a key frame as a function of the seconds since the clip began. ValueError for everything that only a running
+    game knows (variable.x, query.ground_speed) and for chance, which would differ on every export."""
+    text, words, at = text.strip().rstrip(";").lower(), [], 0
+    while at < len(text):
+        m = MOLANG.match(text, at)
+        if not m: raise ValueError(text)
+        words.append(m[1])
+        at = m.end()
+    words.append("")
+    take = lambda: words.pop(0)
+
+    def need(word):
+        if take() != word: raise ValueError(text)
+
+    def whole():
+        ask = level(0)
+        if words[0] != "?": return ask
+        take()
+        yes, no = whole(), lambda t: 0.0
+        if words[0] == ":":
+            take()
+            no = whole()
+        return lambda t: yes(t) if ask(t) else no(t)
+
+    def level(k):
+        if k == len(SIGNS): return single()
+        left = level(k + 1)
+        while words[0] in SIGNS[k]:
+            left = (lambda f, a, b: lambda t: f(a(t), b(t)))(SIGNS[k][take()], left, level(k + 1))
+        return left
+
+    def single():
+        word = take()
+        if word in ("-", "+", "!"):
+            inner = single()
+            return {"-": lambda t: -inner(t), "+": inner, "!": lambda t: float(not inner(t))}[word]
+        if word == "(":
+            inner = whole()
+            need(")")
+            return inner
+        if word[:1].isdigit() or word[:1] == ".": return lambda t: float(word)
+        if word in ("query.anim_time", "q.anim_time", "query.life_time", "q.life_time"): return lambda t: t
+        if word in ("math.pi", "true", "false"): return lambda t: {"math.pi": math.pi, "true": 1.0, "false": 0.0}[word]
+        call = CALLS.get(word.removeprefix("math.")) if word.startswith("math.") else None
+        if call is None: raise ValueError(text)
+        need("(")
+        given = [whole()]
+        while words[0] == ",":
+            take()
+            given.append(whole())
+        need(")")
+        return lambda t: call(*(g(t) for g in given))
+    done = whole()
+    if words != [""]: raise ValueError(text)
+
+    def safe(t):
+        try:
+            v = float(done(t))
+        except TypeError:                                      # a wrong number of arguments
+            raise ValueError(text) from None
+        if not math.isfinite(v): raise ValueError(text)
+        return v
+    return safe
+
+
 @dataclass
 class Bone:
     name: str
@@ -73,10 +154,14 @@ class Rig:
     def __init__(s, path):
         raw = path if isinstance(path, dict) else json.loads(Path(path).read_text(encoding="utf-8"))
         s.name = raw.get("name") or "model"
+        folder = None if isinstance(path, dict) else Path(path).parent
         # Blockbench 4 stores x and y of rotations and x of positions mirrored, Blockbench 5 does not
         old = num((raw.get("meta") or {}).get("format_version"), 4) < 5
         flips = {"rotation": (-1, -1, 1), "position": (-1, 1, 1)} if old else {}
         cubes = {e["uuid"]: e for e in raw.get("elements", []) if "from" in e}
+        meshes = [e for e in raw.get("elements", []) if e.get("type") in ("mesh", "texture_mesh") and e.get("visibility", True) and e.get("export", True)]
+        # about the whole model, for every clip of it
+        s.notes = [f"whole model: {len(meshes)} mesh{'es stay' if len(meshes) > 1 else ' stays'} out ({', '.join(dict.fromkeys(str(e.get('name')) for e in meshes[:5]))}): Minecraft item models know only cubes. Build these parts from cubes"] if meshes else []
         groups = {g["uuid"]: g for g in raw.get("groups", [])}
         s.bones, s.order = {}, []
 
@@ -96,29 +181,64 @@ class Rig:
                 walk(g.get("children", []), n["uuid"])
         walk(raw.get("outliner", []), None)
 
-        s.textures = [s._texture(t) for t in raw.get("textures", [])]
+        worn = {f.get("texture") for b in s.bones.values() for c in b.cubes for f in (c.get("faces") or {}).values() if f} - {None}
+        s.textures = [s._texture(t, folder, k in worn) for k, t in enumerate(raw.get("textures", []))]
+        if any(not isinstance(k, int) or not 0 <= k < len(s.textures) for k in worn): raise ValueError(f"{s.name}: a cube wears a texture that is not in the file. Open it in Blockbench, give the cube a texture and save")
         s.clips = {}
         for a in raw.get("animations", []):
-            tracks = {}
+            tracks, n, bad, curved = {}, max(1, round(num(a.get("length")) * RATE)), {}, 0
             for bone, animator in (a.get("animators") or {}).items():
                 if bone not in s.bones:
                     continue
+                rows = {}
                 for k in animator.get("keyframes", []):
                     ch = k.get("channel")
                     if ch not in ("rotation", "position", "scale"):
                         continue
                     sign, default = flips.get(ch, (1, 1, 1)), 1.0 if ch == "scale" else 0.0
                     # a key with two points jumps: it is reached at the first and left from the last
-                    pts = [np.array([num(p.get(x), default) * m for x, m in zip("xyz", sign)]) for p in k["data_points"]]
-                    tracks.setdefault((bone, ch), []).append((num(k["time"]), pts[0], pts[-1], k.get("interpolation", "linear")))
-            for keys in tracks.values():
-                keys.sort(key=lambda k: k[0])
-            s.clips[a["name"]] = dict(length=num(a.get("length")), loop=a.get("loop") == "loop", tracks=tracks)
+                    pts = [[s._number(p.get(x), default, m, n, bad.setdefault(s.bones[bone].name, [])) for x, m in zip("xyz", sign)] for p in k["data_points"]]
+                    curved += k.get("interpolation") == "bezier"
+                    rows.setdefault(ch, []).append((num(k["time"]), pts[0], pts[-1], k.get("interpolation", "linear")))
+                for ch, keys in rows.items():
+                    keys.sort(key=lambda k: k[0])
+                    at = lambda t: [(when, *(np.array([v(t) if callable(v) else v for v in p]) for p in (a, b)), kind) for when, a, b, kind in keys]
+                    if any(callable(v) for _, a, b, _ in keys for v in (*a, *b)):      # a formula moves between its keys too: one key per tick
+                        tracks[bone, ch] = [(i / RATE, v, v, "linear") for i in range(n + 1) for v in [value(at(i / RATE), i / RATE)]]
+                    else:
+                        tracks[bone, ch] = at(0)
+            notes = [f"{name}: {len(texts)} key value(s) cannot be worked out here and are ignored ({texts[0][:60]}). Write numbers, or bake the animation to key frames in Blockbench"
+                     for name, texts in bad.items() if texts]
+            if curved: notes.append(f"{curved} bezier keys play as straight lines. For the same curve use smooth keys, or bake the animation to key frames in Blockbench")
+            s.clips[a["name"]] = dict(length=num(a.get("length")), loop=a.get("loop") == "loop", tracks=tracks, notes=notes)
 
     @staticmethod
-    def _texture(t):
-        png = base64.b64decode(t["source"].split(",", 1)[1])
-        img = Image.open(io.BytesIO(png)).convert("RGBA")
+    def _number(v, default, sign, ticks, bad):
+        """A number, or a function of time for a formula. What is neither counts as the default and goes on the list `bad`."""
+        text = str(v if v is not None else "").strip()
+        try:
+            if not text: return default * sign
+            if math.isfinite(float(text)): return float(text) * sign
+        except ValueError:
+            try:
+                f = molang(text)
+                for i in range(ticks + 1): f(i / RATE)
+                return lambda t: f(t) * sign
+            except (ValueError, ArithmeticError, RecursionError):
+                pass
+        bad.append(text)
+        return default * sign
+
+    @staticmethod
+    def _texture(t, folder, worn):
+        name = Path(str(t.get("name") or "texture.png").replace("\\", "/")).name
+        try:
+            png = base64.b64decode(str(t.get("source") or "").partition(",")[2])
+            if not png and folder: png = (folder / name).read_bytes()          # some projects keep the picture as a file next to the model
+            img = Image.open(io.BytesIO(png)).convert("RGBA")
+        except (OSError, binascii.Error):
+            if not worn: return None
+            raise ValueError(f"the picture {name} is not inside the model file. Put {name} into the folder of the model, or save the texture into the project in Blockbench") from None
         w, h = t.get("uv_width") or img.width, t.get("uv_height") or img.height
         frames = max(1, round(img.height * w / (img.width * h)))      # taller than its UV area: a film strip
         buf = io.BytesIO()
@@ -427,12 +547,13 @@ class Film:
 
 def measure(film, tol=TOL):
     """Fill parts, keys and the body track. Returns the report of this film."""
-    rig, notes = film.rig, []
+    rig = film.rig
     if film.clip not in rig.clips:
         raise ValueError(f"{film.id}: no clip named {film.clip}; the model has {', '.join(rig.clips) or 'none'}")
     clip = rig.clips[film.clip]
+    notes = [*rig.notes, *clip["notes"]]
     n, poses = ticks_of(clip), rig.poses(clip)
-    film.parts, film.keys, film.start = [], {}, {}
+    film.parts, film.keys, film.start, stay = [], {}, {}, []
     for part in split(rig, [clip], film.skip):
         rows, bent = track(poses[part.anchor], clip["loop"])
         if rows is None or part_model(rig, part, "x:x") is None:
@@ -442,7 +563,9 @@ def measure(film, tol=TOL):
         film.parts.append(part)
         film.start[part.name] = rows[0]
         film.keys[part.name] = keys_of(rows, part.box, tol)
-        if not clip["loop"] and np.abs(rows[-1][2]).max() >= .02: notes.append(f"{part.name}: still visible at the end of the clip")
+        if not clip["loop"] and np.abs(rows[-1][2]).max() >= .02: stay.append(part.name)
+    if stay: notes.append(f"still visible at the end of the clip, then gone at once: {', '.join(stay[:6])}{f' and {len(stay) - 6} more' if len(stay) > 6 else ''}")
+    if not film.parts: notes.append("nothing to see in this clip: no cube with a texture is ever visible")
     if len(film.parts) > MAX_PARTS: notes.append(f"{len(film.parts)} moving parts, more than {MAX_PARTS}: group what moves together")
     if film.victim:
         film.body = victim_track(rig, poses, film.victim, film.until, film.low, film.pin)
@@ -730,8 +853,11 @@ def build(films, namespace="clips", kill=False, tol=TOL, shader=True):
         if not f.number:
             f.number = next(k for k in range(1, 9999) if k not in taken and k != RANDOM)
             taken.add(f.number)
-    if len({f.id for f in films}) < len(films) or len({f.number for f in films}) < len(films): raise ValueError("two films share an id or a number")
+    if len({f.id for f in films}) < len(films) or len({f.number for f in films}) < len(films):
+        same = next((a, b) for k, a in enumerate(films) for b in films[k + 1:] if a.id == b.id or a.number == b.number)
+        raise ValueError("%s (%s) and %s (%s) share an id or a number" % (same[0].id, same[0].number, same[1].id, same[1].number))
     report = [measure(f, tol) for f in films]
+    if not any(f.parts or f.body for f in films): raise ValueError("nothing to see in any clip: no cube with a texture is ever visible. Paint the model in Blockbench and save it")
     files = resources(films, namespace, shader)
     if kill: files.update(languages(films, namespace))
     return Packs(files, data(films, namespace, kill), report)
@@ -750,7 +876,24 @@ def zipped(files):
 
 def short(path):
     """File name to id: kill_effect_gate.bbmodel -> gate"""
-    return re.sub(r"[^a-z0-9_]+", "_", Path(path).stem.lower()).removeprefix("kill_effect_")
+    return (slug(Path(path).stem) or "model").removeprefix("kill_effect_")
+
+
+def clip_films(models, clips=None):
+    """Films of the clips of all models. clips: names, or name=id to choose the id. Ids never depend on which clips are chosen."""
+    films, taken = [], set()
+    for path in models:
+        rig, ids = Rig(path), {}
+        model = next(m for k in range(1, 9999) if (m := (slug(Path(path).stem) or "model") + (f"_{k}" if k > 1 else "")) not in taken)
+        taken.add(model)
+        for clip in rig.clips:
+            base = slug(clip) or "clip"
+            ids[clip] = next(i for k in range(1, 9999) if (i := base + (f"_{k}" if k > 1 else "")) not in ids.values())
+        if not ids: raise ValueError(f"{Path(path).name} has no animation. A model that does not move needs no clip: use it as an item model")
+        for word in clips or ids:
+            clip, _, own = (word, "", "") if word in ids or "=" not in word else word.rpartition("=")
+            films.append(Film(rig, clip, f"{model}/{own or ids.get(clip, 'clip')}", skip=("web_*",) + (("victim",) if clip == "kill" else ()), victim="victim" if clip == "kill" else None))
+    return films
 
 
 def kill_films(models, effects=()):
@@ -767,9 +910,14 @@ def kill_films(models, effects=()):
 
 
 def tell(report):
+    told = set()
     for r in report:
         print(f"{r['id']} ({r['clip']}, {r['seconds']:.2f} s): {r['parts']} displays, {r['updates']} updates, {r['per_tick']} a tick, at most {r['busiest']}; every tick would be {r['without_thinning']}")
-        for note in r["notes"]: print("  !", note)
+        for note in r["notes"]:
+            once = (r["id"].split("/")[0], note)
+            if note.startswith("whole model:") and once in told: continue      # said at the first clip of this model
+            told.add(once)
+            print("  !", note)
 
 
 def main(argv=None):
@@ -779,7 +927,7 @@ def main(argv=None):
         p = sub.add_parser(name)
         if name != "check": p.add_argument("out", type=Path)
         p.add_argument("models", nargs="+", type=Path)
-        if name != "kill": p.add_argument("--clips", help="comma separated; default all")
+        if name != "kill": p.add_argument("--clips", help="names, comma separated, default all; NAME=ID chooses the id")
         if name != "check": p.add_argument("--namespace", default="kill_effect" if name == "kill" else "clips")
         if name == "kill": p.add_argument("--effects", type=Path, help="names, sounds and particles")
         if name != "check": p.add_argument("--no-shader", action="store_true", help="leave the core shader out: glowing parts get darker sides, but no other shader pack is touched")
@@ -789,12 +937,7 @@ def main(argv=None):
         if a.cmd == "kill":
             films = kill_films(a.models, json.loads(a.effects.read_text(encoding="utf-8")) if a.effects else ())
         else:
-            films = []
-            for path in a.models:
-                rig = Rig(path)
-                for clip in (a.clips.split(",") if a.clips else rig.clips):
-                    films.append(Film(rig, clip, f"{re.sub(r'[^a-z0-9_]+', '_', path.stem.lower())}/{re.sub(r'[^a-z0-9_]+', '_', clip.lower())}", skip=("web_*",) + (("victim",) if clip == "kill" else ()),
-                                      victim="victim" if clip == "kill" else None))
+            films = clip_films(a.models, a.clips and [c.strip() for c in a.clips.split(",") if c.strip()])
         if a.cmd == "check":
             return tell([measure(f, a.tol) for f in films])
         packs = build(films, a.namespace, a.cmd == "kill", a.tol, not a.no_shader)

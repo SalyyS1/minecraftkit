@@ -300,15 +300,53 @@ class EdgesAndFramesTest(unittest.TestCase):
         self.assertEqual(m.name(-9, 14, 0), "grass_block")
 
     def test_gates_can_be_walked_through(self):
-        for kind in ("arch", "torii", "beam", "pylon"):
+        for kind in ("arch", "torii", "beam", "pylon", "tamquan"):
             with self.subTest(kind=kind):
                 m = field()
-                d.gateway(m, 0, 0, "south", 7, kind)
+                d.gateway(m, 0, .5, "south", 7, kind)                           # plans may give half blocks
                 m.finish()
                 self.assertEqual(m.problems(), [])
                 m.box(-28, 11, -1, -7, 14, 1, "stone")                          # no way round it
                 m.box(7, 11, -1, 28, 14, 1, "stone")
                 self.assertTrue(m.walkable((0, 11, 9), {"behind": (0, 11, -9)})["behind"])
+
+    def test_long_names_fit_on_signs(self):
+        self.assertEqual(d.sign_lines("Cho Dem Sai Gon"), ["Cho Dem Sai Gon"])
+        self.assertEqual(d.sign_lines("The Kingdom of Seven Rivers"), ["The Kingdom of", "Seven Rivers"])
+        self.assertTrue(all(len(r) <= 15 for r in d.sign_lines("Donaudampfschifffahrt am Fluss mit sehr vielen Worten")))
+        m = Map(21, 20, 21)
+        m.box(-10, 0, -10, 10, 5, 10, "stone")
+        d.notice_board(m, 0, 0, title="Chợ Đêm Sài Gòn Lung Linh")
+        self.assertTrue(any("Chợ Đêm Sài Gòn" in str(v) and "Lung Linh" in str(v) for v in m.data.values()))
+
+    def test_two_npcs_keep_two_places(self):
+        m = Map(21, 20, 21)
+        m.box(-10, 0, -10, 10, 5, 10, "stone")
+        for x in (-5, 5):
+            d.npc_spot(m, x, 0, name="Bran")
+        self.assertEqual([m.marks[k][0] for k in ("npc/Bran", "npc/Bran 2")], [-5, 5])
+
+    def test_a_bay_window_has_no_slit_at_the_floor(self):
+        for style in ("nordic", "harvest", "garden"):
+            m = d.house(4, 3, 1, style, windows=("bay",), rooms=("",))
+            low = np.zeros((m.d, m.w), bool)
+            y = min(int(y) for y, z, x in np.argwhere(m.a == m.a) if m.palette[m.a[y, z, x]].endswith("_carpet")) if any(p.endswith("_carpet") for p in m.palette) else d.F
+            for z in range(m.d):
+                for x in range(m.w):
+                    low[z, x] = not (mb.is_full(m.palette[m.a[y, z, x]].partition("[")[0]) or "door" in m.palette[m.a[y, z, x]] or "pane" in m.palette[m.a[y, z, x]])
+            out = ~mb.enclosed(low) & low                                    # what the outside reaches at the height of the floor
+            carpets = [(z, x) for z in range(m.d) for x in range(m.w) if m.palette[m.a[y, z, x]].endswith("_carpet")]
+            self.assertTrue(carpets, style)
+            self.assertFalse(any(out[c] for c in carpets), style)
+
+    def test_a_tree_by_its_name(self):
+        for kind in ("palm", "fir", "birch"):
+            m = Map(41, 40, 41, seed=1)
+            m.box(-20, 0, -20, 20, 5, 20, "grass_block")
+            d.any_tree(m, 0, 6, 0, kind)
+            self.assertGreater(int((m.a[8:] > 0).sum()), 60, kind)
+        with self.assertRaisesRegex(ValueError, "no tree is called 'tulip'"):
+            d.any_tree(m, 0, 6, 0, "tulip")
 
     def test_planter_undergrowth_and_bridge_piers(self):
         m = field()

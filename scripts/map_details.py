@@ -846,7 +846,7 @@ def window(s: Side, kind, h=2, tall=2):
             s(u, h - 2, 0, "{b}")
             s(u, h - 1, 0, "{c}_carpet")
             s(u, h - 2, 1, "{b}")
-            s(u, h - 1, 1, "{w}_slab[type=top]")
+            s(u, h - 1, 1, "{b}")      # a full block: half a one leaves a slit to the outside
             s.fill(u, h, 1, u, h + tall - 1, 1, st["g"])
             s(u, h + tall, 1, "{b}")
             s(u, h - 2, 2, "{t}_stairs[half=top,facing=!]")
@@ -1687,6 +1687,17 @@ def palm(m: Map, x, y, z, size=1.0, turn=None, seed=0):
     return Y + 3
 
 
+def any_tree(m: Map, x, y, z, kind="oak", size=1.0, snow=0.0, seed=0):
+    """A tree by its name: palm, fir or a kind of SPECIES. A map that takes the name from a table changes its woods in one place."""
+    if kind == "palm":
+        return palm(m, x, y, z, size * 1.1, seed=seed)
+    if kind == "fir":
+        return fir(m, x, y, z, size * 1.15, snow=snow, seed=seed)
+    if kind not in SPECIES:
+        raise ValueError(f"no tree is called {kind!r}; use {', '.join((*SPECIES, 'palm', 'fir'))}")
+    return grand_tree(m, x, y, z, kind, size, seed=seed)
+
+
 def thin_leaves(m: Map, depth=2):
     """Remove leaves nobody can see (at least `depth` leaves away from air). Large crowns lose about a third of their blocks,
     and the client draws far fewer faces. Returns the number removed."""
@@ -1833,8 +1844,8 @@ def undergrowth(m: Map, where, leaves=("azalea_leaves", "oak_leaves"), share=.03
 def gateway(m, x, z, look="south", width=7, kind="arch", frame="stone_bricks", trim="stone_brick", wood="spruce", light="lantern", color="red", y=None):
     """Gate to walk through, as the frame of a first view: `width` blocks wide inside, 7 high. Stand it 5 to 9 blocks in front of the arrival.
 
-    kinds: arch (stone, with a battlement), torii (two posts, two beams), beam (timber with a small roof), pylon (dark posts with a
-    line of light). The opening stays free, so the landmark is seen through it."""
+    kinds: arch (stone, with a battlement), torii (Japanese: two posts, two beams), beam (timber with a small roof), pylon (dark
+    posts with a line of light), tamquan (Vietnamese village or temple gate: plastered pillars, curved tile roofs, side roofs). The opening stays free, so the landmark is seen through it."""
     s = spot(m, x, z, look, y)
     if not s:
         return
@@ -1874,6 +1885,33 @@ def gateway(m, x, z, look="south", width=7, kind="arch", frame="stone_bricks", t
             s(u, high + 1, 0, fam(wood)), s(u, high, 0, fam(wood)), s(u, high + 3, 0, f"{wood}_slab")
         for u in (-a + 1, a - 1):
             s(u, high - 1, 0, f"{light}[hanging=true]")
+    elif kind == "tamquan":
+        plaster = mix(("yellow_terracotta", 5), ("smooth_sandstone", 2.4), ("mud_bricks", .7), size=2.2)
+        tile = mix(("brick", 5), ("mud_brick", 1), size=1.4)
+
+        def roofed(u1, u2, h, deep, lift=0):                                   # a hipped roof over a part of the gate
+            (x1, _, z1), (x2, _, z2) = (map(round, s.at(u, 0, o)) for u, o in ((u1, -deep), (u2, deep)))
+            Roof(m, s.y + h).hip(min(x1, x2), min(z1, z2), max(x1, x2), max(z1, z2), lift=lift).build(tile, "dark_oak", "dark_oak_planks", curl=True)
+        for side in (-1, 1):
+            for u, tall in ((a, high), (a + 1, high), (a + 3, 4)):
+                s.fill(side * u, 0, -1, side * u, tall, 1, plaster)
+                for o in (-1, 0, 1):
+                    s(side * u, 0, o, frame)
+            s.fill(side * (a + 2), 0, 0, side * (a + 2), 4, 0, plaster)           # the small side gate is walled up, as in old villages
+            s(side * (a + 2), 2, 0, f"{color}_stained_glass"), s(side * (a + 2), 0, 0, frame)
+            for h in (2, 3, 4, 5):                                             # a red board with a line of writing on each pillar
+                s(side * a, h, 2, "red_terracotta" if h % 3 else "gold_block")
+            s(side * (a - 1), high - 1, 0, f"{light}[hanging=true]")
+            roofed(side * (a + 3) - 1, side * (a + 3) + 1, 5, 2)            # its eaves stay out of the opening
+        for u in range(-a - 1, a + 2):
+            for o in (-1, 0, 1):
+                s(u, high, o, "stripped_mangrove_log[axis=>]" if o else plaster)
+                s(u, high + 1, o, plaster if abs(u) > 2 or o != 1 else "red_terracotta" if abs(u) == 2 else "gold_block")
+        roofed(-a - 2, a + 2, high + 2, 2)
+        for u in range(-2, 3):
+            for o in (-1, 0, 1):
+                s(u, high + 3, o, plaster), s(u, high + 4, o, plaster if abs(u) == 2 or o == 0 else "stripped_mangrove_log[axis=y]" if abs(u) == 1 else "ochre_froglight")
+        roofed(-4, 4, high + 5, 2)
     elif kind == "pylon":
         for side in (-1, 1):
             s.fill(side * a, 0, 0, side * a, high + 2, 0, frame)
@@ -2297,9 +2335,9 @@ def cart(m, x, z, look="south", wood="spruce", load="hay_block", y=None):
 GOODS = {"fruit": ("melon", "potted_azalea_bush", "honeycomb_block", "composter[level=8]"), "fish": ("cyan_glazed_terracotta", "sponge", "barrel[facing=up]", "water_cauldron[level=3]"), "flowers": ("potted_pink_tulip", "potted_allium", "flowering_azalea", "potted_cherry_sapling"),
          "bread": ("cake", "hay_block", "decorated_pot", "honeycomb_block"), "harvest": ("pumpkin", "hay_block", "jack_o_lantern[facing=@]", "potted_red_mushroom"), "tools": ("grindstone[face=floor,facing=@]", "anvil[facing=>]", "smithing_table", "lantern"),
          "potions": ("brewing_stand[has_bottle_0=true,has_bottle_2=true]", "potted_red_mushroom", "purple_candle[candles=3,lit=true]", "decorated_pot"), "gifts": ("red_wool", "lime_wool", "light_blue_wool", "white_wool"), "cloth": ("loom[facing=@]", "pink_wool", "cyan_wool", "yellow_wool"),
-         "lamps": ("lantern", "sea_lantern", "candle[candles=4,lit=true]", "soul_lantern")}
+         "street food": ("water_cauldron[level=3]", "smoker[facing=@,lit=true]", "cake", "composter[level=8]"), "lamps": ("lantern", "sea_lantern", "candle[candles=4,lit=true]", "soul_lantern")}
 ITEMS = {"fruit": ("melon_slice", "apple", "glow_berries"), "fish": ("cod", "tropical_fish", "salmon"), "flowers": ("poppy", "blue_orchid", "honey_bottle"), "bread": ("bread", "cookie", "pumpkin_pie"), "harvest": ("carrot", "wheat", "beetroot"), "tools": ("iron_ingot", "iron_axe", "shears"),
-         "potions": ("potion", "glass_bottle", "sugar"), "gifts": ("cookie", "snowball", "bell"), "cloth": ("string", "white_dye", "red_dye"), "lamps": ("glowstone_dust", "honeycomb", "flint_and_steel")}
+         "potions": ("potion", "glass_bottle", "sugar"), "gifts": ("cookie", "snowball", "bell"), "cloth": ("string", "white_dye", "red_dye"), "street food": ("rabbit_stew", "bread", "cooked_chicken"), "lamps": ("glowstone_dust", "honeycomb", "flint_and_steel")}
 
 
 def market_stall(m, x, z, look="south", color="red", second="white", goods="fruit", wood="spruce", roof="gable", sign=None, width=5, y=None):
@@ -2361,6 +2399,18 @@ def signpost(m, x, z, look="south", texts=("Spawn",), wood="spruce", y=None):
     s(0, 1 + len(texts[:4]), 0, "lantern")
 
 
+def sign_lines(text: str, width=15, most=3) -> list[str]:
+    """A name spread over the lines of a sign: broken between words, and with an ellipsis when it is too long even so."""
+    rows = [""]
+    for word in text.split():
+        if rows[-1] and len(rows[-1]) + 1 + len(word) > width:
+            rows.append("")
+        rows[-1] = f"{rows[-1]} {word}".strip()
+    if len(rows) > most:
+        rows = [*rows[:most - 1], " ".join(rows[most - 1:])]
+    return [r if len(r) <= width else r[:width - 1].rstrip() + "…" for r in rows]
+
+
 def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce", roof="dark_oak", y=None):
     """Roofed board for rules or news: a title sign and up to six text signs."""
     s = spot(m, x, z, look, y)
@@ -2378,7 +2428,7 @@ def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce"
         s(u, 4, 1, f"{roof}_stairs[facing=!]")
         s(u, 4, -1, f"{roof}_stairs[facing=@]")
         s(u, 5, 0, f"{roof}_slab")
-    s(0, 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text("", title, color="orange", glow=True))
+    s(0, 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*([""] * (len(sign_lines(title)) < 3)), *sign_lines(title), color="orange", glow=True))
     for k, text in enumerate(lines[:6]):
         s((-1, 0, 1)[k % 3], 2 - k // 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*text))
     for u in (-2, 2):
@@ -2871,7 +2921,10 @@ def npc_spot(m, x, z, look="south", name="Guide", color="red", y=None, role=None
         return
     if s.get(0, 0, 0) == "air" or mb._PLANTS.search(s.get(0, 0, 0).partition("[")[0]) or "snow" in s.get(0, 0, 0):
         s(0, 0, 0, f"{color}_carpet")
-    m.marks[f"npc/{name}"] = s.at(0, 0, 0)
+    mark, k = f"npc/{name}", 2
+    while mark in m.marks and m.marks[mark] != s.at(0, 0, 0):                  # a second figure with this name keeps its own place
+        mark, k = f"npc/{name} {k}", k + 1
+    m.marks[mark] = s.at(0, 0, 0)
     person(m, s.x + .5, s.y + .06, s.z + .5, TURN[look] * 90, name, role, robe if robe is not None else 0xB0503A, hold, skin, **more)
 
 

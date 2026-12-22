@@ -17,7 +17,7 @@ You also need the islands (`four-seasons-spawns.zip`), because places and pictur
 | `/trigger hudmap.do set 6` | menu with every place. No operator rights needed |
 | `/trigger hudmap.do set 1` | full-screen world map on and off |
 | `/trigger hudmap.do set 2`, `3`, `4`, `5` | zoom (1, 2, 3 pixels a block), map turns with the player, minimap on or off, stop guiding |
-| `/function hudmap:way/pagoda` | marker, beam and arrows to a place. Names: files in `data/hudmap/function/way` |
+| `/function hudmap:way/to/pagoda` | marker, beam and arrows to a place. Names: files in `data/hudmap/function/way/to` |
 | `/function hudmap:locator/on`, `off` | the same places in the vanilla locator bar |
 | `/function hudmap:remove` | removes everything the pack made |
 
@@ -27,9 +27,10 @@ Moving markers: give an entity the tag `hudmap.quest`, a player the tag `hudmap.
 ## Good to know
 
 - The client scrolls the map by itself, so walking is smooth. The turning comes from the server and is one tick behind.
-- The map line uses the action bar. Another plugin that writes there covers it until the next update, at most half a second.
+- The map hangs on an invisible yellow boss bar, one per player, so nothing in the action bar covers it. The pack hides the strip of every yellow bar: use another colour for your own.
 - F1 hides the minimap. The marker in the world stays, like every display entity.
-- Without the resource pack players see the name of the area in the action bar and no markers.
+- Without the resource pack players see a yellow bar with the name of the area and no markers; run `hudmap:hide` for them.
+- After a change of your map run `python scripts/hud_map.py refresh RESOURCES`, or the minimap still shows the old one.
 - Two resource packs that change text shaders cannot load together. Join them with `core_shader_kit.py build OUT --merge A --merge B`.
 
 ## Your own map

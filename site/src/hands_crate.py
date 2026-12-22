@@ -1,0 +1,191 @@
+"""River Guard crate: falls from the sky, shakes, bursts; prizes orbit and one lands. Clips: idle, open, short.
+
+Run: python3 -B hands_crate.py  ->  ../models/hands_crate.bbmodel and ../models/hands_key.bbmodel
+
+Contract for crate_kit.py: bones `prize` (the winner) and `other_1` .. `other_4` are replaced by the real items in the
+game; bones that start with `tint_` take the colour of the rarity. The front looks north (-Z).
+"""
+import math
+
+from hands_craft import *
+
+GLOW = ramp("b9b9b9", "d8d8d8", "f2f2f2", "ffffff")       # grey: the game multiplies it with the colour of the rarity
+W, D, H = 14, 10, 13                                       # half width, half depth, height of the lower part
+
+
+def planks(f, p, u, v, w, hh):
+    """Upright lacquered boards, four units wide, with dark joints."""
+    c = p[2] if f in ("east", "west") else p[0]
+    k = math.floor((c + 40) / 4)
+    if f in ("up", "down"): return pick(LACQUER, 1 if f == "up" else 0)
+    if (c + 40) % 4 < 1: return pick(LACQUER, 0)
+    return pick(LACQUER, 2 + (.8 if h("b", k) > .6 else -.4) + (1 if v == 0 else 0) - (1 if v > hh - 3 else 0))
+
+
+m = Kit("hands_crate", density=1)
+m.bone("chest", (0, 0, 0))
+m.cube("chest", "body", (-W, 1, -D), (W, H, D), planks)
+for x in (-W - 1, W - 3): m.cube("chest", f"band{x}", (x, 0, -D - 1), (x + 4, H, D + 1), plain(BRASS, 2))
+m.cube("chest", "sill", (-W - .5, 0, -D - .5), (W + .5, 2, D + .5), plain(STEEL, 1))
+m.cube("chest", "rim", (-W - .5, H - 2, -D - .5), (W + .5, H, D + .5), plain(BRASS, 2))
+m.cube("chest", "inside", (-W + 1, H, -D + 1), (W - 1, H + .01, D - 1), lambda f, p, u, v, w, hh: pick(LACQUER, 0))
+for s in (-1, 1):                                          # rope handles at the sides
+    a, b = sorted((s * (W + 1), s * (W + 3)))
+    m.cube("chest", f"handle{s}", (a, 5, -4), (b, 7, 4), cord(TEAL, 2))
+m.bone("lid", (0, H, D), "chest")
+m.cube("lid", "lid", (-W, H, -D), (W, H + 4, D), planks)
+m.cube("lid", "crown", (-W, H + 4, -D + 2), (W, H + 6, D - 2), planks)
+for x in (-W - 1, W - 3):
+    m.cube("lid", f"lband{x}", (x, H, -D - 1), (x + 4, H + 5, D + 1), plain(BRASS, 2))
+    m.cube("lid", f"lcrown{x}", (x, H + 5, -D + 1), (x + 4, H + 7, D - 1), plain(BRASS, 3))
+m.cube("lid", "panel", (-6, H + 6, -4), (6, H + 7, 4), lambda f, p, u, v, w, hh: pick(BRASS, 3 if f == "up" else 1) if u in (0, w - 1) or v in (0, hh - 1) else pick(TEAL, 3 if f == "up" else 2))
+m.bone("lock", (0, H + 1, -D - 1), "chest")
+FACE = ["bbbbbb", "bccccb", "bcddcb", "bcddcb", "bccdcb", "bccccb", ".bccb.", "..bb.."]
+m.cube("lock", "plate", (-3, H - 5, -D - 3), (3, H + 3, -D - 1), lambda f, p, u, v, w, hh:
+       {"b": BRASS[1], "c": BRASS[3], "d": STEEL[0], ".": BRASS[1]}[FACE[v][u]] if f == "north" else plain(BRASS, 2)(f, p, u, v, w, hh))
+# light in the gap between lid and body, and the beam
+m.bone("tint_slit", (0, H, 0), "chest")
+m.cube("tint_slit", "slit", (-W + .5, H - .5, -D + .5), (W - .5, H + 2, D - .5), lambda f, p, u, v, w, hh: GLOW[0] if f == "up" and (min(u, w - 1 - u) < 2 or min(v, hh - 1 - v) < 2) else GLOW[2] if f == "up" and (min(u, w - 1 - u) < 6 or min(v, hh - 1 - v) < 5) else GLOW[3], glow=True)
+
+
+def ray(f, p, u, v, w, hh):
+    """Single streaks of light, two units wide, each with its own height: air between them, so prizes stay readable."""
+    k = u // 2
+    if k % 2: return CLEAR
+    tall = (.45, 0, .8, 0, 1, 0, .62)[k]
+    y = 1 - (v + .5) / hh
+    if y > tall: return CLEAR
+    return GLOW[3 if y < tall * .45 else 2 if y < tall * .8 else 1]
+
+
+m.bone("tint_beam", (0, H, 0))
+for k, turn in enumerate((0, 60, 120)): m.cube("tint_beam", f"beam{k}", (-7, H, 0), (7, H + 46, 0), ray, rot=("y", turn), glow=True)
+m.bone("tint_ring", (0, 30, 0))
+def hoop(f, p, u, v, w, hh):
+    d = math.hypot(p[0], p[2])
+    return CLEAR if not 13 <= d < 16 else GLOW[3] if d >= 14.5 else GLOW[1]
+m.plane("tint_ring", "ring", (-16, 30, -16), (16, 30, 16), hoop, glow=True)
+def star(f, p, u, v, w, hh):
+    x, y = p[0], p[1] - 38
+    d, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) % 45
+    return CLEAR if d < 5 or d > (17 if math.degrees(math.atan2(y, x)) % 90 < 45 else 13) or not 14 < a < 31 else GLOW[2 if d > 10 else 3]
+m.bone("tint_star", (0, 38, 0))
+m.plane("tint_star", "star", (-18, 20, 0), (18, 56, 0), star, glow=True)
+# splinters of the bursting lid
+CHIPS = [((-10, H + 2, -6), 1), ((9, H + 2, -7), 2), ((-4, H + 3, 5), 3), ((7, H + 3, 4), 4)]
+for (x, y, z), k in CHIPS:
+    m.bone(f"chip{k}", (x, y, z))
+    m.cube(f"chip{k}", "wood", (x - 3, y - .5, z - 1), (x + 3, y + .5, z + 1), plain(LACQUER, 3) if k % 2 else plain(BRASS, 2))
+COIN = ["..cccc..", ".cbbbbc.", "cbbccbbc", "cbbbcbbc", "cbbcbbbc", "cbbbbbbc", ".cbcbbc.", "..cccc.."]
+for name in ("prize", "other_1", "other_2", "other_3", "other_4"):
+    m.bone(name, (0, 8, 0))
+    m.cube(name, "token", (-4, 4, -.5), (4, 12, .5), lambda f, p, u, v, w, hh: {"b": BRASS[2], "c": BRASS[4], ".": CLEAR}[COIN[v][u]] if f in ("north", "south") else CLEAR if (u if f in ("up", "down") else v) in (0, 1, 6, 7) else BRASS[1])
+OTHERS = [f"other_{k}" for k in range(1, 5)]
+ALL = ["prize", *OTHERS]
+BURST, LAND = 2.6, 5.0                                     # seconds; crate_kit reads LAND from the marker track below
+
+
+def orbit(c, name, k, t0, t1, up, wide):
+    """Five places on a ring that turns fast and comes to rest; every prize looks outwards."""
+    spin = curve([(t0, (0, 0, 0)), (t0 + .5, (200, 0, 0)), (t1 - .5, (760, 0, 0)), (t1, (792, 0, 0))])
+    out = curve([(t0, (0, 0, 0)), (t0 + .45, (1, 1, 0), "back"), (t1, (1, 1, 0))])
+    def at(t):
+        a, r = math.radians(spin(t)[0] + 72 * k - 90 - 792), out(t)
+        return np.array((math.cos(a) * wide * r[0], (up - 8) * r[1] + math.sin(t * 5 + k * 1.3) * 1.2 * r[1], math.sin(a) * wide * r[0])), a
+    return at
+
+
+def show(c, land, end, others=True, t0=None):
+    """The part after the burst: prizes, beam, landing, the end."""
+    t0 = t0 if t0 is not None else BURST
+    if others:
+        for k, name in enumerate(ALL):
+            go = orbit(c, name, k, t0, land - .45, 44, 21)
+            gone = land - .9 + .12 * k if name != "prize" else None
+            def pos(t, go=go, name=name):
+                if t <= t0: return np.array((0, 6, 0))
+                if name != "prize" or t <= land - .45: return go(min(t, land - .45))[0]
+                a = go(land - .45)[0]
+                x = (t - land + .45) / .45
+                if x < 1:                                   # one step up and forward, then it drops into place
+                    b = np.array((0, 30, 0))
+                    return a + (b - a) * (x * x * (3 - 2 * x)) + np.array((0, 34 * x * (1 - x), 0))
+                y = max(0, 1 - (t - land) / .35)
+                return np.array((0, 30 + 2.2 * math.sin((t - land) * 9) * y ** 2, 0))
+            def turn(t, go=go, name=name):
+                a = go(max(t0, min(t, land - .45)))[1]
+                face = -math.degrees(a) - 90
+                if name == "prize" and t > land - .45:
+                    x = min(1, (t - land + .45) / .45)
+                    face = face * (1 - x) + (-360 if face < -180 else 0) * x
+                    if t > land + .6: face += 40 * math.sin((t - land - .6) * 1.7)
+                return (0, face, 0)
+            size = [(0, 0), (t0, 0), (t0 + .15, .5, "out"), (t0 + .45, .75)] + ([(gone, .75), (gone + .15, 0, "in"), (end, 0)] if gone else [(land - .45, .75), (land - .05, 1.25), (land + .05, 1.0), (end - .4, 1.0), (end - .1, 0, "in"), (end, 0)])
+            c.put(name, "position", c._grid(pos)); c.put(name, "rotation", c._grid(turn)); c.scale(name, *size)
+    else:
+        c.pos("prize", (0, (0, 6, 0)), (t0, (0, 6, 0)), (t0 + .3, (0, 42, 0), "out"), (land, (0, 30, 0), "in"), (land + .1, (0, 32, 0)), (land + .2, (0, 30, 0)), (end, (0, 30, 0)))
+        c.rot("prize", (0, (0, 0, 0)), (t0, (0, 0, 0)), (land, (0, 360, 0), "out"), (land + .5, (0, 360, 0)), (land + 1.2, (0, 395, 0)), (end, (0, 340, 0)))
+        c.scale("prize", (0, 0), (t0, 0), (t0 + .3, 1.2, "out"), (land + .05, 1.0), (end - .4, 1.0), (end - .1, 0, "in"), (end, 0))
+        c.hide(*OTHERS)
+    c.scale("tint_beam", (0, 0), (t0, 0), (t0 + .1, (1.25, 1, 1.25), "out"), (t0 + .35, (.8, .85, .8)), (land - .5, (.7, .7, .7)), (land - .15, 0, "in"), (end, 0))
+    c.spin("tint_beam", .5)
+    c.scale("tint_ring", (0, 0), (land - .05, 0), (land, .3, "linear"), (land + .3, 1.7, "out"), (land + .4, 0, "linear"), (end, 0))
+    c.scale("tint_star", (0, 0), (land - .05, 0), (land + .15, 1.1, "back"), (land + .3, .95), (end - .45, .95), (end - .2, 0, "in"), (end, 0))
+    c.rot("tint_star", (0, (0, 0, 0)), (land, (0, 0, 0)), (end, (0, 0, 60), "linear"))
+    c.pos("tint_star", (0, (0, 0, 7)))
+
+
+def burst(c, t0, end):
+    """Lid, lock and splinters."""
+    c.rot("lid", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .1, (128, 0, 0), "out"), (t0 + .25, (104, 0, 0)), (t0 + .4, (112, 0, 0)), (end, (110, 0, 0)))
+    c.pos("lock", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .3, (3, 13, -20), "out"), (t0 + .6, (4, -12, -28), "in"), (end, (4, -12, -28)))
+    c.rot("lock", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .6, (-260, 0, 40)), (end, (-260, 0, 40)))
+    for (x, y, z), k in CHIPS:
+        a = np.array((x * 2.6, 0, z * 3.0))
+        c.pos(f"chip{k}", (0, (0, 0, 0)), (t0, (0, 0, 0)), (t0 + .25, a * .55 + (0, 17 + 3 * k, 0), "out"), (t0 + .65, a + (0, -14, 0), "in"), (end, a + (0, -14, 0)))
+        c.rot(f"chip{k}", (0, (0, 0, 0)), (t0, (0, 0, 0)), (t0 + .65, (330 - 90 * k, 150 * (-1) ** k, 200)), (end, (330 - 90 * k, 150 * (-1) ** k, 200)))
+        c.scale(f"chip{k}", (0, 0), (t0 - .05, 0), (t0, 1, "hold"), (t0 + .75, 1), (t0 + .95, 0), (end, 0))
+
+
+# ---- the whole show
+END = 7.6
+c = Clip(m, "open", END)
+c.pos("chest", (0, (0, 100, 0)), (.4, (0, 0, 0), "in"), (.5, (0, 5, 0)), (.6, (0, 0, 0), "in"), (END - .35, (0, 0, 0)), (END, (0, 0, 0)))
+c.rot("chest", (0, (14, 50, -10)), (.4, (0, -4, 0), "linear"), (.5, (-3, 2, 1)), (.6, (0, 0, 0)), (1.1, (0, 0, 0)))
+squash = [(0, (.95, 1.08, .95)), (.35, (.95, 1.08, .95)), (.4, (1.12, .8, 1.12), "linear"), (.5, (.97, 1.04, .97)), (.6, (1.03, .95, 1.03)), (.7, 1)]
+for t, big in ((1.15, .5), (1.65, .75), (2.15, 1.0)):     # three knocks from the inside, each stronger and shorter apart in feeling
+    for k in range(4):
+        s = 1 if k % 2 == 0 else -1
+        c.rot("chest", (0, (0, 0, 0)), (t + k * .06, (0, 0, 0)), (t + k * .06 + .03, (2 * big * -s, 2 * s * big, 7 * s * big)), (t + k * .06 + .06, (0, 0, 0)), (END, (0, 0, 0)))
+    c.pos("chest", (0, (0, 0, 0)), (t, (0, 0, 0)), (t + .08, (0, 3.5 * big, 0), "out"), (t + .2, (0, 0, 0), "in"), (END, (0, 0, 0)))
+    c.rot("lid", (0, (0, 0, 0)), (t, (0, 0, 0)), (t + .07, (11 * big, 0, 0), "out"), (t + .2, (0, 0, 0), "in"), (END, (0, 0, 0)))
+c.scale("chest", *squash, (BURST - .3, 1), (BURST - .15, (1.12, .82, 1.12)), (BURST - .05, 1, "linear"), (END - .4, 1), (END - .1, 0, "in"), (END, 0))
+c.scale("tint_slit", (0, (1, .2, 1)), (1.1, (1, .2, 1)), (1.2, 1), (1.4, (1, .3, 1)), (BURST, 1), (END, 1))
+burst(c, BURST, END); show(c, LAND, END); c.done()
+
+# ---- the short way for a player who skips: chest, burst, one prize
+c = Clip(m, "short", 3.0)
+c.pos("chest", (0, (0, 0, 0)))
+c.scale("chest", (0, .3), (.15, 1.12, "out"), (.2, (1.1, .84, 1.1)), (.25, 1, "linear"), (2.6, 1), (2.9, 0, "in"), (3.0, 0))
+c.scale("tint_slit", (0, 1))
+burst(c, .3, 3.0); show(c, .9, 3.0, others=False, t0=.3); c.done()
+
+# ---- poster and resting pose
+c = Clip(m, "idle", 4.0, loop=True)
+c.sway("chest", pos=(0, .6, 0)); c.hide("tint_slit", "tint_beam", "tint_ring", "tint_star", *(f"chip{k}" for _, k in CHIPS), *ALL).done()
+
+# ---------------------------------------------------------------- the key
+key = Kit("hands_key", density=1)
+key.bone("key", (0, 0, 0))
+key.cube("key", "shaft", (-1, -1, -12), (1, 1, 2), bar(BRASS, 2, [(-3, -2)], STEEL))
+key.cube("key", "bit0", (1, -1, -12), (4, 1, -10), plain(BRASS, 3))
+key.cube("key", "bit1", (1, -1, -9), (3, 1, -7), plain(BRASS, 2))
+for n, (a, b) in enumerate((((-4, -1.5, 2), (4, 1.5, 4)), ((-4, -1.5, 8), (4, 1.5, 10)), ((-5, -1.5, 3), (-3, 1.5, 9)), ((3, -1.5, 3), (5, 1.5, 9)))):
+    key.cube("key", f"bow{n}", a, b, plain(BRASS, 2 + n % 2))
+key.cube("key", "drop", (-1, -.5, 4), (1, .5, 8), plain(TEAL, 3))
+key.cube("key", "tassel", (-1, -1, 10), (1, 1, 16), lambda f, p, u, v, w, hh: pick(TEAL, 1 + int(p[0] + 1) % 2 + (p[2] < 12)))
+c = Clip(key, "idle", 4.0, loop=True); c.spin("key", 1).done()
+
+if __name__ == "__main__":
+    m.save(MODELS / "hands_crate.bbmodel")
+    key.save(MODELS / "hands_key.bbmodel")

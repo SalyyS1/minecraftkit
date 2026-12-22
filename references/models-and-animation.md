@@ -2,6 +2,20 @@
 
 Use this reference with `mc:model`. To design, shape, texture, rig or animate a model, read the [Model craft playbook](model-craft-playbook.md) first; this page covers runtimes, exporters and studio tools. Choose the runtime first; a Blockbench project or model JSON does not determine how Minecraft renders or animates it.
 
+## Finished Models To Download
+
+Compare the wish with this list before you model. The files are not in the installed kit: `mckit.py get kill-effects` fetches one into a project,
+and every zip has a README with the installation. Address by hand: `https://salyys1.github.io/minecraftkit/downloads/` + name.
+
+| Wish | File | Needs |
+|---|---|---|
+| kill effects: ground shark, gate of the damned, lotus, black hole, sword from the sky | `kill-effects.zip` | vanilla, two packs |
+| Christmas furniture: tree, fireplace, sleigh, table, chair, train and more | `christmas-furniture.zip` | vanilla, two packs |
+| animated villagers: bear baker, cat angler, moon rabbit with lanterns, toad drummer, buffalo guard | `five-npcs.zip` | BetterModel |
+| bosses with skills: storm dragon, stone colossus, road-works giant, buffalo warlord, nutcracker king | see [boss-craft.md](boss-craft.md) | BetterModel, BossStage |
+
+Paths such as `showcase/...` and `site/...` in the guides mean the [repository](https://github.com/SalyyS1/minecraftkit), not the installed kit.
+
 ## Runtime Matrix
 
 | Runtime | Client mod | Delivery | Main use |
@@ -83,7 +97,7 @@ Checked with BetterModel 2.2.0 on Paper 1.21.11, Java 21. Versions from 3.0.0 on
 
 ## Furniture In Vanilla
 
-A resource pack and a data pack are enough for furniture that players place, click, sit on and pick up. Worked example: `showcase/cast/build.py` (twelve pieces, 1.21.11).
+A resource pack and a data pack are enough for furniture that players place, click, sit on and pick up. Worked example: `showcase/cast/build.py` in the repository (twelve pieces, 1.21.11), also in `source/` of `christmas-furniture.zip`.
 
 **Which entity does what**
 
@@ -120,7 +134,14 @@ A resource pack and a data pack are enough for furniture that players place, cli
 
 **Clicks.** Advancements `player_interacted_with_entity` and `player_hurt_entity` with `"nbt": "{Tags:[...]}"`. In the function: `advancement revoke` first, then `execute as @e[type=interaction,...] if data entity @s interaction`, and remove that data. Ask for two strikes to pick up; one strike happens by accident.
 
-**Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays: one per moving bone, only changed parts are sent, sampled every 1 to 3 ticks. Keep it to about 20 moving parts. `showcase/kill-effects/` uses it for kill effects, with a mannequin that wears the skin of the player who died. Two facts from there: a scale modifier on a player survives the respawn, remove it by hand; glowing item faces are still darker on the sides unless a shader stops it.
+**Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays, no plugin: one per moving bone, a command only where the movement bends. Keep it to about 20 moving parts.
+
+- `clip_pack.py check MODEL.bbmodel` first: cost of every clip and what would look wrong. Then `clip_pack.py pack OUT MODEL.bbmodel --clips idle,wave`, and `/execute positioned X Y Z rotated YAW 0 run function clips:play/MODEL/CLIP`.
+- Ids are the names in a-z and 0-9; the report prints them. Names in Chinese or Japanese become `clip`, `clip_2`: choose with `--clips "走る=run,待機=idle"`.
+- Molang of time (`math.sin(query.anim_time * 90) * 30`) works. Values that only a running game knows (`variable.x`, `query.ground_speed`), chance and bezier curves are named in the report: bake those clips in Blockbench. Meshes stay out; rebuild them from cubes.
+- `clip_pack.py kill` makes kill effects, with a mannequin that wears the skin of the player who died (contract: README of `kill-effects.zip`).
+
+Two facts from there: a scale modifier on a player survives the respawn, remove it by hand; glowing item faces are still darker on the sides unless a shader stops it.
 
 **Sitting.** `ride <player> mount <display>`; sneaking stands up. Test a free seat with a function that runs `execute on passengers run return 1`.
 

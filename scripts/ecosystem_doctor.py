@@ -102,7 +102,7 @@ def run_full_ecosystem_doctor(
         skill_search_dirs=skill_search_dirs,
     )
     bridge_ready = (kit_root / "bridge-plugin" / "src" / "main" / "java" / "com" / "salyvn" / "mckit" / "bridge" / "McKitBridgePlugin.java").is_file()
-    mod_ready = (kit_root / "client-mod" / "src" / "main" / "java" / "com" / "salyvn" / "mckit" / "client" / "McKitVisualClientMod.java").is_file()
+    mod_ready = (kit_root / "client-mod" / "src" / "main" / "java" / "com" / "salyvn" / "mckit" / "eyes" / "Eyes.java").is_file()
     docker_ready = (kit_root / "docker" / "docker-compose.testgrid.yml").is_file()
 
     kit_version = local_doc.get("kit_version") or qa_smoke_doctor.detect_kit_version(kit_root)

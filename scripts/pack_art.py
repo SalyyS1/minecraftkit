@@ -23,17 +23,18 @@ import pixel_font  # noqa: E402
 
 _NAMED = {
     "petal": "5a2347 943a68 cf6590 f29bb2 ffc8cf fff1ea", "leaf": "1f3b37 2f5f45 4f8a50 7fb069 b4d67c e8f4ac",
-    "teal": "12304f 14586f 17808c 1fa7a0 62d3b6 c8f7dd", "sand": "6e4038 a26c4b d0a067 f2cc8f ffe6b3 fffbe0",
+    "teal": "12304f 14586f 17808c 1fa7a0 62d3b6 c8f7dd", "sand": "6e4038 a06a4a cb9b63 eac286 fadfa9 fffbe0",
     "coral": "5e1f3d 9c3247 d9525a f47f6b ffb08c ffdcb8", "autumn": "4a1a2e 7e2a2c b2432a d9662b f0934a ffc47c",
     "gold": "6b3a22 9f5c22 d08a26 f2b134 ffd968 fff6b8", "ice": "24407f 3b68ae 5890cf 7fb7e6 b6e0f6 f1fcff",
     "night": "11132b 1a2347 26365e 3d5488 6280b5 98b2d9", "wood": "2b1a26 4a2c2f 6f4639 966649 bb8e60 dfb987",
-    "paper": "5b4353 9a7a72 c9a98f e9d3b4 f8ebd2 fff8ec", "ink": "0f0c15 1e1a24 342d3d 51475a 776b80 a79bac",
-    "snow": "5f77a8 8aa5cd b4cde6 d6e8f5 eef8ff ffffff", "straw": "6d4524 9a6a2e c79643 e6bf62 f7de8d fff3c0",
+    "paper": "5b4353 91716b bf9d87 e0c8a9 f3e3c7 fff8ec", "ink": "0f0c15 1e1a24 342d3d 51475a 776b80 a79bac",
+    "snow": "5f77a8 809bc6 a3bddd c2d7eb deedf9 ffffff", "straw": "6d4524 98682e c39240 e0b75b f2d583 fff3c0",
     "silver": "2c3047 4a5272 7a86a6 a9b6cc d6e0ea ffffff", "steel": "1f2238 353d5c 56638a 8291b4 b4c3d8 e8f1f8",
     "violet": "2a1a4e 4a2d84 7549bd a279e0 cfb0f5 f5e8ff", "blood": "3a0f22 6b1a2c a52a34 d9443f f4836a ffd0ac",
     "bone": "3d2f3a 6f5a56 a68f75 d6c39a efe3bf fffbe6", "burgundy": "220e1c 431629 641e30 87303a ad4745 cf6d55", "brass": "3a2226 6a4028 9c6a30 c9983f e8c866 fbeeb0",
-    "verdigris": "14302f 205049 2f7463 4c9b80 86c6a2 d0efc8", "obsidian": "0c0913 191329 2c2145 473669 6f5a96 a894c8", "moss": "1a2620 2f4429 4a6632 6f8d3e a2b85a d9dd92",
+    "verdigris": "14302f 205049 2f7463 4c9b80 86c6a2 d0efc8", "obsidian": "0c0913 1a142b 2f244a 4c3b70 73609a a08cc0", "moss": "1a2620 2f4429 4a6632 6f8d3e a2b85a d9dd92",
     "magma": "2a0d18 5c1420 a82a1c ea5a1e ffa53a ffee9a", "neon": "0b2140 0f4c74 1487b0 25c6da 7cf0ea e4fffb", "royal": "141440 23286e 344aa8 5277d6 8fb2f0 dcebff", "linen": "4c3f42 7f6d62 b09a80 d8c6a4 efe5cb fffaea",
+    "pumpkin": "3a1a10 74330f b4540f ee7f1e ffb14e ffe2ab",
 }
 RAMPS: dict[str, list[tuple[int, int, int]]] = {k: [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in v.split()] for k, v in _NAMED.items()}
 
@@ -53,25 +54,36 @@ def _rgb(lab):
 
 
 def make_ramp(colour: str) -> list[tuple[int, int, int]]:
-    """Six steps around one colour (step 3 is the colour itself). Shadows turn towards blue-violet, lights towards yellow.
+    """Six steps around one colour, each clearly lighter than the one before. The colour itself is step 3; a very light one is step 4 or 5.
+    Shadows turn towards blue-violet, those of orange and yellow towards brown, lights towards yellow.
     Dark colours climb in small steps and keep their colour: a dark red must not end in pink."""
     text = colour.lstrip("#")
     if len(text) != 6 or any(c not in "0123456789abcdefABCDEF" for c in text):
         raise ValueError(f"{colour!r} is not a #RRGGBB colour")
-    base = tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
-    lum, a, b = _oklab(base)
+    given = tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
+    lum, a, b = _oklab(given)
     chroma, hue = math.hypot(a, b), math.atan2(b, a)
+    at = 3 if lum <= 0.855 else 4 if lum <= 0.925 else 5                       # no room above a very light colour: it moves up, and step 3 is made
+    lum -= {3: 0, 4: 0.075, 5: 0.135}[at]
+    turn_to = lambda goal, share: hue + ((goal - hue + math.pi) % (2 * math.pi) - math.pi) * share
+    colour_at = lambda light, strong, angle: _rgb((light, chroma * strong * math.cos(angle), chroma * strong * math.sin(angle)))
+    degrees = math.degrees(hue)
+    warm = max(0.0, min(1.0, (degrees - 26) / 14, (130 - degrees) / 15))       # 1 for orange and yellow, 0 for red and green
+    mixed = lambda usual, special: usual + (special - usual) * warm
     steps = []
-    for light, colourful, turn in ((0.40, 0.75, 0.34), (0.58, 0.92, 0.22), (0.79, 1.03, 0.09)):
-        way = (-1.2 - hue + math.pi) % (2 * math.pi) - math.pi
-        steps.append(_rgb((lum * light, *(chroma * colourful * f(hue + way * turn) for f in (math.cos, math.sin)))))
-    steps.append(base)
-    for share, floor, slope, colourful, turn in ((0.36, 0.05, 0.24, 0.88, 0.07), (0.8, 0.10, 0.44, 0.42, 0.16)):
+    for light, strong, turn, brown, to_brown in ((0.40, 0.75, 0.34, 0.45, 0.9), (0.58, 0.92, 0.22, 0.68, 0.75), (0.79, 1.03, 0.09, 0.93, 0.4)):
+        angle = hue + mixed(turn_to(-1.2, turn) - hue, turn_to(0.87, to_brown) - hue)
+        steps.append(colour_at(lum * light, mixed(strong, brown), angle))
+    steps.append(given if at == 3 else colour_at(lum, 1, hue))
+    last = lum
+    for share, floor, slope, strong, turn, to_yellow in ((0.36, 0.05, 0.24, 0.88, 0.07, 0.25), (0.8, 0.10, 0.44, 0.42, 0.16, 0.5)):
         wish = (0.98 - lum) * share
         rise = min(wish, floor + slope * lum)
-        kept = colourful + (1 - colourful) * (1 - rise / max(wish, 1e-6)) * 1.15       # held back in light: keep the colour instead
-        way = (1.75 - hue + math.pi) % (2 * math.pi) - math.pi
-        steps.append(_rgb((lum + rise, *(chroma * kept * f(hue + way * turn) for f in (math.cos, math.sin)))))
+        kept = strong + (1 - strong) * (1 - rise / max(wish, 1e-6)) * 1.15     # held back in light: keep the colour instead
+        last = max(lum + rise, min(last + 0.065, 0.995))
+        steps.append(colour_at(last, kept, turn_to(1.75, mixed(turn, to_yellow))))
+    if at > 3:
+        steps[at] = given
     return steps
 
 
@@ -93,11 +105,12 @@ def ramp(name: str) -> list[tuple[int, int, int]]:
 
 
 _BUILT_IN = {}
+NEWER = {"pumpkin", "shirt"}                       # came later: a description that already uses the name for something of its own stays right
 
 
 def _free(kind: str, name: str, table):
     """Names of the kit stay what they are; names you added may be replaced."""
-    if name in _BUILT_IN.setdefault(kind, frozenset(table)):
+    if name in _BUILT_IN.setdefault(kind, frozenset(table) - NEWER):
         raise ValueError(f"{kind} {name!r} is part of the kit; choose another name")
     if not name.replace("_", "").isalnum() or name != name.lower():
         raise ValueError(f"{kind} name {name!r}: use a-z 0-9 _")
@@ -257,6 +270,7 @@ THEMES = {
     "desert": Theme("brass", "wood", "teal", "sand", "sun", 1), "pirate": Theme("brass", "burgundy", "verdigris", "linen", "skull", 0),
     "undead": Theme("bone", "obsidian", "moss", "bone", "skull", 1), "infernal": Theme("steel", "burgundy", "magma", "bone", "flame", 0),
     "arcane": Theme("violet", "obsidian", "violet", "paper", "rune", 1), "tech": Theme("steel", "ink", "neon", "silver", "gear", 1),
+    "pumpkin": Theme("brass", "wood", "pumpkin", "linen", "leaf", 0),
     "royal": Theme("gold", "royal", "burgundy", "linen", "crown", 0), "jungle": Theme("moss", "wood", "leaf", "linen", "leaf", 1),
 }
 
@@ -584,6 +598,7 @@ _ICONS = {  # 9x9; the ramps follow each drawing
     "ration": ([".........", ".5555554.", ".4333332.", "555555544", "54aaaaa43", "54abbba43", "54aaaaa43", "544444433", ".3333332."], ["moss", "paper"]),
     "potion": (["...cc....", "...dc....", "..4..3...", "..4..3...", ".5BBBB3..", "5BDCCBB3.", "4BCCBBA3.", "4BBBBAA2.", ".333322.."], ["snow", "wood", "blood"]),
     "scroll": ([".5555544.", "55444443.", ".5444443.", ".5aaaa43.", ".5444443.", ".5aaa443.", ".5444443.", "554444433", ".4433333."], ["paper", "wood"]),
+    "shirt": ([".54...43.", "5554.4443", "555444443", ".5544443.", "..54443..", "..54443..", "..54433..", "..44333..", "........."], ["ice"]),
     "pip": (["54.......", "43......."] + ["........."] * 7, ["silver"]),
     "arrow_down": ([".........", "555444433", ".5544433.", "..54443..", "...443...", "....3....", ".........", ".........", "........."], ["gold"]),
     "arrow_up": ([".........", ".........", ".........", "....5....", "...554...", "..55443..", ".5544433.", "554444333", "........."], ["gold"]),

@@ -229,6 +229,32 @@ Both functions first `advancement revoke @s only <id>`, or they work once.
 - Plants, petals and carpets pop off as items when the block below does not support them; place the soil first.
 - Enchantments are plain JSON. List them in `#minecraft:non_treasure` to reach tables, villagers and loot.
 
+### Music and sounds
+
+In a project `mckit add scene` does all of this from a short description ([project workflow](project-workflow.md)). By hand:
+
+```json
+assets/demo/sounds.json
+{"market": {"sounds": [{"name": "demo:market", "stream": true, "volume": 0.35, "attenuation_distance": 2048}]},
+ "crackle": {"subtitle": "Fire crackles", "sounds": ["demo:crackle_1", "demo:crackle_2"]}}
+```
+
+- Files: `assets/demo/sounds/market.ogg`. Ogg Vorbis only: an mp3 with a new name stays silent.
+  `ffmpeg -i in.mp3 -vn -c:a libvorbis -q:a 4 market.ogg`. Sounds of a place in mono: a stereo file has no direction.
+- `"stream": true` for everything longer than a few seconds, otherwise the whole track lies in memory.
+- `name` may point to a sound file of the game (`minecraft:records/cat`): the pack names it, the player has it. Never copy the file.
+- `playsound demo:market music @s` starts at the player and **stays there**: he walks out of it after 16 blocks.
+  `attenuation_distance` solves it. A volume above 1 in the command only widens the circle, below 1 it is quieter.
+- The category decides which slider of the player counts: `music`, `ambient` for places, `block`, `voice`. Never play music as `master`.
+- Nothing loops by itself. Give every player a clock: a score that counts down once a second, plays the track at 0 and starts again at
+  the length of the track. Who leaves loses the sound but keeps the score: reset it with the statistic `minecraft.custom:minecraft.leave_game`.
+- Always offer an off button: `tag @s add demo.quiet` and `stopsound @s music`.
+- The game plays its own music on top. Silence it in `assets/minecraft/sounds.json`:
+  `{"music.game": {"replace": true, "sounds": []}, "music.creative": {"replace": true, "sounds": []}}`.
+- Places: once a second or slower `execute positioned X Y Z run playsound minecraft:block.campfire.crackle ambient @a[distance=..14] ~ ~ ~`.
+  Good ones of the game: `block.campfire.crackle`, `block.bell.use`, `block.amethyst_block.chime`, `block.smoker.smoke`, `block.water.ambient`.
+- Only music the user may use. Songs from the internet are somebody's work, on a small server too.
+
 ## 10. Delivery
 
 1. Build the zip with fixed timestamps, so the same input gives the same SHA-1.

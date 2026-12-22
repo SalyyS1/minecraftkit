@@ -151,7 +151,7 @@ def ping_minecraft_server(
     host: str,
     port: int = 25565,
     *,
-    protocol_version: int = 769,
+    protocol_version: int = 774,
     timeout_seconds: float = 4.0,
 ) -> dict[str, Any]:
     """Perform a real Minecraft Java Edition Server List Ping (SLP) over TCP.

@@ -1,6 +1,6 @@
 ---
 name: mc-shader
-description: "Build, debug, or review Minecraft shaders, above all core shaders that a server drives through its resource pack for unmodded players: animated text, HUD anchored to screen corners, bars and cooldown dials, full-screen overlays (low health, freeze, fade, wipe), boss telegraphs, shockwaves and portals, item and armour effects, glow colours, arena skies and light. Also terrain, water, wind and sky shaders, GLSL, post effects, render types, Iris packs, Sodium, Canvas and Veil. Use whenever shader, GLSL, core shader, custom HUD, screen effect, Iris, Sodium, Canvas or Veil is mentioned."
+description: "Change what players see on screen and in the sky of Minecraft without mods: minimap, waypoints, wardrobe with skins and clothes, HUD in a screen corner, round bars and cooldown dials, red screen at low health, freeze, fade, screen shake look, moving title letters, boss warnings on the floor, shockwaves, portals, glow colours, living skies with sunrise, fog, rain, aurora and storms, clearer water without OptiFine or Iris. Vietnamese: minimap góc màn hình, màn hình đỏ khi máu thấp, chữ cầu vồng, trời đẹp, sương mù, tủ đồ. Core shaders driven by the server through its resource pack, also terrain, wind and water, GLSL, post effects, Iris packs, Sodium, Canvas and Veil. Static HUD pictures belong to mc-pack."
 ---
 
 # Minecraft Shaders And Rendering
@@ -22,6 +22,7 @@ A server cannot install a mod, but it can send a resource pack and trigger what 
    - own look: read "Avoiding the generated look" there; every drawn effect takes your own pixel art sheet from the JSON file
    - give the server owner the commands and a Paper snippet for each effect, with its limits and an off switch.
    - for a minimap, a world map, waypoints with a guiding path, or a wardrobe where players choose skin tone, hair and clothes: load `KIT/references/minimap-waypoints-wardrobe.md` (`scripts/hud_map.py`, `scripts/wardrobe_kit.py`).
+   - for the sky, fog, sunrise, rain, aurora or another mood for each hour: load `KIT/references/living-sky.md` (`scripts/sky_kit.py`). It needs no shader; try it first.
 4. **Scenery** (wind, water, sky, colour): follow sections 2 to 9 of `shaders-and-rendering.md`. Extract that version's sources from a client jar and read them first; never write names, uniforms or inputs from memory. Pack the result as a module so that it shares one build with the server effects.
 5. More than one resource pack (dialogs, items, effects): keep each in its own folder and join them last with `build FINAL --merge A --merge B --zip FINAL.zip`. Two core shader files of the same name never load together.
    Without a plugin: `hud PACK DATAPACK --config hud.json` makes a live HUD from scores, `dimension DATAPACK ns:name --mood void` a dimension with a painted sky. Give every effect a plain look for players without the pack (`Kit.either`, guide section 11).

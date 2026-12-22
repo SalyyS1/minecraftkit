@@ -312,6 +312,77 @@ class ClipPackTests(unittest.TestCase):
         with self.assertRaises(ValueError): cp.measure(cp.Film(cp.Rig(path), "walk", "bad"))
         with self.assertRaises(ValueError): cp.build([], "x")
 
+    def changed(self, name: str, change) -> Path:
+        """A copy of the wheel or any small model with something done to its JSON."""
+        m = Kit("wheel", density=1)
+        m.bone("wheel", (0, 8, 0))
+        m.cube("wheel", "disc", (-8, 0, -1), (8, 16, 1), flat(RED))
+        for clip in ("turn", "rest"): Clip(m, clip, 2, loop=True).spin("wheel", 1, axis=2).done()
+        path = Path(self.tmp.name) / f"{name}.bbmodel"
+        m.save(path)
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        change(raw)
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        return path
+
+    def test_formulas_move_and_unreadable_ones_are_named(self) -> None:
+        def key(x):
+            def change(raw):
+                for clip in raw["animations"]:
+                    for bone in clip["animators"].values():
+                        bone["keyframes"] = [{"channel": "rotation", "time": 0, "interpolation": "linear", "data_points": [{"x": "0", "y": "0", "z": x}]}]
+            return change
+        rig = cp.Rig(self.changed("formula", key("math.sin(query.anim_time * 90) * 30")))
+        poses = rig.poses(rig.clips["turn"])[rig.find("wheel")]
+        for tick, angle in ((0, 0), (20, 30), (40, 0)):
+            np.testing.assert_allclose(poses[tick][1], matrix((0, 0, angle)), atol=1e-6)
+        film = cp.Film(rig, "turn", "a")
+        self.assertFalse([n for n in cp.measure(film)["notes"] if "ignored" in n])
+        self.assertTrue(film.keys["wheel"])
+        rig = cp.Rig(self.changed("unknown", key("query.ground_speed * 4")))
+        notes = " ".join(cp.measure(cp.Film(rig, "turn", "a"))["notes"])
+        self.assertIn("wheel: 1 key value(s)", notes)
+        self.assertIn("query.ground_speed", notes)
+
+    def test_molang(self) -> None:
+        for text, want in (("1 + 2 * 3", 7), ("-(2 - 5) / 2", 1.5), ("Math.cos(180)", -1), ("query.anim_time > 1 ? 4 : 8", 4), ("math.clamp(9, 0, 5);", 5),
+                           ("2 - 1 - 1", 0), ("!q.anim_time || 0 && 1", 0), ("math.lerp(0, 10, .5)", 5), ("1 <= 2", 1)):
+            self.assertAlmostEqual(cp.molang(text)(2.0), want, msg=text)
+        for text in ("variable.x", "math.sin(", "1 +", "__import__('os')", "math.random(0, 1)", "math.sin()", "2 2", "math.sqrt(-1)"):
+            with self.assertRaises(ValueError, msg=text): cp.molang(text)(0.0)
+
+    def test_every_clip_gets_an_id_of_its_own(self) -> None:
+        def rename(a, b):
+            return lambda raw: [clip.update(name=n) for clip, n in zip(raw["animations"], (a, b))]
+        ids = lambda path, clips=None: [f.id for f in cp.clip_films([path], clips)]
+        accents = self.changed("Rồng Đỏ", rename("Đi bộ", "đi bộ"))
+        self.assertEqual(ids(accents), ["rong_do/di_bo", "rong_do/di_bo_2"])
+        self.assertEqual(ids(accents, ["đi bộ"]), ["rong_do/di_bo_2"])       # the same id when it is exported alone
+        kanji = self.changed("kanji", rename("走る", "待機"))
+        self.assertEqual(ids(kanji), ["kanji/clip", "kanji/clip_2"])
+        self.assertEqual(ids(kanji, ["走る=run", "待機=idle"]), ["kanji/run", "kanji/idle"])
+        self.assertEqual([f.id for f in cp.clip_films([kanji, kanji])][2], "kanji_2/clip")
+        cp.main(["pack", str(Path(self.tmp.name) / "kanji-out"), str(kanji)])
+        with self.assertRaisesRegex(ValueError, "a/b .* a/b"): cp.build([cp.Film(cp.Rig(kanji), "走る", "a/b"), cp.Film(cp.Rig(kanji), "待機", "a/b")])
+        self.assertEqual(cp.short("kill_effect_Hố đen.bbmodel"), "ho_den")
+
+    def test_missing_pictures_meshes_and_bare_cubes_are_said(self) -> None:
+        def no_picture(raw): raw["textures"][0].update(source="", name="C:\\art\\skin.png")
+        path = self.changed("loose", no_picture)
+        with self.assertRaisesRegex(SystemExit, "skin.png is not inside"): cp.main(["check", str(path)])
+        Image.new("RGBA", (64, 64), (200, 60, 50, 255)).save(path.parent / "skin.png")
+        self.assertEqual(cp.Rig(path).textures[0]["w"], 64)
+
+        def mesh(raw): raw["elements"].append({"type": "mesh", "uuid": "x", "name": "sail", "vertices": {}, "faces": {}})
+        self.assertIn("1 mesh stays out (sail)", cp.measure(cp.Film(cp.Rig(self.changed("mesh", mesh)), "turn", "a"))["notes"][0])
+
+        def bare(raw):
+            for face in raw["elements"][0]["faces"].values(): face["texture"] = None
+        with self.assertRaisesRegex(SystemExit, "nothing to see"): cp.main(["pack", str(Path(self.tmp.name) / "bare"), str(self.changed("bare", bare))])
+
+        def none(raw): raw["animations"] = []
+        with self.assertRaisesRegex(SystemExit, "has no animation"): cp.main(["check", str(self.changed("still", none))])
+
     def test_command_line_writes_the_same_bytes_twice(self) -> None:
         got = []
         for k in "ab":

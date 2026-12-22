@@ -1,6 +1,6 @@
 ---
 name: mc-rpg
-description: "Design, build and review Minecraft RPG systems: classes, combat, skills, combos, mana, cooldowns, stats and damage formulas, telegraphs, bosses, arena events, quests, dungeons, loot and progression, either as an own Paper plugin or as an addon to MMOItems, MMOCore, MythicMobs-family plugins and ModelEngine. Use for any Minecraft RPG request."
+description: "Design, build, balance and repair RPG content on a Minecraft server: classes, skills, combos, mana, cooldowns, damage formulas, levels, bosses and their fight rules, arena events, dungeons, quests, loot. Vietnamese: chia class, chiêu có hồi chiêu, cân bằng dame, phó bản, nhiệm vụ hằng ngày, đánh boss. As an own Paper plugin or as a Java addon to MMOItems, MMOCore, MythicMobs and ModelEngine. YAML files of those plugins, a skill that does not fire or an item that does not drop belong to mc-mythic; the body and animation of a creature belong to mc-model."
 ---
 
 # Minecraft RPG
@@ -16,6 +16,7 @@ Build RPG features that feel good, stay fair and never lose progress.
 2. Load `KIT/references/rpg-feature-design.md`. Its first table decides between an own plugin and an addon.
 3. Own plugin: start from `showcase/rpg` when the source checkout has it, and load
    `references/plugin-build-and-shipping.md` for the project around it.
+   Configs of MythicMobs, MMOItems, Crucible or Nexo instead of code: use `mc:mythic`. A boss: also `references/boss-craft.md`.
    Addon: find exact symbols with `KIT/scripts/query_api.py`, and read `references/api-lookup.md` and
    `references/addon-blueprint.md`. Never load the whole index file.
 4. Write the rules (damage, cooldowns, quest state) as classes without Bukkit types, with tests, before the effects.

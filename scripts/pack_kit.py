@@ -266,8 +266,8 @@ class Looks:
 # ---- glyphs and spaces -------------------------------------------------------------------------------------
 WIDGET_KEYS = {"slots": ("state", "theme"), "label": ("x", "y", "ramp", "level", "align"), "icon": ("x", "y", "ramps", "size"), "panel": ("theme", "body", "studs"), "line": (), "bar": ("fill", "ramp", "ticks"),
                "button": ("text", "icon", "state", "ramp"), "link": ("on",), "picture": ("x", "y"), **screens.KINDS}
-HUD_KEYS = {"gauge": ("icon", "ramp", "ticks", "mirror", "steps", "source", "max"), "compass": ("steps", "source"), "number": ("ramp", "source"), "frame": ("body", "studs", "border"), "label": ("ramp", "level"), "picture": ("wrap", "source", "max"),
-            "states": ("source", "max", "wrap"), "digits": ("style", "before", "after", "source"), "component": (), "orb": ("ramp", "source", "max", "mark"), "cells": ("ramp", "icon", "count", "mirror", "source", "max", "hide_full"), "tracker": ("title", "steps", "icon", "source")}
+HUD_KEYS = {"gauge": ("icon", "ramp", "ticks", "mirror", "steps", "source", "max"), "compass": ("steps", "source", "letters"), "number": ("ramp", "source"), "frame": ("body", "studs", "border"), "label": ("ramp", "level"), "picture": ("wrap", "source", "max"),
+            "states": ("source", "max", "wrap"), "digits": ("style", "before", "after", "source"), "component": (), "orb": ("overlay", "ramp", "source", "max", "mark"), "cells": ("overlay", "ramp", "icon", "count", "mirror", "source", "max", "hide_full"), "tracker": ("title", "steps", "icon", "source")}
 
 
 class Glyphs:
@@ -353,6 +353,7 @@ class Kit:
         self.effects: dict[str, dict] = {}
         self._place: dict[str, tuple] = {}                             # where each effect belongs, seen from the player
         self.preview: dict[str, list] = {}                             # section: [(name, pictures)]
+        self.words: dict[str, list] = {}                               # menu: every piece of text with its place
         self.thumbs: dict[str, Image.Image] = {}                       # what an item looks like in a slot
         self.gui_font, self.hud_font = Glyphs(self, fonts[0]), Glyphs(self, fonts[1])
         self._rows: dict[int, str] = {}
@@ -807,6 +808,7 @@ class Kit:
         for w in widgets:
             self._menu_widget(name, w, canvas.s, canvas.put, look, body, rows, canvas)
         back, layers = canvas.finish()
+        self.words[name] = canvas.words
         g, whole = self.gui_font, 8 + screens.PX
         char = g.add(f"menu_{name}", back.image(), 13 + screens.TOP)[0]
         base, parts = g.shift(-whole) + char + g.shift(whole - g.width[char]), {}
@@ -1062,11 +1064,13 @@ class Kit:
         return self.register(f"toggle/{name}", base, title=give.pop("title", {"en_us": "Switch", "vi_vn": "Bật hoặc tắt"}), custom_model_data={"strings": ["on"]}, **give)
 
     # -- HUD
-    SOURCES = ("health", "food", "armor", "air", "xp", "level", "yaw", "score:<objective>")
+    SOURCES = ("health", "absorption", "food", "armor", "air", "xp", "level", "yaw", "score:<objective>")
 
-    def interface(self, theme="neutral", style="auto", hud="hearts", life=None, food=None, armour=None, parts=skin.PARTS, second=None):
+    def interface(self, theme="neutral", style="auto", hud="hearts", life=None, food=None, armour=None, parts=skin.PARTS, second=None, letters=False):
         """Replace the sprites of the vanilla interface, for everybody who has the pack. hud: hearts, orbs or cells.
-        parts: any of hud hotbar xp boss_bars toasts tooltip cursor. second: what the right globe or plate shows instead of food."""
+        parts: any of hud hotbar xp boss_bars toasts tooltip cursor. second: what the right globe or plate shows instead of food.
+        letters: the pixel letters of the kit become the normal font of the game, so "Inventory", stack counts and tooltips look like the menus.
+        Not together with the ESC window of dialog_kit.py, which is placed by the widths of the vanilla letters."""
         if self.skin:
             raise KitError("interface can be set once")
         try:
@@ -1075,6 +1079,12 @@ class Kit:
             extra = skin.look_parts(hud, theme, fam, second) if "hud" in parts else []
         except (ValueError, TypeError) as problem:
             raise KitError(f"interface: {problem}") from None
+        if letters:
+            import tempfile
+            import pixel_font
+            with tempfile.TemporaryDirectory(prefix="mckit-") as temp:
+                for file in pixel_font.pack(Path(temp), f"{self.ns}:game_letters", replace=True):
+                    self._put(self.res, file.relative_to(temp).as_posix(), file.read_bytes())
         if extra:
             self._look = {"parts": extra, "theme": theme, "style": fam}
         self._show("interface", "hotbar", [skin.on_screen(self.skin, 260, 60, ground=(0, 0, 0, 0))])
@@ -1145,7 +1155,7 @@ class Kit:
         already defines as "%1$s"; without it this kit defines its own. on_draw: commands that run as the player before each update, for example to fill a score. A corner (top_left, top_right, left, bottom_right ...) works through core_shader_kit.py, whose files are then added."""
         g, look, style = self.hud_font, art.theme(theme), style or self.style
         fam, own = frames.family(style, theme) if style else None, self._look or {}
-        self._look = None
+        self._look, self._hud_always = None, bool(own)                 # the look hides the hearts of the game, so nobody may be left without the HUD
         for part in [*own.get("parts", ()), *parts]:
             if own and part in own["parts"]:
                 look, fam = art.theme(own["theme"]), own["style"]
@@ -1166,11 +1176,11 @@ class Kit:
                 images = [self._gauge(part, w, h, i / steps, look, fam) for i in range(steps + 1)]
             elif "orb" in part:
                 size, steps = part["orb"], 30
-                images = [skin.globe(size, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("mark")) for i in range(steps + 1)]
+                images = [skin.globe(size, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("mark"), part.get("overlay", False)) for i in range(steps + 1)]
             elif "cells" in part:
                 (w, h), count = part["cells"], part.get("count", 10)
                 steps = count * 2
-                images = [skin.cells(w, h, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("icon"), count, part.get("mirror", False)) for i in range(steps + 1)]
+                images = [skin.cells(w, h, i / steps, part.get("ramp", "blood"), look, fam or "auto", part.get("icon"), count, part.get("mirror", False), part.get("overlay", False)) for i in range(steps + 1)]
                 if part.get("hide_full"):                               # breath: nothing to see on dry land
                     images[-1] = art.Sprite(images[-1].w, images[-1].h)
             elif "tracker" in part:
@@ -1184,7 +1194,7 @@ class Kit:
                 part = {**part, "max": steps}
             elif "compass" in part:
                 w, steps = part["compass"], part.get("steps", 72)
-                images = [compass(w, 360 * i / steps, art.Theme(**{**look.__dict__, "frame": frames.material(fam, look)}) if fam else look) for i in range(steps)]
+                images = [compass(w, 360 * i / steps, art.Theme(**{**look.__dict__, "frame": frames.material(fam, look)}) if fam else look, part.get("letters", "NESW")) for i in range(steps)]
             elif "number" in part:
                 self._hud_number(part, look)
                 continue
@@ -1206,7 +1216,8 @@ class Kit:
             elif ascent > im.height:                                    # legal position above the text line: grow the picture downwards
                 images = [_pad(picture(i), ascent) for i in images]
             chars = g.add(f"hud_{pid}", images, ascent)
-            self._screen.append((im if len(images) == 1 else picture(images[len(images) * 2 // 3]), x, part))
+            if not part.get("overlay"):                                 # seen only while it has something to say
+                self._screen.append((im if len(images) == 1 else picture(images[len(images) * 2 // 3]), x, part))
             self._hud_add(channel, pid, x, chars, steps, part.get("source"), part.get("max"), "compass" in part or part.get("wrap", False))
         self._hud_every, self._hud_folder, self._on_show, self._on_draw = every, folder, list(on_show), list(on_draw)
         self._plain, self._skin_key = dict(plain or {}), skin_key
@@ -1242,7 +1253,7 @@ class Kit:
     def _hud_check(self, pid, source):
         if pid in self._gauges or any(pid == e[0] for v in self._hud.values() for e in v):
             raise KitError(f"HUD part {pid!r} exists twice")
-        if source and not re.fullmatch(r"health|food|armor|air|xp|level|yaw|score:[A-Za-z0-9_.+-]+", source):
+        if source and not re.fullmatch(r"health|absorption|food|armor|air|xp|level|yaw|score:[A-Za-z0-9_.+-]+", source):
             raise KitError(f"HUD part {pid}: unknown source {source!r}; use one of {', '.join(self.SOURCES)}")
 
     def _hud_add(self, channel, pid, x, chars, steps, source, most, wrap):
@@ -1326,8 +1337,11 @@ class Kit:
                 most = w["max"] or 100
                 draw += [f"scoreboard players set {v} 0", f"scoreboard players operation {v} = @s {src[6:]}", f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} *= #k {own}",
                          f"scoreboard players set #k {own} {most}", f"scoreboard players operation {v} /= #k {own}"]
+            elif src == "health" and not w["max"]:                      # more than ten hearts: the bar is full at the player's own maximum; rounded up like the hearts of the game
+                draw += [f"execute store result score {v} run {self._source(src)} {steps * 10}", f"execute store result score #k {own} run attribute @s minecraft:max_health get 10", f"execute if score #k {own} matches ..0 run scoreboard players set #k {own} 1",
+                         f"scoreboard players operation {v} += #k {own}", f"scoreboard players remove {v} 1", f"scoreboard players operation {v} /= #k {own}"]
             else:
-                most = w["max"] or {"health": 20, "food": 20, "air": 300, "xp": 1, "yaw": 360, "armor": 20, "level": 100}[src]
+                most = w["max"] or {"health": 20, "absorption": 20, "food": 20, "air": 300, "xp": 1, "yaw": 360, "armor": 20, "level": 100}[src]
                 draw.append(f"execute store result score {v} run {self._source(src)} {steps / most:.6f}")
             if w["wrap"]:
                 draw += [f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} %= #k {own}"]
@@ -1337,7 +1351,9 @@ class Kit:
             self.function(f"{self._hud_folder}/pick/{pid}", ["# Macro: v is the step to show.", f"$data modify storage {st} view.{pid} set from storage {st} glyph.{pid}[$(v)]"])
         bars = sorted(c for c in self._hud if c.startswith("bossbar"))
         if "actionbar" in self._hud:
-            draw.append(f"title @s actionbar {snbt(self.hud_component('actionbar'))}")
+            draw += [f"execute unless score @s {own}_pause matches 1.. run title @s actionbar {snbt(self.hud_component('actionbar'))}", f"execute if score @s {own}_pause matches 1.. run scoreboard players remove @s {own}_pause 1"]
+            load.insert(2, f"scoreboard objectives add {own}_pause dummy")
+            self.function(f"{self._hud_folder}/pause", ["# Run as a player right before a message of your own in the action bar: the HUD leaves that line alone for two seconds.", f"scoreboard players set @s {own}_pause {max(1, 40 // self._hud_every)}"])
         if bars:
             draw += [f"execute store result storage {st} arg.id int 1 run scoreboard players get @s {own}_id", f"function {ns}:{self._hud_folder}/bars with storage {st} arg"]
             lines = ["# Macro: every player has bars of their own, because a bar's name is the same for all who see it."]
@@ -1353,15 +1369,19 @@ class Kit:
                 self.image(f"textures/gui/sprites/boss_bar/yellow_{part}.png", clear, ns="minecraft")
         ident = [f"execute unless score @s {own}_id matches 1.. run scoreboard players add #next {own}_id 1", f"execute unless score @s {own}_id matches 1.. run scoreboard players operation @s {own}_id = #next {own}_id",
                  f"execute store result storage {st} arg.id int 1 run scoreboard players get @s {own}_id"]
+        load.append(f"schedule function {ns}:{self._hud_folder}/loop 1t replace")
         self.function(f"{self._hud_folder}/load", load)
         self.function(f"{self._hud_folder}/draw", draw)
-        self.function(f"{self._hud_folder}/show", ["# Run as a player.", *self._on_show, *ident, *([f"function {ns}:{self._hud_folder}/bars_remove with storage {st} arg", f"function {ns}:{self._hud_folder}/bars_add with storage {st} arg"] if bars else []), *(f"scoreboard players add @s {o} 0" for o in scores), f"tag @s add {own}", f"schedule function {ns}:{self._hud_folder}/loop 1t replace"])
-        self.function(f"{self._hud_folder}/hide", ["# Run as a player.", f"tag @s remove {own}", *ident, *([f"function {ns}:{self._hud_folder}/bars_remove with storage {st} arg"] if bars else []), 'title @s actionbar ""'])
-        self.function(f"{self._hud_folder}/loop", [f"execute as @a[tag={own}] at @s run function {ns}:{self._hud_folder}/draw", f"execute if entity @a[tag={own}] run schedule function {ns}:{self._hud_folder}/loop {self._hud_every}t replace"])
+        away = [f"tag @s remove {own}_off"] if self._hud_always else []
+        self.function(f"{self._hud_folder}/show", ["# Run as a player.", *self._on_show, *ident, *([f"function {ns}:{self._hud_folder}/bars_remove with storage {st} arg", f"function {ns}:{self._hud_folder}/bars_add with storage {st} arg"] if bars else []), *(f"scoreboard players add @s {o} 0" for o in scores), f"tag @s add {own}", *away, f"schedule function {ns}:{self._hud_folder}/loop 1t replace"])
+        self.function(f"{self._hud_folder}/hide", ["# Run as a player.", f"tag @s remove {own}", *([f"tag @s add {own}_off"] if self._hud_always else []), *ident, *([f"function {ns}:{self._hud_folder}/bars_remove with storage {st} arg"] if bars else []), 'title @s actionbar ""'])
+        # The loop never ends: it would not come back when the last player has left. hud/load starts it with the server.
+        self.function(f"{self._hud_folder}/loop", [f"schedule function {ns}:{self._hud_folder}/loop 20t replace", f"execute if entity @a[tag={own}] run schedule function {ns}:{self._hud_folder}/loop {self._hud_every}t replace",
+                                                   *([f"execute as @a[tag=!{own},tag=!{own}_off] at @s run function {ns}:{self._hud_folder}/show"] if self._hud_always else []), f"execute as @a[tag={own}] at @s run function {ns}:{self._hud_folder}/draw"])
         self.commands += [("hud", f"/function {ns}:{self._hud_folder}/show"), ("hud", f"/function {ns}:{self._hud_folder}/hide")]
 
     def _source(self, src):
-        return {"health": "data get entity @s Health", "food": "data get entity @s foodLevel", "air": "data get entity @s Air", "xp": "data get entity @s XpP", "yaw": "data get entity @s Rotation[0]", "armor": "attribute @s minecraft:armor get", "level": "data get entity @s XpLevel"}[src]
+        return {"health": "data get entity @s Health", "absorption": "data get entity @s AbsorptionAmount", "food": "data get entity @s foodLevel", "air": "data get entity @s Air", "xp": "data get entity @s XpP", "yaw": "data get entity @s Rotation[0]", "armor": "attribute @s minecraft:armor get", "level": "data get entity @s XpLevel"}[src]
 
     def _number_functions(self, pid, w):
         st, own, n = f"{self.ns}:{self._hud_folder}", f"{self.ns}.{self._hud_folder}", w["places"]
@@ -1568,8 +1588,11 @@ def _pad(image, height):
     return out
 
 
-def compass(width, facing, look):
-    """The strip of a compass bar for one direction. facing is Minecraft yaw: 0 south, 90 west, 180 north, 270 east."""
+def compass(width, facing, look, letters="NESW"):
+    """The strip of a compass bar for one direction. facing is Minecraft yaw: 0 south, 90 west, 180 north, 270 east.
+    letters: north, east, south, west, for example "BĐNT" in Vietnamese."""
+    if len(letters) != 4:
+        raise KitError(f"compass letters: north, east, south and west, four in all, not {letters!r}")
     t, h = art.theme(look), 16
     s = art.Sprite(width, h)
     for x in range(width):
@@ -1584,11 +1607,11 @@ def compass(width, facing, look):
         x = round(width / 2 + d / per)
         if not 5 <= x <= width - 6:
             continue
-        name = {0: "S", 90: "W", 180: "N", 270: "E"}.get(a)
+        name = {0: letters[2], 90: letters[3], 180: letters[0], 270: letters[1]}.get(a)
         if name:
             w = art.text_width(name)
             if x - w // 2 >= 4 and x + w // 2 <= width - 5:
-                art.write(s, x, 4, name, "blood" if name == "N" else "paper", 4 if name == "N" else 5, align="centre")
+                art.write(s, x, 4, name, "blood" if a == 180 else "paper", 4 if a == 180 else 5, align="centre")
         else:
             for y in range(6 if a % 45 == 0 else 7, 10 if a % 45 == 0 else 9):
                 s.set(x, y, t.frame if a % 45 == 0 else "ink", 4)
@@ -1716,6 +1739,29 @@ def build(description: dict, out=None, folder=".") -> Kit:
     return kit
 
 
+def item_picture(description: dict, name: str, folder=".") -> Image.Image:
+    """One item of a description as a flat picture, for menus: weapons 32x32, everything else 16x16, a 3D helmet seen from the front."""
+    _FOLDER[0] = Path(folder)
+    for section in ("weapons", "armour", "animated", "cooldown_items", "icons"):
+        for key, spec in description.get(section, {}).items():
+            if name != key and not (section == "armour" and name in {f"{key}_{piece}" for piece in SLOTS}):
+                continue
+            try:
+                extend(description.get("extend", {}))
+                if section == "weapons" and "image" not in spec:
+                    skip = ("title", "lore", "tooltip", "colour", "rarity", "attribute_modifiers", "enchantments", "enchantment_glint_override", "glow", "pose", "effect", "charge", "charge_ticks", "base")
+                    return arms.weapon(**{k: v for k, v in spec.items() if k not in skip}).image()
+                kit = Kit("picture")
+                {"weapons": kit.weapon, "armour": kit.armour, "animated": kit.animated, "cooldown_items": kit.cooldown_item, "icons": kit.item}[section](key, **{k: v for k, v in spec.items() if k not in ("effect", "charge")})
+                if section == "armour" and name.endswith("_helmet") and spec.get("helmet"):
+                    return wear.helmet_preview(wear.helmet(spec["helmet"], spec.get("main", "silver"), spec.get("trim", "gold"), spec.get("gem", "coral"))[0], size=24, scale=1.6)
+                return kit.thumbs[name]
+            except TypeError as problem:
+                raise KitError(f"{section}.{key}: {str(problem).split(') ')[-1]}") from None
+    known = [*description.get("weapons", {}), *(f"{k}_{piece}" for k in description.get("armour", {}) for piece in SLOTS), *(k for section in ("animated", "cooldown_items", "icons") for k in description.get(section, {}))]
+    raise KitError(f"the pack has no item {name!r}; it has {', '.join(known) or 'none'}")
+
+
 EXAMPLES = Path(__file__).resolve().parents[1] / "data"
 
 
@@ -1729,6 +1775,8 @@ def example(theme=None) -> dict:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):                              # a Windows console may use a code page without Vietnamese letters
+        sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build", help="build both packs from a JSON description")

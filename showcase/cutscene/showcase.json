@@ -1,0 +1,128 @@
+{
+ "id": "cutscene",
+ "skill": "mc-client",
+ "source": "showcase/cutscene",
+ "title": {"en": "Cutscenes from one sentence", "vi": "Cảnh phim cắt cảnh từ một câu nói"},
+ "tagline": {
+  "en": "A camera that flies, actors who walk and talk, a boss who enters like in a film. Plain Minecraft, and every player can watch his own scene.",
+  "vi": "Máy quay bay lượn, nhân vật bước đi và nói chuyện, boss xuất hiện như trong phim. Minecraft gốc, mỗi người chơi xem được cảnh của riêng mình."
+ },
+ "what": {
+  "en": "One JSON file describes shots, actors, titles, captions, sounds and particles; a script turns it into a data pack and a small resource pack. A preview shows the film as a strip of pictures with the blocks of your map before the game is started. Two scenes are ready to download: a 25-second tour for new players and the entrance of the boss Crescent Horn.",
+  "vi": "Một file JSON mô tả góc máy, nhân vật, tiêu đề, lời thoại, âm thanh và hạt hiệu ứng; script biến nó thành datapack kèm một resource pack nhỏ. Bản xem trước vẽ cả cảnh thành dải ảnh với đúng khối của map bạn, chưa cần mở game. Có sẵn hai cảnh để tải: chuyến tham quan 25 giây cho người mới và màn ra mắt của boss Sừng Trăng."
+ },
+ "prompt": {
+  "en": "Make a short tour of my spawn for new players, with Mira saying hello.",
+  "vi": "Làm cho tôi một đoạn phim ngắn giới thiệu spawn cho người mới, có Mira ra chào."
+ },
+ "files": [
+  {
+   "file": "downloads/cutscene.zip",
+   "label": {
+    "en": "Both scenes: data packs, resource packs, JSON files, skin, README",
+    "vi": "Cả hai cảnh: datapack, resource pack, file JSON, skin, hướng dẫn"
+   },
+   "size": "1.0 MB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/cutscene/clip.mp4",
+   "alt": {
+    "en": "The tour of the spring island and the entrance of Crescent Horn, filmed in the game",
+    "vi": "Chuyến tham quan đảo xuân và màn ra mắt của Sừng Trăng, quay trong game"
+   }
+  },
+  {
+   "file": "media/cutscene/boss-walks.webp",
+   "alt": {
+    "en": "The camera runs along at the boss's knee while he walks past the clock tower",
+    "vi": "Máy quay chạy song song ngang gối boss khi hắn bước qua tháp đồng hồ"
+   }
+  },
+  {
+   "file": "media/cutscene/boss-title.webp",
+   "alt": {
+    "en": "He roars, water bursts from the ground and his name appears",
+    "vi": "Boss gầm lên, nước trào khỏi mặt đất và tên hắn hiện ra"
+   }
+  },
+  {
+   "file": "media/cutscene/tour-title.webp",
+   "alt": {
+    "en": "The tour starts above the roofs, with the great cherry tree in the middle",
+    "vi": "Chuyến tham quan bắt đầu trên mái nhà, cây anh đào lớn ở giữa"
+   }
+  },
+  {
+   "file": "media/cutscene/mira.webp",
+   "alt": {
+    "en": "Mira the gardener walks up and speaks, with a caption above the lower bar",
+    "vi": "Cô làm vườn Mira bước tới bắt chuyện, lời thoại nằm ngay trên dải đen"
+   }
+  },
+  {
+   "file": "media/cutscene/preview.webp",
+   "alt": {
+    "en": "The preview drawn by the script without the game: nine pictures of the film, the camera path from above and a timeline",
+    "vi": "Bản xem trước do script vẽ, không cần game: chín khung hình, đường bay máy quay nhìn từ trên và dòng thời gian"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `tour-datapack.zip` or `boss-datapack.zip` into `world/datapacks` and run `/reload`.",
+   "Give the resource pack of the same name to the players through `server.properties`.",
+   "The tour needs the spring island of the Four Seasons spawns; the boss plays anywhere: `/execute positioned X Y Z rotated 0 0 run function boss:near/crescent_horn`."
+  ],
+  "vi": [
+   "Chép `tour-datapack.zip` hoặc `boss-datapack.zip` vào `world/datapacks` rồi chạy `/reload`.",
+   "Cho người chơi tải resource pack cùng tên qua `server.properties`.",
+   "Cảnh tham quan cần đảo xuân của bộ spawn Four Seasons; cảnh boss chạy ở đâu cũng được: `/execute positioned X Y Z rotated 0 0 run function boss:near/crescent_horn`."
+  ]
+ },
+ "how": {
+  "en": [
+   "The viewers look through an invisible item display that is moved every tick. Its client-side glide of three ticks hides late packets.",
+   "Angles normally travel in steps of 1.4 degrees, which shakes in slow pans. A small trick with the ground state makes the server send them exactly.",
+   "Place, game mode and flight are kept in the world's storage and given back at the end, on skip, after a reload or a restart.",
+   "Name a target and a size and the script proposes orbit, reveal, flyover, approach and dolly, on the side with a clear view."
+  ],
+  "vi": [
+   "Người xem nhìn qua một item display vô hình được dời đi mỗi tick. Máy người chơi tự lướt trong ba tick nên gói tin đến trễ cũng không bị giật.",
+   "Bình thường góc quay được gửi theo nấc 1,4 độ, lia máy chậm sẽ rung. Một mẹo nhỏ với trạng thái chạm đất khiến server gửi góc chính xác.",
+   "Vị trí, chế độ chơi và trạng thái bay được cất trong storage của world, trả lại khi hết cảnh, khi bỏ qua, sau reload hay khởi động lại.",
+   "Chỉ cần nói mục tiêu và kích thước, script tự đề xuất các kiểu quay vòng, hé lộ, bay ngang, tiến gần, đi dọc phố, ở phía không bị che."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with the vanilla client and two bots: both scenes from start to end, filmed for this page.",
+   "New players go into the tour by themselves; the second one waited until the first was out.",
+   "Two players watched the boss together, one skipped, the other saw the end. Place, game mode and creative flight came back, also for a player who left in the middle and joined again.",
+   "A cut over 135 blocks waited in the dark until the place was loaded, and nothing was left in the world afterwards."
+  ],
+  "vi": [
+   "Paper 1.21.11 với client gốc và hai bot: chạy trọn cả hai cảnh, quay lại cho trang này.",
+   "Người mới vào server được đưa thẳng vào chuyến tham quan; người thứ hai chờ đến khi người trước xem xong.",
+   "Hai người cùng xem cảnh boss, một người bỏ qua, người kia vẫn xem đến hết. Vị trí, chế độ chơi và trạng thái bay ở creative đều được trả lại; người thoát giữa chừng rồi vào lại cũng vậy.",
+   "Cú chuyển cảnh xa 135 block chờ trong màn đen đến khi khu vực tải xong, và sau đó không còn sót gì trong world."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Actors are real entities: everybody nearby sees them, so a scene with actors plays once at a time on one spot and the next viewer waits.",
+   "Not tried in the game yet: a restart or `/reload` in the middle of a scene, two different scenes at the same time, the Mojang server without Paper, a slow connection.",
+   "Without the resource pack there are no fades and bars, and the boss is a missing-model cube.",
+   "The game keeps the player's own field of view; a zoom is a flight towards the target.",
+   "The sounds are chosen by name; nobody has listened to them yet."
+  ],
+  "vi": [
+   "Nhân vật là entity thật nên ai đứng gần cũng thấy; vì vậy cảnh có nhân vật chỉ chạy một lượt tại một chỗ, người sau phải chờ.",
+   "Chưa thử trong game: khởi động lại hoặc `/reload` giữa cảnh, hai cảnh khác nhau cùng lúc, server gốc của Mojang không có Paper, mạng chậm.",
+   "Không có resource pack thì không có hiệu ứng mờ dần và dải đen, còn boss chỉ là khối lỗi model.",
+   "Game giữ nguyên góc nhìn (FOV) của người chơi, nên zoom ở đây là bay lại gần mục tiêu.",
+   "Âm thanh mới chọn theo tên, chưa ai nghe thử."
+  ]
+ }
+}

@@ -16,6 +16,7 @@ on the real player.
 | `/function wardrobe:open` | the same, for an NPC or a command block: `execute as <player> run function wardrobe:open` |
 | `/function wardrobe:look/sailor`, then `wardrobe:wear` | puts a ready look on. Also `gardener`, `ranger`, `random` |
 | `/function wardrobe:off` | takes the clothes off |
+| `/trigger wardrobe.do set 5` twice | second page of the tops: robe, wide sleeves, ao dai, armour, winter coat. Every tab turns its page when it is pressed again |
 | `/function wardrobe:npc/sailor` | a mannequin in the same clothes |
 | `/function wardrobe:remove` | removes everything the pack made |
 
@@ -31,6 +32,11 @@ The row at the bottom of the menu: surprise me, swap both colours, three ready l
 - Trims stay visible over the clothes.
 - Clothes vanish on death and come back a second later. Clothes that somebody moves into the inventory or drops are removed.
 - To put real armour on: hold it and right-click, or take the clothes off first.
+
+## Another theme
+
+This download is the theme `everyday` with all clothes. With the MinecraftKit: `python scripts/wardrobe_kit.py example cultivation > wardrobe.json`
+(or `vietnam`, `knight`, `winter`), change names, list, looks and frame, then `python scripts/wardrobe_kit.py build wardrobe.json RESOURCES DATAPACK`.
 
 ## Good to know
 

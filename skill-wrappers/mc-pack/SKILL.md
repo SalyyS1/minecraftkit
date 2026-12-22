@@ -1,6 +1,6 @@
 ---
 name: mc-pack
-description: "Build, fix, merge and check Minecraft Java resource packs and data packs: pack.mcmeta formats and overlays, item model definitions, custom_model_data, textures and pixel art, 2D and 3D weapons, slash and impact VFX, animated items, worn and 3D armour, wings, container GUI menus, HUD bars and glyphs, fonts, tooltip styles, sounds, atlases, paintings, recipes, loot tables, advancements, enchantments, functions, hosting and version migration. Use whenever a resource pack, data pack, texture, item model JSON, bitmap font, custom GUI or HUD, pack.mcmeta or a magenta-black missing texture is mentioned."
+description: "Give a Minecraft server its own item looks, weapons, menus and sounds without mods: resource packs and data packs, textures and pixel art, icons, 2D and 3D weapons, guns and blades that move in first person, crates that open as a 3D scene, armour, wings, hearts, hotbar, HUD bars, chest menus, fonts with Vietnamese accents, sounds, recipes, loot tables, enchantments, advancements. Vietnamese: vũ khí riêng, item thành ô tím đen, thanh máu, mở hòm, cánh cho vip, gộp texture pack. Fix purple-black textures, merge packs, host the pack so players get it on join, update old packs, content for ItemsAdder, Nexo and CraftEngine. Also pack.mcmeta, item model JSON, custom_model_data, atlases, functions. HUD that moves or sits in a screen corner belongs to mc-shader, native dialog windows to mc-dialog."
 ---
 
 # Minecraft Resource And Data Packs
@@ -12,6 +12,8 @@ More than one of map, items, menus, dialogs, HUD and effects, or a look for a wh
 | Task | Read | Run |
 |---|---|---|
 | RPG content: weapons, effects, armour, animated items, menus, HUD | `references/gui-hud-and-vfx.md` | `scripts/pack_kit.py` |
+| Weapons that move in the hand (guns, halberds, daggers), crates that open as a scene | `references/weapons-in-hand-and-crates.md` | `scripts/hands_kit.py`, `scripts/crate_kit.py` |
+| Letters with Vietnamese accents, larger letters | `references/craft-check.md` | `scripts/pixel_font.py` |
 | Formats, models, fonts, equipment, recipes, loot, vaults, hosting, repairing or merging a pack | `references/resource-and-data-packs.md` | `scripts/pack_check.py` |
 
 ## Workflow
@@ -25,6 +27,7 @@ More than one of map, items, menus, dialogs, HUD and effects, or a look for a wh
    Everything else: one table of items, and generate models, loot, recipes and language files from it.
 4. `python scripts/pack_check.py <resources> --with <data> --vanilla <client.jar>`, and once more with the two packs swapped. Zero errors.
 5. Start the exact version with only these packs. Zero log lines from the namespace on client and server. New registries (enchantments, paintings, trims) need a server restart.
+   Run `python scripts/pixel_lint.py <pack> --sheet worst.png` and look at the sheet; rules in `references/craft-check.md`.
 6. Look at it in the game: in hand, worn from behind, in a frame, in the menu at GUI scale 2, 3 and 4, and with the pack switched off.
 7. Report: versions tested, format range, what replaces vanilla files (listed in `commands.txt`), what players without the pack see, what was not tested.
 

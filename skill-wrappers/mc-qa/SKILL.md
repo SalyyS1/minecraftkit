@@ -1,6 +1,6 @@
 ---
 name: mc-qa
-description: "Test a Minecraft plugin or server build end to end and give a pass or fail verdict: static jar checks, a disposable Paper server, bot scenario, tick times (TPS/MSPT), main-thread stalls, listener and task leaks, log errors, and a self-contained HTML report. Use whenever someone asks to QA, verify, smoke-test or release-check a plugin, find why a plugin lags or leaks, or add such a check to CI."
+description: "Test a Minecraft plugin or server build end to end and give a pass or fail verdict: is this plugin ready for a live server, static jar checks, a disposable Paper server, bot scenario, tick times (TPS/MSPT), main-thread stalls, listener and task leaks, log errors, and a self-contained HTML report. Vietnamese: plugin này chạy ổn không, test giùm plugin trước khi mở sv. Use whenever someone asks to QA, verify, smoke-test or release-check a plugin, to measure whether one given plugin lags or leaks, or to add such a check to CI. A whole server that lags starts with minecraftkit."
 ---
 
 # Plugin QA On A Real Server

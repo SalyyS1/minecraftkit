@@ -1,0 +1,52 @@
+# River Guard arms and crates
+
+Five weapons that move in first person, and a crate that falls, shakes and bursts. Plain Minecraft Java 1.21.11: one resource pack, one data pack, no mod, no plugin.
+
+## Install
+
+1. Copy `hands-datapack.zip` into `world/datapacks` and **restart the server once**. The weapons use an own enchantment and own damage types; the game reads those at the start only.
+2. Give `hands-resourcepack.zip` to the players (`resource-pack=` in `server.properties`, or the folder `resourcepacks`). Without it every weapon looks like a stick.
+
+Another server resource pack: merge the folders. The only shared file is `assets/minecraft/font/default.json` (the little pictures for loaded shots); put the entries of both files into one list.
+
+## Weapons
+
+`/function hands:give/all`, or `give/pistol`, `give/crossbow`, `give/lance`, `give/halberd`, `give/daggers`.
+
+| Weapon | Left click | Right click | Feel |
+|---|---|---|---|
+| Flintlock pistol | reload | fire | one ball, hits at once up to 48 blocks, less damage beyond 24; paper cartridge, ramrod, hammer |
+| Repeating crossbow | reload | hold: six bolts, two a second | real arrows; the left hand pumps the slide |
+| Lance | thrust | ride and hold: damage from speed, throws riders off | made of the game's own spear parts, no function runs while you ride |
+| Halberd | cut, then thrust | hold, let go: blow to the ground, three seconds of rest | reaches 4.6 blocks, but not closer than 1.2 |
+| Twin daggers | right, left, then both with a leap forward | - | reaches 2.6 blocks, three blows a second |
+
+Sneak and left click: a look at the weapon. The number of loaded shots is stored in the item, so it survives a chest, a trade or a death.
+
+## Crates
+
+| Command | What |
+|---|---|
+| `/execute as NAME run function crate:key/river` | a key that opens the River Crate in front of the player, anywhere |
+| `/function crate:key/pier` | a key for the Pier Crate |
+| `/function crate:place/pier` | puts up the station of the Pier Crate where you stand |
+| `/function crate:remove` | takes the nearest station away |
+| `/function crate:preview/river` | all prizes with their chances |
+
+Key in the hand: right click opens, sneaking right click shows the chances. At a station: right click opens, left click shows the chances. Sneaking during the show jumps to the prize.
+
+The prize is drawn and noted down in the moment the key is taken. It is paid when it lands. If the player leaves, or the server stops or reloads in the middle, he gets it when he is back, once.
+
+## Change it
+
+`weapons.json` and `crates.json` hold every number, name, prize and chance. With MinecraftKit:
+
+```
+python3 scripts/hands_kit.py pack weapons.json out
+python3 scripts/crate_kit.py check crates.json
+python3 scripts/crate_kit.py pack crates.json out
+```
+
+`check` stops with a clear sentence if the chances do not add up to 100. All settings, and how to make an own weapon: `references/weapons-in-hand-and-crates.md`.
+
+## Limits

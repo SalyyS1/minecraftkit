@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "minecraftkit",
-  "version": "13.1.0",
+  "version": "14.0.0",
   "research_date": "2026-07-15",
   "catalog": {
     "plugin_count": 10,
@@ -10,7 +10,7 @@
     "all_namespace_types": 5345,
     "all_namespace_members": 41887,
     "parse_errors": 0,
-    "minecraft_domains": 15,
+    "minecraft_domains": 16,
     "upstream_sources": 103,
     "minecraft_versions": 901,
     "latest_minecraft_release": "26.2",
@@ -123,8 +123,8 @@
       "sha256": "fdba9d7d33ac966d40fd57bdcd6481535e7b27316edd520d05e2303d6aaf6329"
     },
     "data/minecraft-domain-catalog.json": {
-      "bytes": 5476,
-      "sha256": "187ac14046e7c9e839e364a3154f33071251cc7974ac471e1ad9b37bbde5ea49"
+      "bytes": 5834,
+      "sha256": "5b1a938776a6640a88b8ee11915b913105331aba73e9947acd2738b44d431ec0"
     },
     "data/minecraft-version-catalog.json": {
       "bytes": 323457,

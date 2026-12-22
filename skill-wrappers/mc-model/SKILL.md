@@ -1,6 +1,6 @@
 ---
 name: mc-model
-description: "Design Minecraft 2D/3D model and animation pipelines with Blockbench, bbmodel, Java/Bedrock model formats, GeckoLib, AzureLib, Animated Java, bones, rigs, keyframes, display entities, and server model engines. Use whenever Blockbench, model, animation, rig, bone, GeckoLib, AzureLib, or Animated Java is mentioned."
+description: "Make 3D creatures, boss bodies, pets, NPC figures, furniture players can sit on, cosmetics and kill effects for Minecraft, and animate them: walk, attack, idle, death. Finished ones to download: Christmas furniture, animated villagers, kill effects, bosses. Repair a model that is tilted, sunken, flickering or has no animation. Vietnamese: làm con boss, thú cưng, ghế ngồi được, hiệu ứng hạ gục, model bị nghiêng, thêm animation. Blockbench, bbmodel, rigs, bones, keyframes, GeckoLib, AzureLib, Animated Java, display entities, ModelEngine and BetterModel. Boss fight rules belong to mc-rpg, flat icons and held items to mc-pack."
 ---
 
 # Minecraft Models And Animation

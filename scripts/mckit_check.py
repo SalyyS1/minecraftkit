@@ -1,26 +1,41 @@
 """mckit check: every validator of the kit, one verdict, the most important finding first, each with its file and what to do."""
 from __future__ import annotations
 
+import functools
 import json
+import zipfile
 from pathlib import Path
 
-from mckit_project import GAME_LANGUAGE, SOURCES, Project, command, say, write_json
+from mckit_project import GAME_LANGUAGE, SOURCES, Project, Stop, command, say, write_json
 
 ORDER = {"error": 0, "warning": 1, "note": 2}
 LABEL = {"error": "BREAKS", "warning": "LOOK AT", "note": "NOTE"}
 
 
+@functools.lru_cache(maxsize=64)
+def inside(pack: Path, when: int) -> frozenset[str]:
+    """Paths in a zip, also without the name of an overlay folder in front."""
+    try:
+        with zipfile.ZipFile(pack) as z:
+            return frozenset(p for n in z.namelist() for p in (n, n.partition("/")[2]) if p.startswith(("assets/", "data/")))
+    except (zipfile.BadZipFile, OSError):
+        return frozenset()                                              # the build says so
+
+
 def origin(project: Project, path: str) -> tuple[str, str]:
     """(part, file to change) for a path inside the finished packs."""
     path = path.split(":")[0].lstrip("/")
-    for part in ("pack", "dialog", "shader", "map"):
+    for part in ("pack", "dialog", "shader", "map", "minimap", "wardrobe"):
         for half in ("resourcepack", "datapack"):
             if (project.root / "build" / part / half / path).is_file():
-                return part, SOURCES[part]
+                return part, SOURCES.get(part, "mckit.json")
     folder = project.root / "extra"
     for item in sorted(folder.iterdir()) if folder.is_dir() else []:
         if item.is_dir() and (item / path).is_file():
             return "extra", f"extra/{item.name}/{path}"
+    for item in sorted(folder.rglob("*.zip")) if folder.is_dir() else []:
+        if path in inside(item, item.stat().st_mtime_ns):
+            return "extra", item.relative_to(project.root).as_posix()
     return "project", "mckit.json" if "/start/" in path or path == "pack.mcmeta" else "extra/"
 
 
@@ -55,15 +70,37 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
     for one, other in ((resources, data), (data, resources)):
         report = pack_check.check(one, other, vanilla)
         unknown += report.get("unverified_vanilla_references", 0)
+        packs: dict[tuple, list] = {}                                   # a finished pack of somebody else: one line per kind of problem
         for f in report["findings"]:
             part, file = origin(project, f["path"])
+            if part == "extra" and file.endswith(".zip"):
+                packs.setdefault((file, f["level"], f["code"]), []).append(f)
+                continue
             add("error" if f["level"] == "ERROR" else "warning", part, file, f"{f['path']}: {f['message']}", f"Change it in {file} and build again.")
+        for (file, level, _), all_ in packs.items():
+            more = f" (and {len(all_) - 1} more like this in that pack)" if len(all_) > 1 else ""
+            add("error" if level == "ERROR" else "warning", "extra", file, f"{all_[0]['path']}: {all_[0]['message']}{more}",
+                "This pack was made by a plugin, so only look at its models in the game." if "/plugins/" in file else f"Get a newer version of {file}, or unpack it in extra/ and correct the file.")
     if unknown and not vanilla:
         skipped.append(f"{unknown} names of vanilla files (give --vanilla client.jar)")
     if "dialog" in parts:
+        with zipfile.ZipFile(data) as z:
+            wardrobes = {n.split("/")[1] for n in z.namelist() if n.endswith("/function/page/skin.mcfunction")}      # its menu is made of pictures alone
+        same: dict[tuple, list] = {}
         for f in dialog_validator.validate_path(data, pack=resources):
-            part, file = origin(project, f["file"])
-            add(f["level"], "dialog", file if part != "project" else SOURCES["dialog"], f"{f['file'].split('/')[-1]} {f['where']}: {f['message']}", "Change that page in dialog/menu.json.")
+            same.setdefault((f["file"], f["level"], f["code"], f["message"]), []).append(f["where"])
+        unreadable = False
+        for (path, level, code, message), places in same.items():
+            if code == "no-fallback" and path.split("/")[1:2] and path.split("/")[1] in wardrobes:
+                unreadable = True
+                continue
+            part, file = origin(project, path)
+            file = file if part != "project" else SOURCES["dialog"]
+            more = f" and {len(places) - 1} more places" if len(places) > 1 else ""
+            fix = f"Change that page in {file}." if part not in ("minimap", "wardrobe") else f'This page is made by the kit: change "{part}" in mckit.json or update the kit.'
+            add(level, "dialog", file, f"{path.split('/')[-1]} {places[0]}{more}: {message}", fix)
+        if unreadable:
+            add("note", "wardrobe", "mckit.json", "The menu of the wardrobe needs the resource pack; players without it see boxes there.", "Nothing to change. Leave the wardrobe out when many players refuse packs.")
         for note in parts["dialog"]["result"]["notes"]:
             add("warning", "dialog", SOURCES["dialog"], note, "Shorten the text or make its place wider, then look at the picture.")
     final = project.root / "build" / "joined" / "resourcepack"
@@ -74,12 +111,17 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
             problems = core_shader_kit.check(final)
             skipped.append(f"compiling the shaders (no usable OpenGL driver here: {type(e).__name__})")
         for p in problems:
+            if "was not made by the kit" in p and (theirs := origin(project, p.split()[0]))[0] == "extra":      # the build made sure that no effect of the kit needs it
+                add("warning", "extra", theirs[1], f"{p.split()[0]} is a shader of another pack; it changes the picture for every player.", "Look at it in the game together with the effects of the project.")
+                continue
             add("error", "shader", SOURCES["shader"], p, "One broken shader switches off every pack for the player. Remove the feature from shader/effects.json or update the kit.")
     if "map" in parts:
         m = parts["map"]["result"]
         for p in m["problems"]:
-            serious = any(w in p for w in ("water", "lava", "leak"))
+            serious = any(w in p for w in ("water", "lava", "leak", "open to the void"))
             add("error" if serious else "warning", "map", SOURCES["map"], p, "Correct it at these coordinates in map/spawn.py. Leaks: d.seal_water(m) after the last water.")
+        for rule in m.get("plan", []):
+            add("warning", "map", SOURCES["map"], f"The plan of the map: {rule}", f"Change PLAN in map/spawn.py and look at it with {command('plan')}.")
         for name in m["unreachable"]:
             add("warning", "map", SOURCES["map"], f"Nobody can walk from the arrival point to {name!r}.", "Move what stands in the way, or give the place a road. Leave it when it is meant to be out of reach.")
         if m.get("outside", 0) > 200:
@@ -106,7 +148,6 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
 
 def check(project: Project, state: dict, as_json: bool = False, vanilla: str | None = None) -> int:
     if vanilla and not Path(vanilla).exists():
-        from mckit_project import Stop
         raise Stop(f"There is no file {vanilla}.", "Give the path of your client.jar; it is in .minecraft/versions/1.21.11/.")
     found, skipped = findings(project, state, vanilla)
     count = {k: sum(f["level"] == k for f in found) for k in ORDER}

@@ -68,12 +68,8 @@ def pack(project: Project, p: dict) -> dict:
                       "skills": {"screen": "skills", "title": T("Skill Tree", "Kỹ Năng"), "theme": "project", **words}, "daily": {"screen": "daily", "title": T("Daily Gift", "Điểm Danh"), "theme": "project", **words}},
             "hud": {"theme": "project", "plain": {"actionbar": {"text": "Mana ", "extra": [{"score": {"name": "@s", "objective": f"{project.ns}.mana"}}, "   ", T("Coins", "Xu") if len(project.languages) == 1 else "Coins", " ", {"score": {"name": "@s", "objective": f"{project.ns}.coins"}}]}},
                     "parts": [{"id": "mana", "gauge": [80, 8], "icon": "drop", "ramp": "theme_glow", "mirror": True, "x": 2, "bottom": 52, "source": f"score:{project.ns}.mana", "max": 100},
-                              {"id": "compass", "compass": 120, "x": -60, "top": 4, "source": "yaw"},
+                              {"id": "compass", "compass": 120, "x": -60, "top": 4, "source": "yaw", **({"letters": "BĐNT"} if project.languages == ["vi"] else {})},
                               {"id": "coins", "number": 4, "corner": "bottom_right", "offset": [-6, -5], "source": f"score:{project.ns}.coins"}]}}
-
-
-# The big icon that stands for a weapon in the shop.
-ICON_OF = {"axe": "axe", "hammer": "hammer", "bow": "bow", "crossbow": "bow", "shield": "shield", "anchor": "anchor", "spellbook": "book", "staff": "star", "wand": "star", "fan": "blossom", "pistol": "bolt"}
 
 
 def dialog(project: Project, p: dict, parts: list[str]) -> dict:
@@ -103,18 +99,21 @@ def dialog(project: Project, p: dict, parts: list[str]) -> dict:
         {"type": "text", "x": 20, "y": 146, "w": 260, "align": "center", "text": T("Press G to open this menu", "Bấm phím G để mở menu này"), "color": soft, "plain": False},
         *({"type": "card", "x": left + i * (wide + 4), "y": 60, "w": wide, "h": 76, "click": click, "plain": False, "elements": [
             {"type": "icon", "icon": icon, "size": 24, "x": wide // 2 - 12, "y": 14}, {"type": "text", "x": 0, "y": 50, "w": wide, "align": "center", "font": "pixel", "text": T(en, vi)}]} for i, (_, icon, en, vi, click) in enumerate(cards))],
-        "columns": len(cards), "buttons": [{"label": T(en, vi), "icon": icon, "width": wide, "click": click} for _, icon, en, vi, click in cards]}}
+        "columns": len(cards), "buttons": [{"label": T(en, vi), **({"icon": icon} if wide > 70 else {}), "width": wide, "click": click} for _, icon, en, vi, click in cards]}}
     pages["talk"] = {"title": "{npc}", "npc": "{npc}", "size": [300, 177], "top": 30, "emblem": "talk", "elements": [
         {"type": "portrait", "character": "guide", "mood": "happy", "x": 16, "y": 36, "base": "minecraft:nautilus_shell"}, {"type": "bubble", "x": 83, "y": 35, "w": 201, "h": 72},
         {"type": "text", "x": 99, "y": 39, "text": "{npc}", "font": "pixel", "color": strong, "plain": False}, {"type": "typed", "x": 99, "y": 51, "w": 176, "h": 52, "text": T(line_en, line_vi)}],
         "columns": 1, "buttons": [{"label": T("Any work for me?", "Có nhiệm vụ gì không?") if "quests" in parts else T("What can I do here?", "Ở đây có gì chơi?"), "icon": "quest", "width": 262, "click": {"open": "quests" if "quests" in parts else "home"}}],
         "exit": {"label": T("Goodbye", "Tạm biệt"), "width": 130, "click": {"close": True}}}
     if "pack" in parts:
-        goods = [(a[0], (ICON_OF.get(a[1], "sword"), ICON_OF.get(a[1], "gem"))[i], f"{{item:{a[0]}}}", (60, 90)[i]) for i, a in enumerate(p["arms"])] + [("trinket", "star", "{item:trinket}", 25)]
+        goods = [(a[0], 32, f"{{item:{a[0]}}}", (60, 90)[i]) for i, a in enumerate(p["arms"])] + [("trinket", 16, "{item:trinket}", 25)]
+        # The answer to a click stands on the page: the action bar belongs to the HUD and lies behind the open menu.
+        answers = ((T("Click an item to buy it", "Bấm vào món đồ để mua"), soft), (T("Bought! It is in your bag", "Đã mua! Món đồ ở trong túi"), "leaf:4" if dark else "leaf:1"), (T("Not enough coins", "Không đủ xu"), "blood:4" if dark else "blood:2"))
         pages["shop"] = {"title": T("Shop", "Cửa Hàng"), "size": [300, 191], "top": 26, "emblem": "coins", "elements": [
-            {"type": "live", "id": "coins", "x": 150, "y": 42, "score": f"{ns}.coins", "font": "pixel", "suffix": T(" coins", " xu"), "color": strong, "preview": 250},
+            {"type": "live", "id": "coins", "x": 62, "y": 43, "score": f"{ns}.coins", "font": "pixel", "suffix": T(" coins", " xu"), "color": strong, "preview": 250},
+            {"type": "state", "id": "answer", "x": 108, "y": 43, "storage": f"{ns}:shop answer", "preview": 0, "states": [{"elements": [{"type": "text", "x": 0, "y": 0, "w": 172, "align": "right", "font": "pixel", "text": text, "color": ink}], **({"plain": text} if i else {})} for i, (text, ink) in enumerate(answers)]},
             *({"type": "card", "x": 20 + 88 * i, "y": 57, "w": 84, "h": 86, "click": {"run": f"{ns}:shop/buy {{item:\"{item}\",price:{price}}}"}, "plain": T(f"» {name}: {price} coins", f"» {name}: {price} xu"), "elements": [
-                {"type": "icon", "icon": icon, "size": 24, "x": 30, "y": 7}, {"type": "text", "x": 4, "y": 37, "w": 76, "align": "center", "text": name}, {"type": "icon", "icon": "coin", "x": 26, "y": 66}, {"type": "text", "x": 40, "y": 67, "w": 40, "font": "pixel", "text": str(price), "color": "gold:4" if dark else "gold:1"}]} for i, (item, icon, name, price) in enumerate(goods))],
+                {"type": "image", "image": f"item:{item}", "x": 42 - size // 2, "y": 20 - size // 2}, {"type": "text", "x": 5, "y": 41, "w": 74, "align": "center", "text": name}, {"type": "icon", "icon": "coin", "x": 24, "y": 67}, {"type": "text", "x": 39, "y": 69, "w": 40, "font": "pixel", "text": str(price), "color": "gold:4" if dark else "gold:1"}]} for i, (item, size, name, price) in enumerate(goods))],
             "buttons": [back]}
     if "map" in parts:
         pages["places"] = {"title": T("Places", "Địa Điểm"), "size": [300, 206], "emblem": "map", "elements": [{"type": "map", "x": 60, "y": 28, "w": 180, "h": 92, "options": {"ground": "steel" if p["land"]["top"] in ("polished_deepslate", "blackstone", "smooth_stone") else "sand" if p["land"]["top"] == "sand" else "leaf", "seed": 7, "marks": [{"icon": p["emblem"], "x": 90, "y": 26}, {"icon": "coin", "x": 40, "y": 48}, {"icon": "potion", "x": 138, "y": 48}]}}],
@@ -135,24 +134,30 @@ def shader(project: Project, p: dict) -> dict:
 
 
 BUY = '''# Called by the shop page: $(item) is a file in give/, $(price) a number. Anyone can click at any time, so the price is checked here.
-$execute unless score @s {ns}.coins matches $(price).. run return run title @s actionbar {{"translate":"{ns}.shop.poor","fallback":"Not enough coins"}}
+$execute unless score @s {ns}.coins matches $(price).. run return run function {ns}:shop/answer {{answer:2,sound:"block.note_block.bass",pitch:0.7}}
 $scoreboard players remove @s {ns}.coins $(price)
 scoreboard players add @s {ns}.bought 1
 $function {ns}:give/$(item)
-playsound minecraft:entity.experience_orb.pickup player @s ~ ~ ~ 0.7 1.2
+function {ns}:shop/answer {{answer:1,sound:"entity.experience_orb.pickup",pitch:1.2}}
+'''
+ANSWER = '''# Shows the shop page again with an answer in its upper line: 1 = bought, 2 = not enough coins, 0 = the hint.
+# It stands on the page because the HUD writes the action bar four times a second: a message there is gone at once.
+$data modify storage {ns}:shop answer set value $(answer)
+$playsound minecraft:$(sound) player @s ~ ~ ~ 0.7 $(pitch)
 function {ns}:ui/open {{page:"shop"}}
+data modify storage {ns}:shop answer set value 0
 '''
 
 PLUGIN_YML = '''name: {java}
 version: "1.0.0"
 main: {package}.{java}
 api-version: "{mc}"
-description: Menu, spawn and welcome for {name}
+description: {about}
 commands:
   menu:
-    description: Open the server menu
+    description: {open}
   spawn:
-    description: Go to the spawn
+    description: {spawn}
 '''
 JAVA = '''package {package};
 
@@ -165,6 +170,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.Objective;
+
+import java.time.LocalDate;
 
 /** Small base for your own code: /menu, /spawn and the first arrival. The menus themselves are dialogs in the data pack. */
 public final class {java} extends JavaPlugin implements Listener {{
@@ -173,6 +181,13 @@ public final class {java} extends JavaPlugin implements Listener {{
     public void onEnable() {{
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
+        getServer().getScheduler().runTaskTimer(this, this::writeDate, 40, 1200);
+    }}
+
+    /** The daily page (mckit add daily) takes the day from here; without a plugin it counts the hours the server runs. */
+    private void writeDate() {{
+        Objective day = Bukkit.getScoreboardManager().getMainScoreboard().getObjective("{ns}.day");
+        if (day != null) day.getScore("#date").setScore((int) LocalDate.now().toEpochDay());
     }}
 
     @EventHandler
@@ -183,11 +198,11 @@ public final class {java} extends JavaPlugin implements Listener {{
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {{
         if (!(sender instanceof Player player)) {{
-            sender.sendMessage("This command is for players.");
+            sender.sendMessage("{players}");
             return true;
         }}
         if (command.getName().equals("spawn")) player.teleport(spawn());
-        else if (!run(player, getConfig().getString("menu-function", ""))) player.sendMessage("The menu is not installed: set menu-function in config.yml.");
+        else if (!run(player, getConfig().getString("menu-function", ""))) player.sendMessage("{missing}");
         return true;
     }}
 
@@ -235,6 +250,7 @@ def write_part(project: Project, part: str, preset: dict, parts: list[str]) -> l
     if part == "pack":
         put(path, as_json(pack(project, preset)), made)
         put(project.root / f"extra/datapack/data/{project.ns}/function/shop/buy.mcfunction", BUY.format(ns=project.ns), made)
+        put(project.root / f"extra/datapack/data/{project.ns}/function/shop/answer.mcfunction", ANSWER.format(ns=project.ns), made)
     elif part == "dialog":
         put(path, as_json(dialog(project, preset, parts)), made)
     elif part == "quests":
@@ -245,8 +261,10 @@ def write_part(project: Project, part: str, preset: dict, parts: list[str]) -> l
         put(path, mckit_map_starter.source(preset, project.ns, project.name, project.languages[0]), made)
     elif part == "plugin":
         java = java_name(project)
+        T = Words(project.languages) if len(project.languages) == 1 else lambda en, vi: en          # a plugin has one text for everybody
         package = f"server.{project.ns}" if project.ns[0].isalpha() else f"server.p_{project.ns}"
-        words = {"java": java, "package": package, "mc": MINECRAFT, "name": json.dumps(project.name, ensure_ascii=False)[1:-1]}
+        words = {"ns": project.ns, "java": java, "package": package, "mc": MINECRAFT, "about": json.dumps(T(f"Menu, spawn and welcome for {project.name}", f"Menu, điểm hồi sinh và lời chào của {project.name}"), ensure_ascii=False), "open": T("Open the server menu", "Mở menu máy chủ"), "spawn": T("Go to the spawn", "Về điểm hồi sinh"),
+                 "players": T("This command is for players.", "Lệnh này chỉ dành cho người chơi."), "missing": T("The menu is not installed: set menu-function in config.yml.", "Chưa có menu: hãy điền menu-function trong config.yml.")}
         put(path, PLUGIN_YML.format(**words), made)
         put(path.parent / "config.yml", f"# What /menu opens. Leave it empty to switch the command off.\nmenu-function: \"{project.ns}:start/menu\"\n", made)
         put(path.parent / "src/main/java" / package.replace(".", "/") / f"{java}.java", JAVA.format(**words), made)
@@ -263,6 +281,9 @@ def create(folder: Path, name: str, namespace: str, theme_words: str, parts: lis
     screen = preset["screen"]
     config = {"name": name, "namespace": namespace, "minecraft": "1.21.11", "platform": platform, "languages": languages, "theme": theme, "parts": [p for p in PARTS if p in parts], "npc": preset["npc"][0],
               "welcome": {"title": name, "subtitle": Words(languages)("Welcome", "Chào mừng"), "effect": screen[1], "overlay": "cinematic", "sky": screen[2]}}
+    hour = next((h for word, h in (("sunset", "sunset"), ("morning", "sunrise"), ("sunrise", "sunrise")) if word in preset.get("mood", [])), None)
+    if hour and "map" in parts:
+        config["time"] = hour
     project = Project(folder, config)
     project.kit_theme()                                                  # wrong colours stop here, before a folder exists
     folder.mkdir(parents=True, exist_ok=True)

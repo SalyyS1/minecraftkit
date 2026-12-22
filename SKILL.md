@@ -1,6 +1,6 @@
 ---
 name: minecraftkit
-description: Make anything for Minecraft Java from plain words, and research, design, build, debug, review, test and release it - whole server themes, maps and spawns, plugins (Paper, Folia, Purpur), mods (Fabric, NeoForge, Forge), proxies, RPG systems, dialogs, shaders, resource and data packs, Blockbench models and animation, packets, NMS, bots, QA and server hosting. Use for every Minecraft request, also vague or misspelled ones and pasted server logs. Routes the task to one focused mc:* guide and checks facts against pinned version data.
+description: "Make, fix and run anything for Minecraft Java from plain words. Load this first for a whole server look, for two or more parts in one style (map, items, menus, dialogs, HUD, effects), for vague or misspelled wishes, and for trouble without a known cause: lag, low TPS, a crash, red console text, a pasted log, nobody can join, a plugin that does not load. Reads Vietnamese with or without accents and slang: làm sv, spawn, menu, vũ khí, sv lag, lỗi đỏ, ko vào được. Also covers new servers with ready-made plugins, plugins (Paper, Folia, Purpur), mods (Fabric, NeoForge, Forge), bosses, MythicMobs, RPG systems, cutscenes, skies, shaders, resource and data packs, Blockbench models, packets, NMS, bots, QA and hosting. Sends one clear task to one focused mc-* guide and checks facts against pinned version data."
 ---
 
 # MCKit
@@ -14,6 +14,7 @@ Most users know what they want and nothing about commands, JSON, Python or tools
 - Run every command yourself. Never tell the user to type a command, edit a file, install or switch on something you can do. What only they can do: join in the game, accept the EULA, give access to their server.
 - Answer in their language, in plain words, without file names and tool names unless they use them. Read through bad spelling.
 - At most one round of questions, only about things that change the result and cannot be found or chosen. Otherwise choose, say what you chose in one line, and show it.
+- **Look at every picture yourself before you show it**, at real size, and fix the weakest thing first: [Craft check](references/craft-check.md). For textures and menus run `scripts/pixel_lint.py PACK --sheet worst.png` before that.
 - Say what is there now, show the picture, then offer one next step. Not a list of options.
 - When something is missing on the computer, ask one plain question ("May I download Java, 200 MB, for the test server?"), then fix it: `prepare --java`.
 
@@ -27,7 +28,7 @@ For a server look, a spawn with its menus, or any request with two or more of ma
 |---|---|---|
 | Brief | Take theme, purpose and extras from the message. Version 1.21.11 and Paper unless they say otherwise | one sentence: what you will make |
 | Plan | Choose palette, landmark, two weapons, one voice for the texts | nothing, unless they asked for a plan |
-| Build | `M new "Name" --theme "their words" --languages en,vi`; later `M build`. You understand the wish, the kit only knows a list: when it stops at unknown words, repeat with `--as "xianxia keep mountain"` from the list it prints. What it calls "not in it yet" you build yourself next, or say so | |
+| Build | `M new "Name" --theme "their words" --languages en,vi`; later `M build`. You understand the wish, the kit only knows a list. Read what it `heard`: when that is wrong, or it stops at unknown words, repeat with `--as "xianxia keep mountain"` from the list it prints. What it calls "not in it yet" you build next, with the guide it names, or say so. "You do not want" must not be in the pictures either | |
 | Plan the map | `M plan` draws arrival, zones, levels and sight line; `M plan --options` shows other layouts | the plan picture, when the map matters to them |
 | Look | `M look`, then read `look/sheet.jpg` yourself | the pictures, early, before you polish: `M look --open` |
 | Fix | Take the weakest thing you see, change it, build, look. Three rounds | the better picture |
@@ -41,12 +42,18 @@ For a server look, a spawn with its menus, or any request with two or more of ma
 | "show me", "how does it look" / "cho xem", "trông thế nào" | `look --open` |
 | "let me try it", "can I walk around" / "vào thử", "cho vào chơi" | `check`, then `try` |
 | "make it darker", "more red", "too plain" / "tối hơn", "đỏ hơn", "đơn điệu quá" | change the theme or that part, `build`, `look`, show before and after |
+| "bigger letters", "I can't read it" / "chữ to hơn", "chữ hơi nhỏ" | a font drawn large, never a small one stretched: `scripts/pixel_font.py pack FOLDER --cut display`; page texts in `dialog/menu.json` ([dialog skins](references/dialog-skins.md)); `build`, `look` |
+| "more orange", "in red" / "tông cam", "đổi sang màu đỏ" | `theme.colors` in `mckit.json` for items, menus and HUD; on the map `wool`, `glow` and the house styles in `LAND` of `map/spawn.py`; `build`, `look` |
+| "a bigger tower", "a higher castle" / "tháp to hơn", "lâu đài cao hơn" | the numbers in `landmark()` of `map/spawn.py`, and room for it in `PLAN` (radius and `high` of the zone `landmark`); `plan`, `build`, `look` |
+| "without the river", "no market" / "bỏ con sông", "không có chợ" | take it out of `PLAN` and out of the step that builds it, or `plan --use` another layout; `plan`, `build`, `look` |
+| "at night", "in the rain", "at sunset" / "ban đêm", "trời mưa", "hoàng hôn" | the hour: `"time": "night"` (or `sunset`, `sunrise`, `noon`) in `mckit.json`; fog, rain, stars and colours of the sky: [Living sky](references/living-sky.md) |
 | "undo", "go back" / "quay lại", "bỏ cái vừa rồi" | `undo`, `look`: the last change, everything |
 | "the old blue was nicer" / "màu xanh cũ đẹp hơn" | `undo --only colors`, `look`: what was added since stays |
 | "the old map / menu / weapons were better" / "map cũ đẹp hơn" | `undo --only map` (`dialog`, `pack`, `quests` ...), `look` |
 | "I want quests too" / "thêm nhiệm vụ" | `add quests`, make its texts fit the theme, `build`, `look` |
 | "add a shop", "another weapon" / "thêm shop", "thêm vũ khí" | `add PART` or edit the part, `build`, `look` |
 | "put it on my server" / "đưa lên server của mình" | `ship`, then `deploy`: ask only for the web address where they manage the server, let them put the key into the private file, tell them the plan, get a yes, do it |
+| "nobody can join", "my rank is not shown" / "bạn em không vào được", "không hiện rank" | [A server from zero](references/server-from-zero.md): `scripts/server_setup.py join-help` or `check` |
 | "it's laggy" / "server lag quá" | get the log or a spark report from the server yourself if you can reach it, else ask for that one file; tool search "server lag" |
 | "it's broken" with a log / "bị lỗi rồi" | read the log first, name the cause in one sentence, fix it |
 | "is it finished" / "xong chưa" | `check` and `status`; say honestly what was not tested |
@@ -57,12 +64,32 @@ The EULA of Minecraft is theirs to accept: before the first `try` ask "Minecraft
 
 ## 3. Choose the guide
 
+First what they say, then where it goes. Two or more of these in one look are a project (section 2), which uses the same guides for its parts.
+
+| They want | Guide | Tool in `scripts/` |
+|---|---|---|
+| "open a server for my friends", ranks, homes, claims, login, ready-made plugins / "mở sv sinh tồn", "cần plugin gì" | [A server from zero](references/server-from-zero.md) | `server_setup.py` |
+| a finished thing at once: kill effects, Christmas furniture, animated villagers, bosses / "hiệu ứng hạ gục", "lò sưởi", "thợ bánh" | [Models and animation](references/models-and-animation.md), first table | download |
+| a boss with attacks and phases / "đánh boss" | [Boss craft](references/boss-craft.md) | `model_kit.py` |
+| MythicMobs, ModelEngine, MMOItems, Crucible, Nexo: new configs, "my mob does nothing" / "quái không ra skill" | [Mythic suite](references/mythic-suite.md) (`mc:mythic`) | `mythic_kit.py` |
+| guns, halberds, daggers that move in the hand; crates that open as a scene / "súng", "mở hòm" | [Weapons in hand and crates](references/weapons-in-hand-and-crates.md) | `hands_kit.py`, `crate_kit.py` |
+| a cutscene, a camera flight at the first join / "phim cắt cảnh" | [Cutscenes](references/cutscenes.md) | `cutscene_kit.py` |
+| a beautiful sky, morning mist, storm, aurora / "trời đẹp", "sương mù" | [Living sky](references/living-sky.md) | `sky_kit.py` |
+| minimap, way to a place, wardrobe / "bản đồ nhỏ", "tủ đồ" | [Minimap, waypoints, wardrobe](references/minimap-waypoints-wardrobe.md) | `hud_map.py`, `wardrobe_kit.py` |
+| ruins, camps, dungeons that appear in new land / "công trình tự sinh" | [Wild structures](references/wild-structures.md) | `structure_kit.py` |
+| own letters, Vietnamese accents, larger titles / "font tiếng Việt" | [Craft check](references/craft-check.md) | `pixel_font.py` |
+| "does it look made by AI?", a last check of art / "nhìn như AI làm" | [Craft check](references/craft-check.md) | `pixel_lint.py` |
+| walk through it yourself, click, take real pictures | [AI test client](references/ai-test-client.md) | `ai_client.py` |
+
+By subject:
+
 | Route | Use for | Guide |
 |---|---|---|
-| `mc:map` | Spawns, lobbies, arenas, islands, landscapes, schematics, dimensions | [Map building](references/map-building.md) |
+| `mc:map` | Spawns, lobbies, arenas, islands, landscapes, schematics, dimensions | [Map building](references/map-building.md), [map types](references/map-types.md) |
 | `mc:model` | Blockbench models, rigs, animation, exporters | [Model craft playbook](references/model-craft-playbook.md), [Models and animation](references/models-and-animation.md) |
 | `mc:shader` | Vanilla core shaders, post effects, Iris packs, mod rendering | [Shaders and rendering](references/shaders-and-rendering.md) |
 | `mc:pack` | Textures, item models, fonts, sounds, recipes, loot, advancements | [Resource and data packs](references/resource-and-data-packs.md) |
+| `mc:mythic` | Configs of MythicMobs, ModelEngine, MMOItems, Crucible, Nexo | [Mythic suite](references/mythic-suite.md) |
 | `mc:rpg` | Combat, classes, stats, items, quests, bosses, dungeons | [RPG feature design](references/rpg-feature-design.md) |
 | `mc:dialog` | Native menus, forms, conversations | [Dialogs and client actions](references/dialogs-and-client-actions.md) |
 | `mc:build` | Plugin projects: Gradle, tests, storage, CI, releases | [Plugin build and shipping](references/plugin-build-and-shipping.md) |
@@ -72,7 +99,7 @@ The EULA of Minecraft is theirs to accept: before the first `try` ask "Minecraft
 | `mc:nms` | Server internals, mappings, paperweight, version modules | [NMS and mappings](references/nms-and-mappings.md) |
 | `mc:bot` | Headless players that join, act and report | [Autonomous bot QA](references/autonomous-bot-qa.md) |
 | `mc:qa` | One verdict for a plugin: static checks, live server, bots, report | [End-to-end QA pipeline](references/end-to-end-qa-pipeline.md) |
-| `mc:ops` | Hosting, panels, SFTP, backups, deployment | [Hosting, VPS and SFTP ops](references/hosting-vps-sftp-ops.md) |
+| `mc:ops` | Ready-made plugins, hosting, panels, SFTP, backups, deployment | [A server from zero](references/server-from-zero.md), [Hosting, VPS and SFTP ops](references/hosting-vps-sftp-ops.md) |
 | `mc:suite` | The companion command-line tools of SalyyS1 | [Unified SalyVn toolchain](references/unified-salyvn-toolchain.md) |
 
 One guide owns the result; add others where the task crosses over. More, only when needed: [Kotlin, Java and Gradle](references/kotlin-java-gradle.md), [database, config and runtime](references/database-config-and-runtime.md), [release checklist](references/release-publishing-checklist.md), [mod development](references/mod-development.md), [other plugins' APIs](references/ecosystem-plugin-apis.md), [API lookup](references/api-lookup.md), [plugin routing](references/plugin-routing-index.md), [architecture review](references/architecture-review.md).

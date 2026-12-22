@@ -1,0 +1,75 @@
+"""River Guard lance for riders: hold the right button and ride. Clips: idle, draw, inspect, strike1, use.
+
+`use` is the lowering to the couched pose while the right button is held; its last frame stays. The damage comes from the
+game itself (component kinetic_weapon).
+
+Run: python3 -B hands_lance.py  ->  ../models/hands_lance.bbmodel
+"""
+from hands_craft import *
+
+m = Kit("hands_lance", density=1)
+m.bone("rig", (0, 0, 0))
+m.bone("pole", (0, 0, 0), "rig")
+
+
+def spiral(f, p, u, v, w, hh):
+    """Wide painted band that winds around the shaft."""
+    a = {"up": u, "east": w * 0 + (hh - 1 - v) * 1 + 3, "down": 7 + (w - 1 - u), "west": 10 + v}[f] if f not in ("north", "south") else 0
+    on = (p[2] + a + 120) % 14 < 5
+    r, x = (TEAL, 2) if on else (LACQUER, 2)
+    return pick(r, x + (1 if f == "up" else -1 if f == "down" else 0))
+
+
+m.cube("pole", "shaft", (-1.5, -1, -62), (1.5, 2, -14), spiral)
+m.cube("pole", "butt", (-2, -1.5, 4), (2, 2.5, 20), bar(LACQUER, 2, [(16, 20), (9, 10)], BRASS))
+m.cube("pole", "grip", (-1.5, -1, -8), (1.5, 2, 4), cord(TEAL, 2))
+# hand guard: three stairs of brass and steel in front of the fist
+for k, (r, z0, z1, ramp_) in enumerate(((6, -10, -8, BRASS), (5, -12, -10, STEEL), (4, -14, -12, STEEL), (3, -16, -14, BRASS))):
+    m.cube("pole", f"guard{k}", (-r, .5 - r + (k > 9), z0), (r, .5 + r, z1), plain(ramp_, 2))
+def head(bone):
+    m.cube(bone, "collar", (-2.5, -2, -65), (2.5, 3, -61), plain(BRASS, 2))
+    for k, (w_, h_, z0, z1) in enumerate(((2, 1, -70, -65), (3, 1, -75, -70), (2, 1, -80, -75), (1, 1, -85, -80))):
+        m.cube(bone, f"head{k}", (-w_, .5 - h_, z0), (w_, .5 + h_, z1), lambda f, p, u, v, w, hh: pick(STEEL, 4 if f in ("east", "west") or u in (0, w - 1) else 3 if u < w / 2 else 2))
+    m.cube(bone, "tip", (-.5, 0, -88), (.5, 1, -85), plain(STEEL, 4))
+
+
+m.bone("gui_short", (0, 0, 0))                             # the slot shows this one: same head, short shaft
+m.cube("gui_short", "shaft", (-1.5, -1, -62), (1.5, 2, -44), spiral)
+m.cube("gui_short", "guard", (-5, -4.5, -46), (5, 5.5, -44), plain(BRASS, 2))
+m.cube("gui_short", "guard2", (-3, -2.5, -48), (3, 3.5, -46), plain(STEEL, 2))
+m.cube("gui_short", "butt", (-1.5, -1, -44), (1.5, 2, -36), cord(TEAL, 2))
+for b in ("pole", "gui_short"): head(b)
+# pennant: three pieces that hang behind each other
+FLAG = ["cccccccccc", "bbbbbbbbbb", "abbyybbbba", "bbyyyybbb.", "abbyybbbb.", "bbbbbbbb..", "aaaaaaaa.."]
+KEY = {"a": TEAL[1], "b": TEAL[2], "c": TEAL[3], "y": BRASS[3]}
+for k, (a, b) in enumerate(((0, 4), (4, 7), (7, 10))):
+    m.bone(f"flag{k}", (0, -1, -60 + a), "pole" if k == 0 else f"flag{k - 1}")
+    rows = [r[a:b] for r in FLAG]
+    m.plane(f"flag{k}", "silk", (0, -8, -60 + a), (0, -1, -60 + b), lambda f, p, u, v, w, hh, rows=rows: KEY.get(rows[v][u if f == "west" else w - 1 - u], CLEAR))
+glove(m, "fp_hand_r", (0, 0, 0), "rig", long=30)
+
+REST, LEAN = (-1, -1, -7), (30, 15, 0)
+
+
+def go(name, seconds, *keys, turn=()):
+    c = Clip(m, name, seconds)
+    c.pos("rig", *((k[0], k[1], *k[3:]) for k in keys)).rot("rig", *((k[0], k[2], *k[3:]) for k in keys))
+    c.hide("gui_short")
+    if turn: c.rot("pole", *turn)
+    arms(c)
+    if seconds > .2:
+        for k, tip in enumerate((-56, -53, -50)): c.dangle(f"flag{k}", (0, -4, tip), stiff=60 - 10 * k, damp=6, limit=45)
+    c.done()
+
+
+go("idle", .1, (0, REST, LEAN))
+go("draw", .8, (0, (10, -40, 6), (70, 40, -30)), (.4, (-2, 1, -9), (38, 12, 4)), (.55, (-.8, -2, -6.6), (27, 16, -1)), (.8, REST, LEAN))
+go("inspect", 2.8, (0, REST, LEAN), (.5, (-12, -8, -8), (58, 6, 4)), (1.0, (-12, -9, -8), (60, 6, 5)), (2.0, (-12, -8.6, -8), (59, 6, 4)), (2.45, (-.8, -2, -6.6), (27, 16, -1)), (2.8, REST, LEAN),
+   turn=[(0, (0, 0, 0)), (.9, (0, 0, 0)), (2.0, (0, 0, -360), "inout"), (2.8, (0, 0, -360))])
+
+# left button: a thrust that is out in two ticks
+go("strike1", .8, (0, (-2, 3, -4), (14, 14, 2)), (.05, (-4, 5, -20), (7, 13, 3), "linear"), (.1, (-5, 5.4, -30), (5, 13, 4), "linear"), (.18, (-5, 5.2, -31), (5, 13, 4)), (.4, (-3, 1, -12), (14, 14, 1)), (.6, (-1, -1.6, -6.4), (28, 15, 0)), (.8, REST, LEAN))
+# right button: tucked under the arm, the point comes down with a small overshoot
+go("use", .4, (0, (-1, 1, -6), (24, 14, 0)), (.15, (-2.4, 4.4, -4), (2, 9, 0)), (.25, (-2, 3.6, -3.6), (5, 10, 0)), (.4, (-2, 4, -3.8), (4, 9.5, 0)))
+
+if __name__ == "__main__": m.save(MODELS / "hands_lance.bbmodel")

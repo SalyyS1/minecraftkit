@@ -5,6 +5,7 @@
   python hud_map.py picture spawn.schem out.png   the map picture alone (--tint grass=#A7CE72, --scale 4)
   python hud_map.py build hud.json RESOURCES DATAPACK     resource pack part and data pack
   python hud_map.py look hud.json out.png         minimap, world map and every marker drawn offline, for judging the art
+  python hud_map.py refresh RESOURCES             builds again if a .schem or the configuration changed (check: only says so, exit code 1)
   python hud_map.py strings RESOURCES             characters, colours and Java helpers for a plugin
 
 The picture comes from a map of this kit (.schem or map_builder.Map). The shaders belong to core_shader_kit.py, features `minimap` and
@@ -15,8 +16,11 @@ Needs NumPy and Pillow. No Mojang file is read.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import heapq
 import json
+import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -197,10 +201,44 @@ def _digits(chars) -> np.ndarray:
     return out
 
 
+# Letters that the pixel font lacks and how they are usually written without them. Accents fall off by themselves.
+NEAR = {**dict(zip("ßŁłØøÆæŒœÞþÐðıĲĳ", ("ss", "L", "l", "O", "o", "AE", "ae", "OE", "oe", "Th", "th", "D", "d", "i", "IJ", "ij"))), **dict.fromkeys("–—−‐‑", "-"), **dict.fromkeys("’‘‚´`ʼ", "'"), **dict.fromkeys("“”„«»″", '"'),
+        "…": "...", "·": ".", "•": ".", "¿": "", "¡": "", "\u00a0": " ", "\u3000": " ", "×": "x", "＆": "&",
+        **dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґ", "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya i yi ye g".replace("-", "").split(" ")))}
+
+
+def writable(text: str, where="text") -> str:
+    """The text as the pixel font can write it: a letter that is missing becomes the nearest one. What has none is an error that names it."""
+    import pack_art
+
+    def known(c):
+        try:
+            return c == " " or bool(pack_art.letter(c))
+        except ValueError:
+            return False
+    out, missing = "", []
+    for ch in pack_art.unicodedata.normalize("NFC", str(text)):
+        base = pack_art.unicodedata.normalize("NFD", ch)[0]
+        near = NEAR.get(ch) if ch in NEAR else NEAR[ch.lower()].capitalize() if ch.lower() in NEAR else base
+        if known(ch):
+            out += ch
+        elif all(known(c) for c in near):
+            out += near
+        elif pack_art.unicodedata.category(ch) in ("So", "Sk", "Cf", "Mn", "Cs"):       # stars, hearts and emoji are only decoration
+            continue
+        else:
+            missing.append(ch)
+    out = " ".join(out.split())
+    if missing or not out:
+        raise HudMapError(f"{where}: the pixel font of the map cannot write {' '.join(dict.fromkeys(missing)) or 'an empty name'} in {str(text)!r}. It has Latin letters with Vietnamese accents, digits and ordinary signs. "
+                          'Add "label": "..." with letters it has; menus and messages keep the real name')
+    return out
+
+
 def label(text: str, colour=(255, 248, 226), pad=1) -> np.ndarray:
     """One line of the kit's pixel font (Vietnamese included) with a dark rim, 14 pixels high."""
     import pack_art
-    text = pack_art.unicodedata.normalize("NFC", text)
+    text = writable(text)
     w = pack_art.text_width(text) + 2 * pad + 1
     mask, x = np.zeros((14, w), bool), pad
     for ch in text:
@@ -447,11 +485,13 @@ def _glyph(gid, kind, art, *, map_id="", style=0, seen=MINI, mini=(1, 1), texel=
 
 def _spec(spec) -> dict:
     """Checked copy of a configuration with every default filled in."""
-    known = {"namespace", "maps", "minimap", "places", "areas", "mobs", "party", "arrive", "locator", "about"}
+    known = {"namespace", "maps", "minimap", "places", "areas", "mobs", "party", "arrive", "locator", "about", "channel"}
     bad = set(spec) - known
     if bad or not spec.get("maps"):
         raise HudMapError(f"unknown {', '.join(sorted(bad))}; known are {', '.join(sorted(known))}" if bad else "give at least one map")
-    out = {"namespace": "hudmap", "places": [], "areas": [], "mobs": True, "party": True, "arrive": 5, "locator": True, **spec}
+    out = {"namespace": "hudmap", "places": [], "areas": [], "mobs": True, "party": True, "arrive": 5, "locator": True, "channel": "bossbar", **json.loads(json.dumps({k: v for k, v in spec.items() if k != "maps"})), "maps": [dict(m) for m in spec["maps"]]}
+    if out["channel"] not in ("bossbar", "actionbar"):
+        raise HudMapError("channel is bossbar (default, a hidden bar per player that nothing else covers) or actionbar")
     if not re.fullmatch(r"[a-z0-9_]{1,10}", out["namespace"]):
         raise HudMapError("namespace: 1 to 10 of a-z, 0-9 and _ (it is part of scoreboard names)")
     look = {"slot": "top_right", "offset": [-6, 6], "size": 82, "frame": "round", "look": "wood", **out.get("minimap", {})}
@@ -462,16 +502,30 @@ def _spec(spec) -> dict:
         if not re.fullmatch(r"[a-z0-9_]+", m.get("id", "")) or "map" not in m or m["id"] in ids:
             raise HudMapError(f"a map needs an id of its own (a-z, 0-9, _) and map, a .schem file: {m.get('id')!r}")
         ids.add(m["id"])
+        m["label"] = writable(m.get("label", m.get("title", m["id"].capitalize())), f"map {m['id']}, title")
     place_ids = set()
     for p in out["places"]:
         pid = p.get("id", "")
-        if not re.fullmatch(r"[a-z0-9_]+", pid) or pid in place_ids or p.get("map", out["maps"][0]["id"]) not in ids or len(p.get("at", ())) != 3:
+        if not re.fullmatch(r"[a-z0-9_]+", str(pid)) or pid in place_ids or p.get("map", out["maps"][0]["id"]) not in ids or len(p.get("at", ())) != 3:
             raise HudMapError(f"place {pid!r}: needs an id of its own (a-z, 0-9, _), at [x, y, z] and the id of its map")
         if p.get("icon", "star") not in ICONS or p.get("color", "red") not in RAMPS:
             raise HudMapError(f"place {pid}: icon is one of {', '.join(ICONS)}; color one of {', '.join(RAMPS)}")
         place_ids.add(pid)
         p.setdefault("map", out["maps"][0]["id"]), p.setdefault("icon", "star"), p.setdefault("color", "red"), p.setdefault("name", pid.replace("_", " ").capitalize())
+        p["label"] = writable(p.get("label", p["name"]), f"place {pid}, name")
     return out
+
+
+def replaced(spec) -> list[str]:
+    """Names that the map writes with other letters than the configuration."""
+    import unicodedata
+    rows = [(f"map {m['id']}", m.get("title"), m["label"]) for m in spec["maps"]] + [(f"place {p['id']}", p["name"], p["label"]) for p in spec["places"]]
+    return [f"{who}: {name!r} stands on the map as {text!r}" for who, name, text in rows if name and " ".join(unicodedata.normalize("NFC", name).split()) != text]
+
+
+def _way(pid) -> str:
+    """Glyph name of a place's marker; quest, danger and friend are the names of the moving ones."""
+    return f"way_{pid}" + ("_place" if pid in DYNAMIC else "")
 
 
 def _load(entry):
@@ -512,16 +566,16 @@ def glyphs(spec) -> tuple[list[dict], list[dict]]:
                     wide[:part.shape[0], :part.shape[1]] = part
                     part = wide
                 mini.append(_glyph(f"{mid}_{i // 240}_{j // 240}", "map", part, seen=MINI | WORLD, texel=texel, pos=(x0 + i * texel, z0 + j * texel), size=(size, size), **place))
-        mini.append(_glyph(f"{mid}_title", "pin", _ribbon(entry.get("title", mid.capitalize())), style=STATIC, seen=WORLD, pos=(centre[0], centre[1] - across // 2), move=(0, -14), **place))
+        mini.append(_glyph(f"{mid}_title", "pin", _ribbon(entry["label"]), style=STATIC, seen=WORLD, pos=(centre[0], centre[1] - across // 2), move=(0, -14), **place))
         here = [q for q in spec["places"] if q["map"] == mid]
-        sides = _label_sides([(q["at"][0], q["at"][2], label(q["name"]).shape[1]) for q in here], 200 / across)
+        sides = _label_sides([(q["at"][0], q["at"][2], label(q["label"]).shape[1]) for q in here], 200 / across)
         for p, side in zip(here, sides):
             pid, (x, y, z) = p["id"], p["at"]
             at = {"pos": (x, z), "y": y}
             mini.append(_glyph(f"pin_{pid}", "pin", _drawing(ICONS[p["icon"]], p["color"]), style=STATIC | (CLAMP if p.get("always", False) else 0), seen=MINI | WORLD, **at, **place))
             mini.append(_glyph(f"track_{pid}", "pin", _drawing(ICONS[p["icon"]], p["color"]), style=STATIC | CLAMP, seen=MINI | WORLD, **at, **place))
-            mini.append(_glyph(f"name_{pid}", "pin", label(p["name"]), style=STATIC, seen=WORLD, move=side, **at, **place))
-            tag = label(p["name"], csk._rgb(RAMPS[p["color"]][4]))
+            mini.append(_glyph(f"name_{pid}", "pin", label(p["label"]), style=STATIC, seen=WORLD, move=side, **at, **place))
+            tag = label(p["label"], csk._rgb(RAMPS[p["color"]][4]))
             wide = max(120, tag.shape[1] | 1)
             plate = np.zeros((34, wide + (wide + 1) % 2, 4), np.uint8)
             plate[:19, :19] = _marker(p["icon"], p["color"])
@@ -529,7 +583,7 @@ def glyphs(spec) -> tuple[list[dict], list[dict]]:
             left = (plate.shape[1] - tag.shape[1]) // 2
             plate[20:34, left:left + tag.shape[1]] = tag
             tone = csk._rgb(RAMPS[p["color"]][3])
-            way.append(_glyph(f"way_{pid}", "waypoint", plate, style=STATIC, seen=OWN, size=(10, 3), **at))
+            way.append(_glyph(_way(pid), "waypoint", plate, style=STATIC, seen=OWN, size=(10, 3), **at))
             way.append(_glyph(f"beam_{pid}", "beam", np.zeros((2, 32, 4), np.uint8), style=STATIC, seen=OWN, size=(10, 2), **at))
             if p.get("route", True):
                 start = p["route"] if isinstance(p.get("route"), (list, tuple)) else entry.get("spawn", (0, oy + 53, 0))
@@ -610,7 +664,10 @@ def _label_sides(places, scale) -> list[tuple[int, int]]:
 def features(spec, more=None) -> dict:
     """Features for core_shader_kit.build(): minimap and waypoints."""
     spec = _spec(spec)
-    return {**(more or {}), "minimap": {"spec": spec}, "waypoints": {"spec": spec}}
+    out = {**(more or {}), "minimap": {"spec": spec}, "waypoints": {"spec": spec}}
+    if spec["channel"] == "bossbar":                                  # the strip of the bar that carries the map must not show
+        out["hide_hud"] = {"pieces": sorted({"bossbar_yellow", *out.get("hide_hud", {}).get("pieces", [])})}
+    return out
 
 
 # ---------------------------------------------------------------- what the server sends
@@ -659,9 +716,9 @@ def _assemble(kit, map_id, world, before, way, pins, after) -> dict:
     """Order of drawing: sheet, picture, way, places, frame, moving markers, the player."""
     mine = [i for i, g in kit.glyphs.items() if g.get("map") == map_id]
     kind = lambda k: [i for i in mine if kit.glyphs[i]["kind"] == k]
-    named = lambda start: [i for i in mine if i.startswith(start)]
+    named = lambda start: [i for i in kind("pin") if i.startswith(start) and i != f"{map_id}_title"]
     ids = lambda names: _line(kit, names)
-    me = [i for i in mine if i.startswith("map_me")]
+    me = named("map_me")
     parts = [*before, ids((kind("sheet") if world else []) + kind("map")), *way, ids(named("pin_"))]
     parts.append(ids([f"{map_id}_title"] + named("name_")) if world else ids(["map_frame", "map_w", "map_s", "map_e", "map_n"]))
     parts += [*pins, ids(me + ([] if world else ["map_coords"])), *after]
@@ -688,7 +745,7 @@ def component(kit, map_id=None, yaw=180.0, *, turn=0.0, time=0, zoom=1, rotate=F
     before, after = ({"text": t} for t in shift(line_value(yaw, turn, time, zoom, rotate, world)))
     way = [*(_route_text(kit, f"route_{track}", 28) if f"route_{track}" in kit.glyphs else []), _line(kit, [f"track_{track}"])] if track else []
     skin = _assemble(kit, map_id, world, [before], way, [_line(kit, [f"dot_{name}{end}"], target_color(x, z)) for name, x, z in pins], [after])
-    return kit.either({"text": "", "extra": [skin, *([kit.hud(area, "map_text", align="center")] if area and not world else [])]}, plain or area)
+    return kit.either({"text": "", "extra": [skin, *([kit.hud(area, "map_text", "bar", align="center")] if area and not world else [])]}, plain or area)
 
 
 def carrier_text(kit, pid) -> dict:
@@ -696,7 +753,7 @@ def carrier_text(kit, pid) -> dict:
     arrows = f"route_{pid}" in kit.glyphs
     tone = csk._hex(kit.glyphs[f"route_{pid}"]["ext"][9]) if arrows else "#F6C64C"
     parts = _route_text(kit, f"route_{pid}", 18) if arrows else []
-    parts += [_line(kit, [f"beam_{pid}"], tone), _line(kit, [f"way_{pid}"])]
+    parts += [_line(kit, [f"beam_{pid}"], tone), _line(kit, [_way(pid)])]
     return kit.either({"text": "", "font": csk.FONT, "shadow_color": 0, "extra": parts}, "")
 
 
@@ -723,37 +780,49 @@ def data_pack(kit, spec) -> dict[str, str]:
             tables[f"{name}{k}"] = ["".join(chr(base + k * 8 + b) for b in range(8) if v >> b & 1 and k * 8 + b < 23) for v in range(256)]
     areas, plain = [{"text": ""}], [{"text": ""}]
     for a in spec["areas"]:
-        areas.append(kit.hud(a["name"], "map_text", "actionbar", a.get("tint", "paper"), align="center"))
+        areas.append(kit.hud(a["name"], "map_text", "bar", a.get("tint", "paper"), align="center"))
         plain.append({"text": a["name"]})
     ways = [[]]
     for p in places:
         trail = _route_text(kit, f"route_{p['id']}", 28) if f"route_{p['id']}" in kit.glyphs else []
         ways.append([*trail, _line(kit, [f"track_{p['id']}"])])
     values = ",".join([*(f"{k}:{json.dumps(v)}" for k, v in tables.items()), f"areas:{dump(areas)}", f"plains:{dump(plain)}", f"ways:{dump(ways)}"])
+    bars = spec["channel"] == "bossbar"
+    bar = f"{ns}:map_$(id)"
+    my_bar = f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get @s {ns}.id"
     score = lambda name, value: f"scoreboard players set {name} {ns} {value}"
     op = lambda a, o, b: f"scoreboard players operation {a} {o} {b}"
     fn("load",
        f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}.yaw dummy", f"scoreboard objectives add {ns}.turn dummy", f"scoreboard objectives add {ns}.zoom dummy",
        f"scoreboard objectives add {ns}.spin dummy", f"scoreboard objectives add {ns}.world dummy", f"scoreboard objectives add {ns}.way dummy", f"scoreboard objectives add {ns}.id dummy",
-       f"scoreboard objectives add {ns}.area dummy", f"scoreboard objectives add {ns}.do trigger",
+       f"scoreboard objectives add {ns}.area dummy", f"scoreboard objectives add {ns}.mark dummy", f"scoreboard objectives add {ns}.do trigger",
        *(score(f"#{v}", v) for v in (2, 8, 20, 256, 512, 1024, 4096, 65536, 131072, 1048576, 4194304)),
        f"data merge storage {ns}:t {{{values}}}",
        f'data merge storage {ns}:v {{k0:"",k1:"",k2:"",n0:"",n1:"",n2:"",pins:[],way:[],area:{{text:""}},plain:{{text:""}}}}',
-       "execute in minecraft:overworld run forceload add 0 0",
+       "# The view is read from a marker at 0 0, so that chunk stays loaded. Only what this pack loaded itself is given back by remove.",
+       f"execute in minecraft:overworld unless score #loaded {ns} matches 1 store success score #loaded {ns} run forceload add 0 0",
        f"schedule function {ns}:ready 2t replace")
     fn("ready", "# A marker turns the view of a player into a number without reading the whole player.",
        f"execute in minecraft:overworld unless entity {marker} positioned 0 0 0 run summon marker ~ ~ ~ {{UUID:{_uuid(marker)},Tags:[\"{ns}.view\"]}}")
     fn("show", "# As a player: the minimap appears. Your join function or plugin can call this for everybody.",
        f"tag @s add {ns}.on", f"execute unless score @s {ns}.zoom matches 1..3 run scoreboard players set @s {ns}.zoom 1", f"scoreboard players set @s {ns}.world 0",
        f"execute unless score @s {ns}.spin matches 0..1 run scoreboard players set @s {ns}.spin 0", f"scoreboard players set @s {ns}.turn 1",
-       f"scoreboard players enable @s {ns}.do", f"execute unless score @s {ns}.id matches 1.. run function {ns}:number")
+       f"scoreboard players enable @s {ns}.do", f"execute unless score @s {ns}.id matches 1.. run function {ns}:number", *([my_bar, f"function {ns}:bar/show with storage {ns}:v bar"] if bars else []))
+    if bars:
+        fn("bar/show", "# Every player has a bar of his own, because the name of a bar is the same for all who see it. Yellow is the colour whose bar the resource pack makes invisible.",
+           f'$bossbar add {bar} ""', f"$bossbar set {bar} color yellow", f"$bossbar set {bar} players @s", f"$bossbar set {bar} visible true")
+        fn("bar/hide", f"$bossbar set {bar} visible false")
+        fn("bar/remove", f"$bossbar remove {bar}")
+        fn("bar/remove_all", f"execute if score #last {ns}.id matches ..0 run return 0", f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get #last {ns}.id",
+           f"function {ns}:bar/remove with storage {ns}:v bar", f"scoreboard players remove #last {ns}.id 1", f"function {ns}:bar/remove_all")
     fn("number", f"scoreboard players add #last {ns}.id 1", op("@s", "=", "#last").replace("@s =", f"@s {ns}.id =") + f" {ns}.id")
-    fn("hide", f"tag @s remove {ns}.on", 'title @s actionbar ""')
+    fn("hide", f"tag @s remove {ns}.on", *([my_bar, f"function {ns}:bar/hide with storage {ns}:v bar"] if bars else ['title @s actionbar ""']))
     fn("tick", f"execute store result score #now {ns} run time query gametime", op(f"#stamp {ns}", "=", f"#now {ns}"), op(f"#stamp {ns}", "%=", f"#8 {ns}"),
        op(f"#beat {ns}", "=", f"#now {ns}"), op(f"#beat {ns}", "%=", f"#20 {ns}"),
        f"execute as @a[scores={{{ns}.do=1..}}] at @s run function {ns}:do",
        f"execute as @a[tag={ns}.on] at @s run function {ns}:player",
-       f"execute as @a[scores={{{ns}.way=1..}}] at @s run function {ns}:way/follow")
+       f"execute as @a[scores={{{ns}.way=1..}}] at @s run function {ns}:way/follow",
+       f"execute if score #beat {ns} matches 5 as @e[type=text_display,tag={ns}.way] at @s run function {ns}:way/check")
     dims = [f"execute if dimension {m.get('dimension', 'minecraft:overworld')} run scoreboard players set #map {ns} {i + 1}" for i, m in enumerate(maps)]
     fn("player", "# Runs as every player with the map, every tick. Nothing is sent while the player looks in the same direction.",
        score("#map", 0), *dims, f"execute if score #map {ns} matches 0 run return 0",
@@ -774,7 +843,13 @@ def data_pack(kit, spec) -> dict[str, str]:
        f"execute if score @s {ns}.way matches 1.. " + op("run scoreboard players operation #way " + ns, "=", f"@s {ns}.way").replace("scoreboard players operation run scoreboard", "run scoreboard"),
        f"execute store result storage {ns}:v args.way int 1 run scoreboard players get #way {ns}",
        f"function {ns}:pick with storage {ns}:v args", f"data modify storage {ns}:v pins set value []", f"function {ns}:pins",
-       *(f"execute if score #map {ns} matches {i + 1} if score @s {ns}.world matches {w} run return run title @s actionbar {dump(line(kit, spec, m['id'], bool(w)))}" for i, m in enumerate(maps) for w in (0, 1)))
+       *([my_bar, f"execute if score #beat {ns} matches 0 run function {ns}:bar/show with storage {ns}:v bar"] if bars else []),
+       *(f"execute if score #map {ns} matches {i + 1} if score @s {ns}.world matches {w} run return run " + (f"function {ns}:bar/{m['id']}_{w} with storage {ns}:v bar" if bars else f"title @s actionbar {dump(line(kit, spec, m['id'], bool(w)))}")
+         for i, m in enumerate(maps) for w in (0, 1)))
+    if bars:
+        for m in maps:
+            for w in (0, 1):
+                fn(f"bar/{m['id']}_{w}", f"$bossbar set {bar} name {dump(line(kit, spec, m['id'], bool(w)))}")
     fn("pick", *(f"$data modify storage {ns}:v {a}{i} set from storage {ns}:t {b}{i}[$(b{i})]" for i in range(3) for a, b in (("k", "p"), ("n", "n"))),
        f"$data modify storage {ns}:v area set from storage {ns}:t areas[$(area)]", f"$data modify storage {ns}:v plain set from storage {ns}:t plains[$(area)]",
        f"$data modify storage {ns}:v way set from storage {ns}:t ways[$(way)]")
@@ -802,27 +877,40 @@ def data_pack(kit, spec) -> dict[str, str]:
     fn("pin/add", *(f"$data modify storage {ns}:v pin.h{i} set from storage {ns}:t h[$(b{i})]" for i in range(3)), f"$data modify storage {ns}:v pin.c set value \"$(c)\"", f"function {ns}:pin/write with storage {ns}:v pin")
     fn("pin/write", f"$data modify storage {ns}:v pins append value {{text:\"$(c)\",color:\"#$(h0)$(h1)$(h2)\"}}")
 
-    # --- a tracked place
-    fn("way/stop", f"scoreboard players set @s {ns}.way 0", f"scoreboard players operation #id {ns} = @s {ns}.id", f"execute as @e[type=text_display,tag={ns}.way] if score @s {ns}.id = #id {ns} run kill @s", f"scoreboard players set @s {ns}.turn 1")
+    # --- a tracked place. Every display carries a number of its own (NS.mark); the player remembers the number of the one that is his.
+    # A display that no guided player nearby remembers is left over from a teleport, a death or a player who has gone: way/check removes it,
+    # also when its chunk is loaded again much later.
+    dims_of = {p["id"]: next(m for m in maps if m["id"] == p["map"]).get("dimension", "minecraft:overworld") for p in places}
+    words = spec.get("about", {})
+    fn("way/stop", f"scoreboard players set @s {ns}.way 0", f"scoreboard players operation #id {ns} = @s {ns}.mark", f"scoreboard players set @s {ns}.mark 0",
+       f"execute as @e[type=text_display,tag={ns}.way] if score @s {ns}.mark = #id {ns} run kill @s", f"scoreboard players set @s {ns}.turn 1")
     for i, p in enumerate(places):
-        dim = next(m for m in maps if m["id"] == p["map"]).get("dimension", "minecraft:overworld")
-        x, y, z = p["at"]
-        fn(f"way/{p['id']}", f"# As a player: show the way to {p['name']}.", f"function {ns}:way/stop", f"execute unless dimension {dim} run return run title @s actionbar {dump({'text': p['name'] + ' is in another world'})}",
-           f"execute unless score @s {ns}.id matches 1.. run function {ns}:number", f"scoreboard players set @s {ns}.way {i + 1}", f"scoreboard players operation #id {ns} = @s {ns}.id",
-           f"execute at @s anchored eyes positioned ^ ^ ^ summon text_display run function {ns}:way/carrier/{p['id']}", "playsound minecraft:block.note_block.chime player @s ~ ~ ~ 0.6 1.4")
-        fn(f"way/carrier/{p['id']}", f"tag @s add {ns}.way", f"scoreboard players operation @s {ns}.id = #id {ns}",
-           f"data merge entity @s {carrier_nbt(kit, p['id'])}")
+        pid, dim, (x, y, z) = p["id"], dims_of[p["id"]], p["at"]
+        fn(f"way/to/{pid}", f"# As a player: show the way to {p['label']}.", f"function {ns}:way/stop",
+           f"execute unless dimension {dim} run return run title @s actionbar {dump({'text': words.get('elsewhere', '{} is in another world').replace('{}', p['name'])})}",
+           f"scoreboard players set @s {ns}.way {i + 1}", f"execute at @s run function {ns}:way/new", "playsound minecraft:block.note_block.chime player @s ~ ~ ~ 0.6 1.4")
+        fn(f"way/carrier/{pid}", f"data merge entity @s {carrier_nbt(kit, pid, ns + '.way')}")
         fn(f"way/at/{i + 1}", f"execute unless dimension {dim} run return run function {ns}:way/stop",
-           f"execute positioned {x} {y} {z} if entity @s[distance=..{spec['arrive']}] run function {ns}:way/arrived {{name:{json.dumps(p['name'], ensure_ascii=True)}}}")
-    fn("way/arrived", f"function {ns}:way/stop", "title @s times 5 30 15", 'title @s title ""', f"$title @s subtitle {{text:\"$(name)\",color:\"gold\"}}", "playsound minecraft:entity.player.levelup player @s ~ ~ ~ 0.5 1.6")
-    fn("way/follow", "# The display stays at the eyes of its player. The shader draws everything at the real place.", f"scoreboard players operation #id {ns} = @s {ns}.id",
-       f"execute anchored eyes positioned ^ ^ ^ as @e[type=text_display,tag={ns}.way,distance=..64] if score @s {ns}.id = #id {ns} run tp @s ~ ~ ~",
+           f"execute positioned {x} {y} {z} if entity @s[distance=..{spec['arrive']}] run function {ns}:way/arrived/{i + 1}")
+        fn(f"way/arrived/{i + 1}", f"function {ns}:way/stop", "title @s times 5 30 15", f"title @s subtitle {dump({'text': p['name'], 'color': 'gold'})}", 'title @s title ""', "playsound minecraft:entity.player.levelup player @s ~ ~ ~ 0.5 1.6")
+    fn("way/new", "# A display at the eyes of the player, for the place he is guided to.",
+       *(f"execute if score @s {ns}.way matches {i + 1} unless dimension {dims_of[p['id']]} run return run function {ns}:way/stop" for i, p in enumerate(places)),
+       f"scoreboard players add #last {ns}.mark 1", f"scoreboard players operation @s {ns}.mark = #last {ns}.mark",
+       *(f"execute if score @s {ns}.way matches {i + 1} anchored eyes positioned ^ ^ ^ summon text_display run function {ns}:way/born/{p['id']}" for i, p in enumerate(places)))
+    for p in places:
+        fn(f"way/born/{p['id']}", f"scoreboard players operation @s {ns}.mark = #last {ns}.mark", f"function {ns}:way/carrier/{p['id']}")
+    fn("way/follow", "# The display stays at the eyes of its player. The shader draws everything at the real place. After a teleport, a death or a new login it is far away: then the player gets a new one.",
+       f"scoreboard players operation #id {ns} = @s {ns}.mark", score("#found", 0),
+       f"execute store success score #found {ns} anchored eyes positioned ^ ^ ^ as @e[type=text_display,tag={ns}.way,distance=..64] if score @s {ns}.mark = #id {ns} run tp @s ~ ~ ~",
+       f"execute if score #found {ns} matches 0 run return run function {ns}:way/new",
        *(f"execute if score @s {ns}.way matches {i + 1} if score #beat {ns} matches 0 run function {ns}:way/at/{i + 1}" for i in range(len(places))))
+    fn("way/check", "# As a display, once a second: does a guided player nearby still remember me?", f"scoreboard players operation #id {ns} = @s {ns}.mark", score("#found", 0),
+       f"execute as @a[scores={{{ns}.way=1..}},distance=..64] if score @s {ns}.mark = #id {ns} run scoreboard players set #found {ns} 1", f"execute if score #found {ns} matches 0 run kill @s")
 
     # --- what players may do
     acts = {1: f"scoreboard players add @s {ns}.world 1", 2: f"scoreboard players add @s {ns}.zoom 1", 3: f"scoreboard players add @s {ns}.spin 1", 4: f"function {ns}:toggle", 5: f"function {ns}:way/stop", 6: f"function {ns}:menu"}
     fn("do", f"scoreboard players operation #do {ns} = @s {ns}.do", f"scoreboard players set @s {ns}.do 0", f"scoreboard players enable @s {ns}.do", f"scoreboard players set @s {ns}.turn 1",
-       *(f"execute if score #do {ns} matches {n} run {c}" for n, c in acts.items()), *(f"execute if score #do {ns} matches {10 + i} run function {ns}:way/{p['id']}" for i, p in enumerate(places)),
+       *(f"execute if score #do {ns} matches {n} run {c}" for n, c in acts.items()), *(f"execute if score #do {ns} matches {10 + i} run function {ns}:way/to/{p['id']}" for i, p in enumerate(places)),
        f"execute if score @s {ns}.world matches 2.. run scoreboard players set @s {ns}.world 0", f"execute if score @s {ns}.zoom matches 4.. run scoreboard players set @s {ns}.zoom 1", f"execute if score @s {ns}.spin matches 2.. run scoreboard players set @s {ns}.spin 0")
     fn("toggle", f"execute if entity @s[tag={ns}.on] run return run function {ns}:hide", f"function {ns}:show")
     press = lambda text, n, tip=None: {"label": text, "width": 150, "action": {"type": "minecraft:run_command", "command": f"trigger {ns}.do set {n}"}, **({"tooltip": tip} if tip else {})}
@@ -836,15 +924,21 @@ def data_pack(kit, spec) -> dict[str, str]:
 
     # --- the vanilla locator bar
     if spec["locator"]:
-        rows = ["# Icons in the vanilla locator bar for every place: an invisible armour stand that transmits. Run once, undo with locator/off."]
+        # An entity transmits only while its chunk is loaded. A chunk that something else keeps loaded, above all 0 0 for the view of the
+        # minimap, is not given back by locator/off.
+        chunks = sorted({(dims_of[p["id"]], math.floor(p["at"][0]) >> 4, math.floor(p["at"][2]) >> 4) for p in places} - {("minecraft:overworld", 0, 0)})
+        rows = ["# Icons in the vanilla locator bar for every place: an invisible armour stand that transmits. Undo with locator/off.", f"kill @e[type=armor_stand,tag={ns}.locator]",
+                *(f"execute in {dim} unless score #chunk{i} {ns} matches 1 store success score #chunk{i} {ns} run forceload add {x * 16} {z * 16}" for i, (dim, x, z) in enumerate(chunks))]
         for p in places:
-            dim, (x, y, z) = next(m for m in maps if m["id"] == p["map"]).get("dimension", "minecraft:overworld"), p["at"]
-            rows += [f"execute in {dim} run forceload add {int(x)} {int(z)}", f"execute in {dim} run summon armor_stand {x} {y} {z} {{Tags:[\"{ns}.locator\",\"{ns}.l_{p['id']}\"],Marker:1b,Invisible:1b,NoGravity:1b,attributes:[{{id:\"minecraft:waypoint_transmit_range\",base:{p.get('range', 300)}}}]}}",
+            dim, (x, y, z) = dims_of[p["id"]], p["at"]
+            rows += [f"execute in {dim} run summon armor_stand {x} {y} {z} {{Tags:[\"{ns}.locator\",\"{ns}.l_{p['id']}\"],Marker:1b,Invisible:1b,NoGravity:1b,attributes:[{{id:\"minecraft:waypoint_transmit_range\",base:{p.get('range', 300)}}}]}}",
                      f"waypoint modify @e[type=armor_stand,tag={ns}.l_{p['id']},limit=1] style set {csk.NS}:{p['icon']}", f"waypoint modify @e[type=armor_stand,tag={ns}.l_{p['id']},limit=1] color hex {csk._hex(csk._rgb(RAMPS[p['color']][3]))[1:]}"]
         fn("locator/on", *rows)
-        fn("locator/off", f"kill @e[type=armor_stand,tag={ns}.locator]", *sorted({f"execute in {next(m for m in maps if m['id'] == p['map']).get('dimension', 'minecraft:overworld')} run forceload remove {int(p['at'][0])} {int(p['at'][2])}" for p in places}))
+        fn("locator/off", f"kill @e[type=armor_stand,tag={ns}.locator]",
+           *(row for i, (dim, x, z) in enumerate(chunks) for row in (f"execute in {dim} if score #chunk{i} {ns} matches 1 run forceload remove {x * 16} {z * 16}", score(f"#chunk{i}", 0))))
     fn("remove", f"tag @a remove {ns}.on", f"kill @e[type=text_display,tag={ns}.way]", f"kill {marker}", *([f"function {ns}:locator/off"] if spec["locator"] else []),
-       *(f"scoreboard objectives remove {ns}{o}" for o in ("", ".yaw", ".turn", ".zoom", ".spin", ".world", ".way", ".id", ".area", ".do")), f"data remove storage {ns}:t h", f"data remove storage {ns}:v args")
+       *([f"function {ns}:bar/remove_all"] if bars else []), f"execute in minecraft:overworld if score #loaded {ns} matches 1 run forceload remove 0 0",
+       *(f"scoreboard objectives remove {ns}{o}" for o in ("", ".yaw", ".turn", ".zoom", ".spin", ".world", ".way", ".mark", ".id", ".area", ".do")), f"data remove storage {ns}:t h", f"data remove storage {ns}:v args")
     out["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{ns}:load"]}) + "\n"
     out["data/minecraft/tags/function/tick.json"] = json.dumps({"values": [f"{ns}:tick"]}) + "\n"
     fmt = csk.VERSIONS["1.21.11"]["data_pack"]
@@ -876,20 +970,88 @@ def locator_styles(spec) -> dict[str, bytes]:
     return out
 
 
-def write(folder, files) -> None:
+LISTING = "mck-parts.json"                                            # in a data pack: which files each tool has written
+
+
+def write(folder, files, tool=None) -> None:
+    """Write a part of a data pack. Function and other tags that are there already are added up, so several tools can share one folder. With a tool
+    name the files of its last build that are not needed any more are removed."""
+    folder = Path(folder)
+    book = folder / LISTING
+    parts = json.loads(book.read_text(encoding="utf-8")) if book.is_file() else {}
+    shared = lambda rel: rel == "pack.mcmeta" or re.match(r"data/[^/]+/tags/", rel)
+    for rel in set(parts.get(tool, ())) - set(files):
+        if not shared(rel):
+            (folder / rel).unlink(missing_ok=True)
     for rel, data in files.items():
-        path = Path(folder) / rel
+        path, data = folder / rel, data if isinstance(data, bytes) else data.encode()
+        if path.is_file() and shared(rel):
+            if rel == "pack.mcmeta":
+                continue
+            try:
+                there, new = json.loads(path.read_text(encoding="utf-8")), json.loads(data)
+            except ValueError as e:
+                raise HudMapError(f"{path} is not valid JSON ({e}); correct or remove it") from None
+            if not new.get("replace"):
+                data = (json.dumps({**there, "values": [*there.get("values", []), *(v for v in new["values"] if v not in there.get("values", []))]}) + "\n").encode()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data if isinstance(data, bytes) else data.encode())
+        path.write_bytes(data)
+    if tool:
+        parts[tool] = sorted(files)
+        book.write_text(json.dumps(parts, indent=1) + "\n", encoding="utf-8")
 
 
 def build(spec, resources, datapack=None, more=None) -> dict:
-    """Write both packs. more: other features of core_shader_kit for the same resource pack."""
+    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack."""
     spec = _spec(spec)
-    manifest = csk.build(features(spec, more), resources, files=locator_styles(spec) if spec["locator"] else None, standalone=True)
+    manifest = csk.add("hud_map", features(spec, more), resources, files=locator_styles(spec) if spec["locator"] else None, standalone=True)
     if datapack:
-        write(datapack, data_pack(csk.Kit(manifest), spec))
+        write(datapack, data_pack(csk.Kit(manifest), spec), "hud_map")
     return manifest
+
+
+# ---------------------------------------------------------------- is the picture still true?
+
+SOURCE = "hud-map-source.json"                                        # in the resource folder of a build from a file; the game ignores it
+
+
+def _prints(config) -> dict[str, str]:
+    """Hash of the configuration and of every map file it names."""
+    config = Path(config)
+    names = {m["map"] for m in json.loads(config.read_text(encoding="utf-8")).get("maps", [])}
+    return {n: hashlib.sha1(f.read_bytes()).hexdigest() if f.is_file() else "missing" for n, f in [("", config), *((n, config.parent / n) for n in sorted(names))]}
+
+
+def build_file(config, resources, datapack=None) -> tuple[dict, list[str]]:
+    """build() for a configuration file; remembers from which files, for stale() and refresh(). Returns (manifest, notes)."""
+    config, resources = Path(config), Path(resources)
+    spec = _config(config)
+    manifest = build(spec, resources, datapack)
+    relative = lambda p: Path(os.path.relpath(p, resources)).as_posix()
+    (resources / SOURCE).write_text(json.dumps({"config": relative(config), "datapack": relative(datapack) if datapack else None, "files": _prints(config)}, indent=1) + "\n", encoding="utf-8")
+    return manifest, replaced(_spec(spec))
+
+
+def stale(resources) -> list[str]:
+    """What changed since the minimap in this folder was built: names of map files, or the configuration. Empty = up to date, or not built from a file."""
+    note = Path(resources) / SOURCE
+    if not note.is_file():
+        return []
+    was = json.loads(note.read_text(encoding="utf-8"))
+    config = Path(resources) / was["config"]
+    if not config.is_file():
+        return []
+    now = _prints(config)
+    return [n or config.name for n in sorted({*was["files"], *now}) if was["files"].get(n) != now.get(n) and now.get(n) != "missing"]
+
+
+def refresh(resources) -> list[str]:
+    """Build the minimap in this folder again if its map changed. Returns what had changed."""
+    changed = stale(resources)
+    if changed:
+        was = json.loads((Path(resources) / SOURCE).read_text(encoding="utf-8"))
+        build_file(Path(os.path.normpath(Path(resources) / was["config"])), resources, Path(os.path.normpath(Path(resources) / was["datapack"])) if was["datapack"] else None)
+    return changed
 
 
 # ---------------------------------------------------------------- command line
@@ -919,7 +1081,11 @@ static byte height(double y) { return (byte) Math.clamp(Math.round((y + 64) / 2)
 def _config(path) -> dict:
     path = Path(path)
     spec = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(spec, dict) or not isinstance(spec.get("maps", []), list):
+        raise HudMapError(f"{path}: the configuration is an object with a list of maps, see `hud_map.py example`")
     for m in spec.get("maps", []):
+        if not isinstance(m, dict) or not isinstance(m.get("map"), str):
+            raise HudMapError(f"{path}: map {m.get('id', '?') if isinstance(m, dict) else m!r} needs \"map\": the path of its .schem file, counted from the folder of the configuration")
         m["map"] = str(path.parent / m["map"])
     return spec
 
@@ -964,6 +1130,9 @@ def main(argv=None) -> int:
     p.add_argument("map"), p.add_argument("out"), p.add_argument("--tint", default=""), p.add_argument("--scale", type=int, default=4)
     p = sub.add_parser("build")
     p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?")
+    for name in ("refresh", "check"):
+        p = sub.add_parser(name)
+        p.add_argument("resources")
     p = sub.add_parser("look")
     p.add_argument("config"), p.add_argument("out")
     p = sub.add_parser("strings")
@@ -977,10 +1146,17 @@ def main(argv=None) -> int:
             Image.fromarray(art[..., :3]).resize((art.shape[1] * a.scale, art.shape[0] * a.scale), 0).save(a.out)
             print(a.out)
         elif a.cmd == "build":
-            spec = _config(a.config)
-            m = build(spec, a.resources, a.datapack)
-            ns = _spec(spec)["namespace"]
+            m, notes = build_file(a.config, a.resources, a.datapack)
+            ns = _spec(_config(a.config))["namespace"]
+            for note in notes:
+                print(f"note: {note}")
             print(f"{a.resources}: {len(m['glyphs'])} glyphs" + (f"\n{a.datapack}: /reload, then as a player /function {ns}:show and /trigger {ns}.do set 6 for the menu" if a.datapack else ""))
+        elif a.cmd in ("refresh", "check"):
+            changed = (refresh if a.cmd == "refresh" else stale)(a.resources)
+            if not (Path(a.resources) / SOURCE).is_file():
+                raise HudMapError(f"{a.resources} was not built from a configuration file by `hud_map.py build`")
+            print(f"changed: {', '.join(changed)}. " + ("Built again." if a.cmd == "refresh" else f"The minimap shows the old map; run: hud_map.py refresh {a.resources}") if changed else "The minimap is up to date.")
+            return 1 if changed and a.cmd == "check" else 0
         elif a.cmd == "look":
             look(_config(a.config), a.out)
             print(a.out)

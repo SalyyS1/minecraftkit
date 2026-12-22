@@ -17,12 +17,15 @@ Python: build(spec, base_dir) -> Result with .data, .assets, .paper, .notes. Nee
 from __future__ import annotations
 
 import argparse
+import copy
+import difflib
 import hashlib
 import io
 import json
 import math
 import re
 import sys
+import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,6 +38,7 @@ import pack_art as art  # noqa: E402
 import dialog_styles as styles  # noqa: E402
 import pack_frames as frames  # noqa: E402
 import pack_icons as icons  # noqa: E402
+import pixel_font  # noqa: E402
 from dialog_render import vanilla_width  # noqa: E402
 
 SMALLEST = (320, 240)              # the smallest GUI the client uses at automatic scale
@@ -46,13 +50,13 @@ SPACES = [1, 2, 4, 8, 16, 32, 64, 128, 256]
 TITLE_KINDS = {"notice", "confirmation", "multi_action"}
 FIELDS = {
     "page": {"type", "theme", "size", "top", "title", "window", "ribbon", "elements", "buttons", "columns", "inputs", "exit", "escape", "action",
-             "yes", "no", "style", "after_action", "tags", "prepare", "external_title", "languages", "warning", "rows_at", "margin", "pause", "can_close_with_escape", "emblem", "external_icon"},
+             "yes", "no", "style", "after_action", "tags", "prepare", "external_title", "languages", "warning", "text_size", "rows_at", "margin", "pause", "can_close_with_escape", "emblem", "external_icon"},
     "element": {"type", "x", "y", "w", "h", "text", "align", "color", "font", "shadow", "bold", "leading", "plain", "click", "tooltip", "theme",
                 "body", "icon", "ramps", "scale", "image", "state", "ramp", "value", "ticks", "elements", "score", "storage", "prefix", "suffix",
                 "states", "max", "steps", "effect", "tint", "strength", "character", "mood", "speaking", "animated", "behind", "style", "preview", "options", "id", "base", "base_model", "frames", "frametime", "studs", "tail", "look", "offset", "label", "size", "tabs", "chosen", "emblem"},
-    "button": {"label", "icon", "width", "click", "tooltip", "theme", "ramp", "style", "state"},
+    "button": {"label", "size", "icon", "width", "click", "tooltip", "theme", "ramp", "style", "state"},
     "top": {"namespace", "languages", "language_score", "trigger", "theme", "style", "pages", "widgets", "escape", "font", "typing_speed", "typing_sound", "pack_description",
-            "data_description", "characters", "extend", "quiet_chat"},
+            "data_description", "characters", "extend", "quiet_chat", "text_size", "items"},
     "escape": {"theme", "style", "body", "title", "background", "labels", "icons", "elements", "panel", "image", "at", "logo", "news", "left", "right"},
 }
 
@@ -102,6 +106,10 @@ def holder(score: str) -> str:
     return score if " " in score else f"@s {score}"
 
 
+FONT_KEYS = {"body": "b", "pixel": "p", "thick": "t", "large": "l"}            # letters of the game, heading letters, with strokes of 2 px, twice as high
+CUTS = {"thick": "bold", "large": "display"}                                   # their names in pixel_font.py
+
+
 # ---- glyphs ----------------------------------------------------------------------------------
 class Glyphs:
     """Collects pictures and writes the fonts that place them."""
@@ -112,7 +120,7 @@ class Glyphs:
         self.pictures: dict[str, bytes] = {}
         self.providers: list[dict] = []
         self.known: dict[tuple, tuple[str, int]] = {}
-        self.drops: dict[str, dict[int, set[str]]] = {"body": {}, "pixel": {}}   # font -> drop -> letters used
+        self.drops: dict[str, dict[int, set[str]]] = {kind: {} for kind in FONT_KEYS}   # font -> drop -> letters used
 
     @property
     def font(self) -> str:
@@ -162,12 +170,12 @@ class Glyphs:
     def letters(self, kind: str, drop: int, text: str | None = None) -> str:
         """Font id for text that sits `drop` pixels lower than its line. text=None: any letter may come (live values)."""
         if kind not in self.drops:
-            raise SpecError(f"unknown font {kind!r}; use body or pixel")
-        highest = -1 if kind == "body" else art.FONT_BODY - art.FONT_ROWS + 1    # ascent may not exceed the height of the letters
+            raise SpecError(f"unknown font {kind!r}; use {', '.join(FONT_KEYS)}")
+        highest = LOWEST.get(kind, -1)                                             # ascent may not exceed the height of the letters
         if drop < highest:
             raise SpecError(f"{kind} text cannot sit {-drop} px above its line; the header line is at window y {TITLE_Y - 8} (top 8), move the text down")
         self.drops[kind].setdefault(drop, set()).update("\0" if text is None else text)
-        return f"{self.font}_{kind[0]}{drop}".replace("-", "m")
+        return f"{self.font}_{FONT_KEYS[kind]}{drop}".replace("-", "m")
 
     def files(self) -> dict[str, bytes | str]:
         out: dict[str, Any] = dict(self.pictures)
@@ -175,14 +183,16 @@ class Glyphs:
         out[f"{folder}.json"] = dump({"providers": [{"type": "space", "advances": self.advances()}, *self.providers]})
         for drop, used in sorted(self.drops["body"].items()):
             out[f"{folder}_b{drop}.json".replace("-", "m")] = dump({"providers": vanilla_letters(drop, used)})
-        if self.drops["pixel"]:
-            sheet, rows, height = pixel_sheet()
+        for kind, top, space in (("pixel", art.FONT_BODY, 4), ("thick", pixel_font.ABOVE, 4), ("large", pixel_font.ABOVE * 2, 8)):
+            if not self.drops[kind]:
+                continue
+            sheet, rows, height = pixel_sheet() if kind == "pixel" else cut_sheet(kind)
             file = self.picture(sheet)
             out.update(self.pictures)
-            for drop in sorted(self.drops["pixel"]):
-                out[f"{folder}_p{drop}.json".replace("-", "m")] = dump({"providers": [
-                    {"type": "space", "advances": {" ": 4}},
-                    {"type": "bitmap", "file": file, "height": height, "ascent": 7 + art.FONT_BODY - drop, "chars": rows}]})
+            for drop in sorted(self.drops[kind]):
+                out[f"{folder}_{FONT_KEYS[kind]}{drop}.json".replace("-", "m")] = dump({"providers": [
+                    {"type": "space", "advances": {" ": space}},
+                    {"type": "bitmap", "file": file, "height": height, "ascent": 7 + top - drop, "chars": rows}]})
         return out
 
 
@@ -240,11 +250,31 @@ def pixel_sheet() -> tuple[Image.Image, list[str], int]:
     return sheet, rows, height
 
 
+def cut_sheet(kind: str) -> tuple[Image.Image, list[str], int]:
+    """The thick or large letters of pixel_font.py; between large ones stay 2 px."""
+    chars, columns, cut = pixel_font.charset(), 16, CUTS[kind]
+    k = pixel_font.scale(cut)
+    width = max(pixel_font.glyph(c, cut)[0] for c in chars) + k
+    rows = [chars[i:i + columns].ljust(columns, "\0") for i in range(0, len(chars), columns)]
+    height = k * (pixel_font.ABOVE + pixel_font.CAP + pixel_font.BELOW + 1) + 6    # room for text above its line, see pixel_sheet
+    sheet = Image.new("RGBA", (width * columns, height * len(rows)))
+    for i, char in enumerate(chars):
+        left, top = i % columns * width, i // columns * height
+        wide, points = pixel_font.glyph(char, cut)
+        sheet.putpixel((left + wide + k - 2, top), (255, 255, 255, 1))         # counts for the width and is not drawn: the game adds one px only
+        for x, y in points:
+            sheet.putpixel((left + x, top + k * pixel_font.ABOVE + y), (255, 255, 255, 255))
+    return sheet, rows, height
+
+
 def measure(text: str, font: str = "body", bold: bool = False) -> int:
     """Width in GUI pixels including the gap after the last letter."""
     total = 0
     for char in text:
-        if font == "pixel":
+        if font in CUTS:
+            k = pixel_font.scale(CUTS[font])
+            total += 4 * k if char == " " else pixel_font.glyph(char, CUTS[font])[0] + k
+        elif font == "pixel":
             if char == " ":
                 total += 4
             else:
@@ -259,11 +289,30 @@ def measure(text: str, font: str = "body", bold: bool = False) -> int:
 
 
 PIXEL = set(art.CHARSET) | {" "}
+LARGE = set(pixel_font.charset()) | {" "}
+
+
+LEADING = {"body": 10, "pixel": 10, "thick": 10, "large": 20}                              # from one line to the next
+
+
+LOWEST = {"pixel": -9, "thick": -9, "large": -18}                              # how far letters can stand above their text line; the vanilla ones cannot
 
 
 def usable(font: str, *texts: str) -> str:
     """The heading font covers Latin with Vietnamese. Anything else falls back to the vanilla letters, which cover every language."""
-    return "body" if font == "pixel" and any(set(text) - PIXEL for text in texts) else font
+    known = {"pixel": PIXEL, "large": LARGE, "thick": LARGE}.get(font)
+    return "body" if known and any(set(text) - known - {"\n"} for text in texts) else font
+
+
+def ink(text: str, font: str) -> tuple[int, int]:
+    """First and last row of the drawn letters, counted from the top of the capitals."""
+    if font in CUTS:
+        rows = [y for c in text if c != " " for _, y in pixel_font.glyph(c, CUTS[font])[1]]
+    elif font == "pixel":
+        rows = [y - art.FONT_BODY for c in text if c != " " for _, y in art.letter(c)[1]]
+    else:                                                                      # the letters of the game are not here: accents stand 3 rows above, tails 1 below
+        rows = [-3 if any(unicodedata.normalize("NFD", c)[1:] for c in text) else 0, 7 if set(text) & set("gjpqy,;") else 6]
+    return min(rows, default=0), max(rows, default=0)
 
 
 def fixed_height(text: str) -> bool:
@@ -410,11 +459,25 @@ def merge(*parts: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---- painting --------------------------------------------------------------------------------
+OTHER_NAMES = {"close": "cross", "exit": "door", "cancel": "cross", "ok": "check", "yes": "check", "no": "cross", "money": "coin", "back": "left", "next": "right", "settings": "gear", "clothes": "shirt", "warp": "compass", "health": "heart"}
+
+
+def unknown_icon(name: str) -> str:
+    near = [OTHER_NAMES[name]] if OTHER_NAMES.get(name) in icons.names() else difflib.get_close_matches(name, icons.names(), 3, .55)
+    return f"there is no icon {name!r}" + (f"; did you mean {' or '.join(near)}?" if near else "") + f" All icons: {', '.join(icons.names())}"
+
+
+def known_icon(name: Any) -> str:
+    if name not in icons.names():
+        raise ValueError(unknown_icon(str(name)))
+    return name
+
+
 class Painter:
     """Turns art elements into pictures. Everything comes from pack_art or from the user's own PNG files."""
 
     def __init__(self, base: Path, theme: Any, style: dict | None = None, body: str = "page"):
-        self.base, self.theme, self.style, self.body = base, theme, style or styles.style(None), body
+        self.base, self.theme, self.style, self.body, self.items = base, theme, style or styles.style(None), body, None   # items: name of an item of the pack -> its picture
 
     def paint(self, e: dict, where: str) -> Image.Image:
         kind, look = e["type"], e.get("theme", self.theme)
@@ -443,6 +506,7 @@ class Painter:
             if kind == "slot":
                 return art.slot(look, e.get("state", "normal"), e.get("w", 18), e.get("body", "page")).image()
             if kind == "icon":
+                known_icon(e["icon"])
                 if e.get("size", 9) not in (9, 24):
                     raise ValueError("icon size is 9 (small) or 24 (big)")
                 icon = (icons.big if e.get("size", 9) == 24 else icons.medium)(e["icon"], *e.get("ramps", [])).image()
@@ -486,6 +550,10 @@ class Painter:
             return source.convert("RGBA")
         if isinstance(source, art.Sprite):
             return source.image()
+        if isinstance(source, str) and source.startswith("item:") and self.items:
+            return self.items(source[5:])
+        if isinstance(source, str) and not (self.base / source).is_file():
+            raise SpecError(f"there is no picture {source!r} in {self.base}" + ("" if "." in source or "/" in source else f", and {unknown_icon(source)}"))
         return Image.open(self.base / source).convert("RGBA")
 
     @staticmethod
@@ -562,6 +630,148 @@ NEEDS = {"map": ("w", "h"), "panel": ("w", "h"), "card": ("w", "h"), "ribbon": (
 ART = {"map", "title", "tabs", "panel", "card", "ribbon", "plate", "slot", "icon", "bar", "line", "bubble", "image"}
 
 
+# ---- what lies where ---------------------------------------------------------------------------
+GROUNDS = {"card": 2, "panel": 4, "bubble": 2, "plate": 2}                      # things that carry text, and the width of their rim
+
+
+def boxes(page: "Page", elements: list[dict], dx: int = 0, dy: int = 0, path: str = "", group: str = "") -> list[dict]:
+    """Every element with the pixels it covers, in window coordinates: texts by their drawn letters, live numbers with six digits."""
+    out = []
+    for i, e in enumerate(elements):
+        kind, here = e.get("type"), f"{path}elements[{i}]"
+        x, y, w, h = e.get("x", 0) + dx, e.get("y", 0) + dy, e.get("w", 0), e.get("h", 0)
+        record = {"e": e, "path": here, "group": group or here, "kind": "thing", "dx": dx, "dy": dy}
+        if kind in ("text", "live", "typed"):
+            if kind == "live":
+                number = str(e.get("preview", "")) if "score" not in e else max(str(e.get("preview", "")), "888888", key=len)
+                text = f"{page.tr(e.get('prefix', ''))}{number}{page.tr(e.get('suffix', ''))}"
+            else:
+                text = page.tr(e["text"])
+            if not isinstance(text, str) or not text.strip():
+                continue
+            font, bold = usable(page.font_of(e), text), e.get("bold", False)
+            lines = wrap(text, w, font, bold) if w and kind != "live" else text.split("\n")
+            wide, step = max(measure(line, font, bold) for line in lines) - 1, e.get("leading", LEADING[font])
+            align = "middle" if kind == "live" else e.get("align", "left") if w else "left"
+            left = x + {"left": 0, "middle": -wide // 2, "center": (w - wide) // 2, "right": w - wide}[align]
+            box = [left, y + ink(lines[0], font)[0], left + wide, y + (len(lines) - 1) * step + ink(lines[-1], font)[1] + 1]
+            out.append({**record, "kind": "text", "text": text, "lines": len(lines), "box": box})
+        elif kind == "title" and icons.can_write(e.get("text", "")):
+            k = e.get("scale", 1)
+            out.append({**record, "kind": "text", "text": e["text"], "lines": 1, "box": [x, y + 9 * k, x + icons.title_width(e["text"]) * k, y + 19 * k]})
+        elif kind == "state":
+            for n, state in enumerate(e.get("states", [])):
+                out += boxes(page, state.get("elements", []), x, y, f"{here}.states[{n}].", here)
+            continue
+        elif kind in GROUNDS and w and h:
+            tail = 7 if kind == "bubble" and e.get("tail", "left") == "left" else 0
+            out.append({**record, "kind": "ground", "rim": GROUNDS[kind], "box": [x + tail, y, x + w - (7 if kind == "bubble" and e.get("tail") == "right" else 0), y + h]})
+        elif kind == "icon":
+            size = e.get("size", 9) * e.get("scale", 1)
+            out.append({**record, "box": [x, y, x + size + (2 if size == 9 else 0), y + size + (2 if size == 9 else 0)]})
+        elif kind == "bar":
+            out.append({**record, "box": [x, y, x + w, y + (h or 8)]})
+        elif kind in ("portrait", "player", "slot"):
+            size = {"portrait": 64, "player": e.get("size", 48)}.get(kind, w or 18)
+            out.append({**record, "box": [x, y, x + size, y + size]})
+        elif kind == "tabs":
+            out.append({**record, "box": [x, y, x + w, y + (h or 20)]})
+        elif kind == "image":
+            size = page.paint.load(e["image"]).size
+            if max(size) <= 48:                                                 # larger ones are backgrounds
+                out.append({**record, "box": [x, y, x + size[0] * e.get("scale", 1), y + size[1] * e.get("scale", 1)]})
+        if e.get("elements") and kind != "state":
+            out += boxes(page, e["elements"], x, y, f"{here}.", group)
+    if not path and page.kind == "multi_action" and page.spec.get("buttons"):   # the rows of buttons at the lower edge
+        many = page.spec["buttons"]
+        rows = -(-len(many) // page.spec.get("columns", min(2, len(many))))
+        top = page.spec.get("rows_at", page.h - page.spec.get("margin", 10) - 22 * rows)
+        out.append({"e": {"type": "button"}, "path": "the buttons", "group": "buttons", "kind": "thing", "box": [0, top, page.w, top + 22 * rows]})
+    return out
+
+
+def around(ground: dict, box: list[int]) -> bool:
+    x, y, g = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, ground["box"]
+    return g[0] <= x <= g[2] and g[1] <= y <= g[3]
+
+
+def ground_of(page: "Page", record: dict, records: list[dict]) -> dict:
+    """The smallest card, bubble or window that carries a text."""
+    under = [g for g in records if g["kind"] == "ground" and around(g, record["box"])]
+    window = {"path": "the window", "rim": styles.INSET.get(page.shape["frame"], 4), "box": [0, 0, page.w, page.h]}
+    return min(under, key=lambda g: (g["box"][2] - g["box"][0]) * (g["box"][3] - g["box"][1]), default=window)
+
+
+def touch(a: list[int], b: list[int], gap: int = 0) -> bool:
+    return a[0] < b[2] + gap and b[0] < a[2] + gap and a[1] < b[3] + gap and b[1] < a[3] + gap
+
+
+def problems(page: "Page", elements: list[dict]) -> list[str]:
+    """Texts that cover each other, lie on a picture or cross the edge of their card. In this language, with these words."""
+    records, out = boxes(page, elements), {}
+    texts = [r for r in records if r["kind"] == "text"]
+    for n, t in enumerate(texts):
+        short = t["text"] if len(t["text"]) < 40 else t["text"][:37] + "..."
+        for other in [*texts[n + 1:], *(r for r in records if r["kind"] == "thing" or r["kind"] == "ground" and not around(r, t["box"]))]:
+            if t["group"] == other["group"] and "states" in t["path"]:
+                continue
+            if touch(t["box"], other["box"]):
+                what = repr(other["text"][:40]) if other["kind"] == "text" else f"the {other['e']['type']}"
+                out.setdefault((t["group"], other["group"], t["text"]), f"{t['path']}: {short!r} (x {t['box'][0]} to {t['box'][2]}, y {t['box'][1]} to {t['box'][3]}) covers {what} of {other['path']} (x {other['box'][0]} to {other['box'][2]}, y {other['box'][1]} to {other['box'][3]})")
+        g = ground_of(page, t, records)
+        rim, (x0, y0, x1, y1), (a, b, c, d) = g["rim"], g["box"], t["box"]
+        over = max(x0 + rim - a, y0 + rim - b, c - x1 + rim, d - y1 + rim)
+        if over > 0:
+            out.setdefault((t["group"], g["path"], t["text"]), f"{t['path']}: {short!r} runs {over} px into the edge of {g['path']}")
+    return list(out.values())                                                   # one line for all looks of a state
+
+
+def enlarge(page: "Page", elements: list[dict]) -> list[dict]:
+    """`text_size` large: texts get the large letters where these touch nothing, and thick ones where they do. Texts of one kind, such as
+    the names on a row of cards, change together or not at all. A text that names a size or is bold already stays as it is."""
+    new = copy.deepcopy(elements)
+    records, kinds = boxes(page, new), {}
+    for t in records:
+        e = t["e"]
+        if t["kind"] == "text" and e["type"] in ("text", "live", "typed") and not {"size", "scale", "bold", "effect"} & set(e) and e.get("font") not in CUTS and usable("large", t["text"]) == "large":
+            kinds.setdefault((re.sub(r"\d+", "", t["path"]), e["type"], e.get("font"), e.get("w"), e.get("color")), []).append(t)
+    for key, group in list(kinds.items()):                                      # two lines of the page itself are not a list
+        if len(group) == 2 and "." not in group[0]["path"]:
+            kinds[key], kinds[(*key, 2)] = group[:1], group[1:]
+
+    def fits(t: dict, change: dict, gap: int, new_ones: dict) -> dict | None:
+        """The text with this change, when it stays clear of everything else."""
+        e, g = t["e"], ground_of(page, t, records)
+        got = boxes(page, [{**e, **change}], t["dx"], t["dy"], "x.")[0]
+        rim, (x0, y0, x1, y1), (a, b, c, d) = g["rim"] + 2, g["box"], got["box"]
+        room = e.get("w") if e["type"] != "live" else None
+        if min(a - x0, b - y0, x1 - c, y1 - d) < rim or room and c - a > room or e.get("h") and d - b > e["h"] or "size" not in change and got["lines"] > t["lines"] + 1:
+            return None
+        for r in records:
+            if r is t or r["group"] == t["group"] and "states" in t["path"] or r["kind"] == "ground" and around(r, t["box"]):
+                continue
+            if touch(got["box"], new_ones.get(id(r), r)["box"], gap):
+                return None
+        return got
+    for group in kinds.values():
+        for change, gap in (({"size": "large", "up": 3}, 2), ({"size": "large", "up": 0}, 2), ({"size": "large", "up": 6}, 2), ({"font": "thick"}, 1)):
+            done: dict[int, dict] = {}
+            changes = []
+            for t in group:
+                own = {**{k: v for k, v in change.items() if k != "up"}, **({"y": t["e"].get("y", 0) - change["up"]} if change.get("up") else {})}
+                got = None if change.get("up") and t["e"]["type"] != "text" else fits(t, own, gap, done)      # live and typed text cannot stand higher
+                if got is None:
+                    break
+                done[id(t)] = got
+                changes.append((t, own, got))
+            if len(changes) == len(group):
+                for t, own, got in changes:
+                    t["e"].update(own)
+                    t["box"], t["lines"] = got["box"], got["lines"]
+                break
+    return new
+
+
 # ---- one page in one language ----------------------------------------------------------------
 class Page:
     def __init__(self, kit: "Kit", name: str, spec: dict, lang: str):
@@ -582,6 +792,10 @@ class Page:
         if self.window not in ("page", "deep", "none", False):
             raise SpecError(f"{self.at()}: window is page, deep, none or false")
         self.paint = Painter(kit.base, self.theme, self.shape, "deep" if self.window in ("deep", "none", False) and self.shape["frame"] != "fantasy" or self.window == "deep" else "page")
+        self.paint.items = kit.item_picture
+        self.large = spec.get("text_size", kit.spec.get("text_size", "normal")) == "large"
+        if spec.get("text_size", kit.spec.get("text_size", "normal")) not in ("normal", "large"):
+            raise SpecError(f"{self.at()}: text_size is normal or large")
         self.art = Image.new("RGBA", (self.w + 2 * BLEED, self.h + 2 * BLEED))
         self.above: list[tuple[int, int, str, dict]] = []       # static text of the title layer: x, y, text, look
         self.body_art: list[tuple] = []
@@ -609,14 +823,21 @@ class Page:
             value = value[self.lang]
         return value if isinstance(value, dict) else str(value)
 
+    def font_of(self, e: dict) -> str:
+        """`size` "large" (or scale 2) means letters twice as high. There is nothing between: a pixel cannot be cut."""
+        size, scale = e.get("size", "normal"), e.get("scale", 1)
+        if size not in ("normal", "large") or scale not in (1, 2):
+            raise SpecError(f"{self.at()}: text {e.get('text', e.get('id'))!r}: size is normal or large (scale 1 or 2), got {scale if size == 'normal' else size!r}")
+        return "large" if size == "large" or scale == 2 else e.get("font", "body")
+
     def text_look(self, e: dict, surface: str | None = None) -> dict:
         """Colours follow the surface: ink on paper and light cards, paper with a shadow on dark ones."""
         dark = (surface or self.window or "deep") in ("deep", "accent", "locked")
         ink = effect_colour(e, self.at()) if "effect" in e else calm(colour(e.get("color"), "paper:5" if dark else "ink:1"))
         shadow = e.get("shadow", dark)
         if "effect" in e:                                                      # the shadow must carry the same command, or it stays behind
-            return {"font": e.get("font", "body"), "color": ink, "bold": e.get("bold", False), "shadow": argb(effect_colour({**e, "tint": "shadow"}, self.at())) if shadow else 0}
-        return {"font": e.get("font", "body"), "color": ink, "bold": e.get("bold", False),
+            return {"font": self.font_of(e), "color": ink, "bold": e.get("bold", False), "shadow": argb(effect_colour({**e, "tint": "shadow"}, self.at())) if shadow else 0}
+        return {"font": self.font_of(e), "color": ink, "bold": e.get("bold", False),
                 "shadow": argb(colour(shadow if isinstance(shadow, str) else "ink:0")) if shadow else 0}
 
     def accent(self) -> str:
@@ -660,8 +881,13 @@ class Page:
                 self.stamp(styles.window(self.w, self.h, self.theme, self.shape, self.window), 0, 0)
             if self.title_text and spec.get("ribbon", True):
                 self.header(self.title_text)
-        for i, e in enumerate(spec.get("elements", [])):
+        elements = spec.get("elements", [])
+        if self.large:
+            elements = enlarge(self, elements)
+        for i, e in enumerate(elements):
             self.element(e, 0, 0, f"elements[{i}]", {})
+        for problem in problems(self, elements):
+            self.kit.note(f"{self.at()} {problem}")
 
     def header(self, title: str) -> None:
         font = usable("pixel", title)
@@ -800,7 +1026,7 @@ class Page:
             raise SpecError(f"{where}: skinned text is a string or one string per language")
         look["font"] = usable(look["font"], text)
         style = {**{k: v for k, v in inherited.items() if k}, **self.style(e, where)}
-        width, leading = e.get("w"), e.get("leading", 10)
+        width, leading = e.get("w"), e.get("leading", LEADING[look["font"]])
         lines = wrap(text, width, look["font"], look["bold"]) if width else text.split("\n")
         for i, line in enumerate(lines):
             size = measure(line, look["font"], look["bold"]) - 1
@@ -810,7 +1036,7 @@ class Page:
             if at < 4 or at + size > self.w - 4:
                 self.kit.note(f"{where}: {line!r} leaves the window ({at}..{at + size} of {self.w})")
             self.body_text.append((at, y + i * leading, line, look, style, where))
-        if surface_box and y + (len(lines) - 1) * leading + 8 > surface_box:
+        if surface_box and y + (len(lines) - 1) * leading + (16 if look["font"] == "large" else 8) > surface_box:
             self.kit.note(f"{where}: {text!r} takes {len(lines)} lines and runs out of its card")
         if e.get("h") and len(lines) * leading > e["h"] + leading - 8:
             self.kit.note(f"{where}: {len(lines)} lines need {len(lines) * leading} px, the box is {e['h']} px high")
@@ -836,7 +1062,7 @@ class Page:
                 for n, line in enumerate(wrap(text, child["w"], look["font"], look["bold"]) if "w" in child else text.split("\n")):
                     size = measure(line, look["font"], look["bold"]) - 1
                     at = child.get("x", 0) + {"left": 0, "center": (child.get("w", 0) - size) // 2, "right": child.get("w", 0) - size}[child.get("align", "left")]
-                    pieces.append(("text", line, at, child.get("y", 0) + n * child.get("leading", 10), look))
+                    pieces.append(("text", line, at, child.get("y", 0) + n * child.get("leading", LEADING[look["font"]]), look))
             else:
                 raise SpecError(f"{self.at(path)}: a state may contain art, hotspots and text only")
         plain = self.plain_piece(self.tr(state["plain"]), state, **style) if state.get("plain") else None
@@ -860,7 +1086,8 @@ class Page:
         if self.footer == NO_FOOTER:
             raise SpecError(f"{where}: a page with typed text needs an `exit` button; Escape runs it and tells the server to stop typing")
         text = self.tr(e["text"])
-        font = usable(e.get("font", "body"), text)
+        font = usable(self.font_of(e), text)
+        e = {"leading": LEADING[font], **e}
         lines = wrap(text, e["w"], font)
         self.typed = {"e": e, "x": x, "y": y, "look": None, "font": font, "lines": lines, "behind": None, "where": where}
         if e.get("h") and len(lines) * e.get("leading", 10) > e["h"] + 2:
@@ -970,9 +1197,12 @@ class Page:
         text = self.tr(value)
         text = text if isinstance(text, dict) else {"text": text}
         if "external_icon" in self.spec:                                       # a picture at the left end of the button in the ESC menu
-            cursor = Cursor(self.kit.glyphs)
-            cursor.image(self.paint.paint({"type": "icon", "icon": self.spec["external_icon"], "size": 24}, f"{self.at()} external_icon"), -55 + (12 + measure(text.get("text", ""))) // 2, -8)
-            cursor.move(12)
+            cursor, icon, size = Cursor(self.kit.glyphs), self.paint.paint({"type": "icon", "icon": self.spec["external_icon"], "size": 24}, f"{self.at()} external_icon"), measure(text.get("text", ""))
+            at, shift, room = beside(icon, text.get("text", ""))
+            if size - 1 > room:
+                self.kit.note(f"{self.at()}: external_title {text.get('text')!r} is {size - 1} px wide, beside its icon the button on the ESC menu has room for {room}; use a shorter word")
+            cursor.image(icon, at + (shift + size) // 2, -8)
+            cursor.move(shift)
             return either(component([*cursor.runs, Run(text)]), text)
         return text
 
@@ -984,20 +1214,29 @@ class Page:
         floor = 0                                                              # art line: static text must come after it
         bottom = self.canvas_y + count * 9 + 8
 
-        def line_for(y: int, own: bool, where: str) -> int:
+        def line_for(y: int, own: bool, where: str, font: str = "") -> int:
             start = min(count - 2, (y - first) // 9)
+            if own and start in taken and start + 1 <= count - 2 and start + 1 not in taken and y - first - 9 * (start + 1) >= LOWEST.get(font, 0) and y >= first:
+                taken.add(start + 1)                                           # the letters of the kit can also hang above their line
+                return start + 1
             for i in range(start, -1, -1):
                 if i not in taken and not (own and lines[i].runs) and (own or i >= floor):
                     if own:
                         taken.add(i)
                     return i
+            low = max(start + 1, floor)
+            if not own and y >= first and low < count - 1 and low not in taken and y - first - 9 * low >= LOWEST.get(font, 0):
+                return low
             if y < first:
                 raise SpecError(f"{where}: y={y} is above the scrolling part of this page; live, typed and clickable content starts at y {first}")
-            raise SpecError(f"{where}: no free text line left at y={y}; every `live` value needs a line of its own at or above its position ({count - 1} lines on this page)")
+            free = next((first + 9 * i for i in range(max(start, 0), count - 1) if i not in taken and i >= (0 if own else floor)), None)
+            users = [f"{item['where'].split(' ', 3)[-1]} ({item['e'].get('id') or item['e'].get('score') or item['e'].get('storage') or 'live'}, y {item['y']})" for item in self.live if item["kind"] == "live"]
+            raise SpecError(f"{where}: no free text line left at y={y}. Every `live` value keeps the line at its height for itself, and those lines belong to {', '.join(users) or 'nothing'}. "
+                            + (f"There is room again at y {free}: move one of them there" if free else "Move a live value to another height") + ", or give the live value \"font\": \"pixel\", which needs less room")
 
         for number, item in enumerate(self.live):
             if item["kind"] == "live":
-                i = line_for(item["y"], True, item["where"])
+                i = line_for(item["y"], True, item["where"], item["look"]["font"])
                 self.live_line(lines[i], item, item["y"] - first - 9 * i, middle)
         floor = next((i for i in range(count - 1) if i not in taken), 0)
         for image, x, y, style, where in self.body_art:
@@ -1007,26 +1246,28 @@ class Page:
             lines[floor].image(image, x - middle, y - first - 9 * floor, **{k: v for k, v in style.items() if k})
         for number, item in enumerate(self.live):                              # states end where they start, so they can share a line
             if item["kind"] == "state":
-                i = line_for(item["y"], False, item["where"])
+                fonts = {piece[4]["font"] for look, _ in item["states"] for piece in look["pieces"] if piece[0] == "text"}
+                i = line_for(item["y"], False, item["where"], "" if "body" in fonts else "pixel")
                 item["skins"] = [self.state_component(s, item, item["y"] - first - 9 * i, middle) for s, _ in item["states"]]
                 lines[i].move(0)
                 lines[i].runs.append(Run(item["skins"][0], ("state", number)))
         if self.typed:
             self.typed_lines(lines, taken, line_for, middle, first)
         for x, y, text, look, style, where in self.body_text:
-            inside = count > 1 and first <= y and y + 9 <= bottom
+            high = 18 if look["font"] == "large" else 9
+            inside = count > 1 and first <= y and y + high <= bottom
             if not inside:
                 if style:
-                    raise SpecError(f"{where}: clickable text must stay between y {first} and {bottom - 9}")
+                    raise SpecError(f"{where}: clickable text must stay between y {first} and {bottom - high}")
                 self.above.append((x, y, text, look))
                 continue
             size = measure(text, look["font"], look["bold"])
-            covered = any(ax < x + size and x < ax + im.width and ay < y + 9 and y < ay + im.height for im, ax, ay, _, _ in self.body_art)
+            covered = any(ax < x + size and x < ax + im.width and ay < y + high and y < ay + im.height for im, ax, ay, _, _ in self.body_art if im.getchannel("A").getextrema()[1] > 1)
             start = min(count - 2, (y - first) // 9)
             if not style and not covered and all(i in taken for i in range(floor, start + 1)):
                 self.above.append((x, y, text, look))                          # live values took the lines; the title layer has room
                 continue
-            i = line_for(y, False, where)
+            i = line_for(y, False, where, look["font"])
             if fixed_height(text):
                 y = first + 9 * i
             lines[i].text(text, x - middle, y - first - 9 * i, look, **style)
@@ -1125,20 +1366,26 @@ class Page:
         else:
             cursor, style = Cursor(self.kit.glyphs), b.get("style", "art")
             state = b.get("state", "normal")
-            if style == "art" and self.kit.dressed == (self.theme, self.shape["button"]) and state == "normal" and not {"ramp", "theme"} & set(b):
+            if style == "art" and self.kit.dressed == (self.theme, self.shape["button"]) and state == "normal" and not {"ramp", "theme"} & set(b) and not self.plain_ends():
                 pass                                                            # the widget sprite is this very button, and it moves when touched
             elif style == "art":
-                face = styles.button(width - 2, 18, b.get("theme", self.theme), self.shape, state, b.get("ramp"), rich=True)
+                face = styles.button(width - 2, 18, b.get("theme", self.theme), self.shape, state, b.get("ramp"), rich=not self.plain_ends())
                 cursor.image(face, 1 - width // 2, -5)
             elif style != "widget":
                 raise SpecError(f"{where}: style is art or widget")
             font = usable("pixel", text)
+            if b.get("size", "normal") not in ("normal", "large"):
+                raise SpecError(f"{where}: size is normal or large")
+            thick = b.get("size") == "large"                                    # a button is 20 px high in every game: larger means thicker here
+            free = width - (24 if styles.material(self.shape["button"]) and not self.plain_ends() else 8)      # nails and gems sit in the last 10 px of both ends
+            thick = thick or "size" not in b and self.thick_buttons()
+            font = usable("thick", text) if thick else font
             look = {"font": font, "color": colour("paper:5" if state != "disabled" else "paper:2"), "bold": False, "shadow": argb(colour("ink:0"))}
             size = measure(text, font) - 1 if text else 0
-            icon = self.paint.paint({"type": "icon", "icon": b["icon"]}, where) if isinstance(b.get("icon"), str) and b["icon"] in icons.names() else self.paint.load(b["icon"]) if b.get("icon") else None
+            icon = self.face_icon(b["icon"], f"{where} {text!r}") if b.get("icon") else None
             total = size + ((icon.width + (3 if text else 0)) if icon else 0)
-            if total > width - 8:
-                self.kit.note(f"{where}: label {text!r} needs {total} px, the button has {width - 8}")
+            if total > free:
+                self.kit.note(f"{where}: label {text!r} needs {total} px, the button has room for {free}; make it wider, shorten the words or leave the icon out")
             x = -(total // 2)
             if icon:
                 cursor.image(icon, x, 4 - icon.height // 2)
@@ -1152,6 +1399,26 @@ class Page:
         if "click" in b:
             out["action"] = self.kit.action(b["click"], self, where)
         return out
+
+    def labels(self) -> list[tuple[str, bool, int]]:
+        """(words, has an icon, width) of every button of the page."""
+        own = [b for b in [*self.spec.get("buttons", []), *(self.spec[k] for k in ("exit", "yes", "no", "action") if k in self.spec)] if isinstance(b, dict) and "label" in b]
+        return [(self.tr(b["label"]), bool(b.get("icon")), even(b.get("width", 150))) for b in own if isinstance(self.tr(b["label"]), str)]
+
+    def plain_ends(self) -> bool:
+        """Buttons too narrow for words between nails or gems: the page gets faces without them, all of them, so that a row stays one row."""
+        return styles.material(self.shape["button"]) is not None and any(measure(text, usable("pixel", text)) - 1 + 14 * icon > width - 24 for text, icon, width in self.labels())
+
+    def thick_buttons(self) -> bool:
+        """`text_size` large: thick letters on all buttons of the page, or on none when a label has no room for them."""
+        rim = 24 if styles.material(self.shape["button"]) and not self.plain_ends() else 8
+        return self.large and all(measure(text, usable("thick", text)) + 14 * icon <= width - rim for text, icon, width in self.labels())
+
+    def face_icon(self, icon: Any, where: str) -> Image.Image:
+        """The picture on a button: the name of an icon, a PNG file or a picture."""
+        if isinstance(icon, str) and "." not in icon and "/" not in icon and ":" not in icon:
+            return self.paint.paint({"type": "icon", "icon": icon}, where)
+        return self.paint.paint({"type": "image", "image": icon}, where)
 
     @staticmethod
     def input_height(i: dict) -> int:
@@ -1237,6 +1504,7 @@ class Kit:
         self.codes: dict[str, int] = {}
         self.models: dict[str, dict[str, Any]] = {}
         self.portraits: dict[str, tuple] = {}
+        self.item_pictures: dict[str, Image.Image] = {}
         self.files: dict[str, Any] = {}
         for name, page in self.pages.items():
             if not re.fullmatch(r"[a-z0-9_./-]+", name):
@@ -1319,6 +1587,20 @@ class Kit:
     def language_for(self, name: str, lang: str) -> str:
         own = self.pages[name].get("languages", self.languages)
         return lang if lang in own else own[0]
+
+    # items of the pack
+    def item_picture(self, name: str) -> Image.Image:
+        """{"image": "item:frostfang"}: the item as the pack of the same project draws it. `items` names the description, usually ../pack/pack.json."""
+        if name not in self.item_pictures:
+            file = self.base / self.spec.get("items", "../pack/pack.json")
+            if not file.is_file():
+                raise SpecError(f"item:{name} needs the description of the pack; {file} does not exist. Name it in the top-level field `items`")
+            import pack_kit
+            try:
+                self.item_pictures[name] = pack_kit.item_picture(json.loads(file.read_text(encoding="utf-8")), name, file.parent)
+            except (ValueError, OSError) as error:
+                raise SpecError(f"item:{name}: {error}") from error
+        return self.item_pictures[name]
 
     # portraits and animated art
     def portrait(self, e: dict, where: str) -> dict:
@@ -1626,8 +1908,18 @@ MENU_KEYS = {"back": "menu.returnToGame", "advancements": "gui.advancements", "s
              "reporting": "menu.playerReporting", "lan": "menu.shareToLan", "disconnect": "menu.disconnect", "quit": "menu.returnToMenu"}
 PAUSE_ICONS = {"back": "right", "advancements": "trophy", "stats": "stats", "feedback": "talk", "options": "gear", "reporting": "flag", "lan": "friends", "disconnect": "door", "quit": "door"}
 PAUSE_WORDS = {"back": ("Back to Game", "Quay lại trò chơi"), "advancements": ("Advancements", "Tiến trình"), "stats": ("Statistics", "Thống kê"), "feedback": ("Feedback...", "Phản hồi..."), "options": ("Options...", "Tùy chọn..."),
-               "reporting": ("Report Player", "Báo cáo"), "disconnect": ("Disconnect", "Ngắt kết nối")}
-LANG_FILES = {"en": ["en_us"], "vi": ["vi_vn"], "de": ["de_de"], "fr": ["fr_fr"], "es": ["es_es"], "pt": ["pt_br"], "pl": ["pl_pl"], "ru": ["ru_ru"], "zh": ["zh_cn"], "ja": ["ja_jp"], "ko": ["ko_kr"]}
+               "reporting": ("Report", "Báo cáo"), "disconnect": ("Disconnect", "Ngắt kết nối")}
+LANG_FILES = {"en": ["en_us", "en_gb", "en_au", "en_ca", "en_nz"], "vi": ["vi_vn"], "de": ["de_de", "de_at", "de_ch"], "fr": ["fr_fr", "fr_ca"], "es": ["es_es", "es_mx", "es_ar"], "pt": ["pt_br", "pt_pt"], "pl": ["pl_pl"], "ru": ["ru_ru"],
+              "zh": ["zh_cn", "zh_tw", "zh_hk"], "ja": ["ja_jp"], "ko": ["ko_kr"]}
+OTHER_FILES = ["it_it", "nl_nl", "tr_tr", "id_id", "th_th", "uk_ua", "cs_cz", "sv_se", "hu_hu"]
+
+
+def beside(icon: Image.Image, text: str) -> tuple[int, int, int]:
+    """Where icon and words go on a short button (98 px) of the ESC menu: (left edge of the icon, width added before the words, room for the words).
+    The words stand in the middle between the picture and the nail or gem at the right end, 2 px away from both."""
+    at, end = -57, 49 - 10 - 2
+    begin = at + icon.getchannel("A").getbbox()[2] + 2
+    return at, begin + end, end - begin
 
 
 def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str], style: Any = None, note: Any = lambda text: None) -> dict[str, Any]:
@@ -1655,6 +1947,7 @@ def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str
     pictures = {k: painter.paint({"type": "icon", "icon": v, "size": 24 if solid else 9}, "escape icon") for k, v in signs.items() if v}
     if solid:                                                                    # every vanilla label that a button may show is dressed, also those without a text of your own
         spec = {**spec, "labels": {name: {**({"en": en, "vi": vi}), **spec.get("labels", {}).get(name, {})} for name, (en, vi) in PAUSE_WORDS.items()}}
+    said: dict[str, dict] = {}
     for lang in languages:
         panel = pause_panel(spec, painter, lang)
         words = {}
@@ -1666,10 +1959,12 @@ def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str
             if name in pictures and solid:
                 wide = name in ("back", "disconnect", "quit", "lan")
                 char, advance = glyphs.glyph(pictures[name], -8)
-                shift = 0 if wide else 14                                       # short buttons: the words move aside for the picture
+                left, shift, free = (-108, 0, 200) if wide else beside(pictures[name], text)
                 size = shift + measure(text)
                 start = -(size // 2)
-                at = (-108 if wide else -55) - start
+                at = left - start
+                if measure(text) - 1 > free:
+                    note(f"escape {name} ({lang}): {text!r} is {measure(text) - 1} px wide, beside its icon the button has room for {free}; use a shorter word")
                 piece = glyphs.space(at) + char + glyphs.space(shift - at - advance)
             elif name in pictures:
                 char, advance = glyphs.glyph(pictures[name], -2)
@@ -1695,6 +1990,11 @@ def escape_menu(spec: dict | None, widgets: Any, base: Path, languages: list[str
             words["menu.game"] = spec["title"].get(lang, "") if isinstance(spec["title"], dict) else spec["title"]
         for file in LANG_FILES.get(lang, [lang]):
             out[f"assets/minecraft/lang/{file}.json"] = dump(words)
+        said[lang] = words
+    # The window is part of a label, and labels come from the language the player chose in the game. Everybody else gets the window too,
+    # English players with the words of the first language, the others with the English ones when there are some.
+    for file in [*(f for files in LANG_FILES.values() for f in files), *OTHER_FILES]:
+        out.setdefault(f"assets/minecraft/lang/{file}.json", dump(said.get("en", said[languages[0]])))
     if glyphs.next > 0xE8E0:
         raise SpecError("the ESC menu uses more glyphs than its reserved range U+E810..U+E8DF")
     advances = {chr((0xE8E0 if n > 0 else 0xE8F0) + SPACES.index(abs(n))): n for n in glyphs.advances().values()}
@@ -1924,6 +2224,8 @@ animated item     64x64 at most, centre at most 80 px + its size from the middle
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):                                      # a Windows console may use a code page without Vietnamese letters
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0], epilog="Themes: " + ", ".join(art.THEMES) + ". Icons: " + ", ".join(art.ICON_NAMES))
     commands = parser.add_subparsers(dest="command", required=True)
     b = commands.add_parser("build", help="compile a description")

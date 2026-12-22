@@ -307,6 +307,122 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
     return rows
 
 
+def armour_boxes(part, limbs=(), bare=False) -> list[tuple]:
+    """The boxes of one vanilla armour piece as the game sends them: (corners, normal, uv) per quad, corners in the game's order: upper right
+    in the texture, upper left, lower left, lower right. Pixels, y up, the figure looks towards +z. limbs: {"arm": degrees, "leg": degrees}.
+    bare: the boxes of the body instead."""
+    out, limbs = [], dict(limbs)
+    rows = {0: [((0, 28, 0), (8, 8, 8), 1.0, (0, 0), False, 0), ((0, 28, 0), (8, 8, 8), 1.5, (32, 0), False, 0)],
+            1: [((0, 18, 0), (8, 12, 4), 1.0, (16, 16), False, 0), ((-6, 18, 0), (4, 12, 4), 1.0, (40, 16), False, "arm"), ((6, 18, 0), (4, 12, 4), 1.0, (40, 16), True, "arm")],
+            2: [((0, 18, 0), (8, 12, 4), 0.5, (16, 16), False, 0), ((-2, 6, 0), (4, 12, 4), 0.4, (0, 16), False, "leg"), ((2, 6, 0), (4, 12, 4), 0.4, (0, 16), True, "leg")],
+            3: [((-2, 6, 0), (4, 12, 4), 0.9, (0, 16), False, "leg"), ((2, 6, 0), (4, 12, 4), 0.9, (0, 16), True, "leg")]}[part]
+    for middle, (w, h, d), grow, (u, v), mirror, limb in rows:
+        grow = 0.0 if bare else grow
+        x, y, z, side = w / 2 + grow, h / 2 + grow, d / 2 + grow, -1 if mirror else 1
+        # name: normal, corners as signs, box in the texture (left, upper, right, lower)
+        faces = [((0, 1, 0), ((1, 1, -1), (-1, 1, -1), (-1, 1, 1), (1, 1, 1)), (u + d, v, u + d + w, v + d)), ((0, -1, 0), ((1, -1, -1), (-1, -1, -1), (-1, -1, 1), (1, -1, 1)), (u + d + w, v, u + d + 2 * w, v + d)),
+                 ((-1, 0, 0), ((-1, 1, 1), (-1, 1, -1), (-1, -1, -1), (-1, -1, 1)), (u, v + d, u + d, v + d + h)), ((0, 0, 1), ((1, 1, 1), (-1, 1, 1), (-1, -1, 1), (1, -1, 1)), (u + d, v + d, u + d + w, v + d + h)),
+                 ((1, 0, 0), ((1, 1, -1), (1, 1, 1), (1, -1, 1), (1, -1, -1)), (u + d + w, v + d, u + 2 * d + w, v + d + h)), ((0, 0, -1), ((-1, 1, -1), (1, 1, -1), (1, -1, -1), (-1, -1, -1)), (u + 2 * d + w, v + d, u + 2 * d + 2 * w, v + d + h))]
+        angle = math.radians(limbs.get(limb, 0)) * side
+        c, s = math.cos(angle), math.sin(angle)
+        for normal, corners, (u0, v0, u1, v1) in faces:
+            def swing(p, pivot=h / 2 - (2 if limb == "arm" else 0)):
+                a, b = p[1] - pivot, p[2]
+                return p[0], a * c - b * s + pivot, a * s + b * c
+            quad = [(tuple(m + q for m, q in zip(middle, swing((side * i * x, j * y, k * z)))), (uu / 64, vv / 32)) for (i, j, k), (uu, vv) in zip(corners, ((u1, v0), (u0, v0), (u0, v1), (u1, v1)))]
+            zero = swing((0.0, 0.0, 0.0))
+            out.append((quad[::-1] if mirror else quad, tuple(a - b for a, b in zip(swing((side * normal[0], normal[1], normal[2])), zero))))
+    return out
+
+
+def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), background=(66, 60, 88), limbs=(), body=None) -> bytes:
+    """The clothes of wardrobe_kit on a figure, through the real shader for worn armour. colors: dyed_color of head, chest, legs and feet, None = nothing.
+    body: draws the bare figure first in this colour. Returns RGBA bytes, upper row first."""
+    gl, (W, H) = context(), size
+    p = gl.program(*(_defined(kit.flatten(files, f"{kit.CORE}core/entity.{s}"), ("ALPHA_CUTOUT 0.1", "NO_OVERLAY", "PER_FACE_LIGHTING")) for s in ("vsh", "fsh")))
+    a, b, unit = math.radians(yaw), math.radians(pitch), 0.05859
+    ca, sa, cb, sb, k = math.cos(a), math.sin(a), math.cos(b), math.sin(b), 2 / (38 * unit)
+    view = [ca, sa * sb, -sa * cb, 0, 0, cb, sb, 0, sa, -ca * sb, ca * cb, 0, 0, 0, 0, 1]
+    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    far = 3.4e38
+    blocks_ = {"DynamicTransforms": struct.pack("16f", *view) + struct.pack("8f", 1, 1, 1, 1, 0, 0, 0, 0) + struct.pack("16f", *ident), "Projection": struct.pack("16f", k * H / W, 0, 0, 0, 0, k, 0, 0, 0, 0, -0.1, 0, 0, 0, 0, 1),
+               "Globals": struct.pack("4i3f4x2f2f2i", 0, 0, 0, 0, 0.0, 0.0, 0.0, W, H, 1.0, 0.0, 0, 0), "Fog": struct.pack("10f", 0, 0, 0, 0, far, far, far, far, far, far) + bytes(8),
+               "Lighting": struct.pack("3f4x3f4x", 0.2, 0.7, 0.69, -0.5, 0.5, 0.7)}
+    made, pointer = [], lambda v: C.cast(C.pointer(v), C.c_void_p)
+
+    def make(what, release):
+        name = C.c_uint()
+        gl(what, 1, pointer(name))
+        made.append((release, name))
+        return name.value
+    gl("glUseProgram", p)
+    for i, (name, data) in enumerate(blocks_.items()):
+        index = gl("glGetUniformBlockIndex", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_uint)
+        if index != 0xFFFFFFFF:
+            buffer = make("glGenBuffers", "glDeleteBuffers")
+            gl("glBindBufferBase", 0x8A11, i, buffer)
+            gl("glBufferData", 0x8A11, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
+            gl("glUniformBlockBinding", p, index, i)
+
+    def texture(unit_, w, h, data):
+        t = make("glGenTextures", "glDeleteTextures")
+        gl("glActiveTexture", 0x84C0 + unit_)
+        gl("glBindTexture", 0x0DE1, t)
+        gl("glTexImage2D", 0x0DE1, 0, 0x8058, w, h, 0, 0x1908, 0x1401, C.cast(C.c_char_p(bytes(data)), C.c_void_p) if data else None)
+        for key in (0x2800, 0x2801):
+            gl("glTexParameteri", 0x0DE1, key, 0x2600)
+        return t
+    target = texture(5, W, H, None)
+    texture(2, 16, 16, b"\xff" * 1024)
+    for name, unit_ in (("Sampler0", 0), ("Sampler2", 2)):
+        where = gl("glGetUniformLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
+        if where >= 0:
+            gl("glUniform1i", where, unit_)
+    gl("glBindFramebuffer", 0x8D40, make("glGenFramebuffers", "glDeleteFramebuffers"))
+    gl("glFramebufferTexture2D", 0x8D40, 0x8CE0, 0x0DE1, target, 0)
+    gl("glBindRenderbuffer", 0x8D41, make("glGenRenderbuffers", "glDeleteRenderbuffers"))
+    gl("glRenderbufferStorage", 0x8D41, 0x81A6, W, H)
+    gl("glFramebufferRenderbuffer", 0x8D40, 0x8D00, 0x8D41, made[-1][1].value)
+    gl("glViewport", 0, 0, W, H)
+    gl("glDisable", 0x0BE2)
+    gl("glEnable", 0x0B71)
+    gl("glDepthFunc", 0x0203)
+    gl("glClearColor", *(c / 255 for c in background), 1.0)
+    gl("glClear", 0x4100)
+    gl("glBindVertexArray", make("glGenVertexArrays", "glDeleteVertexArrays"))
+    gl("glBindBuffer", 0x8892, make("glGenBuffers", "glDeleteBuffers"))
+
+    def draw(quads, color, sheet):
+        texture(0, sheet[0], sheet[1], sheet[2])
+        data = b"".join(struct.pack("3f4f2f2h3f", *(q * unit - (16 * unit if i == 1 else 0) for i, q in enumerate(at)), *(c / 255 for c in color), 1.0, *uv, 240, 240, *normal)
+                        for quad, normal in quads for i in (0, 1, 2, 3) for at, uv in (quad[i],))
+        gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
+        for name, count, kind, at in (("Position", 3, 0x1406, 0), ("Color", 4, 0x1406, 12), ("UV0", 2, 0x1406, 28), ("UV2", 2, 0x1402, 36), ("Normal", 3, 0x1406, 40)):
+            where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
+            if where >= 0:
+                gl("glEnableVertexAttribArray", where)
+                gl("glVertexAttribIPointer", where, count, kind, 52, C.c_void_p(at)) if name == "UV2" else gl("glVertexAttribPointer", where, count, kind, 0, 52, C.c_void_p(at))
+        for i in range(len(quads)):
+            gl("glDrawArrays", 0x0006, 4 * i, 4)
+    if body:
+        for part in (0, 1, 3):
+            draw(armour_boxes(part, limbs, bare=True), body, (1, 1, b"\xff" * 4))
+    for part, color in enumerate(colors):
+        if color is not None:
+            name = ("head", "chest", "legs", "feet")[part]
+            draw(armour_boxes(part, limbs), (color >> 16, color >> 8 & 255, color & 255), kit.read_png(files[f"assets/{kit.NS}/textures/entity/equipment/{'humanoid_leggings' if part == 2 else 'humanoid'}/wardrobe_{name}.png"]))
+    pixels = C.create_string_buffer(W * H * 4)
+    gl("glPixelStorei", 0x0D05, 1)
+    gl("glReadPixels", 0, 0, W, H, 0x1908, 0x1401, C.cast(pixels, C.c_void_p))
+    error = gl("glGetError", restype=C.c_uint)
+    gl("glDisable", 0x0B71)
+    for name, value in made:
+        gl(name, 1, pointer(value))
+    if error:
+        raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing the clothes")
+    return b"".join(pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1))
+
+
 def main() -> int:
     """python3 core_shader_gl.py: compile and link every shader of the kit with the driver of this machine, every feature alone and all of
     them together. EGL on Linux, CGL on a Mac. Exit code 1 if the driver refuses one, 2 if there is no OpenGL."""

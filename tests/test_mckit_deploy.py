@@ -228,6 +228,24 @@ class Deploy(unittest.TestCase):
         self.assertEqual(self.deploy("--rollback")[0], 0)
         self.assertTrue((self.root / "harbour_town_spawn/region/played.mca").is_file())
 
+    def test_plugins_with_their_settings_go_up_and_come_back(self) -> None:
+        extra = self.project / "extra/plugins"
+        for name, body in {"Boss.jar": b"jar", "Boss/config.yml": b"new", "Known/config.yml": b"new", "Known/more/a.yml": b"new"}.items():
+            (extra / name).parent.mkdir(parents=True, exist_ok=True)
+            (extra / name).write_bytes(body)
+        self.addCleanup(shutil.rmtree, extra)
+        (self.root / "plugins/Known").mkdir()
+        (self.root / "plugins/Known/config.yml").write_bytes(b"theirs")
+        self.with_key()
+        before = tree(self.root)
+        self.assertEqual(self.deploy("--yes", self.plan())[0], 0)
+        for name, body in {"Boss.jar": b"jar", "Boss/config.yml": b"new", "Known/config.yml": b"new", "Known/more/a.yml": b"new"}.items():
+            self.assertEqual((self.root / "plugins" / name).read_bytes(), body, name)
+        self.assertIn("gamemode=adventure\n", (self.root / "server.properties").read_text())
+        self.assertEqual(self.deploy("--rollback")[0], 0)
+        after = {k: v for k, v in tree(self.root).items() if not k.startswith("mckit-before-")}
+        self.assertEqual({k: v for k, v in after.items() if k.startswith("plugins")}, {k: v for k, v in before.items() if k.startswith("plugins")})
+
     def test_a_server_that_does_not_start_well_is_put_back(self) -> None:
         self.with_key()
         code = self.plan()

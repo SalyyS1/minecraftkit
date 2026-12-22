@@ -25,6 +25,8 @@ import org.bukkit.util.Vector;
  */
 final class BossBody {
     private static final double GOLEM_HEIGHT = 2.7;
+    /** Tags for data packs: every boss has "bossstage", and "bossstage.boss_tempest" tells which one it is. */
+    private static final String TAG = "bossstage";
     private static final float TURN = 11;
     private static final float LOOK = 25;
     private static final int FLASH_COLOR = 0xFF9C8C;
@@ -47,6 +49,8 @@ final class BossBody {
         walkSpeed = spec.walkSpeed();
         mob = place.getWorld().spawn(place, IronGolem.class, golem -> {
             golem.setPersistent(false);
+            golem.addScoreboardTag(TAG);
+            golem.addScoreboardTag(TAG + "." + spec.id());
             golem.setRemoveWhenFarAway(false);
             golem.setSilent(true);
             golem.setVisibleByDefault(false);         // nobody sees the golem before the model hides it

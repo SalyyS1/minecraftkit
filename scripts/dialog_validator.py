@@ -401,7 +401,10 @@ class DialogChecker:
         if "action" in node:
             self.action(node["action"], f"{where}/action", inputs)
         elif after == "none":
-            self.add("warning", "dead-button", where, "no action and after_action `none`: clicking does nothing")
+            label = node.get("label")
+            tile = isinstance(label, dict) and "font" in label and isinstance(label.get("text"), str) and set(label) <= {"text", "font", "color", "shadow_color"}
+            if not (tile and "tooltip" not in node and all(private(c) or c.isspace() for c in VARIABLE.sub("", label["text"]))):                     # a picture without words that fills a gap in a grid of tiles
+                self.add("warning", "dead-button", where, "no action and after_action `none`: clicking does nothing")
         elif after == "wait_for_response":
             self.add("warning", "stuck-button", where, "no action and after_action `wait_for_response`: the player waits for an answer that never comes")
 
@@ -760,6 +763,15 @@ def inline_dialogs(line: str) -> list[tuple[Any, int]]:
     return found
 
 
+def without_macros(node: Any) -> Any:
+    """A dialog of a macro line as far as its text is known. $(name) is replaced before the player sees it: it is no text to measure."""
+    if isinstance(node, dict):
+        return {k: without_macros(v) for k, v in node.items() if not (k in ("color", "shadow_color", "font") and isinstance(v, str) and "$(" in v)}
+    if isinstance(node, list):
+        return [without_macros(v) for v in node]
+    return VARIABLE.sub("", node) if isinstance(node, str) else node
+
+
 def validate_datapack(files: dict[str, str], gui: tuple[int, int] = (427, 240), pages: list | None = None) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
     checkers: list[DialogChecker] = []
@@ -795,7 +807,7 @@ def validate_datapack(files: dict[str, str], gui: tuple[int, int] = (427, 240), 
                     checker.dialog(value, where)
                     checkers.append(checker)
                     if pages is not None and isinstance(value, dict):
-                        pages.append((name, where, value))
+                        pages.append((name, where, without_macros(value) if text.startswith("$") else value))
                     if text.startswith("$"):
                         keys = {i.get("key") for i in value.get("inputs", []) if isinstance(i, dict)} if isinstance(value.get("inputs"), list) else set()
                         eaten = sorted(k for k in keys if isinstance(k, str) and f"$({k})" in text)

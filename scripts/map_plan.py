@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -21,7 +22,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_details as d  # noqa: E402
-from map_builder import BLOCKS, Map, fbm, mix, rand, smooth, value_noise  # noqa: E402
+from map_builder import BLOCKS, Map, enclosed, fbm, grow, mix, rand, smooth, value_noise  # noqa: E402
 
 PRIORS = Path(__file__).resolve().parents[1] / "data" / "map-layout-priors.json"
 ROLES = {                       # colour in the picture, and what the zone is for
@@ -36,7 +37,11 @@ ROLES = {                       # colour in the picture, and what the zone is fo
     "garden": ("#58B368", "calm green place"),
     "view": ("#3FB8AF", "lookout"),
     "pier": ("#A97142", "deck over the water"),
+    "arena": ("#C2543D", "fighting ground: flat and empty, light at the rim"),
+    "field": ("#A8C545", "ground for crops"),
+    "free": ("#B9BFCC", "level ground, the kit puts nothing on it"),
 }
+EMPTY = ("arena", "field", "free")                  # no lamp, stall, bed or tree of the kit stands inside
 BUILDINGS = ("shop", "inn", "house")
 TALL = {"shop": 13, "inn": 15, "house": 13, "landmark": 34, "market": 5, "portals": 8}      # how high one usually builds there
 
@@ -89,13 +94,19 @@ class Plan:
 
     # -- finding things
     def zone(self, role) -> Zone:
-        return next(q for q in self.zones if role in (q.role, q.name))
+        return self._named(role, [q for q in self.zones if role in (q.role, q.name)], [q.name for q in self.zones], "zone")
 
     def of(self, *roles) -> list:
         return [q for q in self.zones if q.role in roles]
 
     def route(self, name) -> Route:
-        return next(r for r in self.routes if r.name == name)
+        return self._named(name, [r for r in self.routes if r.name == name], [r.name for r in self.routes], "route")
+
+    @staticmethod
+    def _named(name, found, all_names, what):
+        if not found:
+            raise ValueError(f"the plan has no {what} {name!r}; it has: {', '.join(all_names)}. Give one of them this name, or take out the line that asks for it")
+        return found[0]
 
     def at(self, name, up=1) -> tuple:
         """Feet position in the middle of a zone."""
@@ -241,7 +252,7 @@ def shape(m, plan: Plan) -> Site:
         land = min(plan.reach()) - np.hypot(gx, gz)
         lift = lift * smooth(12, 24, land)                                    # nothing touches the glass
     else:
-        land = land + fbm(gx, gz, 20, 3, seed=m.seed + 1) * 5 * smooth(1, 7, near)
+        land = close_gaps(land + fbm(gx, gz, 20, 3, seed=m.seed + 1) * 5 * smooth(1, 7, near), islands=sum(r.kind == "bridge" for r in plan.routes) > len(roads))
     lift = shelves(lift, m.seed) * smooth(1.5, 7, near)
     top = soft + lift
     if plan.border == "dome":
@@ -273,6 +284,23 @@ def shape(m, plan: Plan) -> Site:
     return Site(np.floor(top + G + .5), edge, built, near, road, water, surface, cone, wild)
 
 
+def close_gaps(land, islands=False, again=False):
+    """Ground where land lies round a gap: a basin without its water becomes a meadow, not a hole into the void. islands = the
+    plan consists of islands joined by bridges; the wide gaps between them stay."""
+    free = land <= 0
+    hole = enclosed(free & ~grow(~free, 4)) if not islands and not again else np.zeros_like(free)      # also when a narrow way leads out
+    hole = grow(hole, 5) & free | enclosed(free)
+    if islands and hole.sum() > 40:
+        hole &= ~grow(~grow(~hole, 3), 3)                                      # only what is narrower than seven blocks
+    if not hole.any():
+        return land
+    far, sea = np.full(land.shape, 12.0), free & ~hole                         # blocks to the real rim
+    for k in range(12):
+        far = np.where(sea & (far > k), k, far)
+        sea = grow(sea, 1)
+    return close_gaps(np.where(grow(hole, 8), np.maximum(land, np.maximum(far, hole)), land), islands, True)      # what the new ground encloses
+
+
 def shelves(lift, seed=0, step=6.0):
     """Crags as rock steps with flat heads, where trees can stand."""
     zs, xs = np.mgrid[0:lift.shape[0], 0:lift.shape[1]]
@@ -300,6 +328,9 @@ def raise_ground(m, plan: Plan, site: Site, land: dict, snow=None):
     if plan.border != "dome":
         d.dress_cliffs(m, G - 6, lamps=4, plants=land["top"] in ("grass_block", "podzol"))
     fill_water(m, plan, site, land)
+    z, x = np.nonzero(enclosed(~(m.a > 0).any(0)) & inside)                    # thin rock that got carved through
+    for k in range(5):
+        m.paint(site.top[z, x] - k, z + m.z0, x + m.x0, cover(land) if k == 0 else land["rock"][0])
 
 
 def cover(land):
@@ -359,6 +390,8 @@ def pave(m, plan: Plan, site: Site, land: dict):
         put = lambda mask, block: m.paint(np.full(int(mask.sum()), plan.G + zone.level), *(v + o for v, o in zip(np.nonzero(mask), (m.z0, m.x0))), block)      # noqa: B023, E731
         if zone.role == "garden":
             put(hit & (rand(m.gx, m.gz, seed=i) < .5) & (out > -2), mix((land["top"], 2), (q, 1)))
+            continue
+        if zone.role in ("field", "free"):                                     # stays natural ground
             continue
         if zone.role in BUILDINGS:
             put(hit, loose)
@@ -423,7 +456,7 @@ def lamps(m, plan: Plan, site: Site, gap=12) -> list:
         if r.kind == "road":
             asked += d.beside([(v[0], v[1]) for v in r.points], gap, r.width / 2 + 1, start=3)
     for q in plan.zones:
-        if q.role in ("plaza", "arrival", "portals", "market", "view", "garden", "landmark"):
+        if q.role in ("plaza", "arrival", "portals", "market", "view", "garden", "landmark", *EMPTY):
             n = max(4, round(2 * (q.rx + q.rz) * (.8 if q.shape == "round" else 1) * 1.8 / gap / 2) * 2)
             for k in range(n):
                 t = 2 * math.pi * (k + .5) / n
@@ -464,10 +497,12 @@ def lamp_fits(m, plan, site, x, z, taken) -> bool:
         return False
     if any(math.hypot(x - v[0], z - v[2]) < 4 for v in m.marks.values()) or any(math.hypot(x - v[0], z - v[1]) < 4.5 for v in taken):
         return False
-    if any(away(q.form, np.float64(x), np.float64(z)) < .5 for q in plan.of(*BUILDINGS)) or any(np.hypot(x - v[0], z - v[1]) < 4 for r in plan.routes if r.kind == "bridge" for v in (r.points[0], r.points[-1])):
+    if any(away(q.form, np.float64(x), np.float64(z)) < .5 for q in plan.of(*BUILDINGS)) or any(away(q.form, np.float64(x), np.float64(z)) < -1.6 for q in plan.of(*EMPTY)) or any(np.hypot(x - v[0], z - v[1]) < 4 for r in plan.routes if r.kind == "bridge" for v in (r.points[0], r.points[-1])):
         return False
     y = plan_feet(site, m, x, z)
-    return m.is_solid(x, y - 1, z) and not any(m.is_solid(x, y + h, z) for h in (1, 2, 3))
+    if y + 4 >= m.h or m.rooms[y, iz, ix]:                                     # inside the landmark
+        return False
+    return m.is_solid(x, y - 1, z) and not any(m.is_solid(x, y + h, z) for h in (1, 2, 3, 4))
 
 
 def plan_feet(site, m, x, z) -> int:
@@ -477,12 +512,22 @@ def plan_feet(site, m, x, z) -> int:
 
 def views(plan: Plan) -> list[str]:
     """Pictures from the ground for `look`: back from the landmark, and across the first open place."""
-    q, a = plan.zone("landmark"), plan.of("plaza", "market", "portals")[0]
-    s = plan.of(*BUILDINGS)[0]
+    q = plan.zone("landmark")
+    out = [f"stand:{q.x:g}:{plan.G + q.level + 1}:{round(q.z + q.rz - 1)}:0:4"]
+    a, s = next(iter(plan.of("plaza") or plan.of("market", "portals")), None), next(iter(plan.of(*BUILDINGS)), None)
+    if not a or not s:
+        return out
     yaw = math.degrees(math.atan2(-(s.x - a.x), s.z - a.z))
-    back = math.radians(yaw)
-    x, z = a.x + math.sin(back) * a.rx * .7, a.z - math.cos(back) * a.rz * .7
-    return [f"stand:{q.x:g}:{plan.G + q.level + 1}:{round(q.z + q.rz - 1)}:0:4", f"stand:{round(x)}:{plan.G + a.level + 1}:{round(z)}:{yaw:.0f}:-8"]
+    back, far = math.radians(yaw), .7
+    things = [(v[0], v[1]) for group in plan.spots.values() for v in group]
+    while True:
+        x, z = a.x + math.sin(back) * a.rx * far, a.z - math.cos(back) * a.rz * far
+        here = np.float64(x), np.float64(z)
+        clear = all(away(o.form, *here) > 1.5 for o in plan.of(*BUILDINGS)) and all(away(form, *here) > 1 for form, *_ in plan.water) and all(math.hypot(x - u, z - v) > 3 for u, v in things)
+        if clear or far < 0:                                                  # not from inside a house, a pond or a stall
+            break
+        far -= .05
+    return out + [f"stand:{round(x)}:{plan.G + a.level + 1}:{round(z)}:{yaw:.0f}:-8"]
 
 
 # ================================================================== rules
@@ -518,6 +563,17 @@ def check(plan: Plan) -> list[str]:
             both = int((area[a.name] & area[b.name]).sum())
             if both > 6 and "plaza" not in (a.role, b.role) and "pier" not in (a.role, b.role):
                 say(f"{a.name} and {b.name} overlap by {both} blocks: move one of them")
+    for q in plan.of("arena"):
+        if min(q.rx, q.rz) < 12:
+            say(f"{q.name} is {2 * min(q.rx, q.rz):g} blocks wide: a fight needs 24, half width and half depth 12 or more")
+    guides = plan.spots.get("npc", [])
+    if len(guides) > 1:
+        called = [v[3] if len(v) > 3 else "" for v in guides]
+        for v, name in zip(guides[1:], called[1:]):
+            if not name:
+                say(f"the npc at {v[:2]} has no name and becomes a twin of the first: write ({v[0]:g}, {v[1]:g}, {json.dumps(v[2])}, \"Name\", \"what they do\")")
+        for name in sorted({n for n in called if n and called.count(n) > 1}):
+            say(f"two npcs are called {name}: a click finds only one of them, give each its own name")
     small = [(k, v) for k, group in plan.spots.items() if k not in ("gate", "fall", "boat", "ship") for v in group]
     for i, (k, v) in enumerate(small):
         for k2, v2 in small[i + 1:]:
@@ -565,6 +621,9 @@ def check(plan: Plan) -> list[str]:
     rise = math.degrees(math.atan2(b.level + (b.high or TALL["landmark"]) - a.level - 1.6, far))
     if rise < 14:
         say(f"the landmark ends {rise:.0f} degrees above the horizon and will look small: raise its level, make it higher or closer (14 or more)")
+    if rise > 44.5:
+        fits = math.floor(math.tan(math.radians(40)) * far - b.level + a.level + 1.6)
+        say(f"the landmark ends {rise:.0f} degrees above the horizon: players see 35 without looking up, so its top is cut off in the first view. Make it at most {fits} high or move the arrival {max(1, math.ceil((b.level + (b.high or TALL['landmark']) - a.level - 1.6) / math.tan(math.radians(40)) - far))} blocks away from it")
     if plan.layout != "plaza" and len({q.level for q in plan.zones}) < 3:
         say("fewer than three walking levels: a flat map looks like a model on a table; steps of 4 to 8 blocks read best")
     return out
@@ -664,6 +723,61 @@ def terraces(rng, s):
         spots={"portal": [(-28 * s, 49, "south"), (-19 * s, 49, "south")], "npc": [(-7 * s, 57, "east" if s > 0 else "west")], "board": [(6 * s, 59, "west" if s > 0 else "east")], "stall": [(-28 * s, 33, "north"), (-7, -3, "south"), (7, -3, "south")],
                "bench": [(-9, 32, "south"), (9, 32, "south"), (-6, 8, "south"), (6, 8, "south"), (40 * s, -23, "south")], "crate": [(-13 * s, -4, "south")], "gate": [(0, 50.5, 9)], "fall": [(0, 13, "south", 11, 5), (0, 37, "south", 5, -1)]},
         margin=10, blend=1.5)
+
+
+def stairway(rng, s):
+    inward, outward = ("east", "west") if s > 0 else ("west", "east")
+    return Plan("stairway", [
+        Zone("arrival", "arrival", 0, 60, 9, 7, 0, "north", "round"),
+        Zone("gates", "portals", -22 * s, 59, 9, 8, 0, "south", "round"),
+        Zone("lower terrace", "plaza", 0, 30, 24, 9, 6),
+        Zone("middle terrace", "plaza", 0, 4, 24, 9, 12),
+        Zone("landmark", "landmark", 0, -31, 16, 15, 22, "south", "round"),
+        Zone("shop", "shop", -19 * s, 30, 6.5, 8, 6, inward),
+        Zone("inn", "inn", 19 * s, 30, 6.5, 8, 6, outward),
+        Zone("mill", "house", 19 * s, 4, 6.5, 8, 12, outward),
+        Zone("workshop", "house", -19 * s, 4, 6.5, 8, 12, inward),
+        Zone("lookout", "view", 29 * s, -31, 6, 6, 26, "south", "round"),
+    ], [
+        Route("path to the gates", [(0, 59, 0), (-13 * s, 59, 0), (-18 * s, 59, 0)], 5),
+        Route("first stairs", [(0, 54, 0), (0, 49, 0), (0, 41, 6), (0, 38, 6)], 11),
+        Route("second stairs", [(0, 22.5, 6), (0, 20.5, 6), (0, 13.5, 12), (0, 11, 12)], 11),
+        Route("third stairs", [(0, -3, 12), (0, -5, 12), (0, -16.5, 22), (0, -19, 22)], 9),
+        Route("ridge path", [(13 * s, -31, 22), (17 * s, -31, 22), (23 * s, -31, 26), (27 * s, -31, 26)], 3),
+    ], rocks=[(("lane", [(-39 * s, 42), (-40 * s, 6), (-32 * s, -34)], 9), 30), (("lane", [(39 * s, 44), (41 * s, 4), (44 * s, -30)], 9), 27), (("round", -22 * s, -53, 9, 10), 46), (("round", 24 * s, -50, 8, 8), 34)],
+        spots={"portal": [(-26 * s, 57, "south"), (-17 * s, 57, "south")], "npc": [(-8, 34, "south")], "board": [(6 * s, 63, outward)], "stall": [(-9, 0, "south"), (9, 0, "south")],
+               "bench": [(-9, 24, "south"), (9, 24, "south"), (29 * s, -34, "south")], "crate": [(9, 34, "south")], "gate": [(0, 53, 9)]},
+        margin=9, blend=1.5)
+
+
+def hamlet(rng, s):
+    left, right = ("east", "west") if s > 0 else ("west", "east")
+    return Plan("village", [
+        Zone("arrival", "arrival", 0, 57, 6, 6, 0, "north", "round"),
+        Zone("village green", "plaza", 0, 2, 15, 13, 3, "south", "round"),
+        Zone("landmark", "landmark", 0, -37, 15, 14, 8, "south", "round"),
+        Zone("west field", "field", -19 * s, 37, 13, 11, 0),
+        Zone("east field", "field", 19 * s, 37, 13, 11, 0),
+        Zone("old tree yard", "free", -31 * s, 6, 11, 11, 3, left, "round"),
+        Zone("shop", "shop", 25 * s, 11, 6.5, 8, 3, right),
+        Zone("inn", "inn", 25 * s, -9, 6.5, 8, 3, right),
+        Zone("farmhouse", "house", 44 * s, 1, 6.5, 8, 5, right),
+        Zone("weaver", "house", -26 * s, -17, 8, 6.5, 3, "south"),
+        Zone("potter", "house", -44 * s, -15, 8, 6.5, 5, "south"),
+        Zone("gates", "portals", 44 * s, 32, 9, 8, 0, "south"),
+    ], [
+        Route("village road", [(0, 57, 0), (0, 26, 0), (0, 21, 3), (0, 10, 3)], 6),
+        Route("stairs", [(0, -8, 3), (0, -12, 3), (0, -20, 8), (0, -24, 8)], 7),
+        Route("east lane", [(11 * s, 1, 3), (19 * s, 1, 3), (29 * s, 1, 3), (38 * s, 1, 5)], 4),
+        Route("west lane", [(-11 * s, 3, 3), (-20 * s, 4, 3), (-26 * s, 5, 3)], 4),
+        Route("potters' lane", [(-13 * s, -3, 3), (-22 * s, -8, 3), (-32 * s, -7, 4), (-43 * s, -7, 5)], 3),
+        Route("gate path", [(3 * s, 51.5, 0), (32 * s, 51.5, 0), (41 * s, 45, 0), (43 * s, 38, 0)], 4),
+        Route("field path", [(-2 * s, 51.5, 0), (-33 * s, 51.5, 0), (-35.5 * s, 46, 0), (-35.5 * s, 28, 0), (-34 * s, 23, 1), (-32 * s, 14, 3)], 3),
+    ], rocks=[(("round", -23 * s, -45, 10, 13), 38), (("round", 24 * s, -43, 11, 14), 44), (("round", 3 * s, -63, 20, 10), 40), (("round", 45 * s, -24, 9, 12), 28), (("round", -56 * s, 10, 8, 14), 26), (("round", 60 * s, 12, 8, 12), 20), (("round", -51 * s, 40, 8, 10), 16)],
+        water=[(("round", 14 * s, 18.5, 6, 3), 1, 2)],
+        spots={"portal": [(40 * s, 30, "south"), (48 * s, 30, "south")], "npc": [(6, 12, "south")], "board": [(-5, 60, "east")], "stall": [(-10, -3, "east"), (10, -5, "west"), (-7, 9, "east")], "bench": [(-5, -9, "south"), (5, -9, "south")],
+               "crate": [(9, 7, "west")], "gate": [(0, 49, 7)], "tree": [(-33 * s, 5, "south")], "well": [(-25 * s, 11, "south")], "table": [(-31 * s, 13, "south"), (-37 * s, 11, "south"), (-27 * s, -1, "south")]},
+        margin=11, blend=5)
 
 
 def ring(rng, s):
@@ -828,6 +942,8 @@ LAYOUTS = {                     # function, one line that helps to choose
     "plaza": (plaza, "round square in the middle, buildings on three sides, landmark behind it: easy to find one's way"),
     "street": (street, "a bent lane of houses that ends at the landmark, with an alley down to the gates and one up to a court"),
     "terraces": (terraces, "a hillside in steps: stairs left, right, left, houses against the walls, the landmark on top"),
+    "stairway": (stairway, "one grand staircase, 11 wide, climbs straight over two terraces to the landmark"),
+    "village": (hamlet, "a gate, a road between two fields, a green with houses round it, a yard under an old tree"),
     "ring": (ring, "a lake with the landmark on its island; the shore path links everything, crags close the crater"),
     "harbour": (harbour, "arrival on the pier; quays, houses and landmark rise round the bay like seats of a theatre"),
     "canyon": (canyon, "a river between two walls of rock, ledges with houses, a rope bridge overhead, the landmark at the end"),
@@ -843,6 +959,10 @@ def make(layout: str, seed: int = 0, mountain: bool = False, closed: bool = Fals
         raise ValueError(f"unknown layout {layout!r}; use {', '.join(LAYOUTS)}")
     rng = np.random.default_rng(seed)
     plan = LAYOUTS[layout][0](rng, 1 if seed % 2 == 0 else -1)
+    if seed % 2:                                                               # north is up in the picture: a mirrored west is east
+        swap = lambda name: re.sub(r"\b(west|east)\b", lambda w: {"west": "east", "east": "west"}[w[0]], name)      # noqa: E731
+        for q in (*plan.zones, *plan.routes):
+            q.name = swap(q.name)
     plan.seed = 7 + seed % 89
     plan.rocks = [(f, round(h * rng.uniform(.85, 1.2))) for f, h in plan.rocks]
     if mountain:
@@ -853,11 +973,99 @@ def make(layout: str, seed: int = 0, mountain: bool = False, closed: bool = Fals
         plan.zones.append(Zone("farmhouse", "house", 28 * s, -25, 8, 6.5, 5, "south"))
         plan.routes.append(Route("farm path", [(20 * s, -3, 3), (21 * s, -8, 3), (27 * s, -15, 5), (28 * s, -20, 5)], 4))
         plan.rocks[0] = (("round", 45 * s, -30, 9, 12), plan.rocks[0][1])
+    elif village and layout != "village":
+        add_houses(plan)
     if market:
         plan.spots["stall"] = plan.spots["stall"] + free_places(plan, 5)
     if closed:                                                                 # room below a dome is short: low rocks, none at the glass
         plan.border, plan.rocks = "dome", [(f, round(h * .45)) for f, h in plan.rocks if f[0] != "lane"]
     return plan
+
+
+def add_houses(plan: Plan, count=2) -> int:
+    """More houses beside level ways and open places, each only where every rule still holds. Returns how many found room."""
+    a, b = plan.zone("arrival"), plan.zone("landmark")
+    found = []
+    for r in plan.routes:
+        if r.kind != "road":
+            continue
+        for p, q in zip(r.points, r.points[1:]):
+            run = math.hypot(q[0] - p[0], q[1] - p[1])
+            if p[2] == q[2] and run:
+                nx, nz = -(q[1] - p[1]) / run, (q[0] - p[0]) / run
+                found += [(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, nx * k, nz * k, r.width / 2, p[2]) for t in np.linspace(0, 1, max(2, round(run / 3))) for k in (1, -1)]
+    for z in plan.of("plaza", "market", "garden", "view", "portals"):
+        for k in range(24):
+            u, v = math.cos(k * math.pi / 12), math.sin(k * math.pi / 12)
+            grown = 1 if z.shape == "round" else 1 / max(abs(u), abs(v))
+            found.append((z.x + u * grown * z.rx, z.z + v * grown * z.rz, u, v, 0, z.level))
+    done, wall = 0, [(p, q) for p, q, _ in plan.walls]
+    inside = [max(abs(v[i]) for pair in wall for v in pair) if wall else 1e9 for i in (0, 1)]
+    names = [n for n in ("smith", "farmhouse", "carpenter", "baker") if n not in {q.name for q in plan.zones}]
+    middle = (a.z + b.z) / 2
+    for x, z, u, v, off, level in sorted(found, key=lambda f: math.hypot(f[0], f[1] - middle)):      # near the others first
+        flat, start = abs(u) > abs(v), (round(x - u * 2), round(z - v * 2), level)
+        rx, rz = (6.5, 8) if flat else (8, 6.5)
+        x, z = round(x + (math.copysign(off + rx + .5, u) if flat else 0)), round(z + (0 if flat else math.copysign(off + rz + .5, v)))
+        look = ("west" if u > 0 else "east") if flat else ("north" if v > 0 else "south")
+        gz, gx = np.mgrid[z - rz:z + rz + 1, x - rx:x + rx + 1]
+        if abs(x) + rx > inside[0] - 4 or abs(z) + rz > inside[1] - 4 or z - rz < b.z or along([(a.x, a.z), (b.x, b.z)], gx, gz)[0].min() < 9:
+            continue
+        if any(away(q.form, gx, gz).min() < (1 if q.role in (*BUILDINGS, *EMPTY, "landmark", "arrival") else 0) for q in plan.zones) or any(away(r.form, gx, gz).min() < .4 for r in plan.routes):
+            continue
+        if any(away(form, gx, gz).min() < 3 for form, *_ in plan.water) or any(form[0] != "lane" and away((*form[:3], form[3] * .5, form[4] * .5), gx, gz).min() < 0 for form, _ in plan.rocks) or any(np.hypot(gx - s[0], gz - s[1]).min() < {"portal": 9, "stall": 6}.get(k, 4.5) for k, group in plan.spots.items() for s in group):
+            continue
+        dx, dz = {"south": (0, 1), "north": (0, -1), "east": (1, 0), "west": (-1, 0)}[look]
+        door = (round(x + dx * (rx - .5)), round(z + dz * (rz - .5)), level)       # a path of its own, so that nothing grows between the way and the door
+        plan.zones.append(Zone(names[done], "house", x, z, rx, rz, int(level), look))
+        plan.routes.append(Route(f"path to the {names[done]}", [start, door], 3))
+        if start[:2] == door[:2] or check(plan):
+            plan.zones.pop(), plan.routes.pop()
+            continue
+        done += 1
+        if done == min(count, len(names)):
+            break
+    return done
+
+
+def add_place(plan: Plan, name: str, role: str, rx: float, rz: float, shape="box", near=("plaza", "market", "portals", "garden", "arrival")):
+    """One more zone beside the plan, joined by a short level road to a zone with one of the roles `near`. It goes where every
+    rule still holds, turned if that helps (rx and rz swap); returns the Zone, or None when nothing fits."""
+    a, b = plan.zone("arrival"), plan.zone("landmark")
+    middle, choices = (a.z + b.z) / 2, []
+    for q in plan.of(*near):
+        for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for wide, deep in {(rx, rz), (rz, rx)}:
+                for gap in (3, 7, 12, 18, 25):
+                    for slide in (0, -8, 8, -16, 16, -24, 24, -32, 32):
+                        x = q.x + u * (q.rx + gap + wide) + (slide if v else 0)
+                        z = q.z + v * (q.rz + gap + deep) + (slide if u else 0)
+                        lane = [(round(q.x + u * (q.rx - 2)), round(q.z + v * (q.rz - 2)), q.level), (round(x - u * (wide - 1)) if u else round(q.x), round(z - v * (deep - 1)) if v else round(q.z), q.level)]
+                        if abs(slide) < (wide if v else deep) - 1:
+                            choices.append((gap + abs(slide) * .4 + math.hypot(x, z - middle) * .35, round(x), round(z), wide, deep, q, lane))
+    for _, x, z, wide, deep, q, lane in sorted(choices, key=lambda c: c[:5]):
+        gz, gx = np.mgrid[z - deep:z + deep + 1, x - wide:x + wide + 1]
+        way = ("lane", [p[:2] for p in lane], 2)
+        (x1, z1), (x2, z2) = way[1]
+        t, w = np.meshgrid(np.linspace(0, 1, 30), (-2, 0, 2))
+        lx, lz = (x1 + (x2 - x1) * t + (w if x1 == x2 else 0)).ravel(), (z1 + (z2 - z1) * t + (w if z1 == z2 else 0)).ravel()
+        if along([(a.x, a.z), (b.x, b.z)], gx, gz)[0].min() < 8 or z - deep < b.z - 4:
+            continue
+        if any(away(o.form, gx, gz).min() < 1.5 for o in plan.zones) or any(away(o.form, lx, lz).min() < .5 for o in plan.zones if o is not q):
+            continue
+        if any(away(r.form, gx, gz).min() < 1.5 for r in plan.routes) or any(away((form[0], *form[1:]), gx, gz).min() < 3 or away(form, lx, lz).min() < 3 for form, *_ in plan.water):
+            continue
+        if any(away(("lane", [p, w], 5), gx, gz).min() < 0 or away(("lane", [p, w], 4), lx, lz).min() < 0 for p, w, _ in plan.walls) or any(np.hypot(lx - s[0], lz - s[1]).min() < 3 for group in plan.spots.values() for s in group):
+            continue
+        rocks = plan.rocks
+        plan.zones.append(Zone(name, role, x, z, wide, deep, q.level, "south", shape))
+        plan.routes.append(Route(f"way to the {name}", lane, 4))
+        plan.rocks = [(form, high) for form, high in rocks if form[0] == "lane" or away((*form[:3], form[3] * .6, form[4] * .6), gx, gz).min() > 0]      # no crag on top of it
+        if not check(plan):
+            return plan.zones[-1]
+        plan.zones.pop(), plan.routes.pop()
+        plan.rocks = rocks
+    return None
 
 
 def free_places(plan: Plan, count: int, gap=8) -> list:
@@ -1017,7 +1225,7 @@ def of_file(path) -> Plan:
     spec = importlib.util.spec_from_file_location("map_with_a_plan", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    if not isinstance(getattr(module, "PLAN", None), Plan):
+    if not isinstance(getattr(module, "PLAN", None), Plan):                    # see the end of this file for the command line
         raise ValueError(f"{path} has no PLAN (it was made before plans existed, or it was taken out)")
     return module.PLAN
 
@@ -1051,4 +1259,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.modules["map_plan"] = sys.modules[__name__]                           # a spawn.py imports map_plan: one module, one class Plan
     raise SystemExit(main())

@@ -93,6 +93,7 @@ class Checker:
         self.unverified = 0
         self.kind = ""
         self.roots = [""]
+        self.own: set[str] = set()                                     # files that core_shader_kit.py wrote, by its own list
 
     def add(self, level: str, code: str, path: str, message: str) -> None:
         entry = {"level": level, "code": code, "path": path, "message": message}
@@ -110,6 +111,8 @@ class Checker:
         if {"data", "assets"} <= top:
             self.add("WARN", "mixed-pack", "", "assets/ and data/ share one pack.mcmeta, but the two format numbers differ; ship two packs")
         self.parse()
+        kit = self.json.get("assets/mck/core-shader-kit.json")
+        self.own = set(kit.get("files", [])) if isinstance(kit, dict) else set()
         self.meta()
         self.paths()
         for root in self.roots:
@@ -446,7 +449,8 @@ class Checker:
                 self.add("WARN", "texture-size", name, f"{w}x{h}: sides that are not a multiple of 16 lower the mipmap level of the whole blocks atlas")
             if max(w, h) > 1024:
                 self.add("WARN", "texture-size", name, f"{w}x{h} costs a lot of atlas space and video memory")
-        if "/equipment/" in name and "/humanoid" in name and w != 2 * h:
+        data_sheet = name in self.own and "/wardrobe_" in name           # read by the shader pixel by pixel, never stretched over the armour
+        if "/equipment/" in name and "/humanoid" in name and w != 2 * h and not data_sheet:
             self.add("ERROR", "texture-size", name, f"{w}x{h}: humanoid armour sheets are 2:1 (64x32)")
         scaling = (meta.get("gui") or {}).get("scaling") or {}
         if scaling.get("type") == "nine_slice":
@@ -525,6 +529,10 @@ class Checker:
 
     # ---- whole pack
     def unused(self) -> None:
+        skins = {split(ref) for n in (self.other.names if self.other else ()) if n.endswith(".mcfunction")
+                 for ref in re.findall(rb'\btexture:"([a-z0-9_.-]+:entity/[a-z0-9_./-]+)"', self.other.read(n)) for ref in [ref.decode()]}
+        self.used |= {f"assets/{space}/textures/{path}.png" for space, path in skins}      # mannequins wear a skin that only the data pack names
+        self.used |= {n for n in self.own if n.endswith("/wardrobe_bare.png")}
         for name in sorted(self.names):
             root = next((r for r in self.roots if r and name.startswith(r)), "")
             parts = name[len(root):].split("/")

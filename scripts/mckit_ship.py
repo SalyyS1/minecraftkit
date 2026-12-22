@@ -1,8 +1,18 @@
-"""mckit ship: INSTALL.md in the project's languages, the lines for server.properties, and one zip with everything."""
+"""mckit ship: INSTALL.md in the project's languages, the lines for server.properties, and one zip with everything.
+
+With --server also a finished server in a folder beside the project: Paper, world, plugins, pack and settings. It starts with a
+double click and works at once on that computer.
+"""
 from __future__ import annotations
 
+import os
+import re
+import shutil
+import uuid
+import zipfile
+from pathlib import Path
 
-from mckit_project import MARK, MINECRAFT, Project, Stop, command, files_in, say, write_json
+from mckit_project import MARK, MINECRAFT, Project, Stop, command, digest, files_in, java_tool, say, write_json
 
 CREDIT = "Built with MCKit by SalyVn / Salyyy: https://github.com/SalyyS1/minecraftkit"
 
@@ -17,7 +27,7 @@ def facts(project: Project, state: dict) -> tuple[list[str], list[str], list[str
         ja.append(f"Đã kiểm tra toàn bộ tệp: {c.get('error', 0)} lỗi, {c.get('warning', 0)} cảnh báo.")
         for s in c.get("skipped", []):
             no.append(f"Not checked: {s}.")
-            nein.append(f"Chưa kiểm tra: {s}.")
+            nein.append("Chưa kiểm tra: " + s.replace("names of vanilla files (give --vanilla client.jar)", "tên tệp gốc của Minecraft").replace("compiling the shaders (no usable OpenGL driver here", "biên dịch hiệu ứng hình ảnh (máy này không có trình điều khiển OpenGL") + ".")
     t = state.get("try", {})
     if t.get("joined") == joined:
         good = [c["what"] for c in t["checks"] if c["ok"]]
@@ -43,32 +53,32 @@ def facts(project: Project, state: dict) -> tuple[list[str], list[str], list[str
 
 def guide(project: Project, state: dict, vi: bool) -> str:
     ns, parts, sha = project.ns, state["parts"], state["facts"]["sha1"]
-    has_map, has_jar = "map" in parts, bool(parts.get("plugin", {}).get("result", {}).get("jar"))
+    has_map, jars = "map" in parts, sorted(f.name for f in (project.root / project.results / "plugins").glob("*.jar"))
     T = (lambda en, vn: vn) if vi else (lambda en, vn: en)
     yes, no, ja, nein = facts(project, state)
     server = {"paper": "Paper", "purpur": "Purpur", "vanilla": T("the vanilla server", "máy chủ vanilla")}[project.platform]
     console = T("Type it into the server console without the slash, or in the game as operator.", "Gõ trong bảng điều khiển máy chủ (không có dấu /), hoặc trong game nếu bạn là operator.")
     begin = [T(f"Stop the server and make a backup of its whole folder. The server has to be {server} {MINECRAFT}.", f"Tắt máy chủ và sao lưu toàn bộ thư mục. Máy chủ phải là {server} {MINECRAFT}.")]
-    if has_jar:
-        begin.append(T("Copy the jar from `plugins/` into the `plugins/` folder of the server.", "Chép tệp jar trong `plugins/` vào thư mục `plugins/` của máy chủ."))
-    pack = T(f"Upload `{ns}-resources.zip` to a place with a direct download link (your web space, or a file of a GitHub release). Opening the link in a browser must download the zip at once. Then open `server.properties` of the server and change these lines as shown in part 1 of `server.properties.txt`, with your link. The lines exist already; replace them, do not add them twice. Without this step everything works, but looks plain.",
-             f"Tải `{ns}-resources.zip` lên nơi có đường dẫn tải trực tiếp (web của bạn, hoặc tệp trong GitHub Releases). Mở đường dẫn bằng trình duyệt thì phải tải về ngay. Sau đó mở `server.properties` của máy chủ và sửa các dòng theo phần 1 của `server.properties.txt`, điền đường dẫn của bạn. Các dòng này đã có sẵn: hãy thay thế, đừng thêm lần hai. Bỏ qua bước này thì mọi thứ vẫn chạy, chỉ là giao diện trơn.")
-    join = T("Join, accept the resource pack" + (f" and type `/trigger {ns}.menu`" if "dialog" in parts else "") + ".",
-             "Vào game, đồng ý tải gói tài nguyên" + (f" và gõ `/trigger {ns}.menu`" if "dialog" in parts else "") + ".")
+    if jars:
+        begin.append(T(f"Copy everything in `plugins/` into the `plugins/` folder of the server: {', '.join(jars)}, and the folders beside them with their settings.", f"Chép mọi thứ trong `plugins/` vào thư mục `plugins/` của máy chủ: {', '.join(jars)}, cùng các thư mục cài đặt đi kèm (nếu có)."))
+    pack = [] if not needs_pack(project) else [T(f"Upload `{ns}-resources.zip` to a place with a direct download link (your web space, or a file of a GitHub release). Opening the link in a browser must download the zip at once. Then open `server.properties` of the server and change these lines as shown in part 1 of `server.properties.txt`, with your link. The lines exist already; replace them, do not add them twice. Without this step everything works, but looks plain.",
+             f"Tải `{ns}-resources.zip` lên nơi có đường dẫn tải trực tiếp (web của bạn, hoặc tệp trong GitHub Releases). Mở đường dẫn bằng trình duyệt thì phải tải về ngay. Sau đó mở `server.properties` của máy chủ và sửa các dòng theo phần 1 của `server.properties.txt`, điền đường dẫn của bạn. Các dòng này đã có sẵn: hãy thay thế, đừng thêm lần hai. Bỏ qua bước này thì mọi thứ vẫn chạy, chỉ là giao diện trơn.")]
+    join = T("Join" + (", accept the resource pack" if pack else "") + (f" and type `/trigger {ns}.menu`" if "dialog" in parts else "") + ".",
+             "Vào game" + (", đồng ý tải gói tài nguyên" if pack else "") + (f" và gõ `/trigger {ns}.menu`" if "dialog" in parts else "") + ".")
     number = lambda items: [f"{i}. {s}" for i, s in enumerate(items, 1)]
     if has_map:
         x, y, z = parts["map"]["result"]["spawn"]
         ways = ["## " + T("Install with the map as a new world (easiest)", "Cài với bản đồ là một thế giới mới (dễ nhất)"), "", T("Your old world stays in its folder and is only no longer loaded.", "Thế giới cũ vẫn nằm nguyên trong thư mục của nó, chỉ là không được nạp nữa."), "",
                 *number([*begin, T(f"Copy the folder `map/{ns}_spawn` into the server folder, next to `server.properties`. It already holds the menus.", f"Chép thư mục `map/{ns}_spawn` vào thư mục máy chủ, cạnh tệp `server.properties`. Trong đó đã có sẵn các menu."),
-                         T("In `server.properties` change the lines of part 2 of `server.properties.txt`.", "Trong `server.properties`, sửa các dòng theo phần 2 của `server.properties.txt`."), pack,
-                         T(f"Start the server and run once: `/function {ns}:map/setup`. {console} It sets the arrival point to {x} {y} {z} and places the figures.", f"Bật máy chủ và chạy một lần: `/function {ns}:map/setup`. {console} Lệnh này đặt điểm xuất hiện tại {x} {y} {z} và dựng các nhân vật."), join]), "",
+                         T("In `server.properties` change the lines of part 2 of `server.properties.txt`.", "Trong `server.properties`, sửa các dòng theo phần 2 của `server.properties.txt`."), *pack,
+                         T(f"Start the server. The first start sets the arrival point ({x} {y} {z}), the time of day and the figures by itself. If that did not happen: `/function {ns}:map/setup`. {console}", f"Bật máy chủ. Lần chạy đầu tự đặt điểm xuất hiện ({x} {y} {z}), giờ trong ngày và các nhân vật. Nếu chưa thấy: `/function {ns}:map/setup`. {console}"), join]), "",
                 "## " + T("Or: into the world you have", "Hoặc: đưa vào thế giới đang có"), "",
-                *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), pack,
+                *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), *pack,
                          T(f"For the map you need the plugin WorldEdit or FAWE. Put `map/{ns}-spawn.schem` into its folder `schematics`, start the server, stand where players shall arrive and type `//schem load {ns}-spawn.schem`, then `//paste`, then `/function {ns}:map/figures`. The buttons that take players to places keep the coordinates of the new world above, so they do not fit here.",
                            f"Để dán bản đồ, cần plugin WorldEdit hoặc FAWE. Đặt `map/{ns}-spawn.schem` vào thư mục `schematics` của plugin, bật máy chủ, đứng tại nơi người chơi sẽ xuất hiện rồi gõ `//schem load {ns}-spawn.schem`, `//paste`, và `/function {ns}:map/figures`. Các nút dịch chuyển tới địa điểm dùng tọa độ của thế giới mới ở trên nên không khớp ở đây."),
                          join])]
     else:
-        ways = ["## " + T("Install", "Cài đặt"), "", *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), pack, T("Start the server.", "Bật máy chủ."), join])]
+        ways = ["## " + T("Install", "Cài đặt"), "", *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), *pack, T("Start the server.", "Bật máy chủ."), join])]
     lines = [f"# {project.name}: " + T("installation", "hướng dẫn cài đặt"), "", T(f"For Minecraft Java {MINECRAFT}. Resource pack SHA-1: `{sha}`", f"Dành cho Minecraft Java {MINECRAFT}. SHA-1 của gói tài nguyên: `{sha}`"), "",
              *ways, "",
              "## " + T("Commands", "Lệnh"), ""]
@@ -78,6 +88,9 @@ def guide(project: Project, state: dict, vi: bool) -> str:
         lines.append(f"- `/function {ns}:start/kit` " + T("gives one of everything.", "nhận mỗi món một cái để thử."))
     lines += ["- " + T("All others: `COMMANDS.md`. For plugin authors: `plugin-strings.json`.", "Các lệnh khác: xem `COMMANDS.md`. Dành cho người viết plugin: `plugin-strings.json`."), "",
               "## " + T("Good to know", "Cần biết"), "",
+              *([("- " + T("**The map is protected by the game mode.** Part 2 of `server.properties.txt` sets `gamemode=adventure`: players can walk, click and fight, but cannot break or place blocks. You build in creative: `/gamemode creative`. Should players dig somewhere, protect the spawn with a plugin such as WorldGuard first and then change that line to `survival`.",
+                          "**Bản đồ được bảo vệ bằng chế độ chơi.** Phần 2 của `server.properties.txt` đặt `gamemode=adventure`: người chơi đi lại, bấm và đánh nhau được, nhưng không phá hay đặt khối được. Bạn xây bằng chế độ sáng tạo: `/gamemode creative`. Nếu muốn cho người chơi đào ở nơi khác, hãy bảo vệ khu spawn bằng plugin như WorldGuard trước, rồi mới đổi dòng đó thành `survival`.")),
+                 "- " + T("In the new world no monsters and animals appear by themselves; those of the quests and bosses do. Back to normal: `/gamerule spawn_mobs true`.", "Trong thế giới mới, quái và thú không tự xuất hiện; quái của nhiệm vụ và boss vẫn có. Muốn như thường: `/gamerule spawn_mobs true`.")] if has_map else []),
               "- " + T("The resource pack changes the look of buttons and the Escape menu while a player is on your server. Players without the pack get plain, working menus.", "Gói tài nguyên đổi giao diện nút bấm và menu Esc khi người chơi ở trong máy chủ. Người không tải gói vẫn có menu thường, dùng được."),
               "- " + T("New versions: stop the server, replace the files, start it. `/reload` is not enough, because menus and armour effects load at the start.", "Khi có bản mới: tắt máy chủ, thay tệp, rồi bật lại. Chỉ `/reload` là chưa đủ, vì menu và hiệu ứng giáp được nạp khi khởi động."),
               "- " + T("After every change of the resource pack replace its SHA-1 too, or players keep the old one.", "Mỗi lần thay gói tài nguyên phải thay cả SHA-1, nếu không người chơi vẫn giữ bản cũ."), "",
@@ -85,7 +98,203 @@ def guide(project: Project, state: dict, vi: bool) -> str:
     return "\n".join(lines)
 
 
-def ship(project: Project, state: dict, force: bool) -> int:
+def needs_pack(project: Project) -> bool:
+    """A project with a map alone has a pack too, but nothing in it that a player would see."""
+    with zipfile.ZipFile(project.root / project.results / f"{project.ns}-resources.zip") as z:
+        return any(n.startswith("assets/") and "/lang/" not in n for n in z.namelist())
+
+
+# ---------------------------------------------------------------- a finished server
+PACK_LINK = "http\\://127.0.0.1\\:{port}/pack.zip"
+
+START_SH = """#!/bin/sh
+# Starts the server. Stop it by typing  stop  in this window.
+# Khoi dong may chu. Muon tat thi go  stop  vao cua so nay.
+MEMORY=2G
+
+cd "$(dirname "$0")" || exit 1
+good() {{ v=$("$1" -version 2>&1 | sed -n 's/.*version "\\([0-9]*\\).*/\\1/p' | head -n 1); [ "${{v:-0}}" -ge 21 ]; }}
+JAVA=
+IFS='
+'
+for j in "$JAVA_HOME/bin/java" "$(command -v java)" $(find "${{XDG_CACHE_HOME:-$HOME/.cache}}/minecraftkit/java" "$HOME/Library/Caches/minecraftkit/java" -path '*/bin/java' 2>/dev/null); do
+  if [ -z "$JAVA" ] && [ -x "$j" ] && good "$j"; then JAVA=$j; fi
+done
+unset IFS
+if [ -z "$JAVA" ]; then
+  echo "Java 21 is missing. Get it here, install it and start again:  https://adoptium.net/temurin/releases/?version=21"
+  echo "Chua co Java 21. Tai va cai o dia chi tren, roi chay lai."
+  [ -t 0 ] && read -r _
+  exit 1
+fi
+if ! grep -qs '^eula=true' eula.txt; then
+  echo "Minecraft servers may only run when you accept the Minecraft EULA: https://aka.ms/MinecraftEULA"
+  echo "Ban phai dong y voi dieu khoan cua Minecraft (dia chi tren) thi may chu moi duoc chay."
+  printf 'Type yes and press Enter / Go yes roi bam Enter: '
+  read -r answer
+  case "$answer" in [Yy]*) echo "eula=true" > eula.txt ;; *) exit 1 ;; esac
+fi
+WEB=
+if [ -f pack/pack.zip ] && grep -q '^resource-pack=.*127\\.0\\.0\\.1' server.properties; then
+  "$JAVA" -m jdk.httpserver -b 127.0.0.1 -p {port} -d "$PWD/pack" >/dev/null 2>&1 &
+  WEB=$!
+  trap 'kill "$WEB" 2>/dev/null' EXIT
+  trap 'exit 1' INT TERM HUP
+fi
+"$JAVA" -Xms512M "-Xmx$MEMORY" -jar paper.jar --nogui
+[ -t 0 ] && {{ printf 'The server is off. Press Enter. / May chu da tat, bam Enter.'; read -r _; }}
+exit 0
+"""
+
+START_BAT = """@echo off
+rem Starts the server. Stop it by typing  stop  in this window.
+rem Khoi dong may chu. Muon tat thi go  stop  vao cua so nay.
+setlocal
+set MEMORY=2G
+cd /d "%~dp0"
+title {ns}
+set "JAVA="
+if defined JAVA_HOME call :test "%JAVA_HOME%\\bin\\java.exe"
+for /f "delims=" %%J in ('where java 2^>nul') do call :test "%%J"
+for /f "delims=" %%J in ('dir /b /s "%LOCALAPPDATA%\\minecraftkit\\java\\java.exe" 2^>nul') do call :test "%%J"
+if defined JAVA goto eula
+echo Java 21 is missing. Get it on the page that opens now, install it and start again.
+echo Chua co Java 21. Tai va cai tu trang web vua mo, roi chay lai.
+start "" "https://adoptium.net/temurin/releases/?version=21"
+pause
+exit /b 1
+
+:eula
+findstr /b /c:"eula=true" eula.txt >nul 2>nul
+if not errorlevel 1 goto run
+echo Minecraft servers may only run when you accept the Minecraft EULA: https://aka.ms/MinecraftEULA
+echo Ban phai dong y voi dieu khoan cua Minecraft (dia chi tren) thi may chu moi duoc chay.
+set "ANSWER="
+set /p "ANSWER=Type yes and press Enter / Go yes roi bam Enter: "
+if /i not "%ANSWER:~0,1%"=="y" exit /b 1
+>eula.txt echo eula=true
+
+:run
+findstr /r "^resource-pack=.*127\\.0\\.0\\.1" server.properties >nul 2>nul
+if errorlevel 1 goto server
+if exist pack\\pack.zip start "{ns} pack" /min "%JAVA%" -m jdk.httpserver -b 127.0.0.1 -p {port} -d "%CD%\\pack"
+:server
+"%JAVA%" -Xms512M -Xmx%MEMORY% -jar paper.jar --nogui
+taskkill /fi "WINDOWTITLE eq {ns} pack*" >nul 2>nul
+echo The server is off. / May chu da tat.
+pause
+exit /b 0
+
+:test
+if defined JAVA exit /b 0
+if not exist "%~1" exit /b 0
+for /f "tokens=2,3" %%A in ('""%~1" -version 2^>^&1"') do if "%%A"=="version" for /f "delims=." %%M in ("%%~B") do if %%M GEQ 21 set "JAVA=%~1"
+exit /b 0
+"""
+
+
+def server_folder(project: Project) -> Path:
+    """Beside the project, because it lives on: people play in it, while the folders inside a project are made again."""
+    return project.root.parent / f"{project.root.name}-server"
+
+
+def in_use(folder: Path) -> bool:
+    """A running server holds a lock on its world."""
+    lock = folder / "world" / "session.lock"
+    if not lock.is_file():
+        return False
+    try:
+        with lock.open("r+b") as f:
+            if os.name == "nt":
+                f.read(1)                                               # refused while another program has it locked
+            else:
+                import fcntl
+                fcntl.lockf(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return False
+    except OSError:
+        return True
+
+
+def how_to(project: Project, state: dict, link: str | None, vi: bool) -> str:
+    T = (lambda en, vn: vn) if vi else (lambda en, vn: en)
+    has_map, ns = "map" in state["parts"], project.ns
+    lines = [project.name.upper(), "", T("START", "KHỞI ĐỘNG"),
+             T("1. Double-click start.bat (Windows) or start.command (Mac). On Linux: sh start.sh", "1. Bấm đúp vào start.bat (Windows) hoặc start.command (Mac). Trên Linux: sh start.sh"),
+             T("2. The first time it asks about the Minecraft EULA: type yes. Then it loads for one or two minutes, and needs the internet once.", "2. Lần đầu, cửa sổ hỏi về điều khoản Minecraft: gõ yes. Sau đó chờ một đến hai phút; lần đầu cần có mạng."),
+             T(f"3. When a line with  Done  appears: open Minecraft Java {MINECRAFT}, Multiplayer, Direct Connection, type  localhost", f"3. Khi thấy dòng có chữ  Done : mở Minecraft Java {MINECRAFT}, chọn Multiplayer (Chơi mạng), Direct Connection (Kết nối trực tiếp), gõ  localhost"),
+             T("4. Accept the resource pack.", "4. Đồng ý tải gói tài nguyên."),
+             T("5. Make yourself the owner: type into the server window  op YourName", "5. Cho mình quyền chủ máy chủ: gõ vào cửa sổ máy chủ  op TenCuaBan"),
+             T("Stop it by typing  stop  in that window. Do not just close it.", "Muốn tắt thì gõ  stop  vào cửa sổ đó. Đừng bấm dấu X."), "",
+             T("FRIENDS", "BẠN BÈ VÀO CHƠI")]
+    if link:
+        lines.append(T(f"The resource pack comes from {link}. After a change of the pack, upload the new one and make this folder again.", f"Gói tài nguyên được tải từ {link}. Khi gói thay đổi, tải bản mới lên và tạo lại thư mục này."))
+    else:
+        lines += [T("So far only you see the full look, because the resource pack comes from this computer. For friends upload  pack/pack.zip  to a place with a direct download link, then let your assistant run:", "Hiện chỉ mình bạn thấy đủ giao diện, vì gói tài nguyên nằm trên máy này. Để bạn bè cũng thấy: tải  pack/pack.zip  lên nơi có đường dẫn tải trực tiếp, rồi nhờ trợ lý chạy:"),
+                  "   mckit ship --server --pack-url https://..."]
+    lines += [T("In the same house they type the address of this computer, for example 192.168.1.20. From outside your router has to forward port 25565, or you put this whole folder on a rented server.", "Cùng nhà thì gõ địa chỉ của máy này, ví dụ 192.168.1.20. Ở ngoài thì phải mở cổng 25565 trên router, hoặc đưa cả thư mục này lên máy chủ thuê."), "",
+              T("GOOD TO KNOW", "CẦN BIẾT")]
+    if has_map:
+        lines.append(T("Nobody can break the map: new players are in adventure mode. You build with  /gamemode creative . If players shall dig somewhere, protect the spawn with a plugin such as WorldGuard before you change gamemode in server.properties.", "Không ai phá được bản đồ: người chơi ở chế độ phiêu lưu (adventure). Bạn xây bằng  /gamemode creative . Nếu muốn cho đào ở nơi khác, hãy bảo vệ khu spawn bằng plugin như WorldGuard trước khi đổi gamemode trong server.properties."))
+    if "dialog" in state["parts"]:
+        lines.append(T(f"/trigger {ns}.menu  opens the menu.", f"/trigger {ns}.menu  mở menu."))
+    lines += [T("Everything of the server is in this folder. A copy of it is a backup; make one while the server is off.", "Mọi thứ của máy chủ nằm trong thư mục này. Chép cả thư mục là có bản sao lưu; hãy chép khi máy chủ đã tắt."),
+              T("More memory: change  MEMORY=2G  at the top of the start file.", "Cần thêm bộ nhớ: sửa  MEMORY=2G  ở đầu tệp start."), "", CREDIT, ""]
+    return "\r\n".join(lines)
+
+
+def make_server(project: Project, state: dict, pack_url: str | None = None, paper: str | None = None) -> Path:
+    """Write or renew the finished server. World, settings and plugin files that were changed there stay."""
+    import mckit_deploy
+    import mckit_try
+    folder, ns, sha = server_folder(project), project.ns, state["facts"]["sha1"]
+    if folder.is_dir() and any(folder.iterdir()) and not (folder / MARK).is_file():
+        raise Stop(f"{folder} exists but was not made by mckit, so nothing in it was changed.", "Rename that folder and run this again.")
+    if in_use(folder):
+        raise Stop("The finished server is running.", "Type  stop  in its window, then run this again.")
+    if pack_url:
+        mckit_deploy.check_link(pack_url, sha)
+    java, version = java_tool("java")
+    if version < 21:
+        raise Stop("A server needs Java 21.", f"Get it, no administrator rights needed: {command('prepare --java')}")
+    jar, _ = mckit_try.paper(paper, java)
+    folder.mkdir(exist_ok=True)
+    (folder / MARK).write_text("A finished server made by mckit. mckit renews its pack, plugins and data pack here; the world and your settings stay.\n", encoding="utf-8", newline="\n")
+    _, note = mckit_try.install(project, state, folder, False, real=True)
+    if note:
+        say(note)
+    if "map" in state["parts"]:
+        name = f"{ns}-first-start.zip"
+        shutil.copyfile(project.root / project.results / "map" / f"{ns}_spawn" / "datapacks" / name, folder / "world" / "datapacks" / name)
+    (folder / "pack").mkdir(exist_ok=True)
+    shutil.move(folder / "pack.zip", folder / "pack" / "pack.zip")
+    shutil.copyfile(jar / "paper.jar", folder / "paper.jar")
+    port = 8100 + int(digest(ns)[:6], 16) % 800                         # the same every time, and rarely the same as that of another project
+    link = pack_url.replace(":", "\\:") if pack_url else PACK_LINK.format(port=port)
+    pack = {"resource-pack": link, "resource-pack-sha1": sha, "resource-pack-id": str(uuid.UUID(sha[:32]))}
+    settings = folder / "server.properties"
+    if settings.is_file():
+        settings.write_text(mckit_deploy.change_lines(settings.read_text(encoding="latin-1"), pack), encoding="latin-1", newline="\n")
+    else:
+        world = mckit_try.properties(project, state, 25565, 25575, "", 0, False)
+        lines = {k: v for k, v in mckit_deploy.lines_of(world).items() if k not in ("server-ip", "enable-rcon", "rcon.port", "rcon.password", "pause-when-empty-seconds", "sync-chunk-writes", "simulation-distance")}
+        lines |= {**pack, "motd": mckit_try.slug_text(project.name), "gamemode": "adventure" if "map" in state["parts"] else "survival", "max-players": "20", "enable-command-block": "false"}
+        settings.write_text("".join(f"{k}={v}\n" for k, v in lines.items()), encoding="latin-1", errors="replace", newline="\n")
+    accepted = project.root / "server" / "eula.txt"
+    if accepted.is_file() and "eula=true" in accepted.read_text() and not (folder / "eula.txt").exists():
+        shutil.copyfile(accepted, folder / "eula.txt")                  # the user said yes to it for this project
+    for name, text, end in (("start.sh", START_SH, "\n"), ("start.command", START_SH, "\n"), ("start.bat", START_BAT, "\r\n")):
+        file = folder / name
+        own = re.search(r"^(?:set )?MEMORY=(\d+[GMgm])\s*$", file.read_text(encoding="utf-8", errors="replace"), re.M) if file.is_file() else None
+        text = text.format(ns=ns, port=port).replace("MEMORY=2G", f"MEMORY={own[1] if own else '2G'}", 1)      # the user may have given it more
+        file.write_text(text, encoding="ascii", newline=end)
+        file.chmod(0o755)
+    (folder / "START-HERE.txt").write_text(how_to(project, state, pack_url, False), encoding="utf-8", newline="")
+    if "vi" in project.languages:
+        (folder / "BAT-DAU.txt").write_text(how_to(project, state, pack_url, True), encoding="utf-8-sig", newline="")
+    return folder
+
+
+def ship(project: Project, state: dict, force: bool, server: bool = False, pack_url: str | None = None, paper: str | None = None) -> int:
     import mckit_build
     import mckit_check
     found, skipped = mckit_check.findings(project, state)
@@ -97,9 +306,9 @@ def ship(project: Project, state: dict, force: bool) -> int:
     state.setdefault("done", {})["check"] = state["joined"]
     state["check"] = {**count, "skipped": skipped}
     dist, ns, sha = project.root / project.results, project.ns, state["facts"]["sha1"]
-    lines = ["# Part 1: the resource pack. Replace the address with your own download link. Keep the \\ before the colon.", f"resource-pack=https\\://example.com/{ns}-resources.zip", f"resource-pack-sha1={sha}", "require-resource-pack=false"]
+    lines = [] if not needs_pack(project) else ["# Part 1: the resource pack. Replace the address with your own download link. Keep the \\ before the colon.", f"resource-pack=https\\://example.com/{ns}-resources.zip", f"resource-pack-sha1={sha}", "require-resource-pack=false"]
     if "map" in state["parts"]:
-        lines += ["", "# Part 2: only when the map becomes a new world", f"level-name={ns}_spawn", "level-type=minecraft\\:flat", 'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}', "generate-structures=false", "spawn-protection=0"]
+        lines += ["", "# Part 2: only when the map becomes a new world", f"level-name={ns}_spawn", "level-type=minecraft\\:flat", 'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}', "generate-structures=false", "spawn-protection=0", "# adventure: players cannot break or place blocks, so the map stays whole", "gamemode=adventure"]
     (dist / "server.properties.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     text = guide(project, state, False)
     (dist / "INSTALL.md").write_text(text, encoding="utf-8", newline="\n")
@@ -117,7 +326,15 @@ def ship(project: Project, state: dict, force: bool) -> int:
         if "/region/" not in f:
             say(f"  {f.split('/', 1)[1]}")
     say("\nTested:\n" + "\n".join(f"  {x}" for x in yes) + "\nNot tested:\n" + "\n".join(f"  {x}" for x in no))
-    say(f"\nNext: install it on the real server, step by step in {dist / 'INSTALL.md'}. Make a backup of that server first.")
+    if "map" in state["parts"]:
+        say("\nThe map is protected by gamemode=adventure: players cannot break it. Tell the user; you build with /gamemode creative.")
+    if server or pack_url:
+        folder = make_server(project, state, pack_url, paper)
+        say(f"\nFinished server: {folder}\n  start.bat (Windows), start.command (Mac) or start.sh starts it, then join localhost. The user reads START-HERE.txt" + (" or BAT-DAU.txt" if "vi" in project.languages else "") + ".")
+        if not pack_url:
+            say(f"  The full look is for this computer so far. For friends: upload pack/pack.zip, then {command('ship --server --pack-url https://...')}")
+        return 0
+    say(f"\nNext: a finished server that starts with a double click: {command('ship --server')}\nOr install it on the server they have, step by step in {dist / 'INSTALL.md'}. Make a backup of that server first.")
     return 0
 
 

@@ -58,6 +58,14 @@
       "keywords": ["2d model", "3d model", "animated java", "animation", "azurelib", "blockbench", "bone", "geckolib", "modelengine", "rig"]
     },
     {
+      "id": "mythic",
+      "name": "Mythic Plugin Family",
+      "route": "mc:mythic",
+      "skill_directory": "mc-mythic",
+      "reference": "references/mythic-suite.md",
+      "keywords": ["crucible", "mmoitems", "modelengine", "mythic", "mythiccrucible", "mythicdungeons", "mythicenchants", "mythichud", "mythiclib", "mythicmobs", "nexo"]
+    },
+    {
       "id": "nms",
       "name": "NMS And Mappings",
       "route": "mc:nms",

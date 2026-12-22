@@ -11,6 +11,8 @@ import json
 from mckit_project import Project, read_json, slug
 
 LAYER = "textures/entity/equipment/humanoid"
+SKIN = "wide/steve"                                                     # what players without the pack see
+MACHINES = ("robot", "core")
 
 
 def people(project: Project) -> dict[str, dict]:
@@ -120,13 +122,32 @@ def costume(character: dict, theme) -> "Image.Image":                    # noqa:
         for j in range(29, 32):
             s.set(at, j, skin if cloth["style"] not in ("armour", "spacesuit") else trim, 3 - (at >= 48))
     s.rect(48, 16, 4, 4, skin, 2)
+    machine = kind in MACHINES or cloth["style"] == "spacesuit"            # no leather and no trousers on metal
     long_robe = cloth["style"] in ("robe", "kimono", "coat")
-    box(0, 16, 4, 4, 12, c if long_robe else "wood", 3 if long_robe else 2)      # legs and boots
+    legs, boots = (c if long_robe or cloth["style"] == "spacesuit" else skin if machine else "wood"), "ink" if machine else "wood"
+    box(0, 16, 4, 4, 12, legs, 3 if long_robe or machine else 2)          # legs and boots
     for at in range(16):
         if long_robe:
             s.set(at, 28, trim, 3)
         for j in range(29, 32):
-            s.set(at, j, "wood", 1 + (j == 29))
+            s.set(at, j, boots, 1 + (j == 29) * (2 if machine else 1))
+        if machine:                                                      # a joint at the knee
+            s.set(at, 24, "ink", 1), s.set(at, 25, trim, 3)
+    if kind in MACHINES:                                                 # a dark glass with two lights instead of a face, bolts and an antenna
+        for i in range(8):
+            for j in range(2, 6):
+                face(i, j, skin if i in (0, 7) else "ink", 2 if i in (0, 7) else 1 if j == 2 else 0)
+            face(i, 6, skin, 2)
+            face(i, 7, "ink" if i % 2 and 0 < i < 7 else skin, 1 if i % 2 else 3)
+        for i in (2, 5):
+            face(i, 3, eye, 5), face(i, 4, eye, 4)
+        face(1, 2, "snow", 4)
+        for side in (3, 19):                                             # round ears on both sides
+            s.rect(side, 11, 3, 3, trim, 3), s.set(side + 1, 12, eye, 4)
+        s.rect(11, 3, 2, 2, eye, 4)                                      # a light on top of the head
+        s.rect(21, 22, 6, 4, "ink", 1)                                   # and a small panel on the chest
+        for i in range(3):
+            s.set(22 + 2 * i, 23, (eye, trim, "gold")[i], 4), s.set(21 + i, 25, eye, 3)
     return s.image()
 
 
@@ -165,12 +186,26 @@ def dress(project: Project, m) -> list[str]:
     return found
 
 
+def stand(project: Project, name: str) -> list[str]:
+    """Commands that put this figure where the player who runs them stands, looking where he looks. For worlds that were not made here."""
+    ns, key = project.ns, slug(name)
+    piece = lambda part, slot: {"id": f"minecraft:leather_{part}", "count": 1, "components": {"minecraft:equippable": {"slot": slot, "asset_id": f"{ns}:figure/{key}"}}}
+    data = {"Tags": [f"{ns}_here_{key}", f"{ns}_new"], "CustomName": {"text": name, "color": "gold"}, "CustomNameVisible": True, "Invulnerable": True, "immovable": True, "hide_description": True, "Silent": True,
+            "profile": {"texture": f"minecraft:entity/player/{SKIN}", "model": SKIN.split("/")[0]}, "equipment": {"head": piece("helmet", "head"), "chest": piece("chestplate", "chest"), "feet": piece("boots", "feet")}}
+    return [f"# Puts {name} where you stand, looking where you look. Once more moves the figure; {ns}:npc/{key}/remove takes it away.", f"function {ns}:npc/{key}/remove", f"summon minecraft:mannequin ~ ~ ~ {json.dumps(data, ensure_ascii=False)}",
+            f"execute as @n[type=minecraft:mannequin,tag={ns}_new] run rotate @s ~ 0", f"tag @e[type=minecraft:mannequin,tag={ns}_new] remove {ns}_new",
+            f'summon minecraft:interaction ~ ~ ~ {{width:1.3f,height:2.1f,response:1b,Tags:["{ns}_here_{key}","{ns}_npc_{key}"]}}']
+
+
 def click_files(project: Project, names: list[str], greet: dict[str, list[str]] | None = None) -> dict[str, bytes]:
-    """Data pack files: a click on the figure opens its page. greet: extra commands per name, run before the page opens."""
+    """Data pack files: a click on the figure opens its page. names: the figures the map placed. Everybody who has a page also gets
+    npc/KEY/place and npc/KEY/remove, for a world without a map of this project. greet: extra commands before the page opens."""
     out, ns = {}, project.ns
     known = people(project)
-    for name in names:
+    for name in dict.fromkeys([*names, *known]):
         key = slug(name)
+        out[f"data/{ns}/function/npc/{key}/place.mcfunction"] = ("\n".join(stand(project, name)) + "\n").encode()
+        out[f"data/{ns}/function/npc/{key}/remove.mcfunction"] = f"# Only the figure that npc/{key}/place put down, and only while its area is loaded.\nkill @e[tag={ns}_here_{key}]\n".encode()
         entity = {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"type": "minecraft:interaction", "nbt": f'{{Tags:["{ns}_npc_{key}"]}}'}}
         rule = {"criteria": {"click": {"trigger": "minecraft:player_interacted_with_entity", "conditions": {"entity": [entity]}}}, "rewards": {"function": f"{ns}:npc/{key}"}}
         out[f"data/{ns}/advancement/npc/{key}.json"] = (json.dumps(rule, indent=1) + "\n").encode()

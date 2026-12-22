@@ -56,10 +56,10 @@ public final class BossStage extends JavaPlugin {
         }
     }
 
-    /** Reads the config and the boss files again. A broken file is skipped and named in the log. */
+    /** Reads the config and the boss files again. A broken file or loot row is skipped and named in the log. */
     void readFiles() {
         reloadConfig();
-        rules = FightRules.read(getConfig());
+        rules = FightRules.read(getConfig(), getLogger()::warning);
         bosses.clear();
         Path folder = getDataPath().resolve("bosses");
         IdCheck ids = new IdCheck(HitApplier::particleWorks, HitApplier::soundExists);

@@ -133,16 +133,16 @@ class McProtoClientTests(unittest.TestCase):
                     conn.sendall(mc_proto_client.frame_packet(0x03, b"", compression_threshold=16))
                     pid_fin, _ = mc_proto_client.read_packet(conn, compression_threshold=16)
                     assert pid_fin == 0x03
-                    # Play: read 2 ChatCommand (0x04) packets
+                    # Play: read 2 ChatCommand packets with the id of 1.21.11
                     for _ in range(2):
                         pid_c, payload_c = mc_proto_client.read_packet(conn, compression_threshold=16)
-                        assert pid_c == 0x04
+                        assert pid_c == 0x06
                         cmd_txt, _ = mc_proto_client.decode_mc_string(payload_c, 0)
                         received_cmds.append(cmd_txt)
-                    # Send SystemChat reply (0x6C)
+                    # Send a SystemChat reply: a component in network NBT, here {text:"[AuthMe] ", extra:["Welcome MCKitPlayBot!"]}
                     conn.sendall(mc_proto_client.frame_packet(
-                        0x6C,
-                        mc_proto_client.encode_mc_string("[AuthMe] Welcome MCKitPlayBot!"),
+                        0x77,
+                        b"\x0a\x08\x00\x04text\x00\x09[AuthMe] \x09\x00\x05extra\x08\x00\x00\x00\x01\x00\x15Welcome MCKitPlayBot!\x00\x00",
                         compression_threshold=16,
                     ))
             finally:
@@ -154,6 +154,7 @@ class McProtoClientTests(unittest.TestCase):
             "127.0.0.1",
             port,
             username="MCKitPlayBot",
+            protocol_version=774,
             commands=["/login SecretPass42", "/tps"],
             timeout_seconds=3.0,
         )
@@ -163,6 +164,12 @@ class McProtoClientTests(unittest.TestCase):
         self.assertEqual(received_cmds, ["login SecretPass42", "tps"])
         self.assertEqual(res["commands_sent"], ["/login [REDACTED_PASSWORD]", "/tps"])
         self.assertTrue(any("Welcome MCKitPlayBot" in m for m in res["chat_messages"]))
+
+
+    def test_packet_ids_follow_the_version(self) -> None:
+        self.assertEqual([mc_proto_client.play_packet_ids(p)[0] for p in (767, 769, 770, 772, 773, 774, 775, 900)], [4, 5, 5, 6, 6, 6, 7, 7])
+        self.assertEqual(mc_proto_client.nbt_strings(b"\x08\x00\x02hi"), ["hi"])
+        self.assertEqual(mc_proto_client.nbt_strings(b"\x0a\x08"), [])
 
 
 if __name__ == "__main__":

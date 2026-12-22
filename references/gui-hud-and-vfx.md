@@ -76,7 +76,7 @@ menus: `spring summer autumn winter neutral desert pirate undead infernal arcane
 - **Poses**: `sword heavy pole dagger tool bow crossbow gun shield`; `edge edge_heavy edge_pole` are the same but turned, so that the sharp side drawn at the lower right points down and forward in the hand. Use them for one-sided blades and axes.
 - **Helmet parts**: `box [x, y, z, w, h, d]` or `sprite` + `at`, with `ramp level glow turn both thick plane`. One unit is one skin pixel, the head fills 4 to 12 on each axis, the face looks to z = 0. `both` mirrors a part to the other side. `turn` is `[axis, degrees, pivot x, y, z]`. `base`: `none shell guard`.
 - **From Python**, for shapes that need code: `pack_weapons.register(name, draw, pose, emblem_at)`, `pack_armour.register_helmet(name, build)`, `pack_vfx.register(name, draw, plane, size, loop)`, `pack_items.register(name, make, ticks)`, and `add_ramp add_theme add_icon` in `pack_art`. Built-in names cannot be replaced.
-- Dark `#RRGGBB` ramps climb in small steps, so that a dark red does not end in pink. If you want brighter lights, write the six steps yourself.
+- Dark `#RRGGBB` ramps climb in small steps, so that a dark red does not end in pink. The shadows of orange and yellow go to brown, not to wine red. A very light colour becomes step 4 or 5, so that the steps stay apart. For other steps write all six yourself. Orange ("tông cam"): theme and ramp `pumpkin`, or any orange as `accent`.
 
 ## 2. Choose the technique
 
@@ -224,6 +224,7 @@ new BukkitRunnable() { int i = 0; public void run() { if (++i >= FRAMES) { d.rem
 
 - `strings.json` -> `menus.<name>.cells` says what each slot is (`ghost/shop_group1`, `button/shop_buy`); a plugin switches on that. `ghost/...` is an invisible item with a name.
 - Words of the kit exist in English and Vietnamese. A menu with one language takes `"words": "vi_vn"` to get the Vietnamese ones.
+- Long numbers are shortened to fit their card (`12.5K`). Under the mouse the game draws brackets over the edge of a slot: a label stays readable when its top is 2 to 9 px below the upper edge of its row (`17 + 18r`). Skill nodes go into columns 1 to 7; in column 0 or 8 the medallion lies on the frame.
 - Your own layout, with the same widgets the screens use:
 
 ```json
@@ -270,8 +271,9 @@ titles stay, looks do not. If players may refuse the pack, set `require-resource
 | `cells` | slanted energy cells on two plates | the same |
 
 - `parts` limits the change: any of `hud hotbar xp boss_bars toasts tooltip cursor`. `second` replaces food in the right globe or plate; the real food bar is then invisible.
-- With `orbs` and `cells` a player **without `hud/show` sees no health at all**. Run it on every join. The globes need a GUI at least 350 px wide.
-- The level number, item counts and chat keep the vanilla letters; crosshair and locator bar are untouched.
+- `orbs` and `cells` hide the hearts of the game, so **every player gets the HUD by itself**, also after a new join, a restart or `/reload`. `hud/hide` switches it off for one player until `hud/show`. The globes need a GUI at least 350 px wide. The life bar is full at the player's own maximum, so more than ten hearts work; golden hearts are a gold strip (cells) or ring (globe) on top.
+- `"letters": true` also gives the game the pixel letters of the kit, so "Inventory", item counts and tooltips match the menus. Not together with the ESC window of `dialog_kit.py`: that one is placed by the widths of the vanilla letters.
+- The level number stands in the middle, 27 to 36 px above the edge, in vanilla green: keep 11 px free on both sides of the middle there. Crosshair and locator bar are untouched.
 - `function NS:boss/<name>/show` and `/hide`. The setting is a glyph in the bar's name, the fill is the vanilla bar behind it: `bossbar set NS:boss_king value 60`. It is 28 px high, so keep the line below it free. Yellow is reserved for the HUD.
 - `{"id": "quest", "tracker": 116, "title": "First harvest", "icon": "scroll", "corner": "right", "source": "score:demo.quest", "steps": [{"text": "Bring 12 sheaves.", "share": 0.5, "count": "6/12"}]}` is a note on the screen; the score picks the step. Its words are a picture, so they have one language.
 
@@ -290,7 +292,8 @@ titles stay, looks do not. If players may refuse the pack, set `require-resource
 - Kinds: `orb`, `cells`, `tracker`, `gauge`, `number` (fixed number of digits), `compass`, `frame`, `picture` (a list = one picture per step; `wrap` for a turning arrow), `label`.
 - **Text made elsewhere**, for example gauges of `core_shader_kit.py`: `{"id": "hp", "channel": "bossbar0", "states": [component, ...], "source": "health"}` shows one ready component per step; `digits` + `style before after` a number from your own strings; `component` one that never changes. Each must have a total width of 0.
 - `"plain": {"actionbar": {"text": "Mana"}}` beside `parts` is what players without the pack read on that line instead of boxes. It may contain `{"score": ...}`.
-- Sources: `health food armor air xp level yaw score:<objective>`. `/function NS:hud/show` and `hud/hide`, per player.
+- Sources: `health absorption food armor air xp level yaw score:<objective>`. `/function NS:hud/show` and `hud/hide`, per player; who has it keeps it after a new join.
+- A compass takes `"letters": "BĐNT"` (north, east, south, west) for another language than English.
 - In a plugin send the strings of `strings.json`: `before + glyphs[step] + after` for each part, joined. Each part has net width 0, so parts never push each other.
 
 | Line | Text line begins at | `ascent` for a picture whose top is at |
@@ -302,7 +305,7 @@ Both lines are centred: a string of net width 0 starts exactly in the middle. A 
 
 Rules that keep a HUD usable:
 
-- The action bar fades after 3 seconds: send it again at least every 2 seconds. Any other plugin that uses it will overwrite yours.
+- The action bar fades after 3 seconds, so the HUD writes it four times a second. **Every other action bar message is lost at once**: say "not enough coins" in the menu itself (a `state` in a dialog), in the chat or as a title. Or run `function NS:hud/pause` as the player right before the message: the HUD then leaves the line alone for two seconds.
 - A boss bar has one name for everybody who sees it. Personal text needs one bar per player; the tool names them `hud_<id>_<line>`.
 - The bar itself is hidden by an empty sprite. The tool uses yellow, so yellow bars of other plugins become invisible too.
 - `score:mana` reads the objective `mana`. The tool creates it (`dummy`) and starts every player at 0; changing it is up to your functions or plugin.

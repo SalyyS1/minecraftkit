@@ -1,0 +1,13 @@
+{"namespace": "crate", "crates": [
+ {"id": "river", "name": {"en": "River Crate", "vi": "Rương Bến Sông"}, "key": {"en": "River Key", "vi": "Chìa Khóa Bến Sông"}, "open": "here", "prizes": [
+  {"item": "minecraft:bread", "count": 16, "rarity": "common", "chance": 38},
+  {"item": "minecraft:iron_ingot", "count": 12, "rarity": "common", "chance": 27},
+  {"item": "minecraft:golden_apple", "count": 2, "rarity": "rare", "chance": 16},
+  {"item": "minecraft:diamond", "count": 4, "rarity": "rare", "chance": 9},
+  {"command": "function hands:give/pistol", "show": "minecraft:stick", "components": {"item_model": "hands:pistol"}, "name": {"en": "River Guard Pistol", "vi": "Súng Kíp Tuần Sông"}, "rarity": "epic", "chance": 4},
+  {"command": "function hands:give/daggers", "show": "minecraft:stick", "components": {"item_model": "hands:daggers"}, "name": {"en": "River Guard Twin Daggers", "vi": "Song Đao Tuần Sông"}, "rarity": "epic", "chance": 4},
+  {"command": "function hands:give/halberd", "show": "minecraft:stick", "components": {"item_model": "hands:halberd"}, "name": {"en": "River Guard Halberd", "vi": "Kích Dài Tuần Sông"}, "rarity": "legendary", "chance": 2}]},
+ {"id": "pier", "name": {"en": "Pier Crate", "vi": "Rương Cầu Cảng"}, "open": "station", "prizes": [
+  {"item": "minecraft:cooked_cod", "count": 32, "rarity": "common", "weight": 6},
+  {"item": "minecraft:nautilus_shell", "count": 3, "rarity": "rare", "weight": 3},
+  {"item": "minecraft:trident", "rarity": "legendary", "weight": 1}]}]}

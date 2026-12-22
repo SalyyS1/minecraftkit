@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Files that take longest; started first.
-SLOW = ("test_honest_results", "test_map_carve", "test_studio_mcp_tools", "test_tool_smoke", "test_map_details", "test_pack_kit",
+SLOW = ("test_honest_results", "test_map_carve", "test_studio_mcp_tools", "test_tool_smoke", "test_map_details", "test_pack_kit", "test_mckit_project", "test_map_layouts",
         "test_dialog_kit", "test_core_shader_kit", "test_studio_v11_remake_and_62_catalog")
 
 

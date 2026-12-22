@@ -1,0 +1,177 @@
+{
+ "pack": "Seasons",
+ "tiers": {
+  "SEASONAL": {
+   "name": "&b&lSEASONAL",
+   "prefix": "&b",
+   "glow": "AQUA",
+   "chance": 0.05,
+   "capacity": 12
+  }
+ },
+ "types": {
+  "GLAIVE": {
+   "name": "Glaive",
+   "parent": "SPEAR",
+   "icon": "TRIDENT"
+  }
+ },
+ "sets": {
+  "WINTER": {
+   "name": {
+    "en": "&bWinter Set",
+    "vi": "&bBộ Mùa Đông"
+   },
+   "bonuses": {
+    "2": {
+     "max-health": 4
+    },
+    "3": {
+     "movement-speed": 0.01
+    }
+   },
+   "lore": [
+    "&7[2] +4 Max Health",
+    "&7[3] +0.01 Speed"
+   ],
+   "mythic_bonuses": {
+    "2": {
+     "HEALTH": 4
+    }
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "GLACIER_BLADE",
+   "name": {
+    "en": "&bGlacier Blade",
+    "vi": "&bLưỡi Băng Hà"
+   },
+   "type": "SWORD",
+   "material": "DIAMOND_SWORD",
+   "model": "seasons:glacier_blade",
+   "tier": "SEASONAL",
+   "level": 1,
+   "set": "WINTER",
+   "stats": {
+    "attack-damage": [
+     9,
+     13
+    ],
+    "attack-speed": 1.5,
+    "critical-strike-chance": 10,
+    "max-durability": 900
+   },
+   "gems": [
+    "Blue",
+    "Uncolored"
+   ],
+   "upgrade": "seasons-weapon",
+   "abilities": [
+    {
+     "use": "RIGHT_CLICK",
+     "skill": "FrostWave",
+     "name": {
+      "en": "Frost Wave",
+      "vi": "Sóng Băng"
+     },
+     "cooldown": 6
+    }
+   ],
+   "lore": [
+    {
+     "en": "&7Cold enough to hush a room.",
+     "vi": "&7Lạnh đến mức cả phòng im bặt."
+    }
+   ],
+   "recipe": {
+    "shape": [
+     " I ",
+     " I ",
+     " S "
+    ],
+    "keys": {
+     "I": "MATERIAL.FROST_SHARD",
+     "S": "STICK"
+    }
+   }
+  },
+  {
+   "id": "MOON_GLAIVE",
+   "name": {
+    "en": "&eMoon Glaive",
+    "vi": "&eNguyệt Đao"
+   },
+   "type": "GLAIVE",
+   "material": "TRIDENT",
+   "model": "seasons:moon_glaive",
+   "tier": "SEASONAL",
+   "stats": {
+    "attack-damage": 11,
+    "attack-speed": 1.1
+   }
+  },
+  {
+   "id": "FROST_SHARD",
+   "name": {
+    "en": "&bFrost Shard",
+    "vi": "&bMảnh Băng"
+   },
+   "type": "MATERIAL",
+   "material": "PRISMARINE_SHARD",
+   "model": "seasons:frost_gem"
+  },
+  {
+   "id": "RUNE_OF_FROST",
+   "name": {
+    "en": "&bRune of Frost",
+    "vi": "&bNgọc Băng"
+   },
+   "type": "GEM_STONE",
+   "material": "DIAMOND",
+   "model": "seasons:frost_gem",
+   "gem_colour": "Blue",
+   "stats": {
+    "attack-damage": 3,
+    "success-rate": 90
+   }
+  }
+ ],
+ "upgrades": {
+  "seasons-weapon": {
+   "attack-damage": "4%",
+   "critical-strike-chance": 1
+  }
+ },
+ "stations": {
+  "season-forge": {
+   "name": {
+    "en": "Season Forge",
+    "vi": "Lò Rèn Bốn Mùa"
+   },
+   "recipes": {
+    "blade": {
+     "output": "SWORD.GLACIER_BLADE",
+     "ingredients": [
+      "MATERIAL.FROST_SHARD 4",
+      "DIAMOND 2"
+     ],
+     "seconds": 5,
+     "level": 1
+    }
+   }
+  }
+ },
+ "skills": {
+  "FrostWave": {
+   "kind": "wave",
+   "damage": 7,
+   "radius": 6,
+   "angle": 70,
+   "effect": "slow",
+   "particle": "snowflake",
+   "sound": "minecraft:block.glass.break"
+  }
+ }
+}

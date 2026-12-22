@@ -1,0 +1,74 @@
+{
+ "id": "eyes",
+ "skill": "mc-qa",
+ "source": "client-mod",
+ "title": {
+  "en": "A Minecraft client made for AI assistants",
+  "vi": "Client Minecraft làm riêng cho AI"
+ },
+ "tagline": {
+  "en": "Your assistant joins your test server as a real player, opens your menus, clicks, films, and reads in plain words what the screen shows and which texture is broken.",
+  "vi": "Trợ lý vào server thử nghiệm như một người chơi thật, mở menu, bấm nút, quay phim, rồi đọc lại bằng chữ màn hình đang có gì và texture nào bị lỗi."
+ },
+ "what": {
+  "en": "Bots that only speak the protocol see no pictures, and an assistant that cannot see says that everything is fine. MCKit Eyes is the real game with a small mod of ours inside: it draws packs, shaders, dialogs and models exactly like a player's client and answers simple commands. It is built on Fabric. The game files come from Mojang to your own computer; we ship only the mod.",
+  "vi": "Bot thường chỉ nói chuyện bằng gói tin chứ không thấy hình, mà AI không thấy hình thì lúc nào cũng bảo mọi thứ ổn. MCKit Eyes là game thật, bên trong có một mod nhỏ của kit: vẽ pack, shader, dialog, model đúng như máy người chơi và trả lời các lệnh đơn giản. Mod chạy trên Fabric. File game tải thẳng từ Mojang về máy bạn, kit chỉ kèm phần mod."
+ },
+ "prompt": {
+  "en": "Open the shop, buy the sword, and show me what the player sees.",
+  "vi": "Mở shop, mua thử cây kiếm rồi cho mình xem người chơi thấy gì."
+ },
+ "files": [
+  {
+   "file": "downloads/mckit-eyes-1.0.0.jar",
+   "label": {
+    "en": "The mod MCKit Eyes for Fabric 1.21.11",
+    "vi": "Mod MCKit Eyes cho Fabric 1.21.11"
+   },
+   "size": ""
+  }
+ ],
+ "media": [],
+ "install": {
+  "en": [
+   "Nothing by hand: ask your assistant to look at your server in the game. It says how much it downloads and waits for your yes.",
+   "For your own launcher: put the jar into the mods folder of a Fabric 1.21.11 instance."
+  ],
+  "vi": [
+   "Không phải tự cài gì: bảo trợ lý vào game xem server của bạn. Nó nói rõ sẽ tải bao nhiêu và chờ bạn đồng ý.",
+   "Muốn dùng launcher của mình: bỏ file jar vào thư mục mods của một bản Fabric 1.21.11."
+  ]
+ },
+ "how": {
+  "en": [
+   "`screen` lists every slot, button and field of the open window with text, place and state; `click \"Emerald\"` presses it.",
+   "`shot` takes a picture from the eyes, from behind or from a free camera; `film` steps the game picture by picture, so films are smooth on slow computers too.",
+   "`log` names the file behind a missing texture, a broken model or a shader error.",
+   "A test is a short text file: open, click, expect, picture. The report is a page of text and a sheet of pictures."
+  ],
+  "vi": [
+   "`screen` liệt kê từng ô, nút và khung nhập của cửa sổ đang mở, kèm chữ, vị trí và trạng thái; `click \"Emerald\"` là bấm vào đó.",
+   "`shot` chụp từ mắt nhân vật, từ phía sau hoặc bằng camera tự do; `film` cho game chạy từng khung hình nên máy yếu quay vẫn mượt.",
+   "`log` chỉ ra đúng file gây lỗi texture, model hay shader.",
+   "Một bài thử chỉ là file chữ ngắn: mở, bấm, kiểm tra, chụp. Kết quả là một trang báo cáo kèm bảng ảnh."
+  ]
+ },
+ "tested": {
+  "en": [],
+  "vi": []
+ },
+ "limits": {
+  "en": [
+   "Without an account it joins only your own computer and your local network. It refuses other addresses on purpose.",
+   "Use it only on servers you own or may test: clicking programs break the rules of most public servers.",
+   "It needs about 1.3 GB of memory. Linux on ARM is not possible.",
+   "Only for 1.21.11."
+  ],
+  "vi": [
+   "Không có tài khoản thì chỉ vào được máy của bạn và mạng nội bộ. Địa chỉ khác bị từ chối, đây là chủ ý.",
+   "Chỉ dùng trên server của bạn hoặc nơi bạn được phép thử: chương trình tự bấm vi phạm luật của hầu hết server công cộng.",
+   "Cần khoảng 1,3 GB RAM. Không chạy được trên Linux ARM.",
+   "Chỉ dành cho bản 1.21.11."
+  ]
+ }
+}

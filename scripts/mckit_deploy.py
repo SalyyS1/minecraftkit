@@ -277,19 +277,21 @@ def inspect(project: Project, state: dict, server, pack_url: str | None, new_map
         target, fresh = own, not there or new_map
         steps.append(f"upload the spawn world as a new folder {own}" + (f" (the present one is moved aside)" if there and new_map else "") if fresh else f"keep the world {own} that is there already, and renew its data pack")
         if world != own:
-            lines.update({"level-name": own, "level-type": "minecraft\\:flat", "generator-settings": '{"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}', "generate-structures": "false"})
+            lines.update({"level-name": own, "level-type": "minecraft\\:flat", "generator-settings": '{"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}', "generate-structures": "false", "gamemode": "adventure"})
             steps.append(f"make it the main world. The old world {world!r} stays on the server, untouched, but is not loaded any more")
+            steps.append("let players walk, click and fight but not break or place blocks (gamemode=adventure), so that nobody digs up the spawn")
     else:
         target, fresh = world, False
         steps.append(f"put the data pack into the present world {world!r}")
-    jars = files_in(project.root / project.results / "plugins")
+    ours = project.root / project.results / "plugins"
+    jars = [f.relative_to(ours).as_posix() for f in files_in(ours)]    # jars, and the settings that belong to them
     if jars:
-        steps.append("put into plugins/: " + ", ".join(j.name for j in jars))
+        steps.append("put into plugins/: " + ", ".join(sorted({j if "/" not in j else j.split("/")[0] + "/ (settings)" for j in jars})))
     if pack_url:
         lines.update({"resource-pack": pack_url.replace(":", "\\:", 1), "resource-pack-sha1": sha})
         steps.append("set the resource pack link")
     lines = {k: v for k, v in lines.items() if now.get(k) != v}
-    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if server.power else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": [j.name for j in jars], "pack_url": pack_url}
+    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if server.power else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": jars, "pack_url": pack_url}
     plan["code"] = digest(json.dumps({k: v for k, v in plan.items() if k != "running"}, sort_keys=True), text)[:6]
     return plan
 
@@ -330,6 +332,11 @@ def halt(server) -> None:
             raise Stop("The server did not stop within two minutes, so nothing was changed.", "Ask the user to look at the console of the panel. Never use kill on a world that is being saved.")
 
 
+def flat(path: str) -> str:
+    """A name for a file that was moved out of its folder: two plugins may both have a config.yml."""
+    return path.strip("/").replace("/", "--") if path.count("/") > 2 else posixpath.basename(path)
+
+
 def act(project: Project, state: dict, server, plan: dict) -> int:
     record = {"when": time.strftime("%Y-%m-%d %H:%M"), "aside": f"mckit-before-{time.strftime('%Y%m%d-%H%M%S')}", "moved": [], "added": [], "server": plan["server"]}
     note = private() / f"{project.ns}.last.json"
@@ -350,8 +357,9 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
     def put_aside(path: str) -> None:
         folder, name = posixpath.split(path)
         if name in server.list(folder):
-            server.move(path, f"{aside}/{name}")
-            record["moved"].append([path, f"{aside}/{name}"])
+            kept = f"{aside}/{flat(path)}"
+            server.move(path, kept)
+            record["moved"].append([path, kept])
             write_json(note, record)
     try:
         say("Uploading ...")
@@ -371,15 +379,25 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
             put_aside(f"{folder}/{ns}-data.zip")
             record["added"].append(f"{folder}/{ns}-data.zip")
             server.upload(folder, f"{ns}-data.zip", (results / f"{ns}-data.zip").read_bytes())
+        made: list[str] = []
         for name in plan["jars"]:
-            put_aside(f"/plugins/{name}")
-            record["added"].append(f"/plugins/{name}")
-            server.upload("/plugins", name, (results / "plugins" / name).read_bytes())
+            inside, file = posixpath.split(f"/plugins/{name}")
+            for i in range(3, inside.count("/") + 2):                   # /plugins/Name, /plugins/Name/more
+                sub = "/".join(inside.split("/")[:i])
+                if posixpath.basename(sub) not in server.list(posixpath.dirname(sub)):
+                    server.folder(sub)
+                    if not any(sub.startswith(m + "/") for m in made):  # a new folder is taken out again as a whole
+                        made.append(sub)
+                        record["added"].append(sub)
+            if not any(inside == m or inside.startswith(m + "/") for m in made):
+                put_aside(f"/plugins/{name}")
+                record["added"].append(f"/plugins/{name}")
+            server.upload(inside, file, (results / "plugins" / name).read_bytes())
         write_json(note, record)
         if plan["lines"]:
             server.write("/server.properties", change_lines(server.read("/server.properties"), plan["lines"]))
         if not server.power:
-            say(f"\nUploaded. Now the user starts the server in the panel of the host" + (f" and types into its console once: function {ns}:map/setup" if plan["fresh"] else "") + f".\nWhen something is wrong: stop it, then {command('deploy --rollback')}")
+            say(f"\nUploaded. Now the user starts the server in the panel of the host" + ("; the first start places the arrival point and the figures by itself" if plan["fresh"] else "") + f".\nWhen something is wrong: stop it, then {command('deploy --rollback')}")
             return 0
         say("Starting ...")
         server.signal("start")
@@ -423,7 +441,7 @@ def roll_back(project: Project, server) -> int:
     for path in record["added"]:                                        # nothing is deleted: a world somebody played in could be wanted later
         folder, name = posixpath.split(path)
         if name in server.list(folder):
-            server.move(path, f"{bin_}/{name}")
+            server.move(path, f"{bin_}/{flat(path)}")
     for old, kept in reversed(record["moved"]):
         server.move(kept, old)
     server.write("/server.properties", server.read(f"{aside}/server.properties"))

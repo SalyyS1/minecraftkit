@@ -192,6 +192,30 @@ def mix(*pairs, size=3.0, seed=0):
     return pick
 
 
+def enclosed(free) -> np.ndarray:
+    """Cells of a flat mask that no path of straight steps joins with its border: ponds, courtyards, holes."""
+    out = np.zeros_like(free)
+    out[0], out[-1], out[:, 0], out[:, -1] = free[0], free[-1], free[:, 0], free[:, -1]
+    while True:
+        more = grow(out, 1) & free
+        if (more == out).all():
+            return free & ~out
+        out = more
+
+
+def grow(mask, steps: int) -> np.ndarray:
+    """A flat mask, wider by a number of straight steps."""
+    out = mask.copy()
+    for _ in range(steps):
+        more = out.copy()
+        more[1:] |= out[:-1]
+        more[:-1] |= out[1:]
+        more[:, 1:] |= out[:, :-1]
+        more[:, :-1] |= out[:, 1:]
+        out = more
+    return out
+
+
 class Map:
     """Block grid indexed [y, z, x]. Public coordinates: x and z centred on 0, y from 0 up."""
 
@@ -208,6 +232,7 @@ class Map:
         self.biome = "minecraft:plains"
         self.ceiling = None                                   # see level()
         self.outside = 0                                      # blocks written beyond the border and lost
+        self.over, self.wants = 0, 0                          # how many of them were above the top, and the height that would hold them
         self.data: dict[tuple[int, int, int], dict] = {}      # block entity data by map position: signs, banners, books, shelves
         self.entities: list[tuple[float, float, float, float, str, dict]] = []   # x, y, z, yaw, id, nbt: see save_entities()
         self.carved = np.zeros(self.a.shape, bool) if module else None
@@ -242,7 +267,9 @@ class Map:
         """Write many cells (map coordinates). block: a state or a mix(). keep skips filled cells; only = set of names to replace."""
         xs, ys, zs = (np.asarray(v).astype(int).ravel() for v in np.broadcast_arrays(xs, ys, zs))
         ok = (ys >= 0) & (ys < self.h) & (zs >= self.z0) & (zs < self.z0 + self.d) & (xs >= self.x0) & (xs < self.x0 + self.w)
-        self.outside += 0 if block == "air" else int((~ok).sum())
+        if block != "air" and not ok.all():
+            self.outside += int((~ok).sum())
+            self._above(ys[(ys >= self.h) & (xs >= self.x0) & (xs < self.x0 + self.w) & (zs >= self.z0) & (zs < self.z0 + self.d)])
         xs, ys, zs = xs[ok], ys[ok], zs[ok]
         index = (ys, zs - self.z0, xs - self.x0)
         if keep or only is not None:
@@ -265,7 +292,10 @@ class Map:
         """One block. data = block entity content, for example sign_text("Shop")."""
         x, y, z = round(x), round(y), round(z)
         if not self.inside(x, y, z):
-            self.outside += block != "air"
+            if block != "air":
+                self.outside += 1
+                if y >= self.h and self.inside(x, 0, z):
+                    self._above(np.array([y]))
             return
         i = (y, z - self.z0, x - self.x0)
         if keep and (self.a[i] or self.rooms[i]):
@@ -278,6 +308,18 @@ class Map:
             self.carved[i] = block == "air"
         if data is not None:
             self.data[(x, y, z)] = data
+
+    def _above(self, ys):
+        if len(ys):
+            self.over, self.wants = self.over + len(ys), max(self.wants, int(ys.max()) + 1)
+
+    def raise_top(self, height: int):
+        """More empty room above. What is built stays where it is."""
+        more = min(384, height) - self.h                      # a world has 384 blocks from bottom to top
+        if more > 0:
+            up = lambda a: None if a is None else np.concatenate([a, np.zeros((more, self.d, self.w), a.dtype)])      # noqa: E731
+            self.a, self.rooms, self.carved = up(self.a), up(self.rooms), up(self.carved)
+            self.h += more
 
     def box(self, x1, y1, z1, x2, y2, z2, block, hollow=False, keep=False, only=None):
         x1, x2, y1, y2, z1, z2 = (round(v) for v in (*sorted((x1, x2)), *sorted((y1, y2)), *sorted((z1, z2))))
@@ -555,15 +597,19 @@ class Map:
         return level
 
     def stamp(self, other: "Map", x, y, z, turn=0, keep=False):
-        """Copy another map in with its centre at x, z and bottom at y, turned clockwise by quarter turns."""
+        """Copy another map in with its centre at x, z and bottom at y, turned clockwise by quarter turns. A map that is too low
+        for it grows; what lies beyond the sides is lost and counted in `outside`."""
         a, table = other.a, [self.id(rotate(p, turn)) for p in other.palette]
         a = np.array(table, np.uint16)[a]
         ys, zs, xs = np.nonzero(other.a)
+        if len(ys) and self.carved is None:                                   # a taller tower must not lose its roof
+            self.raise_top(int(ys.max()) + round(y) + 3)
         cx, cz = xs + other.x0, zs + other.z0
         for _ in range(turn % 4):
             cx, cz = -cz, cx
         px, py, pz = cx + round(x), ys + round(y), cz + round(z)
         ok = (py >= 0) & (py < self.h) & (px >= self.x0) & (px < self.x0 + self.w) & (pz >= self.z0) & (pz < self.z0 + self.d)
+        self.outside += int((~ok & (py >= 0)).sum())                          # a foundation that goes below the bottom is no loss
         i = (py[ok], pz[ok] - self.z0, px[ok] - self.x0)
         v = a[ys[ok], zs[ok], xs[ok]]
         if keep:
@@ -718,6 +764,11 @@ class Map:
             for name, most in (("snow", 11), ("ice", 10)):
                 report((np.array([n == name for n in names])[self.a]) & (light > most), "will melt beside a lamp")
         report(still & gives[under] & (np.arange(self.h)[:, None, None] > 0), "water will drop")
+        out += self._open_floor()
+        if self.over > 60:
+            out.append(f"cut off at the top: {self.over} blocks are higher than the map ({self.h}): make room with new_map(height={self.wants + 2}) or Map(width, {self.wants + 2}, depth)")
+        called = [str((tags.get("CustomName") or {}).get("text", "")) for *_, kind, tags in self.entities if kind.endswith("mannequin") and isinstance(tags.get("CustomName"), dict)]
+        out += [f"{called.count(n)} figures are called {n}: give each its own name" for n in sorted(set(called)) if n and called.count(n) > 1]
         for x, y, z, _yaw, kind, tags in self.entities:                       # figures are drawn black inside a block
             tall = 1.8 * next((a["base"] for a in tags.get("attributes", ()) if a.get("id", "").endswith("scale")), 1.0) if kind.endswith("mannequin") else 0
             for k in range(math.ceil(tall)):
@@ -727,6 +778,21 @@ class Map:
                     out.append(f"figure stands inside a block: {n} at {at[0]} {at[1]} {at[2]}")
                     break
         return out
+
+    def _open_floor(self) -> list[str]:
+        """Holes in the ground through which players fall out of the world. The gaps between islands joined by bridges are none."""
+        if self.carved is not None or min(self.w, self.d) < 40:
+            return []
+        solid = np.array([i > 0 and not _PLANTS.search(p.partition("[")[0]) for i, p in enumerate(self.palette)])
+        thick = sum((solid[row]).astype(np.int16) for row in self.a) >= 4      # a deck is thinner
+        ground = grow(~grow(~thick, 3), 3) & thick                             # without piers and narrow walls
+        if "spawn" in self.marks:                                              # banks of cloud far below are no ground either
+            ground &= self.h - np.argmax((self.a > 0)[::-1], 0) > self.marks["spawn"][1] - 12
+        hole = enclosed(~ground) & ~(self.a > 0).any(0)
+        if not hole.any():
+            return []
+        z, x = np.argwhere(hole)[hole.sum() // 2]
+        return [f"open to the void: {int(hole.sum())} columns in the middle of the map have no ground, for example at {x + self.x0} {z + self.z0}; players fall out of the world there"]
 
     def _loose(self, report, names):
         """Attached blocks whose support is missing, and beds, doors and tall plants with only one half."""

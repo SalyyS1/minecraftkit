@@ -74,8 +74,8 @@ A trigger keeps the first hex digit of each channel, the **tint**, and uses the 
 | HUD line | effect, `0` = none | slot | source |
 
 Effects: `1` wave, `2` shake, `3` rainbow, `4` shine, `5` pulse, `6` glitch, `7` type, `8` bounce, `9` gradient, `A` outline, `B` fire, `C` frost, `D` neon, `E` swing.
-Slots: `0` top_left, `1` top, `2` top_right, `3` left, `4` center, `5` right, `6` bottom_left, `7` bottom, `8` bottom_right (4 pixels from the edge), `9` corner (0 pixels), then your own.
-Sources: `1` action bar, `2` title, `3` subtitle, `4` `6` `7` `8` boss bar 1 to 4.
+Slots: `0` top_left, `1` top, `2` top_right, `3` left, `4` center, `5` right, `6` bottom_left, `7` bottom, `8` bottom_right (4 pixels from the edge), `9` corner (0 pixels), then your own. Minimap and wardrobe always use `D` to `F`.
+Sources: `1` action bar, `2` title, `3` subtitle, `4` `6` `7` `8` boss bar 1 to 4, `9` action bar or any boss bar (`source="bar"`), for a bar whose place in the stack is unknown.
 
 White `#FFFFFF` with wave is `#F1F0FD`. Gold `#FFAA00` at top_right from the action bar is `#F0A201`. `core_shader_kit.py trigger --tint gold --slot top_right` prints it.
 
@@ -88,7 +88,7 @@ White `#FFFFFF` with wave is `#F1F0FD`. Gold `#FFAA00` at top_right from the act
 
 **Placed glyphs (images, gauges, overlays).** Four pixels at each corner of the glyph, alpha 5 of 255, hold slot, offset and size. The vertex shader reads them and puts the quad there. So it does not matter which line carries the glyph or what else is in the line, and it works at every GUI scale and window shape. Sizes are GUI pixels.
 
-Extra marker pixels may follow (`stamp(..., ext=[(r, g, b), ...])`), when a glyph kind needs more numbers. `core_shader_gl.render_line` draws several glyphs of one line offline, also with a camera in the world.
+Extra marker pixels may follow (`stamp(..., ext=[(r, g, b), ...])`), when a glyph kind needs more numbers. `core_shader_gl.render_line` draws several glyphs of one line offline, also with a camera in the world. `core_shader_gl.render_armour` draws worn clothes on the boxes of the game with the real `core/entity`.
 
 **HUD text** has no such marks, because every letter sits somewhere else. The shader only moves the whole line by a fixed distance, which has two consequences:
 1. The `source` must be right, because the game draws each source at another height and scale. Titles arrive 4 times too big and are scaled back.
@@ -310,7 +310,7 @@ Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, t
 | All packs gone, vanilla look | One shader failed to compile. Read the client log, run `check --compile` |
 | Letters move, shadow stays | No `shadow_color` |
 | HUD line stands beside its slot | Total width is not zero, or the wrong source |
-| Final pack lost its shaders or its dialogs | One tool cleared the folder of the other. Separate folders, `--merge` last |
+| Final pack lost its shaders or its dialogs | One tool cleared the folder of the other. Separate folders, `--merge` last. Only `hud_map.py` and `wardrobe_kit.py` may share a folder with other parts |
 | Glyph shows as a box or as a normal picture in the text | Font is not `mck:hud`, or an image optimiser removed the marker pixels |
 | RCON closes the connection | One RCON command holds 1446 bytes. Put long components in a function |
 | Dissolve turns the item black | The tint colours the whole texture. The effect must use light without tint; the kit does |

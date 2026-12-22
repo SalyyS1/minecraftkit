@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import functools
 import http.server
 import io
 import json
@@ -21,7 +20,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-SITE = Path(__file__).resolve().parents[1] / "site"
+VIEWER = Path(__file__).resolve().parent / "viewer.js"                          # the same file draws the models on the website
 PAGE = """<!DOCTYPE html><style>html,body,#v{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style><div id=v></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">import {Viewer} from '/viewer.js';
@@ -46,8 +45,6 @@ def main() -> None:
     parser.add_argument("--sky", default="#1b1d29")
     parser.add_argument("--ground", default="#262a3a")
     args = parser.parse_args()
-    if not (SITE / "viewer.js").is_file():
-        parser.error("site/viewer.js is missing; run this from a clone of the repository")
     from playwright.sync_api import sync_playwright
 
     width, height = (int(n) for n in args.size.split("x"))
@@ -56,9 +53,9 @@ def main() -> None:
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def do_GET(self) -> None:
-            content = {"/": (page_html, "text/html"), "/model.bbmodel": (model, "application/json")}.get(self.path)
+            content = {"/": (page_html, "text/html"), "/model.bbmodel": (model, "application/json"), "/viewer.js": (VIEWER.read_bytes(), "text/javascript")}.get(self.path)
             if content is None:
-                return super().do_GET()
+                return self.send_error(404)
             self.send_response(200)
             self.send_header("Content-Type", content[1])
             self.send_header("Content-Length", str(len(content[0])))
@@ -68,7 +65,7 @@ def main() -> None:
         def log_message(self, *_: object) -> None:
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(SITE)))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as play:
         browser = play.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])

@@ -57,12 +57,13 @@ def main() -> int:
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path != "/film":
+            own = {"/film": (PAGE.encode(), "text/html"), "/viewer.js": ((ROOT / "scripts" / "viewer.js").read_bytes(), "text/javascript")}.get(self.path)
+            if own is None:
                 return super().do_GET()
             self.send_response(200)
-            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Type", own[1])
             self.end_headers()
-            self.wfile.write(PAGE.encode())
+            self.wfile.write(own[0])
 
         def log_message(self, *_: object) -> None:
             pass

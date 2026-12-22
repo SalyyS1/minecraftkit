@@ -27,7 +27,7 @@ Do not calculate glyph positions by hand. If the kit cannot do something, extend
 | Card or picture of any size that can be clicked | `card`, `image`, `hotspot` with `click`, drawn as glyphs in the **body** | Mouse only; Tab does not reach it. Offer a real button for everything important |
 | Real button with your own face, reachable with Tab | `buttons` (`style: art`) | Always 20 px high. The face covers the vanilla sprite except its 1 px border, which still lights up on hover |
 | All vanilla buttons, sliders, fields restyled | `widgets: THEME` | Changes every screen while the pack is active: options, chat settings, other menus |
-| Number, name, balance | `live` | Needs one free text line of its own |
+| Number, name, balance | `live` | Needs one free text line of its own; with `"font": "pixel"` it can share the line with tabs or a `state` |
 | Progress bar, locked/open/done, equipped or not | `bar` with `score`, `state` | One picture per step |
 | Talking NPC portrait | `portrait` with a character from `portrait_kit.py` | 64x64; costs 11 px of page height; one vanilla item model file is overridden |
 | Your own animated picture | `item` with `frames` | Same, squares of 64 px at most |
@@ -50,6 +50,7 @@ With a material:
 - `{"type": "player", "x": 50, "y": 47, "size": 40}` is the head of the player who opened the page, in 3D. The name is then in storage: `{"type": "live", "storage": "NS:ui me", "x": 70, "y": 98}`.
   Its middle can be 80 px from the middle of the window at most, and such a page is live, so it cannot be a tag page.
 - `{"type": "title", "text": "Boss", "ramp": "gold", "scale": 2}` writes the letters of the sign anywhere. They know Latin and Vietnamese; other titles fall back to a plain plate.
+  The capitals begin 9 px below its `y` and are 10 px high (18 and 20 with `scale` 2); the room above is for accents.
 - A short window near the content looks better than an empty one: `size [300, 177], top 30` for a conversation without a line above it.
 - With `widgets` in the same theme the buttons of a page are the vanilla sprites themselves, so they react to the mouse and to Tab. A button with its own `ramp` or `theme` gets a face that covers the sprite.
 
@@ -132,8 +133,12 @@ Any text is a string or one string per language: `{"en": "Shop", "vi": "Tiệm"}
 (0 dark, 5 light). A theme is a name (`dialog_styles.py list`) or `{"base": "neutral", "accent": "#12CB9F"}` with `frame deep accent page emblem deep_level`.
 
 Letters: `body` is the vanilla font moved to the wanted height; it refers to textures that every client has. `pixel`, used for titles and buttons, covers
-Latin with all Vietnamese letters; a text with other letters switches to `body` by itself. Chinese, Japanese and Korean letters cannot be
-moved: such texts snap to the 9 px line grid, so plan rows 9 or 18 px apart.
+Latin with all Vietnamese letters, `thick` is the same with strokes of 2 px; a text with other letters switches to `body` by itself. Chinese, Japanese and
+Korean letters cannot be moved: such texts snap to the 9 px line grid, so plan rows 9 or 18 px apart.
+
+**"The letters are too small" ("chữ hơi nhỏ")**: put `"text_size": "large"` at the top level or on a page. Every text that has room becomes twice as high, the
+others and the buttons (always 20 px high) get thick letters; nothing is allowed to touch anything. For one text write `"size": "large"`: capitals 14 px, lines 20 px apart.
+There is no size between, because a pixel cannot be cut. Say it to the player too: Options, Video Settings, GUI Scale enlarges everything.
 
 ### Page
 
@@ -154,11 +159,11 @@ moved: such texts snap to the 9 px line grid, so plan rows 9 or 18 px apart.
 
 | Type | Own fields |
 |---|---|
-| `text` | `text`, `w` (wraps), `align`, `font` (`body` = vanilla letters, `pixel` = heading font), `color`, `shadow`, `leading`, `effect`, `tint` |
+| `text` | `text`, `w` (wraps), `align`, `size` (`large`), `font` (`body` = vanilla letters, `pixel` = heading font, `thick`), `color`, `shadow`, `leading`, `effect`, `tint` |
 | `card` | `w h`, `look` (`page deep accent chosen locked`), `elements` inside it, `click`, `tooltip` |
 | `panel`, `ribbon`, `plate`, `slot`, `icon`, `line`, `bubble` | Ready art in the style of the page; `plate` is a button face, `bubble` has a `tail` (left right none), `panel` and `bubble` a `body` (page deep) |
 | `map` | `w h`, `options` of `pack_art.land_map`: `ground water seed marks route dunes` |
-| `image` | `image`: PNG path or Pillow image |
+| `image` | `image`: PNG path, Pillow image, or `"item:frostfang"`: the item as the pack of the same project draws it (`../pack/pack.json`, another file with the top-level field `items`). Weapons are 32x32, other items 16x16, 3D helmets 24x24 |
 | `hotspot` | `w h`, `click`, `tooltip`: invisible, over art that is already there |
 | `live` | `x` is the **centre**; `score` (`objective` or `#holder objective`) or `storage`; `prefix`, `suffix` |
 | `bar` | `w h ramp ticks`; `value` 0..1 for a still one, or `score`, `max`, `steps` |
@@ -266,12 +271,12 @@ The older form, or the parts one by one:
 
 - `widgets` takes a theme, or `true` for the colours of the style. `style` and `theme` inside `escape` override the ones of the pages.
 - Labels come from the language files (`menu.returnToGame`, `gui.advancements`, `gui.stats`, `menu.options`, `menu.playerReporting`, `menu.disconnect`, `menu.game` ...).
-  A language you do not write keeps its vanilla text **and loses the window**, because the window is part of a label
-  (follows from how language files load; the test client had no third language to show it).
+  The window is part of a label, and the label follows the language chosen in the player's own game, not the one of your server. So the kit writes the
+  labels for all common languages: English players see the first language of the project when it has no `en`, all others see `en` or the first one.
 - The window behind the buttons is a glyph in the label of the *first* button: that label is drawn after its own button and before all
   others. It has a hole where the first button is. This stays in place at every GUI size, unlike the title, which is fixed at y 40 while the
   buttons move. Set `title` to `""` and put the name into the window.
-- Most buttons show 94 px of text, the first and the last 200. The kit measures every label with its icon and prints a `check:` line; longer
+- Most buttons show 94 px of text, beside a big icon about 68, the first and the last 200. The kit measures every label with its icon and prints a `check:` line; longer
   ones scroll sideways. The preview folder has `escape-<language>.png`.
 - The panel is 244x186 and starts 20 px left of and 58 px above the first button; rows are 24 px apart.
 - Language strings use the font `minecraft:default`, so these glyphs live there: the kit uses U+E810 to U+E8FF. Other packs must keep out.
@@ -322,7 +327,7 @@ the other guide for the code. Give buttons `{"custom": "ns:id", "inputs": true}`
 | Capital Đ reads as B, 4 as H | Pixel letters too small to be told apart. Read real words in every language at scale 2 |
 | White frame around the page after a click | Focus outline of the body after a click on an empty spot. It stays until the next page; vanilla does the same |
 | Text on a light card looks bold | A shadow in the same dark colour. Dark text gets no shadow |
-| Card text runs out of its card in one language | Read the `check:` lines; they are computed per language |
+| Text covers a price, an icon or the edge of its card | Read the `check:` lines: they name both elements and their pixels, per language, with a six-digit number for every live score |
 | Bonuses vanish after death | Attribute modifiers from `/attribute` are lost; apply them again after the respawn |
 | A head without a face | `rotation` of the skull turned away; the front is at y 25 to 45, not at 205 |
 | Edited static page looks the same | Dialog files load when the world starts |
@@ -335,4 +340,4 @@ the other guide for the code. Give buttons `{"custom": "ns:id", "inputs": true}`
 4. The same client without the pack: every page readable, every action reachable.
 5. Every language on every page. Read headings aloud from the screenshot.
 6. Search the client log for "Unable to load font", "Missing" and your namespace.
-7. ESC menu: hover the first button, open options, change the language to one you did not write.
+7. ESC menu: hover the first button, open options, change the language of the game to one you did not write: window and labels must stay.

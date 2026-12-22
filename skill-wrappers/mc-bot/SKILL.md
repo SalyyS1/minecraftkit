@@ -1,6 +1,6 @@
 ---
 name: mc-bot
-description: "Run headless Minecraft Java players against a test server: scripted scenarios for one or many bots (join, login prompts, walk, formations, chat, commands, menus, containers, rejoin), assertions on chat, inventory, position and server replies, join and load tests, and JSON or HTML reports. Use whenever automated players, bot tests, gameplay checks without a client, or load tests with many players are requested."
+description: "Run headless Minecraft Java players against your own test server: scripted scenarios for one or many bots (join, login prompts, walk, formations, chat, commands, menus, containers, rejoin), assertions on chat, inventory, position and server replies, join and load tests, JSON or HTML reports, and a real test client that an assistant can look through and click with, for pictures of menus, packs and maps. Vietnamese: cho 30 bot vào thử, test tải, vào game chụp hình thử. Use whenever automated players, bot tests, gameplay checks, in-game screenshots or load tests are requested. Not for Discord bots, fake player counts or other people's servers."
 ---
 
 # Headless Minecraft Bots
@@ -8,7 +8,8 @@ description: "Run headless Minecraft Java players against a test server: scripte
 `KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
 You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
 
-Bots prove what the server does with real connections. They do not see graphics; use a real client for looks.
+Bots prove what the server does with real connections. They do not see graphics. For looks, clicks and pictures use the real client of
+`KIT/references/ai-test-client.md` (`scripts/ai_client.py`).
 
 ## Workflow
 

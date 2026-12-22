@@ -4,6 +4,8 @@ import contextlib
 import copy
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,6 +25,9 @@ import pack_art as art  # noqa: E402
 import pack_check  # noqa: E402
 import pack_items  # noqa: E402
 import pack_kit  # noqa: E402
+import pack_screens  # noqa: E402
+import pack_skin  # noqa: E402
+import pixel_lint  # noqa: E402
 import pack_vfx  # noqa: E402
 import pack_weapons  # noqa: E402
 from pack_kit import Kit, KitError  # noqa: E402
@@ -277,7 +282,7 @@ class ReadyHudTests(unittest.TestCase):
         self.assertIn('{"translate":"mck.skin","fallback":"%2$s","with":[{"text":"","extra":[{"nbt":"view.hp","storage":"demo:hud","interpret":true}]},{"text":"HP"}]}', bar)
         draw = kit.dat["data/demo/function/hud/draw.mcfunction"].decode()
         self.assertIn('"extra":[{"text":"L","font":"x:logo"},{"text":"","font":"x:n","color":"gold","extra":[{"text":"<"},{"nbt":"view.gold","storage":"demo:hud"},{"text":">"}]}]', draw)
-        self.assertIn("Health 0.200000", draw)                         # four steps for twenty points
+        self.assertIn("Health 40", draw)                               # four steps, ten times finer, divided by the player's own maximum
         load = kit.dat["data/demo/function/hud/load.mcfunction"].decode()
         self.assertIn('glyph.gold_1 set value ["-","a"', load)
         self.assertIn('view.gold set value "_-"', load)
@@ -442,6 +447,153 @@ class ThemeTests(unittest.TestCase):
 
 def advance_spaces(glyphs, text):
     return advance(glyphs, text)
+
+
+class HudLifeTests(unittest.TestCase):
+    """The HUD of the looks that hide the hearts of the game: it has to be there, whole and readable, for everybody and always."""
+
+    @staticmethod
+    def kit(hud):
+        kit = Kit("demo")
+        kit.interface("autumn", hud=hud)
+        return kit.finish()
+
+    def test_hud_survives_an_empty_server(self):
+        for hud in ("cells", "orbs"):
+            kit = self.kit(hud)
+            text = lambda name: kit.dat[f"data/demo/function/hud/{name}.mcfunction"].decode()
+            loop = text("loop").splitlines()
+            self.assertEqual(loop[0], "schedule function demo:hud/loop 20t replace")            # without any condition
+            self.assertIn("schedule function demo:hud/loop 1t replace", text("load"))
+            self.assertIn("function demo:hud/load", kit.dat["data/demo/function/load.mcfunction"].decode())
+            self.assertIn("execute as @a[tag=!demo.hud,tag=!demo.hud_off] at @s run function demo:hud/show", loop)
+            self.assertIn("tag @s add demo.hud_off", text("hide"))
+            self.assertIn("tag @s remove demo.hud_off", text("show"))
+
+    def test_the_hud_makes_way_for_a_message(self):
+        kit = self.kit("cells")
+        draw, load = (kit.dat[f"data/demo/function/hud/{n}.mcfunction"].decode() for n in ("draw", "load"))
+        self.assertIn("scoreboard players set @s demo.hud_pause 8", kit.dat["data/demo/function/hud/pause.mcfunction"].decode())
+        self.assertIn("execute unless score @s demo.hud_pause matches 1.. run title @s actionbar", draw)
+        self.assertIn("scoreboard players remove @s demo.hud_pause 1", draw)
+        self.assertIn("scoreboard objectives add demo.hud_pause dummy", load)
+
+    def test_a_hud_beside_the_hearts_waits_for_show(self):
+        kit = Kit("demo")
+        kit.hud([{"id": "mana", "gauge": [60, 8], "x": 0, "bottom": 60, "source": "score:mana"}])
+        loop = kit.finish().dat["data/demo/function/hud/loop.mcfunction"].decode()
+        self.assertTrue(loop.startswith("schedule function demo:hud/loop 20t replace"))
+        self.assertNotIn("hud/show", loop)
+
+    def test_more_than_ten_hearts_and_golden_hearts_can_be_seen(self):
+        for hud in ("cells", "orbs"):
+            kit = self.kit(hud)
+            draw = kit.dat["data/demo/function/hud/draw.mcfunction"].decode()
+            self.assertIn("attribute @s minecraft:max_health get 10", draw)
+            self.assertIn("data get entity @s AbsorptionAmount", draw)
+            life, extra = kit._gauges["look_life"], kit._gauges["look_extra"]
+            self.assertGreater(len(extra["chars"]), 10)
+            self.assertEqual(kit.strings["hud"]["look_life"]["before"], kit.strings["hud"]["look_extra"]["before"])
+        nothing, some = (pack_skin.cells(82, 13, v, "gold", overlay=True, icon="heart") for v in (0, .4))
+        self.assertFalse(nothing.px)
+        self.assertTrue(some.px)
+
+    def test_level_number_has_a_place_of_its_own(self):
+        """The game writes up to three digits in the middle: 11 px to both sides stay free of bars that reach down to it."""
+        for hud in ("cells", "orbs"):
+            for part in pack_skin.look_parts(hud, "autumn", "timber"):
+                w, h = part["cells"] if "cells" in part else (part["orb"] + 12,) * 2
+                if part["bottom"] - max(h, 13) < 36:                      # the number stands 27 to 36 px above the edge
+                    self.assertTrue(part["x"] + w <= -11 or part["x"] >= 11, part)
+
+    def test_vietnamese_compass(self):
+        north = [pack_kit.compass(120, 180, "autumn", letters) for letters in ("NESW", "BĐNT")]
+        self.assertNotEqual(north[0].image().tobytes(), north[1].image().tobytes())
+        with self.assertRaises(KitError):
+            pack_kit.compass(120, 0, "autumn", "NS")
+
+
+class ColourTests(unittest.TestCase):
+    def test_every_ramp_climbs_in_steps_that_can_be_seen(self):
+        made = {c: art.make_ramp(c) for c in ("#E8641B", "#FFA02E", "#F2B134", "#FFD968", "#F5F5F5", "#C9C92E", "#2B6CB0", "#8A5A2B")}
+        for name, steps in {**art.RAMPS, **made}.items():
+            light = [art._oklab(c)[0] for c in steps]
+            for a, b in zip(light, light[1:]):
+                self.assertGreater(b - a, 0.053, f"{name}: {steps}")
+
+    def test_orange_goes_to_brown_and_red_stays_red(self):
+        for colour in ("#E8641B", "#F08A24", "#FFA02E", "#F2B134"):
+            for r, g, b in art.make_ramp(colour)[:3]:
+                self.assertGreater(g, b, f"{colour} turns to wine red")
+                self.assertGreater(g, .25 * r, f"{colour} turns to wine red")
+        r, g, b = art.make_ramp("#C8102E")[1]
+        self.assertGreater(b, g)
+
+    def test_a_light_colour_is_in_its_ramp(self):
+        for colour in ("#FFD968", "#F5F5F5", "#E8641B"):
+            self.assertIn(tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5)), art.make_ramp(colour))
+
+
+class ScreenTextTests(unittest.TestCase):
+    BIG = {"shop": {"goods": [{"item": "minecraft:bread", "price": 999999, "rarity": r} for r in ("common", "uncommon", "rare", "epic", "legendary", "mythic")], "purse": 999999},
+           "profile": {"level": 999, "stats": [[i, n, .5, 99999] for i, n in (("heart", "Health"), ("sword", "Attack"), ("shield", "Armour"), ("stamina", "Speed"), ("star", "Mana"))]}, "skills": {"points": 999999}, "crate": {"keys": 999999}}
+
+    def test_words_keep_clear_of_frames_neighbours_and_the_slot_highlight(self):
+        for more in ({}, self.BIG):
+            kit = Kit("demo")
+            for name in pack_screens.SCREENS:
+                kit.menu(name, screen=name, theme="undead", style="bone", **more.get(name, {}))
+            for menu, words in kit.words.items():
+                rows = kit.strings["menus"][menu]["rows"]
+                for i, (lang, text, x0, y0, x1, y1) in enumerate(words):
+                    self.assertTrue(6 <= x0 and x1 <= 170, f"{menu}: {text} {x0}..{x1} runs into the frame")
+                    in_cell = (y0 - 17) % 18
+                    if 17 <= y0 < 17 + 18 * rows and not (menu == "quests" and x0 == 98):          # a paragraph runs across the cells
+                        self.assertTrue(2 <= in_cell <= 9, f"{menu}: {text} lies under the slot highlight ({in_cell})")
+                    for lang2, other, a, b, c, d in words[i + 1:]:
+                        if lang == lang2 or not lang or not lang2:
+                            self.assertFalse(x0 < c + 1 and a < x1 + 1 and y0 < d + 1 and b < y1 + 1, f"{menu}: {text} touches {other}")
+
+    def test_prices_are_shortened_only_when_long(self):
+        self.assertEqual([pack_screens.short_number(v) for v in (5, 2500, 12500, 12000, 125000, 999999, 1250000, "free")], ["5", "2500", "12.5K", "12K", "125K", "999K", "1.2M", "free"])
+
+    def test_one_language_has_no_words_of_another(self):
+        kit = Kit("demo")
+        for name in pack_screens.SCREENS:
+            kit.menu(name, screen=name, theme="autumn", style="auto", words="vi_vn")
+        kit.finish()
+        self.assertEqual([p for p in kit.res if "/lang/" in p], ["assets/demo/lang/en_us.json"])
+        texts = json.loads(kit.res["assets/demo/lang/en_us.json"])
+        self.assertEqual(texts["menu.demo.skills_node1"], "Lưỡi kiếm sắc")
+        english = {en for en, _ in pack_screens.WORDS.values()} | set(pack_screens.VIETNAMESE)
+        self.assertEqual({k: v for k, v in texts.items() if v in english}, {})
+
+
+class ToolTests(unittest.TestCase):
+    def test_examples_can_be_written_by_a_western_windows_console(self):
+        for tool, more in (("pack_kit.py", ("--theme", "interface")), ("pack_kit.py", ()), ("dialog_kit.py", ("teahouse",))):
+            run = subprocess.run([sys.executable, "-B", str(Path(pack_kit.__file__).parent / tool), "example", *more], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+            self.assertEqual(run.returncode, 0, run.stderr[-300:])
+            json.loads(run.stdout.decode("utf-8"))
+
+    def test_the_letters_of_the_game_can_follow(self):
+        kit = Kit("demo")
+        kit.interface("autumn", letters=True)
+        font = json.loads(kit.res["assets/minecraft/font/default.json"])
+        self.assertIn("demo:font/game_letters.png", [p.get("file") for p in font["providers"]])
+        self.assertIn("assets/demo/textures/font/game_letters.png", kit.res)
+
+    def test_one_item_as_a_picture(self):
+        pack = {"weapons": {"blade": {"kind": "sword", "effect": "hit"}}, "armour": {"set": {"style": "plate", "helmet": "crown"}}, "animated": {"orb": {"draw": "orb"}}}
+        self.assertEqual([pack_kit.item_picture(pack, n).size for n in ("blade", "set_helmet", "set_boots", "orb")], [(32, 32), (24, 24), (16, 16), (16, 16)])
+        with self.assertRaisesRegex(KitError, "no item 'hat'; it has blade, set_helmet"):
+            pack_kit.item_picture(pack, "hat")
+
+    def test_a_pixel_artist_finds_nothing_bad(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pack_kit.build(pack_kit.example("interface"), folder)
+            results = pixel_lint.examine([Path(folder) / "resourcepack"])[0]
+        self.assertEqual([(r["name"], f) for r in results for f in r["findings"] if f["level"] == "bad"], [])
 
 
 if __name__ == "__main__":

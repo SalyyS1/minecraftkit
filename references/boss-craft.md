@@ -1,9 +1,60 @@
 # Bosses: model, skills, fight
 
 For creatures with phases and several attacks. Read [model-craft-playbook.md](model-craft-playbook.md) first; shapes, textures and the
-library `scripts/model_kit.py` are explained there. Finished examples with source: `site/src/boss_*.py`, `site/models/boss_*.bbmodel`,
-data in `showcase/bosses/data/`, and the Paper plugin BossStage in `showcase/bosses/plugin/` that plays them (`/boss spawn`, `/boss skill`, `/boss npc`; own bosses go into
-`plugins/BossStage/`).
+library `scripts/model_kit.py` are explained there.
+
+## Five finished bosses
+
+Look here before you model: one of them may be the wish, or a good start for it. All five sit in one plugin, BossStage. They walk, warn, hit,
+change form at half health, fall and leave loot.
+
+| Id | Who | Suits |
+|---|---|---|
+| `boss_tempest` | Orzhakar, a storm dragon with broken chains and lightning; 900 HP | dragon, thunder, sky, sect, fantasy |
+| `boss_ancient` | Khorundal, a stone colossus with a temple on one shoulder; 1200 HP | temple, jungle, ruins, golem |
+| `boss_modern` | Red Light, a giant of road works, traffic light as head; 800 HP | city, robot, cyberpunk |
+| `boss_beast` | Crescent Horn, a buffalo warlord with a bronze drum; 720 HP | beast, field, tribe, Vietnam |
+| `boss_yule` | Krakemund, the nutcracker king with a candy scythe; 800 HP | Christmas, winter, toys |
+
+The files are not in the installed kit. In a project `mckit.py get BossStage-1.0.1` fetches the plugin; by hand (Paper 1.21.11):
+
+| File | SHA-256 |
+|---|---|
+| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all five bosses inside | `6d518e16965536eb01c8896e5576831a06d11582c08238c029bcfcc2531127f4` |
+| `BetterModel-2.2.0-paper.jar` from [Modrinth](https://modrinth.com/plugin/bettermodel/versions), draws the models; the last version for Java 21 | `625b96e1e710c530656eba4973070b4433b349f4636c1fe92f4249d238ff83af` |
+| [BossStage-source.zip](https://salyys1.github.io/minecraftkit/downloads/BossStage-source.zip), only to change the plugin | |
+
+1. Both jars into `plugins/`, start once. In an MCKit project they belong into `extra/plugins/`.
+2. BetterModel writes `plugins/BetterModel/build.zip`, the resource pack. Players need it, or they fight something invisible. In a project
+   `mckit.py try` fetches it at the first start and joins it with the project's own pack (it lies in `extra/plugins/BetterModel/` then).
+3. Flat ground, 20 blocks free: `/boss spawn boss_tempest`. Also `/boss skill ID SKILL`, `/boss npc MODEL`, `/boss list`, `/boss stop`; operators only.
+
+Loot, language and damage: `plugins/BossStage/config.yml`. Names, health and hits: `plugins/BossStage/bosses/ID.json`. The models are in
+`plugins/BossStage/models/`, ready for Blockbench: a new colour, another head or another name is much faster than a boss from nothing.
+In the repository the scripts that wrote them are `site/src/boss_*.py`.
+
+## A boss behind a menu button
+
+Players may not use `/boss`, and a button acts as the player. So the button runs a function, and that one schedules the next: a scheduled function runs
+as the server, which may. The same works for the command of every plugin. Three files in `extra/boss/data/NS/function/boss/`, the button is
+`"click": {"run": "NS:boss/call"}`:
+
+```mcfunction
+# call.mcfunction, as the player. BossStage puts the tags bossstage and bossstage.ID on every boss.
+execute if entity @e[type=iron_golem,tag=bossstage] run return run tellraw @s {text:"The dragon is already here!",color:"gold"}
+tellraw @s {text:"Dark clouds gather...",color:"aqua"}
+schedule function NS:boss/enter 2s
+
+# enter.mcfunction, as the server
+function NS:boss/spawn {id:"boss_tempest"}
+
+# spawn.mcfunction. The line needs its $: functions load before plugins, and only a macro line is read when it runs.
+$execute in minecraft:overworld positioned 0.5 64 40.5 rotated 180 0 run boss spawn $(id)
+```
+
+- Two quick clicks give one boss: `schedule` replaces a call that still waits.
+- A place without players nearby is not loaded. Take the player there first (`function NS:map/go/arena` in `call`) or `forceload` the arena.
+- The boss belongs to everybody. For a price, take the coins in `call`, after the check.
 
 ## Order of work
 

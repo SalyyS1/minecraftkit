@@ -1,0 +1,10 @@
+{
+  "namespace": "sky",
+  "dimension": "minecraft:overworld",
+  "moods": ["clear_day", "jade_morning", "monsoon", "ember_dusk", "aurora_winter", "moon_festival", "storm_front", "dead_world", "sunken_city"],
+  "start": "jade_morning",
+  "day_minutes": 20,
+  "blend_seconds": 6,
+  "sun": "gold",
+  "language": "vi"
+}

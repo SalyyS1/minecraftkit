@@ -1,6 +1,6 @@
 ---
 name: mc-build
-description: "Build, package, test, release, ship, or publish production Minecraft Java plugins with Gradle, Kotlin, Java, Paper, Purpur, Folia, plugin.yml, paper-plugin.yml, databases, YAML/JSON configuration, dependency shading/relocation, CI, SemVer, checksums, SBOMs, Hangar, Modrinth, SpigotMC, and GitHub Releases. Use whenever plugin build.gradle(.kts), Gradle Wrapper, toolchains, Kotlin/Java choice, Paper descriptors, JDBC/Hikari/SQL, migrations, runtime libraries, Shadow, paperweight, release automation, marketplace publishing, or production-readiness is mentioned."
+description: "Write, change, repair and publish a Minecraft server plugin from a plain wish: a command such as /home or /fly, daily reward, protection, coins, or a plugin somebody else or an AI wrote that has to work. Vietnamese: làm plugin, sửa plugin, điểm danh, gộp plugin. Paper, Purpur, Folia, Java or Kotlin, Gradle, plugin.yml, config files, databases (JDBC, Hikari, SQL), shading, tests, CI, checksums, releases on Modrinth, Hangar, SpigotMC and GitHub. Use when new behaviour needs its own code; settings of a finished plugin belong to mc-ops, boss and item files of the Mythic family to mc-mythic."
 ---
 
 # Minecraft Plugin Build And Shipping

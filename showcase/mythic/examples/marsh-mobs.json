@@ -1,0 +1,114 @@
+{
+ "pack": "Marsh",
+ "mobs": [
+  {
+   "id": "BogBrute",
+   "name": {
+    "en": "<#8FBF6A>Bog Brute",
+    "vi": "<#8FBF6A>Gã Đầm Lầy"
+   },
+   "base": "HUSK",
+   "health": 60,
+   "damage": 6,
+   "speed": 0.22,
+   "armor": 4,
+   "skills": [
+    {
+     "kind": "slam",
+     "radius": 4,
+     "damage": 8,
+     "effect": "slow",
+     "cooldown": 8,
+     "wind_up": 1.0,
+     "particle": "splash"
+    },
+    {
+     "kind": "rage",
+     "below": 35
+    }
+   ],
+   "drops": [
+    "IRON_NUGGET 1to3 0.5",
+    "MarshPearl 1 0.1"
+   ],
+   "exp": 12,
+   "spawner": {
+    "world": "world",
+    "at": [
+     0,
+     64,
+     0
+    ],
+    "max": 4,
+    "every": 30,
+    "radius": 6
+   }
+  },
+  {
+   "id": "MireWitch",
+   "name": {
+    "en": "<#6FA8A0>Mire Witch",
+    "vi": "<#6FA8A0>Phù Thủy Bùn"
+   },
+   "base": "STRAY",
+   "fight": "ranged",
+   "health": 34,
+   "damage": 2,
+   "skills": [
+    {
+     "kind": "bolt",
+     "damage": 6,
+     "effect": "poison",
+     "cooldown": 4,
+     "particle": "witch",
+     "range": [
+      3,
+      18
+     ]
+    },
+    {
+     "kind": "blink",
+     "cooldown": 9,
+     "range": [
+      10,
+      22
+     ]
+    },
+    {
+     "kind": "call",
+     "mob": "SILVERFISH",
+     "amount": 2,
+     "limit": 4,
+     "cooldown": 16
+    }
+   ],
+   "drops": [
+    "GLOWSTONE_DUST 1to4 0.6"
+   ],
+   "exp": 10,
+   "spawn": {
+    "biomes": [
+     "SWAMP",
+     "MANGROVE_SWAMP"
+    ],
+    "chance": 0.05,
+    "night": true
+   }
+  }
+ ],
+ "items": {
+  "MarshPearl": {
+   "material": "ENDER_PEARL",
+   "name": {
+    "en": "<#8FD6C4>Marsh Pearl",
+    "vi": "<#8FD6C4>Ngọc Đầm"
+   },
+   "lore": [
+    {
+     "en": "<gray>Cold, and a little alive.",
+     "vi": "<gray>Lạnh ngắt, và hình như còn sống."
+    }
+   ]
+  }
+ }
+}

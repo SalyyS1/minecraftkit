@@ -37,7 +37,7 @@ front of the arrival. 5. Giant trees, then trees, boulders. 6. `undergrowth`, `d
 | Wide grey floors | A plaza larger than its use | `planter()` beds (`p.beds(PLAN)` finds the places), rings and bands of a second stone, a pool |
 | Terraces end in dirt | Two levels without a wall | `hold_edges(m, site.built, wall, cap, rail)`: wall, cap stone, railing where one would fall |
 | Trees stand on lawn like lollipops | Nothing between grass and crown | `undergrowth(m, where, leaves)`: drifts of bushes at the foot of trees and walls |
-| The first view is a wide field | Nothing in front | `gateway(kind="torii")` 5 to 6 blocks ahead, or a crown, eaves, a bridge overhead |
+| The first view is a wide field | Nothing in front | `gateway()` in the kind of the country 5 to 6 blocks ahead, or a crown, eaves, a bridge overhead |
 | Rock is grey noise | Even random mix | `strata()` for cliffs, `gradient()` for walls |
 | Black corners at night | Lamps only along roads | One light per 60 blocks of open ground, one lamp per 25 blocks of floor |
 
@@ -157,9 +157,21 @@ for i, (x, z) in enumerate(d.free_spots(m, wild, 45, gap=7.5)):
 ```
 
 Props: lamp_post (arm, double, top, shrine, brazier, hook), bench, picnic, well, cart, market_stall (gable, slope, flat;
-ten kinds of goods), signpost, notice_board, flagpole, banner_row, string_lights, campfire_ring, gateway (arch, torii, beam, pylon), woodpile, hay_stack,
+eleven kinds of goods), signpost, notice_board, flagpole, banner_row, string_lights, campfire_ring, gateway (arch, beam, pylon, torii = Japan, tamquan = Vietnam), woodpile, hay_stack,
 crates, laundry, beehives, tent, umbrella, rowboat, statue, net_rack, bridge, dock, fence_line. `beside(points, gap)` gives
 places along a road with the direction that faces it.
+
+**Whole scenes** are in `scripts/map_scenes.py` (`import map_scenes as scenes`; `python scripts/map_scenes.py out.schem` builds one of
+each to look at). `y` is the first free block above the ground.
+
+| Scene | Call | Needs |
+|---|---|---|
+| Fighting ground | `arena(m, x, y, z, r, gates=[(x, z)])`; a zone with the role `arena` draws it by itself | `r` 12; from 16 on it has rows of seats |
+| Field, wet or dry | `field(m, x, y, z, rx, rz, "rice")`; role `field` draws it by itself | Level ground; the water is closed in by banks |
+| Railway | `station(m, x, y, z, 27, 6, door)`, or `railway`, `train(wagons=)` and `platform` one by one | 54 x 12; tracks run along x or z |
+| Street food | `food_court(m, x, y, z, 11, 9)`, `food_stall(sign="Phở")`, `low_table` | A stall 7 x 5, with tables 7 x 9 |
+| Volcano | `volcano(m, x, y, z, 14, 23)`; it glows and smokes and burns nobody | A circle of radius 14 |
+| Old village tree | `old_tree(m, x, y, z, 1.8)` with air roots and an altar | A circle of radius 11 |
 
 **Stories and secrets.** Two or three per map: a cave behind a waterfall, a crypt, a chest at the end of a jump course.
 Put the hint in a readable book (`lectern[has_book=true]` with `book_data`) near the landmark. A secret is worth finding
@@ -177,7 +189,7 @@ when it has light, a floor and one thing to read or open.
 | Quiet corner (AFK) | campfire ring, tea house, hot spring | Away from portals and crates, with seats and a view. Set a mark such as `afk/hot spring` |
 | Parkour | `parkour(m, start, goals)` | Every jump is 3 to 4 blocks far and at most one up. Start next to a road |
 | Safe edge | cliff, fence, or a teleport below the island | Say in the hand-over what happens to a player who falls |
-| Event ground | half of the plaza, flat, 20 x 12 | Leave it empty on purpose and tell the report with `ignore=` |
+| Event ground, fights | A zone with the role `arena`, or `free` for level ground without anything | Leave it empty on purpose and tell the report with `ignore=` |
 
 Write `m.marks` to a JSON file for the owner: it is the list of coordinates their plugins need.
 

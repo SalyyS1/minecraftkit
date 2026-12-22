@@ -10,10 +10,10 @@ fight:
   warning: 1.0
   # Multiplies every damage value of the boss files.
   damage: 1.0
-  # Seconds without a target before the boss walks home and heals.
+  # Seconds without a target before the boss walks home and heals. A healed boss starts again in its first form.
   reset-after: 20
 
-# Dropped where the boss falls. Chance is 0 to 1.
+# Dropped where the boss falls. Chance is 0 to 1. min: 0 may give nothing. A row with a wrong item name is skipped, see the log.
 loot:
   experience: 500
   items:

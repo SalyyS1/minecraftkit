@@ -14,13 +14,15 @@ shows each one.
 | `plaza` | Avenue, gate, open floor, landmark behind it | First servers, events, holidays | Large tree, statue, anything round | The commonest layout of all: give it a strong landmark |
 | `street` | Eaves on both sides, goods, the landmark at the end | Old towns, night markets, western, neon | Bridge, shrine, saloon, tower | Bend at most 4 blocks to a side, or the end is hidden |
 | `terraces` | Walls and stairs, houses one above the other | Mountain shrines, castles, winter towns | Pagoda, keep, lighthouse | Stairs change sides at each level; the middle stays free |
+| `stairway` | One staircase, 11 wide, straight up over two terraces | "Stairway to heaven", mountain temples, processions | Anything tall and slim | Keep the axis empty; the sky behind the top is wanted |
+| `village` | A gate, rice on both sides, a green, houses, an old tree | Vietnamese and other villages, farms, calm survival spawns | Communal hall, covered bridge, tree | Fields are wet: people walk on the banks |
 | `ring` | Water, a bridge, the landmark alone on its island | Fairy tales, sweets, lagoons, calm lobbies | Wide things: cake, mushroom, tree | Much sky: crags outside close the view |
 | `harbour` | Pier, ships, houses rising round the bay | Pirates, fishing towns, vikings | Lighthouse, long hall | The land has to hold the water on every side |
 | `canyon` | Rock left and right, a rope bridge overhead | Jungle, wild west, horror, hell | Temple, asylum, gate | Dark: light the ledges, keep crowns off the view line |
 | `courtyard` | Pool, stairs, a front in the middle | Palaces, deserts, schools, hospitals | Keep, temple, hall | Strict sides are right here; beds break the large floors |
 | `islets` | A long bridge up to a higher island | Sky servers, magic, space | Gate of light, spire, tower | Every island needs its own reason to go there |
 
-In a project the words of the wish choose it ("phố", "street", "bậc thang", "terraces", "hồ", "lake", "canyon", "thung lũng",
+In a project the words of the wish choose it ("phố", "street", "terraces", "bậc thang" and "stairway" for the straight stair, "làng", "hồ", "lake", "canyon", "thung lũng",
 "courtyard", "tứ hợp viện", "islets", "quần đảo"), or `--as "sakura terraces"`. Without such a word each setting takes one of its
 own one to three, by a number made from the project's name: the same wish under another name can give another map, and the same
 project always gives the same one. `mckit.py plan --options` shows them.

@@ -51,23 +51,27 @@ python3 $H build hud.json RESOURCES DATAPACK
 ```
 
 - `map` is a `.schem` or, from Python, a `map_builder.Map`. `origin` is the world position of the map's 0 0 0, which is the **middle** of the schematic in x and z and its lowest layer in y. `spawn` is where routes start.
-- One dimension per map. The picture is as old as the pack: build again after changes.
+- One dimension per map. The picture is as old as the pack. `hud_map.py check RESOURCES` says whether a `.schem` or `hud.json` changed since then (exit code 1), `hud_map.py refresh RESOURCES` builds again only if so: run it after every change of the map.
+- The map travels in a **hidden yellow boss bar of its own per player**, so no HUD, chat hint or other plugin in the action bar covers it. The pack makes the strip of yellow bars invisible: use another colour for your own bars. `"channel": "actionbar"` is the old way; there every other sender wins for a moment, and two loops flicker.
+- Build this and the wardrobe into the same two folders if you like, in any order and again and again: each tool replaces only its own part, function tags are added up.
 - `tint` takes `grass`, `leaf`, `water` as in `map_render.py`; use the biome's colours. `void` is the colour around an island.
 - `always: true` keeps a place at the edge of the minimap when it is out of range. The tracked place always does that.
 - `areas`: the first box that contains the player wins, so put small ones first.
 - Icons: house shop quest crate portal tower food boat tree cave skull friend flag bed star. Colours and frame looks: ink wood gold paper red green blue violet teal pink stone snow.
-- Names use the kit's own pixel font with all Vietnamese letters. The area name is ordinary text.
+- Names on the map use the kit's own pixel font: Latin letters with all Vietnamese accents, digits, ordinary signs. Other letters become the nearest ones and the build says so (`Straße` as `Strasse`, `Łódź` as `Lódz`, `Рынок` as `Rynok`). Stars and emoji are left out. Chinese, Japanese and Korean stop the build: add `"label": "Market"` to the place or map. Menus, messages and the area name are ordinary text and always show the real name.
+
+**In an MCKit project** keep the configuration in `minimap/hud.json` with `"map": "../build/map/spawn.schem"`, build both parts into `extra/minimap` (`hud_map.py build minimap/hud.json extra/minimap extra/minimap`), then build the project. After a change of `map/spawn.py`: build the project, `hud_map.py refresh extra/minimap`, build again.
 
 | Function or trigger | Effect |
 |---|---|
 | `NS:show`, `NS:hide` | minimap for this player. Call `show` when somebody joins |
 | `/trigger NS.do set 6` | menu, no operator rights |
 | `set 1` / `2` / `3` / `4` / `5` | world map / zoom 1 to 3 / map turns with the player / on and off / stop guiding |
-| `NS:way/ID`, `NS:way/stop` | guide to a place |
+| `NS:way/to/ID`, `NS:way/stop` | guide to a place. It survives teleports, death and a new login |
 | `NS:locator/on`, `off` | the same places in the vanilla locator bar |
 | tag `NS.quest` on an entity, `NS.party` on a player | moving marker |
 
-**Cost.** A player who turns costs one function run and one action bar packet per tick; a player who looks straight ahead two per second. The view is read from a marker entity, because `data get entity @s` on a player copies the whole player. For more than about 50 players use a plugin.
+**Cost.** A player who turns costs one function run and one packet per tick; a player who looks straight ahead two per second. The view is read from a marker entity, because `data get entity @s` on a player copies the whole player. For more than about 50 players use a plugin.
 
 ## 4. The line, for a plugin
 
@@ -84,7 +88,8 @@ plus: U+F800 + i moves 2^i pixels right      minus: U+F820 + i the same way back
 - A moving marker is `dot_NAME` with the colour `(x & 4095) << 12 | (z & 4095)`: right for targets up to 2048 blocks away.
 - Only the action bar and boss bars work as carrier. Titles are scaled by 4, which destroys K.
 - On a server with several maps the moving glyphs exist once per map (`dot_mob_summer`), because the world map needs the middle of its map.
-- **Boss bar instead of action bar:** the same component as the name of a bar that `hide_hud` hides. Nothing else can cover it then.
+- **Boss bar** (default of the data pack): the component is the name of a yellow bar that `hide_hud` hides, one bar per player. The game draws bars only in the upper third of the window, so keep it among the first three or four.
+- Text at a slot in such a line: `kit.hud(text, "map_text", "bar")`. The source `bar` fits the action bar and every boss bar, whatever hangs above it.
 
 ## 5. Waypoints
 
@@ -128,16 +133,40 @@ waypoint modify @e[type=armor_stand,tag=shop,limit=1] color hex F6C64C
 | Angle | 60 degrees to each side | everywhere |
 
 - Style file: `assets/NS/waypoint_style/ID.json` with `sprites`, `near_distance` (default 128), `far_distance` (332). Sprites lie in `textures/gui/sprites/hud/locator_bar_dot/`. The first is used nearby, the last far away. White pixels take the colour.
-- The chunk of the armour stand must be loaded; `locator/on` uses `forceload`.
+- The chunk of the armour stand must be loaded; `locator/on` uses `forceload`, `locator/off` gives back only what it loaded. Chunk 0 0 of the overworld always stays loaded: the marker that reads the view stands there.
 
 ## 7. Wardrobe
 
 ```bash
 W=<minecraftkit-root>/scripts/wardrobe_kit.py
-python3 $W example > wardrobe.json && python3 $W build wardrobe.json RESOURCES DATAPACK     # /trigger wardrobe.do set 9
-python3 $W figures out.png                      # the ready looks, drawn by the shader
+python3 $W example cultivation > wardrobe.json  # themes: everyday cultivation vietnam knight winter
+python3 $W menu wardrobe.json menu.png          # board, buttons and first look, before anything is built
+python3 $W build wardrobe.json RESOURCES DATAPACK                                           # /trigger wardrobe.do set 9
+python3 $W figures out.png --theme cultivation  # the ready looks, drawn by the shader
 python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /item commands
 ```
+
+**Choose the theme of the server first.** It decides the list, the three ready looks (the first is what a new player wears) and the frame. Everything can be changed:
+
+| Theme | Looks | Clothes for it |
+|---|---|---|
+| `everyday` | gardener, sailor, ranger | all cuts, new ones on the second page |
+| `cultivation` | disciple, fairy, wanderer | robe with wide sleeves, wide sleeve blouse, long skirt, top knot, hair crown, bamboo hat |
+| `vietnam` | aodai, scholar, farmer | ao dai with panels over trousers, turban, bamboo hat |
+| `knight` | knight, ranger, guard | plate and lamellar armour, helmet, leg armour, iron shoes |
+| `winter` | trapper, snowmaiden, ranger | quilted coat, fur hat, hood, padded trousers, fur boots |
+
+```json
+{"theme": "cultivation", "frame": {"board": "violet", "trim": "gold", "curtain": "pink", "carpet": "violet"},
+ "cuts": {"top": ["robe", "ruqun", "coat", "none"]},
+ "looks": {"monk": {"top_color": "orange", "bottom_color": "orange", "hair": "bald"}, "fairy": {"top_accent": "sky", "bottom_color": "sky"}},
+ "words": {"title": "Tủ đồ", "robe": "Áo choàng", "random": "Ngẫu nhiên"}}
+```
+
+- `cuts`: 1 to 16 names per kind in your order; `code --help` lists them. More than 8 get a second page: press the tab again.
+- `looks`: up to three names of ready looks, or your own; what a look leaves out comes from the ready look of that name, else from the first look of the theme. `frame`: wood jade lacquer stone frost violet, or four colours as above.
+- `words` translates every tooltip; `example` prints the keys.
+- Two themes in one pack do not work: a cut has one number for all players. Numbers never change, so a new theme keeps what players wear.
 
 **What was possible, and what was chosen**
 
@@ -149,16 +178,18 @@ python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /
 | Mannequin with `profile:{texture:"ns:entity/..."}` | a skin from the pack works for NPCs only, not for players. `NS:npc/gardener` uses it |
 
 - The game draws armour one pixel away from the body. The shader moves every face inwards and cuts what stands over, so the clothes lie on the body and over the second skin layer.
-- The choices: skin 15 tones or the own skin, 8 eyes, 8 hair styles and hats, 8 tops, trousers, shoes, 16 colours each, second colour for clothes.
+- Sleeves, long skirts and the bamboo hat grow wider downwards: the shader moves the lower edge of a face outwards. A brim wider than 1.5 pixels gets cut corners, because the faces themselves cannot grow.
+- A long skirt is drawn by the shoes' item, whose box is wider, and covers the shoes. A player with real boots sees the narrow version.
+- The choices: skin 15 tones or the own skin, 8 eyes, 11 hair styles, 14 hats, tops and trousers, 11 shoes, 16 colours each, second colour for clothes.
 - `Kit(pack).figure(wardrobe_kit.look(hair="bob"), "turn")` is the figure for any dialog, title or container title; views `front`, `back`, `turn`. It reads the same numbers as the clothes.
 - Works in the inventory screen and on mannequins.
 
 | Bits, high to low | head | chest | legs | feet |
 |---|---|---|---|---|
-| 1 to 4 | skin | skin | skin | skin |
+| 1 to 4 | skin | skin | skin | second colour of the trousers |
 | 5 to 8 | hair | top | trousers | shoes |
 | 9 to 16 | hair colour, eyes | colour, second | colour, second | colour, second |
-| 17 to 24 | hat, its colour | 0 | 0 | 0 |
+| 17 to 24 | hat, its colour | 0 | 0 | trousers, their colour |
 
 **Armour**
 
@@ -168,13 +199,13 @@ python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /
 - Trims stay visible, the enchantment glint does not appear on the clothes.
 - An invisible player's clothes stay visible, like armour.
 
-**Own clothes.** Every cut is a function in `wardrobe_kit.py` that paints box faces with characters: `0` to `4` first colour from dark to light, `a` to `e` second colour, `*` skin, capital letters fixed colours. Change a drawing, run `figures`, look at it.
+**Own clothes.** Every cut is a function in `wardrobe_kit.py` that paints box faces with characters: `0` to `4` first colour from dark to light, `a` to `e` second colour, `*` skin, capital letters fixed colours. Add the name at the end of `CUTS`, how far it stands off the body to `FLARE` (a floor-length skirt to `LONG`), run `figures`, look at it.
 
 ## 8. Players without the pack
 
 | Feature | They see |
 |---|---|
-| Minimap | the name of the area in the action bar |
+| Minimap | the name of the area over a yellow boss bar (`"channel": "actionbar"`: only the name). Call `hide` for players who refused the pack |
 | Waypoints | nothing; the locator bar still works |
 | Clothes | nothing on the player; the item icon is a trial key |
 | Wardrobe menu | boxes. Open it only after the pack was accepted (`PlayerResourcePackStatusEvent`) |
@@ -183,16 +214,19 @@ python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /
 
 | Symptom | Cause and fix |
 |---|---|
-| Two packs, half of the glyphs wrong | Each pack is built alone. Join them: `core_shader_kit.py build FINAL --merge A --merge B`. Map glyphs use U+EBFF to U+F6FF, wardrobe U+F700 to U+F7FF, so they fit together |
+| Two packs, half of the glyphs wrong | Each pack is built alone. Build both tools into one folder, or join finished packs: `core_shader_kit.py build FINAL --merge A --merge B`. Map glyphs use U+EBFF to U+F6FF, wardrobe U+F700 to U+F7FF, so they fit together |
 | Markers stretched while the map turns | A glyph of the map line was drawn at another scale than its picture. K is measured from the left edge, the width must be known |
 | Some buttons of a dialog lie under a picture in its title | The GUI sorts by the **text** position of the glyph, not by where the shader puts it. Make the glyph as tall as the button area (`height`) and shift it over the buttons |
 | Buttons and the picture behind them part at another GUI scale | A dialog hangs its buttons from the title, first row 63 pixels below the upper edge. Give the picture a slot at the upper edge, not in the middle |
+| Minimap flickers, visible for a moment every few seconds | `"channel": "actionbar"` and another action bar loop. Take the channel out, build again |
+| New tower in the world, old one on the map | The picture is older than the map: `hud_map.py refresh RESOURCES`, then build the project |
 | Mobs missing on the map in one world | On Paper difficulty and game rules belong to each world |
 | Chat fills with "Triggered" | `gamerule send_command_feedback false` in each world |
 | Own item gives a recipe message | The base item is an ingredient. Use one without recipes, such as `trial_key` |
 | Sharp lines crawl while the map turns | Sample with a soft edge of one window pixel, not `nearest` |
 
 - Any other pack that ships `core/rendertype_text*` or `core/entity` conflicts.
+- Wide sleeves, long skirts and brims on worn armour were checked with the real shader on the boxes of the game, outside the game. The boss bar of the data pack was checked on Paper with a headless player.
 - Not tested: graphics card drivers, Sodium and Iris with these three features, more than one real player at a time, Bedrock (will not work).
 
 ## 10. Sources

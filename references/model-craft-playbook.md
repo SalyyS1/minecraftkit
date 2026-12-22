@@ -216,7 +216,8 @@ Keys without an ease follow a curve that never overshoots, so holds stay still. 
 python <skill-root>/scripts/model_shots.py model.bbmodel sheet.png idle:0:35:14 attack:0.4:90:10
 ```
 
-This needs a clone of the repository and Playwright with Chromium. Sample an attack or effect every 0.05 to 0.1 seconds in one sheet to judge the motion.
+This needs a clone of the repository and Playwright with Chromium. Without them use `mc_studio_render_blockbench_gifs`
+(`mckit.py tool run`): turntable, clips and a contact sheet with Python alone. Sample an attack or effect every 0.05 to 0.1 seconds in one sheet to judge the motion.
 
 If you write the file yourself instead:
 

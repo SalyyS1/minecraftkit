@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
+import re
 import sys
 import tempfile
 import unittest
@@ -42,18 +44,21 @@ def seen_share(m, start, goal, high) -> float:
 class Built(unittest.TestCase):
     """Every layout in another setting, as mckit writes it."""
 
-    def build(self, wish: str, layout: str):
+    def build(self, wish: str, layout: str | None, change=lambda preset, text: text, parts=("map",)):
         _, preset, _ = mckit_themes.resolve(wish)
+        change(preset, "")
         with tempfile.TemporaryDirectory() as folder:
-            file = Path(folder) / "spawn.py"
-            file.write_text(starter.source(preset, "ns", "Name", layout=layout), encoding="utf-8")
-            spec = importlib.util.spec_from_file_location("spawn_" + layout, file)
+            file = Path(folder) / "map/spawn.py"
+            file.parent.mkdir()
+            (Path(folder) / "mckit.json").write_text(json.dumps({"parts": parts}), encoding="utf-8")
+            file.write_text(change(preset, starter.source(preset, "ns", "Name", layout=layout)), encoding="utf-8")
+            spec = importlib.util.spec_from_file_location("spawn_under_test", file)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return module.make({"npc": "Guide"}), module.PLAN
 
     def test_all_layouts(self) -> None:
-        settings = {"plaza": "holiday", "street": "western", "terraces": "winter", "ring": "candy", "harbour": "pirate", "canyon": "jungle", "courtyard": "desert", "islets": "heaven"}
+        settings = {"plaza": "holiday", "street": "vietnam", "terraces": "winter", "stairway": "sakura", "village": "vietnam", "ring": "candy", "harbour": "pirate", "canyon": "jungle", "courtyard": "desert", "islets": "heaven"}
         self.assertEqual(set(settings), set(p.LAYOUTS))
         for layout, wish in settings.items():
             with self.subTest(layout=layout, wish=wish):
@@ -68,6 +73,45 @@ class Built(unittest.TestCase):
                 self.assertGreater(seen_share(m, start, (q.x, plan.G + q.level, q.z), q.high), .2, "the landmark is hidden from the arrival")
                 names = {s.partition("[")[0] for s in m.palette}
                 self.assertGreater(len(names), 85)
+                signs = json.dumps(list(m.data.values()), default=str)
+                self.assertNotIn("/trigger", signs, "a project without dialogs has no menu")
+                poles = [(x, z) for y, z, x in np.argwhere(m.a == m.id("stone_brick_wall")) if m.name(x + m.x0, y + 1, z + m.z0).endswith("_fence") and y > p.plan_feet(self.site(plan), m, x + m.x0, z + m.z0) + 3] if layout in ("street", "canyon") else []
+                self.assertLess(len(poles), 2, "lamps on roofs")
+
+    def site(self, plan):
+        self.sites = getattr(self, "sites", {})
+        if plan.layout not in self.sites:
+            wide, deep = plan.reach()
+            self.sites[plan.layout] = p.shape(mb.Map(2 * wide, 4, 2 * deep, seed=plan.seed), plan)
+        return self.sites[plan.layout]
+
+    def test_a_lake_taken_out_and_a_taller_tower_leave_a_whole_map(self) -> None:
+        def change(preset, text):
+            text = re.sub(r"\n    water=.*(?=      # \(shape, level)", "\n    water=[],", text)
+            return text.replace("d.tower(6, 6,", "d.tower(6, 11,")
+        m, plan = self.build("arcane", "ring", change, parts=("map", "dialog"))
+        self.assertEqual((plan.water, m.problems()), ([], []))
+        self.assertEqual([k for k, ok in m.walkable(m.marks["spawn"], m.marks).items() if not ok], [])
+        self.assertIn("tower/top", m.marks)
+        self.assertIn("ns.menu", json.dumps(list(m.data.values()), default=str))
+
+    def test_railway_food_and_volcano(self) -> None:
+        def change(preset, text):
+            preset["land"].update(landmark="volcano", things=["railway", "food stalls", "rice fields"])
+            return text
+        m, plan = self.build("western", "canyon", change)
+        self.assertTrue({"railway"} <= {q.name for q in plan.zones})
+        self.assertEqual(m.problems(), [])
+        self.assertEqual([k for k, ok in m.walkable(m.marks["spawn"], m.marks).items() if not ok], [])
+        self.assertIn("station", m.marks)
+
+    def test_words_of_a_stair_and_a_village_choose_their_layout(self) -> None:
+        for wish, layout in (("bậc thang lên núi", "stairway"), ("sakura terraces", "terraces"), ("làng quê việt nam", "village"), ("viking village", "harbour")):
+            preset = mckit_themes.resolve(wish)[1]
+            self.assertEqual(starter.choose(preset, "ns/Name"), layout, wish)
+        preset = mckit_themes.resolve("village")[1]
+        starter.source(preset, "ns", "Name", layout="courtyard")                # no room for more houses there
+        self.assertIn("village", preset["unused"])
 
 
 if __name__ == "__main__":

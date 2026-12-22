@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Wardrobe: skin tone, hair, eyes, clothes, shoes and hats for real players on vanilla 1.21.11 clients, with a menu that shows a turning figure.
 
-  python wardrobe_kit.py example > wardrobe.json              a small configuration to edit
+  python wardrobe_kit.py example cultivation > wardrobe.json  a small configuration to edit; themes: everyday, cultivation, vietnam, knight, winter
   python wardrobe_kit.py build wardrobe.json RESOURCES DATAPACK
   python wardrobe_kit.py sheet out.png                        the clothes as a flat sheet with their real colours
-  python wardrobe_kit.py figures out.png                      figures drawn by the shader (needs EGL)
+  python wardrobe_kit.py menu wardrobe.json out.png           the menu's board, buttons and first look, drawn offline
+  python wardrobe_kit.py figures out.png [--theme NAME]       figures drawn by the shader (needs EGL)
   python wardrobe_kit.py code --hair bob --hair-color copper ...    the four numbers for dyed_color
 
 The clothes are four items in the armour slots. One picture holds every cut, the item's dyed_color (24 bits) chooses the cut and its
@@ -50,24 +51,65 @@ EYES = {"brown": "#4A2820 #8A5434", "hazel": "#5A4420 #A08038", "green": "#1E503
 FIXED = {"K": "#17121C", "k": "#2A2230", "W": "#F8F4EC", "w": "#C8C4CC", "g": "#A86A30", "G": "#F6C850", "Y": "#FFF0A8", "l": "#4E2C28", "L": "#8A5438", "T": "#B87E50", "s": "#565A70", "S": "#A2AAB8",
          "Z": "#E4ECF0", "r": "#A82C38", "R": "#E45C4C", "n": "#2E6048", "N": "#64A860", "p": "#D86E84", "P": "#FFC0BC", "b": "#2E4A8A", "B": "#66B5E8", "o": "#D9762F", "u": "#5E3A78", "m": "#9A4A44"}
 
-CUTS = {"hair": ("bald", "crop", "swept", "bob", "long", "ponytail", "curls", "buns"),
-        "hat": ("none", "cap", "beanie", "straw", "headband", "wreath", "crown", "headphones"),
-        "top": ("none", "tee", "shirt", "hoodie", "overalls", "jacket", "tunic", "sailor"),
-        "bottom": ("none", "jeans", "shorts", "skirt", "cargo", "sash", "stripes", "leggings"),
-        "shoes": ("none", "sneakers", "boots", "sandals", "loafers", "highboots", "socks", "wellies")}
+CUTS = {"hair": ("bald", "crop", "swept", "bob", "long", "ponytail", "curls", "buns", "topknot", "halfup", "braid"),
+        "hat": ("none", "cap", "beanie", "straw", "headband", "wreath", "crown", "headphones", "bamboo", "guan", "turban", "hood", "helmet", "furhat"),
+        "top": ("none", "tee", "shirt", "hoodie", "overalls", "jacket", "tunic", "sailor", "robe", "ruqun", "aodai", "plate", "lamellar", "coat"),
+        "bottom": ("none", "jeans", "shorts", "skirt", "cargo", "sash", "stripes", "leggings", "hem", "longskirt", "panels", "greaves", "tassets", "quilted"),
+        "shoes": ("none", "sneakers", "boots", "sandals", "loafers", "highboots", "socks", "wellies", "cloth", "sabatons", "furboots")}      # up to 16 each, new ones at the end: the number is what players have saved
+# Cuts that stand off the body: pixels to add at the upper and at the lower edge of the box. Without an entry the cloth lies close.
+FLARE = {"hat": {"bamboo": (0.10, 4.6), "turban": (0.35, 0.35), "hood": (0.25, 0.0), "helmet": (0.20, 0.0), "furhat": (0.35, 0.10)}, "hair": {},
+         "body": {"robe": (0.0, 0.15), "ruqun": (0.0, 0.35), "plate": (0.30, 0.05), "lamellar": (0.20, 0.25), "coat": (0.30, 0.50)},
+         "sleeve": {"robe": (0.0, 1.55), "ruqun": (0.0, 1.95), "aodai": (0.0, 0.40), "plate": (0.50, -0.15), "lamellar": (0.45, 0.0), "coat": (0.30, 0.45), "hoodie": (0.05, 0.10)},
+         "waist": {}, "leg": {"greaves": (0.10, 0.05), "quilted": (0.10, 0.10), "tassets": (0.10, 0.10), "sash": (0.0, 0.10)}, "shoes": {"furboots": (0.30, 0.15), "sabatons": (0.10, 0.20), "cloth": (-0.05, -0.05)}}
+LONG = {"hem": (0.05, 0.95), "longskirt": (0.05, 1.45)}                   # skirts to the ground: the shoes' item draws them over the shoes, because its box is wider
 TABLES = {"skin": tuple(SKINS), "eyes": tuple(EYES), "hair": CUTS["hair"], "hair_color": tuple(HAIR), "hat": CUTS["hat"], "hat_color": tuple(CLOTH),
           "top": CUTS["top"], "top_color": tuple(CLOTH), "top_accent": tuple(CLOTH), "bottom": CUTS["bottom"], "bottom_color": tuple(CLOTH), "bottom_accent": tuple(CLOTH),
           "shoes": CUTS["shoes"], "shoes_color": tuple(CLOTH), "shoes_accent": tuple(CLOTH)}
 # Which choices fill the six places of 4 bits of each item.
 CODE = {"head": ("skin", "hair", "hair_color", "eyes", "hat", "hat_color"), "chest": ("skin", "top", "top_color", "top_accent", None, None),
-        "legs": ("skin", "bottom", "bottom_color", "bottom_accent", None, None), "feet": ("skin", "shoes", "shoes_color", "shoes_accent", None, None)}
+        "legs": ("skin", "bottom", "bottom_color", "bottom_accent", None, None), "feet": ("bottom_accent", "shoes", "shoes_color", "shoes_accent", "bottom", "bottom_color")}
 PRESETS = {
     "gardener": {"skin": "peach", "eyes": "green", "hair": "bob", "hair_color": "auburn", "hat": "straw", "hat_color": "sand", "top": "overalls", "top_color": "forest", "top_accent": "sand",
                  "bottom": "jeans", "bottom_color": "forest", "bottom_accent": "earth", "shoes": "wellies", "shoes_color": "gold", "shoes_accent": "earth"},
     "sailor": {"skin": "bronze", "eyes": "amber", "hair": "swept", "hair_color": "black", "hat": "cap", "hat_color": "navy", "top": "sailor", "top_color": "snow", "top_accent": "navy",
                "bottom": "shorts", "bottom_color": "navy", "bottom_accent": "gold", "shoes": "sneakers", "shoes_color": "snow", "shoes_accent": "red"},
     "ranger": {"skin": "honey", "eyes": "hazel", "hair": "ponytail", "hair_color": "copper", "hat": "headband", "hat_color": "red", "top": "tunic", "top_color": "teal", "top_accent": "gold",
-               "bottom": "leggings", "bottom_color": "earth", "bottom_accent": "ink", "shoes": "highboots", "shoes_color": "earth", "shoes_accent": "gold"}}
+               "bottom": "leggings", "bottom_color": "earth", "bottom_accent": "ink", "shoes": "highboots", "shoes_color": "earth", "shoes_accent": "gold"},
+    "disciple": {"skin": "porcelain", "eyes": "grey", "hair": "topknot", "hair_color": "black", "hat": "none", "hat_color": "teal", "top": "robe", "top_color": "snow", "top_accent": "teal",
+                 "bottom": "hem", "bottom_color": "snow", "bottom_accent": "teal", "shoes": "cloth", "shoes_color": "ink", "shoes_accent": "teal"},
+    "fairy": {"skin": "rose", "eyes": "violet", "hair": "halfup", "hair_color": "black", "hat": "none", "hat_color": "gold", "top": "ruqun", "top_color": "snow", "top_accent": "rose",
+              "bottom": "longskirt", "bottom_color": "rose", "bottom_accent": "snow", "shoes": "cloth", "shoes_color": "rose", "shoes_accent": "gold"},
+    "wanderer": {"skin": "honey", "eyes": "brown", "hair": "ponytail", "hair_color": "black", "hat": "bamboo", "hat_color": "sand", "top": "robe", "top_color": "navy", "top_accent": "red",
+                 "bottom": "hem", "bottom_color": "navy", "bottom_accent": "red", "shoes": "boots", "shoes_color": "ink", "shoes_accent": "earth"},
+    "aodai": {"skin": "peach", "eyes": "brown", "hair": "halfup", "hair_color": "black", "hat": "turban", "hat_color": "gold", "top": "aodai", "top_color": "red", "top_accent": "gold",
+              "bottom": "panels", "bottom_color": "red", "bottom_accent": "snow", "shoes": "cloth", "shoes_color": "gold", "shoes_accent": "red"},
+    "scholar": {"skin": "honey", "eyes": "brown", "hair": "crop", "hair_color": "black", "hat": "turban", "hat_color": "navy", "top": "aodai", "top_color": "navy", "top_accent": "gold",
+                "bottom": "panels", "bottom_color": "navy", "bottom_accent": "snow", "shoes": "cloth", "shoes_color": "ink", "shoes_accent": "gold"},
+    "farmer": {"skin": "amber", "eyes": "brown", "hair": "ponytail", "hair_color": "black", "hat": "bamboo", "hat_color": "sand", "top": "shirt", "top_color": "earth", "top_accent": "sand",
+               "bottom": "sash", "bottom_color": "ink", "bottom_accent": "earth", "shoes": "sandals", "shoes_color": "earth", "shoes_accent": "sand"},
+    "knight": {"skin": "peach", "eyes": "blue", "hair": "crop", "hair_color": "chestnut", "hat": "helmet", "hat_color": "ash", "top": "plate", "top_color": "ash", "top_accent": "gold",
+               "bottom": "greaves", "bottom_color": "ash", "bottom_accent": "gold", "shoes": "sabatons", "shoes_color": "ash", "shoes_accent": "gold"},
+    "guard": {"skin": "honey", "eyes": "brown", "hair": "topknot", "hair_color": "black", "hat": "headband", "hat_color": "red", "top": "lamellar", "top_color": "red", "top_accent": "gold",
+              "bottom": "tassets", "bottom_color": "red", "bottom_accent": "ink", "shoes": "highboots", "shoes_color": "ink", "shoes_accent": "gold"},
+    "trapper": {"skin": "rose", "eyes": "blue", "hair": "crop", "hair_color": "auburn", "hat": "furhat", "hat_color": "earth", "top": "coat", "top_color": "red", "top_accent": "snow",
+                "bottom": "quilted", "bottom_color": "navy", "bottom_accent": "sky", "shoes": "furboots", "shoes_color": "earth", "shoes_accent": "snow"},
+    "snowmaiden": {"skin": "porcelain", "eyes": "blue", "hair": "braid", "hair_color": "blond", "hat": "hood", "hat_color": "sky", "top": "coat", "top_color": "sky", "top_accent": "snow",
+                   "bottom": "longskirt", "bottom_color": "sky", "bottom_accent": "snow", "shoes": "furboots", "shoes_color": "sand", "shoes_accent": "snow"}}
+# What the menu offers for a theme. looks: the three ready ones in the last row, the first is what a new player wears. A cut list may be longer
+# than the eight buttons of a row: the tab then has a second page. frame: a name of FRAMES.
+THEMES = {
+    "everyday": {"looks": ("gardener", "sailor", "ranger"), "frame": "wood", "cuts": {}},
+    "cultivation": {"looks": ("disciple", "fairy", "wanderer"), "frame": "jade", "cuts": {"hair": ("topknot", "halfup", "long", "ponytail", "swept", "buns", "braid", "bald"), "hat": ("none", "guan", "bamboo", "headband", "wreath", "hood"),
+        "top": ("robe", "ruqun", "tunic", "lamellar", "coat", "aodai", "none"), "bottom": ("hem", "longskirt", "sash", "tassets", "leggings", "none"), "shoes": ("cloth", "boots", "highboots", "sandals", "furboots", "none")}},
+    "vietnam": {"looks": ("aodai", "scholar", "farmer"), "frame": "lacquer", "cuts": {"hair": ("halfup", "long", "ponytail", "bob", "crop", "swept", "topknot", "bald"), "hat": ("none", "turban", "bamboo", "headband", "wreath"),
+        "top": ("aodai", "robe", "ruqun", "shirt", "lamellar", "none"), "bottom": ("panels", "sash", "hem", "longskirt", "tassets", "none"), "shoes": ("cloth", "sandals", "loafers", "boots", "none")}},
+    "knight": {"looks": ("knight", "ranger", "guard"), "frame": "stone", "cuts": {"hair": ("crop", "swept", "long", "ponytail", "braid", "curls", "bob", "bald"), "hat": ("none", "helmet", "crown", "hood", "headband", "wreath"),
+        "top": ("plate", "lamellar", "tunic", "coat", "robe", "shirt", "none"), "bottom": ("greaves", "tassets", "leggings", "sash", "longskirt", "none"), "shoes": ("sabatons", "highboots", "boots", "furboots", "none")}},
+    "winter": {"looks": ("trapper", "snowmaiden", "ranger"), "frame": "frost", "cuts": {"hat": ("none", "furhat", "hood", "beanie", "headband", "headphones"),
+        "top": ("coat", "hoodie", "jacket", "tunic", "robe", "none"), "bottom": ("quilted", "longskirt", "jeans", "cargo", "leggings", "none"), "shoes": ("furboots", "highboots", "boots", "wellies", "none")}}}
+# Board, trim, curtain and carpet as colour ramps of hud_map, the wall behind the figure as three steps.
+FRAMES = {"wood": ("wood", "gold", "red", "teal", "#2A2648 #34305A #403C6C"), "jade": ("teal", "gold", "stone", "green", "#1A2C38 #203846 #2C4C58"), "lacquer": ("red", "gold", "gold", "red", "#3A1420 #481A26 #5C2630"),
+          "stone": ("stone", "gold", "blue", "red", "#2C2A3C #363448 #444258"), "frost": ("blue", "snow", "snow", "blue", "#2E4470 #385284 #4A689C"), "violet": ("violet", "gold", "pink", "violet", "#241844 #2E2054 #3C2C68")}
 
 
 class WardrobeError(csk.KitError):
@@ -199,18 +241,28 @@ def _hair(name) -> tuple[Net, Net]:
                      "", "......../......../##....../##......", "......../..RrrR../..####../.######./.######./..####../..####../...##..."),
         "curls": ("########/########/#.#..#.#/#......#/#......#", "########/########/########/########/#######./######..", "########/########/########/########/########/########/########/.######.",
                   "#.####.#/###.####/#.#..#.#/#......#/#......#/.......#", "##.###.#/########/###.####/########/######.#/###.##../.#.#....", "#.###.##/########/###.####/########/#.######/########/.#.##.#."),
-        "buns": ("########/###..###/##....##/#......#", "########/########/#######./#####.../##......", "########/########/########/########/.##..##.", "", "", "")}
+        "buns": ("########/###..###/##....##/#......#", "########/########/#######./#####.../##......", "########/########/########/########/.##..##.", "", "", ""),
+        "topknot": ("########/#......#", "########/#######./#####.../###...../##......", "########/########/########/.######./..####..", "#......#/#......#/#......#/#......#/#......#", ".......#/.......#/.......#/.......#", ""),
+        "halfup": ("########/##....##/#......#/#......#/#......#/#......#/#......#/#......#", "/".join(["########"] * 8), full,
+                   "##....##/#......#/#......#/#......#/#......#/#......#/#......#/#......#", "########/#######./######../#####.../#####.../#####.../####..../####....", full),
+        "braid": ("########/###.####/##...###/#......#", "########/########/#######./######../####..../##......", "########/########/########/########/.######./..####..",
+                  "", "......../......../##....../##....../##....../##......", "......../......../..####../..#22#../..2##2../..#22#../..2##2../..#22#..")}
     if name == "bald":
         return low, up
     a, b, c, d, e, f = fronts[name]
     low.put("top", crown).put("front", _hair_rows(a, 1)).sides(_hair_rows(b, 4)).put("back", _hair_rows(c, 2))
-    if name in ("swept", "bob", "long", "curls"):
+    if name in ("swept", "bob", "long", "curls", "halfup"):
         up.put("top", crown if name != "curls" else ["3.43.234", "43233432", ".3343234", "343.3343", "23433.32", "4333432.", "3432343.", "43.3433."])
     for face, rows, seed in (("front", d, 3), ("back", f, 5)):
         if rows:
             up.put(face, _hair_rows(rows, seed))
     if e:
         up.sides(_hair_rows(e, 2))
+    if name in ("topknot", "halfup"):                                    # one knot with a pin through it and a band
+        up.put("top", ["  1221  ", " 134431 ", " 244442 ", "GY3443YG", " 124421 ", "  1rr1  "], 0, 2)
+        up.put("back", "..1rr1../..R11R../..r..r..", 0, 0) if name == "topknot" else up.put("back", "rRRRRRRr/...RR.../...rr...".replace(".", " "), 0, 1)
+    if name == "braid":
+        up.put("back", "..rRRr..", 0, 2)
     if name == "buns":                                                   # two knots on the crown
         up.put("top", ["........", "........", ".332.332", "3443344.", "2332233.", ".121.12.", "........", "........"])
         up.sides("..2332../..1221..").put("front", "2332.233/.12...21").put("back", "332..233/21....12")
@@ -244,6 +296,29 @@ def _hat(name) -> Net:
     elif name == "headphones":
         n.put("top", ["........", "........", "........", "22333322", "11222211", "........", "........", "........"])
         n.sides("...22.../...22.../...22.../..1331../.133331./.13KK31./.133331./..1331..")
+    elif name == "bamboo":                                               # a wide cone of woven strips, see FLARE; the rows below the brim stay empty
+        n.put("top", ["22322322", "23333332", "33433433", "233YY332", "233YY332", "33433433", "23333332", "22322322"])
+        for face in ("front", "back", "right", "left"):
+            n.put(face, "33433433/23322332/10110110")
+    elif name == "guan":                                                 # a small crown over the knot, held by a pin and a band
+        n.put("top", ["........", "..gGGg..", ".gGYYGg.", "NGYnnYGN", ".gGYYGg.", "..gGGg..", "........", "........"])
+        n.around("3343", 1).around("1121", 2).put("front", "..gGGg../ gGNNGg /   nn   ", 0, 0).put("back", "44/33/21/21", 3, 1)
+    elif name == "turban":                                               # folded rings, open at the crown
+        n.put("top", ["33333333", "31111113", "31....13", "31....13", "31....13", "31....13", "31111113", "33333333"])
+        n.around("4444", 0).around("2222", 1).around("3333", 2).around("1111", 3)
+        n.put("front", "33444433/12344321/33122133/11111111", 0, 0)
+    elif name == "hood":
+        n.put("top", ["22222222", "23333332", "23333332", "23333332", "23333332", "33333333", "WwWWwWWw", "wWwWWwWw"])
+        n.put("front", "WwWWWwWw/w......W/W......w/w......W/W......w/w......W/Ww....wW/.WwWWwW.").put("back", "33333333/22322322/22222222/21222212/22222222/22122122/12222221/11111111")
+        n.sides("333333Ww/222222wW/222322Ww/222222wW/212222Ww/222222wW/122222Ww/111111wW")
+    elif name == "helmet":                                               # dome with a crest, a nose guard and cheek plates
+        n.put("top", ["223dd322", "233dd332", "334dd433", "344dd443", "344dd443", "334dd433", "233dd332", "223dd322"])
+        n.put("front", "344dd443/334dd433/233dd332/cddccddc/2..cd..2/2..cb..1/22....11/2......1").put("back", "334dd433/333dd333/233dd332/dccddccd/23333332/22333322/12222221/.111111.")
+        n.sides("33444433/23333332/22333322/dccddccd/22332222/12222332/.1222321/...12221")
+    elif name == "furhat":                                               # leather crown, turned up fur, flaps over the ears
+        n.put("top", ["12222221", "23333332", "23344332", "23433432", "23433432", "23344332", "23333332", "12222221"])
+        n.around("WwWWwWWw", 0).around("wWWwWWwW", 1).around("wwWwwwWw", 2)
+        n.sides(".wWwWWw./..wWWw../..WwwW../...ww...", 3).put("back", "wWwWWwWw/.wwWwWw.", 0, 3)
     return n
 
 
@@ -294,6 +369,47 @@ def _body_arm(name) -> tuple[Net, Net]:
         b.put("back", "cccccccc/cddddddc/cccccccc/bbbbbbbb").sides("ccbb/dccb/ccb2/bb22", 0)
         sleeve(5)
         a.around("cccc", 4).around("dddd", 5)
+    elif name == "robe":                                                 # left side over right, white under-robe, broad sash with a jade pendant; sleeves that widen, hands free
+        b.cloth(0, 11).put("front", "3dW**Wd3/32dWWd33/322ddc22/222dc222/22dc2122/2dc22122/1c222121/bcdcccdb/acccbcca/1abbbba1/21332312/21332312")
+        b.put("back", "33dWWd33/33333333/22333322/22233222/21233212/21222212/11222211/bcccccdb/accccbca/1abbbba1/21322312/21322312").sides("3333/2222/2222/2122/2122/2122/1121/cccc/bccb/abba/2132/2132", 0)
+        b.put("front", "N/n/r/r", 6, 8)
+        sleeve(9)
+        a.sides("3333/2222/2232/2232/2132/2132/2132/2132/dccd/bbbb").put("front", "3332/3322/2322/2321/2321/2321/2321/2321/dccd/bbbb").put("back", "3333/2322/2322/2322/1322/1322/1322/1322/dccd/bbbb").put("bottom", ["1111"] * 4)
+    elif name == "ruqun":                                                # short crossed blouse under a high skirt band; very wide sleeves with a border
+        b.cloth(0, 4).put("front", "3dc**cd3/33dcdc33/332dc233/dddddddd/ccGYYGcc/cddccddc/bdcddcdb/bdcddcdb/bdcbdcdb/bdcbdcdb/bdcbdcdb/adcbdcda")
+        b.put("back", "33dccd33/33333333/22322322/dddddddd/cccccccc/cddccddc/bdcddcdb/bdcddcdb/bdcbdcdb/bdcbdcdb/bdcbdcdb/adcbdcda").sides("3333/2232/2222/dddd/cccc/dcdc/dcbd/dcbd/dcbd/dcbd/dcbd/acba", 0)
+        sleeve(9)
+        a.sides("4433/3333/3332/3332/3232/3232/3232/3232/dddd/cbbc").put("front", "4433/3333/3332/3432/3432/3432/3432/2432/dddd/cbbc").put("back", "4433/3333/3333/3233/3233/3233/3233/2233/dddd/cbbc").put("bottom", ["2222"] * 4)
+    elif name == "aodai":                                                # high collar, slanting row of buttons, a lotus on one side, long close sleeves
+        b.put("top", ["33333333"] * 4).cloth(0, 11).put("front", "33d44d33/23344332/2222G322/222G3222/22G32222/1G322221/12222221/12222221/222222d2/22222ded/2222dcd2/22222n22")
+        b.put("back", "33d44d33/33333333/22333322/22233222/12233221/12222221/11222211/12222221/22222222/22222222/22211222/22211222").sides("3333/2222/2222/1221/1221/1221/1221/2222/2222/2222/2222/2222", 0)
+        sleeve(10)
+        a.put("front", "3332/3322/2322/2322/2321/2321/2321/2321/2322/3332/dddd").sides("3333/2222/2232/2232/2132/2132/2122/2122/2222/3333/dddd")
+    elif name == "plate":                                                # polished breastplate with brass edges, belt, short skirt of plates; shoulder plates, mail, bracers
+        b.put("top", ["33333333"] * 4).put("top", "dSssSd/dsSSsd", 1, 1)
+        b.put("front", "ddsSSsdd/d443333d/44443322/44433221/34433221/23433211/02332110/dccddccb/LlLGYLlL/33d22d22/22d21d21/11c11c11").put("back", "ddsSSsdd/d343343d/33433433/33322333/23322332/22322322/01222210/dccddccb/LlLLlLlL/33d33d22/22d21d21/11c11c11")
+        b.sides("dddd/2333/2222/2222/1222/1122/0110/dccb/LlLl/3232/2121/1010", 0)
+        a.put("top", ["dddd", "d43d", "d33d", "dddd"]).put("front", "4433/4332/3221/dccd/1bb1/sSsS/SsSs/dccd/4332/3322/dccb").sides("3443/3332/2221/dccd/1bb1/sSsS/SsSs/dccd/3332/2222/dccb").put("back", "3333/3222/2221/dccd/1bb1/sSsS/SsSs/dccd/3332/2222/dccb")
+    elif name == "lamellar":                                             # rows of small plates on cords, broad belt; shoulder boards, cloth sleeves, bracers
+        for y in range(1, 12):
+            for face in ("front", "back", "right", "left"):
+                b.put(face, ["43434343", "2c2c2c2c", "11111111"][y % 3][:b.at[face][2]], 0, y)
+        b.put("front", "dc3**3cd/dc4343cd", 0, 0).put("back", "ddccccdd").sides("dddd/3232", 0)
+        b.around("lTTl", 7).around("lLLl", 8).put("front", "GYYG/gGGg", 2, 7)
+        a.put("top", ["dccd", "c33c", "c33c", "dccd"]).cloth(5, 10, "b")
+        for face in ("front", "back", "right", "left"):
+            a.put(face, "4343/2c2c/1111/4343/dccd/aaaa").put(face, "lTTl/lLLl/llll", 0, 8)
+    elif name == "coat":                                                 # quilted, buttoned, with a fur collar, cuffs and edge
+        b.put("top", ["WwWWwWWw", "wW****wW", "Ww****Ww", "wWwWWwWw"])
+        quilt = ["33333333", "22232223", "11111111"]
+        for y in range(2, 11):
+            for face in ("front", "back", "right", "left"):
+                b.put(face, quilt[(y - 2) % 3][:b.at[face][2]], 0, y)
+        b.around("WwWW", 0).around("wWwW", 1).around("WwWw", 11).put("front", "21/G1/10/21/G1/10/21/G1/10", 3, 2)
+        a.put("top", ["3333"] * 4)
+        for y in range(10):
+            a.around(quilt[y % 3], y)
+        a.around("WwWW", 9).around("wWwW", 10)
     return b, a
 
 
@@ -332,6 +448,31 @@ def _body_leg(name) -> tuple[Net, Net]:
     elif name == "leggings":                                             # tight, with a laced seam
         waist("bcbc")
         g.cloth(0, 11, "2").put("right", "2cb2/2bc2/2cb2/2bc2/2cb2/2bc2/2cb2/2bc2/2cb2/2bc2/2cb2/1bc1").put("front", "2232/2332/2322", 0, 4)
+    elif name == "hem":                                                  # the lower half of a robe, to the ground: folds, the ends of the sash in front, a border
+        b.cloth(8, 11).around("cccd", 8).around("bbbc", 9)
+        g.put("front", "132d/132d/232d/232d/232d/232c/232r/232r/2322/2322/dccd/bbbb").put("back", "2321/2321/2321/2321/2321/1321/1321/1322/1322/1322/dccd/bbbb")
+        g.sides("2132/2132/2132/2132/2132/1132/1132/1232/1232/1232/dccd/bbbb")
+    elif name == "longskirt":                                            # deep pleats, lighter towards the ground, a woven border
+        b.cloth(7, 11).around("dddd", 7).around("cGcc", 8).around("3231", 9).around("3221", 10).around("3221", 11)
+        for face in ("front", "back", "right", "left"):
+            g.put(face, "3221/3221/3221/3231/3231/3232/3232/4232/4332/cdcd/dGdG/cccc")
+        g.put("front", "d/d/e/d/d/e/c", 3, 0)
+    elif name == "panels":                                               # the two long panels of an ao dai, open at the sides over wide trousers
+        b.cloth(8, 11).sides("2222/2222/2dd2/cddc", 8)
+        g.put("front", "2222/3221/3221/3221/3221/3221/3222/32d2/2ded/3d3d/cccd/bccc").put("back", "2222/3221/3221/3221/3221/3221/3222/3222/2222/3333/cccd/bccc")
+        g.sides("3dd3/2dc2/2dc2/2dc2/2dc2/2dc2/2dc2/2dc2/2dc2/3dc3/cddc/bccb")
+    elif name == "greaves":                                              # thigh plates, a round knee, shins with a ridge
+        b.around("lLLl", 10).around("1111", 11).put("front", "GY", 3, 10)
+        g.put("front", "4433/3332/2221/dccd/sSsS/3443/4dd3/2332/dccd/3432/2432/2321").put("back", "3333/2222/1221/dccd/KkKk/kKkK/lLLl/KkKk/dccd/2322/2322/1221").sides("3333/2322/1221/dccd/sSsS/2332/3dd2/1221/dccd/2332/2322/1221")
+    elif name == "tassets":                                              # hanging rows of plates over cloth trousers
+        b.around("43434343", 9).around("lTTl", 10).around("lLLl", 11)
+        for face in ("front", "back", "right", "left"):
+            g.put(face, "4343/2323/1c1c/4343/2323/1c1c/dccd/baab/cbbc/ccbc/cbbc/bbab")
+    elif name == "quilted":                                              # padded winter trousers
+        b.around("cdcc", 10).around("2222", 11)
+        for y in range(12):
+            g.around(("3333", "2232", "1111")[y % 3], y)
+        g.put("right", "d/c/d/c/d/c/d/c/d/c/d/c", 1, 0).put("left", "d/c/d/c/d/c/d/c/d/c/d/c", 2, 0)
     return b, g
 
 
@@ -363,6 +504,15 @@ def _shoe(name) -> Net:
     elif name == "wellies":
         g.cloth(5, 10).around("4343", 5).put("front", "2432/2432/2332", 0, 6).put("right", "2222/2W22", 0, 6)
         sole("cbcb")
+    elif name == "cloth":                                                # low, embroidered, white sole
+        g.sides("d..d/2332/2222", 8).put("front", "3dd3/2ed2", 0, 9).put("back", "3dd3/2222", 0, 9)
+        sole("WWWw")
+    elif name == "sabatons":                                             # overlapping plates
+        g.put("front", "dccd/3443/2332/1221/3432", 0, 7).put("back", "dccd/3333/2222/1111/2222", 0, 7).sides("dccd/3332/2222/1221/2332", 7)
+        sole("dccb")
+    elif name == "furboots":
+        g.cloth(7, 10).around("WwWW", 6).around("wWwW", 7).put("front", "3333/lTTl/2332", 0, 8).put("right", "2332/llll", 0, 8).put("left", "2332/llll", 0, 8)
+        sole("KkkK")
     return g
 
 
@@ -385,13 +535,19 @@ def _eyes(i) -> list[str]:
 
 
 def sheet_codes() -> np.ndarray:
-    """The picture of all cuts, 256 x 176 RGBA, encoded as wardrobe.glsl reads it."""
-    out = np.zeros((176, 256, 4), np.uint8)
+    """The picture of all cuts, 256 x 240 RGBA, encoded as wardrobe.glsl reads it."""
+    out = np.zeros((240, 256, 4), np.uint8)
     out[0, 0], out[0, 1] = (77, 67, 75, 255), (0, 0, 0, 255)
     for table, x, n in ((SKINS, 8, 5), (CLOTH, 16, 5), (HAIR, 24, 5), (EYES, 32, 2)):
         for y, row in enumerate(table.values()):
             for i, c in enumerate(row.split()):
                 out[y, x + i] = (*csk._rgb(c), 255)
+    out[:16, 56:64] = (50, 50, 0, 255)                                   # FLARE in steps of 1/25 pixel, 50 = nothing
+    for x, (kind, table) in enumerate((("hat", "hat"), ("hair", "hair"), ("body", "top"), ("sleeve", "top"), ("waist", "bottom"), ("leg", "bottom"), ("shoes", "shoes"))):
+        for name, room in FLARE[kind].items():
+            out[CUTS[table].index(name), 56 + x, :2] = [round((v + 2) * 25) for v in room]
+    for name, room in LONG.items():
+        out[CUTS["bottom"].index(name), 63, :3] = (*(round((v + 2) * 25) for v in room), 255)
     fixed = list(FIXED)
     for i, c in enumerate(FIXED.values()):
         out[i // 16, 40 + i % 16] = (*csk._rgb(c), 255)
@@ -407,19 +563,19 @@ def sheet_codes() -> np.ndarray:
                     raise WardrobeError(f"unknown character {c!r} in a drawing")
                 out[y0 + y, x0 + x] = (kind, step, 0, 255)
     head, body, arm, leg = _skin_nets()
-    draw(0, 16, head.px, 1), draw(0, 112, body.px, 1), draw(24, 112, arm.px, 1), draw(40, 112, leg.px, 1)
+    draw(0, 16, head.px, 1), draw(48, 16, body.px, 1), draw(72, 16, arm.px, 1), draw(88, 16, leg.px, 1)
     draw(32, 16, _eyes(0))
     for i, name in enumerate(CUTS["hair"]):
         low, up = _hair(name)
-        draw(32 * i, 32, low.px), draw(32 * i, 48, up.px)
+        draw(32 * (i % 8), 32 + 16 * (i // 8), low.px), draw(32 * (i % 8), 64 + 16 * (i // 8), up.px)
     for i, name in enumerate(CUTS["hat"]):
-        draw(32 * i, 64, _hat(name).px)
-    for key, y, make in (("top", 80, _body_arm), ("bottom", 128, _body_leg)):
+        draw(32 * (i % 8), 96 + 16 * (i // 8), _hat(name).px)
+    for key, y, make in (("top", 128, _body_arm), ("bottom", 176, _body_leg)):
         for i, name in enumerate(CUTS[key]):
             b, a = make(name)
             draw(40 * (i % 6), y + 16 * (i // 6), b.px), draw(40 * (i % 6) + 24, y + 16 * (i // 6), a.px)
     for i, name in enumerate(CUTS["shoes"]):
-        draw(16 * i, 160, _shoe(name).px)
+        draw(16 * i, 224, _shoe(name).px)
     return out
 
 
@@ -435,10 +591,46 @@ TABS = ("skin", "eyes", "hair", "hat", "top", "bottom", "shoes")
 
 
 def _spec(spec) -> dict:
-    known = {"namespace", "menu", "words"}
+    """Checked copy with the theme filled in: cuts (what the menu offers, in order), looks (three complete ones) and frame."""
+    if "done" in spec:
+        return spec
+    known = {"namespace", "menu", "words", "theme", "cuts", "looks", "frame"}
     if set(spec) - known:
         raise WardrobeError(f"unknown {', '.join(sorted(set(spec) - known))}; known are {', '.join(sorted(known))}")
-    out = {"namespace": "wardrobe", "menu": "wardrobe", "words": {}, **spec}
+    out = {"namespace": "wardrobe", "menu": "wardrobe", "words": {}, "theme": "everyday", **spec}
+    if out["theme"] not in THEMES:
+        raise WardrobeError(f"theme {out['theme']!r} is unknown; choose from {', '.join(THEMES)}, and change cuts, looks and frame as you like")
+    theme = THEMES[out["theme"]]
+    bad = set(out.get("cuts", {})) - set(CUTS)
+    if bad:
+        raise WardrobeError(f"cuts: unknown {', '.join(sorted(bad))}; known are {', '.join(CUTS)}")
+    out["cuts"] = {k: list(out.get("cuts", {}).get(k) or theme["cuts"].get(k) or CUTS[k]) for k in CUTS}
+    for key, names in out["cuts"].items():
+        wrong = [n for n in names if n not in CUTS[key]]
+        if wrong or len(set(names)) != len(names):
+            raise WardrobeError(f"cuts, {key}: {', '.join(map(str, wrong)) or 'a name'} {'is unknown' if wrong else 'stands there twice'}; choose from {', '.join(CUTS[key])}")
+    wanted = out.get("looks") or theme["looks"]
+    if isinstance(wanted, dict):                                         # own looks: the rest comes from the ready look of that name, else from the first one of the theme
+        chosen = {n: look(**{**PRESETS.get(n, PRESETS[theme["looks"][0]]), **c}) for n, c in wanted.items()}
+    else:
+        unknown = [n for n in wanted if n not in PRESETS]
+        if unknown:
+            raise WardrobeError(f"looks: unknown {', '.join(map(str, unknown))}; ready ones are {', '.join(PRESETS)}. Or give your own: {{\"monk\": {{\"top\": \"robe\", \"top_color\": \"orange\"}}}}")
+        chosen = {n: PRESETS[n] for n in wanted}
+    if not 1 <= len(chosen) <= 3 or any(not re.fullmatch(r"[a-z0-9_]+", n) or n in ("random", "swap") for n in chosen):
+        raise WardrobeError("looks: one to three, named with a-z, 0-9 and _ (not random or swap); the first one is what a new player wears")
+    out["looks"] = chosen
+    frame = out.get("frame") or theme["frame"]
+    if isinstance(frame, str) and frame not in FRAMES:
+        raise WardrobeError(f"frame {frame!r} is unknown; choose from {', '.join(FRAMES)}")
+    if isinstance(frame, dict):
+        from hud_map import RAMPS
+        parts = ("board", "trim", "curtain", "carpet")
+        if set(frame) - set(parts) or any(v not in RAMPS for v in frame.values()):
+            raise WardrobeError(f"frame: {', '.join(parts)}, each one of {', '.join(RAMPS)}")
+        base = FRAMES[theme["frame"]]
+        frame = (*(frame.get(p, base[i]) for i, p in enumerate(parts)), base[4])
+    out["frame"], out["done"] = FRAMES[frame] if isinstance(frame, str) else frame, True
     if not re.fullmatch(r"[a-z0-9_]{1,10}", out["namespace"]):
         raise WardrobeError("namespace: 1 to 10 of a-z, 0-9 and _ (it is part of scoreboard names)")
     return out
@@ -446,7 +638,7 @@ def _spec(spec) -> dict:
 
 def assets(spec) -> tuple[dict[str, bytes], list[dict]]:
     """(files, glyphs) for core_shader_kit."""
-    _spec(spec)
+    spec = _spec(spec)
     files, glyphs, sheet = {}, [], sheet_codes()
     for i, part in enumerate(PARTS):
         own = sheet.copy()
@@ -461,10 +653,10 @@ def assets(spec) -> tuple[dict[str, bytes], list[dict]]:
         "fallback": {"type": "minecraft:model", "model": "minecraft:item/trial_key"}}}, indent=1) + "\n").encode()
     for v, view in enumerate(VIEWS):
         for i, part in enumerate((*PARTS, "bare")):
-            glyphs.append({"id": f"figure_{view}_{part}", "kind": "doll", "art": (256, 176, sheet.tobytes()), "style": i + 8 * v, "slot": "wardrobe", "offset": (0, 6), "size": FIGURE,
+            glyphs.append({"id": f"figure_{view}_{part}", "kind": "doll", "art": (256, 240, sheet.tobytes()), "style": i + 8 * v, "slot": "wardrobe", "offset": (0, 6), "size": FIGURE,
                            "char": chr(0xF700 + len(glyphs))})
-    glyphs += menu_glyphs()
-    files.update(icon_font())
+    glyphs += menu_glyphs(spec["frame"])
+    files.update(icon_font(spec))
     files[f"assets/{NS}/textures/entity/wardrobe_bare.png"] = _png(bare_skin())
     return files, glyphs
 
@@ -537,7 +729,19 @@ def _icon(choice, tones=("teal", "sand"), size=16) -> np.ndarray:
         if name == "buns":
             art[0:2, 0:3] = art[0:2, 6:9] = (*csk._rgb(HAIR["chestnut"].split()[2]), 255)
             art[0, 0:3] = art[0, 6:9] = (*csk._rgb(HAIR["chestnut"].split()[3]), 255)
-        art = _rim(art[0 if name == "buns" else 2:])
+        if name in ("topknot", "halfup"):
+            dark, light = (csk._rgb(HAIR["chestnut"].split()[k]) for k in (1, 3))
+            art[0, 3:6], art[1, 2:7], art[1, 3:6] = (*light, 255), (*csk._rgb(FIXED["G"]), 255), (*dark, 255)
+        if name == "bamboo":                                             # the brim is wider than the head
+            cone = [csk._rgb(c) for c in CLOTH[tones[0]].split()]
+            wide = np.zeros((12, 14, 4), np.uint8)
+            wide[4:, 2:12] = art[2:, :10]
+            for y, (reach, steps) in enumerate(((2, "44"), (4, "3433"), (6, "233433"), (7, "2323323"), (7, "1121211"))):
+                for x in range(-reach, reach):
+                    wide[y, 7 + x] = (*cone[int(steps[(x + reach) * len(steps) // (2 * reach)])], 255)
+            art = _rim(wide)
+        else:
+            art = _rim(art[0 if name in ("buns", "topknot", "halfup") else 2:])
     elif key == "top":
         b, a = _body_arm(name)
         art = np.zeros((12, 14, 4), np.uint8)
@@ -553,6 +757,12 @@ def _icon(choice, tones=("teal", "sand"), size=16) -> np.ndarray:
         art[:2, 4] = part[:, 4]
         art[2:, :4], art[2:, 5:] = leg, leg[:, ::-1]
         art[2, 4] = art[2, 3]
+        if name in LONG:                                                 # one bell instead of two legs
+            whole, art = np.concatenate([leg, leg[:, ::-1]], 1), np.concatenate([np.zeros((14, 2, 4), np.uint8), art, np.zeros((14, 3, 4), np.uint8)], 1)
+            for y in range(12):
+                w = 8 + 5 * y // 11
+                art[2 + y] = 0
+                art[2 + y, 6 - w // 2:6 - w // 2 + w] = whole[y, np.arange(w) * 8 // w]
         art = _rim(art) if name != "none" else _none()
     else:
         leg = _shoe(name)
@@ -590,9 +800,11 @@ SIGNS = {
     "off": ["...xxxxx...", ".xx55544xx.", ".x5xxxx44x.", "x5xx..x43xx", "x5x..x43x3x", "x4x.x43x.3x", "x4xx43x..3x", "x443xx..x2x", ".x433xxx2x.", ".xx33222xx.", "...xxxxx..."]}
 
 
-def _tile(art=None, lit=False) -> np.ndarray:
+def _tile(art=None, lit=False, frame=FRAMES["wood"]) -> np.ndarray:
     """18 x 18: a sunken square of dark wood, or a lit one for the row of tabs."""
-    tone = [csk._rgb(c) for c in ("#17121C", "#2C2230", "#3C2E3C", "#55414A")] if not lit else [csk._rgb(c) for c in ("#17121C", "#5E3636", "#8A5440", "#B57A50")]
+    from hud_map import RAMPS
+    dark, ramp = [csk._rgb(c) for c in ("#17121C", "#2C2230", "#3C2E3C", "#55414A")], [csk._rgb(c) for c in RAMPS[frame[0]]]
+    tone = [dark[0], ramp[1], ramp[2], ramp[3]] if lit else dark if frame[0] == "wood" else [dark[0], *(_mix(a, ramp[0], 0.45) for a in dark[1:])]
     out = np.zeros((18, 18, 4), np.uint8)
     out[:] = (*tone[2], 255)
     out[0], out[:, 0] = (*tone[1 if not lit else 3], 255), (*tone[1 if not lit else 3], 255)
@@ -603,6 +815,10 @@ def _tile(art=None, lit=False) -> np.ndarray:
         seen = art[:h, :w, 3] > 0
         part[seen] = art[:h, :w][seen]
     return out
+
+
+def _mix(a, b, part) -> tuple[int, int, int]:
+    return tuple(int(x + (y - x) * part) for x, y in zip(a, b))
 
 
 def _swatch(ramp) -> np.ndarray:
@@ -643,23 +859,27 @@ def _mark() -> np.ndarray:
     return out
 
 
-def icon_table() -> dict[str, np.ndarray]:
+def icon_table(spec=None) -> dict[str, np.ndarray]:
     """Every picture of the menu's buttons by name."""
     from hud_map import _drawing
+    spec = _spec(spec or {})
+    tile = lambda art=None, lit=False: _tile(art, lit, spec["frame"])
+    first = next(iter(spec["looks"].values()))
+    typical = lambda key: tile(_icon((key, next((n for n in (first[key], *spec["cuts"][key]) if n not in ("none", "bald")), "none")), (first[f"{key}_color"], first.get(f"{key}_accent", "sand")) if key != "hair" else ("teal", "sand")), True)
     sign = lambda n: _drawing(SIGNS[n], {"done": "green", "off": "red"}.get(n, "blue"))
-    out = {"mark": _mark(), "empty": _tile()}
+    out = {"mark": _mark(), "empty": tile()}
     pictures = {"skin": _swatch(SKINS["peach"]), "eyes": _eye(EYES["blue"]), "hair": _icon(("hair", "bob")), "hat": _icon(("hat", "straw"), ("sand", "sand")), "top": _icon(("top", "tunic"), ("teal", "gold")),
                 "bottom": _icon(("bottom", "jeans"), ("navy", "sand")), "shoes": _icon(("shoes", "boots"), ("red", "sand"))}
-    out.update({f"tab_{t}": _tile(pictures[t], True) for t in TABS})
-    out.update({f"sign_{n}": _tile(sign(n), True) for n in SIGNS})
-    for n, choice in PRESETS.items():
-        out[f"preset_{n}"] = _tile(_icon(("top", choice["top"]), (choice["top_color"], choice["top_accent"])), True)
+    out.update({f"tab_{t}": tile(pictures[t], True) if spec["theme"] == "everyday" or t in ("skin", "eyes") else typical(t) for t in TABS})
+    out.update({f"sign_{n}": tile(sign(n), True) for n in SIGNS})
+    for n, choice in spec["looks"].items():
+        out[f"preset_{n}"] = tile(_icon(("top", choice["top"]), (choice["top_color"], choice["top_accent"])), True)
     for key in CUTS:
-        for n in CUTS[key]:
-            out[f"{key}_{n}"] = _tile(_none() if n in ("none", "bald") else _icon((key, n), ("teal", "sand")))
-    out.update({f"eyes_{n}": _tile(_eye(c)) for n, c in EYES.items()})
+        for n in spec["cuts"][key]:
+            out[f"{key}_{n}"] = tile(_none() if n in ("none", "bald") else _icon((key, n), ("teal", "sand")))
+    out.update({f"eyes_{n}": tile(_eye(c)) for n, c in EYES.items()})
     for key, table in (("skins", SKINS), ("cloth", CLOTH), ("hairs", HAIR)):
-        out.update({f"{key}_{n}": _tile(_swatch(c) if n != "own" else _own()) for n, c in table.items()})
+        out.update({f"{key}_{n}": tile(_swatch(c) if n != "own" else _own()) for n, c in table.items()})
     return out
 
 
@@ -672,30 +892,33 @@ def _own() -> np.ndarray:
 FONT = f"{NS}:wardrobe"
 
 
-def _chars() -> dict[str, str]:
-    return {n: chr(0xE000 + i) for i, n in enumerate(icon_table())}
+def _chars(spec=None) -> dict[str, str]:
+    return {n: chr(0xE000 + i) for i, n in enumerate(icon_table(spec))}
 
 
-def icon_font() -> dict[str, bytes]:
+def icon_font(spec=None) -> dict[str, bytes]:
     """All button pictures in one texture, 12 in a row of 20 x 20 cells, and the font mck:wardrobe."""
-    icons = icon_table()
+    icons = icon_table(spec)
     rows = (len(icons) + 11) // 12
     art = np.zeros((rows * 20, 240, 4), np.uint8)
     for i, a in enumerate(icons.values()):
         y, x = i // 12 * 20, i % 12 * 20
         o = 1 if a.shape[0] == 18 else 0
         art[y + o:y + o + a.shape[0], x:x + a.shape[1]] = a
-    chars = list(_chars().values())
+    chars = [chr(0xE000 + i) for i in range(len(icons))]
     lines = ["".join(chars[i:i + 12]).ljust(12, "\0") for i in range(0, len(chars), 12)]
     font = {"providers": [{"type": "space", "advances": {chr(csk.MINUS + i): -v for i, v in enumerate(csk.SPACES[:6])} | {chr(csk.PLUS + i): v for i, v in enumerate(csk.SPACES[:6])}},
                           {"type": "bitmap", "file": f"{NS}:font/wardrobe.png", "height": 20, "ascent": 13, "chars": lines}]}
     return {f"assets/{NS}/textures/font/wardrobe.png": _png(art), f"assets/{NS}/font/wardrobe.json": (json.dumps(font) + "\n").encode()}
 
 
-def _board(w, h, stage=False) -> np.ndarray:
+def _board(w, h, stage=False, frame=FRAMES["wood"]) -> np.ndarray:
     """Wooden board of the menu. stage: a niche with a curtain and a round carpet for the figure."""
     from hud_map import RAMPS
-    wood, gold, ink = ([csk._rgb(c) for c in RAMPS[k]] for k in ("wood", "gold", "ink"))
+    wood, gold, ink = ([csk._rgb(c) for c in RAMPS[k]] for k in (frame[0], frame[1], "ink"))
+    base, bright, joint, grain = (csk._rgb(c) for c in ("#4A3038", "#5A3C40", "#2E2030", "#412A34"))
+    if frame[0] != "wood":
+        base, bright, joint, grain = _mix(wood[0], wood[1], 0.35), _mix(wood[0], wood[1], 0.75), _mix(wood[0], ink[0], 0.5), _mix(wood[0], wood[1], 0.15)
     yy, xx = np.mgrid[0:h, 0:w]
     d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
     out = np.zeros((h, w, 4), np.uint8)
@@ -706,16 +929,16 @@ def _board(w, h, stage=False) -> np.ndarray:
     out[(d == 3) & ((xx * 3 + yy * 7) % 23 < 3)] = (*wood[1], 255)
     inside = d > 5
     plank = (yy - 6) // 22
-    out[inside] = (*csk._rgb("#4A3038"), 255)
-    out[inside & ((yy - 6) % 22 == 0)] = (*csk._rgb("#5A3C40"), 255)
-    out[inside & ((yy - 6) % 22 == 21)] = (*csk._rgb("#2E2030"), 255)
-    out[inside & ((xx * 5 + plank * 37 + (yy // 3) * 11) % 61 < 6) & ((yy - 6) % 22 % 7 == 4)] = (*csk._rgb("#412A34"), 255)
+    out[inside] = (*base, 255)
+    out[inside & ((yy - 6) % 22 == 0)] = (*bright, 255)
+    out[inside & ((yy - 6) % 22 == 21)] = (*joint, 255)
+    out[inside & ((xx * 5 + plank * 37 + (yy // 3) * 11) % 61 < 6) & ((yy - 6) % 22 % 7 == 4)] = (*grain, 255)
     if stage:
-        wall = [csk._rgb(c) for c in ("#2A2648", "#34305A", "#403C6C")]
+        wall = [csk._rgb(c) for c in frame[4].split()]
         out[inside] = (*wall[0], 255)
         out[inside & ((xx // 8 + yy // 8) % 2 == 0)] = (*wall[1], 255)
         out[inside & (np.abs(xx % 16 - 8) + np.abs(yy % 16 - 8) < 2)] = (*wall[2], 255)
-        red = [csk._rgb(c) for c in RAMPS["red"]]
+        red, carpet = ([csk._rgb(c) for c in RAMPS[frame[k]]] for k in (2, 3))
         for side in (0, 1):
             x = xx - 6 if side == 0 else w - 7 - xx
             reach = 15 - np.clip(np.abs(yy - h * 0.62) * -0.10 + 6, 0, 6).astype(int)
@@ -734,7 +957,7 @@ def _board(w, h, stage=False) -> np.ndarray:
         out[floor & ((yy - h) % 6 == 0)] = (*wood[0], 255)
         out[floor & (yy == h - 30)] = (*ink[0], 255)
         e = ((xx + 0.5 - w / 2) / 36) ** 2 + ((yy - (h - 18)) / 9.5) ** 2
-        for lim, tone in ((1.0, ink[0]), (0.90, gold[2]), (0.72, csk._rgb("#1F6068")), (0.45, csk._rgb("#2F958C")), (0.16, gold[2])):
+        for lim, tone in ((1.0, ink[0]), (0.90, gold[2]), (0.72, carpet[1]), (0.45, carpet[2]), (0.16, gold[2])):
             out[inside & (e < lim)] = (*tone, 255)
     for cx, cy in ((3, 3), (w - 4, 3), (3, h - 4), (w - 4, h - 4)):
         out[cy - 1:cy + 2, cx - 1:cx + 2] = (*gold[2], 255)
@@ -742,8 +965,8 @@ def _board(w, h, stage=False) -> np.ndarray:
     return out
 
 
-def menu_glyphs() -> list[dict]:
-    stage, board = _board(112, 172, True), _board(192, 172)
+def menu_glyphs(frame=FRAMES["wood"]) -> list[dict]:
+    stage, board = _board(112, 172, True, frame), _board(192, 172, False, frame)
     as_art = lambda a: (a.shape[1], a.shape[0], np.ascontiguousarray(a, np.uint8).tobytes())
     return [{"id": "wardrobe_stage", "kind": "image", "art": as_art(stage), "slot": "wardrobe", "offset": (0, 0), "size": (112, 172), "char": "\uf720"},
             {"id": "wardrobe_board", "kind": "image", "art": as_art(board), "slot": "wardrobe_board", "offset": (0, 0), "size": (192, 172), "char": "\uf721",
@@ -759,7 +982,10 @@ PIECE = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "b
 ROWS = {"skin": (None, "skin", None), "eyes": ("eyes", None, None), "hair": ("hair", "hair_color", None), "hat": ("hat", "hat_color", None), "top": ("top", "top_color", "top_accent"),
         "bottom": ("bottom", "bottom_color", "bottom_accent"), "shoes": ("shoes", "shoes_color", "shoes_accent")}
 WORDS = {"title": "Wardrobe", "clothes": "Clothes", "random": "Surprise me", "swap": "Swap both colours", "armour": "Wear over armour: on or off", "off": "Take everything off", "done": "Done", "turn": "Turn around",
-         "skin": "Skin", "eyes": "Eyes", "hair": "Hair", "hat": "Hat", "top": "Top", "bottom": "Trousers", "shoes": "Shoes", "own": "Keep my own skin", "highboots": "High boots", "tee": "T-shirt", "wellies": "Rubber boots", "bald": "No hair"}
+         "skin": "Skin", "eyes": "Eyes", "hair": "Hair", "hat": "Hat", "top": "Top", "bottom": "Trousers", "shoes": "Shoes", "own": "Keep my own skin", "highboots": "High boots", "tee": "T-shirt", "wellies": "Rubber boots", "bald": "No hair",
+         "more": "press again for more", "topknot": "Top knot", "halfup": "Half up", "bamboo": "Bamboo hat", "guan": "Hair crown", "furhat": "Fur hat", "ruqun": "Wide sleeve blouse", "aodai": "Ao dai", "plate": "Plate armour",
+         "lamellar": "Lamellar armour", "coat": "Winter coat", "hem": "Long robe", "longskirt": "Long skirt", "panels": "Ao dai panels", "greaves": "Leg armour", "tassets": "Plated skirt", "quilted": "Padded trousers",
+         "cloth": "Cloth shoes", "sabatons": "Iron shoes", "furboots": "Fur boots"}
 
 
 def item(part: str, value: int, name="Clothes") -> str:
@@ -771,14 +997,15 @@ def item(part: str, value: int, name="Clothes") -> str:
 def data_pack(kit, spec=None) -> dict[str, str]:
     """{path: text}: menu, choices, dressing. Players open it with /trigger NS.do set 9 or the function NS:open."""
     spec = _spec(spec or {})
-    ns, words, out, chars = spec["namespace"], {**WORDS, **spec["words"]}, {}, _chars()
+    ns, words, out, chars = spec["namespace"], {**WORDS, **spec["words"]}, {}, _chars(spec)
+    looks, first_look = spec["looks"], next(iter(spec["looks"]))
     keys = list(TABLES)
     obj = {k: f"{ns}.{i}" for i, k in enumerate(keys)}
 
     def fn(name, *lines):
         out[f"data/{ns}/function/{name}.mcfunction"] = "\n".join(lines) + "\n"
     op = lambda a, o, b: f"scoreboard players operation {a} {o} {b}"
-    fn("load", f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}.do trigger", f"scoreboard objectives add {ns}.tab dummy", f"scoreboard objectives add {ns}.view dummy", f"scoreboard objectives add {ns}.over dummy",
+    fn("load", f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}.do trigger", f"scoreboard objectives add {ns}.tab dummy", f"scoreboard objectives add {ns}.view dummy", f"scoreboard objectives add {ns}.page dummy", f"scoreboard objectives add {ns}.over dummy",
        *(f"scoreboard objectives add {o} dummy" for o in obj.values()), f"scoreboard players set #16 {ns} 16", f"scoreboard players set #256 {ns} 256",
        f"data merge storage {ns}:t {{h:{json.dumps([f'{i:02X}' for i in range(256)])}}}")
     fn("tick", f"scoreboard players enable @a {ns}.do", f"execute as @a[scores={{{ns}.do=1..}}] at @s run function {ns}:do", f"scoreboard players add #beat {ns} 1",
@@ -828,32 +1055,42 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     fn("off", "# As a player: take the clothes off.", f"tag @s remove {ns}.on", f"function {ns}:armour_off", *(f"execute if items entity @s armor.{p} *[custom_data~{{wardrobe:1b}}] run item replace entity @s armor.{p} with air" for p in PARTS))
 
     # --- looks
-    for name, choice in PRESETS.items():
+    for name, choice in looks.items():
         fn(f"look/{name}", *(f"scoreboard players set @s {obj[k]} {TABLES[k].index(v)}" for k, v in choice.items()))
-    fn("look/random", *(f"execute store result score @s {obj[k]} run random value {0 if k in ('eyes', 'hat') or 'color' in k or 'accent' in k else 1}..{(11 if k == 'skin' else len(t) - 1)}" for k, t in TABLES.items()),
+    lots = {k: [i for i, n in enumerate(t) if n in spec["cuts"][k] and (n not in ("none", "bald") or k == "hat")] or [0] for k, t in CUTS.items()}
+    fn("look/random", *(f"execute store result score @s {obj[k]} run random value {int(k == 'skin')}..{11 if k == 'skin' else len(t) - 1}" for k, t in TABLES.items() if k not in CUTS),
+       "# cuts only from the list of this menu", *(row for k, some in lots.items() for row in (f"execute store result score #pick {ns} run random value 0..{len(some) - 1}",
+                                                    *(f"execute if score #pick {ns} matches {j} run scoreboard players set @s {obj[k]} {i}" for j, i in enumerate(some)))),
        "# second colours from the same few, so that it looks chosen", op(f"@s {obj['bottom_accent']}", "=", f"@s {obj['top_accent']}"), op(f"@s {obj['shoes_color']}", "=", f"@s {obj['top_accent']}"), op(f"@s {obj['hat_color']}", "=", f"@s {obj['top_color']}"))
     fn("look/swap", *(op(f"@s {obj[a]}", "><", f"@s {obj[b]}") for a, b in (("top_color", "top_accent"), ("bottom_color", "bottom_accent"), ("shoes_color", "shoes_accent"))))
 
     # --- menu
-    fn("open", "# As a player: the menu. A first visit starts with a ready look.", f"execute unless score @s {ns}.tab matches 1..{len(TABS)} run function {ns}:look/gardener",
+    fn("open", "# As a player: the menu. A first visit starts with a ready look.", f"execute unless score @s {ns}.tab matches 1..{len(TABS)} run function {ns}:look/{first_look}",
        f"execute unless score @s {ns}.tab matches 1..{len(TABS)} run scoreboard players set @s {ns}.tab 5", f"execute unless score @s {ns}.view matches 0..2 run scoreboard players set @s {ns}.view 0", f"function {ns}:draw")
-    acts = ["random", "swap", *PRESETS, "armour", "off", "done"]
+    acts = ["random", "swap", *looks, *["empty"] * (3 - len(looks)), "armour", "off", "done"]
+    many = [t for t in TABS if t in CUTS and len(spec["cuts"][t]) > 8]     # tabs with a second page: the pressed tab turns it
     do = [op(f"#do {ns}", "=", f"@s {ns}.do"), f"scoreboard players set @s {ns}.do 0", f"execute if score #do {ns} matches 9 run return run function {ns}:open", f"execute unless score @s {ns}.tab matches 1.. run return 0",
-          f"execute if score #do {ns} matches 1..{len(TABS)} run scoreboard players operation @s {ns}.tab = #do {ns}", f"execute if score #do {ns} matches 8 run scoreboard players add @s {ns}.view 1", f"execute if score @s {ns}.view matches 3.. run scoreboard players set @s {ns}.view 0"]
+          f"execute if score #do {ns} matches 1..{len(TABS)} run function {ns}:tab", f"execute if score #do {ns} matches 8 run scoreboard players add @s {ns}.view 1", f"execute if score @s {ns}.view matches 3.. run scoreboard players set @s {ns}.view 0"]
     for t, tab in enumerate(TABS):
         for key, first in zip(ROWS[tab], (11, 21, 41)):
-            if key:
+            if key in CUTS:                                              # buttons 11 to 18, on the second page 71 to 78
+                do += [f"execute if score @s {ns}.tab matches {t + 1} if score #do {ns} matches {(11 if i < 8 else 63) + i} run scoreboard players set @s {obj[key]} {CUTS[key].index(n)}" for i, n in enumerate(spec["cuts"][key])]
+            elif key:
                 do += [f"execute if score @s {ns}.tab matches {t + 1} if score #do {ns} matches {first}..{first + len(TABLES[key]) - 1} store result score @s {obj[key]} run scoreboard players remove #do {ns} {first}"]
-    signs = [f"execute if score #do {ns} matches {61 + i} run function {ns}:{'look/' + a if a in ('random', 'swap', *PRESETS) else a}" for i, a in enumerate(acts) if a != "done"]
+    signs = [f"execute if score #do {ns} matches {61 + i} run function {ns}:{'look/' + a if a in ('random', 'swap', *looks) else a}" for i, a in enumerate(acts) if a not in ("done", "empty")]
+    fn("tab", "# Another tab, or the other page of this one.", f"scoreboard players operation #old {ns} = @s {ns}.tab", f"scoreboard players operation @s {ns}.tab = #do {ns}",
+       f"execute unless score #old {ns} = #do {ns} run return run scoreboard players set @s {ns}.page 0", f"scoreboard players add @s {ns}.page 1", f"execute if score @s {ns}.page matches 2.. run scoreboard players set @s {ns}.page 0",
+       *(f"execute if score @s {ns}.tab matches {i + 1} run scoreboard players set @s {ns}.page 0" for i, tab in enumerate(TABS) if tab not in many))
     fn("do", *do[:4], f"execute if score #do {ns} matches 68 run return run function {ns}:close", *signs, *do[4:7], op(f"#pick {ns}", "=", f"#do {ns}"),
        *(line.replace("if score #do", "if score #pick") for line in do[7:]),
-       f"execute if score #pick {ns} matches 11..65 run function {ns}:wear", f"function {ns}:draw")
+       f"execute if score #pick {ns} matches 11..65 run function {ns}:wear", f"execute if score #pick {ns} matches 71..78 run function {ns}:wear", f"function {ns}:draw")
     fn("close", "dialog clear @s", f"function {ns}:wear", "playsound minecraft:item.armor.equip_leather player @s ~ ~ ~ 0.8 1.1")
     g = kit.glyphs
     for v, view in enumerate(VIEWS):
         fn(f"view/{v}", *(f"data modify storage {ns}:v m.g{i} set value \"{g[f'figure_{view}_{p}']['char'] + csk.space(-g[f'figure_{view}_{p}']['advance'])}\"" for i, p in enumerate(("bare", "legs", "feet", "chest", "head"))))
     fn("draw", "# One picture frame for everything that is chosen, then the page.", f"function {ns}:code", *(f"execute if score @s {ns}.view matches {v} run function {ns}:view/{v}" for v in range(3)),
-       *(f"execute if score @s {ns}.tab matches {t + 1} run function {ns}:page/{tab}" for t, tab in enumerate(TABS)))
+       *(f"execute if score @s {ns}.tab matches {t + 1} run function {ns}:page/{tab}" for t, tab in enumerate(TABS) if tab not in many),
+       *(f"execute if score @s {ns}.tab matches {t + 1} {when} score @s {ns}.page matches 1 run function {ns}:page/{tab}{end}" for t, tab in enumerate(TABS) if tab in many for when, end in (("unless", ""), ("if", "_2"))))
     edge, tail = csk.space(-1), csk.space(-2)
     mark = csk.space(-20) + chars["mark"] + csk.space(-1)
 
@@ -868,34 +1105,37 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     pretty = lambda n: words.get(n, n.replace("_", " ").capitalize())
     head = {"text": "", "extra": [{"text": csk.space(-110) + g["wardrobe_board"]["char"] + csk.space(110 - g["wardrobe_board"]["advance"]) + g["wardrobe_stage"]["char"] + csk.space(-g["wardrobe_stage"]["advance"]), "font": csk.FONT, "shadow_color": 0},
                                   *({"text": f"$(g{i})", "font": csk.FONT, "shadow_color": 0, "color": "#FFFFFF" if p == "bare" else f"#$({p[0]}0)$({p[0]}1)$({p[0]}2)"} for i, p in enumerate(("bare", "legs", "feet", "chest", "head"))), {"text": words["title"], "color": "#F6E3B8"}]}
-    for t, tab in enumerate(TABS):
+    for tab, turned in [(tab, False) for tab in TABS] + [(tab, True) for tab in many]:
         style, first, second = ROWS[tab]
-        rows = [button(f"tab_{n}", i + 1, pretty(n), on=n == tab) for i, n in enumerate(TABS)] + [button("sign_turn", 8, words["turn"])]
+        name_of = lambda n: pretty(n) + (f" ({words['more']})" if n == tab and tab in many else "")
+        rows = [button(f"tab_{n}", i + 1, name_of(n), on=n == tab) for i, n in enumerate(TABS)] + [button("sign_turn", 8, words["turn"])]
         marks, picks = [], []
         for key, start, count in ((style, 11, 8), (first, 21, 16), (second, 41, 16)):
+            offer = [] if key is None else spec["cuts"][key][8 * turned:8 * turned + 8] if key in CUTS else list(TABLES[key])
             for i in range(count):
-                if key is None or i >= len(TABLES[key]):
+                if i >= len(offer):
                     rows.append(button("empty", None))
                     continue
-                name = TABLES[key][i]
+                name, number = offer[i], start + i + (60 if turned and key in CUTS else 0)
                 kind = key if key in CUTS or key == "eyes" else {"skin": "skins", "hair_color": "hairs"}.get(key, "cloth")
-                rows.append(button(f"{kind}_{name}", start + i, pretty(name), f"m{start + i}"))
-                marks.append(f"m{start + i}")
-            if key:
-                picks.append((key, start))
-        rows += [button(f"preset_{a}" if a in PRESETS else f"sign_{a}", 61 + i, pretty(a)) for i, a in enumerate(acts)]
+                rows.append(button(f"{kind}_{name}", number, pretty(name), f"m{number}"))
+                marks.append(f"m{number}")
+                if key in CUTS:
+                    picks.append(f"execute if score @s {obj[key]} matches {CUTS[key].index(name)} run data modify storage {ns}:v m.m{number} set value \"{mark}\"")
+            if key and key not in CUTS:
+                picks += [f"scoreboard players operation #p {ns} = @s {obj[key]}", f"scoreboard players add #p {ns} {start}", f"execute store result storage {ns}:v p.n int 1 run scoreboard players get #p {ns}", f"function {ns}:mark with storage {ns}:v p"]
+        rows += [button("empty", None) if a == "empty" else button(f"preset_{a}" if a in looks else f"sign_{a}", 61 + i, pretty(a)) for i, a in enumerate(acts)]
         dialog = {"type": "minecraft:multi_action", "title": head, "columns": 8, "pause": False, "after_action": "none", "can_close_with_escape": True, "actions": rows}
-        blank = ",".join(f'{m}:""' for m in marks)
-        fn(f"page/{tab}", f"data merge storage {ns}:v {{m:{{{blank}}}}}", *(f"scoreboard players operation #p {ns} = @s {obj[k]}\nscoreboard players add #p {ns} {s_}\nexecute store result storage {ns}:v p.n int 1 run scoreboard players get #p {ns}\nfunction {ns}:mark with storage {ns}:v p" for k, s_ in picks),
-           f"function {ns}:show/{tab} with storage {ns}:v m")
-        fn(f"show/{tab}", "$dialog show @s " + json.dumps(dialog, ensure_ascii=False, separators=(",", ":")))
+        blank, page = ",".join(f'{m}:""' for m in marks), tab + ("_2" if turned else "")
+        fn(f"page/{page}", f"data merge storage {ns}:v {{m:{{{blank}}}}}", *picks, f"function {ns}:show/{page} with storage {ns}:v m")
+        fn(f"show/{page}", "$dialog show @s " + json.dumps(dialog, ensure_ascii=False, separators=(",", ":")))
     fn("mark", f"$data modify storage {ns}:v m.m$(n) set value \"{mark}\"")
 
     # --- figures that are not players
-    for name, choice in PRESETS.items():
+    for name, choice in looks.items():
         gear = ",".join(f"{p}:{_as_nbt(p, code(p, choice), words['clothes'])}" for p in PARTS)
         fn(f"npc/{name}", "# A mannequin with a plain skin from the pack, dressed like a player.", f"summon mannequin ~ ~ ~ {{profile:{{texture:\"{NS}:entity/wardrobe_bare\",model:\"wide\"}},hide_description:1b,immovable:1b,Tags:[\"{ns}.npc\"],equipment:{{{gear}}}}}")
-    fn("remove", f"execute as @a[tag={ns}.on] run function {ns}:off", f"kill @e[type=mannequin,tag={ns}.npc]", *(f"scoreboard objectives remove {o}" for o in (ns, f"{ns}.do", f"{ns}.tab", f"{ns}.view", f"{ns}.over", *obj.values())))
+    fn("remove", f"execute as @a[tag={ns}.on] run function {ns}:off", f"kill @e[type=mannequin,tag={ns}.npc]", *(f"scoreboard objectives remove {o}" for o in (ns, f"{ns}.do", f"{ns}.tab", f"{ns}.view", f"{ns}.page", f"{ns}.over", *obj.values())))
     out["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{ns}:load"]}) + "\n"
     out["data/minecraft/tags/function/tick.json"] = json.dumps({"values": [f"{ns}:tick"]}) + "\n"
     fmt = csk.VERSIONS["1.21.11"]["data_pack"]
@@ -924,58 +1164,99 @@ def bare_skin() -> np.ndarray:
 
 
 def build(spec, resources, datapack=None, more=None) -> dict:
-    """Write both packs. more: other features of core_shader_kit for the same resource pack."""
+    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack."""
     spec = _spec(spec or {})
-    manifest = csk.build(features(spec, more), resources, standalone=True)
+    manifest = csk.add("wardrobe_kit", features(spec, more), resources, standalone=True)
     if datapack:
-        write(datapack, data_pack(csk.Kit(manifest), spec))
+        write(datapack, data_pack(csk.Kit(manifest), spec), "wardrobe_kit")
     return manifest
 
 
 # ---------------------------------------------------------------- command line
 
-EXAMPLE = {"namespace": "wardrobe", "words": WORDS}
+def example(theme="everyday") -> dict:
+    """A configuration with everything a server owner may want to change."""
+    done = _spec({"theme": theme})
+    names = {n for c in done["cuts"].values() for n in c}
+    return {"namespace": "wardrobe", "theme": theme, "cuts": done["cuts"], "looks": done["looks"], "frame": THEMES[theme]["frame"],
+            "words": {k: v for k, v in WORDS.items() if k in names or not any(k in c for c in CUTS.values())}}
 
 
-def figures(looks, out, view="front") -> None:
-    """Figures side by side, drawn by the real shader without the game (needs EGL)."""
+def menu(spec, out) -> None:
+    """Board, buttons and the first look as they stand on the screen, for judging the art. The game draws the same pictures."""
+    from PIL import Image
+    spec = _spec(spec)
+    icons, first = {k: Image.fromarray(a) for k, a in icon_table(spec).items()}, next(iter(spec["looks"].values()))
+    sheet = Image.new("RGBA", (112 + 4 + 192, 172), (0, 0, 0, 0))
+    sheet.paste(Image.fromarray(_board(112, 172, True, spec["frame"])), (0, 0)), sheet.paste(Image.fromarray(_board(192, 172, False, spec["frame"])), (116, 0))
+    kinds = ["tab_" + n for n in TABS] + ["sign_turn"], ["top_" + n for n in spec["cuts"]["top"][:8]], ["cloth_" + n for n in CLOTH], ["cloth_" + n for n in CLOTH], ["sign_random", "sign_swap", *("preset_" + n for n in spec["looks"]), *["empty"] * (3 - len(spec["looks"])), "sign_armour", "sign_off", "sign_done"]
+    cells, chosen = [], {"tab_top", "top_" + first["top"]}
+    for row in kinds:
+        cells += row + ["empty"] * (-len(row) % 8)
+    for i, name in enumerate(cells):
+        x, y = 116 + 8 + i % 8 * 22, 10 + i // 8 * 22
+        sheet.alpha_composite(icons[name], (x + 1, y + 1))
+        if name in chosen:
+            sheet.alpha_composite(icons["mark"], (x, y))
+    sheet = sheet.resize((sheet.width * 3, sheet.height * 3), 0)
+    try:
+        body = figures([first], None, background=(255, 0, 255))
+        px = np.array(body.convert("RGBA"))
+        px[(px[..., :3] == (255, 0, 255)).all(-1)] = 0
+        sheet.alpha_composite(Image.fromarray(px).crop((0, 0, 303, 512)), (31, 4))
+    except csk.KitError as e:
+        print(f"note: the figure needs EGL ({e})", file=sys.stderr)
+    sheet.convert("RGB").save(out)
+
+
+def figures(looks, out, view="front", background=(66, 60, 88)):
+    """Figures side by side, drawn by the real shader without the game (needs EGL). Without out the picture is returned."""
     import tempfile
     from PIL import Image
     from core_shader_gl import render_line
     with tempfile.TemporaryDirectory() as tmp:
         build({}, tmp)
         files = csk._pack_files(tmp)
-    sheet = Image.new("RGB", (330 * len(looks), 470))
+    sheet = Image.new("RGB", (330 * len(looks), 520))
     for i, choice in enumerate(looks):
         items = [(f"figure_{view}_bare", (255, 255, 255), 255)] + [(f"figure_{view}_{p}", csk._rgb(code(p, choice)), 255) for p in ("legs", "feet", "chest", "head")]
-        raw = render_line(files, items, size=(1080, 600), gui_scale=3, background=(66, 60, 88))
-        sheet.paste(Image.frombytes("RGBA", (1080, 600), raw).convert("RGB").crop((0, 120, 330, 590)), (330 * i, 0))
+        raw = render_line(files, items, size=(1080, 720), gui_scale=3, background=background)
+        sheet.paste(Image.frombytes("RGBA", (1080, 720), raw).convert("RGB").crop((0, 160, 330, 680)), (330 * i, 0))
+    if out is None:
+        return sheet
     sheet.save(out)
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("example")
+    p = sub.add_parser("example")
+    p.add_argument("theme", nargs="?", default="everyday", choices=THEMES)
+    p = sub.add_parser("menu")
+    p.add_argument("config"), p.add_argument("out")
     p = sub.add_parser("build")
     p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?")
     p = sub.add_parser("sheet")
     p.add_argument("out")
     p = sub.add_parser("figures")
-    p.add_argument("out"), p.add_argument("--view", choices=VIEWS, default="front")
+    p.add_argument("out"), p.add_argument("--view", choices=VIEWS, default="front"), p.add_argument("--theme", choices=THEMES)
     p = sub.add_parser("code")
     for key, names in TABLES.items():
         p.add_argument("--" + key.replace("_", "-"), choices=names, metavar="NAME", help=", ".join(names))
     a = parser.parse_args(argv)
     try:
         if a.cmd == "example":
-            print(json.dumps(EXAMPLE, indent=1))
+            print(json.dumps(example(a.theme), indent=1))
         elif a.cmd == "build":
             from pathlib import Path
             spec = json.loads(Path(a.config).read_text(encoding="utf-8"))
             build(spec, a.resources, a.datapack)
             ns = _spec(spec)["namespace"]
             print(a.resources + (f"\n{a.datapack}: /reload, then /trigger {ns}.do set 9 opens the menu" if a.datapack else ""))
+        elif a.cmd == "menu":
+            from pathlib import Path
+            menu(json.loads(Path(a.config).read_text(encoding="utf-8")), a.out)
+            print(a.out)
         elif a.cmd == "sheet":
             from PIL import Image
             icons = list(icon_table().values())
@@ -985,7 +1266,7 @@ def main(argv=None) -> int:
             out.resize((out.width * 4, out.height * 4), 0).save(a.out)
             print(a.out)
         elif a.cmd == "figures":
-            figures(list(PRESETS.values()), a.out, a.view)
+            figures([PRESETS[n] for n in THEMES[a.theme]["looks"]] if a.theme else list(PRESETS.values()), a.out, a.view)
             print(a.out)
         else:
             choice = look(**{k: v for k in TABLES if (v := getattr(a, k))})

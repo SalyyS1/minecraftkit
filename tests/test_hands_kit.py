@@ -1,0 +1,139 @@
+"""First-person weapons: settings, frames, item files and the functions of scripts/hands_kit.py."""
+import copy
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import hands_kit as hk  # noqa: E402
+
+
+def functions(files, ns="hands"):
+    pre = f"data/{ns}/function/"
+    return {k[len(pre):-11]: v.splitlines() for k, v in files.items() if k.startswith(pre)}
+
+
+class Pack(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.packs = hk.build(copy.deepcopy(hk.EXAMPLE), ROOT)
+        cls.res, cls.data, cls.fn = cls.packs["resources"], cls.packs["data"], functions(cls.packs["data"])
+
+    def test_every_named_thing_exists(self):
+        for name, lines in self.fn.items():
+            for line in lines:
+                if line.startswith("#"): continue
+                self.assertEqual(line.count("{"), line.count("}"), f"{name}: {line}")
+                for f in re.findall(r"\bfunction hands:([a-z0-9_/]+)", line): self.assertIn(f, self.fn, f"{name} calls {f}")
+                for m in re.findall(r"item modify entity @s \S+ hands:([a-z0-9_]+)", line): self.assertIn(f"data/hands/item_modifier/{m}.json", self.data)
+                for p in re.findall(r"predicate hands:([a-z0-9_]+)", line): self.assertIn(f"data/hands/predicate/{p}.json", self.data)
+
+    def test_models_fit_the_box_and_have_their_pictures(self):
+        models = {k: v for k, v in self.res.items() if "/models/" in k}
+        self.assertGreater(len(models), 300)
+        for name, m in models.items():
+            self.assertTrue(m["elements"] or "/f" in name, name)
+            for e in m["elements"]:
+                self.assertTrue(all(-16 <= x <= 32 for x in e["from"] + e["to"]), name)
+                self.assertTrue(all(a <= b for a, b in zip(e["from"], e["to"])), name)
+                for f in e["faces"].values(): self.assertIn(f["texture"][1:], m["textures"], name)
+            for t in m["textures"].values(): self.assertIn(f"assets/hands/textures/{t.split(':')[1]}.png", self.res)
+            for d in m["display"].values(): self.assertLessEqual(max(map(abs, d.get("scale", [1]))), 4, name)
+
+    def test_item_files_point_at_models(self):
+        def walk(v):
+            if isinstance(v, dict):
+                if v.get("type") == "minecraft:model": yield v["model"]
+                for x in v.values(): yield from walk(x)
+            elif isinstance(v, list):
+                for x in v: yield from walk(x)
+        for w in ("pistol", "crossbow", "lance", "halberd", "daggers"):
+            item = self.res[f"assets/hands/items/{w}.json"]
+            self.assertFalse(item["hand_animation_on_swap"])         # else every frame would dip the hand
+            for m in walk(item): self.assertIn(f"assets/hands/models/{m.split(':')[1]}.json", self.res)
+
+    def test_frames_of_a_scene_are_in_the_item_file(self):
+        """The function shows frame first + tick; the item file must know that number."""
+        item = json.dumps(self.res["assets/hands/items/pistol.json"])
+        first = int(next(x for x in self.fn["pistol/go/fire"] if " hands.f " in x).split()[-1])
+        self.assertIn(f'"threshold": {first}', item)
+        self.assertIn(f'"threshold": {first + 1}', item)
+
+    def test_other_players_do_not_see_the_gloves(self):
+        w = next(x for x in self.packs["weapons"] if x["id"] == "pistol")
+        rig = w["rig"]
+        poses = rig.poses(rig.clips["idle"])
+        self.assertLess(len(hk.frame(rig, poses, 0, skip=("fp_*",))), len(hk.frame(rig, poses, 0)))
+
+    def test_lance_stays_where_the_clip_puts_it(self):
+        """The game turns a held lance; the display of the last frame must undo exactly that."""
+        last = max((k for k in self.res if "/models/item/lance/u" in k), key=lambda k: int(k.rsplit("/u", 1)[1][:-5]))
+        d = self.res[last]["display"]["firstperson_righthand"]
+        rx, ry, rz = d["rotation"]
+        turn = hk.matrix((rx, 0, 0)) @ hk.matrix((0, ry, 0)) @ hk.matrix((0, 0, rz))
+        game, shift = hk.lowered(50, 2)
+        self.assertLess(abs(game @ turn - hk.np.eye(3)).max(), .001)
+        self.assertLess(abs(game @ (hk.np.array(d["translation"]) / 16) + shift - hk.HAND).max(), .001)
+
+    def test_load_is_checked_before_a_shot_and_paid(self):
+        t = self.fn["pistol/try"]
+        self.assertLess(t.index("function hands:pistol/count"), next(k for k, x in enumerate(t) if "pistol/shoot" in x))
+        self.assertIn("scoreboard players remove @s hands.a 1", self.fn["pistol/shoot"])
+
+    def test_the_shooter_is_never_hit(self):
+        self.assertIn("tag=!hands.me", "\n".join(self.fn["pistol/ray"]))
+        self.assertEqual(self.fn["pistol/shoot"].count("tag @s remove hands.me"), 1)
+
+    def test_same_input_same_bytes(self):
+        s = {"weapons": [{"id": "pistol", "kind": "gun"}]}
+        self.assertEqual(*(hk.zipped(p["resources"]) + hk.zipped(p["data"]) for p in (hk.build(copy.deepcopy(s), ROOT) for _ in range(2))))
+
+
+class Settings(unittest.TestCase):
+    def wrong(self, change, words):
+        s = copy.deepcopy(hk.EXAMPLE)
+        s["weapons"] = [{**s["weapons"][0], **change}]
+        with self.assertRaises(hk.Bad) as e: hk.build(s, ROOT)
+        self.assertIn(words, str(e.exception))
+
+    def test_mistakes_are_told_in_words(self):
+        self.wrong({"kind": "sword"}, "kind must be one of")
+        self.wrong({"damge": 3}, "unknown setting 'damge'")
+        self.wrong({"magazine": 40}, "magazine must be 1 to 12")
+        self.wrong({"model": "nothing.bbmodel"}, "not found")
+        self.wrong({"model": "hands_lance.bbmodel"}, "no clip named fire")
+        self.wrong({"range": 500}, "range must be")
+
+    def test_ammunition_from_the_bag(self):
+        s = {"weapons": [{"id": "pistol", "kind": "gun", "feed": "iron_nugget"}]}
+        fn = functions(hk.build(s, ROOT)["data"])
+        self.assertTrue(any("clear @s iron_nugget 1" in x for x in fn["pistol/feed"]))
+        self.assertIn("items entity @s container.* iron_nugget", fn["pistol/reload"][0])
+
+    def test_recolour_keeps_the_brass(self):
+        a = hk.settle({"id": "pistol", "kind": "gun"}, ROOT)["rig"].textures[0]["png"]
+        b = hk.settle({"id": "pistol", "kind": "gun", "recolour": [["7f2d28", "2c5a8c"]]}, ROOT)["rig"].textures[0]["png"]
+        pix = lambda p: {tuple(c) for c in hk.np.array(hk.Image.open(io.BytesIO(p)).convert("RGBA")).reshape(-1, 4)}
+        self.assertIn((191, 138, 55, 255), pix(a) & pix(b))
+        self.assertNotIn((127, 45, 40, 255), pix(b))
+
+    def test_command_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "w.json"
+            f.write_text(json.dumps({"weapons": [{"id": "daggers", "kind": "melee", "damage": 4, "attack_speed": 3.4}]}))
+            out = io.StringIO()
+            sys.stdout, old = out, sys.stdout
+            try: hk.main(["pack", str(f), d])
+            finally: sys.stdout = old
+            with zipfile.ZipFile(Path(d) / "hands-datapack.zip") as z: self.assertIn("data/hands/function/give/daggers.mcfunction", z.namelist())
+            with self.assertRaises(SystemExit): hk.main(["pack", str(Path(d) / "missing.json"), d])
+
+
+if __name__ == "__main__":
+    unittest.main()

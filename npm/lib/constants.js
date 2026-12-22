@@ -15,6 +15,7 @@ export const ROUTES = [
   ["mc:build", "Build, test, version and ship Kotlin/Java plugins."],
   ["mc:core", "Resolve game, Java, fork, loader and API contracts."],
   ["mc:rpg", "Design RPG systems and verified plugin integrations."],
+  ["mc:mythic", "Write and check MythicMobs, ModelEngine, MMOItems and Nexo configs."],
   ["mc:shader", "Work with core shaders, GLSL and render boundaries."],
   ["mc:dialog", "Build dialogs, client actions and validated payloads."],
   ["mc:client", "Plan client mods and vanilla-client projections."],

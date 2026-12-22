@@ -2,7 +2,7 @@
  "namespace": "isle",
  "title": "Ember Isle interface",
  "style": "auto",
- "interface": {"theme": "autumn", "hud": "hearts"},
+ "interface": {"theme": "autumn", "hud": "hearts", "letters": true},
  "tooltips": {"autumn": "autumn"},
  "bosses": {"king": {"title": {"en_us": "The Scarecrow King", "vi_vn": "Vua Bù Nhìn"}, "icon": "skull", "color": "red", "theme": "autumn"}},
  "animated": {"lucky_coin": {"image": "coin", "make": "spin", "title": {"en_us": "Lucky Coin", "vi_vn": "Đồng Xu May"}, "tooltip": "autumn"}},
@@ -18,7 +18,7 @@
   "daily": {"screen": "daily", "theme": "autumn", "day": 3},
   "settings": {"screen": "settings", "theme": "autumn"},
   "bank": {"rows": 3, "title": {"en_us": "Bank", "vi_vn": "Ngân Hàng"}, "theme": "autumn", "emblem": "chest", "slots": "none",
-   "widgets": [{"card": [6, 16, 52, 54], "face": "accent"}, {"icon": "chest", "size": 24, "x": 20, "y": 20}, {"label": "1 250", "x": 32, "y": 50, "align": "centre", "ramp": "gold", "level": 4}, {"slots": [3, 0, 6, 2]}, {"slots": [3, 2, 6, 1], "state": "locked"}]}
+   "widgets": [{"card": [6, 16, 52, 54], "face": "accent"}, {"icon": "chest", "size": 24, "x": 20, "y": 20}, {"label": "1 250", "x": 32, "y": 57, "align": "centre", "ramp": "gold", "level": 4}, {"slots": [3, 0, 6, 2]}, {"slots": [3, 2, 6, 1], "state": "locked"}]}
  },
  "hud": {"theme": "autumn", "plain": {"actionbar": {"text": "Mana "}}, "parts": [
   {"id": "mana", "gauge": [80, 9], "icon": "drop", "ramp": "ice", "mirror": true, "x": 2, "bottom": 60, "source": "score:isle.mana"},

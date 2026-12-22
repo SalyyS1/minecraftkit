@@ -42,7 +42,8 @@ def map_pictures(project: Project, info: dict, out: Path) -> tuple[list, list[st
     jobs = []
     for i, view in enumerate(info["views"]):
         text = view.replace("!spawn", f"stand:{sx:g}:{sy:g}:{sz:g}:{yaw:g}:0", 1) if view.startswith("!spawn") else view
-        kind = names.get(view.split("!bright")[0]) or ("From above" if view.startswith("top") else "On the ground" if view.startswith("stand") else "Floor plan" if view.startswith("plan") else "From the air")
+        plain = "!spawn" if view.startswith("!spawn") else view.split("!")[0]      # without flags such as !night and !bright
+        kind = names.get(plain) or ("From above" if view.startswith("top") else "On the ground" if view.startswith("stand") else "Floor plan" if view.startswith("plan") else "From the air")
         jobs.append((f"map-{i + 1}.jpg", text, kind, view))
     try:
         renderer = Renderer(m, info["tint"] or default_tint(project))
@@ -153,6 +154,23 @@ def game_picture(project: Project, out: Path) -> list:
 
 
 # ---------------------------------------------------------------- the picture and the page
+def wrap(text: str, width: int, measure, lines: int = 2) -> list[str]:
+    """At most this many lines, cut between words; three dots say that something is missing."""
+    out, words = [""], text.split()
+    for i, word in enumerate(words):
+        longer = f"{out[-1]} {word}".strip()
+        if measure(longer) <= width or not out[-1]:
+            out[-1] = longer
+        elif len(out) < lines:
+            out.append(word)
+        else:
+            while out[-1] and measure(out[-1] + " ...") > width:
+                out[-1] = out[-1].rpartition(" ")[0]
+            out[-1] += " ..."
+            break
+    return out
+
+
 def contact_sheet(project: Project, pictures: dict, out: Path) -> None:
     from PIL import Image, ImageDraw
     wide, gap = 1400, 8
@@ -165,10 +183,11 @@ def contact_sheet(project: Project, pictures: dict, out: Path) -> None:
         draw.text((gap + i * 200, y), role, fill=(235, 230, 220))
     import pack_art as art                                              # its letters know Vietnamese, the ones of Pillow do not
     known = set(art.CHARSET) | {" "}
-    title = "".join(c if c in known else "?" for c in f"{project.name}: {project.theme.get('name')}"[:34])
-    words = art.write(art.Sprite(art.text_width(title) + 4, art.FONT_ROWS + 4), 1, art.FONT_BODY, title, "paper", 5).image()
-    words = words.resize((words.width * 2, words.height * 2), Image.NEAREST)
-    paper.paste(words, (1000, y - 4), words)
+    title = "".join(c if c in known else "?" for c in f"{project.name}: {project.theme.get('name')}")
+    for n, line in enumerate(wrap(title, 196, art.text_width)):
+        words = art.write(art.Sprite(art.text_width(line) + 4, art.FONT_ROWS + 4), 1, art.FONT_BODY, line, "paper", 5).image()
+        words = words.resize((words.width * 2, words.height * 2), Image.NEAREST)
+        paper.paste(words, (1000, y - 4 + 21 * n), words)
     y += 42
 
     def row(items, across, label=None, high=None):
@@ -310,7 +329,7 @@ def look(project: Project, state: dict, show: bool = False, only: list[str] | No
     notes += [f"dialog/menu.json: {n}" for n in state["parts"].get("dialog", {}).get("result", {}).get("notes", [])]
     contact_sheet(project, pictures, out)
     page(project, state, pictures, notes, out)
-    write_json(out / "state.json", {"joined": state["joined"] if only is None else None, "keys": keys, "pictures": {k: v for k, v in pictures.items() if k != "game"}, "notes": {k: v for k, v in old.get("notes", {}).items() if k in keys}})
+    write_json(out / "state.json", {"joined": state["joined"] if only is None or set(keys) <= set(only) else None, "keys": keys, "pictures": {k: v for k, v in pictures.items() if k != "game"}, "notes": {k: v for k, v in old.get("notes", {}).items() if k in keys}})
     say(f"\nPage:    {out / 'preview.html'}\nPicture: {out / 'sheet.jpg'}")
     for note in notes:
         say(f"Note: {note}")

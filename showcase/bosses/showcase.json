@@ -7,8 +7,8 @@
   "vi": "Năm con boss đánh thật"
  },
  "tagline": {
-  "en": "A storm dragon, a temple colossus, a road-works giant, a buffalo warlord and a nutcracker king. Six skills each, a second form, and a plugin that runs the fight.",
-  "vi": "Rồng bão, khổng lồ đền cổ, gã khổng lồ công trường, tướng quân trâu và Vua Kẹp Hạt Dẻ. Mỗi con sáu skill, có hình thái thứ hai, kèm plugin điều khiển trận đấu."
+  "en": "A storm dragon, a temple colossus, a road-works giant, a buffalo warlord and a nutcracker king. Six skills each, a second form, and a plugin that runs the fight. On top, a slime king as a mini boss with three skills.",
+  "vi": "Rồng bão, khổng lồ đền cổ, gã khổng lồ công trường, tướng quân trâu và Vua Kẹp Hạt Dẻ. Mỗi con sáu skill, có hình thái thứ hai, kèm plugin điều khiển trận đấu. Thêm Vua Nhầy đội vương miện làm mini boss với ba skill."
  },
  "what": {
   "en": "Each boss is one Blockbench file: body, effects and all animation clips together. Every skill has a wind-up that players can read, a hit and a recovery. The plugin BossStage brings them to life on a Paper server: the boss walks, chooses its skills, warns with a red mark on the ground, hits, changes form at half health, falls and leaves loot.",
@@ -380,12 +380,68 @@
      25,
      10
     ]
+   },
+   {
+    "file": "models/boss_slime.bbmodel",
+    "name": {
+     "en": "King Glup, a mini boss",
+     "vi": "Vua Nhầy, mini boss"
+    },
+    "poster": "media/bosses/slime.webp",
+    "download": "models/boss_slime.bbmodel",
+    "clip": "idle",
+    "clips": {
+     "idle": {
+      "en": "Idle",
+      "vi": "Đứng yên"
+     },
+     "walk": {
+      "en": "Hop",
+      "vi": "Nhảy đi"
+     },
+     "spawn": {
+      "en": "Entrance",
+      "vi": "Xuất hiện"
+     },
+     "skill_flop": {
+      "en": "Royal Belly Flop",
+      "vi": "Hoàng Thượng Giáng Thế"
+     },
+     "skill_spit": {
+      "en": "Three Little Princes",
+      "vi": "Phun Ba Hoàng Tử"
+     },
+     "skill_crown": {
+      "en": "Crown Boomerang",
+      "vi": "Vương Miện Phi Tiêu"
+     },
+     "laugh": {
+      "en": "Laugh",
+      "vi": "Cười"
+     },
+     "hurt": {
+      "en": "Hurt",
+      "vi": "Trúng đòn"
+     },
+     "death": {
+      "en": "Death",
+      "vi": "Gục ngã"
+     }
+    },
+    "frame": "idle",
+    "sky": "#24302c",
+    "ground": "",
+    "view": [
+     -28,
+     12
+    ],
+    "zoom": 1
    }
   ]
  },
  "files": [
   {
-   "file": "downloads/BossStage-1.0.0.jar",
+   "file": "downloads/BossStage-1.0.1.jar",
    "label": {
     "en": "BossStage: the plugin with all five bosses and five villagers inside",
     "vi": "BossStage: plugin có sẵn cả năm boss và năm dân làng"
@@ -439,6 +495,14 @@
     "vi": "Krakemund, Vua Kẹp Hạt Dẻ, model Blockbench"
    },
    "size": "2.5 MB"
+  },
+  {
+   "file": "models/boss_slime.bbmodel",
+   "label": {
+    "en": "King Glup, Blockbench model",
+    "vi": "Vua Nhầy, model Blockbench"
+   },
+   "size": "0.4 MB"
   }
  ],
  "media": [
@@ -511,18 +575,26 @@
     "en": "The six skills of Krakemund, The Nutcracker King",
     "vi": "Sáu skill của Krakemund, Vua Kẹp Hạt Dẻ"
    }
+  },
+  {
+   "file": "media/bosses/slime.mp4",
+   "poster": "media/bosses/slime.webp",
+   "alt": {
+    "en": "King Glup in the game: belly flop, three little princes, crown boomerang",
+    "vi": "Vua Nhầy trong game: cú dập bụng, phun ba hoàng tử, vương miện phi tiêu"
+   }
   }
  ],
  "install": {
   "en": [
    "You need Paper 1.21.11. Put [BetterModel](https://modrinth.com/plugin/bettermodel) into `plugins/`: 2.2.0 for Java 21, 3.x for Java 25.",
-   "Put `BossStage-1.0.0.jar` beside it and start the server.",
+   "Put `BossStage-1.0.1.jar` beside it and start the server.",
    "Give players the resource pack that BetterModel writes to `plugins/BetterModel/build.zip`.",
    "Stand on flat ground and type `/boss spawn boss_modern`. `/boss list` shows all of them, `/boss stop` clears the stage."
   ],
   "vi": [
    "Cần Paper 1.21.11. Chép [BetterModel](https://modrinth.com/plugin/bettermodel) vào `plugins/`: bản 2.2.0 cho Java 21, bản 3.x cho Java 25.",
-   "Chép `BossStage-1.0.0.jar` vào cùng chỗ rồi khởi động server.",
+   "Chép `BossStage-1.0.1.jar` vào cùng chỗ rồi khởi động server.",
    "Cho người chơi tải resource pack mà BetterModel tạo ra ở `plugins/BetterModel/build.zip`.",
    "Đứng ở chỗ đất phẳng, gõ `/boss spawn boss_modern`. `/boss list` xem cả danh sách, `/boss stop` dọn sân."
   ]

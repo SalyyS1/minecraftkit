@@ -1,6 +1,6 @@
 ---
 name: mc-client
-description: "Build what one Minecraft player sees: per-player fake blocks, holograms, display entities, particles, weather and camera from the server, or an installed Fabric/NeoForge client mod. Use for client-side, per-player view, fake block, fake entity, hologram, projection, camera, Polymer, or Geyser/Bedrock display requests."
+description: "Decide what one Minecraft player sees: cutscenes and first-join camera flights over the spawn, floating text and holograms that show each player something else, fake blocks and houses that differ per player, display entities, particles, weather, what phone (Bedrock, Geyser) players see, or an installed Fabric or NeoForge client mod. Vietnamese: phim cắt cảnh, camera bay quanh spawn, chữ lơ lửng, mỗi người thấy khác nhau. Use for client-side, per-player view, fake block, fake entity, hologram, projection, camera, cinematic and Polymer requests."
 ---
 
 # Minecraft Client And Projection
@@ -14,6 +14,7 @@ Decide first: must it work on an unmodified client, or may players install a mod
 
 1. Record the server platform and version, the client types (Java, Bedrock, modded) and who may see the effect.
 2. Read `references/client-and-projection.md`. Add `references/packets-and-protocols.md` or `references/nms-and-mappings.md` only if its decision table sends you there, and `references/mod-development.md` for a client mod.
+   A cutscene or camera flight: `references/cutscenes.md` with `scripts/cutscene_kit.py`; it needs no plugin.
 3. Use the Paper API before packets. Keep the collision of every fake block equal to the real one.
 4. List how the client can lose your view (chunk resend, teleport, click, world change, quit, plugin stop) and handle each case.
 5. Put a limit per tick on snapshots, block changes and particles. Keep the decision logic free of server classes and test it.

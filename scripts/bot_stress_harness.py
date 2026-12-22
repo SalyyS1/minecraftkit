@@ -37,7 +37,7 @@ def run_bot_stress_benchmark(
     port: int = 25565,
     bot_count: int = 5,
     mode: str = "slp",
-    protocol_version: int = 769,
+    protocol_version: int = 774,
     timeout_seconds: float = 3.0,
 ) -> dict[str, Any]:
     """Execute a bounded concurrent pure-Python protocol benchmark against a test server."""

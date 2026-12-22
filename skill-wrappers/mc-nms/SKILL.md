@@ -1,6 +1,6 @@
 ---
 name: mc-nms
-description: "Use Minecraft server internals safely: NMS, CraftBukkit, Mojang mappings, paperweight-userdev, dev bundles, one module per version, startup checks, fallbacks, and moving internals to 26.x. Use whenever NMS, internals, mapping, Mojmap, Yarn, Parchment, paperweight, reflection, or remap is mentioned."
+description: "Use Minecraft server internals safely, and repair a plugin that breaks after every update with NoSuchMethodError or NoClassDefFoundError in net.minecraft or craftbukkit: NMS, CraftBukkit, Mojang mappings, paperweight-userdev, dev bundles, one module per version, startup checks, fallbacks, and moving internals to 26.x. Use whenever NMS, internals, mapping, Mojmap, Yarn, Parchment, paperweight, reflection, or remap is mentioned."
 ---
 
 # Minecraft NMS And Mappings

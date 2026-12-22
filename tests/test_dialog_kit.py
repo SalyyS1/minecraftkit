@@ -456,6 +456,148 @@ class SkinChecks(unittest.TestCase):
         self.assertEqual([f["code"] for f in found], ["bad-font", "bad-font"])
 
 
+class Words(unittest.TestCase):
+    """Texts that cover something, sizes, and messages that name the culprit."""
+
+    CARD = {"type": "card", "x": 20, "y": 60, "w": 80, "h": 60, "click": {"close": True}}
+
+    def test_overlaps_are_named(self):
+        def notes(*elements):
+            return build(a=page(elements=list(elements))).notes
+        self.assertEqual(notes({**self.CARD, "elements": [{"type": "text", "x": 6, "y": 8, "text": "Axe"}, {"type": "text", "x": 6, "y": 24, "text": "Cuts wood"}]}), [])
+        two = notes({**self.CARD, "elements": [{"type": "text", "x": 6, "y": 8, "text": "Axe"}, {"type": "text", "x": 6, "y": 12, "text": "Cuts wood"}]})
+        self.assertTrue(any("'Axe'" in n and "covers 'Cuts wood' of elements[0].elements[1]" in n for n in two), two)
+        edge = notes({**self.CARD, "elements": [{"type": "text", "x": 40, "y": 8, "text": "125000 coins"}]})
+        self.assertTrue(any("px into the edge of" in n or "covers the card" in n for n in edge), edge)
+        icon = notes({**self.CARD, "elements": [{"type": "icon", "icon": "coin", "x": 6, "y": 8}, {"type": "text", "x": 10, "y": 9, "text": "25"}]})
+        self.assertTrue(any("covers the icon of elements[0].elements[0]" in n for n in icon), icon)
+        live = notes({"type": "live", "id": "coins", "x": 60, "y": 70, "score": "t.coins", "preview": 5}, {"type": "text", "x": 74, "y": 70, "text": "Shop"})
+        self.assertTrue(any("888888" in n and "covers 'Shop'" in n for n in live), live)
+
+    def test_large_text(self):
+        small, large = (build(a=page(elements=[{"type": "text", "x": 20, "y": 70, "text": "Cửa hàng", "scale": k}])) for k in (1, 2))
+        self.assertEqual(kit.measure("ab", "large"), 2 * sum(kit.pixel_font.cells(c)[0] + 1 for c in "ab"))
+        fonts = [p for p in large.assets if p.endswith(".json") and "/font/dialog_l" in p]
+        self.assertEqual(len(fonts), 1)
+        self.assertFalse([p for p in small.assets if "/font/dialog_l" in p])
+        text, all_fonts = widget(large, "en/a", "text")
+        drawn = [g for line, _, _ in render.text_lines(text, all_fonts) for g in line.glyphs if g.char == "C"]
+        self.assertEqual(drawn[0].glyph.advance, kit.measure("C", "large"))
+        self.assertEqual(errors(large), [])
+        with self.assertRaisesRegex(kit.SpecError, "size is normal or large"):
+            build(a=page(elements=[{"type": "text", "x": 20, "y": 70, "text": "x", "scale": 3}]))
+
+    def test_text_size_grows_what_fits_and_touches_nothing(self):
+        elements = [{"type": "text", "x": 20, "y": 30, "w": 220, "align": "center", "text": "Chọn đồ"}, {"type": "text", "x": 20, "y": 70, "w": 220, "text": "Một dòng khá dài để không vừa chữ lớn đâu nhé"}, {"type": "icon", "icon": "coin", "x": 20, "y": 92}]
+        spec = {"namespace": "t", "quiet_chat": False, "text_size": "large", "pages": {"a": page(elements=elements)}}
+        result = kit.build(spec)
+        self.assertEqual(result.notes, [])
+        shown = kit.enlarge(kit.Page(kit.Kit(spec), "a", spec["pages"]["a"], "en"), elements)
+        self.assertEqual([shown[0].get("size"), shown[1].get("size")], ["large", None])
+        self.assertNotIn("size", elements[0])                                   # the description itself stays as written
+
+    def test_unknown_icons_name_the_button_and_a_better_word(self):
+        for name, near in (("close", "cross"), ("swrod", "sword")):
+            with self.assertRaises(kit.SpecError) as caught:
+                build(a=page(buttons=[{"label": "Tắt hiệu ứng", "icon": name, "click": {"close": True}}]))
+            for part in ("page a", "buttons[0]", "Tắt hiệu ứng", f"no icon {name!r}", f"did you mean {near}"):
+                self.assertIn(part, str(caught.exception))
+        with self.assertRaisesRegex(kit.SpecError, "no icon 'moeny'"):
+            build(a=page(elements=[{"type": "icon", "icon": "moeny", "x": 9, "y": 70}]))
+
+    def test_tabs_and_a_purse_share_a_line(self):
+        tabs = {"type": "tabs", "x": 14, "y": 56, "w": 140, "tabs": [{"label": "Vũ khí"}, {"label": "Áo giáp", "click": {"close": True}}]}
+        result = build(a=page(elements=[tabs, {"type": "live", "id": "coins", "x": 210, "y": 63, "score": "t.coins", "font": "pixel"}]))
+        self.assertEqual((errors(result), result.notes), ([], []))
+
+    def test_too_many_live_values_on_a_line_are_named(self):
+        with self.assertRaises(kit.SpecError) as caught:
+            build(a=page(elements=[{"type": "live", "id": n, "x": 60 * i + 40, "y": 70, "score": f"t.{n}"} for i, n in enumerate(("wood", "iron", "gold"))]))
+        self.assertIn("belong to elements[0] (wood, y 70)", str(caught.exception))
+        self.assertRegex(str(caught.exception), r"room again at y \d+")
+
+
+class EscapeLanguages(unittest.TestCase):
+    ESC = {"logo": "NOVA", "title": "", "left": {"title": {"vi": "MẸO", "en": "TIPS"}, "lines": [{"vi": "Bấm G", "en": "Press G"}]}}
+
+    def files(self, *languages):
+        done = kit.build({"namespace": "t", "languages": list(languages), "style": "auto", "theme": "autumn", "widgets": "autumn", "quiet_chat": False, "escape": self.ESC, "pages": {}})
+        return {p.rsplit("/", 1)[1][:-5]: json.loads(v) for p, v in done.assets.items() if p.startswith("assets/minecraft/lang/")}
+
+    def test_every_player_gets_the_window(self):
+        only = self.files("vi")
+        for code in ("en_us", "en_gb", "de_de", "fr_fr", "zh_cn"):
+            self.assertEqual(only[code], only["vi_vn"], code)
+        self.assertIn("Quay lại trò chơi", only["en_us"]["menu.returnToGame"])
+
+    def test_a_language_with_its_own_words_keeps_them(self):
+        both = self.files("vi", "en")
+        self.assertIn("Back to Game", both["en_us"]["menu.returnToGame"])
+        self.assertIn("Quay lại trò chơi", both["vi_vn"]["menu.returnToGame"])
+        self.assertEqual(both["fr_fr"], both["en_us"])
+
+    def test_words_stand_between_the_picture_and_the_nail(self):
+        icon = kit.icons.big("trophy").image()
+        for text in [w for pair in kit.PAUSE_WORDS.values() for w in pair]:
+            at, shift, room = kit.beside(icon, text)
+            wide = kit.measure(text) - 1
+            left = shift / 2 - wide / 2
+            if text not in (*kit.PAUSE_WORDS["back"], *kit.PAUSE_WORDS["disconnect"]):
+                self.assertLessEqual(wide, room, text)
+                self.assertGreaterEqual(left, at + icon.getbbox()[2] + 1, text)
+                self.assertLessEqual(left + wide, 49 - 10 - 1, text)
+
+
+class Starter(unittest.TestCase):
+    """The pages a new project gets from mckit_starter.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        import mckit_build
+        import mckit_starter
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.root = Path(cls.temp.name)
+        cls.project = mckit_starter.create(cls.root / "p", "Vương Quốc Ánh Trăng", "moon", "", ["pack", "dialog"], ["vi"], "paper", None, None, chosen="undead")[0]
+        source = cls.project.source("dialog")
+        cls.notes, cls.spec = {}, json.loads(source.read_text(encoding="utf-8"))
+        for size in ("normal", "large"):
+            source.write_text(json.dumps({**cls.spec, "text_size": size}, ensure_ascii=False), encoding="utf-8")
+            (cls.root / size).mkdir()
+            cls.notes[size] = mckit_build.build_dialog(cls.project, cls.root / size)["notes"]
+
+    def test_no_text_touches_anything_in_both_sizes(self):
+        self.assertEqual(self.notes, {"normal": [], "large": []})
+
+    def test_the_shop_answers_on_its_page(self):
+        folder = self.project.root / "extra/datapack/data/moon/function/shop"
+        buy, answer = ((folder / f"{n}.mcfunction").read_text(encoding="utf-8") for n in ("buy", "answer"))
+        self.assertNotIn("title @s", buy + answer)                              # the HUD writes the action bar
+        self.assertIn('return run function moon:shop/answer {answer:2,', buy)
+        self.assertLess(answer.index("answer set value $(answer)"), answer.index('moon:ui/open {page:"shop"}'))
+        self.assertGreater(answer.index("answer set value 0"), answer.index("ui/open"))
+        state = next(e for e in self.spec["pages"]["shop"]["elements"] if e["type"] == "state")
+        self.assertEqual((state["storage"], len(state["states"])), ("moon:shop answer", 3))
+        page = (self.root / "normal/datapack/data/moon/function/ui/vi/shop.mcfunction").read_text(encoding="utf-8")
+        self.assertIn("run data get storage moon:shop answer", page)
+        self.assertIn("Không đủ xu", json.dumps(self.spec, ensure_ascii=False))
+
+    def test_the_shop_shows_the_real_items(self):
+        images = [e["image"] for card in self.spec["pages"]["shop"]["elements"] for e in card.get("elements", []) if e["type"] == "image"]
+        self.assertEqual(len(images), 3)
+        self.assertTrue(all(i.startswith("item:") for i in images))
+
+    def test_vietnamese_only_means_vietnamese_everywhere(self):
+        pack = json.loads(self.project.source("pack").read_text(encoding="utf-8"))
+        self.assertEqual(next(p for p in pack["hud"]["parts"] if "compass" in p)["letters"], "BĐNT")
+        import mckit_starter
+        self.project.config["languages"] = ["vi"]
+        mckit_starter.write_part(self.project, "plugin", {}, ["plugin"])
+        java = next((self.project.root / "plugin").rglob("*.java")).read_text(encoding="utf-8")
+        self.assertIn("Lệnh này chỉ dành cho người chơi.", java)
+        self.assertNotIn("This command", java)
+
+
 class CommandLine(unittest.TestCase):
     def run_kit(self, *args):
         out, err = io.StringIO(), io.StringIO()

@@ -381,6 +381,7 @@ def build(out: Path) -> list[str]:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("src", "pages", "tools.json", "*.html"))
+    shutil.copy2(ROOT / "scripts" / "viewer.js", out / "viewer.js")
     (out / ".nojekyll").touch()
     for archive in sorted((out / "downloads").glob("*.zip")):
         add_license(archive)

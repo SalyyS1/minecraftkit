@@ -74,6 +74,55 @@ class Rules(unittest.TestCase):
         plan.zones = [q for q in plan.zones if q.role != "arrival"]
         self.says(plan, "exactly one zone with the role arrival")
 
+    def test_every_layout_holds_with_more_houses_and_more_places(self) -> None:
+        more = 0
+        for name in p.LAYOUTS:
+            for seed in (0, 1):
+                with self.subTest(layout=name, seed=seed):
+                    plain, plan = p.make(name, seed), p.make(name, seed, village=True)
+                    more += len(plan.zones) > len(plain.zones)
+                    for what, role, rx, rz in (("railway", "free", 27, 6), ("rice", "field", 15, 11)):
+                        place = p.add_place(plan, what, role, rx, rz)
+                        self.assertTrue(place is None or plan.zone(what).role == role)
+                    self.assertEqual(p.check(plan), [])
+        self.assertGreater(more, 10, "a village needs more houses in most layouts")
+
+    def test_names_say_the_side_that_the_picture_shows(self) -> None:
+        for name in p.LAYOUTS:
+            for seed in (4, 5):
+                for q in p.make(name, seed).zones:
+                    side = {"west": -1, "east": 1}.get(q.name.split()[0], 0)
+                    self.assertGreaterEqual(side * q.x, 0, f"{name} {seed}: {q.name} at x {q.x}")
+
+    def test_figures_arenas_and_tall_landmarks_are_checked(self) -> None:
+        plan = p.make("plaza")
+        plan.spots["npc"] += [(9, 8, "west")]
+        self.says(plan, 'becomes a twin of the first: write (9, 8, "west", "Name", "what they do")')
+        plan.spots["npc"][1] = (9, 8, "west", "Bran", "Gym")
+        self.assertEqual(p.check(plan), [])
+        plan.spots["npc"][0] = (5, 9, "south", "Bran")
+        self.says(plan, "two npcs are called Bran")
+        plan = p.make("plaza")
+        plan.zone("pond garden").role = "arena"
+        self.says(plan, "a fight needs 24")
+        plan = p.make("terraces")
+        plan.zone("landmark").high = 80
+        self.says(plan, "its top is cut off in the first view")
+
+    def test_missing_names_are_explained(self) -> None:
+        plan = p.make("harbour")
+        for ask in (lambda: plan.at("market hall"), lambda: plan.route("canal")):
+            with self.assertRaisesRegex(ValueError, "it has: (arrival|pier)"):
+                ask()
+
+    def test_pictures_are_not_taken_from_inside_a_house(self) -> None:
+        for name in p.LAYOUTS:
+            for seed in (0, 1):
+                plan = p.make(name, seed)
+                for view in p.views(plan)[1:]:
+                    x, z = float(view.split(":")[1]), float(view.split(":")[3])
+                    self.assertGreater(min(float(p.away(q.form, x, z)) for q in plan.of(*p.BUILDINGS)), 0, name)
+
     def test_the_text_of_a_plan_gives_the_same_plan(self) -> None:
         for name in p.LAYOUTS:
             with self.subTest(layout=name):
@@ -106,7 +155,52 @@ class Rules(unittest.TestCase):
         self.assertLess(len(text), 9000)
 
 
+class Ground(unittest.TestCase):
+    """No column inside a plan may be open to the void, with its water or without."""
+
+    def site(self, plan):
+        wide, deep = plan.reach()
+        return p.shape(mb.Map(2 * wide, 4, 2 * deep, seed=plan.seed), plan)
+
+    def test_no_holes_with_water_and_without(self) -> None:
+        for name in p.LAYOUTS:
+            for seed in (0, 3, 7):
+                for dry in (False, True):
+                    plan = p.make(name, seed)
+                    if dry and not plan.water:
+                        continue
+                    plan.water = [] if dry else plan.water
+                    with self.subTest(layout=name, seed=seed, dry=dry):
+                        self.assertEqual(int(mb.enclosed(self.site(plan).edge <= 0).sum()), 0)
+
+    def test_the_gaps_between_islands_stay(self) -> None:
+        plan = p.make("islets")
+        self.assertLess(float((self.site(plan).edge > 0).mean()), .6)
+
+    def test_lamps_stand_on_the_ground_and_not_in_an_arena(self) -> None:
+        plan = p.make("street", 2)
+        ring = p.add_place(plan, "ring", "arena", 14, 14, "round")
+        m = plan.new_map()
+        site = p.shape(m, plan)
+        z, x = np.nonzero(site.edge > 0)
+        m.paint(site.top[z, x], z + m.z0, x + m.x0, "stone")
+        places = p.lamps(m, plan, site)
+        self.assertGreater(len(places), 20)
+        self.assertGreaterEqual(min(float(p.away(ring.form, np.float64(x), np.float64(z))) for x, z, _ in places), -1.6)
+        x, z, _ = places[0]
+        m.rooms[p.plan_feet(site, m, x, z), z - m.z0, x - m.x0] = True
+        self.assertNotIn((x, z), [v[:2] for v in p.lamps(m, plan, site)], "a lamp inside a house")
+
+
 class Picture(unittest.TestCase):
+    def test_the_command_reads_the_plan_of_a_project(self) -> None:
+        import subprocess
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "spawn.py"
+            script.write_text("from map_plan import Plan, Route, Zone\n" + p.make("plaza").text() + "\n", encoding="utf-8")
+            run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts/map_plan.py"), "check", str(script)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "The plan keeps all rules."), run.stderr)
+
     def test_drawing_and_command_line(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "plan.png"

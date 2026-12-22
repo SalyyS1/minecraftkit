@@ -66,6 +66,58 @@ def encode_mc_string(text: str) -> bytes:
     return encode_varint(len(raw)) + raw
 
 
+# From the packet reports of each version: chat command, keep alive (to server), keep alive, system chat (to client).
+PLAY_PACKET_IDS = {
+    765: (0x04, 0x15, 0x24, 0x69), 766: (0x04, 0x18, 0x26, 0x6C), 768: (0x05, 0x1A, 0x27, 0x73), 770: (0x05, 0x1A, 0x26, 0x72),
+    771: (0x06, 0x1B, 0x26, 0x72), 773: (0x06, 0x1B, 0x2B, 0x77), 775: (0x07, 0x1C, 0x2C, 0x79),
+}
+
+
+def play_packet_ids(protocol: int) -> tuple[int, int, int, int]:
+    """Ids of the newest known version that is not newer than `protocol`."""
+    return PLAY_PACKET_IDS[max((p for p in PLAY_PACKET_IDS if p <= protocol), default=min(PLAY_PACKET_IDS))]
+
+
+def nbt_strings(data: bytes) -> list[str]:
+    """The texts inside a chat component as it travels since 1.20.3: names of fields are left out, broken input gives what was read."""
+    found: list[str] = []
+    sizes = {1: 1, 2: 2, 3: 4, 4: 8, 5: 4, 6: 8}
+
+    def text(at: int) -> tuple[str, int]:
+        end = at + 2 + int.from_bytes(data[at:at + 2], "big")
+        return data[at + 2:end].decode("utf-8", errors="replace"), end
+
+    def walk(kind: int, at: int, name: str, depth: int) -> int:
+        if at > len(data) or depth > 32:
+            raise ValueError("not a component")
+        if kind in sizes:
+            return at + sizes[kind]
+        if kind == 8:
+            value, at = text(at)
+            if value and name in ("", "text", "translate", "fallback", "with", "extra"):
+                found.append(value)
+            return at
+        if kind in (7, 11, 12):
+            return at + 4 + int.from_bytes(data[at:at + 4], "big") * {7: 1, 11: 4, 12: 8}[kind]
+        if kind == 9:
+            inner, count, at = data[at], int.from_bytes(data[at + 1:at + 5], "big"), at + 5
+            for _ in range(count if inner else 0):
+                at = walk(inner, at, name, depth + 1)
+            return at
+        if kind == 10:
+            while data[at]:
+                inner = data[at]
+                key, at = text(at + 1)
+                at = walk(inner, at, key, depth + 1)
+            return at + 1
+        raise ValueError("not a component")
+    try:
+        walk(data[0], 1, "", 0)
+    except (ValueError, IndexError):
+        pass
+    return found
+
+
 def decode_mc_string(buf: bytes, offset: int = 0) -> tuple[str, int]:
     length, pos = decode_varint(buf, offset)
     if length < 0 or pos + length > len(buf):
@@ -177,7 +229,7 @@ def probe_offline_login_handshake(
     port: int = 25565,
     *,
     username: str = "MCKitProtoBot",
-    protocol_version: int = 769,
+    protocol_version: int = 774,
     timeout_seconds: float = 4.0,
 ) -> dict[str, Any]:
     """Perform a real pure-Python offline-mode Login -> Configuration handshake probe.
@@ -324,7 +376,7 @@ def run_offline_play_probe(
     port: int = 25565,
     *,
     username: str = "MCKitPlayBot",
-    protocol_version: int = 769,
+    protocol_version: int = 774,
     commands: list[str] | None = None,
     timeout_seconds: float = 4.0,
 ) -> dict[str, Any]:
@@ -459,10 +511,7 @@ def run_offline_play_probe(
 
             # 3. Play phase: dispatch commands with protocol-era packet IDs & read replies
             proto_num = int(protocol_version)
-            chat_cmd_pid = 0x07 if proto_num >= 775 else 0x04
-            keepalive_s2c_pids = (0x2C,) if proto_num >= 775 else (0x26, 0x27)
-            keepalive_c2s_pid = 0x1C if proto_num >= 775 else 0x18
-            system_chat_s2c_pids = (0x79, 0x6C, 0x72) if proto_num >= 775 else (0x6C, 0x72)
+            chat_cmd_pid, keepalive_c2s_pid, keepalive_s2c_pid, system_chat_s2c_pid = play_packet_ids(proto_num)
 
             for raw_cmd in cmds:
                 clean_cmd = raw_cmd.lstrip("/")
@@ -477,14 +526,11 @@ def run_offline_play_probe(
                     pid, payload = read_packet(sock, compression_threshold=compression)
                 except (TimeoutError, socket.timeout, ConnectionError):
                     break
-                if pid in keepalive_s2c_pids:
+                if pid == keepalive_s2c_pid:
                     sock.sendall(frame_packet(keepalive_c2s_pid, payload[:8], compression_threshold=compression))
                     events.append("replied PlayKeepAlive")
-                elif pid in system_chat_s2c_pids:
-                    try:
-                        msg, _ = decode_mc_string(payload, 0)
-                    except Exception:  # noqa: BLE001
-                        msg = payload.decode("utf-8", errors="ignore")
+                elif pid == system_chat_s2c_pid:
+                    msg = " ".join(nbt_strings(payload))
                     safe_msg = bot_engine.redact_bot_text(msg)
                     chat_messages.append(safe_msg)
                     events.append(f"recv SystemChat: {safe_msg[:80]}")

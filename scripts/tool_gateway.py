@@ -82,6 +82,8 @@ def find(need: str, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
     if not 1 <= limit <= MAX_LIMIT:
         raise ValueError(f"'limit' must be between 1 and {MAX_LIMIT}.")
     hidden = {*tool_groups.SUPERSEDED, *tool_groups.GATEWAY}
+    import mckit_themes
+    guides = mckit_themes.guides_for(need)
     ranked = tool_finder.rank((tool for tool in mcp_server.TOOL_DEFINITIONS if tool["name"] not in hidden), need)[:limit]
     return {
         "tools": [
@@ -93,10 +95,11 @@ def find(need: str, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
             }
             for _score, tool in ranked
         ],
+        "guides": guides,
         "note": (
             "Call the best one with the tool named in run_with. Before mc_run_change, tell the user what will happen and "
             "wait for a yes."
-            if ranked else "Nothing fits. Describe the need in other words, for example the symptom or the file you have."
+            if ranked else "Read the guide first; its scripts do the work." if guides else "Nothing fits. Describe the need in other words, for example the symptom or the file you have."
         ),
     }
 

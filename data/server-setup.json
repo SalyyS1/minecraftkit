@@ -1,0 +1,922 @@
+{
+ "minecraft": "1.21.11",
+ "checked": "2026-12-22",
+ "java": 25,
+ "note": "Versions, addresses and checksums come from the official services (Modrinth, GitHub, GeyserMC, PaperMC). Renew with: python scripts/server_setup.py refresh",
+ "paper": {
+  "build": 133,
+  "file": "paper-1.21.11-133.jar",
+  "size": 54844192,
+  "url": "https://fill-data.papermc.io/v1/objects/2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1/paper-1.21.11-133.jar",
+  "hash": "sha256:2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
+ },
+ "plugins": {
+  "luckperms": {
+   "name": "LuckPerms",
+   "plugin": "LuckPerms",
+   "job": "ranks",
+   "source": "modrinth:luckperms",
+   "page": "https://modrinth.com/plugin/luckperms",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "ranks: member, VIP, mod, admin, and what each may do",
+    "vi": "cấp bậc: thành viên, VIP, mod, admin và quyền của từng cấp"
+   },
+   "version": "v5.5.95-bukkit",
+   "file": "LuckPerms-Bukkit-5.5.95.jar",
+   "size": 1509558,
+   "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
+   "hash": "sha512:4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f"
+  },
+  "vault": {
+   "name": "VaultUnlocked",
+   "plugin": "Vault",
+   "job": "bridge",
+   "source": "modrinth:vaultunlocked",
+   "page": "https://modrinth.com/plugin/vaultunlocked",
+   "licence": "LGPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "lets shop, chat and ranks talk to each other",
+    "vi": "cầu nối để shop, chat và cấp bậc hiểu nhau"
+   },
+   "note": "Maintained continuation of Vault. It reports itself as Vault, so never install both.",
+   "version": "2.21.1",
+   "file": "VaultUnlocked-2.21.1.jar",
+   "size": 216887,
+   "url": "https://cdn.modrinth.com/data/ayRaM8J7/versions/PekMzpZA/VaultUnlocked-2.21.1.jar",
+   "hash": "sha512:0ae5ffb3dd6e5adfb0e98791d8c28a2e2e3f9a380ac775f0affa8aade681c08ec34be5f9a150ba43cea343b2d40faf9402830769b0b85817fdeda883bf76f62e"
+  },
+  "essentials": {
+   "name": "EssentialsX",
+   "plugin": "Essentials",
+   "job": "basics",
+   "source": "github:EssentialsX/Essentials",
+   "page": "https://essentialsx.net/downloads.html",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "/home, /tpa, /spawn, /kit, /msg, money",
+    "vi": "/home, /tpa, /spawn, /kit, /msg, tiền"
+   },
+   "pick": "^EssentialsX-[\\d.]+\\.jar$",
+   "needs": [
+    "vault"
+   ],
+   "version": "2.22.1",
+   "file": "EssentialsX-2.22.1.jar",
+   "size": 4825842,
+   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsX-2.22.1.jar",
+   "hash": "sha256:0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f"
+  },
+  "essentials-chat": {
+   "name": "EssentialsX Chat",
+   "plugin": "EssentialsChat",
+   "job": "chat",
+   "source": "github:EssentialsX/Essentials",
+   "page": "https://essentialsx.net/downloads.html",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "shows the rank in front of the name in chat",
+    "vi": "hiện cấp bậc trước tên trong khung chat"
+   },
+   "pick": "^EssentialsXChat-[\\d.]+\\.jar$",
+   "needs": [
+    "essentials",
+    "vault"
+   ],
+   "version": "2.22.1",
+   "file": "EssentialsXChat-2.22.1.jar",
+   "size": 21980,
+   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXChat-2.22.1.jar",
+   "hash": "sha256:8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8"
+  },
+  "essentials-spawn": {
+   "name": "EssentialsX Spawn",
+   "plugin": "EssentialsSpawn",
+   "job": "spawn",
+   "source": "github:EssentialsX/Essentials",
+   "page": "https://essentialsx.net/downloads.html",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "/spawn and the place where players arrive",
+    "vi": "/spawn và nơi người chơi xuất hiện"
+   },
+   "pick": "^EssentialsXSpawn-[\\d.]+\\.jar$",
+   "needs": [
+    "essentials"
+   ],
+   "version": "2.22.1",
+   "file": "EssentialsXSpawn-2.22.1.jar",
+   "size": 18670,
+   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXSpawn-2.22.1.jar",
+   "hash": "sha256:3b11106ea6d0ef1d977676df9a780e0be378302154a997c7da4aefa3691da064"
+  },
+  "placeholderapi": {
+   "name": "PlaceholderAPI",
+   "plugin": "PlaceholderAPI",
+   "job": "placeholders",
+   "source": "modrinth:placeholderapi",
+   "page": "https://modrinth.com/plugin/placeholderapi",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "fills values such as names and money into menus and tab",
+    "vi": "điền tên, tiền... vào menu và danh sách Tab"
+   },
+   "version": "2.12.3",
+   "file": "PlaceholderAPI-2.12.3.jar",
+   "size": 1160690,
+   "url": "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar",
+   "hash": "sha512:f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479"
+  },
+  "tab": {
+   "name": "TAB",
+   "plugin": "TAB",
+   "job": "tab list",
+   "source": "modrinth:tab-was-taken",
+   "page": "https://modrinth.com/plugin/tab-was-taken",
+   "licence": "Apache-2.0",
+   "price": "free",
+   "why": {
+    "en": "rank, title and ping in the player list",
+    "vi": "hiện cấp bậc, tiêu đề và ping trong danh sách Tab"
+   },
+   "version": "6.3.0",
+   "file": "TAB-v6.3.0.jar",
+   "size": 8344558,
+   "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/mhcHVbI0/TAB%20v6.3.0.jar",
+   "hash": "sha512:dd2c7a13341760c362af382fa14015118fdff51766bbc8866977a432421c95ecc07432ce4f0294eecdc0d8b5bd567473d0c3faa732b4ba272dab3d022d99504b"
+  },
+  "viaversion": {
+   "name": "ViaVersion",
+   "plugin": "ViaVersion",
+   "job": "versions",
+   "source": "modrinth:viaversion",
+   "page": "https://modrinth.com/plugin/viaversion",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "players with a newer Minecraft can join too",
+    "vi": "người dùng Minecraft mới hơn vẫn vào được"
+   },
+   "version": "5.13.2",
+   "file": "ViaVersion-5.13.2.jar",
+   "size": 6612292,
+   "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar",
+   "hash": "sha512:0d296ca31012ebe50d35c34a218be10291d1f670c7ae2b63a5adcb817fdb2607b0a6e3a880c6c7da3ce59e6ebfae5e8fc0649a0e5a8953046ecba3a4e1da0db2"
+  },
+  "viabackwards": {
+   "name": "ViaBackwards",
+   "plugin": "ViaBackwards",
+   "job": "versions, older",
+   "source": "modrinth:viabackwards",
+   "page": "https://modrinth.com/plugin/viabackwards",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "players with an older Minecraft can join too",
+    "vi": "người dùng Minecraft cũ hơn vẫn vào được"
+   },
+   "needs": [
+    "viaversion"
+   ],
+   "version": "5.13.2",
+   "file": "ViaBackwards-5.13.2.jar",
+   "size": 1442227,
+   "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar",
+   "hash": "sha512:6ac2e023ece0e9b2d4a5400fe2ca48a899a5049b5a446e2bdcc0b4e3b9d5f7167b47e546f5ca755e54dbb3ae1265ecf85f75350c5da915bd7ff38fde3749c33b"
+  },
+  "coreprotect": {
+   "name": "CoreProtect",
+   "plugin": "CoreProtect",
+   "job": "block log",
+   "source": "modrinth:coreprotect",
+   "page": "https://modrinth.com/plugin/coreprotect",
+   "licence": "Artistic-2.0",
+   "price": "free",
+   "why": {
+    "en": "records who broke or took what, and undoes griefing",
+    "vi": "ghi lại ai phá, ai lấy gì và hoàn tác khi bị phá"
+   },
+   "version": "25.0",
+   "file": "CoreProtect-CE-25.0.jar",
+   "size": 14177875,
+   "url": "https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar",
+   "hash": "sha512:b133bc0b06f267928a8ba0ce2e7ac8fea657db234b06185fa6ab620b5366f2688eaff7ba2a88d64c418d86c0fe1f7ce0211bc0cd38dd522288aa03010b17b911"
+  },
+  "griefprevention": {
+   "name": "GriefPrevention",
+   "plugin": "GriefPrevention",
+   "job": "land claims",
+   "source": "modrinth:griefprevention",
+   "page": "https://modrinth.com/plugin/griefprevention",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "players protect their own land with a golden shovel",
+    "vi": "người chơi tự giữ đất bằng xẻng vàng"
+   },
+   "version": "16.18.7",
+   "file": "GriefPrevention.jar",
+   "size": 380232,
+   "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/dGfCZHqk/GriefPrevention.jar",
+   "hash": "sha512:c9bc692253ba3860327e5c38767ce3dc66c798264fe650a08b4ae888337ff75bc16e9bd1db7b39a514a275bf2cc2a3f1f8cd95cf080b89ae42a0f684fc2bfc66"
+  },
+  "economyshopgui": {
+   "name": "EconomyShopGUI",
+   "plugin": "EconomyShopGUI",
+   "job": "shop",
+   "source": "modrinth:economyshopgui",
+   "page": "https://modrinth.com/plugin/economyshopgui",
+   "licence": "free to use, terms on the page",
+   "price": "free",
+   "why": {
+    "en": "/shop: a menu that buys and sells for game money",
+    "vi": "/shop: menu mua bán bằng tiền trong game"
+   },
+   "needs": [
+    "vault"
+   ],
+   "version": "7.4.0",
+   "file": "EconomyShopGUI-7.4.0.jar",
+   "size": 1948801,
+   "url": "https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar",
+   "hash": "sha512:b313e0a046d5ca64e9238f78d16f1bc9f87657f8140329e47187314387bba789229441c7e002f3bbf55559f01c444398aea6a12a8ede4d5714a62fc96edc1914"
+  },
+  "deluxemenus": {
+   "name": "DeluxeMenus",
+   "plugin": "DeluxeMenus",
+   "job": "menus",
+   "source": "modrinth:deluxemenus",
+   "page": "https://modrinth.com/plugin/deluxemenus",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "/menu: one window with buttons for everything",
+    "vi": "/menu: một bảng có nút bấm cho mọi thứ"
+   },
+   "version": "1.14.1-Release",
+   "file": "DeluxeMenus-1.14.1-Release.jar",
+   "size": 4075217,
+   "url": "https://cdn.modrinth.com/data/kKZkPgJ7/versions/PNKQ6RMs/DeluxeMenus-1.14.1-Release.jar",
+   "hash": "sha512:c6f01e85ee5b96bba4e65571db133c45fbf157baec4160ecc83eb9f744cbc914e31079bb70cecd9b64fa329564b2e8c842e43c9976a365a54ccc5eb719ff8b65"
+  },
+  "fancynpcs": {
+   "name": "FancyNpcs",
+   "plugin": "FancyNpcs",
+   "job": "npc",
+   "source": "modrinth:fancynpcs",
+   "page": "https://modrinth.com/plugin/fancynpcs",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "a guide at the spawn; a click opens the menu",
+    "vi": "nhân vật hướng dẫn ở spawn, bấm vào là mở menu"
+   },
+   "version": "2.13.0",
+   "file": "FancyNpcs-2.13.0.jar",
+   "size": 7470871,
+   "url": "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar",
+   "hash": "sha512:6d020627056fd77efffa98e14d8022364708e56f20cb41c44fb1d54d9fb5cca092c0cb92b04125b419f507b1d3710d963c7dc46a76c472eda88c53515518538f"
+  },
+  "decentholograms": {
+   "name": "DecentHolograms",
+   "plugin": "DecentHolograms",
+   "job": "holograms",
+   "source": "modrinth:decentholograms",
+   "page": "https://modrinth.com/plugin/decentholograms",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "floating text at the spawn",
+    "vi": "chữ nổi ở spawn"
+   },
+   "version": "2.10.2",
+   "file": "DecentHolograms-2.10.2.jar",
+   "size": 4014227,
+   "url": "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar",
+   "hash": "sha512:f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce"
+  },
+  "worldedit": {
+   "name": "WorldEdit",
+   "plugin": "WorldEdit",
+   "job": "building",
+   "source": "modrinth:worldedit",
+   "page": "https://modrinth.com/plugin/worldedit",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "builds and pastes large areas",
+    "vi": "xây và dán công trình lớn"
+   },
+   "version": "7.4.6",
+   "file": "worldedit-bukkit-7.4.6.jar",
+   "size": 7870216,
+   "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar",
+   "hash": "sha512:1fe3975132857093f971fed9efc601299bfa76fa7885f52a542fee41e7a0165ca9cb3cbcf5ae244474887d774d650b0db6f8f79aa80f98b245dea44f1c1b4152"
+  },
+  "worldguard": {
+   "name": "WorldGuard",
+   "plugin": "WorldGuard",
+   "job": "regions",
+   "source": "modrinth:worldguard",
+   "page": "https://modrinth.com/plugin/worldguard",
+   "licence": "LGPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "protects the spawn or arena from everybody",
+    "vi": "bảo vệ spawn hoặc đấu trường khỏi mọi người"
+   },
+   "needs": [
+    "worldedit"
+   ],
+   "version": "7.0.17",
+   "file": "worldguard-bukkit-7.0.17.jar",
+   "size": 1177934,
+   "url": "https://cdn.modrinth.com/data/DKY9btbd/versions/pI4UHLJL/worldguard-bukkit-7.0.17.jar",
+   "hash": "sha512:5da539cf8618079f9e7f5a0ab578c62d31ebd88e35b39ca047a2f9115e397e0d4dd781a94ca373e93333fce3371f7eaf503cd0b6abb6363085e3f4968ea51e4b"
+  },
+  "chunky": {
+   "name": "Chunky",
+   "plugin": "Chunky",
+   "job": "world preparation",
+   "source": "modrinth:chunky",
+   "page": "https://modrinth.com/plugin/chunky",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "makes the world ahead of time, so exploring does not lag",
+    "vi": "tạo sẵn thế giới để đi khám phá không bị lag"
+   },
+   "version": "1.4.40",
+   "file": "Chunky-Bukkit-1.4.40.jar",
+   "size": 296244,
+   "url": "https://cdn.modrinth.com/data/fALzjamp/versions/P3y2MXnd/Chunky-Bukkit-1.4.40.jar",
+   "hash": "sha512:b017fd180141b5c14c38dfb10128d5f5a1072a68ff93ee486d4465953331f5851f09a09b4a159364837a95d192198d8e9885ce39c46eed32dacbf1fd65c6f30f"
+  },
+  "geyser": {
+   "name": "Geyser",
+   "plugin": "Geyser-Spigot",
+   "job": "bedrock",
+   "source": "geyser:geyser",
+   "page": "https://geysermc.org/download",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "phone and console players (Bedrock) can join",
+    "vi": "người chơi điện thoại và console (Bedrock) vào được"
+   },
+   "needs": [
+    "viaversion",
+    "floodgate"
+   ],
+   "version": "2.12.2-b1351",
+   "file": "Geyser-Spigot.jar",
+   "size": 53846581,
+   "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1351/downloads/spigot",
+   "hash": "sha256:302b347622749147abbce5741e550a72cbd52801c529a6d0f56ba10665b0da55"
+  },
+  "floodgate": {
+   "name": "Floodgate",
+   "plugin": "floodgate",
+   "job": "bedrock login",
+   "source": "geyser:floodgate",
+   "page": "https://geysermc.org/download",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "Bedrock players need no Java account",
+    "vi": "người chơi Bedrock không cần tài khoản Java"
+   },
+   "version": "2.2.5-b143",
+   "file": "floodgate-spigot.jar",
+   "size": 11561378,
+   "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot",
+   "hash": "sha256:139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1"
+  },
+  "authme": {
+   "name": "AuthMe Reloaded",
+   "plugin": "AuthMe",
+   "job": "login",
+   "source": "github:AuthMe/AuthMeReloaded",
+   "page": "https://github.com/AuthMe/AuthMeReloaded",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "password for every name, needed when the Minecraft login is off",
+    "vi": "mật khẩu cho mỗi tên, bắt buộc khi tắt đăng nhập Minecraft"
+   },
+   "pick": "^AuthMe-[\\d.]+-Paper\\.jar$",
+   "version": "6.1.0",
+   "file": "AuthMe-6.1.0-Paper.jar",
+   "size": 1185493,
+   "url": "https://github.com/AuthMe/AuthMeReloaded/releases/download/6.1.0/AuthMe-6.1.0-Paper.jar",
+   "hash": "sha256:5fcab1fe8c3bc367880c7d4c2d10788c5e654963f51e3e807acb3ada0d60ce07"
+  },
+  "bentobox": {
+   "name": "BentoBox",
+   "plugin": "BentoBox",
+   "job": "islands",
+   "source": "modrinth:bentobox",
+   "page": "https://modrinth.com/plugin/bentobox",
+   "licence": "EPL-2.0",
+   "price": "free",
+   "why": {
+    "en": "the engine for island worlds",
+    "vi": "nền tảng cho thế giới đảo"
+   },
+   "version": "3.26.0",
+   "file": "BentoBox-3.26.0.jar",
+   "size": 2786562,
+   "url": "https://cdn.modrinth.com/data/aBVLHiAW/versions/l7UigVr6/BentoBox-3.26.0.jar",
+   "hash": "sha512:a45c83676b31634235897cb1b723378ada62b14da73e2894b08437ba7cdd80e5a2ebba0f7db5222a7f4afd69653271a2700456961194403c5edae8c2877c0728"
+  },
+  "bskyblock": {
+   "name": "BSkyBlock",
+   "plugin": "BSkyBlock",
+   "job": "skyblock",
+   "source": "modrinth:bskyblock",
+   "page": "https://modrinth.com/plugin/bskyblock",
+   "licence": "EPL-2.0",
+   "price": "free",
+   "why": {
+    "en": "SkyBlock itself: /island",
+    "vi": "chế độ SkyBlock: /island"
+   },
+   "needs": [
+    "bentobox"
+   ],
+   "folder": "plugins/BentoBox/addons",
+   "version": "1.21.0",
+   "file": "BSkyBlock-1.21.0.jar",
+   "size": 59878,
+   "url": "https://cdn.modrinth.com/data/ASGn77Qd/versions/d89vegYp/BSkyBlock-1.21.0.jar",
+   "hash": "sha512:f57ec783cb8fc2e3e15d7c6558a21666b2a44d37f2c20fe2da5e9359f90e9e2b373efb038cb39a94ae17cf48887a07acaed5bebc6bf1e8e83beb85e54b9456b6"
+  },
+  "level": {
+   "name": "Level",
+   "plugin": "Level",
+   "job": "island level",
+   "source": "modrinth:level",
+   "page": "https://modrinth.com/plugin/level",
+   "licence": "EPL-2.0",
+   "price": "free",
+   "why": {
+    "en": "island level and top list",
+    "vi": "cấp đảo và bảng xếp hạng"
+   },
+   "needs": [
+    "bentobox"
+   ],
+   "folder": "plugins/BentoBox/addons",
+   "version": "2.33.0",
+   "file": "Level-2.33.0.jar",
+   "size": 349247,
+   "url": "https://cdn.modrinth.com/data/OWzL9XSJ/versions/L2ZtB0GY/Level-2.33.0.jar",
+   "hash": "sha512:28d2707c6a0638c4eece216690f3da13533714a8b615a8e00dae4f7ba99a54909b222ce2caca372adc695fa3cabf70d6032242af7638cb88bd33e87993800fea"
+  },
+  "bedwars": {
+   "name": "Screaming BedWars",
+   "plugin": "BedWars",
+   "job": "minigame",
+   "source": "modrinth:screamingbedwars",
+   "page": "https://modrinth.com/plugin/screamingbedwars",
+   "licence": "LGPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "BedWars rounds; you still build the arena",
+    "vi": "trận BedWars; bạn vẫn phải xây đấu trường"
+   },
+   "version": "0.2.45",
+   "file": "BedWars-0.2.45.jar",
+   "size": 1722386,
+   "url": "https://cdn.modrinth.com/data/8sg1aj4I/versions/ThENOq4a/BedWars-0.2.45.jar",
+   "hash": "sha512:69d943e9b3c92343e28024a84f7967a117c7ad95338abbeb0b258d735b97bb43c14a00d63fe0cd10ad1e721a5353b42ce04fc4ab11dd26cf8f461b24e5a2b925"
+  },
+  "mythicmobs": {
+   "name": "MythicMobs",
+   "plugin": "MythicMobs",
+   "job": "bosses",
+   "source": "modrinth:mythicmobs",
+   "page": "https://modrinth.com/plugin/mythicmobs",
+   "licence": "all rights reserved, free edition",
+   "price": "free",
+   "why": {
+    "en": "own monsters and bosses",
+    "vi": "quái và boss tự làm"
+   },
+   "version": "5.14.0",
+   "file": "MythicMobs-5.14.0.jar",
+   "size": 21836163,
+   "url": "https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar",
+   "hash": "sha512:34f17aedf998bde81145bcb8698b1fb5ba0a25b3e0909962376c29883fe3ed1c185671c2ae5f6944f2aa43f1916e7445a0a8a2b3cf1ba1d8704e292082d82ce9"
+  },
+  "auraskills": {
+   "name": "AuraSkills",
+   "plugin": "AuraSkills",
+   "job": "skills",
+   "source": "modrinth:auraskills",
+   "page": "https://modrinth.com/plugin/auraskills",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "levels for mining, fighting, farming",
+    "vi": "cấp kỹ năng đào, đánh, trồng trọt"
+   },
+   "version": "2.4.2",
+   "file": "AuraSkills-2.4.2.jar",
+   "size": 3884429,
+   "url": "https://cdn.modrinth.com/data/uDdZAVls/versions/SBBKhB53/AuraSkills-2.4.2.jar",
+   "hash": "sha512:378671a5529b8a294aa000291b5004e3e31af6da4738b6fb0f377e1cf1d13f687082758afc8ea66595a406b43f907aa0073027c671a3e6ca510d00961dec2e41"
+  },
+  "quests": {
+   "name": "Quests",
+   "plugin": "Quests",
+   "job": "quests",
+   "source": "modrinth:quests.classic",
+   "page": "https://modrinth.com/plugin/quests.classic",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "quests with steps and rewards",
+    "vi": "nhiệm vụ nhiều bước có thưởng"
+   },
+   "version": "5.3.2",
+   "file": "Quests-5.3.2.jar",
+   "size": 5304165,
+   "url": "https://cdn.modrinth.com/data/T8iZG3U1/versions/fD1cWOQu/Quests-5.3.2.jar",
+   "hash": "sha512:9e901852419a3a1ac3fbcd120022d27936f35bece7692a5895e958e64ad844e75bb7d41edd139769a0e71f2800d7dfd5d3c623b17fcbbc6e3a6a126dc1265d71"
+  },
+  "voicechat": {
+   "name": "Simple Voice Chat",
+   "plugin": "voicechat",
+   "job": "voice",
+   "source": "modrinth:simple-voice-chat",
+   "page": "https://modrinth.com/plugin/simple-voice-chat",
+   "licence": "all rights reserved, free",
+   "price": "free",
+   "why": {
+    "en": "talk to players nearby; each player needs the mod",
+    "vi": "nói chuyện với người ở gần; mỗi người cần cài mod"
+   },
+   "version": "bukkit-2.6.25",
+   "file": "voicechat-bukkit-2.6.25.jar",
+   "size": 939410,
+   "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar",
+   "hash": "sha512:2d756e38825428e5bcb00b4dd87773bff6d07ffb4c54d33b9f34de46bf517cc1951ffa0ef3732611753f9b1f9e17add3bec1cec5c113a4e903a0fbd10be2fcd6"
+  },
+  "votifier": {
+   "name": "azuvotifier",
+   "plugin": "Votifier",
+   "job": "votes",
+   "source": "modrinth:azuvotifier",
+   "page": "https://modrinth.com/plugin/azuvotifier",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "receives votes from server lists",
+    "vi": "nhận phiếu bầu từ các trang xếp hạng server"
+   },
+   "version": "3.3.6",
+   "file": "nuvotifier-bukkit-3.3.6-dist.jar",
+   "size": 4559178,
+   "url": "https://cdn.modrinth.com/data/YbRigZrU/versions/tlCVriD3/nuvotifier-bukkit-3.3.6-dist.jar",
+   "hash": "sha512:913f62da2f8d6867799e806cacc57a5f7386671c01df69feabe8aecf5b23e35cc703db5ac5071a5d55f037c9e79212c8019ac5fc9a13141d6e8ffd8fe41b4f1f"
+  },
+  "plotme": {
+   "name": "PlotMe",
+   "plugin": "PlotMe",
+   "job": "plots",
+   "source": "modrinth:plotme",
+   "page": "https://modrinth.com/plugin/plotme",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "an own plot for every builder",
+    "vi": "mỗi người xây có một lô đất riêng"
+   },
+   "note": "A small project. The well-known PlotSquared costs 15 EUR.",
+   "version": "2.0.1",
+   "file": "PlotMe-2.0.1.jar",
+   "size": 353144,
+   "url": "https://cdn.modrinth.com/data/qhghrXgb/versions/oSW5zUXz/PlotMe-2.0.1.jar",
+   "hash": "sha512:d9c1d958fe9f75c22e72ba4ee57fdee2b862cb656d22268d4941aad51ec2ccce01a8b66d173736af5b222596fbded08f2c9559773b89b292c0d936dace1fc598"
+  }
+ },
+ "same_job": {
+  "login": [
+   "AuthMe",
+   "nLogin",
+   "OpeNLogin",
+   "LoginSecurity"
+  ],
+  "chat": [
+   "EssentialsChat",
+   "LPC",
+   "VentureChat"
+  ],
+  "ranks": [
+   "LuckPerms",
+   "GroupManager",
+   "PermissionsEx"
+  ],
+  "basics (/home, /tpa, /spawn)": [
+   "Essentials",
+   "CMI",
+   "zEssentials"
+  ],
+  "land claims": [
+   "GriefPrevention",
+   "Lands",
+   "HuskClaims",
+   "Residence"
+  ],
+  "shop menu": [
+   "EconomyShopGUI",
+   "ShopGUIPlus"
+  ],
+  "block log": [
+   "CoreProtect",
+   "Prism",
+   "LogBlock"
+  ],
+  "npc": [
+   "FancyNpcs",
+   "Citizens",
+   "ZNPCsPlus"
+  ],
+  "holograms": [
+   "DecentHolograms",
+   "FancyHolograms",
+   "HolographicDisplays"
+  ],
+  "item packs": [
+   "ItemsAdder",
+   "Oraxen",
+   "Nexo",
+   "CraftEngine"
+  ],
+  "big building": [
+   "WorldEdit",
+   "FastAsyncWorldEdit"
+  ]
+ },
+ "paid": [
+  {
+   "name": "ItemsAdder",
+   "job": "own items, HUD and emotes",
+   "price": "19.99 EUR",
+   "page": "https://www.spigotmc.org/resources/73355/",
+   "instead": "CraftEngine (free, GPL, beta) or the resource pack this kit builds"
+  },
+  {
+   "name": "Oraxen",
+   "job": "own items and furniture",
+   "price": "19.99 EUR",
+   "page": "https://www.spigotmc.org/resources/72448/",
+   "instead": "CraftEngine (free, GPL, beta) or the resource pack this kit builds"
+  },
+  {
+   "name": "MMOItems",
+   "job": "RPG items",
+   "price": "19.99 EUR",
+   "page": "https://www.spigotmc.org/resources/39267/",
+   "instead": "MythicMobs items (free edition) with AuraSkills"
+  },
+  {
+   "name": "CMI",
+   "job": "homes, warps, kits, money",
+   "price": "15 EUR",
+   "page": "https://www.spigotmc.org/resources/3742/",
+   "instead": "EssentialsX"
+  },
+  {
+   "name": "Lands",
+   "job": "land claims with menus",
+   "price": "14.70 EUR",
+   "page": "https://www.spigotmc.org/resources/53313/",
+   "instead": "GriefPrevention"
+  },
+  {
+   "name": "ShopGUI+",
+   "job": "shop menu",
+   "price": "20 USD",
+   "page": "https://www.spigotmc.org/resources/6515/",
+   "instead": "EconomyShopGUI"
+  },
+  {
+   "name": "PlotSquared",
+   "job": "plots",
+   "price": "15 EUR",
+   "page": "https://www.spigotmc.org/resources/77506/",
+   "instead": "PlotMe (free, small project) or WorldGuard regions"
+  }
+ ],
+ "kinds": {
+  "survival": {
+   "title": {
+    "en": "Survival with homes, claims and a shop",
+    "vi": "Sinh tồn có nhà, giữ đất và shop"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "griefprevention",
+    "economyshopgui",
+    "deluxemenus",
+    "fancynpcs",
+    "decentholograms",
+    "chunky"
+   ],
+   "heap_mb": 3000,
+   "mb_per_player": 60,
+   "open": []
+  },
+  "smp": {
+   "title": {
+    "en": "Survival for a group of friends",
+    "vi": "Sinh tồn cho nhóm bạn"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "griefprevention",
+    "chunky"
+   ],
+   "heap_mb": 2500,
+   "mb_per_player": 80,
+   "open": []
+  },
+  "skyblock": {
+   "title": {
+    "en": "SkyBlock islands",
+    "vi": "Đảo SkyBlock"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "bentobox",
+    "bskyblock",
+    "level",
+    "economyshopgui",
+    "deluxemenus",
+    "fancynpcs",
+    "decentholograms"
+   ],
+   "heap_mb": 2500,
+   "mb_per_player": 60,
+   "open": []
+  },
+  "lobby": {
+   "title": {
+    "en": "Lobby with a minigame",
+    "vi": "Sảnh chờ kèm minigame"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "worldedit",
+    "worldguard",
+    "deluxemenus",
+    "fancynpcs",
+    "decentholograms",
+    "bedwars"
+   ],
+   "heap_mb": 2000,
+   "mb_per_player": 40,
+   "open": [
+    {
+     "en": "An arena for BedWars: build it, then register it with /bw admin.",
+     "vi": "Đấu trường BedWars: xây xong rồi đăng ký bằng /bw admin."
+    }
+   ]
+  },
+  "rpg": {
+   "title": {
+    "en": "RPG with skills, bosses and quests",
+    "vi": "Nhập vai có kỹ năng, boss và nhiệm vụ"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "worldedit",
+    "worldguard",
+    "mythicmobs",
+    "auraskills",
+    "quests",
+    "economyshopgui",
+    "deluxemenus",
+    "fancynpcs",
+    "decentholograms"
+   ],
+   "heap_mb": 4500,
+   "mb_per_player": 80,
+   "open": [
+    {
+     "en": "Your own bosses and quests: MythicMobs and Quests start with examples only.",
+     "vi": "Boss và nhiệm vụ riêng: MythicMobs và Quests lúc đầu chỉ có mẫu ví dụ."
+    }
+   ]
+  },
+  "boxpvp": {
+   "title": {
+    "en": "Box PvP",
+    "vi": "Box PvP"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "worldedit",
+    "worldguard",
+    "economyshopgui",
+    "deluxemenus",
+    "fancynpcs",
+    "decentholograms"
+   ],
+   "heap_mb": 2000,
+   "mb_per_player": 50,
+   "open": [
+    {
+     "en": "The box itself: a map with mines and a fighting area.",
+     "vi": "Chính cái box: map có khu mỏ và khu đánh nhau."
+    },
+    {
+     "en": "Mines that refill: no free plugin was checked for this. The assistant writes a small data pack for your map.",
+     "vi": "Mỏ tự hồi: chưa có plugin miễn phí nào được kiểm tra cho việc này. Trợ lý sẽ viết một data pack nhỏ theo map của bạn."
+    }
+   ]
+  },
+  "creative": {
+   "title": {
+    "en": "Creative building",
+    "vi": "Sáng tạo, xây dựng"
+   },
+   "plugins": [
+    "luckperms",
+    "vault",
+    "essentials",
+    "essentials-chat",
+    "essentials-spawn",
+    "placeholderapi",
+    "tab",
+    "viaversion",
+    "coreprotect",
+    "worldedit",
+    "worldguard"
+   ],
+   "heap_mb": 3000,
+   "mb_per_player": 80,
+   "open": [
+    {
+     "en": "Own plots: add PlotMe (free, small project) or buy PlotSquared.",
+     "vi": "Lô đất riêng: thêm PlotMe (miễn phí, dự án nhỏ) hoặc mua PlotSquared."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,164 @@
+{
+ "id": "sky",
+ "skill": "mc-pack",
+ "source": "showcase/sky",
+ "title": {
+  "en": "Nine skies, each with its own day",
+  "vi": "Chín bầu trời, mỗi trời một ngày riêng"
+ },
+ "tagline": {
+  "en": "Mist over the rice fields, a dusk that burns for hours, aurora, monsoon, the full moon with the banyan tree. One command changes the sky for everybody.",
+  "vi": "Sương trên đồng lúa, hoàng hôn cháy mấy tiếng liền, cực quang, mùa mưa, trăng rằm có cây đa. Một lệnh là cả server đổi trời."
+ },
+ "what": {
+  "en": "Sky, fog, sunrise, clouds, stars, light, particles in the air, weather and music follow their own plan over the whole day. A switch is hidden behind mist that closes and opens again, and the hour stays. It is one data pack and a small resource pack for the sun and moons: no mod, no plugin, no shader.",
+  "vi": "Màu trời, sương, bình minh, mây, sao, ánh sáng, hạt bay trong không khí, thời tiết và nhạc đều có kịch bản riêng cho cả ngày. Lúc đổi trời, sương khép lại rồi mở ra nên không bị giật, giờ giấc vẫn giữ nguyên. Tất cả chỉ là một datapack và một resource pack nhỏ cho mặt trời, mặt trăng: không mod, không plugin, không shader."
+ },
+ "prompt": {
+  "en": "Make the sky of my server beautiful: misty mornings, a long red dusk, and a storm when the boss comes.",
+  "vi": "Làm bầu trời server mình đẹp lên: sáng có sương, chiều đỏ thật lâu, boss ra thì trời nổi bão."
+ },
+ "files": [
+  {
+   "file": "downloads/sky.zip",
+   "label": {
+    "en": "Data packs, resource pack, configs, README",
+    "vi": "Datapack, resource pack, file cấu hình, hướng dẫn"
+   },
+   "size": "221 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/sky/clip.mp4",
+   "alt": {
+    "en": "In the game: Ember Dusk closes in mist and opens as Moon Festival",
+    "vi": "Quay trong game: Hoàng Hôn Than Hồng khép lại trong sương rồi mở ra thành Đêm Rằm Trung Thu"
+   }
+  },
+  {
+   "file": "media/sky/days.mp4",
+   "alt": {
+    "en": "Four whole days in ten seconds, drawn by the preview tool, not filmed in the game",
+    "vi": "Trọn bốn ngày trong mười giây, do công cụ xem trước vẽ ra, không phải quay trong game"
+   }
+  },
+  {
+   "file": "media/sky/ember.webp",
+   "alt": {
+    "en": "Ember Dusk at ten to six, in the game",
+    "vi": "Hoàng Hôn Than Hồng lúc gần sáu giờ chiều, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/festival.webp",
+   "alt": {
+    "en": "Moon Festival: the full moon with the banyan tree, in the game",
+    "vi": "Đêm Rằm Trung Thu: trăng tròn có cây đa, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/aurora.webp",
+   "alt": {
+    "en": "Aurora Winter: green light and stars, in the game",
+    "vi": "Đông Cực Quang: ánh xanh và sao trời, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/jade.webp",
+   "alt": {
+    "en": "Jade Morning: mist around the cherry tree. The green specks in the air have been removed since",
+    "vi": "Sáng Ngọc Đồng Lúa: sương quanh cây anh đào. Các hạt xanh bay trong ảnh nay đã được bỏ"
+   }
+  },
+  {
+   "file": "media/sky/sunken.webp",
+   "alt": {
+    "en": "Sunken City at nine in the morning, in the game",
+    "vi": "Thành Phố Dưới Nước lúc chín giờ sáng, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/dead.webp",
+   "alt": {
+    "en": "Dead World: a pale sun in a brown sky, in the game",
+    "vi": "Thế Giới Chết: mặt trời nhợt giữa trời nâu, ảnh trong game"
+   }
+  },
+  {
+   "file": "media/sky/days.webp",
+   "alt": {
+    "en": "Eight moods from midnight to midnight, preview of the tool",
+    "vi": "Tám bầu trời từ nửa đêm tới nửa đêm, ảnh xem trước của công cụ"
+   }
+  },
+  {
+   "file": "media/sky/compare.webp",
+   "alt": {
+    "en": "Left the preview, right the game at the same hour",
+    "vi": "Bên trái là ảnh xem trước, bên phải là game cùng giờ đó"
+   }
+  },
+  {
+   "file": "media/sky/moons.webp",
+   "alt": {
+    "en": "Four suns and eight moons, 32 pixels each",
+    "vi": "Bốn mặt trời và tám mặt trăng, mỗi cái 32 pixel"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Copy `sky-datapack.zip` into `world/datapacks` and restart the server. `/reload` is not enough for a sky.",
+   "Give `sky-resourcepack.zip` to the players through `server.properties`; it is optional.",
+   "Run `/function sky:menu` and choose, or call `/function sky:mood/storm_front` from your boss plugin."
+  ],
+  "vi": [
+   "Chép `sky-datapack.zip` vào `world/datapacks` rồi khởi động lại server. Bầu trời không nạp được bằng `/reload`.",
+   "Cho người chơi tải `sky-resourcepack.zip` qua `server.properties`; không có cũng chạy được.",
+   "Gõ `/function sky:menu` rồi chọn, hoặc để plugin boss gọi `/function sky:mood/storm_front`."
+  ]
+ },
+ "how": {
+  "en": [
+   "Minecraft 1.21.11 lets a data pack set 45 properties of the surroundings, and timelines move them over the day.",
+   "Timelines cannot change while the server runs. So every mood owns its own days in one long timeline, and a switch moves the clock by whole days.",
+   "A second timeline holds the mist that covers the change.",
+   "The tool behind it, `sky_kit.py`, draws the whole day as a picture before anything is installed."
+  ],
+  "vi": [
+   "Minecraft 1.21.11 cho datapack chỉnh 45 thuộc tính của môi trường, và timeline làm chúng thay đổi theo giờ trong ngày.",
+   "Timeline không đổi được khi server đang chạy. Vì vậy mỗi bầu trời giữ những ngày riêng trong một timeline dài, đổi trời là dời đồng hồ đi đúng số ngày.",
+   "Một timeline thứ hai lo phần sương che lúc chuyển.",
+   "Công cụ đứng sau là `sky_kit.py`, vẽ trước cả ngày thành một tấm ảnh rồi mới cần cài."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Paper 1.21.11 with one unmodified 1.21.11 client: seven moods seen in the game, and one change through the mist filmed.",
+   "On the server: the change keeps the hour, stopping the hour works, `/time set` does not break the mood, a day of ten minutes runs at double speed.",
+   "All timelines and biomes were read with the code of the game itself, also with the limit a client has when it joins.",
+   "Preview and game show the same sky: in clear spots the colours differ by at most 11 of 255."
+  ],
+  "vi": [
+   "Paper 1.21.11 với một client 1.21.11 nguyên bản: đã xem bảy bầu trời trong game và quay một lần đổi trời qua màn sương.",
+   "Trên server: đổi trời vẫn giữ nguyên giờ, dừng giờ được, `/time set` không làm hỏng bầu trời, ngày dài mười phút chạy đúng gấp đôi.",
+   "Mọi timeline và biome đều được đọc bằng chính code của game, kể cả giới hạn dữ liệu lúc người chơi vào server.",
+   "Ảnh xem trước giống trong game: ở chỗ trời quang, màu lệch nhiều nhất 11 trên 255."
+  ]
+ },
+ "limits": {
+  "en": [
+   "Not yet seen in the game: Storm Front, Clear Day, the areas, the menu, rain at its set hours, and a whole day running through.",
+   "Not tried: several players at once, the plain Mojang server, a restart in the middle of a change. Nobody has listened to music and sounds yet.",
+   "Everybody in one dimension sees the same sky. The game has no sky for a single player.",
+   "Storm Front brings real lightning, which can set wood on fire. It can be switched off."
+  ],
+  "vi": [
+   "Chưa xem trong game: Bão Kéo Tới, Ngày Thường, các khu vực riêng, menu, mưa theo giờ và trọn một ngày chạy liền mạch.",
+   "Chưa thử: nhiều người chơi cùng lúc, server gốc của Mojang, khởi động lại giữa lúc đang đổi trời. Nhạc và âm thanh cũng chưa ai nghe thử.",
+   "Mọi người trong cùng một thế giới thấy chung một bầu trời. Game không có bầu trời riêng cho từng người.",
+   "Bão Kéo Tới có sét thật, có thể làm cháy nhà gỗ. Có thể tắt đi."
+  ]
+ }
+}

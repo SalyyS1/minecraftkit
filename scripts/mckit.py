@@ -3,6 +3,8 @@
 
     mckit.py new "Jungle Temple" --theme "jungle temple"     folder with a working starter in that theme
     mckit.py plan                                            drawing of the map before a block is set, and what its rules say
+    mckit.py add daily,skills,scene                          a gift a day, skills, music and sounds, all without a plugin
+    mckit.py get christmas-furniture                         a finished piece of the website, into the project
     mckit.py build                                           builds what changed, joins everything into release/
     mckit.py look                                            look/preview.html and look/sheet.jpg: see all of it
     mckit.py check                                           what is wrong, most important first, with the fix
@@ -16,12 +18,48 @@ Run status at any time: it says what changed and what to do next. Guide: referen
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mckit_project import GAME_LANGUAGE, PARTS, PLATFORMS, SOURCES, Project, Stop, command, need_pictures, say, slug  # noqa: E402
+from mckit_project import GAME_LANGUAGE, PARTS, PLATFORMS, SOURCES, Project, Stop, command, need_pictures, say, slug, write_json  # noqa: E402
+
+
+# What `add` can write besides the parts: ready functions in extra/ that need no plugin, made again when their description changes.
+READY = ("daily", "skills", "scene")
+SWITCHED = ("minimap", "wardrobe")                                         # drawn by the build itself: "minimap": true in mckit.json
+SAME = {"music": "scene", "sounds": "scene", "sound": "scene", "furniture": "scene", "gift": "daily", "gifts": "daily", "skill": "skills"}
+
+
+def built(project: Project, quiet: bool = False, everything: bool = False) -> dict:
+    """Build, with the ready functions of extra/ brought up to date first. Places of the map are only known after the map was built."""
+    import mckit_build
+    import mckit_history
+    import mckit_pages
+    import mckit_scene
+    note = (lambda text: None) if quiet else say
+    before = max((number for number, _ in mckit_history.steps(project)), default=0)
+    mckit_pages.refresh(project, note)
+    state = mckit_build.build(project, everything, quiet=quiet)
+    if mckit_scene.refresh(project, state, note):
+        known = [number for number, _ in mckit_history.steps(project)]
+        state = mckit_build.build(project, quiet=True)
+        one_step(project, known, before)
+    return state
+
+
+def one_step(project: Project, known: list[int], before: int) -> None:
+    """Two builds of one change are one step back for undo: the half-finished one in the middle goes."""
+    import mckit_history
+    now = mckit_history.steps(project)
+    if len(known) < 2 or known[-1] == before or now[-1][0] == known[-1]:
+        return                                                          # the first build changed nothing, or the second one did not
+    folder, last = project.root / "history", now[-1]
+    middle = next(state for number, state in now if number == known[-1])
+    write_json(folder / f"{last[0]}.json", {**last[1], "changed": sorted({*middle["changed"], *last[1]["changed"]})})
+    (folder / f"{known[-1]}.json").unlink()
 
 
 def split(text: str) -> list[str]:
@@ -32,7 +70,7 @@ def parts_of(text: str) -> list[str]:
     parts = split(text)
     wrong = [p for p in parts if p not in PARTS]
     if wrong or not parts:
-        raise Stop(f"Unknown part {', '.join(wrong) or text!r}.", f"Choose from: {', '.join(PARTS)}.")
+        raise Stop(f"Unknown part {', '.join(wrong) or text!r}.", f"Choose from: {', '.join(PARTS)}. {command('add')} also knows {', '.join((*READY, *SWITCHED))}.")
     return parts
 
 
@@ -64,13 +102,14 @@ def new(a) -> int:
     say(f"{a.name} is ready in {folder}")
     say(f"  theme   {project.theme['name']}: colours {', '.join(f'{k} {v}' for k, v in project.theme['colors'].items())}; frames {project.theme['style']}")
     has_map = "map" in project.parts
-    said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting")]
+    said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting") or what.startswith("you do not want")]
     if has_map:
         say(f"  map     layout {mckit_map_starter.choose(brief['preset'], f'{project.ns}/{project.name}')}; others that suit: {command('plan --options')}")
     say(f"  heard   {'; '.join(said) or 'no word that names a setting, so this is the neutral one'}")
     if a.chosen:
         say(f"  chosen by you with --as. Compare with the wish {words!r}: what is missing you build yourself, or tell the user.")
-    left = brief["unused"] + ([] if has_map else [w for what, ws in brief["heard"].items() if not what.endswith("setting") for w in ws])
+    asked = asked_for(f"{a.name} {words}") if "dialog" in project.parts and not a.no_build else {}
+    left = [x for x in (without(w, set().union(*asked.values())) for w in brief["unused"]) if x] + ([] if has_map else [w for what, ws in brief["heard"].items() if not what.endswith("setting") and not what.startswith("you do not want") for w in ws])
     if left or not a.chosen:
         say(f"  not in it yet: {', '.join(dict.fromkeys(left))}. Build these yourself or tell the user; if the setting itself is wrong, delete the folder and use --as." if left else "  not in it yet: nothing, every word was used")
     for f in made[1:]:
@@ -79,11 +118,56 @@ def new(a) -> int:
     if a.no_build:
         say(f"\nNext: go into the folder and run  {command('build')}")
         return 0
-    import mckit_build
+    import mckit_pages
     say("\nFirst build:")
-    mckit_build.build(project)
+    built(project)
+    if "map" not in project.parts:
+        asked.pop("minimap", None)
+    for name in asked:
+        switch_on(project, name) if name in SWITCHED else mckit_pages.add(project, name) if name in mckit_pages.PAGES else add_scene(project)
+    if asked:
+        say(f"  added because the wish names it: {', '.join(asked)}")
+        built(project, quiet=True)
     say(f"\nNext: cd {folder.name if folder.parent == Path.cwd() else folder}   then   {command('look')}")
     return 0
+
+
+def asked_for(wish: str) -> dict[str, set[str]]:
+    """Which of the ready things the user's own words ask for: name -> those words."""
+    text = re.sub(r" (no|not|without|khong|khong co|khong can|dung) \w+( \w+)?", " ", f" {slug(wish).replace('_', ' ')} ")
+    words = {"daily": ("daily", "diem danh", "check in", "checkin", "qua hang ngay"), "skills": ("skill", "skills", "ky nang"), "scene": ("music", "background music", "nhac", "nhac nen", "am thanh", "sounds"),
+             "minimap": ("minimap", "mini map", "ban do nho", "waypoint", "waypoints"), "wardrobe": ("wardrobe", "tu do", "custom skin", "trang phuc")}
+    found = {name: {x for w in known if f" {w} " in text for x in w.split()} for name, known in words.items()}
+    return {name: said for name, said in found.items() if said}
+
+
+def without(phrase: str, done: set[str]) -> str:
+    """A phrase of the wish without the words that something was made for."""
+    words, _, guide = phrase.partition(" (")
+    left = [w for w in words.split() if slug(w) not in done]
+    return "" if not left else phrase if len(left) == len(words.split()) else " ".join(left) + (f" ({guide}" if guide else "")
+
+
+def add_scene(project: Project) -> bool:
+    import mckit_scene
+    return mckit_scene.add(project, built(project, quiet=True))
+
+
+def add_ready(project: Project, name: str) -> None:
+    import mckit_pages
+    made = mckit_pages.add(project, name) if name in mckit_pages.PAGES else add_scene(project)
+    file = f"extra/{name}/{name}.json"
+    say(f"Added {name}. Yours: {file}" + (", and the page in dialog/menu.json" if name in mckit_pages.PAGES else "") + ". It works without a plugin." if made else f"{name} is already there: change {file} and build.")
+
+
+def switch_on(project: Project, name: str) -> None:
+    if project.config.get(name):
+        return say(f"{name} is already there: \"{name}\" in mckit.json")
+    if name == "minimap" and "map" not in project.parts:
+        raise Stop("A minimap needs the map of this project.", f"Add the map first: {command('add map,minimap')}")
+    project.config[name] = True
+    project.save()
+    say(f"Added {name}: \"{name}\": true in mckit.json. The build draws it and joins it with the pack. Own places or clothes: references/minimap-waypoints-wardrobe.md.")
 
 
 def add(a) -> int:
@@ -94,7 +178,13 @@ def add(a) -> int:
     preset = mckit_themes.of_project(project.theme)
     project.config.setdefault("npc", preset["npc"][0])
     untouched = menu.is_file() and menu.read_text(encoding="utf-8") == mckit_starter.as_json(mckit_starter.dialog(project, preset, project.parts))
-    for part in parts_of(a.part):
+    wanted = [SAME.get(x, x) for x in split(a.part)]
+    ready = [x for x in dict.fromkeys(wanted) if x in READY]
+    switched = [x for x in dict.fromkeys(wanted) if x in SWITCHED]
+    rest = [x for x in wanted if x not in (*READY, *SWITCHED)]
+    for name in switched:
+        switch_on(project, name)
+    for part in parts_of(",".join(rest)) if rest or not (ready or switched) else []:
         if part in project.parts and project.source(part).exists():
             say(f"{part} is already there: {SOURCES[part]}")
             continue
@@ -109,6 +199,8 @@ def add(a) -> int:
             say("  The menu was still the starter, so it got a card for it.")
         elif part in ("pack", "map") and menu.exists():
             say(f"  dialog/menu.json has your own changes and stays. Buttons can use {project.ns + ':shop/buy' if part == 'pack' else project.ns + ':map/go/<place>'}.")
+    for name in ready:
+        add_ready(project, name)
     say(f"\nNext: {command('build')}")
     return 0
 
@@ -163,6 +255,18 @@ def next_step(project: Project, missing: list[str], stale: bool, state: dict) ->
     return "everything is built, checked, tried and packed. Change a file and run build again."
 
 
+def put_aside(path: Path) -> Path:
+    """A copy beside the file under a name that is still free. A copy made earlier is never written over; the same content is kept once."""
+    body, number = path.read_bytes(), 1
+    while True:
+        copy = path.with_name(f"{path.stem}-before{'' if number == 1 else f'-{number}'}{path.suffix}")
+        if not copy.exists():
+            copy.write_bytes(body)
+        if copy.read_bytes() == body:
+            return copy
+        number += 1
+
+
 def run_plan(a) -> int:
     """Draws the plan of the map, compares layouts, or starts the map again with another one."""
     import map_plan
@@ -190,12 +294,10 @@ def run_plan(a) -> int:
         say(f"Layouts that suit this setting: {', '.join(usual)}\nPicture: {out / 'plans.png'}\nNext: show it to the user, then  {command('plan --use ' + usual[-1])}")
         return 0
     if a.use:
-        before = path.with_name("spawn-before.py")
-        if path.exists():
-            before.write_bytes(path.read_bytes())
+        before = put_aside(path) if path.exists() else None
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(mckit_map_starter.source(preset, project.ns, project.name, project.languages[0], a.use), encoding="utf-8", newline="\n")
-        say(f"map/spawn.py starts again with the layout {a.use}. The old file is map/{before.name}.")
+        say(f"map/spawn.py starts again with the layout {a.use}." + (f" The old file is map/{before.name}." if before else ""))
     try:
         found = mckit_build.draw_plan(project, map_plan.of_file(path), out / "plan.png")
     except (ValueError, OSError) as error:
@@ -208,40 +310,39 @@ def run_plan(a) -> int:
 
 
 def run_build(a) -> int:
-    import mckit_build
     project = Project.find(a.project)
-    mckit_build.build(project, a.all)
+    built(project, everything=a.all)
     say(f"\nNext: {command('look')}")
     return 0
 
 
 def run_look(a) -> int:
-    import mckit_build
     import mckit_look
     project = Project.find(a.project)
-    return mckit_look.look(project, mckit_build.build(project, quiet=True), a.open, split(a.only) if a.only else None)
+    return mckit_look.look(project, built(project, quiet=True), a.open, split(a.only) if a.only else None)
 
 
 def run_check(a) -> int:
-    import mckit_build
     import mckit_check
     project = Project.find(a.project)
-    return mckit_check.check(project, mckit_build.build(project, quiet=True), a.json, a.vanilla)
+    return mckit_check.check(project, built(project, quiet=True), a.json, a.vanilla)
 
 
 def run_try(a) -> int:
     import mckit_try
     project = Project.find(a.project)
-    return mckit_try.stop(project) if a.stop else mckit_try.run(project, a)
+    if a.stop:
+        return mckit_try.stop(project)
+    built(project, quiet=True)
+    return mckit_try.run(project, a)
 
 
 def run_undo(a) -> int:
-    import mckit_build
     import mckit_history
     project = Project.find(a.project)
     result = mckit_history.undo_only(project, a.only) if a.only else mckit_history.undo(project, a.to, a.list)
     if not a.list:
-        mckit_build.build(Project.load(project.root))
+        built(Project.load(project.root))
     return result
 
 
@@ -252,14 +353,21 @@ def run_prepare(a) -> int:
 
 def run_deploy(a) -> int:
     import mckit_deploy
-    return mckit_deploy.deploy(Project.find(a.project), a)
+    project = Project.find(a.project)
+    if not (a.rollback or a.key):
+        built(project, quiet=True)
+    return mckit_deploy.deploy(project, a)
+
+
+def run_get(a) -> int:
+    import mckit_finished
+    return mckit_finished.get(Project.find(a.project), a.name, a.folder)
 
 
 def run_ship(a) -> int:
-    import mckit_build
     import mckit_ship
     project = Project.find(a.project)
-    return mckit_ship.ship(project, mckit_build.build(project, quiet=True), a.force)
+    return mckit_ship.ship(project, built(project, quiet=True), a.force, a.server, a.pack_url, a.paper)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -284,13 +392,16 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--namespace", help="id used in commands, a-z 0-9 _; default: made from the name")
     c.add_argument("--folder", help="where to put it; default: the name")
     c.add_argument("--no-build", action="store_true", help="only write the files")
-    c = one("add", add, "add a part to the project: pack, dialog, quests, shader, map or plugin")
-    c.add_argument("part")
+    c = one("add", add, "add a part (pack, dialog, quests, shader, map, plugin) or something ready that needs no plugin: daily, skills, scene")
+    c.add_argument("part", help="daily: a gift a day; skills: levels the player buys; scene (also: music, sounds, furniture): what happens at places of the map")
+    c = one("get", run_get, "take a finished piece of MCKit's website into the project: furniture, kill effects, skies, characters")
+    c.add_argument("name", help="for example christmas-furniture; the list is in references/project-workflow.md")
+    c.add_argument("--from", dest="folder", metavar="FOLDER", help="take the file from this folder instead of downloading it")
     one("themes", themes, "list the settings that new knows", False)
     one("status", status, "what exists, what changed, what to do next")
     c = one("plan", run_plan, "draw the plan of the map before building it: places, ways, levels, sight line, rules")
     c.add_argument("--options", action="store_true", help="draw every layout that suits the setting, to choose from")
-    c.add_argument("--use", metavar="LAYOUT", help="start map/spawn.py again with this layout; the old file is kept beside it")
+    c.add_argument("--use", metavar="LAYOUT", help="start map/spawn.py again with this layout; every old file is kept beside it")
     c = one("build", run_build, "build what changed and join everything in release/")
     c.add_argument("--all", action="store_true", help="build every part again")
     c = one("look", run_look, "draw everything into look/preview.html and look/sheet.jpg")
@@ -331,6 +442,9 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("tool", help='search and run any other tool of the kit: tool find "words", tool run NAME --json ..., tool change NAME --json ... for what changes a server or files', add_help=False)
     c = one("ship", run_ship, "INSTALL.md, server.properties lines and one zip in release/")
     c.add_argument("--force", action="store_true", help="pack it although check found errors; INSTALL.md says so")
+    c.add_argument("--server", action="store_true", help="also a finished server folder beside the project: Paper, world, plugins, settings, start files")
+    c.add_argument("--pack-url", metavar="LINK", help="with --server: direct download link of the resource pack, for players on other computers")
+    c.add_argument("--paper", metavar="JAR", help="with --server: use this Paper jar instead of downloading one")
     return p
 
 

@@ -1,0 +1,6 @@
+{"namespace": "hands", "weapons": [
+ {"id": "pistol", "kind": "gun", "name": {"en": "River Guard Pistol", "vi": "Súng Kíp Tuần Sông"}, "damage": 13, "range": 48},
+ {"id": "crossbow", "kind": "bow", "name": {"en": "River Guard Crossbow", "vi": "Nỏ Liên Châu Tuần Sông"}, "magazine": 6, "damage": 6},
+ {"id": "lance", "kind": "lance", "name": {"en": "River Guard Lance", "vi": "Thương Kỵ Tuần Sông"}},
+ {"id": "halberd", "kind": "melee", "name": {"en": "River Guard Halberd", "vi": "Kích Dài Tuần Sông"}, "damage": 9, "attack_speed": 1.1, "reach": [1.2, 4.6], "charge": 14, "smash": {"damage": 11}},
+ {"id": "daggers", "kind": "melee", "name": {"en": "River Guard Twin Daggers", "vi": "Song Đao Tuần Sông"}, "damage": 4, "attack_speed": 3.4, "reach": [0, 2.6], "ready": 0.85, "leap": 0.55}]}

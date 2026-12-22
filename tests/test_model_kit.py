@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -211,6 +214,23 @@ class ItemModelTests(unittest.TestCase):
         model, _ = item_model(m, bones=["arm"], center=(4, 20, 0))
         self.assertEqual([e["name"] for e in model["elements"]], ["upper", "lower", "palm"])
         self.assertEqual(model["elements"][0]["to"][1], 8)
+
+
+class GuideTests(unittest.TestCase):
+    def test_boss_downloads_are_the_files_of_the_site(self) -> None:
+        """The guide of the installed kit is the only way to the bosses: address, version and checksum have to fit."""
+        guide = (ROOT / "references/boss-craft.md").read_text(encoding="utf-8")
+        name, version = re.search(r"downloads/(BossStage-([0-9.]+)\.jar)\)", guide).groups()
+        if not (ROOT / "site/downloads").is_dir(): self.skipTest("the installed kit has no site")
+        jar = ROOT / "site/downloads" / name
+        self.assertIn(hashlib.sha256(jar.read_bytes()).hexdigest(), guide)
+        self.assertEqual([p.name for p in jar.parent.glob("BossStage-*.jar")], [name])
+        self.assertIn(f"version={version}\n", (ROOT / "showcase/bosses/plugin/gradle.properties").read_text(encoding="utf-8"))
+        with zipfile.ZipFile(jar) as z:
+            inside = {Path(n).stem for n in z.namelist() if n.startswith("content/bosses/") and n.endswith(".json")}
+        self.assertEqual(inside, set(re.findall(r"^\| `(boss_\w+)` \|", guide, re.M)))
+        for name in re.findall(r"`([a-z-]+\.zip)`", (ROOT / "references/models-and-animation.md").read_text(encoding="utf-8")):
+            self.assertTrue((ROOT / "site/downloads" / name).is_file(), name)
 
 
 if __name__ == "__main__":

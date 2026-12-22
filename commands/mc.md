@@ -15,4 +15,6 @@ Load the installed `minecraftkit` skill and follow its sections 1 and 2 for this
 - An existing project (`mckit.json` in this folder or above): run `status` first and continue there.
 - Empty request: look for `mckit.json`. With a project, say where it stands and offer the next step. Without one, ask one question: what should your server look like?
 
+Before you show a result as finished: open the real picture, go through `references/craft-check.md`, repair the three weakest spots, look again.
+
 You run every command. The user hears results, sees pictures, and gets one clear next step, in their language.

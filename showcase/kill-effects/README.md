@@ -1,6 +1,6 @@
 # Kill Effects
 
-When a player kills another player, a short scene plays on that spot: a shark bursts out of the ground, a gate to hell opens, a lotus closes around the fallen player. Plain Minecraft Java 1.21.11: one resource pack, one data pack, no mod, no plugin. The body in the scene wears the skin of the player who died.
+When a player kills another player, a short scene plays on that spot: a shark bursts out of the ground, a gate to hell opens, a lotus closes around the fallen player, a cat the size of a house sits down on them. Plain Minecraft Java 1.21.11: one resource pack, one data pack, no mod, no plugin. The body in the scene wears the skin of the player who died.
 
 ## Install
 
@@ -20,7 +20,7 @@ If you already have a server resource pack, merge the folders. The pack brings i
 | `/function kill_effect:stop_all` | operator | takes everything away at once |
 | `/scoreboard players set #most kill_effect.t 16` | operator | how many effects may play at the same time |
 
-Numbers: 1 Ground Shark, 2 Gate of the Damned, 3 Lotus Farewell, 4 Black Hole, 5 Heaven's Blade. To hand an effect to a player yourself: `/scoreboard players set NAME kill_effect.pick 3`.
+Numbers: 1 Ground Shark, 2 Gate of the Damned, 3 Lotus Farewell, 4 Black Hole, 5 Heaven's Blade, 6 Giant Cat. To hand an effect to a player yourself: `/scoreboard players set NAME kill_effect.pick 3`.
 
 ## What happens in special cases
 

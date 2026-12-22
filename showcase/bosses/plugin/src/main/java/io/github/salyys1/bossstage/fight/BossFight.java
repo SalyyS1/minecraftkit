@@ -168,15 +168,19 @@ public final class BossFight {
         }
     }
 
-    /** Nobody to fight: stand, and after a while go home and recover. */
+    /** Nobody to fight: stand, and after a while go home and recover. Once healed, the next fight starts from the beginning. */
     private void wait(boolean goHome) {
         if (!goHome || body.location().distanceSquared(home) < 4) {
             body.stand();
         } else {
             body.walkTo(home);
         }
-        if (goHome && phase == 1) {
+        if (goHome && health < spec.health()) {
             health = Math.min(spec.health(), health + spec.health() * 0.002);
+            if (health >= spec.health() && phase > 1) {
+                phase = 1;
+                body.puppet().secondPhase(false);
+            }
         }
     }
 

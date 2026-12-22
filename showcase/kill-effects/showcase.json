@@ -3,12 +3,12 @@
  "skill": "mc-model",
  "source": "showcase/kill-effects",
  "title": {
-  "en": "Five kill effects without a plugin",
-  "vi": "Năm kill effect không cần plugin"
+  "en": "Six kill effects without a plugin",
+  "vi": "Sáu kill effect không cần plugin"
  },
  "tagline": {
-  "en": "A shark out of solid ground, bone hands from a burning gate, a lotus that lets a soul go, a black hole, a sword from the sky. The body wears the skin of the player who fell.",
-  "vi": "Cá mập phóng lên từ mặt đất, tay xương thò ra từ cổng lửa, đóa sen tiễn linh hồn, hố đen, kiếm trời. Nhân vật trong hiệu ứng mang đúng skin của người vừa chết."
+  "en": "A giant cat sits down on the victim and washes its paw. A shark out of solid ground, bone hands from a burning gate, a lotus, a black hole, a sword from the sky.",
+  "vi": "Mèo khổng lồ ngồi phịch lên nạn nhân rồi thản nhiên liếm chân. Cá mập phóng lên từ mặt đất, tay xương thò ra từ cổng lửa, đóa sen tiễn linh hồn, hố đen, kiếm trời."
  },
  "what": {
   "en": "When a player kills another, a scene of about five seconds plays on the spot. Each one tells a small story with a beginning, a hit and an exit, and leaves nothing behind. Players choose their effect in a menu. It is a resource pack and a data pack: no mod, no plugin.",
@@ -21,6 +21,34 @@
  "viewer": {
   "type": "model",
   "items": [
+   {
+    "file": "models/kill_effect_cat.bbmodel",
+    "name": {
+     "en": "Giant Cat",
+     "vi": "Mèo Ngồi Phịch"
+    },
+    "poster": "media/kills/cat.webp",
+    "download": "models/kill_effect_cat.bbmodel",
+    "clip": "kill",
+    "clips": {
+     "kill": {
+      "en": "Kill effect",
+      "vi": "Kill effect"
+     },
+     "idle": {
+      "en": "Poster pose",
+      "vi": "Tư thế trưng bày"
+     }
+    },
+    "frame": "idle",
+    "sky": "#3a2a3f",
+    "ground": "",
+    "view": [
+     -30,
+     12
+    ],
+    "zoom": 1
+   },
    {
     "file": "models/kill_effect_shark.bbmodel",
     "name": {
@@ -162,10 +190,18 @@
   {
    "file": "downloads/kill-effects.zip",
    "label": {
-    "en": "All five effects: resource pack, data pack, README",
-    "vi": "Đủ năm hiệu ứng: resource pack, datapack, hướng dẫn"
+    "en": "All six effects: resource pack, data pack, README",
+    "vi": "Đủ sáu hiệu ứng: resource pack, datapack, hướng dẫn"
    },
    "size": "429 KB"
+  },
+  {
+   "file": "models/kill_effect_cat.bbmodel",
+   "label": {
+    "en": "Giant Cat, Blockbench model",
+    "vi": "Mèo Ngồi Phịch, model Blockbench"
+   },
+   "size": "0.4 MB"
   },
   {
    "file": "models/kill_effect_shark.bbmodel",
@@ -212,8 +248,15 @@
   {
    "file": "media/kills/clip.mp4",
    "alt": {
-    "en": "Shark, gate, lotus and black hole after real kills, filmed in the game",
-    "vi": "Cá mập, cổng quỷ, hoa sen và hố đen sau những cú hạ gục thật, quay trong game"
+    "en": "Cat, shark, gate, lotus and black hole after real kills, filmed in the game",
+    "vi": "Mèo, cá mập, cổng quỷ, hoa sen và hố đen sau những cú hạ gục thật, quay trong game"
+   }
+  },
+  {
+   "file": "media/kills/cat.webp",
+   "alt": {
+    "en": "The cat washes its paw while it sits on the victim",
+    "vi": "Mèo liếm chân trong lúc ngồi trên nạn nhân"
    }
   },
   {

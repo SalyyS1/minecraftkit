@@ -1,0 +1,8 @@
+{
+  "namespace": "fields",
+  "language": "vi",
+  "areas": [
+    {"name": "festival", "mood": "moon_festival", "from": [8, 40, -80], "to": [88, 140, 80], "restore": "minecraft:plains"},
+    {"name": "ember", "mood": "ember_dusk", "from": [-88, 40, -80], "to": [-9, 140, 80], "restore": "minecraft:plains"}
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: mc-ops
-description: "Set up and run Minecraft servers: Docker Compose or systemd for Paper, JVM memory flags, tuned Paper/Spigot settings, backups with rotation and tested restore, plugin deploys with checksum and rollback, firewall and secrets, and remote work through SFTP or hosting panels (Pterodactyl, Pelican, Crafty, PufferPanel, Multicraft) including TOTP two-factor login. Use whenever hosting, deploying, updating, backing up, restoring or securing a Minecraft server is requested."
+description: "Open, host and run a Minecraft server: a survival or other server from zero with ready-made plugins chosen, installed and configured (ranks and rights with LuckPerms, homes, chat, tab, claims, shop, login, phone players through Geyser), how much RAM, which VPS or panel, why friends cannot join, rank not shown, put finished work on the live server, back up, restore after griefing, updates, passwords, firewall. Vietnamese: mở sv cho bạn bè, cần plugin gì, tạo rank vip, bạn em không vào được, thuê vps bao nhiêu ram, sao lưu. Docker Compose or systemd for Paper, JVM flags, SFTP and panels (Pterodactyl, Pelican, Crafty, PufferPanel, Multicraft) with TOTP login. For lag, a crash or a log without a known cause start with minecraftkit."
 ---
 
 # Minecraft Server Operations
@@ -11,6 +11,8 @@ You run every command yourself. The user hears results in plain words, in their 
 Every change to a live server needs a way back that was tried before.
 
 ## Workflow
+
+A new server, ready-made plugins, ranks and rights, or "nobody can join": follow `KIT/references/server-from-zero.md`; `KIT/scripts/server_setup.py` chooses, installs and checks them. For a server that runs already:
 
 1. Load `KIT/references/hosting-vps-sftp-ops.md`. It has the decision table, the settings with reasons, the backup and deploy procedures and the pitfalls.
 2. Find out what is there: own machine or panel, container or service, exact server version, memory, who is online, and when the last good backup was made.

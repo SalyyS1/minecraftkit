@@ -1,6 +1,6 @@
 ---
 name: mc-core
-description: "Choose the Minecraft platform, version, Java level and API layer, and share one feature between Paper, Folia, Purpur, Fabric, NeoForge, Forge, Sponge, Minestom, Velocity or proxies. Use whenever platform, fork, loader, version support, Folia, scheduler, Java level, API choice, or compatibility is unclear."
+description: "Choose the Minecraft platform: which server type to take, Paper, Purpur or Folia, mod or plugin, does this plugin run on my version, Java level and API layer, and share one feature between Paper, Folia, Fabric, NeoForge, Forge, Sponge, Minestom, Velocity or proxies. Vietnamese: nên xài paper hay purpur, plugin chạy từ bản nào tới bản nào. Use whenever platform, fork, loader, version support, Folia, scheduler, Java level, API choice, or compatibility is unclear."
 ---
 
 # Minecraft Core

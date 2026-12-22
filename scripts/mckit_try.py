@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.request
 import uuid
+import zipfile
 from pathlib import Path
 
 import mckit_build
@@ -183,20 +184,23 @@ def stop(project: Project) -> int:
     raise Stop("The server did not stop within a minute.", f"End the Java process {now.get('pid')} in the task manager.")
 
 
-def install(project: Project, state: dict, folder: Path, fresh: bool) -> tuple[bool, str | None]:
-    """Copy the results into the server folder. Returns (world is new, note about a world that was put aside)."""
+def install(project: Project, state: dict, folder: Path, fresh: bool, real: bool = False) -> tuple[bool, str | None]:
+    """Copy the results into the server folder. Returns (world is new, note about a world that was put aside).
+    real: a server people play on. Its world stays once somebody has joined, and so do plugin settings that were edited there."""
     note = None
     has_map = "map" in state["parts"]
     regions = project.root / project.results / "map" / f"{project.ns}_spawn" / "region"
     want = digest(*(f.read_bytes() for f in files_in(regions))) if has_map else "flat"
     mark = folder / "world.txt"
     world = folder / "world"
-    if world.exists() and (fresh or not mark.is_file() or mark.read_text() != want):
+    if real and any((world / "playerdata").glob("*.dat")) and (not mark.is_file() or mark.read_text() != want):
+        note, want = "Players have been in this world, so it stays as it is, with the old map. For the new map rename the folder world and run this again.", mark.read_text() if mark.is_file() else want
+    elif world.exists() and (fresh or not mark.is_file() or mark.read_text() != want):
         aside = folder / "old-worlds"
         aside.mkdir(exist_ok=True)
         target = aside / str(1 + max([int(p.name) for p in aside.iterdir() if p.name.isdigit()], default=0))
         world.rename(target)
-        note = f"The map changed, so the test world is new. The old one is kept in server/old-worlds/{target.name}." if not fresh else f"New world. The old one is kept in server/old-worlds/{target.name}."
+        note = f"The map changed, so the test world is new. The old one is kept in {folder.name}/old-worlds/{target.name}." if not fresh else f"New world. The old one is kept in {folder.name}/old-worlds/{target.name}."
     new = not world.exists()
     if new and has_map:
         shutil.copytree(regions, world / "region")
@@ -209,13 +213,67 @@ def install(project: Project, state: dict, folder: Path, fresh: bool) -> tuple[b
     plugins = folder / "plugins"
     plugins.mkdir(exist_ok=True)
     listing = folder / "our-plugins.json"
-    for name in json.loads(listing.read_text(encoding="utf-8")) if listing.is_file() else []:
-        (plugins / Path(name).name).unlink(missing_ok=True)
-    jars = files_in(project.root / project.results / "plugins")
-    for jar in jars:
-        shutil.copyfile(jar, plugins / jar.name)
-    write_json(listing, [j.name for j in jars])
+    ours = project.root / project.results / "plugins"
+    names = [f.relative_to(ours).as_posix() for f in files_in(ours)]    # jars, and settings of plugins from extra/plugins
+    before = json.loads(listing.read_text(encoding="utf-8")) if listing.is_file() else {}
+    before, edited = before if isinstance(before, dict) else dict.fromkeys(before), set()
+    for name, sum_ in before.items():
+        if ".." in Path(name).parts or Path(name).is_absolute() or not (plugins / name).is_file():
+            continue
+        if real and not name.endswith(".jar") and sum_ != digest((plugins / name).read_bytes()):
+            edited.add(name)
+        else:
+            (plugins / name).unlink()
+    for name in names:
+        (plugins / name).parent.mkdir(parents=True, exist_ok=True)
+        if name not in edited:
+            shutil.copyfile(ours / name, plugins / name)
+    write_json(listing, {name: digest((ours / name).read_bytes()) for name in names})
     return new, note
+
+
+def plugin_names(folder: Path) -> list[str]:
+    """What the plugins of a folder call themselves in the log."""
+    out = []
+    for jar in sorted(folder.glob("*.jar")) if folder.is_dir() else []:
+        found = None
+        try:
+            with zipfile.ZipFile(jar) as z:
+                for file in ("paper-plugin.yml", "plugin.yml"):
+                    if file in z.namelist() and not found:
+                        found = re.search(r"^name:\s*[\"']?([A-Za-z0-9_.-]+)", z.read(file).decode("utf-8", "replace"), re.M)
+        except (OSError, zipfile.BadZipFile):
+            pass
+        out.append(found[1] if found else jar.stem)
+    return out
+
+
+def contents(pack: Path) -> dict[str, int] | None:
+    """Name -> checksum of every file in a zip; two zips made at different times can hold the same."""
+    try:
+        with zipfile.ZipFile(pack) as z:
+            return {i.filename: i.CRC for i in z.infolist()}
+    except (OSError, zipfile.BadZipFile):
+        return None
+
+
+def model_packs(project: Project, folder: Path) -> list[str]:
+    """Plugins with models write a resource pack of their own when they start. Players get one pack, so it belongs into the project."""
+    new = []
+    for name in mckit_build.PLUGIN_PACKS:
+        made, kept = folder / "plugins" / name, project.root / "extra" / "plugins" / name
+        found = contents(made)
+        if found and found != contents(kept):
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(made, kept)
+            new.append(name.split("/")[0])
+    return new
+
+
+def pack_question(project: Project) -> str:
+    """What the game asks before it loads the pack, in the first language of the project."""
+    more = {"en": "menus, items and effects", "vi": "menu, vật phẩm và hiệu ứng", "de": "Menüs, Gegenstände und Effekte", "fr": "menus, objets et effets", "es": "menús, objetos y efectos"}
+    return json.dumps({"text": f"{project.name}: {more.get(project.languages[0], more['en'])}"})
 
 
 def properties(project: Project, state: dict, port: int, rcon: int, password: str, pack_port: int, offline: bool) -> str:
@@ -223,7 +281,7 @@ def properties(project: Project, state: dict, port: int, rcon: int, password: st
     sha = state["facts"]["sha1"]
     values = {"server-ip": "127.0.0.1", "server-port": port, "online-mode": str(not offline).lower(), "enable-rcon": "true", "rcon.port": rcon, "rcon.password": password, "level-name": "world", "level-type": "minecraft\\:flat",
               "generate-structures": "false", "spawn-protection": 0, "view-distance": 10, "simulation-distance": 5, "gamemode": "creative", "difficulty": "easy", "allow-flight": "true", "max-players": 8, "sync-chunk-writes": "false",
-              "enable-command-block": "true", "motd": f"{slug_text(project.name)} (test)", "resource-pack": f"http\\://127.0.0.1\\:{pack_port}/pack.zip", "resource-pack-sha1": sha, "resource-pack-id": uuid.UUID(sha[:32]), "require-resource-pack": "false", "resource-pack-prompt": json.dumps({"text": f"{project.name}: menus, items and effects"}), "pause-when-empty-seconds": -1}
+              "enable-command-block": "true", "motd": f"{slug_text(project.name)} (test)", "resource-pack": f"http\\://127.0.0.1\\:{pack_port}/pack.zip", "resource-pack-sha1": sha, "resource-pack-id": uuid.UUID(sha[:32]), "require-resource-pack": "false", "resource-pack-prompt": pack_question(project), "pause-when-empty-seconds": -1}
     grass = void.replace('minecraft\\:air","height"\\:1}', 'minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:3},{"block"\\:"minecraft\\:grass_block","height"\\:1}')
     values["generator-settings"] = void if "map" in state["parts"] else grass
     return "".join(f"{k}={v}\n" for k, v in values.items())
@@ -311,8 +369,7 @@ def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: 
             rcon.run(f"kill @e[type=marker,tag={ns}_probe]")
             out.append((down and "unknown" not in rcon.run(f"scoreboard players get #nobody {ns}.arrived").lower(), "players arrive below the roof, at the arrival point"))
         rcon.run(f"forceload remove {area}")
-    if state["parts"].get("plugin", {}).get("result", {}).get("jar"):
-        name = Path(state["parts"]["plugin"]["result"]["jar"]).stem
+    for name in plugin_names(project.root / project.results / "plugins"):
         out.append((any(f"Enabling {name}" in line for line in log_lines), f"the plugin {name} is enabled"))
     bad = troubles(log_lines)
     out.append((not bad, "no errors or warnings in the server log" if not bad else f"{len(bad)} problems in the server log: " + " | ".join(bad[:4])))
@@ -361,7 +418,7 @@ def run(project: Project, a) -> int:
     def leave(*_):
         ended.set()
     before = {s: signal.signal(s, leave) for s in (signal.SIGINT, signal.SIGTERM)} if threading.current_thread() is threading.main_thread() else {}
-    rcon, clean = None, False
+    rcon, clean, again = None, False, False
     try:
         while not any("Done (" in line for line in lines):
             lines += log.new()
@@ -377,16 +434,23 @@ def run(project: Project, a) -> int:
         write_json(folder / "running.json", {"pid": server.pid, "port": a.port, "rcon": rcon_port, "password": password})
         if os.name != "nt":
             (folder / "running.json").chmod(0o600)
-        for line in ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", "time set 5000"):
+        hour = state["parts"].get("map", {}).get("result", {}).get("time")
+        for line in ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}"):
             rcon.run(line)
         if new and "map" in state["parts"]:
             rcon.run(f"function {project.ns}:map/setup")
         started = time.time() - began
-        if a.player:
+        models = model_packs(project, folder) if not getattr(a, "restarted", False) else []
+        if models:
+            say(f"{', '.join(models)} made a resource pack for its models. It is now in extra/plugins and becomes part of the project: starting once more ...")
+            again = True
+        if a.player and not again:
             answer = rcon.run(f"op {a.player}")
             if "not exist" in answer or "unknown" in answer.lower():
                 say(f"Note: the server does not know the player {a.player} yet; operator rights are given when that player joins.")
-        if a.smoke:
+        if again:
+            pass
+        elif a.smoke:
             time.sleep(2)
             lines += log.new()
             checks = smoke(project, state, rcon, web.server_port, lines)
@@ -430,6 +494,9 @@ def run(project: Project, a) -> int:
         (folder / "running.json").unlink(missing_ok=True)
         for s, old in before.items():
             signal.signal(s, old)
+    if again:
+        a.accept_eula, a.fresh, a.restarted = True, False, True         # said yes a minute ago; once is enough
+        return run(project, a)
     lines += log.new()
     if a.smoke:
         checks.append((clean, "the server stopped cleanly"))

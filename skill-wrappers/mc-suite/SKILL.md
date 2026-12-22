@@ -1,6 +1,6 @@
 ---
 name: mc-suite
-description: "Choose, install and chain the SalyyS1 Minecraft command-line tools: glyphsmith (icon fonts), packmigrate (old CustomModelData packs), packmerge (merge packs), shadersmith (pack shaders), pluginscope (plugin jars), foliascan (Folia readiness), serverdoctor (server logs and configs), and the unreleased mcstage, texlab and rp-engine. Use whenever one of these tools is named, or several checks should run as one reproducible pipeline with SARIF or JSON output."
+description: "Choose, install and chain the SalyyS1 Minecraft command-line tools: glyphsmith (icon fonts), packmigrate (old CustomModelData packs), packmerge (merge packs), shadersmith (pack shaders), pluginscope (plugin jars), foliascan (Folia readiness), serverdoctor (server logs and configs), and the unreleased mcstage, texlab and rp-engine. Use only when one of these tools is named, or when SARIF or JSON output of several checks is wanted in one reproducible pipeline."
 ---
 
 # SalyyS1 Tool Suite

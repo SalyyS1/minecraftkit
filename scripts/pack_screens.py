@@ -24,6 +24,7 @@ PX, TOP, BOTTOM = 16, 14, 16                        # what a material menu draws
 WORDS = {"buy": ("Buy", "Mua"), "open": ("Open", "Mở"), "claim": ("Claim", "Nhận"), "back": ("Back", "Về"), "reset": ("Reset", "Đặt lại"), "points": ("Points", "Điểm"), "day": ("Day", "Ngày"), "streak": ("Streak", "Chuỗi"), "level": ("Level", "Cấp"),
          "stock": ("Fresh every day", "Hàng mới mỗi ngày"), "prizes": ("Possible prizes", "Phần thưởng"), "keys": ("Keys", "Chìa"), "reward": ("Reward", "Thưởng"), "on": ("ON", "BẬT"), "off": ("OFF", "TẮT")}
 VIETNAMESE = {"Offers": "Ưu đãi", "Gear": "Trang bị", "Potions": "Thuốc", "Health": "Máu", "Attack": "Công", "Armour": "Giáp", "Speed": "Tốc", "Luck": "May mắn", "Bag": "Túi đồ", "Skills": "Kỹ năng", "Quests": "Nhiệm vụ", "Friends": "Bạn bè", "Active": "Đang làm", "Daily": "Hằng ngày", "Done": "Đã xong",
+              "Awakening": "Thức tỉnh", "Sharp blade": "Lưỡi kiếm sắc", "Herb lore": "Hiểu biết thảo dược", "Heavy hand": "Nặng đòn", "Guard": "Phòng thủ", "Fire storm": "Bão lửa", "Spring water": "Nước suối", "Roots": "Bộ rễ", "World tree": "Cây thế giới", "Master": "Bậc thầy",
               "First harvest": "Vụ mùa đầu", "Old bridge": "Cây cầu cũ", "Lost lantern": "Đèn lạc", "Bring 12 sheaves to the mill.": "Mang 12 bó lúa đến cối xay.", "Repair the bridge in the north.": "Sửa cây cầu phía bắc.", "Find the lantern in the cave.": "Tìm chiếc đèn trong hang.",
               "Music": "Nhạc nền", "Damage numbers": "Số sát thương", "Other players": "Người chơi khác", "Private messages": "Tin nhắn riêng", "Particles": "Hiệu ứng hạt", "Shop": "Cửa Hàng", "Profile": "Hồ Sơ", "Skill Tree": "Kỹ Năng", "Crate": "Rương Báu", "Quest Log": "Nhiệm Vụ", "Daily Gift": "Điểm Danh", "Settings": "Cài Đặt"}
 
@@ -65,6 +66,17 @@ def wrap(text: str, width: int) -> list[str]:
     return lines
 
 
+def short_number(value, room: int = 999) -> str:
+    """A number that keeps to its card: 2500, 12.5K, 125K, 1.2M; without the decimal when `room` px are not enough."""
+    text = str(value)
+    if not text.isdigit() or len(text) < 5:
+        return text
+    number, size, letter = int(text), *((10 ** 9, "B") if len(text) > 9 else (10 ** 6, "M") if len(text) > 6 else (1000, "K"))
+    tenth = number * 10 // size
+    whole, exact = f"{tenth // 10}{letter}", f"{tenth // 10}.{tenth % 10}{letter}"
+    return whole if tenth % 10 == 0 or tenth >= 1000 or art.text_width(exact) > room else exact
+
+
 # ---- the background ----------------------------------------------------------------------------------
 class Canvas:
     """The picture behind a chest screen, plus one layer of words per language."""
@@ -76,7 +88,7 @@ class Canvas:
         self.langs = list(texts) or ["en_us"]
         self.s = Sprite(self.w, self.height)
         self.over = {lang: Sprite(self.w, self.height) for lang in self.langs}
-        self.spoken = False                                                 # do the languages differ?
+        self.words: list[tuple[str, str, int, int, int, int]] = []         # (language, text, x0, y0, x1, y1) of all letters, for the tests
         self.put(frames.frame(184, self.h + 8, look, fam, body), -4 - frames.MARGIN, -4 - frames.MARGIN)
         self.signs = {lang: frames.sign(text, look, fam, emblem, 172) for lang, text in texts.items() if text}
         mat = frames.material(fam, look)
@@ -106,11 +118,14 @@ class Canvas:
                 word_ = icons.title(text, name)
                 sprite.paste(word_, x + PX - {"left": 0, "centre": word_.w // 2, "right": word_.w}[align], y + TOP - icons.TITLE_UP - 1)
                 continue
+            lang = next((x for x in self.langs if self.over[x] is sprite), "")
             lines = wrap(text, width) if width else [text]
             if len(lines) > limit:
                 raise ValueError(f"{text!r} needs {len(lines)} lines of {width} px, there is room for {limit}")
             for i, line in enumerate(lines):
                 art.write(sprite, x + PX, y + TOP + 10 * i, line, name, level, shadow, align)
+                left = x - {"left": 0, "centre": art.text_width(line) // 2, "right": art.text_width(line)}[align]
+                self.words.append((lang, line, left, y + 10 * i, left + art.text_width(line), y + 10 * i + 7))
 
     def finish(self):
         """(background, {language: picture with the sign and its words})."""
@@ -191,6 +206,8 @@ def widget(canvas: Canvas, w: dict, kind: str) -> None:
         names, signs = w.get("names", []), w.get("icons", [])
         n = max(len(names), len(signs), 1)
         each = tw // n
+        if names and signs and any(18 + art.text_width(said(name, x)) + 5 > each for name in names for x in canvas.langs):
+            signs = []                                                         # long names: the words matter more than the little pictures
         for i in range(n):
             on = i == w.get("chosen", 0)
             canvas.put(frames.tab(each - 1, th, look, fam, on, canvas.body), x + i * each, y)
@@ -280,14 +297,16 @@ def shop(kit, name, spec):
     for i, g in enumerate(goods):
         c, r = 3 + 2 * (i % 3), 2 * (i // 3)
         x, y, rare = 60 + 36 * (i % 3), 16 + 36 * (i // 3), g.get("rarity", "common")
-        widgets += [{"card": [x, y, 36, 35], "mark": rare}, {"slots": [c, r, 1, 1], "state": rare}, {"icon": "coin", "x": x + 4, "y": y + 22}, {"label": str(g["price"]), "x": x + 14, "y": y + 23}]
+        price = short_number(g["price"])
+        coin = art.text_width(price) + 14 <= 36 - 4 - 4                      # card less its rim and 2 px of air on both sides
+        widgets += [{"card": [x, y, 36, 35], "mark": rare}, {"slots": [c, r, 1, 1], "state": rare}, *([{"icon": "coin", "x": x + 5, "y": y + 23}, {"label": price, "x": x + 16, "y": y + 24}] if coin else [{"label": price, "x": x + 18, "y": y + 24, "align": "centre"}])]
         stars = list(frames.RARITY).index(rare) + 1 if rare in frames.RARITY else 1
         for k in range(min(5, stars)):                                       # rarity in dots, for those who cannot tell the colours apart
             widgets.append({"icon": "pip", "x": x + 22 + 4 * (k % 3), "y": y + 5 + 5 * (k // 3), "ramps": [frames.RARITY.get(rare, "silver")]})
         items[str(9 * r + c)] = [g["item"], g.get("count", 1)]
         for a, b in ((1, 0), (0, 1), (1, 1)):
             items[str(9 * (r + b) + c + a)] = _ghost(kit, f"{name}_price{i}", _pair(f"{g['price']} coins", f"{g['price']} xu"))
-    widgets += [{"card": [60, 89, 108, 16], "face": None}, {"icon": "bell", "x": 64, "y": 92}, {"label": _short(spec.get("note", word("stock")), 88, "note"), "x": 77, "y": 93}, {"card": [60, 107, 52, 17], "face": "locked"}, {"icon": "coin", "x": 64, "y": 111}, {"label": str(spec.get("purse", 250)), "x": 77, "y": 112, "ramp": "gold", "level": 4}]
+    widgets += [{"card": [60, 89, 108, 16], "face": None}, {"icon": "bell", "x": 64, "y": 93}, {"label": _short(spec.get("note", word("stock")), 88, "note"), "x": 77, "y": 94}, {"card": [60, 107, 52, 17], "face": "locked"}, {"icon": "coin", "x": 64, "y": 111}, {"label": short_number(spec.get("purse", 250)), "x": 77, "y": 112, "ramp": "gold", "level": 4}]
     _fill(items, 51, _push(kit, name, "buy", word("buy"), "check", 3, spec), 3)
     return 6, widgets, items, "Shop"
 
@@ -307,8 +326,9 @@ def profile(kit, name, spec):
     items = {str(9 * i): f"minecraft:iron_{part}" for i, part in enumerate(("helmet", "chestplate", "leggings", "boots"))}
     items |= {"11": ["player_head", 1, {"item_model": f"{kit.ns}:figure_head"}], "4": "minecraft:iron_sword", "13": "minecraft:shield"}
     for i, (icon, title, share, value) in enumerate(stats):
-        y = 17 + 18 * i
-        widgets += [{"icon": icon, "x": 104, "y": y + 1}, {"label": both(title), "x": 117, "y": y}, {"label": str(value), "x": 169, "y": y, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}, {"bar": [116, y + 8, 54, 8], "fill": share, "ramp": ramps[i % 5]}]
+        y, wide = 17 + 18 * i, max(art.text_width(str(t)) for t in (both(title).values() if isinstance(both(title), dict) else [title]))
+        value = short_number(value, 48 - wide)
+        widgets += [{"icon": icon, "x": 104, "y": y + 4}, {"label": both(title), "x": 117, "y": y + 2}, {"label": value, "x": 167, "y": y + 2, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}, {"bar": [116, y + 10, 52, 7], "fill": share, "ramp": ramps[i % 5]}]
     for i, (icon, title) in enumerate(shortcuts):
         widgets += [{"button": [2 * i + (i > 1), 5, 2], "icon": icon}]
         for k in (0, 1):
@@ -317,11 +337,12 @@ def profile(kit, name, spec):
 
 
 def skills(kit, name, spec):
-    """nodes: {"at": [column, row], "icon", "name", "lore", "state": done | open | locked, "from": index}; two cells apart. points: number."""
+    """nodes: {"at": [column, row], "icon", "name", "lore", "state": done | open | locked, "from": index}; two cells apart, columns 1 to 7: a medallion
+    in column 0 or 8 lies on the frame. points: number."""
     nodes = spec.get("nodes") or [
         {"at": [4, 4], "icon": "star", "name": "Awakening", "state": "done"}, {"at": [2, 4], "icon": "sword", "name": "Sharp blade", "state": "done", "from": 0}, {"at": [6, 4], "icon": "potion", "name": "Herb lore", "state": "done", "from": 0},
-        {"at": [2, 2], "icon": "axe", "name": "Heavy hand", "state": "open", "from": 1}, {"at": [0, 2], "icon": "shield", "name": "Guard", "state": "locked", "from": 3}, {"at": [2, 0], "icon": "flame", "name": "Fire storm", "state": "locked", "from": 3},
-        {"at": [6, 2], "icon": "drop", "name": "Spring water", "state": "done", "from": 2}, {"at": [8, 2], "icon": "leaf", "name": "Roots", "state": "open", "from": 6}, {"at": [6, 0], "icon": "tree", "name": "World tree", "state": "locked", "from": 6}, {"at": [4, 0], "icon": "crown", "name": "Master", "state": "locked", "from": 5}]
+        {"at": [3, 2], "icon": "axe", "name": "Heavy hand", "state": "open", "from": 1}, {"at": [1, 2], "icon": "shield", "name": "Guard", "state": "open", "from": 1}, {"at": [1, 0], "icon": "flame", "name": "Fire storm", "state": "locked", "from": 4},
+        {"at": [5, 2], "icon": "drop", "name": "Spring water", "state": "done", "from": 2}, {"at": [7, 2], "icon": "leaf", "name": "Roots", "state": "open", "from": 2}, {"at": [7, 0], "icon": "tree", "name": "World tree", "state": "locked", "from": 7}, {"at": [4, 0], "icon": "crown", "name": "Master", "state": "locked", "from": 3}]
     widgets, items = [], {}
     for n in nodes:
         if n["at"][1] > 4 or not 0 <= n["at"][0] <= 8:
@@ -330,8 +351,8 @@ def skills(kit, name, spec):
             widgets.append({"link": [nodes[n["from"]]["at"], n["at"]], "on": n.get("state") == "done"})
     for i, n in enumerate(nodes):
         widgets.append({"node": n["at"], "icon": n.get("icon"), "state": n.get("state", "open")})
-        items[str(9 * n["at"][1] + n["at"][0])] = _ghost(kit, f"{name}_node{i}", n.get("name", f"Skill {i + 1}"), n.get("lore"))
-    widgets += [{"card": [6, 111, 82, 14], "face": "locked"}, {"icon": "gem", "x": 11, "y": 113}, {"label": word("points"), "x": 25, "y": 114, "ramp": "paper", "level": 5}, {"label": str(spec.get("points", 3)), "x": 82, "y": 114, "ramp": "gold", "level": 4, "align": "right"}]
+        items[str(9 * n["at"][1] + n["at"][0])] = _ghost(kit, f"{name}_node{i}", both(n["name"]) if "name" in n else _pair(f"Skill {i + 1}", f"Kỹ năng {i + 1}"), both(n.get("lore")))
+    widgets += [{"card": [6, 112, 82, 12], "face": "locked"}, {"icon": "gem", "x": 11, "y": 113}, {"label": word("points"), "x": 25, "y": 115, "ramp": "paper", "level": 5}, {"label": short_number(spec.get("points", 3)), "x": 82, "y": 115, "ramp": "gold", "level": 4, "align": "right"}]
     _fill(items, 51, _push(kit, name, "reset", word("reset"), "left", 3, spec), 3)
     return 6, widgets, items, "Skill Tree"
 
@@ -350,7 +371,7 @@ def crate(kit, name, spec):
     for i, (item, rare) in enumerate(prizes):
         widgets.append({"slots": [left + i, 4, 1, 1], "state": rare}), items.update({str(36 + left + i): item})
     widgets[-len(prizes) - 2]["card"] = [6, 68, 164, 40]
-    widgets += [{"icon": "chest", "size": 24, "x": 14, "y": 102}, {"icon": "key", "x": 130, "y": 112}, {"label": word("keys"), "x": 143, "y": 113}, {"label": str(spec.get("keys", 2)), "x": 169, "y": 113, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}]
+    widgets += [{"icon": "chest", "size": 24, "x": 14, "y": 102}, {"icon": "key", "x": 128, "y": 112}, *([{"label": word("keys"), "x": 141, "y": 113}] if len(str(spec.get("keys", 2))) < 2 else []), {"label": short_number(spec.get("keys", 2)), "x": 167, "y": 113, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}]
     _fill(items, 45 + 3, _push(kit, name, "open", word("open"), "key", 3, spec), 3)
     return 6, widgets, items, "Crate"
 

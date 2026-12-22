@@ -268,10 +268,11 @@ def toasts(look="neutral", fam="auto") -> dict[str, tuple[Image.Image, dict | No
 
 
 def cursor(look="neutral") -> dict[str, tuple[Image.Image, dict]]:
-    """The mark under the mouse in every inventory: brackets that breathe."""
+    """The mark under the mouse in every inventory: brackets that breathe. They stand on the edge of the slot, 2 px wide at most on its inner
+    side, so that a number inside the slot stays readable."""
     beats, front = 6, Image.new("RGBA", (24, 24 * 6))
     for beat in range(beats):
-        far, s = (1, 1, 0, 0, 0, 1)[beat], Sprite(24, 24)
+        far, s = (1, 1, 0, 0, 0, 1)[beat], Sprite(24, 24)                     # the slot of 18 px begins at 3
         for fx in (0, 1):
             for fy in (0, 1):
                 for i in range(6):
@@ -336,13 +337,13 @@ def orb_stand(size: int, look="neutral", fam="auto") -> Sprite:
     return icons.drawn(parts, w, w)
 
 
-def cells(w: int, h: int, fill: float, ramp: str, look="neutral", fam="auto", icon: str | None = None, count: int = 10, mirror=False) -> Sprite:
-    """Slanted cells on a plate; the last lit one may be half full."""
+def cells(w: int, h: int, fill: float, ramp: str, look="neutral", fam="auto", icon: str | None = None, count: int = 10, mirror=False, overlay=False) -> Sprite:
+    """Slanted cells on a plate; the last lit one may be half full. overlay: only the lit upper half of the cells, to be laid over other cells."""
     fam, t = frames.family(fam, look), art.theme(look)
     mat, metal, s = frames.material(fam, look), frames.trim(fam, look), Sprite(w, h)
     slant = lambda y: (h - 1 - y) // 3
     left = 13 if icon else 3
-    for y in range(h):
+    for y in () if overlay else range(h):
         for x in range(slant(y), w - (h - 1) // 3 + slant(y)):
             e = min(x - slant(y), w - (h - 1) // 3 + slant(y) - 1 - x)
             s.set(x, y, mat, 4 if y == 1 else 1 if y == h - 2 else 2) if 0 < y < h - 1 and e else s.set(x, y, "ink", 0)
@@ -354,6 +355,8 @@ def cells(w: int, h: int, fill: float, ramp: str, look="neutral", fam="auto", ic
             for x in range(pitch - 1):
                 on = x < math.ceil(part * (pitch - 1))
                 px = left + slant(y) + i * pitch + x
+                if overlay and (not on or y > h // 2):
+                    continue
                 s.set(px, y, *((ramp, 5 if y == 2 else 4 if y < h // 2 else 3) if on else ("ink", 1 if y == 2 else 2)))
     if mirror:
         m = Sprite(w, h)
@@ -362,12 +365,22 @@ def cells(w: int, h: int, fill: float, ramp: str, look="neutral", fam="auto", ic
     if icon:
         out = Sprite(w, max(h, 13))
         out.paste(s, 0, (out.h - h) // 2)
+        if overlay:
+            return out
         return out.paste(icons.medium(icon), w - 12 if mirror else 1, (out.h - 11) // 2)
     return s
 
 
-def globe(size: int, fill: float, ramp: str, look="neutral", fam="auto", mark=None) -> Sprite:
-    """The globe on its stand, (size + 12) wide and high."""
+def globe(size: int, fill: float, ramp: str, look="neutral", fam="auto", mark=None, overlay=False) -> Sprite:
+    """The globe on its stand, (size + 12) wide and high. overlay: only a ring of light inside the glass, clockwise from the top."""
+    if overlay:
+        s, mid, glass = Sprite(size + 12, size + 12), (size - 1) / 2, size / 2 - 5
+        for y in range(size):
+            for x in range(size):
+                far, turn = math.hypot(x - mid, y - mid), math.atan2(x - mid, mid - y) / math.tau % 1
+                if glass - 2.6 < far <= glass and turn < fill:
+                    s.set(x + 6, y, ramp, 5 if far <= glass - 1.3 else 3)
+        return s
     return orb_stand(size, look, fam).paste(orb(size, fill, ramp, look, fam, mark), 6, 0)
 
 
@@ -425,11 +438,15 @@ def look_parts(hud: str, look, fam: str, second: dict | None = None) -> list[dic
     if hud == "hearts":
         return []
     right = {"source": "food", "ramp": "gold" if hud == "cells" else "autumn", "icon": "food", **(second or {})}
+    # The game writes the level in the middle, 35 px above the edge, up to three digits: 11 px on both sides of the middle stay free.
+    extra = {"id": "look_extra", "ramp": "gold", "source": "absorption", "overlay": True}
     if hud == "orbs":
-        return [{"id": "look_life", "orb": 40, "ramp": "blood", "x": -174, "bottom": 53, "source": "health"}, {"id": "look_food", "orb": 40, **{k: v for k, v in right.items() if k != "icon"}, "x": 122, "bottom": 53},
-                {"id": "look_armour", "cells": [84, 9], "count": 10, "ramp": "silver", "icon": "shield", "x": -91, "bottom": 43, "source": "armor"}, {"id": "look_air", "cells": [84, 9], "count": 10, "ramp": "ice", "icon": "drop", "mirror": True, "x": 7, "bottom": 43, "source": "air", "hide_full": True}]
-    return [{"id": "look_life", "cells": [88, 13], "count": 10, "ramp": "blood", "icon": "heart", "x": -91, "bottom": 44, "source": "health"}, {"id": "look_food", "cells": [88, 13], "count": 10, **right, "mirror": True, "x": 3, "bottom": 44},
-            {"id": "look_armour", "cells": [82, 9], "count": 10, "ramp": "ice", "icon": "shield", "x": -88, "bottom": 56, "source": "armor"}, {"id": "look_air", "cells": [82, 9], "count": 10, "ramp": "teal", "icon": "oxygen", "mirror": True, "x": 6, "bottom": 56, "source": "air", "hide_full": True}]
+        life = {"orb": 40, "x": -174, "bottom": 53}
+        return [{"id": "look_life", **life, "ramp": "blood", "source": "health"}, {**extra, **life}, {"id": "look_food", "orb": 40, **{k: v for k, v in right.items() if k != "icon"}, "x": 122, "bottom": 53},
+                {"id": "look_armour", "cells": [80, 9], "count": 10, "ramp": "silver", "icon": "shield", "x": -91, "bottom": 43, "source": "armor"}, {"id": "look_air", "cells": [80, 9], "count": 10, "ramp": "ice", "icon": "drop", "mirror": True, "x": 11, "bottom": 43, "source": "air", "hide_full": True}]
+    life = {"cells": [82, 13], "count": 10, "icon": "heart", "x": -93, "bottom": 44}
+    return [{"id": "look_life", **life, "ramp": "blood", "source": "health"}, {**extra, **life}, {"id": "look_food", "cells": [82, 13], "count": 10, **right, "mirror": True, "x": 11, "bottom": 44},
+            {"id": "look_armour", "cells": [80, 9], "count": 10, "ramp": "ice", "icon": "shield", "x": -90, "bottom": 56, "source": "armor"}, {"id": "look_air", "cells": [80, 9], "count": 10, "ramp": "teal", "icon": "oxygen", "mirror": True, "x": 10, "bottom": 56, "source": "air", "hide_full": True}]
 
 
 # ---- everything together -------------------------------------------------------------------------------
@@ -464,7 +481,7 @@ def sprites(look="neutral", style="auto", hud="hearts", life=None, food=None, ar
     return out
 
 
-def on_screen(done: dict, width=427, height=240, health=15, food=13, armour=12, xp=.62, chosen=2, ground=(96, 118, 104, 255)) -> Image.Image:
+def on_screen(done: dict, width=427, height=240, health=15, food=13, armour=12, xp=.62, chosen=2, level=27, ground=(96, 118, 104, 255)) -> Image.Image:
     """The vanilla layout of the lower screen edge, drawn with these sprites."""
     page, mid = Image.new("RGBA", (width, height), ground), width // 2
 
@@ -483,6 +500,11 @@ def on_screen(done: dict, width=427, height=240, health=15, food=13, armour=12, 
                 put("hud/" + name + ("full" if value > 2 * i + 1 else "half"), x, y)
         if i < 7:
             put("hud/air" if i < 6 else "hud/air_bursting", mid + 82 - 8 * i, height - 49)
+    if level:                                                              # the game writes it itself, in this colour and at this place
+        s, x = Sprite(width, height), mid - art.text_width(str(level)) // 2
+        for dx, dy, colour in ((1, 0, "=#000000"), (-1, 0, "=#000000"), (0, 1, "=#000000"), (0, -1, "=#000000"), (0, 0, "=#80FF20")):
+            art.write(s, x + dx, height - 35 + dy, str(level), colour, 3)
+        page.alpha_composite(s.image())
     return page
 
 

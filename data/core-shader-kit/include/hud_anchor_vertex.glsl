@@ -11,6 +11,7 @@ void mck_hud_anchor_vertex() {
     else if (low.b == 3) { from.y = floor(mck_screen.y / 2.0) + 10.0; scale = 2.0; }            // subtitle
     else if (low.b == 4) from.y = 3.0;                                                          // boss bars 1 to 4
     else if (low.b >= 6 && low.b <= 8) from.y = 3.0 + 19.0 * float(low.b - 5);
+    else if (low.b == 9) from.y = mck_pos.y > mck_screen.y * 0.5 ? mck_screen.y - 72.0 : 3.0 + 19.0 * floor(max(mck_pos.y + 1.0, 0.0) / 19.0);      // either, whatever hangs above
     else return;
     if (low.g >= MCK_SLOT_COUNT) return;
     vec4 slot = MCK_SLOTS[low.g];

@@ -213,5 +213,26 @@ class PackCheckTests(unittest.TestCase):
         self.assertIn("0 errors", text.getvalue())
 
 
+class OwnSheets(unittest.TestCase):
+    """Textures that a shader of the kit reads as data follow other rules, but only those that the kit lists as its own."""
+
+    setUp, write = PackCheckTests.setUp, PackCheckTests.write
+
+    def codes(self, listed: bool, body: str = "say x\n") -> set[tuple[str, str]]:
+        sheet, skin = "assets/mck/textures/entity/equipment/humanoid/wardrobe_chest.png", "assets/mck/textures/entity/wardrobe_bare.png"
+        files = {sheet: png(256, 176), skin: png(64, 64), "assets/mck/equipment/wardrobe_chest.json": {"layers": {"humanoid": [{"texture": "mck:wardrobe_chest"}]}}}
+        if listed:
+            files["assets/mck/core-shader-kit.json"] = {"files": [sheet, skin]}
+        report = pack_check.check(self.write(resource(files=files)), self.write(data({"data/demo/function/npc.mcfunction": body})))
+        return {(f["code"], f["path"].rsplit("/", 1)[-1]) for f in report["findings"]}
+
+    def test_only_listed_sheets_may_have_another_shape(self) -> None:
+        self.assertEqual(self.codes(True), set())
+        self.assertEqual(self.codes(False), {("texture-size", "wardrobe_chest.png"), ("unused", "wardrobe_bare.png")})
+
+    def test_a_skin_worn_by_a_mannequin_is_used(self) -> None:
+        self.assertNotIn(("unused", "wardrobe_bare.png"), self.codes(False, 'summon mannequin ~ ~ ~ {profile:{texture:"mck:entity/wardrobe_bare",model:"wide"}}\n'))
+
+
 if __name__ == "__main__":
     unittest.main()

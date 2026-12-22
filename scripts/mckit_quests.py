@@ -23,7 +23,7 @@ def starter(project: Project, preset: dict, T) -> dict:
         thing = "trinket" if "pack" in project.parts else "minecraft:emerald"
         named = "{item:trinket}" if "pack" in project.parts else T("emerald", "ngọc lục bảo")
         name = lambda x: named if isinstance(named, str) else named.get(x, named.get("en"))
-        quests.append({"id": "find", "icon": "gem", "title": T("Lost treasures", "Kho báu thất lạc"), "text": T(f"Find 5 on the map: {name('en')}", f"Tìm 5 món trên bản đồ: {name('vi')}"), "goal": {"find": thing, "count": 5}, "reward": {"coins": 60}})
+        quests.append({"id": "find", "icon": "gem", "title": T("Lost treasures", "Kho báu thất lạc"), "text": T(f"Find 5: {name('en')}", f"Tìm 5 món: {name('vi')}"), "goal": {"find": thing, "count": 5}, "reward": {"coins": 60}})
     if "pack" in project.parts:
         quests.append({"id": "buy", "icon": "bag", "title": T("First deal", "Khách mở hàng"), "text": T("Buy one thing in the shop", "Mua một món ở cửa hàng"), "goal": {"buy": 1}, "reward": {"coins": 30}})
     else:
@@ -75,6 +75,7 @@ def load(project: Project) -> list[dict]:
 
 def pages(project: Project, quests: list[dict], spec: dict) -> None:
     """Quest pages for the dialog description, three quests on each, and a way to them when the description has none."""
+    from dialog_kit import measure
     ns, T = project.ns, lambda en, vi: {x: vi if x == "vi" else en for x in project.languages}
     have = spec.setdefault("pages", {})
     groups = [quests[i:i + 3] for i in range(0, len(quests), 3)]
@@ -96,8 +97,11 @@ def pages(project: Project, quests: list[dict], spec: dict) -> None:
                                             {"type": "text", "x": 27, "y": 18, "w": 230, "text": line}, {"type": "text", "x": 188, "y": 6, "w": 68, "align": "right", "font": "pixel", "text": word[state]}],
                                "plain": {x: f"» {project.text(q['title'], x)}: {line[x]} ({word[state][x]})" for x in project.languages}, **({"click": go} if go else {})})
             elements.append({"type": "state", "x": 18, "y": y, "score": f"{ns}.q_{q['id']}", "states": states, "preview": min(i, 1)})
-            if q["count"] > 1:
-                elements.append({"type": "bar", "x": 128, "y": y + 7, "w": 58, "h": 6, "score": f"{ns}.n_{q['id']}", "max": q["count"], "steps": q["count"], "ramp": "theme_glow", "plain": False, "preview": min(2, q["count"])})
+            end = 45 + max(measure(project.text(q["title"], x), "pixel") for x in project.languages)
+            start = max(128, end + 5)                                    # behind the title, in front of the word at the right
+            wide = min(58, 269 - max(measure(w, "pixel") for state in word.values() for w in state.values()) - start)
+            if q["count"] > 1 and wide >= 20:
+                elements.append({"type": "bar", "x": start, "y": y + 7, "w": wide, "h": 6, "score": f"{ns}.n_{q['id']}", "max": q["count"], "steps": q["count"], "ramp": "theme_glow", "plain": False, "preview": min(2, q["count"])})
         buttons = [{"label": T("Back", "Quay lại"), "icon": "left", "width": 110, "click": {"open": next(iter(have), "quests") if n == 0 else "quests"}}]
         if n + 1 < len(groups):
             buttons.append({"label": T("More", "Xem tiếp"), "icon": "right", "width": 110, "click": {"open": f"quests_{n + 2}"}})

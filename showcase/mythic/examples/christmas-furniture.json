@@ -1,0 +1,5 @@
+{"pack": "XmasRoom",
+ "furniture": [
+  {"id": "xmas_chair", "name": {"en": "&cRocking Chair", "vi": "&cGhế Bập Bênh"}, "model": "xmas:chair", "size": [1, 1.2], "seat": 0.4},
+  {"id": "xmas_lamp", "name": {"en": "&cCandy Cane Lamp", "vi": "&cĐèn Kẹo Gậy"}, "model": "xmas:lamp", "size": [0.8, 2], "solid": true, "light": 13},
+  {"id": "xmas_nutcracker", "name": {"en": "&cNutcracker", "vi": "&cKẹp Hạt Dẻ"}, "model": "xmas:nutcracker", "size": [0.9, 2]}]}

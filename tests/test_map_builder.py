@@ -135,6 +135,43 @@ class MapBuilderTest(unittest.TestCase):
     def test_snbt(self):
         self.assertEqual(snbt({"a": Byte(1), "b": [Float(.5), 2.0], "c:d": 'say "x"', "e": 7}), '{a:1b,b:[0.5f,2d],"c:d":"say \\"x\\"",e:7}')
 
+    def test_a_map_grows_for_a_taller_module(self):
+        m, tower = Map(40, 20, 40), Map(5, 30, 5, module=True)
+        m.box(-20, 0, -20, 19, 4, 19, "stone")
+        tower.box(-2, 0, -2, 2, 29, 2, "bricks")
+        tower.box(-1, 1, -1, 1, 28, 1, "air")
+        m.stamp(tower, 0, 5, 0)
+        self.assertEqual((m.name(2, 34, 2), m.name(0, 10, 0), m.outside), ("bricks", "air", 0))
+        self.assertEqual(m.a.shape, m.rooms.shape)
+        self.assertGreater(m.h, 35)
+        m.stamp(tower, 19, 5, 0)
+        self.assertGreater(m.outside, 100, "what is cut off at the side is counted")
+
+    def test_blocks_above_the_top_are_named_with_the_height_that_holds_them(self):
+        m = Map(10, 20, 10)
+        m.box(-3, 0, -3, 3, 40, 3, "stone")
+        self.assertIn("new_map(height=43)", " ".join(m.problems()))
+
+    def test_holes_into_the_void(self):
+        m = Map(60, 20, 60)
+        m.disc(0, 0, 0, 28, "stone", height=8)
+        self.assertEqual(m.problems(), [])
+        m.box(-3, 0, -3, 3, 8, 3, "air")
+        self.assertEqual([t.partition(" columns")[0] for t in m.problems()], ["open to the void: 49"])
+        m = Map(80, 20, 60)                                          # two islands and two bridges: the gap between them is meant
+        for x in (-25, 25):
+            m.box(x - 12, 0, -20, x + 12, 9, 20, "stone")
+        for z in (-15, 15):
+            m.box(-13, 9, z - 1, 13, 9, z + 1, "spruce_planks")
+        self.assertEqual(m.problems(), [])
+
+    def test_two_figures_with_one_name(self):
+        m = Map(20, 10, 20)
+        m.box(-10, 0, -10, 9, 0, 9, "stone")
+        for x in (-4, 4):
+            m.entities.append((x + .5, 1, .5, 0, "mannequin", {"CustomName": {"text": "Edmund"}}))
+        self.assertEqual(m.problems(), ["2 figures are called Edmund: give each its own name"])
+
     def test_same_seed_same_map(self):
         def make():
             m = Map(32, 32, 32, seed=5)

@@ -3,7 +3,7 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bbmodel_writer import CLEAR, h, pick, ramp  # noqa: E402
 
 # ---------------------------------------------------------------- colour

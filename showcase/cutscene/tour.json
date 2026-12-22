@@ -1,0 +1,36 @@
+{
+ "namespace": "tour",
+ "scenes": {
+  "welcome": {
+   "world": "seasons:spring",
+   "start": ["first_join", "trigger"],
+   "shots": [
+    {"seconds": 6.5, "path": [[20, 79, 66], [9, 72, 54], [0.5, 63, 43]], "look": [0, 66, 0]},
+    {"seconds": 6, "from": [-0.6, 55.3, 21], "to": [0.4, 54.9, 19], "look": [[4, 54.6, 13], [2.6, 54.5, 15.5]], "ease": "out"},
+    {"seconds": 6.5, "move": "orbit", "target": [43, 76, -32], "size": 33, "side": "south-west", "turn": -80},
+    {"seconds": 6, "path": [[0.5, 63.6, 42.6], [0.5, 59.4, 42], [0.5, 54.62, 38.5]], "look": [[0.5, 60, 0], [0.5, 57, 0], [0.5, 54.62, 0]], "ease": "inout"}
+   ],
+   "actors": {
+    "mira": {"skin": "mira.png", "slim": true, "name": "Mira", "at": [8.5, 53, 12.5], "face": 60, "hold": "minecraft:flowering_azalea",
+     "do": [{"at": "2+0", "walk": [[3, 53, 15.8]], "speed": 2.4}, {"face": "camera"}]}
+   },
+   "titles": [{"at": 1.4, "text": {"en": "Spring Island", "vi": "Đảo Xuân"}, "sub": {"en": "one of the Four Seasons", "vi": "một trong Bốn Mùa"}, "for": 3.6}],
+   "captions": [
+    {"at": "2+1.6", "who": "Mira", "text": {"en": "A new face! The flower seeds are on me.", "vi": "Người mới à! Hạt giống hoa để mình lo."}},
+    {"at": "3+0.6", "who": "Mira", "text": {"en": "Up on the fourth floor you see the whole island.", "vi": "Lên tầng bốn của tháp là thấy cả đảo."}},
+    {"at": "4+1", "who": "Mira", "text": {"en": "The gate is right in front of you. Come in!", "vi": "Cổng ngay trước mặt bạn đó. Vào chơi đi!"}}
+   ],
+   "sounds": [
+    {"at": 0.4, "sound": "minecraft:block.amethyst_block.resonate", "volume": 0.8, "pitch": 0.8},
+    {"at": 1.4, "sound": "minecraft:block.note_block.chime", "volume": 0.7, "pitch": 1.2},
+    {"at": "2+0", "sound": "minecraft:block.azalea_leaves.step", "volume": 0.8, "pitch": 1, "pos": "mira"},
+    {"at": "3+0", "sound": "minecraft:block.bell.resonate", "volume": 0.5, "pitch": 1.1}
+   ],
+   "particles": [
+    {"at": 0.5, "for": 6, "every": 0.2, "particle": "minecraft:cherry_leaves", "pos": [2, 74, 40], "spread": [10, 3, 8], "count": 3},
+    {"at": "4+0", "for": 5.5, "every": 0.2, "particle": "minecraft:cherry_leaves", "pos": [2, 62, 36], "spread": [8, 3, 8], "count": 3}
+   ],
+   "leave_at": [0.5, 53, 38.5, 180, 0]
+  }
+ }
+}

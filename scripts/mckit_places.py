@@ -1,7 +1,7 @@
 """More landmarks, things and trees for the map a new project starts with. mckit_map_starter.py joins them into map/spawn.py.
 
-Every text is Python that lands in the user's file: it may use m, G, LAND, c, d, np, mix and smooth, and nothing of this kit's
-own modules. Landmarks stand on a level circle of radius 12 round x, z; their front is south.
+Every text is Python that lands in the user's file: it may use m, G, LAND, PLAN, c, d, p, scenes, np and mix, and nothing of the
+modules that start with mckit. Landmarks stand on a level circle of radius 12 round x, z; their front is south.
 """
 from __future__ import annotations
 
@@ -208,11 +208,18 @@ TREES = {"lollipop": 'lollipop(m, x, y, z, round(3 + size * 6) + i % 3, ("red", 
          "toadstool": 'toadstool(m, x, y, z, round(3 + size * 7), 2.2 + size * 3.2, ("red", "red", "brown")[i % 3], seed=i)',
          "saguaro": "saguaro(m, x, y, z, round(3 + size * 4), seed=i)",
          "rock": 'd.spire(m, x, y, z, 5 + round(size * 9), 1.6 + size, mix((LAND["rock"][0], 4), ("magma_block", 1)))',
-         "palm": "d.palm(m, x, y, z, size * 1.1, seed=i)",
-         "fir": 'd.fir(m, x, y, z, size * 1.15, snow=.6 if LAND["top"] == "snow_block" else 0, seed=i)'}
+         "fir": 'd.any_tree(m, x, y, z, LAND["tree"], size, snow=.6 if LAND["top"] == "snow_block" else 0, seed=i)'}
 
-# Things on the map that are not buildings. They run after the trees, over everything that stands. AIR widens the map for them.
+# Things on the map that are not buildings. ROOFED runs after the trees, over everything that stands; AIR widens the map for it.
+# PLACE is a zone of its own (the arguments of map_plan.add_place), and YARD what stands there, built before the trees.
 FEATURES = {
+    "railway": {"PLACE": ("railway", "free", 27, 6), "YARD": '''    q = PLAN.zone("railway")                                                  # track, train and platform
+    scenes.station(m, q.x, G + q.level + 1, q.z, q.rx, q.rz, PLAN.route("way to the railway").points[0][:2], LAND["wool"][0] if LAND["wool"][0] != "white" else "red", LAND["wood"], LAND["trim"])
+'''},
+    "rice fields": {"PLACE": ("rice fields", "field", 17, 12)},
+    "food stalls": {"PLACE": ("food court", "free", 11, 9), "YARD": '''    q = PLAN.zone("food court")                                              # street kitchens with low tables
+    scenes.food_court(m, q.x, G + q.level + 1, q.z, q.rx, q.rz, LAND["wool"], LAND["wood"])
+'''},
     "lanterns": {"ROOFED": '''    wide = [[v[:2] for v in r.points] for r in PLAN.routes if r.kind == "road" and r.width >= 5]     # silk lanterns over the wide roads
     for i, (x, z, look) in enumerate(v for points in wide for v in d.beside(points, 8, 0, start=4)):
         if look in ("north", "south") or site.near[z - m.z0, x - m.x0] > 1:
@@ -232,7 +239,7 @@ FEATURES = {
         x, z, y, r = x + m.x0, z + m.z0, G + 6 + (i * 11) % 30, 2.8 + i % 3      # rocks that hang in the air round the island
         d.islet(m, x, y, z, r, top=LAND["top"], soil=LAND["soil"], rock=d.strata(*zip(LAND["rock"], (5, 3, 2))), depth=r * 2.6, seed=i)
         if i % 2:
-            d.grand_tree(m, x, y + 1, z, LAND["tree"] if LAND["tree"] in d.SPECIES else "cherry", .5, seed=i)
+            d.grand_tree(m, x, y + 1, z, LAND.get("tree") if LAND.get("tree") in d.SPECIES else "cherry", .5, seed=i)
         else:
             d.lamp_post(m, x, z, "south", "shrine", y=y + 1)
 '''},
@@ -244,9 +251,18 @@ FEATURES = {
             m.blob(x + m.x0 + (k - 1.5) * 3.4 * np.sin(turn), y + (k % 2), z + m.z0 - (k - 1.5) * 3.4 * np.cos(turn), 4.4 - abs(k - 1.5) * .7, 2.2, 3.8, "white_wool" if k % 2 else "snow_block", keep=True, seed=i + k)
 '''},
 }
+# What stands in the yard of the layout "village".
+VILLAGE = '''    for x, z, look in PLAN.spots.get("tree", []):                            # the yard under the old tree
+        scenes.old_tree(m, x, p.plan_feet(site, m, x, z), z, 1.8, LAND.get("tree") if LAND.get("tree") in d.SPECIES else "oak", seed=PLAN.seed)
+    for x, z, look in PLAN.spots.get("well", []):
+        d.well(m, x, z, look, y=p.plan_feet(site, m, x, z))
+    for i, (x, z, look) in enumerate(PLAN.spots.get("table", [])):
+        scenes.low_table(m, x, z, y=p.plan_feet(site, m, x, z), seed=i)
+'''
+
 # Instead of the ship of a harbour: a market on boats. It lies in the water of the layout "harbour".
 FLOATING_MARKET = '''    goods = (("melon", "pumpkin"), ("hay_block", "melon"), ("orange_wool", "lime_wool"), ("red_wool", "yellow_wool"), ("moss_block", "pumpkin"))
-    for i, (x, z) in enumerate(((-9, 24), (-14, 14), (-10, 5), (9, 7), (15, 14), (9, 22), (19, 26), (-19, 27), (-20, 18), (12, 33), (-11, 34), (21, 9))):
+    for i, (x, z) in enumerate(((-9, 24), (-14, 14), (-10, 5), (9, 7), (15, 14), (9, 22), (19, 26), (-19, 27), (-20, 18), (12, 33), (-11, 34), (21, 9)) if PLAN.water else ()):
         look = ("west", "east", "south", "south", "east")[i % 5]
         s = d.Side(m, x, G - 2, z, look)                                     # sellers in their boats, on both sides of the pier
         for o in range(-3, 4):                                               # long narrow hull, both ends raised

@@ -44,7 +44,7 @@ Ask only for what you cannot infer: purpose, player count, version, plugins for 
 A plan is data: zones (name, role, place, size, level), routes (points with levels, width), crags, water, small things.
 
 ```
-python scripts/map_plan.py list                      eight layouts, one line each
+python scripts/map_plan.py list                      ten layouts, one line each
 python scripts/map_plan.py draw canyon plan.png      drawing of one of them; --seed 1 mirrors it
 python scripts/mckit.py plan                         drawing and rules for the map of this project
 python scripts/mckit.py plan --options               every layout that suits the setting, side by side
@@ -76,7 +76,8 @@ How maps end: 10 of 19 fall away as floating or cut-out rock, 5 end in water, 3 
 
 **Rules that `check()` applies**, each message with its fix: every zone can be walked to with steps of one block; roads climb at
 most .9 and bridges .5 per block; zones, routes and small things do not stand in each other; 60 % of the landmark is visible from
-the arrival; it ends at least 14 degrees above the horizon and at most 35 degrees beside the first look; no gate beam covers it.
+the arrival; it ends 14 to 44 degrees above the horizon and at most 35 degrees beside the first look; no gate beam covers it; an
+arena is at least 24 wide; every npc has its own name.
 
 Changing a plan:
 
@@ -88,6 +89,15 @@ Changing a plan:
 | Longer stairs | More run between two route points, or one more point for a turn |
 | Walls or slopes between levels | `blend=2` gives walls, `blend=6` slopes |
 | A crag that hides the void | `(("round", x, z, 14, 12), 26)` in `rocks` |
+| Remove the lake or river | `water=[]`. The basin becomes a meadow and boats stay away; take out bridges that lost their use |
+| Taller landmark | The height in `landmark()`, and the last number of its zone (`"round", 60`) so that the rules know it. The map grows by itself |
+| Wider street | `width` of the route, and move the houses beside it by half of the difference |
+| Another person | A line in `spots["npc"]`: `(x, z, "south", "Coach Bran", "Gym")`: name, then what they do |
+| More trees | `TREES = 2.0` at the top of `spawn.py`; `LAND["tree"]` changes the kind |
+| A fighting ground | `Zone("ring", "arena", x, z, 16, 16, level, "south", "round")` and a route that ends at its edge. It is drawn, lit at the rim, and marked |
+| A field | `Zone("field", "field", x, z, 15, 11, level)`; the crop is `LAND["crop"]`: rice, wheat, carrots, potatoes, beetroots |
+| Level ground for your own building | Role `free`: nothing of the kit stands on it |
+| Any extra place, position open | `p.add_place(PLAN, "railway", "free", 27, 6)` finds room and adds the road; None = no room |
 
 Half sizes: a house of 3 x 2 bays needs 8 x 6 when it faces south or north and 6.5 x 8 when it faces east or west. A landmark
 needs a circle of 14. Two gates need 10 x 8.
@@ -168,7 +178,7 @@ for i, (x, z) in enumerate(d.free_spots(m, site.wild & (site.near > 4) & (site.s
 d.undergrowth(m, site.wild & (site.sight > 5)); d.dress_slopes(m, site.wild)
 m.scatter([("short_grass", 6), ("fern", 1), ("oxeye_daisy", 1)], .5, site.wild)
 for x, z, look in p.lamps(m, PLAN, site):
-    d.lamp_post(m, x, z, look)
+    d.lamp_post(m, x, z, look, y=p.plan_feet(site, m, x, z))   # with y: on the ground, not on a roof above it
 
 spawn = m.marks["spawn"] = PLAN.at("arrival")
 d.seal_water(m); d.firm_ground(m); d.thin_leaves(m); d.sweep(m, spawn); d.tidy(m)
@@ -186,10 +196,11 @@ m.save_entities("decor.mcfunction", spawn, "spawn_decor")
 | `terrain(top, layers, where, under)` | Fill columns below a height field |
 | `set`, `box`, `disc`, `blob`, `tube` | Primitives; `tube` follows a curve and turns logs; `set(..., data=)` stores block entity content |
 | `scatter(items, density, where, on)` | Clustered plants, two-block plants included |
-| `stamp(other, x, y, z, turn)` | Copy a module; `Map(..., module=True)` also cuts out the air you wrote |
+| `stamp(other, x, y, z, turn)` | Copy a module; the map grows when it is too low. `Map(..., module=True)` also cuts out the air you wrote |
+| `raise_top(height)` | More room above for something you build by hand |
 | `marks`, `entities`, `data` | Named places, summoned decoration, signs, banners, books, shelves |
 | `sign_text`, `banner_data`, `book_data`, `shelf_data` | Ready content for `data=` |
-| `problems` | Leaking water and lava, melting snow and ice, falling blocks, floating plants and lamps, loose signs, half doors and beds |
+| `problems` | Holes into the void, blocks cut off at the top, twins among the figures, leaking water and lava, melting snow and ice, falling blocks, floating plants and lamps, loose signs, half doors and beds |
 | `reach`, `walkable` | Where a player can walk; fences block, ladders, doors and water work |
 | `one_way`, `close_traps` | Places without a way back to the spawn; raise their ground |
 | `with m.level(y):` | Ground, props and plants see only what lies below y: caves, floors of a building |
@@ -252,6 +263,8 @@ point, then `/function spawn:decor`. Format 94 belongs to 1.21.11; other version
 - A gate 29 blocks ahead covered the lower half of a pyramid. Gates belong 5 to 6 blocks in front of the arrival.
 - Pillars of a high bridge stood in the view line. Narrow bridges get none.
 - A wall built piece by piece climbed on itself: every piece measured the last one as ground. Give `curtain_wall(base=)`.
+- Lamps without `y=` stood on towers and rope bridges: a prop without `y` takes the highest block of its column. In a map with a
+  plan pass `y=p.plan_feet(site, m, x, z)`.
 - `free_spots()` found nothing on wool, blackstone or concrete. Name such ground with `soil=[...]`.
 - `ground()` returns the top of a roof, or of a tree with wool leaves. Pass `start=` to look below it, and plant trees last.
   It is -1 outside the land, and things get built at the bottom of the world.

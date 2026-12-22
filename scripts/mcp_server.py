@@ -1806,7 +1806,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "host": {"type": "string", "description": "Server host name or IP address."},
                 "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
                 "username": {"type": "string", "default": "MCKitProtoBot", "description": "Player name the probe logs in with."},
-                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "protocol_version": {"type": "integer", "default": 774, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
                 "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
@@ -1928,7 +1928,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "host": {"type": "string", "description": "Server host name or IP address."},
                 "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
                 "username": {"type": "string", "default": "MCKitPlayBot", "description": "Player name the probe logs in with."},
-                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "protocol_version": {"type": "integer", "default": 774, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
                 "commands": {"type": "array", "items": {"type": "string"}, "description": "Commands to send, e.g. /list."},
                 "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 15.0, "default": 4.0, "description": "Seconds to wait for an answer."},
             },
@@ -2012,7 +2012,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 25565, "description": "Server port."},
                 "bot_count": {"type": "integer", "minimum": 1, "maximum": 25, "default": 5, "description": "Simultaneous connections, at most 25."},
                 "mode": {"type": "string", "enum": ["slp", "offline_login"], "default": "slp", "description": "slp asks for the status; offline_login logs in."},
-                "protocol_version": {"type": "integer", "default": 769, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
+                "protocol_version": {"type": "integer", "default": 774, "description": "Minecraft protocol number to announce; mc_bot_probe_protocol_matrix lists them."},
                 "timeout_seconds": {"type": "number", "minimum": 0.5, "maximum": 10.0, "default": 3.0, "description": "Seconds to wait for an answer."},
             },
             "required": ["host"],
@@ -11114,7 +11114,7 @@ class MinecraftKitMcpServer:
         payload = bot_engine.ping_minecraft_server(
             host=host.strip(),
             port=int(args.get("port", 25565)),
-            protocol_version=int(args.get("protocol_version", 769)),
+            protocol_version=int(args.get("protocol_version", 774)),
             timeout_seconds=float(args.get("timeout_seconds", 4.0)),
         )
         return ToolOutcome(_pretty_json(payload))
@@ -11445,7 +11445,7 @@ class MinecraftKitMcpServer:
             host=host,
             port=int(args.get("port", 25565)),
             username=str(args.get("username", "MCKitProtoBot")),
-            protocol_version=int(args.get("protocol_version", 769)),
+            protocol_version=int(args.get("protocol_version", 774)),
             timeout_seconds=float(args.get("timeout_seconds", 4.0)),
         )
         return ToolOutcome(_pretty_json(payload))
@@ -11558,7 +11558,7 @@ class MinecraftKitMcpServer:
             host=host,
             port=int(args.get("port", 25565)),
             username=str(args.get("username", "MCKitPlayBot")),
-            protocol_version=int(args.get("protocol_version", 769)),
+            protocol_version=int(args.get("protocol_version", 774)),
             commands=cmds,
             timeout_seconds=float(args.get("timeout_seconds", 4.0)),
         )
@@ -11608,7 +11608,7 @@ class MinecraftKitMcpServer:
             port=int(args.get("port", 25565)),
             bot_count=int(args.get("bot_count", 5)),
             mode=str(args.get("mode", "slp")),
-            protocol_version=int(args.get("protocol_version", 769)),
+            protocol_version=int(args.get("protocol_version", 774)),
             timeout_seconds=float(args.get("timeout_seconds", 3.0)),
         )
         if not payload.get("succeeded"):
