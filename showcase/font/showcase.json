@@ -1,0 +1,112 @@
+{
+ "id": "font",
+ "skill": "mc-pack",
+ "source": "showcase/font",
+ "title": {
+  "en": "Moc, a pixel font that can write Vietnamese",
+  "vi": "Mộc, font pixel viết được trọn tiếng Việt"
+ },
+ "tagline": {
+  "en": "338 characters drawn for the kit, in four cuts. Marks never pull a word apart, and one resource pack changes every text of the game.",
+  "vi": "338 ký tự vẽ riêng cho kit, bốn kiểu đậm nhạt. Dấu không còn xé rời chữ, và chỉ cần một resource pack là mọi chữ trong game đổi theo."
+ },
+ "what": {
+  "en": "Most free pixel fonts have no Vietnamese, or squeeze two marks into one blot. Moc builds every accent from its own small parts: the hat stays a hat, the tone stands beside it, and the letter keeps its width. The headings of this website are written with it.",
+  "vi": "Đa số font pixel miễn phí không có tiếng Việt, hoặc dồn hai dấu thành một cục. Mộc ghép từng dấu từ những mảnh vẽ riêng: mũ ra mũ, thanh đứng cạnh, còn bề ngang con chữ giữ nguyên. Tiêu đề trên trang này cũng viết bằng Mộc."
+ },
+ "prompt": {
+  "en": "Everything should look more like pixels, starting with the letters.",
+  "vi": "Mọi thứ phải pixel nhất có thể, từ font chữ, màu sắc trở đi."
+ },
+ "files": [
+  {
+   "file": "downloads/moc-font.zip",
+   "label": {
+    "en": "Two resource packs and four font files (.ttf)",
+    "vi": "Hai resource pack và bốn file font (.ttf)"
+   },
+   "size": "105 KB"
+  }
+ ],
+ "media": [
+  {
+   "file": "media/font/moc.webp",
+   "alt": {
+    "en": "The word Mộc in large pixel letters",
+    "vi": "Chữ Mộc viết lớn bằng pixel"
+   }
+  },
+  {
+   "file": "media/font/game-chat.webp",
+   "alt": {
+    "en": "In the game: hologram, chat and scoreboard, all in Moc",
+    "vi": "Trong game: chữ nổi, chat và bảng điểm, tất cả đều bằng Mộc"
+   }
+  },
+  {
+   "file": "media/font/game-menu.webp",
+   "alt": {
+    "en": "The pause menu with the same pack",
+    "vi": "Menu tạm dừng với cùng resource pack"
+   }
+  },
+  {
+   "file": "media/font/cuts.webp",
+   "alt": {
+    "en": "The four cuts text, bold, display and heavy",
+    "vi": "Bốn kiểu text, bold, display và heavy"
+   }
+  },
+  {
+   "file": "media/font/all.webp",
+   "alt": {
+    "en": "All 338 characters",
+    "vi": "Toàn bộ 338 ký tự"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "`moc-everywhere.zip` changes the normal font: chat, menus, signs, scoreboard. Put it into `resourcepacks`, or let your server hand it out.",
+   "`moc-extra.zip` leaves the game as it is and adds the fonts `moc:text`, `moc:bold`, `moc:display` and `moc:heavy` for your own titles.",
+   "The `.ttf` files are for Photoshop, Figma or a website. Use sizes 16, 32, 48 and switch smoothing off."
+  ],
+  "vi": [
+   "`moc-everywhere.zip` đổi luôn font mặc định: chat, menu, biển gỗ, bảng điểm. Bỏ vào `resourcepacks`, hoặc cho server gửi xuống người chơi.",
+   "`moc-extra.zip` giữ nguyên game và thêm các font `moc:text`, `moc:bold`, `moc:display`, `moc:heavy` để bạn dùng cho tiêu đề riêng.",
+   "File `.ttf` dùng cho Photoshop, Figma hay website. Chọn cỡ 16, 32, 48 và tắt khử răng cưa để nét thật sắc."
+  ]
+ },
+ "how": {
+  "en": [
+   "Every letter is one line of text in `data/pixel-font/moc.json`; `pixel_font.py` adds the marks and builds the packs and font files.",
+   "The large cuts are not enlarged pictures: corners are cut and steps filled, so they look drawn.",
+   "Characters Moc does not have still come from the game."
+  ],
+  "vi": [
+   "Mỗi chữ là một dòng trong `data/pixel-font/moc.json`; `pixel_font.py` ghép dấu rồi tạo pack và file font.",
+   "Kiểu chữ lớn không phải phóng to: góc được vát, bậc thang được lấp nên nhìn như vẽ tay.",
+   "Ký tự nào Mộc chưa có thì game tự dùng font gốc."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Minecraft 1.21.11: chat, bold and italic text, scoreboard, titles, holograms and the pause menu. The game reported no font error.",
+   "Every Vietnamese letter is compared by a test: none is wider than its base letter, no two look the same."
+  ],
+  "vi": [
+   "Minecraft 1.21.11: chat, chữ đậm và nghiêng, bảng điểm, tiêu đề, chữ nổi và menu tạm dừng. Game không báo lỗi font nào.",
+   "Mọi chữ tiếng Việt đều có test: không chữ nào rộng hơn chữ gốc, không hai chữ nào trông giống nhau."
+  ]
+ },
+ "limits": {
+  "en": [
+   "No Cyrillic, Greek or Asian scripts yet: those texts fall back to the font of the game.",
+   "Two capital letters with stacked marks, such as Ẵ, touch the letter below them."
+  ],
+  "vi": [
+   "Chưa có chữ Nga, Hy Lạp hay chữ châu Á khác: những đoạn đó dùng font gốc của game.",
+   "Vài chữ hoa có hai dấu như Ẵ còn chạm vào thân chữ."
+  ]
+ }
+}

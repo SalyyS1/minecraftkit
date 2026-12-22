@@ -31,17 +31,23 @@ E = html.escape
 GROUPS = [
     ({"en": "Worlds and art", "vi": "Thế giới và mỹ thuật"}, [
         ("map", "spring", ["map-building.md", "map-detailing.md", "map-types.md"], {"en": "Maps", "vi": "Map"}),
+        # soon ("wild", "summer", ["wild-structures.md"], {"en": "Wild structures", "vi": "Công trình hoang dã"}),
+        # soon ("sky", "winter", ["living-sky.md"], {"en": "Living sky", "vi": "Bầu trời sống"}),
         ("shader", "winter", ["core-shader-effects.md", "shaders-and-rendering.md"], {"en": "Shaders", "vi": "Shader"}),
         ("hud", "spring", ["minimap-waypoints-wardrobe.md"], {"en": "Minimap and wardrobe", "vi": "Minimap và tủ đồ"}),
         ("model", "autumn", ["model-craft-playbook.md", "models-and-animation.md"], {"en": "Models", "vi": "Model"}),
         ("interface", "autumn", [], {"en": "Pixel interface", "vi": "Giao diện pixel"}),
+        ("font", "autumn", [], {"en": "Pixel font", "vi": "Font pixel"}),
         ("kills", "summer", [], {"en": "Kill effects", "vi": "Kill effect"}),
+        # soon ("hands", "autumn", ["weapons-in-hand-and-crates.md"], {"en": "Weapons and crates", "vi": "Vũ khí và rương"}),
+        # soon ("cutscene", "spring", ["cutscenes.md"], {"en": "Cutscenes", "vi": "Cutscene"}),
         ("cast", "winter", [], {"en": "NPCs and furniture", "vi": "NPC và nội thất"}),
         ("bosses", "winter", [], {"en": "Bosses", "vi": "Boss"}),
         ("pack", "summer", ["gui-hud-and-vfx.md", "resource-and-data-packs.md"], {"en": "Packs", "vi": "Resource pack"})]),
     ({"en": "Gameplay", "vi": "Lối chơi"}, [
         ("rpg", "autumn", ["rpg-feature-design.md"], {"en": "RPG", "vi": "RPG"}),
         ("dialog", "spring", ["dialog-skins.md", "dialogs-and-client-actions.md"], {"en": "Dialogs", "vi": "Dialog"}),
+        # soon ("mythic", "autumn", ["mythic-suite.md"], {"en": "MythicMobs family", "vi": "Bộ MythicMobs"}),
         ("build", "summer", ["plugin-build-and-shipping.md", "kotlin-java-gradle.md", "database-config-and-runtime.md", "release-publishing-checklist.md"], {"en": "Plugin builds", "vi": "Build plugin"})]),
     ({"en": "Engine", "vi": "Lõi kỹ thuật"}, [
         ("core", "spring", ["core-platforms-and-versions.md"], {"en": "Platforms", "vi": "Nền tảng"}),
@@ -50,6 +56,8 @@ GROUPS = [
         ("protocol", "winter", ["packets-and-protocols.md"], {"en": "Packets", "vi": "Packet"}),
         ("nms", "autumn", ["nms-and-mappings.md"], {"en": "NMS", "vi": "NMS"})]),
     ({"en": "Testing and hosting", "vi": "Kiểm thử và vận hành"}, [
+        # soon ("server", "autumn", ["server-from-zero.md"], {"en": "Server from zero", "vi": "Dựng server từ đầu"}),
+        # soon ("eyes", "summer", ["ai-test-client.md"], {"en": "AI test client", "vi": "Client cho AI"}),
         ("bot", "spring", ["autonomous-bot-qa.md"], {"en": "Test bots", "vi": "Bot kiểm thử"}),
         ("qa", "summer", ["end-to-end-qa-pipeline.md"], {"en": "QA reports", "vi": "Báo cáo QA"}),
         ("ops", "winter", ["hosting-vps-sftp-ops.md"], {"en": "Server ops", "vi": "Vận hành server"}),
@@ -191,7 +199,7 @@ class Page:
         return f'<div class="viewer" data-kind="{v["type"]}"><div class="stage">{poster}</div>{f"<div class=tabs role=group>{tabs}</div>" if tabs else ""}<div class="ctl"></div><p class="hint">{E(self.t["drag"])}</p><script type="application/json">{json.dumps(items, ensure_ascii=False)}</script></div>'
 
     def media(self, m: dict, eager=False) -> str:
-        f, alt = self.up + m["file"], E(self.say(m.get("alt", "")))
+        f, alt = self.up + m.get(f"file_{self.l}", m["file"]), E(self.say(m.get("alt", "")))
         if m["file"].endswith(".mp4"):
             poster = f' poster="{self.up}{m["poster"]}"' if m.get("poster") else ""
             return f'<figure><video src="{f}"{poster} muted loop playsinline controls preload="metadata" data-auto></video><figcaption>{alt}</figcaption></figure>'
@@ -203,7 +211,7 @@ class Page:
 
     def cover(self, d: dict) -> str:
         m = next((m for m in d.get("media", []) if not m["file"].endswith(".mp4")), None)
-        return f'<img src="{self.up}{m["file"]}" alt="" width="1280" height="720" loading="lazy" decoding="async">' if m else ""
+        return f'<img src="{self.up}{m.get(f"file_{self.l}", m["file"])}" alt="" width="1280" height="720" loading="lazy" decoding="async">' if m else ""
 
     def poster(self, d: dict) -> str:
         return next(m["file"] for m in d["media"] if not m["file"].endswith(".mp4"))

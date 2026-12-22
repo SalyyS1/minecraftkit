@@ -44,6 +44,9 @@ def _shift_or(mask):
     return mask
 
 
+BAND = 60_000                                        # rays that are followed at the same time
+
+
 class Renderer:
     """Draws one Map. tint = {"grass": "#7FB069", "leaf": ..., "water": ...} as for Map.save_preview()."""
 
@@ -229,7 +232,12 @@ class Renderer:
         except ValueError:
             raise ValueError(f"cannot read the view {text!r}") from None
         width, height = (v * (2 if fine else 1) for v in size)
-        sx, sy = np.meshgrid((np.arange(width) + .5) / width * 2 - 1, 1 - (np.arange(height) + .5) / height * 2)
+        rows = max(8, BAND // width)                                         # in strips: a whole picture at once takes more than a gigabyte
+        return np.concatenate([self._strip(text, word, list(numbers), cut, night, bright, width, height, y, min(height, y + rows), sky) for y in range(0, height, rows)])
+
+    def _strip(self, text, word, numbers, cut, night, bright, width, height, first, last, sky):
+        m = self.m
+        sx, sy = np.meshgrid((np.arange(width) + .5) / width * 2 - 1, 1 - (np.arange(first, last) + .5) / height * 2)
         sx, sy = sx.ravel()[:, None] * width / height, sy.ravel()[:, None]
         if word == "plan":
             if not numbers:
@@ -315,7 +323,7 @@ class Renderer:
                 lit[sawn] = base[sawn] * .16 + 40
             color[seen] = lit
         color = tint + rest[:, None] * color
-        return np.clip(color, 0, 255).reshape(height, width, 3).astype(np.uint8)
+        return np.clip(color, 0, 255).reshape(last - first, width, 3).astype(np.uint8)
 
     def picture(self, text, size=(800, 500), sky=(190, 212, 232), fine=False):
         """One view as a PIL image."""
