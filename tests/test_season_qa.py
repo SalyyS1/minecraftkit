@@ -148,6 +148,7 @@ class BotScenarios(unittest.TestCase):
             run = subprocess.run(["node", str(ROOT / "bot/scenario-runner.mjs"), str(path), "--check"], capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, f"{path.name}: {run.stderr}")
 
+    @unittest.skipUnless((ROOT / "bot" / "node_modules").is_dir(), "run npm ci in bot/ first")
     def test_scenario_unit_tests(self) -> None:
         run = subprocess.run(["node", "--test", str(ROOT / "bot/test/scenario.test.mjs")], capture_output=True, text=True, timeout=120)
         self.assertEqual(run.returncode, 0, run.stdout[-3000:])

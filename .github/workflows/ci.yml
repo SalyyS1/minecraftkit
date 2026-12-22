@@ -43,6 +43,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           python3 -m pip install numpy pillow pyyaml nbtlib lz4 xxhash httpx
 
+      - name: Install headless bot dependencies
+        run: npm --prefix bot ci --ignore-scripts
+
       - name: Run Python unit test suite
         run: python3 -m unittest discover -s tests -v
 
@@ -50,9 +53,7 @@ jobs:
         run: npm --prefix npm run check
 
       - name: Run headless bot tests
-        run: |
-          npm --prefix bot ci --ignore-scripts
-          npm --prefix bot test
+        run: npm --prefix bot test
 
       - name: Verify companion Fabric client-mod Java 21 compilation
         uses: actions/setup-java@v4
