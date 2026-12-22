@@ -88,6 +88,11 @@ def fam(name: str, part: str = "") -> str:
     return next((c for c in (name + "_planks", name + "s", name, name.replace("brick", "bricks"), name + "_block") if c in BLOCKS), name)
 
 
+def beam(wood: str) -> str:
+    """The stripped trunk of a wood family: a log, for warped and crimson a stem, for bamboo its block."""
+    return f"stripped_{wood}_{dict(warped='stem', crimson='stem', bamboo='block').get(wood, 'log')}"
+
+
 def pick(block, x, y, z) -> str:
     """The single state a mix() or gradient() gives at one place."""
     if not callable(block):
@@ -173,7 +178,7 @@ class Style:
     floor: object = "spruce_planks"
     lining: str = "spruce_planks"         # ceiling under the roof
     glass: str = "glass_pane"
-    light: str = "lantern"
+    light: str = "lantern"                # a lantern block that can hang (lantern, soul_lantern, copper lanterns)
     color: str = "red"                    # carpets, beds, banners
     hearth: str = "brick"
     plants: tuple = ("potted_red_tulip", "potted_fern", "potted_azalea_bush")
@@ -1437,7 +1442,7 @@ def ship(m: Map, x, y, z, look="south", length=21, wood="spruce", dark="dark_oak
                 if abs(u) <= q + .2:
                     shell = abs(u) > q - .8 or h == -2 or abs(o) >= n - 1
                     if h == 2 or h == 1 and not shell:
-                        s(u, h + lift, o, f"stripped_{wood}_log[axis=@]" if h == 2 else "air")
+                        s(u, h + lift, o, f"{beam(wood)}[axis=@]" if h == 2 else "air")
                     if h < 2:
                         s(u, h, o, (dark + "_planks" if h != 1 else wood + "_planks") if shell else "air")
         edge = round(w)
@@ -1473,7 +1478,7 @@ def ship(m: Map, x, y, z, look="south", length=21, wood="spruce", dark="dark_oak
             s(0, h, o, f"stripped_{dark}_log[axis=y]")
         for low, high, half in ((6, 11, 5 - k), (12, tall - 1, 3 - k)):
             for u in range(-half, half + 1):
-                s(u, high, o, f"stripped_{wood}_log[axis=>]")
+                s(u, high, o, f"{beam(wood)}[axis=>]")
                 for h in range(low, high):
                     belly = 1 + round(1.5 * math.sin((h - low + .6) / (high - low) * math.pi) * (1 - (u / (half + 1)) ** 2))
                     s(u, h, o + belly, f"{stripe if (h - low) == (high - low) // 2 else sail}_wool")
@@ -2103,9 +2108,9 @@ def cart(m, x, z, look="south", wood="spruce", load="hay_block", y=None):
         s(u, 0, 0, f"{wood}_trapdoor[open=true,facing={f}]")
         s(u, 1, 0, f"dark_oak_trapdoor[open=true,facing={f}]")
     s(0, 0, -1, f"{wood}_fence")
-    s(0, 0, 0, f"stripped_{wood}_log[axis=>]")
+    s(0, 0, 0, f"{beam(wood)}[axis=>]")
     for u in (-1, 1):
-        s(u, 0, 0, f"stripped_{wood}_log[axis=>]")
+        s(u, 0, 0, f"{beam(wood)}[axis=>]")
     s(0, 0, 2, f"{wood}_stairs[facing=!]")
     goods = [load] * 5 if isinstance(load, str) else list(load)
     for (u, o), g in zip(((0, 0), (-1, 0), (1, 0), (0, -1), (-1, -1)), goods):
@@ -2139,7 +2144,7 @@ def market_stall(m, x, z, look="south", color="red", second="white", goods="frui
             s(u, h, -1, f"{wood}_fence")
         for h in range(0, 3):
             s(u, h, 1, f"{wood}_fence")
-        s(u, 0, 1, f"stripped_{wood}_log[axis=y]")
+        s(u, 0, 1, f"{beam(wood)}[axis=y]")
     for u in range(-half + 1, half):
         s(u, 0, 1, "barrel[facing=@]" if u % 2 else f"{wood}_stairs[half=top,facing=!]")
         s(u, 1, 1, things[(u + half) % len(things)])
@@ -2176,7 +2181,7 @@ def signpost(m, x, z, look="south", texts=("Spawn",), wood="spruce", y=None):
     s(0, 0, 0, "cobblestone_wall")
     for k, t in enumerate(texts[:4]):
         h = 1 + len(texts[:4]) - 1 - k
-        s(0, h, 0, f"stripped_{wood}_log[axis=y]")
+        s(0, h, 0, f"{beam(wood)}[axis=y]")
         s(0, h, 1, f"{wood}_wall_sign[facing=@]", data=sign_text("", t.replace("<", "← ") if t.startswith("<") else t[1:] + " →" if t.startswith(">") else t))
     s(0, 1 + len(texts[:4]), 0, "lantern")
 
@@ -2188,7 +2193,7 @@ def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce"
         return
     for u in (-2, 2):
         for h in range(4):
-            s(u, h, 0, f"stripped_{wood}_log[axis=y]")
+            s(u, h, 0, f"{beam(wood)}[axis=y]")
     for u in (-1, 0, 1):
         for h in (1, 2, 3):
             s(u, h, 0, fam(wood))
@@ -2325,8 +2330,8 @@ def pergola(m, x, z, look="south", length=8, width=3, wood="spruce", leaf=None, 
             if o % 4 == 0:
                 g = m.ground(*(s.at(u, 0, -o)[0], s.at(u, 0, -o)[2]))
                 for h in range(min(0, g - s.y) if g > 0 else 0, 4):
-                    s(u, h, -o, f"stripped_{wood}_log[axis=y]")
-            s(u, 4, -o, f"stripped_{wood}_log[axis=@]")
+                    s(u, h, -o, f"{beam(wood)}[axis=y]")
+            s(u, 4, -o, f"{beam(wood)}[axis=@]")
         if o % 2 == 0:
             for u in range(-half - 1, half + 2):
                 s(u, 5, -o, f"{wood}_slab")
@@ -2424,13 +2429,13 @@ def bridge(m: Map, a, b, width=3, rise=2, deck="stone_bricks", slab="stone_brick
 def dock(m: Map, x1, z1, x2, z2, y, wood="spruce", post=None, rail=True, lamp="lantern", every=4):
     """Plank deck at block height y over water or a slope, with mooring posts that reach the bottom."""
     x1, x2, z1, z2 = min(x1, x2), max(x1, x2), min(z1, z2), max(z1, z2)
-    post = post or f"stripped_{wood}_log"
+    post = post or f"{beam(wood)}"
     long_x = x2 - x1 >= z2 - z1
     for x in range(x1, x2 + 1):
         for z in range(z1, z2 + 1):
             edge = x in (x1, x2) or z in (z1, z2)
             along = (x - x1) if long_x else (z - z1)
-            m.set(x, y, z, fam(wood) if edge else f"{wood}_slab[type=top]" if along % 5 == 3 else fam(wood) if (along // 2) % 2 else f"stripped_{wood}_log[axis={'z' if long_x else 'x'}]")
+            m.set(x, y, z, fam(wood) if edge else f"{wood}_slab[type=top]" if along % 5 == 3 else fam(wood) if (along // 2) % 2 else f"{beam(wood)}[axis={'z' if long_x else 'x'}]")
             for k in range(1, 4):
                 m.set(x, y + k, z, "air")
             side = z in (z1, z2) if long_x else x in (x1, x2)
@@ -2778,9 +2783,10 @@ def block_light(m: Map) -> np.ndarray:
 
 
 def sky_light(m: Map) -> np.ndarray:
-    """Daylight in every cell, 0..15. Leaves and glass let it through."""
+    """Daylight in every cell, 0..15. Leaves and glass let it through, water swallows it (see map_builder.day_light)."""
     dark = np.array([i > 0 and is_full(n := p.partition("[")[0]) and "glass" not in n for i, p in enumerate(m.palette)])[m.a]
-    return mb.spread_light(np.where(np.logical_or.accumulate(dark[::-1], 0)[::-1], 0, 15).astype(np.int8), dark)
+    wet = np.array([p.partition("[")[0] in ("water", "bubble_column") for p in m.palette])[m.a]
+    return mb.day_light(dark, wet)
 
 
 def _groups(mask, steps, most=200000):

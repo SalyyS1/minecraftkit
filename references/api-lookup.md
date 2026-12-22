@@ -40,7 +40,7 @@ If there are no matches:
 - `source_path` points to supporting decompiled evidence when available.
 - Generic signatures may be absent even when the descriptor is complete.
 
-Use the package Markdown shard under `docs/api/<plugin>/` when a human needs neighboring types. Generated shards contain signatures, not implementation bodies.
+To see neighboring types, search for the package name with `query_api.py`, or call `mc_inspect_type` for one class. The index contains signatures, not implementation bodies.
 
 ## 4. Rank Stability
 

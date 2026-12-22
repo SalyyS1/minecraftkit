@@ -76,7 +76,9 @@ class Renderer:
                 continue
             full = mb.is_full(name)
             self.lined[i] = full and any(w in name for w in ("brick", "plank", "tile", "polished", "cut_", "quartz", "terracotta", "log"))
-            if name in ("water", "bubble_column"):
+            if name == "light":                                               # seen by nobody, but it lights
+                self.lamp[i] = False
+            elif name in ("water", "bubble_column"):
                 self.kind[i] = WATER
             elif name.endswith("glass"):
                 self.kind[i] = GLASS
@@ -97,8 +99,7 @@ class Renderer:
                     self.boxes[i, :len(sheets)] = np.array(sheets, float).reshape(-1, 6) / 16
         solid = self.opaque[m.a]
         self.block = mb.spread_light(np.array([mb.light_level(p) if i else 0 for i, p in enumerate(m.palette)], np.int8)[m.a], solid)
-        sky = np.where(np.logical_or.accumulate(solid[::-1], 0)[::-1], 0, 15).astype(np.int8)
-        self.sky = mb.spread_light(sky, solid)
+        self.sky = mb.day_light(solid, self.kind[m.a] == WATER)
         self.fields: dict[int, tuple] = {}
         self._middle = None
 

@@ -5,9 +5,9 @@ description: "Build, fix, merge and check Minecraft Java resource packs and data
 
 # Minecraft Resource And Data Packs
 
-## Find the kit
-
-Shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source. Paths below start there.
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+More than one of map, items, menus, dialogs, HUD and effects, or a look for a whole server: make a project instead, see `KIT/references/project-workflow.md`.
 
 | Task | Read | Run |
 |---|---|---|

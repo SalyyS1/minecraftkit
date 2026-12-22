@@ -17,6 +17,7 @@ layers, rock)` fills them.
 | `valley` | Road and river along z, houses on the first ledge of both sides | Close both ends with a gate, a dam or a bend |
 | `harbour` | Quay in the north, water in the south up to the border | Fill the water yourself with its own mask and keep a wall of rock or glass at the border |
 | `underground` | No sky at all: a central hall, four rooms, loops between them | Solid rock on every side, at least 6 thick |
+| dome | A city under the sea or under glass: glass, three blocks of water, glass, on a flat rim | Water swallows daylight and it does not come back below: the hall is dark. Put invisible `light[level=15]` blocks in a grid of five, after `finish()` and the marks. The game also sets arriving players on the roof: projects correct that, a plugin has to teleport them |
 | `city` | Flat. Blocks of 24 to 32, streets 7 wide, alleys 3, one square, one tower | End streets in gates, arches or house fronts, never in the open |
 | `island` | See `map-building.md` | The rim falls away |
 
@@ -87,7 +88,7 @@ r.carve(m, x, y, z, "south", back=4)               # middle of the wall, first b
 ## Themes
 
 An `order` holds the materials of carved work, a `style` those of houses. Change single fields with
-`c.order_of("castle", cloth="green")` and `d.style_of("castle", color="green")`.
+`c.order_of("castle", cloth="green")` and `d.style_of("castle", color="green")`. Fields of an order: `body`, `dark` and `floor` (blocks or mixes), `edge` and `band` (families with stairs, slabs and walls, for mouldings and accent bands), `gold`, `light` (glowing block in niches and capitals), `lamp` (hanging lantern), `cloth` (wool colour), `bars`. Fields of a style: table in map-detailing.md.
 
 | Theme | Order, style | Landmark | Goes with |
 |---|---|---|---|

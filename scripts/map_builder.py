@@ -64,6 +64,8 @@ def light_level(state: str) -> int:
     name, props = parse(state)
     if props.get("lit") == "false":
         return 0
+    if name == "light":                                               # the invisible light block
+        return int(props.get("level", 15))
     if "candle" in name:
         return 3 * int(props.get("candles", 1)) if props.get("lit") == "true" else 0
     if name == "sea_pickle":
@@ -92,6 +94,13 @@ def spread_light(source, solid) -> np.ndarray:
             break
         level = best
     return level
+
+
+def day_light(solid, water) -> np.ndarray:
+    """Daylight 0..15 in every cell. It falls straight down through air and glass without loss; the first block of water ends
+    that: from there it loses one level per block, also in the air below. A hall under a few blocks of sea is therefore dark."""
+    stopped = np.logical_or.accumulate((solid | water)[::-1], 0)[::-1]
+    return spread_light(np.where(stopped, 0, 15).astype(np.int8), solid)
 
 
 def parse(state: str) -> tuple[str, dict[str, str]]:
@@ -221,6 +230,11 @@ class Map:
         x, y, z = round(x), round(y), round(z)
         return self.palette[self.a[y, z - self.z0, x - self.x0]] if self.inside(x, y, z) else "air"
 
+    def is_solid(self, x, y, z) -> bool:
+        """True for a block that stops a player; air, plants, light and carpets do not."""
+        n = self.name(x, y, z)
+        return not (n in ("air", "light", "water", "snow") or _PLANTS.search(n) or n.endswith("carpet"))
+
     def name(self, x, y, z) -> str:
         return self.get(x, y, z).partition("[")[0]
 
@@ -348,7 +362,7 @@ class Map:
         for y in range(self.h - 1 if start is None else start, -1, -1):
             if column[y]:
                 n = self.palette[column[y]].partition("[")[0]
-                if not (_PLANTS.search(n) or n.endswith(("_leaves", "_log", "_wood")) or n in ("snow", "water")):
+                if not (_PLANTS.search(n) or n.endswith(("_leaves", "_log", "_wood")) or n in ("snow", "water", "light")):
                     return y + 1
         return -1
 

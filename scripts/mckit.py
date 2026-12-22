@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""One project, one theme, one command: resource pack, dialogs, effects, map and plugin of a Minecraft server.
+
+    mckit.py new "Jungle Temple" --theme "jungle temple"     folder with a working starter in that theme
+    mckit.py build                                           builds what changed, joins everything into release/
+    mckit.py look                                            look/preview.html and look/sheet.jpg: see all of it
+    mckit.py check                                           what is wrong, most important first, with the fix
+    mckit.py try --accept-eula                               local test server; join "localhost" in the game
+    mckit.py ship                                            INSTALL.md and a zip to hand over
+    mckit.py deploy                                          plan and do the installation on the user's server
+    mckit.py undo                                            back to the version before the last change
+
+Run status at any time: it says what changed and what to do next. Guide: references/project-workflow.md
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mckit_project import GAME_LANGUAGE, PARTS, PLATFORMS, SOURCES, Project, Stop, command, need_pictures, say, slug  # noqa: E402
+
+
+def split(text: str) -> list[str]:
+    return [x.strip().lower() for x in text.replace(" ", ",").split(",") if x.strip()]
+
+
+def parts_of(text: str) -> list[str]:
+    parts = split(text)
+    wrong = [p for p in parts if p not in PARTS]
+    if wrong or not parts:
+        raise Stop(f"Unknown part {', '.join(wrong) or text!r}.", f"Choose from: {', '.join(PARTS)}.")
+    return parts
+
+
+def new(a) -> int:
+    import mckit_starter
+    ns = a.namespace or slug(a.name)[:32].strip("_")
+    if not ns or ns in ("minecraft", "mck"):
+        raise Stop(f"No namespace can be made from the name {a.name!r}.", "Give one: --namespace my_server")
+    if a.namespace and slug(a.namespace) != a.namespace:
+        raise Stop(f"The namespace {a.namespace!r} does not work.", f"Use a-z, 0-9 and _, for example --namespace {slug(a.namespace) or 'my_server'}")
+    languages = split(a.languages)
+    if not languages or any(x not in GAME_LANGUAGE for x in languages):
+        raise Stop(f"Unknown language in {a.languages!r}.", f"Choose from: {', '.join(GAME_LANGUAGE)}. Example: --languages en,vi")
+    folder = Path(a.folder or slug(a.name).replace("_", "-") or ns).resolve()
+    if folder.is_dir() and any(folder.iterdir()) and not (folder / "mckit.json").exists() and not a.folder:
+        raise Stop(f"The folder {folder} exists and is not empty.", f'Choose another place with --folder NAME, or add --folder "{folder.name}" to use it; existing files stay.')
+    words = a.theme if a.theme is not None else a.name
+    import mckit_themes
+    parts = parts_of(a.parts)
+    if "quests" in mckit_themes.resolve(words)[1]["land"]["extra"] and "dialog" in parts:
+        parts.append("quests")
+    project, made, brief = mckit_starter.create(folder, a.name, ns, words, parts, languages, a.platform, a.style, [c if c.startswith("#") or not all(x in "0123456789abcdefABCDEF" for x in c) else "#" + c for c in split(a.colors)] if a.colors else None)
+    say(f"{a.name} is ready in {folder}")
+    say(f"  theme   {project.theme['name']}: colours {', '.join(f'{k} {v}' for k, v in project.theme['colors'].items())}; frames {project.theme['style']}")
+    has_map = "map" in project.parts
+    said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting")]
+    say(f"  heard   {'; '.join(said) or 'no word that names a setting, so this is the neutral one'}")
+    left = brief["unused"] + ([] if has_map else [w for what, ws in brief["heard"].items() if not what.endswith("setting") for w in ws])
+    say(f"  not in it yet: {', '.join(dict.fromkeys(left))}. Build these yourself or tell the user." if left else "  not in it yet: nothing, every word was used")
+    for f in made[1:]:
+        if f.name not in (".gitignore",):
+            say(f"  yours   {f.relative_to(folder).as_posix()}")
+    if a.no_build:
+        say(f"\nNext: go into the folder and run  {command('build')}")
+        return 0
+    import mckit_build
+    say("\nFirst build:")
+    mckit_build.build(project)
+    say(f"\nNext: cd {folder.name if folder.parent == Path.cwd() else folder}   then   {command('look')}")
+    return 0
+
+
+def add(a) -> int:
+    import mckit_starter
+    import mckit_themes
+    project = Project.find(a.project)
+    menu = project.source("dialog")
+    _, preset, _ = mckit_themes.resolve(project.theme.get("name", ""))
+    project.config.setdefault("npc", preset["npc"][0])
+    untouched = menu.is_file() and menu.read_text(encoding="utf-8") == mckit_starter.as_json(mckit_starter.dialog(project, preset, project.parts))
+    for part in parts_of(a.part):
+        if part in project.parts and project.source(part).exists():
+            say(f"{part} is already there: {SOURCES[part]}")
+            continue
+        if part not in project.parts:
+            project.parts = [p for p in PARTS if p in (*project.parts, part)]
+            project.config["parts"] = project.parts
+        made = mckit_starter.write_part(project, part, preset, project.parts)
+        project.save()
+        say(f"Added {part}: " + ", ".join(f.relative_to(project.root).as_posix() for f in made))
+        if untouched and part in ("pack", "map", "quests"):
+            menu.write_text(mckit_starter.as_json(mckit_starter.dialog(project, preset, project.parts)), encoding="utf-8", newline="\n")
+            say("  The menu was still the starter, so it got a card for it.")
+        elif part in ("pack", "map") and menu.exists():
+            say(f"  dialog/menu.json has your own changes and stays. Buttons can use {project.ns + ':shop/buy' if part == 'pack' else project.ns + ':map/go/<place>'}.")
+    say(f"\nNext: {command('build')}")
+    return 0
+
+
+def themes(a) -> int:
+    import mckit_themes
+    say("Any words work; these are the settings behind them, and what each one recognises.\n")
+    for name, p in mckit_themes.PRESETS.items():
+        say(f"  {name:10} {' '.join(p['words'][:9])}")
+    say("\nWords for the place work with every setting:")
+    for title, table in (("landmark", mckit_themes.LANDMARK), ("ground", mckit_themes.GROUND), ("on the map", mckit_themes.EXTRA)):
+        say(f"  {title:10} " + "; ".join(f"{k}: {' '.join(v.split()[:4])}" for k, v in table.items()))
+    say(f'Own colours: {command("new")} "Name" --theme "words" --colors "#accent,#deep,#frame,#glow"')
+    return 0
+
+
+def status(a) -> int:
+    import mckit_build
+    project = Project.find(a.project)
+    todo, stale, keys = mckit_build.changes(project)
+    state = project.state()
+    say(f"{project.name}   {project.root}\n  theme {project.theme.get('name')}, Minecraft {project.config.get('minecraft', '1.21.11')}, {project.platform}, {', '.join(project.languages)}")
+    missing = [p for p in project.parts if p not in keys]
+    for part in project.parts:
+        result = state.get("parts", {}).get(part, {}).get("result", {})
+        what = f"file missing: {SOURCES[part]}" if part in missing else "changed since the last build" if part in todo and result else "not built yet" if part in todo else result.get("summary", "")
+        say(f"  {part:7} {what}")
+    for part in PARTS:
+        if part not in project.parts:
+            say(f"  {part:7} -")
+    say("\nNext: " + next_step(project, missing, stale, state))
+    return 0
+
+
+def next_step(project: Project, missing: list[str], stale: bool, state: dict) -> str:
+    """The one sensible thing to do now."""
+    from mckit_look import looked
+    done = state.get("done", {})
+    joined = state.get("joined")
+    if missing:
+        return f"{command('add ' + missing[0])}   (its file is missing)"
+    if stale:
+        return f"{command('build')}   (something changed)"
+    if not looked(project, state):
+        return f"{command('look')}   (see it before you go on)"
+    if done.get("check") != joined:
+        return f"{command('check')}   (find mistakes before the game does)"
+    if done.get("try") != joined:
+        return f"{command('try --accept-eula')}   (walk through it; the flag accepts the Minecraft EULA for the user, so ask first)"
+    if done.get("ship") != joined:
+        return f"{command('ship')}   (make the package for your server)"
+    return "everything is built, checked, tried and packed. Change a file and run build again."
+
+
+def run_build(a) -> int:
+    import mckit_build
+    project = Project.find(a.project)
+    mckit_build.build(project, a.all)
+    say(f"\nNext: {command('look')}")
+    return 0
+
+
+def run_look(a) -> int:
+    import mckit_build
+    import mckit_look
+    project = Project.find(a.project)
+    return mckit_look.look(project, mckit_build.build(project, quiet=True), a.open, split(a.only) if a.only else None)
+
+
+def run_check(a) -> int:
+    import mckit_build
+    import mckit_check
+    project = Project.find(a.project)
+    return mckit_check.check(project, mckit_build.build(project, quiet=True), a.json, a.vanilla)
+
+
+def run_try(a) -> int:
+    import mckit_try
+    project = Project.find(a.project)
+    return mckit_try.stop(project) if a.stop else mckit_try.run(project, a)
+
+
+def run_undo(a) -> int:
+    import mckit_build
+    import mckit_history
+    project = Project.find(a.project)
+    result = mckit_history.undo_only(project, a.only) if a.only else mckit_history.undo(project, a.to, a.list)
+    if not a.list:
+        mckit_build.build(Project.load(project.root))
+    return result
+
+
+def run_prepare(a) -> int:
+    import mckit_prepare
+    return mckit_prepare.prepare(a.java, a.report, a.json)
+
+
+def run_deploy(a) -> int:
+    import mckit_deploy
+    return mckit_deploy.deploy(Project.find(a.project), a)
+
+
+def run_ship(a) -> int:
+    import mckit_build
+    import mckit_ship
+    project = Project.find(a.project)
+    return mckit_ship.ship(project, mckit_build.build(project, quiet=True), a.force)
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="mckit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    def one(name, run, text, project=True):
+        c = sub.add_parser(name, help=text, description=text)
+        c.set_defaults(run=run)
+        if project:
+            c.add_argument("--project", metavar="FOLDER", help="project folder; default: this folder or the first one above it with mckit.json")
+        return c
+    c = one("new", new, "make a project folder with a working starter", False)
+    c.add_argument("name", help='name of the server or project, for example "Jungle Temple"')
+    c.add_argument("--theme", metavar="WORDS", help='any words: "jungle temple", "cyberpunk market", "winter castle"; default: the name')
+    c.add_argument("--parts", default="pack,dialog,shader,map", help="any of pack,dialog,quests,shader,map,plugin (default: %(default)s; the word quests in the theme adds quests)")
+    c.add_argument("--languages", default="en", help="for example en,vi; the first is the default")
+    c.add_argument("--platform", default="paper", choices=PLATFORMS)
+    c.add_argument("--colors", metavar="LIST", help='own colours "accent,deep,frame,glow,page", as many as you like: "#E0357F,#1E1A24"')
+    c.add_argument("--style", choices=("fantasy", "tech", "stone", "parchment", "neon", "minimal", "lacquer"), help="shape of windows and buttons; default: fits the theme")
+    c.add_argument("--namespace", help="id used in commands, a-z 0-9 _; default: made from the name")
+    c.add_argument("--folder", help="where to put it; default: the name")
+    c.add_argument("--no-build", action="store_true", help="only write the files")
+    c = one("add", add, "add a part to the project: pack, dialog, quests, shader, map or plugin")
+    c.add_argument("part")
+    one("themes", themes, "list the settings that new knows", False)
+    one("status", status, "what exists, what changed, what to do next")
+    c = one("build", run_build, "build what changed and join everything in release/")
+    c.add_argument("--all", action="store_true", help="build every part again")
+    c = one("look", run_look, "draw everything into look/preview.html and look/sheet.jpg")
+    c.add_argument("--only", metavar="PARTS", help="for example pack,map; the rest keeps its last picture")
+    c.add_argument("--open", action="store_true", help="open the page in the browser")
+    c = one("check", run_check, "run every validator; exit code 1 when something would break")
+    c.add_argument("--json", action="store_true")
+    c.add_argument("--vanilla", metavar="CLIENT_JAR", help="your client.jar, to check names of vanilla files too")
+    c = one("try", run_try, "local Paper server with the project installed; join localhost")
+    c.add_argument("--accept-eula", action="store_true", help="you accept the Minecraft EULA, https://aka.ms/MinecraftEULA")
+    c.add_argument("--player", metavar="NAME", help="who gets operator rights and the test kit; default: the first one to join")
+    c.add_argument("--smoke", action="store_true", help="start, test that everything loads, stop, report; no player needed")
+    c.add_argument("--offline", action="store_true", help="accept players without a Minecraft login; still only from this computer")
+    c.add_argument("--port", type=int, default=25565)
+    c.add_argument("--memory", default="1G", metavar="SIZE", help="memory for the server, default %(default)s")
+    c.add_argument("--paper", metavar="JAR", help="use this Paper jar instead of downloading one")
+    c.add_argument("--fresh", action="store_true", help="start with a new world; the old one is kept in server/old-worlds")
+    c.add_argument("--stop", action="store_true", help="stop the test server of this project")
+    c = one("deploy", run_deploy, "put the project on the user's server: shows a plan first, acts only with the code of the plan")
+    c.add_argument("--panel", metavar="URL", help="web address of a Pterodactyl or Pelican panel")
+    c.add_argument("--server", metavar="ID", help="which server of the panel, when the key opens several")
+    c.add_argument("--sftp", metavar="NAME@HOST:PORT", help="files only, for a server without such a panel")
+    c.add_argument("--key", action="store_true", help="make the private file for the key and say what the user has to do")
+    c.add_argument("--pack-url", metavar="LINK", help="direct download link of the resource pack")
+    c.add_argument("--keep-world", action="store_true", help="only the data pack, into the present world; no map")
+    c.add_argument("--new-map", action="store_true", help="replace a spawn world that was uploaded earlier; the old one is moved aside")
+    c.add_argument("--yes", metavar="CODE", help="do it; the code is printed with the plan")
+    c.add_argument("--stopped", action="store_true", help="with --sftp: the user has stopped the server")
+    c.add_argument("--rollback", action="store_true", help="put the server back to how it was before the last deploy")
+    c = one("undo", run_undo, "go back to the version before the last change")
+    c.add_argument("--list", action="store_true", help="show the versions that were kept")
+    c.add_argument("--to", type=int, metavar="NUMBER", help="go to this version")
+    c.add_argument("--only", metavar="WHAT", help="bring back one thing and keep the rest: colors, theme, pack, dialog, quests, shader, map, plugin or extra")
+    c = one("prepare", run_prepare, "get numpy, Pillow and Java 21 for the kit, without administrator rights", False)
+    c.add_argument("--java", action="store_true", help="also Java 21, for the test server and plugins")
+    c.add_argument("--report", action="store_true", help="only say what is missing")
+    c.add_argument("--json", action="store_true")
+    sub.add_parser("tool", help='search and run any other tool of the kit: tool find "words", tool run NAME --json ..., tool change NAME --json ... for what changes a server or files', add_help=False)
+    c = one("ship", run_ship, "INSTALL.md, server.properties lines and one zip in release/")
+    c.add_argument("--force", action="store_true", help="pack it although check found errors; INSTALL.md says so")
+    return p
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    try:
+        if argv[:1] == ["tool"]:
+            try:
+                import tool_gateway                                    # loads every tool of the kit, so only here
+            except ModuleNotFoundError as e:
+                if e.name != "tool_gateway":
+                    raise
+                raise Stop("This copy of the kit has no tool search yet.", "Update it: npx minecraftkit@latest update") from None
+            return tool_gateway.main(argv[1:])
+        a = parser().parse_args(argv)
+        if a.command != "prepare":
+            need_pictures()
+        return a.run(a)
+    except Stop as e:
+        print(f"\nStopped: {e.problem}\nWhat to do: {e.do}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nStopped by you.", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,7 @@
 # Architecture Review Workflow
 
 Use this workflow to explain how a reviewed plugin is built or to transfer its engineering patterns into a new addon.
+Patterns worth transferring: [professional engineering patterns](../docs/professional-engineering-patterns.md).
 
 ## Review Lenses
 

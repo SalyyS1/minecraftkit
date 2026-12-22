@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import api_index
 from java_classfile import ClassFormatError, descriptor_type, method_descriptor, modifiers, parse_class, visibility
 
 
@@ -217,7 +218,7 @@ def main() -> int:
         print(f"{payload['name']}: {report['published_types']} types, {report['published_members']} members, {len(report['parse_errors'])} errors")
     index = {"schema_version": 1, "generated_from": "JVM class metadata", "plugins": plugins}
     coverage_doc = {"schema_version": 1, "plugins": coverage, "unexplained_errors": sum(len(value["parse_errors"]) for value in coverage)}
-    write_json(args.output / "api-index.json", index)
+    (args.output / "api-index.json").write_text(api_index.dumps(index), encoding="utf-8", newline="\n")
     write_json(args.output / "api-coverage.json", coverage_doc)
     return 1 if coverage_doc["unexplained_errors"] else 0
 

@@ -5,24 +5,27 @@ description: "Create Minecraft dialogs and ESC menus that look like a game: skin
 
 # Minecraft Dialogs And Client Actions
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+More than one of map, items, menus, dialogs, HUD and effects, or a look for a whole server: make a project instead, see `KIT/references/project-workflow.md`.
+
 Build native dialog screens (Minecraft 1.21.6 and later), skinned with a resource pack, through a datapack or the Paper Dialog API.
 
 ## Workflow
 
 1. Settle the target version, the languages, whether the server has or accepts a resource pack, and whether normal players must send free
    text. Free text needs a plugin; everything else works in a datapack.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Read what the task needs:
-   - `<minecraftkit-root>/references/dialogs-and-client-actions.md`: format, click rules, triggers, live values, Paper API, pitfalls. Always.
-   - `<minecraftkit-root>/references/dialog-skins.md`: `dialog_kit.py`, page and element fields, layout facts, conversations, NPC portraits (`portrait_kit.py`), ESC menu. For anything
+2. Read what the task needs:
+   - `KIT/references/dialogs-and-client-actions.md`: format, click rules, triggers, live values, Paper API, pitfalls. Always.
+   - `KIT/references/dialog-skins.md`: `dialog_kit.py`, page and element fields, layout facts, conversations, NPC portraits (`portrait_kit.py`), ESC menu. For anything
      that should look designed. This is the default when a resource pack is possible. Choose `style` and `theme` for the setting first (fantasy,
      tech, stone, parchment, neon, minimal, lacquer): most settings need no art of your own.
-4. Sketch the pages: what each shows, what each button and the Escape key do, which numbers are live, how it reads without the pack.
-5. Skinned: write one description and run `python3 <minecraftkit-root>/scripts/dialog_kit.py build menu.json OUT --preview`. Look at every preview, skinned
+3. Sketch the pages: what each shows, what each button and the Escape key do, which numbers are live, how it reads without the pack.
+4. Skinned: write one description and run `python3 KIT/scripts/dialog_kit.py build menu.json OUT --preview`. Look at every preview, skinned
    and plain, in every language, and fix every `check:` line. Then write the game functions that the buttons call.
    Unskinned: write the dialog JSON yourself and use `/trigger` for anything a normal player clicks.
-6. Run `python3 <minecraftkit-root>/scripts/dialog_validator.py DATAPACK --pack RESOURCEPACK` and fix every error. Without a skin, leave out `--pack`.
-7. Restart the world (`/reload` does not load dialog files) and click through every page as a player without operator rights: with the pack,
+5. Run `python3 KIT/scripts/dialog_validator.py DATAPACK --pack RESOURCEPACK` and fix every error. Without a skin, leave out `--pack`.
+6. Restart the world (`/reload` does not load dialog files) and click through every page as a player without operator rights: with the pack,
    without it, and at GUI scale 2, 3 and 4.
 
 ## Rules

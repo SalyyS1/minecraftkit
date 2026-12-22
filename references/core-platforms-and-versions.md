@@ -1,6 +1,7 @@
 # Core Platforms And Versions
 
 Use this with `mc:core`: which platform, which version, which API, and how to keep one feature working on several.
+Public APIs of other plugins and libraries by topic: [ecosystem API atlas](../docs/minecraft-ecosystem-api-atlas.md).
 The complete example is `showcase/core` in the source repository (SeasonCore): one logic module, one Paper and Folia plugin, one Fabric mod.
 
 ## Choose the platform
@@ -13,7 +14,7 @@ The complete example is `showcase/core` in the source repository (SeasonCore): o
 | New blocks, items, dimensions in code | **Fabric** or **NeoForge** | players need the mod for new content |
 | Server-side change for vanilla clients with mod-level access | **Fabric** server mod | no Bukkit API, no Bukkit plugins |
 | Lobby, queue, server switching | **Velocity** | has no world; use modern forwarding and firewall the backends |
-| A game that is not vanilla Minecraft at all | **Minestom** | a library, you write the server |
+| A game that is not vanilla Minecraft at all: rounds, own combat, one world per match | **Minestom** ([guide](minestom.md)) | a library, your program is the server; no plugins, no data pack functions, no vanilla mechanics; Java 25 also for 1.21.11 |
 | Only recipes, loot, structures, dimensions, dialogs | **data pack** | no code, runs on all of the above except Velocity |
 
 Forge and NeoForge are different platforms since 1.20.2: mods for one do not load on the other. Sponge exists for its own API and
@@ -95,6 +96,8 @@ The first column works on both Paper and Folia, so a new plugin can use it from 
 | Paper 26.3 build 277 | 25 | no, 1.21.11 jar | yes | from the console | not looked at |
 | Paper 26.2 build 135 | 25 | no, 1.21.11 jar | yes | from the console | not looked at |
 | Purpur, NeoForge, Forge, Sponge | | not run | | | |
+
+Minestom is not in this table because SeasonCore was not ported to it. What was run there is in the [Minestom guide](minestom.md).
 
 The Folia test covers one player and commands from the console. It is not a load test.
 

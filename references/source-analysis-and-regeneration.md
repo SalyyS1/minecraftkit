@@ -15,7 +15,6 @@ Use only with local artifacts the user is authorized to analyze. Inputs remain r
 python <skill-root>/scripts/inventory_sources.py --bundle <bundle> --output <skill-root>/data/source-inventory.json
 python <skill-root>/scripts/inventory_sources.py --bundle <bundle> --output <skill-root>/data/source-inventory.json --verify
 python <skill-root>/scripts/extract_api.py --jars <bundle> --sources <bundle>/decompiled --output <skill-root>/data
-python <skill-root>/scripts/render_docs.py --data <skill-root>/data --docs <skill-root>/docs --web <skill-root>/web
 python <skill-root>/scripts/build_manifest.py <skill-root>
 python <skill-root>/scripts/inventory_sources.py --bundle <bundle> --output <skill-root>/data/source-inventory.json --verify
 python <skill-root>/scripts/validate_kit.py <skill-root>
@@ -31,9 +30,8 @@ Require:
 - zero class parser errors;
 - every included type/member has a stable ID;
 - all namespace exclusions are explicit;
-- docs and web counts reconcile with the API index;
 - generated files use UTF-8 and deterministic ordering;
-- a second clean render produces the same normalized hashes;
+- a second clean extraction produces the same normalized hashes;
 - input inventory verifies after all work.
 
 ## Semantic Review

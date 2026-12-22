@@ -1299,9 +1299,10 @@ class Kit:
             lines.append(f"{here} if score @s {ns}.hold matches {d['ticks']} at @s run function {ns}:fx/{d['effect']}")
         self.function("hook/hold", lines)
 
-    def screen(self, width=427, height=240, scale=2) -> Image.Image:
-        """The HUD on an empty screen of the size that 1280x720 has at GUI scale 3. Grey boxes are vanilla's hotbar, hearts and food."""
-        out = Image.new("RGBA", (width, height), (96, 118, 104, 255))
+    def screen(self, width=427, height=240, scale=2, ground=(96, 118, 104, 255)) -> Image.Image:
+        """The HUD on an empty screen of the size that 1280x720 has at GUI scale 3. Grey boxes are vanilla's hotbar, hearts and food.
+        ground: colour behind it; (0, 0, 0, 0) gives a layer that can be put on a picture of a map."""
+        out = Image.new("RGBA", (width, height), ground)
         for x, y, w, h in ((-91, 22, 182, 22), (-91, 39, 81, 9), (10, 39, 81, 9), (-91, 29, 182, 5)):
             out.paste((70, 74, 82, 255), (width // 2 + x, height - y, width // 2 + x + w, height - y + h))
         for im, x, part in self._screen:

@@ -13,13 +13,15 @@ if str(SCRIPTS) not in sys.path:
 
 import export_tools  # noqa: E402
 import mcp_server  # noqa: E402
+from tool_groups import CORE, SUPERSEDED  # noqa: E402
 
 
 class ExportToolsTests(unittest.TestCase):
     def test_groups_cover_every_tool_once(self) -> None:
         groups = export_tools.build_groups()
         names = [tool["name"] for group in groups for tool in group["tools"]]
-        self.assertEqual(sorted(names), sorted(tool["name"] for tool in mcp_server.TOOL_DEFINITIONS))
+        self.assertEqual(sorted(names), sorted({tool["name"] for tool in mcp_server.TOOL_DEFINITIONS} - set(SUPERSEDED)))
+        self.assertEqual({tool["name"] for group in groups for tool in group["tools"] if tool["core"]}, set(CORE))
         self.assertTrue(8 <= len(groups) <= 12)
 
     def test_a_tool_without_a_group_is_reported(self) -> None:

@@ -39,7 +39,18 @@ Three tones per surface: a main block (60 to 70 %), a close neighbour, an accent
 | `bands(("white_concrete", 6), ("red_concrete", 6), y0=)` | Painted stripes, string courses |
 | `weather(m, x1, y1, z1, x2, y2, z2, .25)` | Ageing a finished structure, more near the ground |
 
-`STYLES` are ready palettes. Change single fields with `style_of("harbour", wall=..., color="orange")`.
+`STYLES` are ready palettes (also `undersea` and `sunken` for halls below the sea). Change single fields with `style_of("harbour", wall=..., color="orange")`. A field takes a block, a `mix(...)` or, where it says family, a name without its ending (`spruce`, `prismarine_brick`):
+
+| Field | What it is | Field | What it is |
+|---|---|---|---|
+| `base` | plinth and foundation | `glass` | pane |
+| `wall`, `upper` | filling between the posts, below and above | `light` | a lantern that can hang, not a full block |
+| `frame` | posts and beams: a log, stem or pillar | `color` | wool colour of carpets, beds, banners |
+| `wood` (family) | doors, shutters, stairs; all twelve woods work | `furniture` (family) | wood of the furniture, default `wood` |
+| `roof`, `trim` (family) | roof; its edges and ridge | `hearth` (family) | chimney and fireplace |
+| `floor`, `lining` | floor; ceiling under the roof | `plants`, `snow` | tuple of potted plants; True for snow on the roof |
+
+Small parts (`market_stall`, `notice_board`, `bench`, `dock` ...) take `wood=` with any of the twelve woods.
 
 | Theme | Style | Ground and roads | Trees | Accent |
 |---|---|---|---|---|

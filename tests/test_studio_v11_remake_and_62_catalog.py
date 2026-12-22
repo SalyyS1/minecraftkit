@@ -291,9 +291,10 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
-    def test_v11_metadata_and_all_55_engines_importable(self) -> None:
+    def test_every_engine_file_is_listed_and_importable(self) -> None:
         self.assertEqual(studio_bridge.STUDIO_BRIDGE_VERSION, "11.2.0")
-        self.assertEqual(len(ENGINE_MODULES), 63)
+        files = {path.stem for path in (SCRIPTS / "studio_engines").glob("*.py")} - {"__init__"}
+        self.assertEqual(files, set(ENGINE_MODULES))
         for new_eng in (
             "omni_centennial_masters_v79",
             "omni_skin_shader",
@@ -303,34 +304,23 @@ class StudioV11RemakeAnd62CatalogTests(unittest.TestCase):
             "omni_anatomy_wings_v94",
             "omni_clean_humanoids_v95",
             "omni_clean_creatures_v95",
-            "omni_material_sculptor_v12",
-            "omni_bespoke_anim_v12",
             "omni_v12_exotic_icons_art",
             "omni_v12_exotic_portraits_dialog",
-            "omni_v13_vanilla_scale_proofs",
             "omni_mcmodels_pixel_ui_v14",
-            "omni_v14_kragan_tonal_and_subdiv",
-            "omni_v14_smooth_creatures_6",
-            "omni_pixelfx_engine",
-            "omni_exotic_pixelfx_vfx",
             "omni_exotic_cinematic_ui",
             "omni_exotic_cinematic_3d",
-            "omni_exotic_cinematic_2d",
             "omni_exotic_order_warrior",
             "omni_exotic_order_mage",
             "omni_exotic_order_ranger",
             "omni_exotic_order_rogue",
             "omni_exotic_order_druid",
             "omni_exotic_order_mystic",
-            "omni_exotic_icon16_exotic_azure_resonance_vial_16",
         ):
             self.assertIn(new_eng, ENGINE_MODULES)
         self.assertIn("mc_studio_remake_model", studio_bridge.TOOL_NAMES)
         for mod_name in ENGINE_MODULES:
             mod = load_engine(mod_name)
             self.assertIsNotNone(mod)
-        pfx = load_engine("omni_pixelfx_engine")
-        self.assertTrue(callable(getattr(pfx, "judge_pixelfx_effect", None)))
         omj = load_engine("omni_model_judge")
         self.assertTrue(callable(getattr(omj, "judge_ui_pack", None)))
 

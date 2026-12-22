@@ -158,7 +158,7 @@ def _build_synthetic_plugin_jar(path: Path) -> Path:
 class StudioMcpToolsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.server = mcp_server.MinecraftKitMcpServer(ROOT)
+        cls.server = mcp_server.MinecraftKitMcpServer(ROOT, tools="all")
 
     def _call_tool(self, name: str, arguments: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
         req = {
@@ -179,13 +179,24 @@ class StudioMcpToolsTests(unittest.TestCase):
         payload = json.loads(text_blocks[0]["text"])
         return payload, image_blocks, bool(result.get("isError", False))
 
+    def test_the_default_namespace_is_neutral_and_the_same_everywhere(self) -> None:
+        defaults = {
+            tool["name"]: schema["default"]
+            for tool in studio_bridge.TOOL_DEFINITIONS
+            for name, schema in tool["inputSchema"]["properties"].items()
+            if name in ("namespace", "ecosystem_namespace") and "default" in schema
+        }
+        self.assertGreaterEqual(len(defaults), 2)
+        self.assertEqual(set(defaults.values()), {"mypack"})
+        for engine in ("omni_blockbench_studio", "omni_sound_synth", "omni_voxel_sculptor"):
+            self.assertEqual(studio_bridge.load_engine(engine).NAMESPACE, "mypack", engine)
+
     def test_tools_list_exposes_all_14_studio_tools(self) -> None:
         resp = json.loads(
             self.server.handle_message(json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/list"})) or "{}"
         )
         tools = resp["result"]["tools"]
         names = {t["name"] for t in tools}
-        self.assertEqual(len(tools), 122)
         self.assertEqual(len(studio_bridge.TOOL_NAMES), 14)
         for expected in studio_bridge.TOOL_NAMES:
             self.assertIn(expected, names)
@@ -832,6 +843,8 @@ class StudioMcpToolsTests(unittest.TestCase):
             self.assertEqual(pack_res["sound_pack"]["sounds_json_rel"], "assets/omnisamp/sounds.json")
             with zipfile.ZipFile(pack_zip, "r") as zf:
                 names = set(zf.namelist())
+                foreign = [n for n in names if n.startswith("configs/") and b"omnistudio" in zf.read(n)]
+            self.assertEqual(foreign, [], "configs must use the namespace of the pack")
             ogg_files = [n for n in names if n.startswith("assets/omnisamp/sounds/") and n.endswith(".ogg")]
             cfg_files = [n for n in names if n.startswith("configs/") and n.endswith(".yml")]
             self.assertEqual(len(ogg_files), 46)

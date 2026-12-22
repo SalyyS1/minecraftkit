@@ -5,25 +5,26 @@ description: "Build, package, test, release, ship, or publish production Minecra
 
 # Minecraft Plugin Build And Shipping
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+
 Produce one tested jar for a stated server version, and publish exactly that file.
 
 ## Workflow
 
 1. Write down the server and its version, Java level, language, storage, other required plugins and where it will be
    published. Look versions up; never write one from memory.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from this source wrapper.
-   It must contain `SKILL.md` and `references/plugin-build-and-shipping.md`. If neither does, stop and name both paths.
-3. Load `<minecraftkit-root>/references/plugin-build-and-shipping.md`. Then only what the task needs:
+2. Load `KIT/references/plugin-build-and-shipping.md`. Then only what the task needs:
    - `references/kotlin-java-gradle.md`: build files, current versions, Kotlin, shading, NMS toolchain, CI;
    - `references/database-config-and-runtime.md`: config files, SQL, player data, threads, shutdown;
    - `references/release-publishing-checklist.md`: version numbers, checksums, marketplaces;
    - `references/core-platforms-and-versions.md`, `references/nms-and-mappings.md`,
      `references/resource-and-data-packs.md`: only for those subjects.
-4. New project: copy `showcase/paper-plugin-template` when the source checkout has it, and build it once before you
+3. New project: copy `showcase/paper-plugin-template` when the source checkout has it, and build it once before you
    change anything. Existing project: keep its structure and build it first.
-5. Write the feature. Keep rules free of Bukkit types and test them.
-6. Build, list the content of the jar, start it on the real server version, and use it.
-7. Publish that file with its SHA-256.
+4. Write the feature. Keep rules free of Bukkit types and test them.
+5. Build, list the content of the jar, start it on the real server version, and use it.
+6. Publish that file with its SHA-256.
 
 ## Report
 

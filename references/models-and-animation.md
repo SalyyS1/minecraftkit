@@ -86,36 +86,21 @@ Define caps for texture bytes/dimensions, cubes/meshes, bones, keyframes, animat
 
 Test static format validation, exporter reproducibility, exact runtime load, resource reload, animation transitions/interruptions, culling, transforms/pivots, hitbox separation, join/respawn/world change, unload/disable cleanup and fallback. For client mods, include renderer/shader/cosmetic compatibility.
 
-## Turnkey Blockbench 3D Studio MCP Tools
+## Tools In The Kit
 
-Use the built-in pure-Python studio tools (zero Blender dependency) for 1-call generation, bilingual prompt-to-3D compilation, 3D-pixel voxel sculpting, rendering, 7-axis judging, GeckoLib/Blockbench export, and geometry auditing:
+For a new, good-looking model follow `model-craft-playbook.md` and write it with `scripts/bbmodel_writer.py`. The tools below help around that work. They run through the MCP server or `python scripts/mckit.py tool run NAME --json '{...}'`; look up arguments with `tool find`.
 
-- **Compile any Vietnamese, Telex, Slang, Vinglish, or English prompt to a self-critiqued 3D model** (`mc_studio_prompt_to_3d`):
-  - Pass `{"prompt": "nu kiem vu tinh van", "style_school": "auto", "ensure_commercial_anims": true, "chroma_variants": ["crimson", "frost"], "max_rounds": 3, "target_score": 88.0, "render_gifs": true, "export_geckolib": false}` (supports SCHEMA_VERSION 11.0, 400 bilingual VI/Telex/Slang/Vinglish/EN prompt mappings across all 83 studio presets and 6 Creator Style Schools: `cinematic_boss`, `vanilla_plus`, `ornate_fantasy`, `chibi_plush`, `anime_figurine`, `animated_relic_64x`).
-  - Runs closed-loop Judge v8.0/v7.2 self-critique, ensures full 5-state boss/pet/mount or 7-clip Crop Physics animations, optionally synthesizes Oklch Chroma skin variants, guarantees 0 OBB overlaps and 0 coplanar Z-fights, writes `.bbmodel` + optional MC `.json` + turntable/action GIFs + optional GeckoLib 4 / AzureLib bundle, and embeds the contact PNG inline.
-- **Remake or de-jam any existing `.bbmodel`** (`mc_studio_remake_model`):
-  - Supports `mode="clean_dejam"` (Remaker v3 `dejam_overlapping_bricks` + tight socket weld preserving smooth Clean-Skin atlas), `mode="full_refactor"`, `mode="weld_only"`, and `mode="diagnose"`, plus optional `dejam_bricks=true`, scoring Before vs After with Judge v7.1/v7.2/v8.0 and R8 craft metrics.
-- **Sculpt 3D-pixel voxel models or carve custom tri-view blueprints** (`mc_studio_voxel_sculpt_3d`):
-  - List all 6 presets (`shrine_kitsune_mask_3dpixel`, `snow_bunny_plushie_3dpixel`, `jade_dragon_totem_3dpixel`, `celestial_moon_blade_3dpixel`, `royal_crown_halo_3dpixel`, `arcane_lantern_staff_3dpixel`): `{"action": "list"}`.
-  - Generate any preset with optional `palette_override`: `{"action": "generate", "asset_id": "shrine_kitsune_mask_3dpixel", "render_gifs": true}`.
-  - Carve custom 2D Front (XY), Side (ZY), and Top (XZ) ASCII pixel grids via 3D Visual Hull -> Greedy Rectangular Cuboids (0/0 OBB guarantee): `{"action": "carve_triview", "name": "jade_idol", "front_grid": [...], "side_grid": [...], "top_grid": [...], "palette_map": {"X": "#FFFFFF", "G": "gold_filigree"}}`.
-- **Judge 3D models (Judge v8.0 Clean-Skin + `OPAQUE_VFX_PLANE_ALPHA_WIPE` + v7.2 + R8 Craft), animated 2D sprite sheets (5 axes), or 2D UI packs (`judge_ui_pack`)** (`mc_studio_judge_model`):
-  - 3D mode: `{"mode": "3d", "model_path": "/path/to/model.bbmodel", "target_style_school": "chibi_plush", "strict_commercial": true}` returns 0..100 score, letter grade, 7 corpus-calibrated subscores, `human_calibrated_v80_score`, `v80_clean_skin_audit`, `OPAQUE_VFX_PLANE_ALPHA_WIPE` thin-plane audit, `human_calibrated_v72_score`, `v72_critic_calibrated_audit`, `v64_style_commercial` diagnostics, R8 `r8_craft_score`, concrete fix prescriptions, and an inline 2x2 multiview contact PNG.
-  - 2D mode: `{"mode": "2d", "sheet_path": "/path/to/sprite.png", "mcmeta_path": "/path/to/sprite.png.mcmeta"}` returns 0..100 score across 5 pixel-art axes plus an upscaled inline preview.
-  - UI mode: `{"mode": "ui", "pack_dir": "/path/to/ui_pack_dir"}` audits a 2D GUI/HUD/badge pack across 5 Oklab and pixel-art craft axes via `judge_ui_pack`.
-- **Export Blockbench Desktop plugin v3.0.0 (11 actions) & GeckoLib 4 / AzureLib bundles** (`mc_studio_export_bb_plugin`):
-  - Export the installable Blockbench Desktop plugin v3.0.0 (`omni_studio_bb_plugin.js`, 11 interactive actions including `omni_weld_and_fix_pivots`): `{"action": "plugin", "out_dir": "/path/to/out"}`.
-  - Convert any `.bbmodel` into a validated GeckoLib 4 / AzureLib bundle (`.geo.json`, `.animation.json`, diffuse + emissive textures): `{"action": "geckolib", "bbmodel_path": "/path/to/model.bbmodel"}` (or `action="both"`).
-- **List or generate all 83 flagship studio catalog presets (77 3D models + 6 UI packs)** (`mc_studio_generate_3d_asset`):
-  - List all 83 presets: `{"action": "list"}` across 6 Exotic Order weapons, 4 Exotic scenes/catapult, 8 Clean-Skin v9.6b Anatomy & Smooth-Skin flagships (incl. `celestial_blade_dancer_heroine` and `silverfang_fenrir_guardian`), bosses, hybrid bosses, Centennial v7.9 masters, R8 feathered masters, Next-Gen watertight masters, 6 Creator Style Schools, weapons/relics, furniture/crops/fishing, pets/mounts/cosmetics, 9 Kill Effects, 9 3D Scenes, and 6 Family 5 UI/HUD/Font packs.
-  - Generate with auto-validation and inline preview: `{"asset_id": "celestial_blade_dancer_heroine", "render_gifs": true, "gif_size": 384}`. Enforces 0 OBB overlaps and 0 coplanar Z-fights automatically.
-- **Render turntable, action, or multi-stage GIFs** (`mc_studio_render_blockbench_gifs`):
-  - Single `.bbmodel` or MC 3D `.json`: `{"model_path": "/path/to/model.bbmodel", "mode": "both", "clip": "attack", "frames": 24, "size": 384}`.
-  - Multi-stage crop/item progression: `{"mode": "stages", "stage_paths": ["stage_0.json", "stage_1.json", "stage_2.json", "stage_3.json"]}`.
-  - Embeds a 6-frame contact PNG directly in the MCP response for visual verification.
-- **Audit 3D geometry & texture realism** (`mc_studio_audit_3d_geometry`):
-  - Pass `model_path` (`.bbmodel` or `.json`) or inline `model_json` plus optional `texture_path`.
-  - Runs 15-axis 3D OBB SAT interpenetration detection, coplanar Z-fight detection, concentric `inflate` checks, vanilla MC JSON bounds/rotation checks, and Oklab/Jappa texture realism grading, returning offending cube pairs and actionable fix hints.
+| Need | Tool | Know before you use it |
+|---|---|---|
+| Overlapping cubes, flickering faces, sizes Minecraft rejects | `mc_studio_audit_3d_geometry` | names the cube pairs; run it on every model |
+| Turntable, animation or growth-stage preview | `mc_studio_render_blockbench_gifs` | also returns a contact sheet: look at it |
+| Compare two versions of a model | `mc_studio_judge_model` | fixed rules, not proof of beauty; use it for "better or worse", never as the goal |
+| Repair somebody's `.bbmodel`: floating cubes, pivots, texture scale | `mc_studio_remake_model` | works on a copy; start with `mode="diagnose"` |
+| Voxel figure from front, side and top drawings | `mc_studio_voxel_sculpt_3d` | good for totems, masks and idols; the drawings decide the quality |
+| Placeholder or starting point | `mc_studio_generate_3d_asset`, `mc_studio_prompt_to_3d` | ready-made presets (`action="list"`); the prompt tool only matches words to a preset. Tell the user when a result is a preset |
+| GeckoLib files, Blockbench plugin | `mc_studio_export_bb_plugin` | test the export in the real loader |
+
+A high score with a dull silhouette is still a dull model. Judge by the pictures, next to professional work.
 
 ## Primary References
 

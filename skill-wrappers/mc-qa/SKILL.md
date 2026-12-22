@@ -5,17 +5,19 @@ description: "Test a Minecraft plugin or server build end to end and give a pass
 
 # Plugin QA On A Real Server
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+
 A verdict needs evidence from a running server. Never report a pass for something that was only planned or simulated.
 
 ## Workflow
 
-1. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-2. Load `<minecraftkit-root>/references/end-to-end-qa-pipeline.md`. It has the check list, thresholds, the reasons behind them and the pitfalls.
-3. Get the jar, its dependencies, the exact Paper version and a sentence on what the plugin must do. Ask the user to accept the Minecraft EULA for the test server.
-4. Use `showcase/qa/qa.py` from the repository or the `season-qa.zip` download. The installed skill folder does not contain it.
-5. Write a scenario that uses the plugin's real features, with a server-side check for each. The default scenario only proves that the plugin loads and survives joins.
-6. Run it, open the HTML report, and quote the failing checks with method and line.
-7. Fix the cause and run the same command again. Do not raise a limit or drop a step to get a pass.
+1. Load `KIT/references/end-to-end-qa-pipeline.md`. It has the check list, thresholds, the reasons behind them and the pitfalls.
+2. Get the jar, its dependencies, the exact Paper version and a sentence on what the plugin must do. Ask the user to accept the Minecraft EULA for the test server.
+3. Use `showcase/qa/qa.py` from the repository or the `season-qa.zip` download. The installed skill folder does not contain it.
+4. Write a scenario that uses the plugin's real features, with a server-side check for each. The default scenario only proves that the plugin loads and survives joins.
+5. Run it, open the HTML report, and quote the failing checks with method and line.
+6. Fix the cause and run the same command again. Do not raise a limit or drop a step to get a pass.
 
 ## Safety
 

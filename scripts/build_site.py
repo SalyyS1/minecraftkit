@@ -39,6 +39,7 @@ GROUPS = [
         ("build", "summer", ["plugin-build-and-shipping.md", "kotlin-java-gradle.md", "database-config-and-runtime.md", "release-publishing-checklist.md"], {"en": "Plugin builds", "vi": "Build plugin"})]),
     ({"en": "Engine", "vi": "Lõi kỹ thuật"}, [
         ("core", "spring", ["core-platforms-and-versions.md"], {"en": "Platforms", "vi": "Nền tảng"}),
+        ("minestom", "spring", ["minestom.md"], {"en": "Minestom games", "vi": "Game Minestom"}),
         ("client", "summer", ["client-and-projection.md"], {"en": "Client view", "vi": "Hiển thị client"}),
         ("protocol", "winter", ["packets-and-protocols.md"], {"en": "Packets", "vi": "Packet"}),
         ("nms", "autumn", ["nms-and-mappings.md"], {"en": "NMS", "vi": "NMS"})]),
@@ -51,11 +52,11 @@ GROUPS = [
 SKILLS = [s for _, group in GROUPS for s in group]
 SEASONS = {"spring": {"en": "Spring", "vi": "Xuân"}, "summer": {"en": "Summer", "vi": "Hạ"}, "autumn": {"en": "Autumn", "vi": "Thu"}, "winter": {"en": "Winter", "vi": "Đông"}}
 T = {
-    "en": dict(start="Get started", showcase="Showcase", tools="MCP tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
-               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free with credit, also on servers that earn money. Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", guide_note="", next="Next", prev="Previous",
+    "en": dict(start="Get started", showcase="Showcase", tools="Tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
+               tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free with credit, also on servers that earn money. Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", core="Used most", guide_note="", next="Next", prev="Previous",
                skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", all="Every item is a real file you can download, install and change."),
-    "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ MCP", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
-               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
+    "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
+               tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", core="Hay dùng nhất", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
                skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái."),
 }
 FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=Dela+Gothic+One&amp;family=JetBrains+Mono&amp;display=swap"
@@ -187,7 +188,7 @@ class Page:
         return f'<figure><a href="{f}"><img src="{f}" alt="{alt}" width="1280" height="720"{"" if eager else " loading=lazy"} decoding="async"></a><figcaption>{alt}</figcaption></figure>'
 
     def files(self, d: dict, limit=99) -> str:
-        rows = (f'<li><a class="btn" href="{self.up}{f["file"]}" download>{E(self.t["download"])}</a><span><strong>{E(self.say(f["label"]))}</strong><small>{E(Path(f["file"]).name)}, {size_of(f["file"])}</small></span></li>' for f in d.get("files", [])[:limit])
+        rows = (f'<li><a class="btn" href="{f.get("url") or self.up + f["file"]}" download>{E(self.t["download"])}</a><span><strong>{E(self.say(f["label"]))}</strong><small>{E(Path(f["file"]).name)}, {f["size"] if f.get("url") else size_of(f["file"])}</small></span></li>' for f in d.get("files", [])[:limit])
         return f'<ul class="files">{"".join(rows)}</ul>'
 
     def cover(self, d: dict) -> str:
@@ -260,10 +261,18 @@ class Page:
         return self.shell(f"{active}.html", f"{title} | MCKit", intro[:155], body, active=active)
 
     def tools(self) -> str:
-        path, out = SITE / "tools.json", []
-        for group in json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []:
-            rows = "".join(f"<tr><td><code>{E(x['name'])}</code></td><td>{say_inline(x['description'])}</td></tr>" for x in group["tools"])
-            out.append(f'<details class="guide"><summary>{E(self.say(group["title"]))}<small>{len(group["tools"])}</small></summary><div class="wide" lang="en"><table><tbody>{rows}</tbody></table></div></details>')
+        path = SITE / "tools.json"
+        groups = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
+
+        def block(title, tools, is_open=False):
+            rows = "".join(f"<tr><td><code>{E(x['name'])}</code></td><td>{say_inline(x['description'])}</td></tr>" for x in tools)
+            return f'<details class="guide"{" open" if is_open else ""}><summary>{E(title)}<small>{len(tools)}</small></summary><div class="wide" lang="en"><table><tbody>{rows}</tbody></table></div></details>'
+        core = [x for g in groups for x in g["tools"] if x.get("core")]
+        out = [block(self.t["core"], core, is_open=True)] if core else []
+        for g in groups:
+            rest = [x for x in g["tools"] if not x.get("core")]
+            if rest:
+                out.append(block(self.say(g["title"]), rest))
         return f"<div>{''.join(out)}</div>"
 
     def home(self, data) -> str:
@@ -285,7 +294,7 @@ class Page:
         body = f"""<main id="main"><section class="tour"><div class="stick"><div aria-hidden="true">{words}</div><img class="still" src="{self.up}{c['still']}" alt="" loading="lazy"><div class="stage3d" data-map="{self.up}{c['map']}" aria-hidden="true"></div><div class="finder"></div></div><ol class="scenes">{scenes}</ol></section>
 <section class="wall"><header><h2>{s(c, 'wall')}</h2><p>{s(c, 'wall_lead')}</p></header>{art}<p class="more"><a href="showcase.html">{s(c, 'more')}</a></p></section>
 <section class="proof"><img src="{self.up}{proof['image']}" alt="" loading="lazy"><div><h2>{s(proof, 'title')}</h2><p>{s(proof, 'text')}</p><p><a href="{proof['href']}">{s(proof, 'link')}</a></p></div></section>
-<section class="end"><h2>{s(c, 'end')}</h2>{code('npx minecraftkit install --target claude')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
+<section class="end"><h2>{s(c, 'end')}</h2>{code('npx minecraftkit')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
 <script type="module" src="{self.up}landing.js"></script>"""
         page = self.shell("index.html", self.say(c["page"]), self.say(c["lead"]), body, season="spring")
         return page.replace("</head><body>", f'<link rel="stylesheet" href="{self.up}landing.css"></head><body class="landing">', 1)

@@ -398,7 +398,7 @@ class ModDevMcpTests(unittest.TestCase):
         return json.loads(raw)["result"]
 
     def test_tools_listed_and_callable(self) -> None:
-        server = mcp_server.MinecraftKitMcpServer()
+        server = mcp_server.MinecraftKitMcpServer(tools="all")
         listed = json.loads(server.handle_message(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})))
         names = [tool["name"] for tool in listed["result"]["tools"]]
         for name in ("mc_mod_resolve_toolchain", "mc_mod_generate_scaffold", "mc_mod_inspect_jar"):

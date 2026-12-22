@@ -5,17 +5,19 @@ description: "Use Minecraft server internals safely: NMS, CraftBukkit, Mojang ma
 
 # Minecraft NMS And Mappings
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+
 First prove that the public API cannot do it. Search the API jar of the exact version; memory is often years behind.
 
 ## Workflow
 
 1. Record every exact Minecraft version to support, the platform build and the Java version.
-2. Find the shared `minecraftkit` root: `../minecraftkit` next to this skill after installation, or `../..` in the source repository.
-3. Read `references/nms-and-mappings.md`.
-4. If the API can do it, use the API and stop.
-5. Otherwise build: an interface without server classes, one paperweight module per version, a plugin module that cannot see server classes.
-6. Choose the implementation by exact version, load it by name, run a self-test at startup, and fall back with one clear log line.
-7. Compile against every dev bundle and start every listed server. Also start one that is not listed.
+2. Read `references/nms-and-mappings.md`.
+3. If the API can do it, use the API and stop.
+4. Otherwise build: an interface without server classes, one paperweight module per version, a plugin module that cannot see server classes.
+5. Choose the implementation by exact version, load it by name, run a self-test at startup, and fall back with one clear log line.
+6. Compile against every dev bundle and start every listed server. Also start one that is not listed.
 
 Working example in the source repository: `showcase/nms` (NmsBridge, 1.21.11 and 26.3).
 

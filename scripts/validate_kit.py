@@ -1,4 +1,4 @@
-"""Validate MinecraftRPG Kit structure, catalogs, generated docs, and offline web data."""
+"""Validate the structure and catalogs of MCKit, in a repository checkout or in an installed copy."""
 
 from __future__ import annotations
 
@@ -21,88 +21,132 @@ from build_manifest import (
     TRACKED,
     build as build_release_manifest,
 )
-from render_ecosystem_web import build_payload as build_ecosystem_payload
-from build_docs_showcases import check as check_docs_showcases
+import api_index
 from validate_minecraftkit_catalogs import validate_minecraftkit
 from ecosystem_api_catalog import validate_catalog as validate_ecosystem_catalog
 
 
+# Files that every installed copy needs.
 REQUIRED = (
-    "SKILL.md", "README.md", "NOTICE.md", "LICENSE", "LICENSE-ASSETS", "manifest.json", "agents/openai.yaml",
-    "data/api-index.json", "data/api-coverage.json", "data/docs-manifest.json",
-    "data/source-inventory.json", "data/plugin-insights.json", "data/feature-catalog.json", "data/addon-ideas.json",
-    "data/minecraft-domain-catalog.json", "data/minecraft-version-catalog.json",
-    "data/minecraft-release-capabilities.json",
-    "data/github-source-catalog.json", "data/github-source-snapshot.json",
-    "docs/index.md", "docs/api/index.md", "docs/plugin-architecture-and-logic.md",
-    "docs/professional-engineering-patterns.md", "docs/rpg-feature-catalog.md",
-    "docs/original-addon-blueprints.md", "docs/agentkit-skill-design.md",
-    "docs/codex-claude-compatibility.md", "docs/research-methodology.md",
-    "docs/minecraft-ecosystem-api-atlas.md", "docs/plugin-engineering-handbook.md",
-    "web/index.html", "web/styles.css", "web/app.js", "web/data/manifest.js", "web/data/insights.js",
-    "web/ecosystem.html", "web/ecosystem.css", "web/ecosystem-app.js",
-    "web/ecosystem-renderers.js", "web/data/ecosystem.js",
-    "web/wiki.html", "web/shell.css", "web/shell.js",
-    "web/docs.html", "web/docs.css", "web/docs.js", "data/docs-showcases.json",
-    "web/assets/salyyy-minecraft-kit-logo.webp",
-    "references/api-lookup.md", "references/architecture-review.md",
-    "references/source-analysis-and-regeneration.md", "references/rpg-feature-design.md",
-    "references/addon-blueprint.md", "references/compatibility-and-safety.md",
-    "references/plugin-routing-index.md", "references/client-compatibility.md",
-    "references/core-platforms-and-versions.md", "references/packets-and-protocols.md",
-    "references/nms-and-mappings.md", "references/shaders-and-rendering.md",
-    "references/dialogs-and-client-actions.md", "references/client-and-projection.md",
-    "references/resource-and-data-packs.md", "references/map-building.md", "references/models-and-animation.md", "references/model-craft-playbook.md",
-    "references/upstream-source-catalog.md", "references/plugin-build-and-shipping.md",
-    "references/kotlin-java-gradle.md", "references/database-config-and-runtime.md",
-    "references/release-publishing-checklist.md",
-    "references/autonomous-bot-qa.md", "references/hosting-vps-sftp-ops.md",
-    "references/end-to-end-qa-pipeline.md", "references/unified-salyvn-toolchain.md",
-    "commands/mc/bot.md", "commands/mc/core.md", "commands/mc/rpg.md", "commands/mc/shader.md",
-    "commands/mc/dialog.md", "commands/mc/client.md", "commands/mc/pack.md",
-    "commands/mc/model.md", "commands/mc/protocol.md", "commands/mc/nms.md", "commands/mc/build.md",
-    "commands/mc/ops.md", "commands/mc/qa.md", "commands/mc/suite.md",
-    "skill-wrappers/mc-bot/SKILL.md", "skill-wrappers/mc-core/SKILL.md", "skill-wrappers/mc-rpg/SKILL.md",
-    "skill-wrappers/mc-shader/SKILL.md", "skill-wrappers/mc-dialog/SKILL.md",
-    "skill-wrappers/mc-client/SKILL.md", "skill-wrappers/mc-pack/SKILL.md",
-    "skill-wrappers/mc-model/SKILL.md", "skill-wrappers/mc-protocol/SKILL.md",
-    "skill-wrappers/mc-nms/SKILL.md", "skill-wrappers/mc-build/SKILL.md",
-    "skill-wrappers/mc-ops/SKILL.md", "skill-wrappers/mc-qa/SKILL.md", "skill-wrappers/mc-suite/SKILL.md", "skill-wrappers/mc-map/SKILL.md",
-    "data/model-craft-priors.json", "scripts/model_craft_check.py", "scripts/bbmodel_writer.py", "scripts/model_shots.py", "tests/test_model_craft_check.py",
-    "scripts/render_ecosystem_web.py", "tests/test_render_ecosystem_web.py",
-    "scripts/build_docs_showcases.py", "scripts/docs_showcase_support.py",
-    "scripts/install-global.ps1", "scripts/install-from-github.ps1",
-    "tests/test_install_layout.py", "tests/test_github_bootstrap_installer.py",
-    "tests/evals.json",
-    "references/map-types.md",
-    "scripts/map_carve.py",
-    "tests/test_map_carve.py",
+    "LICENSE",
+    "LICENSE-ASSETS",
+    "NOTICE.md",
+    "README.md",
+    "SKILL.md",
+    "agents/openai.yaml",
+    "commands/mc.md",
+    "commands/mc/bot.md",
+    "commands/mc/build.md",
+    "commands/mc/client.md",
+    "commands/mc/core.md",
+    "commands/mc/dialog.md",
+    "commands/mc/map.md",
+    "commands/mc/model.md",
+    "commands/mc/nms.md",
+    "commands/mc/ops.md",
+    "commands/mc/pack.md",
+    "commands/mc/protocol.md",
+    "commands/mc/qa.md",
+    "commands/mc/rpg.md",
+    "commands/mc/shader.md",
+    "commands/mc/suite.md",
+    "data/api-coverage.json",
+    "data/api-index.json",
+    "data/block-colors.json",
+    "data/block-states-1.21.11.json",
+    "data/core-shader-kit/default-font-widths.json",
     "data/dialog-examples/crypt.json",
     "data/dialog-examples/station.json",
     "data/dialog-examples/teahouse.json",
+    "data/github-source-catalog.json",
+    "data/github-source-snapshot.json",
+    "data/minecraft-domain-catalog.json",
+    "data/minecraft-release-capabilities.json",
+    "data/minecraft-version-catalog.json",
+    "data/model-craft-priors.json",
     "data/pack-example-desert-pirate.json",
-    "scripts/dialog_styles.py",
-    "scripts/map_render.py",
-    "commands/mc/map.md",
-    "data/block-colors.json",
-    "data/block-states-1.21.11.json",
+    "data/plugin-insights.json",
+    "docs/aseprite-resource-pack-pipeline.md",
+    "docs/custom-content-deploy.md",
+    "docs/index.md",
+    "docs/minecraft-ecosystem-api-atlas.md",
+    "docs/original-addon-blueprints.md",
+    "docs/plugin-architecture-and-logic.md",
+    "docs/plugin-engineering-handbook.md",
+    "docs/professional-engineering-patterns.md",
+    "docs/rpg-feature-catalog.md",
+    "manifest.json",
+    "references/addon-blueprint.md",
+    "references/api-lookup.md",
+    "references/architecture-review.md",
+    "references/autonomous-bot-qa.md",
+    "references/client-and-projection.md",
+    "references/client-compatibility.md",
+    "references/compatibility-and-safety.md",
+    "references/core-platforms-and-versions.md",
     "references/core-shader-effects.md",
+    "references/database-config-and-runtime.md",
     "references/dialog-skins.md",
+    "references/dialogs-and-client-actions.md",
+    "references/end-to-end-qa-pipeline.md",
     "references/gui-hud-and-vfx.md",
+    "references/hosting-vps-sftp-ops.md",
+    "references/kotlin-java-gradle.md",
+    "references/map-building.md",
     "references/map-detailing.md",
+    "references/map-types.md",
+    "references/model-craft-playbook.md",
+    "references/models-and-animation.md",
+    "references/nms-and-mappings.md",
+    "references/packets-and-protocols.md",
+    "references/plugin-build-and-shipping.md",
+    "references/plugin-routing-index.md",
+    "references/project-workflow.md",
+    "references/release-publishing-checklist.md",
+    "references/resource-and-data-packs.md",
+    "references/rpg-feature-design.md",
+    "references/shaders-and-rendering.md",
+    "references/source-analysis-and-regeneration.md",
+    "references/unified-salyvn-toolchain.md",
+    "references/upstream-source-catalog.md",
+    "scripts/api_index.py",
+    "scripts/bbmodel_writer.py",
     "scripts/bot_pool_env.py",
     "scripts/build_site.py",
     "scripts/core_shader_gl.py",
     "scripts/core_shader_kit.py",
     "scripts/dialog_kit.py",
     "scripts/dialog_render.py",
+    "scripts/dialog_styles.py",
     "scripts/dialog_validator.py",
+    "scripts/effect_sheets.py",
     "scripts/export_tools.py",
+    "scripts/install-from-github.ps1",
+    "scripts/install-global.ps1",
     "scripts/live_bot.py",
     "scripts/map_builder.py",
+    "scripts/map_carve.py",
     "scripts/map_details.py",
     "scripts/map_preview.py",
+    "scripts/map_render.py",
     "scripts/map_shots.py",
+    "scripts/mckit.py",
+    "scripts/mckit_build.py",
+    "scripts/mckit_check.py",
+    "scripts/mckit_deploy.py",
+    "scripts/mckit_figures.py",
+    "scripts/mckit_history.py",
+    "scripts/mckit_look.py",
+    "scripts/mckit_map_starter.py",
+    "scripts/mckit_prepare.py",
+    "scripts/mckit_project.py",
+    "scripts/mckit_quests.py",
+    "scripts/mckit_ship.py",
+    "scripts/mckit_starter.py",
+    "scripts/mckit_themes.py",
+    "scripts/mckit_try.py",
+    "scripts/model_craft_check.py",
+    "scripts/model_shots.py",
     "scripts/pack_armour.py",
     "scripts/pack_art.py",
     "scripts/pack_check.py",
@@ -113,22 +157,56 @@ REQUIRED = (
     "scripts/portrait_kit.py",
     "scripts/site_markdown.py",
     "scripts/tool_contract.py",
+    "scripts/tool_finder.py",
+    "scripts/tool_gateway.py",
+    "scripts/tool_groups.py",
     "scripts/tool_smoke.py",
+    "skill-wrappers/mc-bot/SKILL.md",
+    "skill-wrappers/mc-build/SKILL.md",
+    "skill-wrappers/mc-client/SKILL.md",
+    "skill-wrappers/mc-core/SKILL.md",
+    "skill-wrappers/mc-dialog/SKILL.md",
+    "skill-wrappers/mc-map/SKILL.md",
+    "skill-wrappers/mc-model/SKILL.md",
+    "skill-wrappers/mc-nms/SKILL.md",
+    "skill-wrappers/mc-ops/SKILL.md",
+    "skill-wrappers/mc-pack/SKILL.md",
+    "skill-wrappers/mc-protocol/SKILL.md",
+    "skill-wrappers/mc-qa/SKILL.md",
+    "skill-wrappers/mc-rpg/SKILL.md",
+    "skill-wrappers/mc-shader/SKILL.md",
+    "skill-wrappers/mc-suite/SKILL.md",
+)
+# Files that only a checkout has: the installers and the release archive leave them out.
+REPOSITORY_REQUIRED = (
+    "data/source-inventory.json",
+    "docs/maintainers/agentkit-skill-design.md",
+    "docs/maintainers/codex-claude-compatibility.md",
+    "docs/maintainers/research-methodology.md",
+    "tests/evals.json",
     "tests/test_core_shader_kit.py",
     "tests/test_dialog_kit.py",
     "tests/test_dialog_validator.py",
     "tests/test_export_tools.py",
+    "tests/test_github_bootstrap_installer.py",
     "tests/test_honest_results.py",
+    "tests/test_install_layout.py",
+    "tests/test_install_payload.py",
     "tests/test_map_builder.py",
+    "tests/test_map_carve.py",
     "tests/test_map_details.py",
+    "tests/test_mckit_deploy.py",
+    "tests/test_mckit_project.py",
+    "tests/test_model_craft_check.py",
     "tests/test_pack_check.py",
     "tests/test_pack_kit.py",
     "tests/test_season_qa.py",
     "tests/test_season_server_kit.py",
     "tests/test_site.py",
     "tests/test_tool_contract.py",
+    "tests/test_tool_gateway.py",
+    "tests/test_tool_groups.py",
     "tests/test_tool_smoke.py",
-    "data/core-shader-kit/default-font-widths.json",
 )
 
 ALLOWED_TOP_LEVEL_FILES = {"SKILL.md", "README.md", "README.vi.md", "NOTICE.md", "LICENSE", "LICENSE-ASSETS", "manifest.json"}
@@ -141,15 +219,16 @@ ALLOWED_DIRECTORY_EXTENSIONS = {
     "references": {".md"},
     "scripts": {".py", ".ps1"},
     "skill-wrappers": {".md"},
-    "tests": {".py", ".json"},
-    "web": {".html", ".css", ".js", ".webp"},
 }
+# File and folder names that are never installed, at any depth. npm/lib/posix-installer.js and
+# scripts/install-global.ps1 keep the same list; tests/test_install_payload.py compares them.
 EXCLUDED_DIRECTORY_NAMES = {
-    "dist", "npm", "bot", "bridge-plugin", "client-mod", "docker", "site", "showcase", "__pycache__", ".pytest_cache",
+    "dist", "npm", "bot", "bridge-plugin", "client-mod", "docker", "site", "showcase", "tests", "maintainers", "source-inventory.json",
+    "node_modules", "__pycache__", ".pytest_cache",
     ".git", ".github", ".gitignore", ".gitattributes",
     "Dockerfile", "glama.json", "smithery.yaml", "server.json",
 }
-EXCLUDED_DIRECTORY_PREFIXES = (".api-stage-", ".web-stage-", ".minecraft-rpg-kit-stage-", ".minecraftkit-stage-")
+EXCLUDED_DIRECTORY_PREFIXES = (".api-stage-", ".web-stage-", ".minecraft-rpg-kit-stage-", ".minecraftkit-stage-", ".minecraftkit-commands-stage-")
 FORBIDDEN_SOURCE_EXTENSIONS = {".class", ".dex", ".groovy", ".jar", ".java", ".kt", ".kts", ".scala"}
 FORBIDDEN_SOURCE_DIRECTORIES = {"decomp", "decompiled", "decompiled-source", "decompiled-sources"}
 RELEASE_TOP_LEVEL_KEYS = {
@@ -246,13 +325,6 @@ def frontmatter(text: str) -> dict[str, str]:
     return result
 
 
-def parse_assignment(path: Path, prefix: str) -> Any:
-    text = path.read_text(encoding="utf-8").strip()
-    if not text.startswith(prefix) or not text.endswith(";"):
-        raise ValueError(f"Invalid JavaScript data assignment: {path}")
-    return json.loads(text[len(prefix):-1], parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
-
-
 def strictly_equal(actual: Any, expected: Any) -> bool:
     if type(actual) is not type(expected):
         return False
@@ -313,7 +385,8 @@ def validate_release_manifest(root: Path, release: Any, expected: dict[str, Any]
 
 def validate(root: Path) -> list[str]:
     errors: list[str] = []
-    for relative in REQUIRED:
+    in_repository = (root / "tests").is_dir()
+    for relative in REQUIRED + (REPOSITORY_REQUIRED if in_repository else ()):
         if not (root / relative).is_file():
             errors.append(f"missing required file: {relative}")
     if errors:
@@ -346,13 +419,10 @@ def validate(root: Path) -> list[str]:
             errors.append(f"broken SKILL.md link: {target}")
 
     try:
-        api = strict_json(root / "data/api-index.json")
+        api = api_index.expand(strict_json(root / "data/api-index.json"))
         coverage_doc = strict_json(root / "data/api-coverage.json")
-        docs_manifest = strict_json(root / "data/docs-manifest.json")
-        source = strict_json(root / "data/source-inventory.json")
+        source = strict_json(root / "data/source-inventory.json") if in_repository else None
         insights = strict_json(root / "data/plugin-insights.json")
-        features = strict_json(root / "data/feature-catalog.json")
-        addons = strict_json(root / "data/addon-ideas.json")
         release = strict_json(root / "manifest.json")
     except (OSError, UnicodeError, ValueError, json.JSONDecodeError) as error:
         return errors + [f"JSON validation failed: {error}"]
@@ -360,11 +430,7 @@ def validate(root: Path) -> list[str]:
     named_documents = {
         "api-index.json": api,
         "api-coverage.json": coverage_doc,
-        "docs-manifest.json": docs_manifest,
-        "source-inventory.json": source,
         "plugin-insights.json": insights,
-        "feature-catalog.json": features,
-        "addon-ideas.json": addons,
     }
     invalid_documents = [name for name, document in named_documents.items() if not isinstance(document, dict)]
     if invalid_documents:
@@ -376,11 +442,9 @@ def validate(root: Path) -> list[str]:
         if not isinstance(plugins, list) or not isinstance(coverage, list):
             raise TypeError("API and coverage plugins must be arrays")
         insight_plugins = insights["plugins"]
-        feature_domains = features["domains"]
-        addon_ideas = addons["ideas"]
-        if not all(isinstance(value, list) for value in (insight_plugins, feature_domains, addon_ideas)):
-            raise TypeError("insights, feature domains, and addon ideas must be arrays")
-        if not all(isinstance(item, dict) for item in coverage + plugins + insight_plugins + feature_domains + addon_ideas):
+        if not isinstance(insight_plugins, list):
+            raise TypeError("plugin insights must be an array")
+        if not all(isinstance(item, dict) for item in coverage + plugins + insight_plugins):
             raise TypeError("catalog array entries must be objects")
         if len(plugins) != 10 or len(coverage) != 10:
             errors.append("API and coverage must each contain 10 plugins")
@@ -412,90 +476,17 @@ def validate(root: Path) -> list[str]:
             errors.append(f"catalog counts changed: {(all_types, all_members, owned_types, owned_members)}")
         if {item["name"] for item in plugins} != {item["plugin"] for item in coverage}:
             errors.append("API and coverage plugin names differ")
-        if len(insight_plugins) != 10 or len(feature_domains) < 10 or len(addon_ideas) < 20:
-            errors.append("curated plugin/features/addon coverage is incomplete")
-        if source.get("jar_count") != 10 or source.get("decompiled_root_count") != 10 or source.get("decompiled_file_count") != 11490:
+        if len(insight_plugins) != 10:
+            errors.append("curated plugin coverage is incomplete")
+        if source is not None and (source.get("jar_count") != 10 or source.get("decompiled_root_count") != 10 or source.get("decompiled_file_count") != 11490):
             errors.append("source inventory counts are incomplete")
     except (AttributeError, IndexError, KeyError, TypeError) as error:
         return errors + [f"catalog schema invalid: {type(error).__name__}: {error}"]
 
-    try:
-        documented_plugins = docs_manifest["plugins"]
-        if not isinstance(documented_plugins, dict):
-            raise TypeError("docs-manifest plugins must be an object")
-        shard_count = sum(len(value) for value in documented_plugins.values())
-        if shard_count != 965:
-            errors.append(f"expected 965 API shards, got {shard_count}")
-        for plugin_name, shards in documented_plugins.items():
-            plugin_dir = next((path for path in (root / "docs/api").iterdir() if path.is_dir() and (path / "index.md").is_file() and plugin_name in (path / "index.md").read_text(encoding="utf-8", errors="ignore")[:200]), None)
-            if plugin_dir is None:
-                errors.append(f"missing API directory for {plugin_name}")
-                continue
-            for shard in shards:
-                shard_path = safe_posix_descendant(plugin_dir, shard["file"])
-                if not shard_path.is_file():
-                    errors.append(f"missing API shard: {plugin_name}/{shard['file']}")
-    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
-        errors.append(f"docs manifest schema invalid: {type(error).__name__}: {error}")
     for path in (root / "docs").rglob("*.md"):
         if len(path.read_text(encoding="utf-8").splitlines()) > 800:
             errors.append(f"documentation exceeds 800 lines: {path.relative_to(root)}")
 
-    try:
-        web_manifest = parse_assignment(root / "web/data/manifest.js", "window.MinecraftRPGManifest=")
-        web_insights = parse_assignment(root / "web/data/insights.js", "window.MinecraftRPGInsights=")
-        web_ecosystem = parse_assignment(root / "web/data/ecosystem.js", "window.MinecraftKitEcosystem=")
-        if len(web_manifest.get("plugins", [])) != 10 or not web_manifest.get("insightsFile"):
-            errors.append("web manifest is incomplete")
-        if web_insights.get("stats", {}).get("totalMembers") != 41887:
-            errors.append("web insight counts do not reconcile")
-        if len(web_ecosystem.get("domains", [])) != 15:
-            errors.append("ecosystem web domain count does not reconcile")
-        if len(web_ecosystem.get("sources", [])) != 103:
-            errors.append("ecosystem web source count does not reconcile")
-        versions = web_ecosystem.get("versions", {})
-        if versions.get("versionCount") != 901 or len(versions.get("history", [])) != 901:
-            errors.append("ecosystem web version count does not reconcile")
-        release_capabilities = web_ecosystem.get("releaseCapabilities", {})
-        if len(release_capabilities.get("releases", [])) != 1 or release_capabilities["releases"][0].get("id") != "26.2":
-            errors.append("ecosystem web release capability profile does not reconcile")
-        expected_ecosystem = build_ecosystem_payload(
-            strict_json(root / "data/minecraft-domain-catalog.json"),
-            strict_json(root / "data/github-source-catalog.json"),
-            strict_json(root / "data/github-source-snapshot.json"),
-            strict_json(root / "data/minecraft-version-catalog.json"),
-            strict_json(root / "data/minecraft-release-capabilities.json"),
-            source_catalog_sha256=digest(root / "data/github-source-catalog.json"),
-            release_capabilities_sha256=digest(root / "data/minecraft-release-capabilities.json"),
-        )
-        if not strictly_equal(web_ecosystem, expected_ecosystem):
-            errors.append("ecosystem web payload is stale or differs from its source catalogs")
-        for plugin in web_manifest.get("plugins", []):
-            plugin_path = safe_posix_descendant(root / "web", plugin["file"])
-            if not plugin_path.is_file():
-                errors.append(f"missing web plugin shard: {plugin['file']}")
-    except (AttributeError, IndexError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-        errors.append(f"web data validation failed: {error}")
-    web_text = "\n".join(
-        (root / "web" / name).read_text(encoding="utf-8")
-        for name in (
-            "index.html", "styles.css", "app.js", "ecosystem.html",
-            "ecosystem.css", "ecosystem-app.js", "ecosystem-renderers.js", "shell.css", "shell.js",
-            "wiki.html",
-            "playground.html", "playground.css", "playground.js",
-            "showcase.html", "showcase.css", "showcase.js",
-            # docs.html is excluded on purpose: it links out to the GitHub repo and npm page.
-            "docs.css", "docs.js",
-        )
-    )
-    if re.search(r"https?://|\bfetch\s*\(", web_text, re.IGNORECASE):
-        errors.append("offline web contains a remote URL or fetch call")
-    for safe_js in ("web/playground.js", "web/showcase.js", "web/docs.js"):
-        js_runtime = (root / safe_js).read_text(encoding="utf-8")
-        if re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(", js_runtime):
-            errors.append(f"{safe_js} contains an unsafe DOM or evaluation sink")
-
-    errors.extend(f"docs showcases: {problem}" for problem in check_docs_showcases(root))
     errors.extend(validate_minecraftkit(root))
     errors.extend(validate_ecosystem_catalog(root))
 
@@ -525,7 +516,6 @@ def main() -> int:
             print(f"- {error}")
         return 1
     print("MCKit validation: PASS")
-    print("10 domains; 10 deep RPG plugins; 4,947 plugin-owned types; 41,887 members; 965 API shards")
     return 0
 
 

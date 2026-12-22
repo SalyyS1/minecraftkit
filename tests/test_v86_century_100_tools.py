@@ -97,7 +97,7 @@ permissions:
         self.assertEqual(sc_nogo["blocker_count"], 2)
 
     def test_mcp_century_100th_tool_attaches_inline_png(self) -> None:
-        server = MinecraftKitMcpServer(root=ROOT)
+        server = MinecraftKitMcpServer(root=ROOT, tools="all")
         tools = json.loads(server.handle_message(json.dumps({
             "jsonrpc": "2.0", "id": 1000, "method": "tools/list",
         })) or "{}")["result"]["tools"]

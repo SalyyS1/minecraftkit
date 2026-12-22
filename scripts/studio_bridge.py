@@ -230,7 +230,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Build one of the kit's ready-made models (weapons, creatures, furniture, pets, effects, scenes) or "
             "UI packs as .bbmodel with textures and preview GIFs. Use action='list' to see all presets. Returns "
-            "file paths, geometry checks and a preview. Needs the Python packages numpy, pillow and pyyaml."
+            "file paths, geometry checks and a preview."
         ),
         "inputSchema": {
             "type": "object",
@@ -268,7 +268,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "ecosystem_namespace": {
                     "type": "string",
-                    "default": "omnistudio",
+                    "default": "mypack",
                     "description": "Namespace used in those sample configs.",
                 },
                 "render_gifs": {
@@ -305,8 +305,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "title": "Render a model as GIF",
         "description": (
             "Render a Blockbench .bbmodel or Minecraft model JSON as a turntable GIF, an animation GIF or a "
-            "growth-stage GIF, without Blockbench. Returns file paths and a contact sheet. Needs the Python "
-            "packages numpy and pillow."
+            "growth-stage GIF, without Blockbench. Returns file paths and a contact sheet."
         ),
         "inputSchema": {
             "type": "object",
@@ -371,8 +370,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "title": "Check a model's geometry",
         "description": (
             "Check a .bbmodel or Minecraft model JSON for overlapping cubes, flickering faces and sizes or "
-            "rotations that Minecraft rejects. Returns the cube pairs at fault and how to fix them. Needs the "
-            "Python packages numpy, pillow and pyyaml."
+            "rotations that Minecraft rejects. Returns the cube pairs at fault and how to fix them."
         ),
         "inputSchema": {
             "type": "object",
@@ -417,8 +415,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "title": "Generate a pixel-art sprite or UI pack",
         "description": (
             "Generate a 16x16 or 32x32 item sprite, one of the kit's animated sprites, or a ready-made GUI, HUD "
-            "or font pack. Use preset='list' to see all choices. Returns file paths and a preview. Needs the "
-            "Python packages numpy, pillow and pyyaml."
+            "or font pack. Use preset='list' to see all choices. Returns file paths and a preview."
         ),
         "inputSchema": {
             "type": "object",
@@ -511,7 +508,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Zip a folder of generated or own assets into a resource pack that loads on 1.21.4 and newer, and "
             "check it. Can add sample sounds and plugin configs. Returns the zip path, SHA-1, SHA-256 and any "
-            "errors. Needs the Python packages numpy, pillow and pyyaml."
+            "errors."
         ),
         "inputSchema": {
             "type": "object",
@@ -526,12 +523,12 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "namespace": {
                     "type": "string",
-                    "default": "omnisamp",
+                    "default": "mypack",
                     "description": "Resource namespace for the items.",
                 },
                 "pack_name": {
                     "type": "string",
-                    "default": "OmniStudio-ResourcePack",
+                    "default": "MyPack",
                     "description": "Name of the pack.",
                 },
                 "version": {
@@ -541,7 +538,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "description": {
                     "type": "string",
-                    "default": "Dual-Era Minecraft Resource Pack (MC 1.21.4-26.3+)",
+                    "default": "Resource pack for Minecraft 1.21.4 and newer",
                     "description": "Text for pack.mcmeta.",
                 },
                 "include_plugin_snippets": {
@@ -622,9 +619,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "name": "mc_world_patch_anvil_mca",
         "title": "Inspect or edit region files",
         "description": (
-            "Show what is inside .mca region files, or replace blocks, fill a box or delete chunks in them. "
-            "Edits are only previewed unless dry_run=false; stop the server first. Returns statistics or the "
-            "changes made. Needs the Python packages numpy, nbtlib and pyyaml."
+            "Show what is inside .mca region files, or replace blocks, fill a box or delete chunks in them. Edits"
+            " are only previewed unless dry_run=false; stop the server first. Returns statistics or the changes "
+            "made."
         ),
         "inputSchema": {
             "type": "object",
@@ -702,7 +699,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "title": "Read a Spark profile file",
         "description": (
             "Read a .sparkprofile file, a Spark JSON export or a server log and report the busiest threads, "
-            "methods and plugins with tuning advice. Needs the Python packages numpy, nbtlib and pyyaml."
+            "methods and plugins with tuning advice."
         ),
         "inputSchema": {
             "type": "object",
@@ -729,8 +726,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "title": "Format a plugin listing for each marketplace",
         "description": (
             "Turn one Markdown listing into the formats of BuiltByBit, SpigotMC, Hangar, Modrinth, GitHub and "
-            "Discord and check their limits. Nothing is published. Returns texts or file paths, and problems. "
-            "Needs the Python package pyyaml."
+            "Discord and check their limits. Nothing is published. Returns texts or file paths, and problems."
         ),
         "inputSchema": {
             "type": "object",
@@ -789,7 +785,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Pick and adjust the ready-made model that best fits an English or Vietnamese sentence. It matches "
             "keywords to presets and does not design new shapes. Returns the .bbmodel, a quality score and a "
-            "preview. Needs the Python packages numpy, pillow and pyyaml."
+            "preview."
         ),
         "inputSchema": {
             "type": "object",
@@ -874,9 +870,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "name": "mc_studio_voxel_sculpt_3d",
         "title": "Build a voxel model",
         "description": (
-            "Build a voxel-style model from a preset, or carve one from front, side and top drawings made of "
-            "text rows. Use action='list' to see the presets. Returns the model files, a score and a preview. "
-            "Needs the Python packages numpy, pillow and pyyaml."
+            "Build a voxel-style model from a preset, or carve one from front, side and top drawings made of text"
+            " rows. Use action='list' to see the presets. Returns the model files, a score and a preview."
         ),
         "inputSchema": {
             "type": "object",
@@ -974,7 +969,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Score a 3D model, an animated sprite or a UI pack folder with fixed rules for shape, texture, "
             "animation and geometry. Use the score to compare versions, not as proof of beauty. Returns scores "
-            "and what to improve. Needs the Python packages numpy and pillow."
+            "and what to improve."
         ),
         "inputSchema": {
             "type": "object",
@@ -1090,7 +1085,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": (
             "Find or fix problems in a .bbmodel: floating cubes, overlaps, flickering faces, wrong pivots and "
             "uneven texture scale. The source file is not changed. Returns what was done and scores before and "
-            "after. Needs the Python packages numpy and pillow."
+            "after."
         ),
         "inputSchema": {
             "type": "object",
@@ -1287,7 +1282,7 @@ def _handle_generate_3d_asset(args: dict[str, Any]) -> tuple[dict[str, Any], lis
     attach_preview = _opt_bool(args, "attach_preview", True)
     watertight_remake = _opt_bool(args, "watertight_remake", False)
     compile_ecosystem = _opt_bool(args, "compile_ecosystem_configs", False)
-    ecosystem_namespace = (_opt_str(args, "ecosystem_namespace", "omnistudio") or "omnistudio").strip().lower()
+    ecosystem_namespace = (_opt_str(args, "ecosystem_namespace", "mypack") or "mypack").strip().lower()
     out_dir = _resolve_out_dir(_opt_str(args, "out_dir"), f"mckit-3d-{asset_id}-")
 
     if asset_id in UI_PACK_ENUM:
@@ -1944,11 +1939,11 @@ def _handle_compile_multiversion_pack(args: dict[str, Any]) -> tuple[dict[str, A
     if not src_root.is_dir():
         raise FileNotFoundError(f"Asset directory does not exist: {src_root}")
 
-    namespace = (_opt_str(args, "namespace", "omnisamp") or "omnisamp").strip().lower()
+    namespace = (_opt_str(args, "namespace", "mypack") or "mypack").strip().lower()
     opp.validate_namespace(namespace)
-    pack_name = _opt_str(args, "pack_name", "OmniStudio-ResourcePack") or "OmniStudio-ResourcePack"
+    pack_name = _opt_str(args, "pack_name", "MyPack") or "MyPack"
     version = _opt_str(args, "version", "1.0.0") or "1.0.0"
-    description = _opt_str(args, "description", "Dual-Era Minecraft Resource Pack (MC 1.21.4-26.3+)") or ""
+    description = _opt_str(args, "description", "Resource pack for Minecraft 1.21.4 and newer") or ""
     include_snippets = _opt_bool(args, "include_plugin_snippets", True)
     bundle_server_configs = _opt_bool(args, "bundle_server_configs", False)
     configs_out_dir_str = _opt_str(args, "configs_out_dir")
@@ -2048,8 +2043,9 @@ def _handle_compile_multiversion_pack(args: dict[str, Any]) -> tuple[dict[str, A
             jp = adir / f"{spec.asset_id}.json"
             if jp.is_file():
                 mc_text = jp.read_text(encoding="utf-8")
-                if namespace != obs.NAMESPACE:
-                    mc_text = mc_text.replace(f'"{obs.NAMESPACE}:', f'"{namespace}:')
+                # Models made with an older release carry one of the old default names.
+                for old in (obs.NAMESPACE, "omnistudio", "omnisamp"):
+                    mc_text = mc_text.replace(f'"{old}:', f'"{namespace}:')
                 files_map[f"assets/{namespace}/models/item/{spec.asset_id}.json"] = mc_text.encode("utf-8")
                 if spec.has_anim_texture and (adir / f"{spec.asset_id}_anim.png").is_file():
                     files_map[f"assets/{namespace}/textures/item/{spec.asset_id}.png"] = (
@@ -2152,7 +2148,7 @@ def _handle_compile_multiversion_pack(args: dict[str, Any]) -> tuple[dict[str, A
             "schema_version": sp_res.get("schema_version"),
         }
 
-    # 6. Optional 11 turnkey enterprise server YAML configs (MythicMobs, ModelEngine v4, MCPets,
+    # 6. Optional server configs (MythicMobs, ModelEngine v4, MCPets,
     #    Nexo, ItemsAdder, CraftEngine, CustomCrops, BetterHUD, TAB, HMCCosmetics + README_INSTALL.txt).
     server_configs_summary: dict[str, Any] | None = None
     if bundle_server_configs:
@@ -2177,6 +2173,7 @@ def _handle_compile_multiversion_pack(args: dict[str, Any]) -> tuple[dict[str, A
             include_enterprise_configs=True,
             config_prefix="configs",
             custom_sound_count=custom_sound_count,
+            namespace=namespace,
         )
         for yitem in cfg_res["yaml_files"]:
             files_map[yitem["rel_path"]] = Path(yitem["abs_path"]).read_bytes()
@@ -3577,7 +3574,7 @@ _DISPATCH = {
 
 
 def call_tool(tool_name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[str, str]], bool]:
-    """Dispatch one turnkey studio/devtest/ops/publish MCP tool call."""
+    """Run one studio, devtest, ops or publish tool."""
     handler = _DISPATCH.get(tool_name)
     if handler is None:
         raise ValueError(f"Unknown studio bridge tool: {tool_name}")

@@ -5,6 +5,7 @@ How to structure, describe, check and release a Paper plugin. Load this first fo
 - [Kotlin, Java, and Gradle](kotlin-java-gradle.md): build files, versions, shading, NMS toolchain
 - [Database, configuration, and runtime](database-config-and-runtime.md): config files, SQL, threads, shutdown
 - [Release and publishing checklist](release-publishing-checklist.md): versions, CI, marketplaces
+- [Plugin engineering handbook](../docs/plugin-engineering-handbook.md): the same decisions for a large or long-lived plugin
 
 A complete project that follows this page: `showcase/paper-plugin-template` (one module) and `showcase/rpg`
 (four modules, two plugins). Start from the template instead of typing a build file from memory.

@@ -13,7 +13,7 @@ from typing import Any
 
 SCHEMA_VERSION = 2
 KIT_NAME = "minecraftkit"
-KIT_VERSION = "12.0.0"
+KIT_VERSION = "13.0.0"
 RESEARCH_DATE = "2026-07-15"
 INSTALL_TARGETS = {
     "codex": {
@@ -27,13 +27,9 @@ INSTALL_TARGETS = {
     },
 }
 TRACKED = (
-    "data/source-inventory.json",
     "data/api-index.json",
     "data/api-coverage.json",
-    "data/docs-manifest.json",
     "data/plugin-insights.json",
-    "data/feature-catalog.json",
-    "data/addon-ideas.json",
     "data/minecraft-domain-catalog.json",
     "data/minecraft-version-catalog.json",
     "data/minecraft-release-capabilities.json",
@@ -42,20 +38,9 @@ TRACKED = (
     "data/ecosystem-api-index.json",
     "data/ecosystem-api-sources.json",
     "data/model-craft-priors.json",
-    "web/data/manifest.js",
-    "web/data/insights.js",
-    "web/data/ecosystem.js",
-    "web/index.html",
-    "web/styles.css",
-    "web/ecosystem.html",
-    "web/ecosystem.css",
-    "web/ecosystem-app.js",
-    "web/ecosystem-renderers.js",
     "docs/plugin-engineering-handbook.md",
     "scripts/install-global.ps1",
     "scripts/install-from-github.ps1",
-    "tests/test_install_layout.py",
-    "tests/test_github_bootstrap_installer.py",
 )
 
 
@@ -90,8 +75,6 @@ def build(root: Path) -> dict[str, Any]:
     root = root.resolve()
     coverage = load(root / "data" / "api-coverage.json")["plugins"]
     insights = {item["name"]: item for item in load(root / "data" / "plugin-insights.json")["plugins"]}
-    source = load(root / "data" / "source-inventory.json")
-    addons = load(root / "data" / "addon-ideas.json")["ideas"]
     domains = load(root / "data" / "minecraft-domain-catalog.json")["domains"]
     versions = load(root / "data" / "minecraft-version-catalog.json")
     release_capabilities = load(root / "data" / "minecraft-release-capabilities.json")["releases"]
@@ -126,8 +109,6 @@ def build(root: Path) -> dict[str, Any]:
             "all_namespace_types": sum(item["published_types"] for item in coverage),
             "all_namespace_members": sum(item["published_members"] for item in coverage),
             "parse_errors": sum(len(item["parse_errors"]) for item in coverage),
-            "addon_ideas": len(addons),
-            "decompiled_files_inventoried": source["decompiled_file_count"],
             "minecraft_domains": len(domains),
             "upstream_sources": upstream_sources["source_count"],
             "minecraft_versions": versions["version_count"],
@@ -148,7 +129,7 @@ def main() -> int:
     root = args.root.resolve()
     manifest = build(root)
     atomic_write_text(root / "manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
-    print(f"Built manifest for {manifest['catalog']['plugin_count']} plugins and {manifest['catalog']['addon_ideas']} addon ideas")
+    print(f"Built manifest for {manifest['catalog']['plugin_count']} plugins")
     return 0
 
 

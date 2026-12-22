@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import spigot_bukkit_auditor
+
 
 def _extract_int(text: str, key: str) -> int | None:
     m = re.search(rf"(?im)^\s*{re.escape(key)}\s*[:=]\s*(-?\d+)\b", text)
@@ -161,6 +163,11 @@ def audit_paper_server_config(
             "remediation": "Set chunks.prevent-moving-into-unloaded-chunks: true in paper-world-defaults.yml.",
         })
         patches.append("paper-world-defaults.yml -> chunks.prevent-moving-into-unloaded-chunks: true")
+
+    # Activation ranges, merge radii, spawn range and BungeeCord mode; spawn limits are judged above.
+    for finding in spigot_bukkit_auditor.audit_bukkit_spigot_yml(config_text)["findings"]:
+        if finding["rule_id"] != "SPG-001":
+            findings.append({**finding, "severity": "high" if finding["severity"] == "error" else "medium"})
 
     crit = sum(1 for f in findings if f["severity"] == "critical")
     high = sum(1 for f in findings if f["severity"] == "high")

@@ -526,7 +526,7 @@ class SecurityHardeningTests(unittest.TestCase):
 
 class McpWiringTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.server = MinecraftKitMcpServer(root=ROOT)
+        self.server = MinecraftKitMcpServer(root=ROOT, tools="all")
 
     def call(self, name: str, arguments: dict) -> dict:
         raw = self.server.handle_message(json.dumps({

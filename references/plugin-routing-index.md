@@ -1,6 +1,7 @@
 # Plugin Routing Index
 
 Choose the plugin that already owns the requested domain, then integrate through its strongest boundary.
+How each of them works inside: [plugin architecture and logic](../docs/plugin-architecture-and-logic.md).
 
 | Domain | Primary plugin | Strongest reviewed boundaries |
 |---|---|---|

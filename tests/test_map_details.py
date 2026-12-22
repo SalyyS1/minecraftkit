@@ -267,5 +267,24 @@ class GuideTest(unittest.TestCase):
         self.assertTrue(out.getvalue().startswith("[] []"), out.getvalue()[:400])
 
 
+class WoodKinds(unittest.TestCase):
+    """Every part that takes a wood works with all twelve kinds, also with stems (warped, crimson) and bamboo."""
+
+    def test_every_wood(self):
+        import map_details as d
+        from map_builder import Map
+        for wood in ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "bamboo", "crimson", "warped"):
+            with self.subTest(wood=wood):
+                m = Map(60, 24, 60)
+                m.box(-30, 0, -30, 29, 3, 29, "stone")
+                d.market_stall(m, -20, -20, wood=wood, goods="fish"), d.notice_board(m, -10, -20, wood=wood, lines=(("a",), ("b",)))
+                d.bench(m, 0, -20, wood=wood, back=True), d.picnic(m, 10, -20, wood=wood), d.cart(m, 20, -20, wood=wood), d.signpost(m, -20, -8, texts=("<A", ">B"), wood=wood)
+                d.flagpole(m, -10, -8, wood=wood), d.pergola(m, 4, -8, wood=wood), d.beehives(m, 18, -8, wood=wood), d.net_rack(m, -20, 4, wood=wood), d.garden_plot(m, -8, 4, wood=wood)
+                d.dock(m, 0, 4, 8, 7, 5, wood=wood), d.rowboat(m, 14, 5, 5, wood=wood), d.lamp_post(m, 22, 5, post=f"{wood}_fence")
+                d.place(m, d.house(3, 2, 1, d.style_of("harvest", wood=wood, furniture=wood, lining=f"{wood}_planks"), rooms=("shop",)), -12, 18, "south")
+                m.finish()
+                self.assertEqual(m.outside, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

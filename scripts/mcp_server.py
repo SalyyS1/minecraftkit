@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import math
 import os
@@ -20,6 +21,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from catalog_io import strict_json_file  # noqa: E402
 import anticheat_auditor  # noqa: E402
+import api_index  # noqa: E402
 import aseprite_pack_tools  # noqa: E402
 import studio_bridge  # noqa: E402
 import auth_plugin_auditor  # noqa: E402
@@ -79,6 +81,8 @@ import spark_profile_auditor  # noqa: E402
 import spigot_bukkit_auditor  # noqa: E402
 import systemd_generator  # noqa: E402
 import tool_contract  # noqa: E402
+import tool_gateway  # noqa: E402
+import tool_groups  # noqa: E402
 import toolchain_bridge  # noqa: E402
 import velocity_config_auditor  # noqa: E402
 import visual_capture  # noqa: E402
@@ -227,10 +231,13 @@ class CatalogStore:
             version = manifest.get("version") if isinstance(manifest, dict) else None
             if isinstance(version, str) and version:
                 return version
-        return "2.7.0"
+        return "unknown"
 
     def api_index(self) -> dict[str, Any]:
-        return self._load_json("data/api-index.json")
+        key = "__api_index__"
+        if key not in self._cache:
+            self._cache[key] = api_index.load(self.root / api_index.RELATIVE)
+        return self._cache[key]
 
     def ecosystem_index(self) -> dict[str, Any]:
         """Server-ecosystem plugin bytecode, expanded to the api-index.json shape."""
@@ -370,6 +377,60 @@ class CatalogStore:
 
 
 TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
+    {
+        "name": "mc_find_tool",
+        "title": "Find a tool for a need",
+        "description": (
+            "Find the kit's tools for a need in plain words, English or Vietnamese: lag, crashes, packs, models, maps, "
+            "bots, hosting, backups, configs, mods. Returns the best tools with their arguments, ready for mc_run_tool."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "need": {"type": "string", "description": "What the user wants or the symptom, e.g. 'players dupe items'."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 4, "description": "Most tools to return."},
+            },
+            "required": ["need"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "mc_run_tool",
+        "title": "Run a tool that changes nothing",
+        "description": (
+            "Run a tool of the kit that only reads, checks or writes a new file, with the arguments mc_find_tool showed. "
+            "Calls that would change something are refused and point to mc_run_change."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Name of the tool, e.g. mc_ops_audit_paper_config."},
+                "arguments": {"type": "object", "description": "Arguments of that tool."},
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True},
+    },
+    {
+        "name": "mc_run_change",
+        "title": "Run a tool that changes something",
+        "description": (
+            "Run a tool of the kit that acts on a server or a world, edits existing files or runs programs. Tell the user "
+            "first what will happen and wait for a yes. Tools with dry_run only show the plan until it is false."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Name of the tool, e.g. mc_ops_rcon_execute."},
+                "arguments": {"type": "object", "description": "Arguments of that tool."},
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "openWorldHint": True},
+    },
     {
         "name": "mc_search_api",
         "title": "Search plugin APIs",
@@ -653,8 +714,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check a Gradle build script",
         "description": (
             "Check a plugin's Gradle script, and optionally its plugin.yml, for bundled server APIs, libraries "
-            "that are not relocated, wrong mappings and wrong Java version. Returns a status and a list of "
-            "findings with severity and fix."
+            "that are not relocated, wrong mappings and wrong Java version. Returns findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -889,9 +949,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_datapack",
         "title": "Check datapack files passed as text",
         "description": (
-            "Check datapack files that you pass as text: pack format, recipes, predicates, tag loops and "
-            "function commands. Use mc_audit_datapack_integrity for a folder on disk. Returns a status and a "
-            "list of findings with severity and fix."
+            "Check datapack files that you pass as text: pack format, recipes, predicates, tag loops and function"
+            " commands. Use mc_audit_datapack_integrity for a folder on disk. Returns findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -1058,9 +1117,9 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_sql_persistence",
         "title": "Check plugin database code",
         "description": (
-            "Check a plugin's SQL code or HikariCP settings for queries on the main thread, unclosed "
-            "connections, SQL injection and bad pool settings. Use mc_audit_database_pool for a server's config "
-            "file. Returns a status and a list of findings with severity and fix."
+            "Check a plugin's SQL code or HikariCP settings for queries on the main thread, unclosed connections,"
+            " SQL injection and bad pool settings. Use mc_audit_database_pool for a server's config file. Returns"
+            " findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -1883,8 +1942,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Match plugin items with the resource pack",
         "description": (
             "Check that every item model a server plugin uses exists in the resource pack. Use it before "
-            "deploying MMOItems, ItemsAdder, Nexo or Oraxen items. Returns a status and a list of findings with "
-            "severity and fix."
+            "deploying MMOItems, ItemsAdder, Nexo or Oraxen items. Returns findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -1904,7 +1962,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check plugins for conflicts",
         "description": (
             "Check a plugin list or plugins folder for duplicates, plugins that do the same job, missing "
-            "dependencies and Folia problems. Returns a status and a list of findings with severity and fix."
+            "dependencies and Folia problems. Returns findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -1960,7 +2018,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
             "required": ["host"],
             "additionalProperties": False,
         },
-        "annotations": {"readOnlyHint": True, "openWorldHint": True},
+        "annotations": {"readOnlyHint": False, "openWorldHint": True},
     },
     {
         "name": "mc_qa_run_full_lifecycle",
@@ -2000,8 +2058,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check plugin code for exploits",
         "description": (
             "Check Java or Kotlin plugin source for item duplication in windows, money bugs, command injection "
-            "and unsafe deserialization. It matches known patterns, so review each hit. Returns a status and a "
-            "list of findings with severity and fix."
+            "and unsafe deserialization. It matches known patterns, so review each hit. Returns findings with "
+            "fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2033,7 +2091,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check a world folder for damage",
         "description": (
             "Check a world folder for a damaged level.dat, region files or player data and for very large "
-            "regions. It only reads. Returns a grade and a list of findings, each with a severity and a fix."
+            "regions. It only reads. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2052,8 +2110,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check proxy forwarding between servers",
         "description": (
             "Check Velocity, Paper and Geyser configs together for forwarding mistakes that let players fake "
-            "their identity. Use mc_ops_audit_velocity_config for the proxy file alone. Returns a grade and a "
-            "list of findings, each with a severity and a fix."
+            "their identity. Use mc_ops_audit_velocity_config for the proxy file alone. Returns a grade and "
+            "findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2072,8 +2130,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_datapack_integrity",
         "title": "Check a datapack folder",
         "description": (
-            "Check a datapack folder for old folder names, a wrong pack format, broken JSON and slow selectors "
-            "in functions. Returns a grade and a list of findings, each with a severity and a fix."
+            "Check a datapack folder for old folder names, a wrong pack format, broken JSON and slow selectors in"
+            " functions. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2103,6 +2161,10 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
                 "build_tool": {"type": "string", "enum": ["gradle", "maven"], "default": "gradle", "description": "Build tool of the plugin project: gradle or maven."},
                 "platforms": {"type": "array", "items": {"type": "string"}, "description": "Only paper; for other servers use mc_suite_generate_mcstage_suite."},
                 "mc_version": {"type": "string", "default": "1.21.11", "description": "Must be the version the runner starts (1.21.11)."},
+                "stage_file": {
+                    "type": "string",
+                    "description": "Your scenario .json in the format of bot/scenario-runner.mjs; left out, a general one is generated.",
+                },
                 "bot_preset": {"type": "string", "description": "Not supported: the runner uses a scenario file, which is generated for you."},
                 "concurrent_bots": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5, "description": "Bots in the generated scenario."},
                 "include_sarif": {"type": "boolean", "default": True, "description": "Also check the bytecode and upload the findings to code scanning."},
@@ -2190,8 +2252,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check permissions for leaks",
         "description": (
             "Check plugin.yml permissions and LuckPerms groups for wildcards, admin rights given to everyone, "
-            "inheritance from admin groups and loops. Returns a grade and a list of findings, each with a "
-            "severity and a fix."
+            "inheritance from admin groups and loops. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2251,8 +2312,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "description": (
             "Sort the hot spots of a Spark or Timings text summary into entity AI, chunk loading, garbage "
             "collection, blocking I/O or a plugin. Use mc_audit_spark_flamegraph for full stacks and "
-            "mc_ops_diagnose_spark_binary for files. Returns a grade and a list of findings, each with a "
-            "severity and a fix."
+            "mc_ops_diagnose_spark_binary for files. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2290,9 +2350,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_database_pool",
         "title": "Check a database config",
         "description": (
-            "Check a plugin's database config for weak passwords, too many connections, bad timeouts, "
-            "unencrypted remote access and SQLite shared between servers. Returns a grade and a list of "
-            "findings, each with a severity and a fix."
+            "Check a plugin's database config for weak passwords, too many connections, bad timeouts, unencrypted"
+            " remote access and SQLite shared between servers. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2336,8 +2395,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_shader_pack",
         "title": "Check a GLSL shader file",
         "description": (
-            "Check one GLSL shader file for a missing #version, removed OpenGL functions, uniform layout "
-            "mistakes and heavy loops. Returns a grade and a list of findings, each with a severity and a fix."
+            "Check one GLSL shader file for a missing #version, removed OpenGL functions, uniform layout mistakes"
+            " and heavy loops. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2452,9 +2511,9 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_bot_validate_stage_yaml",
         "title": "Check a bot step file",
         "description": (
-            "Check a bot step file for plain-text passwords, unknown actions, missing values, broken patterns "
-            "and too many bots for the memory. Run it before mc_bot_run_stages. Returns a grade and a list of "
-            "findings, each with a severity and a fix."
+            "Check a bot step file for plain-text passwords, unknown actions, missing values, broken patterns and"
+            " too many bots for the memory. Run it before mc_bot_run_stages. Returns a grade and findings with "
+            "fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2472,8 +2531,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check resource pack JSON passed as text",
         "description": (
             "Check resource pack JSON files that you pass as text: pack format, file names, item definitions and "
-            "font glyph conflicts. Use mc_pack_validate_textures for a folder with images. Returns a grade and a "
-            "list of findings, each with a severity and a fix."
+            "font glyph conflicts. Use mc_pack_validate_textures for a folder with images. Returns a grade and "
+            "findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2635,9 +2694,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_audit_mythic_mmo_yaml",
         "title": "Check MythicMobs and MMOItems files",
         "description": (
-            "Check MythicMobs, MythicCrucible or MMOItems YAML for timers that run too often, huge target "
-            "ranges, particle floods, extreme numbers and missing cooldowns. Returns a grade and a list of "
-            "findings, each with a severity and a fix."
+            "Check MythicMobs, MythicCrucible or MMOItems YAML for timers that run too often, huge target ranges,"
+            " particle floods, extreme numbers and missing cooldowns. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2724,8 +2782,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check a backup script",
         "description": (
             "Check a crontab or backup shell script for copying a world while it is being saved, plain-text "
-            "secrets, no clean-up and no copy elsewhere. Returns a grade and a list of findings, each with a "
-            "severity and a fix."
+            "secrets, no clean-up and no copy elsewhere. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2742,8 +2799,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check a Skript file",
         "description": (
             "Check a Skript (.sk) file for loops that run too often, scans of all entities or blocks, unsafe "
-            "console commands and lists that grow forever. Returns a grade and a list of findings, each with a "
-            "severity and a fix."
+            "console commands and lists that grow forever. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2782,8 +2838,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check a heap summary for leaks",
         "description": (
             "Read the text of a Spark heap summary and report objects that suggest a memory leak: players, "
-            "chunks, display entities or database connections that are kept. Returns a grade and a list of "
-            "findings, each with a severity and a fix."
+            "chunks, display entities or database connections that are kept. Returns a grade and findings with "
+            "fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2826,8 +2882,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check WorldGuard regions",
         "description": (
             "Check a WorldGuard regions.yml for spawn areas without protection, building allowed everywhere, "
-            "blocked NPC clicks and overlapping regions with the same priority. Returns a grade and a list of "
-            "findings, each with a severity and a fix."
+            "blocked NPC clicks and overlapping regions with the same priority. Returns a grade and findings with"
+            " fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2845,8 +2901,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check economy and shop configs",
         "description": (
             "Check EssentialsX, ShopGUI+ or AuctionHouse configs for items that sell for more than they cost, "
-            "negative taxes, missing logs and no purchase delay. Returns a grade and a list of findings, each "
-            "with a severity and a fix."
+            "negative taxes, missing logs and no purchase delay. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2862,8 +2917,8 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_ops_audit_bukkit_spigot_yml",
         "title": "Check bukkit.yml and spigot.yml",
         "description": (
-            "Check bukkit.yml and spigot.yml for high spawn limits, wide activation ranges, small merge radii "
-            "and unsafe BungeeCord mode. Returns a grade and a list of findings, each with a severity and a fix."
+            "Check bukkit.yml and spigot.yml for high spawn limits, wide activation ranges, small merge radii and"
+            " unsafe BungeeCord mode. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -2880,8 +2935,7 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "title": "Check plugin.yml",
         "description": (
             "Check a plugin.yml or paper-plugin.yml for a missing main class, api-version or Folia flag and for "
-            "commands and permissions open to everyone. Returns a grade and a list of findings, each with a "
-            "severity and a fix."
+            "commands and permissions open to everyone. Returns a grade and findings with fixes."
         ),
         "inputSchema": {
             "type": "object",
@@ -3962,10 +4016,14 @@ def _format_pack_tuple(fmt: tuple[int, int | None]) -> str:
 class MinecraftKitMcpServer:
     """Pure-Python MCP server exposing MCKit's offline catalogs over JSON-RPC 2.0."""
 
-    def __init__(self, root: Path | None = None) -> None:
+    def __init__(self, root: Path | None = None, tools: str = tool_groups.DEFAULT) -> None:
+        self.active_groups = tool_groups.split(tools)
         self.store = CatalogStore(root or SCRIPTS_DIR.parent)
         self.bot_hub = bot_session_hub.BotSessionHub(kit_root=self.store.root)
         self._handlers = {
+            "mc_find_tool": self._tool_find_tool,
+            "mc_run_tool": lambda args: self._tool_run("mc_run_tool", args),
+            "mc_run_change": lambda args: self._tool_run("mc_run_change", args),
             "mc_search_api": self._tool_search_api,
             "mc_list_plugins": self._tool_list_plugins,
             "mc_search_sources": self._tool_search_sources,
@@ -4134,7 +4192,7 @@ class MinecraftKitMcpServer:
         if method == "ping":
             return self._result_response(msg_id, {})
         if method == "tools/list":
-            return self._result_response(msg_id, {"tools": list(TOOL_DEFINITIONS)})
+            return self._result_response(msg_id, {"tools": self.listed_tools()})
         if method == "tools/call":
             return self._call_tool(msg_id, params)
         if method == "resources/list":
@@ -4163,12 +4221,11 @@ class MinecraftKitMcpServer:
                 "version": self.store.kit_version(),
             },
             "instructions": (
-                "Tools for Minecraft Java servers, plugins, mods and packs. Start with mc_route_skill when the task is "
-                "broad. Look facts up instead of guessing: mc_version_capabilities for versions and pack formats, "
-                "mc_search_api and mc_inspect_type for plugin APIs, mc_search_sources for upstream repositories. "
-                "The mc_audit_* and mc_*_audit_* tools check text or files you pass and change nothing. Tools that can "
-                "change a server have dry_run, which is true by default. Results marked 'simulated' did not involve a "
-                "real server. When a tool fails, mc_kit_self_doctor shows which programs are missing."
+                "This kit has a tool for nearly every Minecraft Java task (lag, crashes, plugins, packs, models, worlds, "
+                "hosting, test bots), and only the most used ones are in your list. For anything else call mc_find_tool "
+                "with the user's need in plain words and run the best match with mc_run_tool, without asking the user to "
+                "set anything up. Look versions, pack formats and plugin APIs up instead of guessing, and use "
+                "mc_run_change for what changes a server, a world or existing files, after the user agreed."
             ),
         }
 
@@ -4368,12 +4425,53 @@ class MinecraftKitMcpServer:
             },
         )
 
+    def listed_tools(self) -> list[dict[str, Any]]:
+        """Return the definitions of the active groups, without superseded names."""
+        shown = tool_groups.names(self.active_groups)
+        return [tool for tool in TOOL_DEFINITIONS if tool["name"] in shown]
+
+    def _tool_find_tool(self, args: dict[str, Any]) -> ToolOutcome:
+        return ToolOutcome(_pretty_json(tool_gateway.find(args["need"], args.get("limit", tool_gateway.DEFAULT_LIMIT))))
+
+    def _tool_run(self, called: str, args: dict[str, Any]) -> ToolOutcome:
+        text, is_error, images = self.run_through(called, args["name"].strip(), args.get("arguments", {}))
+        return ToolOutcome(text, is_error=is_error, images=images)
+
+    def run_through(self, called: str, name: str, arguments: dict[str, Any]) -> tuple[str, bool, tuple[tuple[str, str], ...]]:
+        """Run a tool for mc_run_tool or mc_run_change, or say which of the two is the right one."""
+        if name in ("mc_run_tool", "mc_run_change"):
+            return f"Give {called} the name of the tool that does the work.", True, ()
+        if name in self._handlers:
+            wrong = tool_gateway.wrong_way(called, name, arguments)
+            if wrong:
+                return wrong, True, ()
+        return self.run_tool(name, arguments)
+
+    def run_tool(self, name: str, arguments: dict[str, Any]) -> tuple[str, bool, tuple[tuple[str, str], ...]]:
+        """Run one tool, listed or not, and return (text, is error, pictures).
+
+        Every way to a tool goes through here, so the argument checks and result rules are always the same.
+        """
+        if name not in self._handlers:
+            near = difflib.get_close_matches(name, self._handlers, n=3)
+            hint = f" Did you mean {' or '.join(near)}?" if near else " Search with mc_find_tool."
+            return f"There is no tool '{name}'.{hint}", True, ()
+        try:
+            checked = tool_contract.check_arguments(self._schemas[name], arguments)
+            outcome = self._handlers[name](checked)
+            text, is_error = tool_contract.finish_text(outcome.text, outcome.is_error)
+            return text, is_error, tuple(outcome.images)
+        except Exception as error:  # noqa: BLE001
+            text = tool_contract.describe_exception(error)
+            if text.startswith(tool_contract.INTERNAL_ERROR_PREFIX):
+                traceback.print_exc(file=sys.stderr)
+            return text, True, ()
+
     def _call_tool(self, msg_id: Any, params: dict[str, Any]) -> str:
         name = params.get("name")
         if not isinstance(name, str) or not name:
             return self._error_response(msg_id, INVALID_PARAMS, "Missing string 'name' in tools/call params.")
-        handler = self._handlers.get(name)
-        if handler is None:
+        if name not in self._handlers:
             return self._error_response(msg_id, INVALID_PARAMS, f"Unknown tool: {name}")
 
         arguments = params.get("arguments", {})
@@ -4382,15 +4480,7 @@ class MinecraftKitMcpServer:
         if not isinstance(arguments, dict):
             return self._error_response(msg_id, INVALID_PARAMS, "Tool 'arguments' must be a JSON object.")
 
-        try:
-            outcome = handler(tool_contract.check_arguments(self._schemas[name], arguments))
-            text, is_error = tool_contract.finish_text(outcome.text, outcome.is_error)
-            images = outcome.images
-        except Exception as error:  # noqa: BLE001
-            text, is_error, images = tool_contract.describe_exception(error), True, ()
-            if text.startswith(tool_contract.INTERNAL_ERROR_PREFIX):
-                traceback.print_exc(file=sys.stderr)
-
+        text, is_error, images = self.run_tool(name, arguments)
         content_blocks: list[dict[str, Any]] = [{"type": "text", "text": text}]
         for b64_data, mime_type in images:
             content_blocks.append({
@@ -11606,6 +11696,7 @@ class MinecraftKitMcpServer:
             mc_version=str(args.get("mc_version", "1.21.11")),
             bot_preset=str(args.get("bot_preset", "")),
             concurrent_bots=int(args.get("concurrent_bots", 5)),
+            scenario_file=str(args.get("stage_file", "")),
             accept_eula=bool(args.get("accept_eula", False)),
             kit_ref=str(args.get("kit_ref", "main")),
             include_sarif=bool(args.get("include_sarif", True)),
@@ -12227,12 +12318,22 @@ def main(argv: list[str] | None = None) -> int:
         default=SCRIPTS_DIR.parent,
         help="Path to the canonical MCKit root directory.",
     )
+    parser.add_argument(
+        "--tools",
+        default=os.environ.get(tool_groups.ENVIRONMENT_VARIABLE) or tool_groups.DEFAULT,
+        help="For experts: tools to list. all, core (default), or groups separated by commas, e.g. core,hosting. "
+             f"Groups: {', '.join(tool_groups.GROUP_IDS)}.",
+    )
     args = parser.parse_args(argv)
+    try:
+        tool_groups.split(args.tools)
+    except ValueError as error:
+        parser.error(str(error))
     root = args.root.resolve()
     if not (root / "data").is_dir():
         print(f"MCKit MCP server error: missing data directory under {root}", file=sys.stderr)
         return 2
-    server = MinecraftKitMcpServer(root=root)
+    server = MinecraftKitMcpServer(root=root, tools=args.tools)
     reader, writer = _claim_protocol_streams()
     try:
         return serve_stdio(server, reader, writer)

@@ -5,19 +5,21 @@ description: "Design, build and review Minecraft RPG systems: classes, combat, s
 
 # Minecraft RPG
 
+`KIT` = `../minecraftkit` after install, `../..` in the source repository; `references/`, `scripts/`, `data/` and `docs/` below are inside it.
+You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
+
 Build RPG features that feel good, stay fair and never lose progress.
 
 ## Workflow
 
 1. Find out the server version, which RPG plugins are installed, and what the player should experience.
-2. Locate the shared `minecraftkit` root: sibling `../minecraftkit` after install, or `../..` from source.
-3. Load `<minecraftkit-root>/references/rpg-feature-design.md`. Its first table decides between an own plugin and an addon.
-4. Own plugin: start from `showcase/rpg` when the source checkout has it, and load
+2. Load `KIT/references/rpg-feature-design.md`. Its first table decides between an own plugin and an addon.
+3. Own plugin: start from `showcase/rpg` when the source checkout has it, and load
    `references/plugin-build-and-shipping.md` for the project around it.
-   Addon: find exact symbols with `<minecraftkit-root>/scripts/query_api.py`, and read `references/api-lookup.md` and
-   `references/addon-blueprint.md`. Never load the 40 MB index as a whole.
-5. Write the rules (damage, cooldowns, quest state) as classes without Bukkit types, with tests, before the effects.
-6. Check it in the game: every skill by real clicks, an interrupt in the middle of each, a restart, ten minutes of load.
+   Addon: find exact symbols with `KIT/scripts/query_api.py`, and read `references/api-lookup.md` and
+   `references/addon-blueprint.md`. Never load the whole index file.
+4. Write the rules (damage, cooldowns, quest state) as classes without Bukkit types, with tests, before the effects.
+5. Check it in the game: every skill by real clicks, an interrupt in the middle of each, a restart, ten minutes of load.
 
 ## Rules
 

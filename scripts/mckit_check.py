@@ -1,0 +1,133 @@
+"""mckit check: every validator of the kit, one verdict, the most important finding first, each with its file and what to do."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from mckit_project import GAME_LANGUAGE, SOURCES, Project, command, say, write_json
+
+ORDER = {"error": 0, "warning": 1, "note": 2}
+LABEL = {"error": "BREAKS", "warning": "LOOK AT", "note": "NOTE"}
+
+
+def origin(project: Project, path: str) -> tuple[str, str]:
+    """(part, file to change) for a path inside the finished packs."""
+    path = path.split(":")[0].lstrip("/")
+    for part in ("pack", "dialog", "shader", "map"):
+        for half in ("resourcepack", "datapack"):
+            if (project.root / "build" / part / half / path).is_file():
+                return part, SOURCES[part]
+    folder = project.root / "extra"
+    for item in sorted(folder.iterdir()) if folder.is_dir() else []:
+        if item.is_dir() and (item / path).is_file():
+            return "extra", f"extra/{item.name}/{path}"
+    return "project", "mckit.json" if "/start/" in path or path == "pack.mcmeta" else "extra/"
+
+
+def translations(project: Project, value, where: str, out: list) -> None:
+    if isinstance(value, dict):
+        if value and set(value) <= set(GAME_LANGUAGE):
+            missing = [x for x in project.languages if x not in value]
+            if missing:
+                out.append((where, missing))
+            return
+        for k, v in value.items():
+            translations(project, v, f"{where}.{k}" if where else str(k), out)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            translations(project, v, f"{where}[{i}]", out)
+
+
+def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple[list[dict], list[str]]:
+    """(findings, what was not checked)."""
+    import core_shader_kit
+    import dialog_validator
+    import pack_check
+    found, skipped = [], []
+
+    def add(level, part, file, problem, fix):
+        entry = {"level": level, "part": part, "file": file, "problem": problem, "fix": fix}
+        if entry not in found:
+            found.append(entry)
+    dist, parts = project.root / project.results, state["parts"]
+    resources, data = dist / f"{project.ns}-resources.zip", dist / f"{project.ns}-data.zip"
+    unknown = 0
+    for one, other in ((resources, data), (data, resources)):
+        report = pack_check.check(one, other, vanilla)
+        unknown += report.get("unverified_vanilla_references", 0)
+        for f in report["findings"]:
+            part, file = origin(project, f["path"])
+            add("error" if f["level"] == "ERROR" else "warning", part, file, f"{f['path']}: {f['message']}", f"Change it in {file} and build again.")
+    if unknown and not vanilla:
+        skipped.append(f"{unknown} names of vanilla files (give --vanilla client.jar)")
+    if "dialog" in parts:
+        for f in dialog_validator.validate_path(data, pack=resources):
+            part, file = origin(project, f["file"])
+            add(f["level"], "dialog", file if part != "project" else SOURCES["dialog"], f"{f['file'].split('/')[-1]} {f['where']}: {f['message']}", "Change that page in dialog/menu.json.")
+        for note in parts["dialog"]["result"]["notes"]:
+            add("warning", "dialog", SOURCES["dialog"], note, "Shorten the text or make its place wider, then look at the picture.")
+    final = project.root / "build" / "joined" / "resourcepack"
+    if (final / core_shader_kit.MANIFEST).is_file():
+        try:
+            problems = core_shader_kit.check(final, compile=True)
+        except Exception as e:                                          # noqa: BLE001  no EGL, no driver, no display
+            problems = core_shader_kit.check(final)
+            skipped.append(f"compiling the shaders (no usable OpenGL driver here: {type(e).__name__})")
+        for p in problems:
+            add("error", "shader", SOURCES["shader"], p, "One broken shader switches off every pack for the player. Remove the feature from shader/effects.json or update the kit.")
+    if "map" in parts:
+        m = parts["map"]["result"]
+        for p in m["problems"]:
+            serious = any(w in p for w in ("water", "lava", "leak"))
+            add("error" if serious else "warning", "map", SOURCES["map"], p, "Correct it at these coordinates in map/spawn.py. Leaks: d.seal_water(m) after the last water.")
+        for name in m["unreachable"]:
+            add("warning", "map", SOURCES["map"], f"Nobody can walk from the arrival point to {name!r}.", "Move what stands in the way, or give the place a road. Leave it when it is meant to be out of reach.")
+        if m.get("outside", 0) > 200:
+            add("warning", "map", SOURCES["map"], f"{m['outside']} blocks were placed outside the map and are lost.", "Make Map(width, height, depth) larger or move the building inwards.")
+    if any(q["kind"] == "buy" for q in parts.get("quests", {}).get("result", {}).get("quests", [])):
+        shop = project.root / f"extra/datapack/data/{project.ns}/function/shop/buy.mcfunction"
+        if not shop.is_file() or f"{project.ns}.bought" not in shop.read_text(encoding="utf-8"):
+            add("error", "quests", str(shop.relative_to(project.root).as_posix()), "The buy quest can never be finished: the shop does not count what is bought.", f"Add this line after the coins are taken: scoreboard players add @s {project.ns}.bought 1")
+    if "plugin" in parts and parts["plugin"]["result"].get("waiting"):
+        add("warning", "plugin", SOURCES["plugin"], "The plugin is not compiled, so there is no jar in the results.", parts["plugin"]["result"]["waiting"])
+    for part in ("pack", "dialog", "quests"):
+        if part in parts and len(project.languages) > 1:
+            gaps: list = []
+            translations(project, json.loads(project.source(part).read_text(encoding="utf-8-sig")), "", gaps)
+            for where, missing in gaps:
+                add("warning", part, SOURCES[part], f"{where} has no text for {', '.join(missing)}.", "Add the translation.")
+    size = state["facts"]["size"]
+    if size > 250 * 2**20:
+        add("error", "project", f"{project.results}/", f"The resource pack has {size / 2**20:.0f} MB; the game refuses more than 250 MB.", "Remove large pictures or sounds.")
+    elif size > 50 * 2**20:
+        add("warning", "project", f"{project.results}/", f"The resource pack has {size / 2**20:.0f} MB; players on slow lines wait long.", "Make sounds shorter and pictures smaller.")
+    return sorted(found, key=lambda f: (ORDER[f["level"]], f["part"], f["problem"])), skipped
+
+
+def check(project: Project, state: dict, as_json: bool = False, vanilla: str | None = None) -> int:
+    if vanilla and not Path(vanilla).exists():
+        from mckit_project import Stop
+        raise Stop(f"There is no file {vanilla}.", "Give the path of your client.jar; it is in .minecraft/versions/1.21.11/.")
+    found, skipped = findings(project, state, vanilla)
+    count = {k: sum(f["level"] == k for f in found) for k in ORDER}
+    state = project.state()
+    state.setdefault("done", {})["check"] = state["joined"]
+    state["check"] = {**count, "skipped": skipped}
+    write_json(project.root / "build" / "state.json", state)
+    if as_json:
+        say(json.dumps({"counts": count, "findings": found, "not_checked": skipped}, ensure_ascii=False, indent=2))
+        return 1 if count["error"] else 0
+    if count["error"]:
+        say(f"Not ready: {count['error']} thing{'s' * (count['error'] > 1)} would break in the game" + (f", {count['warning']} more to look at." if count["warning"] else "."))
+    else:
+        say("Ready: nothing would break." + (f" {count['warning']} thing{'s' * (count['warning'] > 1)} to look at." if count["warning"] else ""))
+    shown = [f for f in found if f["level"] != "note"][:12]
+    for i, f in enumerate(shown, 1):
+        say(f"\n{i}. {LABEL[f['level']]}  {f['part']}  ({f['file']})\n   {f['problem']}\n   -> {f['fix']}")
+    rest = len(found) - len(shown)
+    if rest:
+        say(f"\n{rest} smaller ones: {command('check --json')}")
+    if skipped:
+        say("\nNot checked: " + "; ".join(skipped) + ".")
+    say(f"\nNext: {'correct number 1, then ' + command('check') if count['error'] else command('try --smoke --accept-eula') + '   (starts a real server and tests loading)'}")
+    return 1 if count["error"] else 0

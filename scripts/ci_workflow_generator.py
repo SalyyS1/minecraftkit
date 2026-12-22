@@ -155,6 +155,7 @@ def generate_ci_qa_workflow(
     include_html_proof: bool = True,
     accept_eula: bool = False,
     kit_ref: str = "main",
+    scenario_file: str = "",
 ) -> dict[str, Any]:
     others = sorted({p.strip().lower() for p in platforms or ["paper"]} - {"paper"})
     if others:
@@ -165,4 +166,4 @@ def generate_ci_qa_workflow(
                          "which you can extend for your plugin.")
     return generate_paper_workflow(plugin_name=plugin_name, build_tool=build_tool, mc_version=mc_version,
                                    bots=int(concurrent_bots), accept_eula=accept_eula, include_sarif=include_sarif,
-                                   include_report=include_html_proof, kit_ref=kit_ref)
+                                   include_report=include_html_proof, kit_ref=kit_ref, scenario_file=scenario_file)

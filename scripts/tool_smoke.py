@@ -52,6 +52,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from tool_groups import SUPERSEDED
+
 KIT_ROOT = Path(__file__).resolve().parents[1]
 MAX_OUTPUT_BYTES = 100_000
 MAX_ERROR_CHARS = 1_500
@@ -325,6 +327,9 @@ def _remote(**extra: Any) -> Callable[[Context], dict[str, Any]]:
 def build_cases() -> dict[str, list[Case]]:
     """Return the calls for every tool, in the order they must run."""
     cases: dict[str, list[Case]] = {
+        "mc_find_tool": [Case(_args(need="my server is lagging")), Case(_args(need="lỗi", limit=10), label="most answers")],
+        "mc_run_tool": [Case(_args(name="mc_bot_probe_protocol_matrix", arguments={}))],
+        "mc_run_change": [Case(_args(name="mc_ops_rcon_execute", arguments={"host": "127.0.0.1", "command": "list"}))],
         "mc_search_api": [
             Case(_args(terms="MythicMobs", limit=5)),
             Case(_args(limit=200), label="largest page"),
@@ -794,7 +799,7 @@ class Smoke:
 
     def start(self) -> McpClient:
         if self.client is None:
-            command = [*self.prefix, self.python, str(self.kit / "scripts" / "mcp_server.py")]
+            command = [*self.prefix, self.python, str(self.kit / "scripts" / "mcp_server.py"), "--tools", "all"]
             self.client = McpClient(command, self.environment(), self.workspace / "cwd",
                                     self.workspace / "server-stderr.log")
             self.client.request("initialize", {"protocolVersion": "2025-11-25"}, 30)
@@ -899,6 +904,10 @@ class Smoke:
         order = [*cases, *(name for name in listed if name not in cases)]
         for name in order:
             if only and name not in only:
+                continue
+            if name in SUPERSEDED:  # answers, but is not listed, so there is no schema to derive more calls from
+                for case in cases[name]:
+                    record(self.call(name, case))
                 continue
             if name not in listed or name not in cases:
                 missing = "tool is not registered" if name not in listed else "tool has no smoke case"

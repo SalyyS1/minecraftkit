@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
+import api_index
+
 
 def iter_records(index: dict[str, Any]) -> Iterable[dict[str, Any]]:
     for plugin in index["plugins"]:
@@ -89,7 +91,7 @@ def main() -> int:
 
         index = load_expanded_index(Path(__file__).resolve().parents[1])
     else:
-        index = json.loads(args.index.read_text(encoding="utf-8"))
+        index = api_index.load(args.index)
     results, total = [], 0
     for record in iter_records(index):
         if matches(record, args.terms, args.plugin, args.kind, args.origin):

@@ -1608,7 +1608,8 @@ def pause_panel(spec: dict, painter: Painter) -> tuple[Image.Image, int, int] | 
         image = styles.window(w, h, painter.theme, painter.style, painter.body)
         for i, e in enumerate(spec.get("elements", [])):
             layer = Image.new("RGBA", image.size)
-            layer.paste(caption(e, f"escape elements[{i}]") if e.get("type") == "text" else painter.paint(e, f"escape elements[{i}]"), (e.get("x", 0), e.get("y", 0)))
+            words = e.get("type") == "text"                             # y is the top of the letters; accents stand above it
+            layer.paste(caption(e, f"escape elements[{i}]") if words else painter.paint(e, f"escape elements[{i}]"), (e.get("x", 0), e.get("y", 0) - words * art.FONT_BODY * e.get("scale", 1)))
             image.alpha_composite(layer)
     image.paste((0, 0, 0, 0), (-left, -top, -left + 204, -top + 20))
     return image, left, top
@@ -1625,7 +1626,7 @@ def caption(e: dict, where: str) -> Image.Image:
     name, level = ("paper", 5) if shade else (e["color"].partition(":")[0], int(e["color"].partition(":")[2] or 3)) if not e["color"].startswith("#") else (e["color"], 3)
     x = {"left": 0, "center": (s.w - size) // 2, "right": s.w - size}[e.get("align", "left")]
     art.write(s, x, art.FONT_BODY, text, name, level, ("ink", 0))
-    return Painter.scaled(s.image(), scale).crop((0, art.FONT_BODY * scale, s.w * scale, s.h * scale))
+    return Painter.scaled(s.image(), scale)
 
 
 def flatten_plain(component: Any) -> list[tuple[str, dict]]:
