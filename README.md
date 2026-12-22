@@ -27,6 +27,8 @@ Go on in plain words: "show me", "make it darker", "undo", "add a shop", "let me
 
 Nine first drafts, each from one sentence: "lantern town", "Viking village with longships", "abandoned hospital". The kit knows 25 settings; for everything else the assistant picks what comes closest and builds the rest.
 
+Want a whole server and do not know where to begin? Say "make a survival server for me and 20 friends". [Eleven steps from the idea to the open door](https://salyys1.github.io/minecraftkit/server.html)
+
 ## Skills
 
 Each skill has a finished example with downloads and source.
@@ -38,6 +40,7 @@ Each skill has a finished example with downloads and source.
 | `mc-model` | Blockbench models and animation | [Five animated models](https://salyys1.github.io/minecraftkit/model.html) |
 | `mc-pack` | Textures, item models, fonts, recipes, loot | [Four Seasons Pack](https://salyys1.github.io/minecraftkit/pack.html) |
 | `mc-rpg` | Classes, combat, quests, bosses | [SeasonBlades and SeasonQuests](https://salyys1.github.io/minecraftkit/rpg.html) |
+| `mc-mythic` | Configs for MythicMobs, ModelEngine, MMOItems, Crucible and Nexo: write, check, repair | [Guide to the Mythic family](https://github.com/SalyyS1/minecraftkit/blob/main/references/mythic-suite.md) |
 | `mc-dialog` | Native menus and forms without a mod | [Four Seasons Dialogs](https://salyys1.github.io/minecraftkit/dialog.html) |
 | `mc-build` | Plugin projects that build, test and ship | [Paper plugin template](https://salyys1.github.io/minecraftkit/build.html) |
 | `mc-core` | Platforms, versions and loaders | [SeasonCore: one feature, three platforms](https://salyys1.github.io/minecraftkit/core.html) |

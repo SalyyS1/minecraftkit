@@ -24,6 +24,8 @@ Rồi nói tiếp như bình thường: "cho xem đi", "tối hơn chút", "quay
 
 Chín bản đầu tiên, mỗi bản từ một câu: "hội an phố cổ đèn lồng", "sv tu tiên có tông môn", "bệnh viện bỏ hoang". Kit có sẵn 25 bối cảnh; ngoài ra trợ lý tự chọn cái gần nhất rồi dựng nốt phần còn lại.
 
+Muốn mở cả server mà chưa biết bắt đầu từ đâu? Nói "làm cho mình sv sinh tồn chơi với 20 đứa bạn". [Mười một bước từ ý tưởng tới lúc mở cửa](https://salyys1.github.io/minecraftkit/vi/server.html)
+
 ## Các skill
 
 Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã nguồn.
@@ -35,6 +37,7 @@ Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã ngu�
 | `mc-model` | Model và animation Blockbench | [Năm model có animation](https://salyys1.github.io/minecraftkit/vi/model.html) |
 | `mc-pack` | Texture, model vật phẩm, font, công thức, loot | [Gói tài nguyên Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/pack.html) |
 | `mc-rpg` | Class, chiến đấu, nhiệm vụ, boss | [SeasonBlades và SeasonQuests](https://salyys1.github.io/minecraftkit/vi/rpg.html) |
+| `mc-mythic` | Cấu hình MythicMobs, ModelEngine, MMOItems, Crucible, Nexo: viết mới, kiểm lỗi, sửa | [Hướng dẫn cho bộ Mythic](https://github.com/SalyyS1/minecraftkit/blob/main/references/mythic-suite.md) |
 | `mc-dialog` | Menu và biểu mẫu có sẵn trong game, không cần mod | [Hộp thoại Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/dialog.html) |
 | `mc-build` | Dự án plugin build được, có test, phát hành được | [Mẫu dự án plugin Paper](https://salyys1.github.io/minecraftkit/vi/build.html) |
 | `mc-core` | Nền tảng, phiên bản, loader | [SeasonCore: một tính năng, ba nền tảng](https://salyys1.github.io/minecraftkit/vi/core.html) |
