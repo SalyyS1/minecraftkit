@@ -34,7 +34,19 @@ async function loadTexture(entry) {
   map.repeat.y = 1 / frames;
   map.offset.y = 1 - 1 / frames;
   const glow = entry.render_mode === 'emissive';
-  const make = side => new (glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map, alphaTest: 0.5, side });
+  // Slime, glass, ghosts: many half clear pixels. The solid ones are drawn first, the clear ones over them without hiding what is behind.
+  const pen = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+  pen.drawImage(image, 0, 0);
+  const pixels = pen.getImageData(0, 0, image.width, image.height).data;
+  let clear = 0, full = 0;
+  for (let i = 3; i < pixels.length; i += 4) { if (pixels[i] > 229) full++; else if (pixels[i] > 25) clear++; }
+  const seeThrough = clear > 40 && clear > full * 0.02;
+  const Kind = glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial;
+  const make = side => {
+    const material = new Kind({ map, alphaTest: seeThrough ? 0.9 : 0.5, side });
+    if (seeThrough) material.userData.over = new Kind({ map, alphaTest: 0.1, side, transparent: true, depthWrite: false });
+    return material;
+  };
   return {
     map, frames, ticks: entry.frame_time || 1, glow, w: entry.uv_width || image.width, h: entry.uv_height || image.height,
     both: make(THREE.DoubleSide), front: make(THREE.FrontSide),
@@ -90,6 +102,12 @@ export async function buildModel(json) {
       mesh.receiveShadow = !d.glow;
       mesh.frustumCulled = false;
       holder.add(mesh);
+      if (material.userData.over) {
+        const over = new THREE.Mesh(g, material.userData.over);
+        over.frustumCulled = false;
+        over.renderOrder = 1;
+        holder.add(over);
+      }
     }
   };
 
