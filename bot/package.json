@@ -3,11 +3,13 @@
   "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "Lightweight headless Minecraft protocol bot worker (~42 MB RAM/bot, zero GUI, zero screen lock) for Salyyy MinecraftKit QA.",
+  "description": "Headless Minecraft players for tests: a single-bot stage worker, a load pool and a many-bot scenario runner.",
   "scripts": {
+    "scenario": "node scenario-runner.mjs",
     "worker": "node worker.mjs",
     "pool": "node pool-runner.mjs",
-    "check": "node --check worker.mjs && node --check pool-runner.mjs"
+    "check": "node --check worker.mjs && node --check pool-runner.mjs && node --check scenario-runner.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "mineflayer": "^4.25.0"
@@ -16,6 +18,6 @@
     "prismarine-viewer": "^1.33.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }

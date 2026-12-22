@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Salyyy MinecraftKit - Tier-1 Headless Protocol Bot Worker (~42 MB RAM/bot).
+ * Salyyy MinecraftKit - headless protocol bot worker, one process per bot (126 to 154 MB each on 1.21.11).
  * Zero desktop GUI, zero screen lock, auto-register/login (AuthMe, nLogin,
  * OpeNLogin, LimboAuth, Vietnamese/English prompts) with strict password redaction,
  * stage-driven assertions (chat, GUI, inventory, scoreboard, movement), and live
@@ -56,6 +56,38 @@ export function serializeWindow(win) {
     type: win.type || "container",
     slots,
   };
+}
+
+/** Plain text of a chat component in its string, JSON, NBT or class form. */
+export function componentText(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") {
+    if (/^\s*[{["]/.test(value)) { try { return componentText(JSON.parse(value)); } catch { /* ordinary text */ } }
+    return value;
+  }
+  if (typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map(componentText).join("");
+  if (typeof value.toString === "function" && value.toString !== Object.prototype.toString) return value.toString();
+  if ("type" in value && "value" in value) return componentText(value.value);
+  return componentText(value.text ?? value.translate ?? value[""]) + componentText(value.extra);
+}
+
+/** Server ticks per second from [local ms, world age] samples; null until they cover 5 seconds. */
+export function measureTps(samples) {
+  if (!samples || samples.length < 2) return null;
+  const [first, last] = [samples[0], samples.at(-1)];
+  const seconds = (last[0] - first[0]) / 1000;
+  const ticks = last[1] - first[1];
+  return seconds >= 5 && ticks > 0 ? Number(Math.min(20, ticks / seconds).toFixed(2)) : null;
+}
+
+/** Sidebar lines as a player reads them: highest score first, with the team prefix and suffix. */
+export function sidebarLines(scores, teamMap = {}) {
+  return Object.entries(scores || {}).sort(([, a], [, b]) => b.value - a.value).slice(0, 15).map(([entry, line]) => {
+    const team = teamMap?.[entry];
+    const label = componentText(line.shown) || `${componentText(team?.prefix)}${entry}${componentText(team?.suffix)}`;
+    return `${label.replace(/\u00a7./g, "")} ${line.value}`.trim();
+  });
 }
 
 export function evaluateStageAssertion(action, stage, snapshot) {
@@ -224,12 +256,7 @@ async function readStdinJson() {
 function snapshotState(bot, ctx) {
   const pos = bot.entity?.position || { x: 0, y: 64, z: 0 };
   const sb = bot.scoreboard?.sidebar;
-  const sbLines = sb
-    ? Object.values(sb.itemsMap || {})
-        .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
-        .slice(0, 12)
-        .map((entry) => entry.displayName?.toString?.() || entry.name || "")
-    : [];
+  const sbLines = sb ? sidebarLines(ctx.scores[sb.name], bot.teamMap).map((line) => redact(line, ctx.secret)) : [];
   const entities = Object.values(bot.entities || {})
     .filter((e) => e && e.id !== bot.entity?.id && e.position)
     .slice(0, 30)
@@ -264,13 +291,13 @@ function snapshotState(bot, ctx) {
     health: Number((bot.health ?? 20).toFixed(1)),
     food: Number((bot.food ?? 20).toFixed(1)),
     xp_level: Number(bot.experience?.level ?? 0),
-    tps: 20.0,
+    tps: measureTps(ctx.ages),
     ram_mb: Number((process.memoryUsage().rss / (1024 * 1024)).toFixed(1)),
     chat: ctx.chat.slice(-40),
     title: ctx.title,
     actionbar: ctx.actionbar,
     bossbars: Object.values(ctx.bossbars || {}),
-    scoreboard: { title: sb?.title?.toString?.() || "SCOREBOARD", lines: sbLines },
+    scoreboard: { title: sb ? componentText(sb.title) : "", lines: sbLines },
     open_gui: serializeWindow(bot.currentWindow),
     inventory,
     entities,
@@ -348,7 +375,7 @@ async function main() {
   try {
     mineflayer = require("mineflayer");
   } catch {
-    process.stderr.write("mineflayer is not installed. Run: npm --prefix bot install\n");
+    process.stderr.write("mineflayer is not installed. Run: npm install --omit=optional --prefix <kit>/bot (Node 22 or newer)\n");
     process.exit(2);
   }
 
@@ -389,6 +416,9 @@ async function main() {
     actionbar: "",
     bossbars: {},
     stageResults: [],
+    scores: {},
+    ages: [],
+    secret: password,
     allPassed: true,
   };
 
@@ -435,7 +465,7 @@ async function main() {
     if (plan.drop_idle_movement !== false) {
       const origWrite = bot._client.write.bind(bot._client);
       bot._client.write = (name, params) => {
-        if (name === "position" || name === "position_look" || name === "look" || name === "flying") {
+        if (!ctx.moving && (name === "position" || name === "position_look" || name === "look" || name === "flying")) {
           return;
         }
         return origWrite(name, params);
@@ -451,6 +481,22 @@ async function main() {
 
   bot.on("title", (text) => {
     ctx.title = redact(text, password);
+  });
+
+  // mineflayer misses these on current versions: /title ... actionbar, and the sidebar lines.
+  bot._client.on("action_bar", (packet) => { ctx.actionbar = redact(componentText(packet.text), password); });
+  bot._client.on("scoreboard_score", (packet) => {
+    const lines = (ctx.scores[packet.scoreName] ??= {});
+    if (packet.action === 1) delete lines[packet.itemName];
+    else lines[packet.itemName] = { value: Number(packet.value), shown: packet.display_name };
+  });
+  bot._client.on("reset_score", (packet) => {
+    for (const [name, lines] of Object.entries(ctx.scores)) if (!packet.objective_name || packet.objective_name === name) delete lines[packet.entity_name];
+  });
+  bot._client.on("scoreboard_objective", (packet) => { if (packet.action === 1) delete ctx.scores[packet.name]; });
+  bot.on("time", () => {
+    ctx.ages.push([Date.now(), Number(bot.time.age)]);
+    while (Date.now() - ctx.ages[0][0] > 15000) ctx.ages.shift(); // the last 15 s
   });
 
   bot.on("actionBar", (jsonMsg) => {
@@ -550,10 +596,17 @@ async function main() {
         const allowed = new Set(["forward", "back", "left", "right", "jump", "sprint"]);
         const ctrl = allowed.has(dir) ? dir : "forward";
         const dur = Math.min(5000, Math.max(100, Number(stage.ms || 600)));
+        bot.physics.playerHalfWidth = 0.3001; // at exactly 0.3 Paper rejects positions that touch a wall
+        const from = bot.entity.position.clone();
+        ctx.moving = true; // the idle filter above would otherwise drop every movement packet
         bot.setControlState(ctrl, true);
         await sleep(dur);
         bot.setControlState(ctrl, false);
-        detail = `Moved '${ctrl}' for ${dur}ms`;
+        await sleep(150);
+        ctx.moving = false;
+        const walked = Number(Math.hypot(bot.entity.position.x - from.x, bot.entity.position.z - from.z).toFixed(1)); // falling is not walking
+        passed = ctrl === "jump" || walked > 0.1;
+        detail = passed ? `Moved '${ctrl}' for ${dur}ms (${walked} blocks)` : `Tried to move '${ctrl}' for ${dur}ms but stayed in place`;
       } else if (action === "wait") {
         await sleep(Math.min(15000, Math.max(50, Number(stage.ms || 1000))));
         detail = `Waited ${stage.ms || 1000}ms`;
@@ -596,8 +649,11 @@ async function main() {
         } else {
           detail = `Verified GUI '${win.title}' (${win.slots.length} slots)`;
         }
+      } else if (action === "noop" || action === "capture" || action === "accept_pack") {
+        detail = `Nothing to do for '${action}' in the protocol worker`;
       } else {
-        detail = `Executed '${action}'`;
+        passed = false;
+        detail = `Unknown action '${action}'`;
       }
 
       if (!passed) ctx.allPassed = false;
@@ -633,7 +689,7 @@ async function main() {
       process.stderr.write(`${diag.error_code}: ${msg}\n`);
       process.exit(1);
     }
-    process.stderr.write(`${msg}\n`);
+    process.stderr.write(`${/ECONNREFUSED/.test(msg) ? `No server at ${host}:${port} (${msg}). Start it and check the port.` : msg}\n`);
     process.exit(1);
   }
 }

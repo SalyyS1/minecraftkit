@@ -1,3 +1,7 @@
+# A virtual screen and a recorder. It contains NO Minecraft: Mojang's files may not be redistributed.
+# You supply the client: mount a folder with your own installed game and pass its start command, for example
+#   docker run --rm -v "$HOME/my-client:/client:ro" -v "$PWD/captures:/app/captures" IMAGE bash /client/start.sh
+# Without a command the container only says so and ends.
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive

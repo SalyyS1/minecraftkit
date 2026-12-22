@@ -8,6 +8,9 @@ import {
   classifyAuthPrompt,
   serializeWindow,
   evaluateStageAssertion,
+  componentText,
+  measureTps,
+  sidebarLines,
 } from "../worker.mjs";
 import { percentile, checkRssGuard, summarizePoolResults } from "../pool-runner.mjs";
 
@@ -183,4 +186,17 @@ test("evaluateStageAssertion() verifies assert_bossbar title and health threshol
   assert.equal(lowHp.passed, false);
   const miss = evaluateStageAssertion("assert_bossbar", { pattern: "BedWars" }, snap);
   assert.equal(miss.passed, false);
+});
+
+test("TPS is measured from world age or unknown, never assumed", () => {
+  assert.equal(measureTps([]), null);
+  assert.equal(measureTps([[0, 100], [2000, 140]]), null);
+  assert.equal(measureTps([[0, 100], [10000, 300]]), 20);
+  assert.equal(measureTps([[0, 100], [10000, 200]]), 10);
+});
+
+test("sidebar lines are sorted and carry team prefixes; components become text", () => {
+  const lines = sidebarLines({ petals: { value: 3 }, day: { value: 9, shown: { type: "compound", value: { text: { type: "string", value: "Winter" } } } } }, { petals: { prefix: "\u00a7dMy ", suffix: "!" } });
+  assert.deepEqual(lines, ["Winter 9", "My petals! 3"]);
+  assert.equal(componentText('{"text":"a","extra":["b"]}'), "ab");
 });
