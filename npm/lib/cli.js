@@ -1,8 +1,10 @@
 import { parseCliArguments, usage } from "./arguments.js";
-import { ATLAS_URL, DOCS_URL, packageMetadata, PLAYGROUND_URL, REPOSITORY_URL, ROUTES, SHOWCASE_URL } from "./constants.js";
+import { DOCS_URL, packageMetadata, REPOSITORY_URL, ROUTES, SHOWCASE_URL } from "./constants.js";
 import { collectDoctorReport, doctorExitCode, formatDoctor } from "./doctor.js";
 import { runMcpCommand } from "./mcp.js";
 import { runBundledInstaller } from "./powershell.js";
+import { PROJECT_COMMANDS, runProjectCommand } from "./project.js";
+import { runSetup } from "./setup.js";
 
 function printCommands(json, output) {
   if (json) return output(JSON.stringify(ROUTES.map(([command, description]) => ({ command, description })), null, 2));
@@ -49,8 +51,6 @@ function printShowcase(metadata, json, output) {
     offlineLabEngines: 10,
     showcase: SHOWCASE_URL,
     docs: DOCS_URL,
-    atlas: ATLAS_URL,
-    playground: PLAYGROUND_URL,
     repository: REPOSITORY_URL
   };
   if (json) return output(JSON.stringify(payload, null, 2));
@@ -58,8 +58,6 @@ function printShowcase(metadata, json, output) {
     `MCKit ${metadata.version}: examples, guides and tools`,
     `  Showcase : ${SHOWCASE_URL}`,
     `  Docs     : ${DOCS_URL}`,
-    `  Atlas    : ${ATLAS_URL}`,
-    `  Lab      : ${PLAYGROUND_URL}`,
     `  GitHub   : ${REPOSITORY_URL}`,
     `Quick MCP  : npx -y minecraftkit mcp --print-config`
   ].join("\n"));
@@ -72,12 +70,16 @@ export function runCli(
     error = console.error,
     runInstaller = runBundledInstaller,
     doctor = collectDoctorReport,
-    runMcp = runMcpCommand
+    runMcp = runMcpCommand,
+    runProject = runProjectCommand,
+    runSetupCommand = runSetup
   } = {}
 ) {
   let options;
   try { options = parseCliArguments(argv); } catch (caught) { error(`${caught.message}\n\n${usage()}`); return 2; }
 
+  if (PROJECT_COMMANDS.includes(options.command)) return runProject(options, { output, error });
+  if (options.command === "setup") return runSetupCommand(options, { output, error });
   const metadata = packageMetadata();
   if (options.command === "help") { output(usage()); return 0; }
   if (options.command === "version") { output(`${metadata.name} ${metadata.version}`); return 0; }

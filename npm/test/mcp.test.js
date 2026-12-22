@@ -63,3 +63,19 @@ test("runMcpCommand spawns python with -B and --root", () => {
   assert.equal(spawned.args[2], "--root");
   assert.equal(spawned.args[3], REPO_ROOT);
 });
+
+test("--tools reaches the server and the printed config only when it is given", () => {
+  assert.deepEqual(formatMcpConfig({ tools: "core,hosting" }).mcpServers.minecraftkit.args,
+    ["-y", "minecraftkit", "mcp", "--tools", "core,hosting"]);
+  assert.deepEqual(formatMcpConfig({ pythonExecutable: "python3", scriptPath: "s.py", tools: "all" }).mcpServers.minecraftkit.args,
+    ["-B", "s.py", "--tools", "all"]);
+  const spawned = [];
+  const spawn = (exe, args) => {
+    if (args[0] === "--version") return { status: 0, stdout: "Python 3.12.2\n", stderr: "" };
+    spawned.push(args.slice(2));
+    return { status: 0 };
+  };
+  runMcpCommand({ command: "mcp", kitRoot: REPO_ROOT, tools: "all" }, { platform: "linux", spawn });
+  runMcpCommand({ command: "mcp", kitRoot: REPO_ROOT }, { platform: "linux", spawn });
+  assert.deepEqual(spawned, [["--root", REPO_ROOT, "--tools", "all"], ["--root", REPO_ROOT]]);
+});

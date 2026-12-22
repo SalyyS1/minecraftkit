@@ -1,5 +1,5 @@
 #!/usr/bin/env node
 import { runCli } from "../lib/cli.js";
 
-const exitCode = runCli(process.argv.slice(2));
-process.exitCode = exitCode;
+// Setup asks questions and therefore answers later; every other command answers at once.
+process.exitCode = await runCli(process.argv.slice(2));

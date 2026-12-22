@@ -1,6 +1,7 @@
 import { TARGETS } from "./constants.js";
+import { PROJECT_COMMANDS } from "./project.js";
 
-const COMMANDS = new Set(["install", "update", "doctor", "commands", "mcp", "docs", "wiki", "showcase", "bot-plan", "version", "help"]);
+const COMMANDS = new Set(["setup", "install", "update", "doctor", "commands", "mcp", "docs", "wiki", "showcase", "bot-plan", "version", "help"]);
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 
 function requireValue(argv, index, flag) {
@@ -17,19 +18,25 @@ function parsePositiveInt(raw, flag) {
 }
 
 export function parseCliArguments(argv) {
-  const options = { target: "both", dryRun: false, json: false, command: "help" };
+  // Project commands have options of their own; mckit.py reads and explains them.
+  if (PROJECT_COMMANDS.includes(argv[0])) return { command: argv[0], projectArgs: argv.slice(1) };
+  const options = { target: "both", dryRun: false, json: false, command: "setup" };
   const positional = [];
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (token === "--target" || token === "-t") {
       options.target = requireValue(argv, index, token);
+      if (!["install", "update"].includes(argv[0])) options.targetGiven = true;
       index += 1;
     } else if (token === "--version") {
       options.releaseVersion = requireValue(argv, index, token);
       index += 1;
     } else if (token === "--root") {
       options.kitRoot = requireValue(argv, index, token);
+      index += 1;
+    } else if (token === "--tools") {
+      options.tools = requireValue(argv, index, token);
       index += 1;
     } else if (token === "--bots") {
       options.bots = parsePositiveInt(requireValue(argv, index, token), token);
@@ -61,6 +68,7 @@ export function parseCliArguments(argv) {
     options.target = positional.shift();
   }
   if (positional.length) throw new Error(`Unexpected argument: ${positional[0]}`);
+  if (options.tools && options.command !== "mcp") throw new Error("--tools belongs to the mcp command.");
   if (!COMMANDS.has(options.command)) throw new Error(`Unknown command: ${options.command}`);
   if (!TARGETS.includes(options.target)) throw new Error(`Invalid target: ${options.target}. Use codex, claude, or both.`);
   if (options.releaseVersion && !VERSION_PATTERN.test(options.releaseVersion)) {
@@ -72,10 +80,22 @@ export function parseCliArguments(argv) {
 export function usage() {
   return `MCKit CLI
 
-Usage:
+  minecraftkit                              set everything up, or update it (--yes: no questions)
+
+After that you only talk to your assistant. The commands below are what it runs for you.
+
+One project, from idea to server:
+  minecraftkit new "Jungle Temple" --theme "jungle temple"   working starter in that theme
+  minecraftkit build | look | check         build what changed, see it, verify it
+  minecraftkit try --accept-eula            local test server, join localhost
+  minecraftkit ship                         folder and zip to install
+  minecraftkit undo                         back to the version before the last change
+  minecraftkit new --help                   every project command has --help
+
+Setup and tools:
   minecraftkit install [codex|claude|both] [--dry-run] [--version x.y.z]
   minecraftkit update [codex|claude|both]
-  minecraftkit mcp [--print-config] [--root <dir>]
+  minecraftkit mcp [--print-config] [--root <dir>] [--tools <core|all|group,...>]
   minecraftkit bot-plan [--bots <N>] [--ram <GB>] [--visual] [--json]
   minecraftkit showcase [--json]
   minecraftkit doctor [--json]

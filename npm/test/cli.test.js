@@ -66,7 +66,6 @@ test("showcase prints live URLs in JSON and text mode", () => {
   assert.equal(payload.inlinePngCharts, 7);
   assert.equal(payload.offlineLabEngines, 10);
   assert.match(payload.showcase, /showcase\.html$/);
-  assert.match(payload.playground, /playground\.html$/);
 });
 
 test("docs prints the docs URL and wiki stays as an alias", () => {

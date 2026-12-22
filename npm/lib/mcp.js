@@ -71,13 +71,14 @@ export function resolveMcpScript({
   return null;
 }
 
-export function formatMcpConfig({ pythonExecutable = null, scriptPath = null } = {}) {
+export function formatMcpConfig({ pythonExecutable = null, scriptPath = null, tools = null } = {}) {
+  const toolArgs = tools ? ["--tools", tools] : [];
   if (pythonExecutable && scriptPath) {
     return {
       mcpServers: {
         minecraftkit: {
           command: pythonExecutable,
-          args: ["-B", scriptPath]
+          args: ["-B", scriptPath, ...toolArgs]
         }
       }
     };
@@ -86,7 +87,7 @@ export function formatMcpConfig({ pythonExecutable = null, scriptPath = null } =
     mcpServers: {
       minecraftkit: {
         command: "npx",
-        args: ["-y", "minecraftkit", "mcp"]
+        args: ["-y", "minecraftkit", "mcp", ...toolArgs]
       }
     }
   };
@@ -115,7 +116,8 @@ export function runMcpCommand(
   if (options.printConfig) {
     const config = formatMcpConfig({
       pythonExecutable: python ? python.executable : null,
-      scriptPath: resolved ? resolved.scriptPath : null
+      scriptPath: resolved ? resolved.scriptPath : null,
+      tools: options.tools
     });
     output(JSON.stringify(config, null, 2));
     return 0;
@@ -132,7 +134,7 @@ export function runMcpCommand(
     return 1;
   }
 
-  const result = spawn(python.executable, ["-B", resolved.scriptPath, "--root", resolved.root], {
+  const result = spawn(python.executable, ["-B", resolved.scriptPath, "--root", resolved.root, ...(options.tools ? ["--tools", options.tools] : [])], {
     stdio: "inherit",
     windowsHide: true
   });

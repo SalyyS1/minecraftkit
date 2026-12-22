@@ -149,6 +149,7 @@ test("runPosixBootstrap verifies SHA-256 and supports planOnly dry-run", async (
       codexSkillsRoot: join(work, "codex-skills"),
       claudeSkillsRoot: join(work, "claude-skills"),
       claudeCommandsRoot: join(work, "claude-commands"),
+      backupsRoot: join(work, "backups"),
       planOnly: true,
       allowTestSource: true,
       testReleaseDirectory: fixtureDir,
@@ -193,9 +194,15 @@ test("installFromSourceRoot performs verified transactional install and preserve
       target: "claude",
       claudeSkillsRoot: claudeSkills,
       claudeCommandsRoot: claudeCommands,
+      backupsRoot: join(work, "backups"),
       output: (line) => logs.push(line)
     });
-    assert.equal(result.installed, 17);
+    const entryCommand = existsSync(join(REPO_ROOT, "commands", "mc.md"));
+    assert.equal(result.installed, entryCommand ? 18 : 17);
+    assert.equal(existsSync(join(claudeCommands, "mc.md")), entryCommand);
+    for (const left of ["tests", "web", "site", "showcase", "npm", "docs/maintainers", "data/source-inventory.json"]) {
+      assert.equal(existsSync(join(claudeSkills, "minecraftkit", left)), false, `${left} must not be installed`);
+    }
     assert.equal(existsSync(join(claudeSkills, "minecraftkit", "SKILL.md")), true);
     assert.equal(existsSync(join(claudeSkills, "minecraftkit", "skill-wrappers")), false);
     assert.equal(existsSync(join(claudeSkills, "mc-core", "SKILL.md")), true);

@@ -7,8 +7,6 @@ export const BUNDLED_BOOTSTRAP_PATH = join(PACKAGE_DIRECTORY, "lib", "install-fr
 export const POSIX_INSTALLER_PATH = join(PACKAGE_DIRECTORY, "lib", "posix-installer.js");
 export const DOCS_URL = "https://salyys1.github.io/minecraftkit/start.html";
 export const SHOWCASE_URL = "https://salyys1.github.io/minecraftkit/showcase.html";
-export const ATLAS_URL = "https://github.com/SalyyS1/minecraftkit/blob/main/web/ecosystem.html";
-export const PLAYGROUND_URL = "https://github.com/SalyyS1/minecraftkit/blob/main/web/playground.html";
 export const REPOSITORY_URL = "https://github.com/SalyyS1/minecraftkit";
 export const TARGETS = ["codex", "claude", "both"];
 

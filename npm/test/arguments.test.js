@@ -46,3 +46,16 @@ test("invalid targets and versions fail closed", () => {
   assert.throws(() => parseCliArguments(["install", "--version", "latest"]), /SemVer/);
   assert.throws(() => parseCliArguments(["bot-plan", "--bots", "0"]), />= 1/);
 });
+
+test("project commands pass everything after the name to the kit", () => {
+  assert.deepEqual(parseCliArguments(["new", "Jungle Temple", "--theme", "jungle", "--help"]), {
+    command: "new", projectArgs: ["Jungle Temple", "--theme", "jungle", "--help"]
+  });
+  assert.deepEqual(parseCliArguments(["status"]), { command: "status", projectArgs: [] });
+});
+
+test("--tools is a string for mcp only", () => {
+  assert.equal(parseCliArguments(["mcp", "--tools", "core,pack"]).tools, "core,pack");
+  assert.equal("tools" in parseCliArguments(["mcp"]), false);
+  assert.throws(() => parseCliArguments(["install", "--tools", "all"]), /mcp command/);
+});

@@ -16,6 +16,10 @@ import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import {
+  createSet, defaultBackupsRoot, discardEmptySet, installedVersion, isForeignCommand, moveEarlierBackups, movePath,
+  newSetPath, pruneSets
+} from "./install-backups.js";
 import { resolvePython } from "./mcp.js";
 
 export const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
@@ -31,6 +35,7 @@ const ASSET_DOWNLOAD_HOSTS = new Set([
 ]);
 const CANONICAL_SKILL_NAME = "minecraftkit";
 const LEGACY_SKILL_NAME = "minecraft-rpg-kit";
+// Never installed, at any depth. The same list is in scripts/validate_kit.py and scripts/install-global.ps1.
 const EXCLUDED_NAMES = new Set([
   "dist",
   "npm",
@@ -40,6 +45,9 @@ const EXCLUDED_NAMES = new Set([
   "docker",
   "site",
   "showcase",
+  "tests",
+  "maintainers",
+  "source-inventory.json",
   "node_modules",
   "__pycache__",
   ".pytest_cache",
@@ -52,6 +60,9 @@ const EXCLUDED_NAMES = new Set([
   "smithery.yaml",
   "server.json"
 ]);
+// A release archive is a finished payload and its own validator checks it, so nothing of an older release
+// may be dropped. Only build leftovers never count. A checkout is recognised by its npm/ folder.
+const RELEASE_EXCLUDED_NAMES = new Set(["__pycache__", ".pytest_cache", "node_modules", ".git"]);
 const RESERVED_WINDOWS_SEGMENT = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 const CRC32_TABLE = (() => {
@@ -529,7 +540,7 @@ export function expandSafeArchive(archivePath, destination) {
   return canonicalRoot;
 }
 
-function getPayloadFiles(rootPath) {
+function getPayloadFiles(rootPath, excluded) {
   const fullRoot = resolve(rootPath);
   const results = [];
   function walk(dir) {
@@ -538,7 +549,7 @@ function getPayloadFiles(rootPath) {
       const fullPath = join(dir, name);
       const rel = relative(fullRoot, fullPath);
       const parts = rel.split(sep);
-      if (parts.some((p) => EXCLUDED_NAMES.has(p))) continue;
+      if (parts.some((p) => excluded.has(p))) continue;
       if (
         parts.some(
           (p) =>
@@ -562,8 +573,13 @@ function getPayloadFiles(rootPath) {
   return results.sort((a, b) => a.fullPath.localeCompare(b.fullPath));
 }
 
-function copyPayload(source, destination) {
-  const files = getPayloadFiles(source);
+function copyPayload(source, destination, excluded) {
+  if (lstatSync(source).isFile()) {
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(source, destination);
+    return;
+  }
+  const files = getPayloadFiles(source, excluded);
   if (files.length === 0) throw new Error(`Payload has no files: ${source}`);
   mkdirSync(destination, { recursive: true });
   for (const file of files) {
@@ -573,8 +589,15 @@ function copyPayload(source, destination) {
   }
 }
 
-function getContentManifest(rootPath) {
-  return getPayloadFiles(rootPath).map((file) => `${file.relPosix}|${file.size}|${sha256Hex(file.fullPath)}`);
+function getContentManifest(rootPath, excluded) {
+  if (lstatSync(rootPath).isFile()) return [`${lstatSync(rootPath).size}|${sha256Hex(rootPath)}`];
+  return getPayloadFiles(rootPath, excluded).map((file) => `${file.relPosix}|${file.size}|${sha256Hex(file.fullPath)}`);
+}
+
+// Most targets are folders; the /mc entry command is one file.
+function assertPhysicalPayload(targetPath, kind) {
+  if (kind !== "command") return assertPhysicalTree(targetPath);
+  if (!lstatSync(targetPath).isFile()) throw new Error(`Expected a regular file: ${targetPath}`);
 }
 
 function assertManifestMatch(expected, actual, label) {
@@ -664,10 +687,13 @@ export function installFromSourceRoot({
   codexSkillsRoot = join(homedir(), ".agents", "skills"),
   claudeSkillsRoot = join(homedir(), ".claude", "skills"),
   claudeCommandsRoot = join(homedir(), ".claude", "commands"),
+  backupsRoot = defaultBackupsRoot(),
   pythonExecutable = null,
   planOnly = false,
   output = console.log,
-  spawn = spawnSync
+  spawn = spawnSync,
+  rename = renameSync,
+  remove = rmSync
 }) {
   const source = resolve(sourceRoot);
   if (!existsSync(join(source, "SKILL.md"))) {
@@ -675,6 +701,7 @@ export function installFromSourceRoot({
   }
   assertNoSymlinkAncestors(source);
   assertPhysicalTree(source, { skipExcluded: true });
+  const excluded = existsSync(join(source, "npm")) ? EXCLUDED_NAMES : RELEASE_EXCLUDED_NAMES;
 
   const installCodex = target === "codex" || target === "both";
   const installClaude = target === "claude" || target === "both";
@@ -696,11 +723,23 @@ export function installFromSourceRoot({
     }
   }
 
+  const backupsFolder = resolve(backupsRoot);
+  assertNoSymlinkAncestors(backupsFolder);
+  for (const root of [source, ...destinationRoots]) {
+    if (pathsOverlap(root, backupsFolder)) {
+      throw new Error(`Backups must be outside the source, skills and commands folders: ${backupsFolder}; ${root}`);
+    }
+  }
+
   const domains = getDomainDefinitions(source);
   const wrappersSource = join(source, "skill-wrappers");
   const commandsSource = join(source, "commands", "mc");
+  const entryCommand = join(source, "commands", "mc.md");
+  // Releases before the entry command do not have this file.
+  const hasEntryCommand = existsSync(entryCommand);
   assertPhysicalTree(wrappersSource);
   assertPhysicalTree(commandsSource);
+  if (hasEntryCommand) assertPhysicalPayload(entryCommand, "command");
   for (const domain of domains) {
     const wrapper = join(wrappersSource, domain.directory);
     const command = join(commandsSource, `${domain.id}.md`);
@@ -711,18 +750,20 @@ export function installFromSourceRoot({
   }
 
   const transaction = randomUUID().replace(/-/g, "");
-  const stamp = makeStamp();
+  const previousVersion = [claudeRoot, codexRoot].filter(Boolean)
+    .map((root) => installedVersion(join(root, CANONICAL_SKILL_NAME))).find((version) => version !== "unknown") ?? "unknown";
+  const backupSet = newSetPath(backupsFolder, makeStamp(), previousVersion);
   const containers = [];
   const records = [];
 
   function newRecord(client, kind, name, recSource, root, container) {
-    assertSafeName(name, "target");
+    assertSafeName(kind === "command" ? name.replace(/\.md$/, "") : name, "target");
     const recTarget = join(root, name);
     const stage = join(container, name);
-    const backup = join(root, `${name}.backup-${stamp}-${transaction}`);
+    const place = `${client.toLowerCase()}-${kind.startsWith("command") ? "commands" : "skills"}`;
+    const backup = join(backupSet, place, name);
     assertDirectChild(recTarget, root);
     assertDirectChild(stage, container);
-    assertDirectChild(backup, root);
     return {
       client,
       kind,
@@ -761,6 +802,9 @@ export function installFromSourceRoot({
   }
   if (installClaude) {
     records.push(newRecord("Claude", "commands", "mc", commandsSource, commandsRoot, commandsContainer));
+    if (hasEntryCommand) {
+      records.push(newRecord("Claude", "command", "mc.md", entryCommand, commandsRoot, commandsContainer));
+    }
   }
 
   const preservedLegacyTargets = [];
@@ -791,17 +835,22 @@ export function installFromSourceRoot({
     throw new Error("Python 3.10+ was not found on PATH; install python3 before installing MCKit.");
   }
 
-  const locks = acquireLocks(destinationRoots);
+  // A command the user wrote is not the kit's to throw away, so a backup that holds one is never pruned.
+  const installedCommands = claudeRoot ? join(claudeRoot, CANONICAL_SKILL_NAME, "commands") : null;
+  const keep = records.some((record) => record.kind.startsWith("command")
+    && isForeignCommand(record.target, join(installedCommands, record.name)));
+
+  const locks = acquireLocks([...destinationRoots, backupsFolder]);
   try {
     for (const container of containers) {
       if (existsSync(container)) throw new Error(`Transaction staging path already exists: ${container}`);
     }
     try {
       for (const record of records) {
-        record.expectedManifest = getContentManifest(record.source);
-        copyPayload(record.source, record.stage);
-        assertPhysicalTree(record.stage);
-        assertManifestMatch(record.expectedManifest, getContentManifest(record.stage), `${record.client} ${record.name} stage`);
+        record.expectedManifest = getContentManifest(record.source, excluded);
+        copyPayload(record.source, record.stage, excluded);
+        assertPhysicalPayload(record.stage, record.kind);
+        assertManifestMatch(record.expectedManifest, getContentManifest(record.stage, excluded), `${record.client} ${record.name} stage`);
         if (record.kind === "canonical") {
           const check = spawn(resolvedPython, ["-B", join(record.stage, "scripts", "validate_kit.py"), record.stage], {
             stdio: "inherit",
@@ -813,17 +862,24 @@ export function installFromSourceRoot({
           const nestedWrappers = join(record.stage, "skill-wrappers");
           assertDirectChild(nestedWrappers, record.stage);
           removeSafeTree(nestedWrappers, record.stage);
-          record.expectedManifest = getContentManifest(record.stage);
+          record.expectedManifest = getContentManifest(record.stage, excluded);
         }
       }
 
+      if (records.some((record) => existsSync(record.target))) createSet(backupSet, { version: previousVersion, keep });
       for (const record of records) {
-        if (existsSync(record.backup)) throw new Error(`Refusing to overwrite an existing backup: ${record.backup}`);
         if (existsSync(record.target)) {
           if (isSymbolicLink(record.target)) throw new Error(`Existing target is a symbolic link: ${record.target}`);
-          if (!lstatSync(record.target).isDirectory()) throw new Error(`Existing target is not a directory: ${record.target}`);
-          assertPhysicalTree(record.target);
-          renameSync(record.target, record.backup);
+          if (record.kind !== "command" && !lstatSync(record.target).isDirectory()) {
+            throw new Error(`Existing target is not a directory: ${record.target}`);
+          }
+          assertPhysicalPayload(record.target, record.kind);
+          try {
+            movePath(record.target, record.backup, { rename, remove });
+          } catch (error) {
+            record.hadTarget = record.halfRemoved = error.copied === true;
+            throw error;
+          }
           record.hadTarget = true;
         }
       }
@@ -832,8 +888,8 @@ export function installFromSourceRoot({
         if (existsSync(record.target)) throw new Error(`Target appeared during transaction: ${record.target}`);
         renameSync(record.stage, record.target);
         record.promoted = true;
-        assertPhysicalTree(record.target);
-        assertManifestMatch(record.expectedManifest, getContentManifest(record.target), `${record.client} ${record.name} install`);
+        assertPhysicalPayload(record.target, record.kind);
+        assertManifestMatch(record.expectedManifest, getContentManifest(record.target, excluded), `${record.client} ${record.name} install`);
         if (record.kind === "canonical") {
           const smoke = spawn(
             resolvedPython,
@@ -851,7 +907,7 @@ export function installFromSourceRoot({
         const record = records[idx];
         try {
           if (record.promoted && existsSync(record.target)) {
-            assertManifestMatch(record.expectedManifest, getContentManifest(record.target), `${record.client} ${record.name} rollback`);
+            assertManifestMatch(record.expectedManifest, getContentManifest(record.target, excluded), `${record.client} ${record.name} rollback`);
             removeSafeTree(record.target, record.root);
           }
         } catch (cleanupErr) {
@@ -859,13 +915,15 @@ export function installFromSourceRoot({
         }
         try {
           if (record.hadTarget && existsSync(record.backup)) {
+            if (record.halfRemoved) rmSync(record.target, { recursive: true, force: true });
             if (existsSync(record.target)) throw new Error(`Cannot restore backup because target exists: ${record.target}`);
-            renameSync(record.backup, record.target);
+            movePath(record.backup, record.target, { rename });
           }
         } catch (restoreErr) {
           rollbackErrors.push(`${record.client} ${record.name} restore failed: ${restoreErr.message}`);
         }
       }
+      discardEmptySet(backupSet);
       if (rollbackErrors.length > 0) {
         throw new Error(`Installation failed: ${installErr.message}. Rollback errors: ${rollbackErrors.join("; ")}`);
       }
@@ -882,6 +940,16 @@ export function installFromSourceRoot({
       const backupSuffix = record.hadTarget ? `; backup=${record.backup}` : "";
       output(`${record.client} ${record.kind}: installed physical copy at ${record.target}${backupSuffix}`);
     }
+    const places = [];
+    if (installCodex) places.push({ place: "codex-skills", root: codexRoot });
+    if (installClaude) places.push({ place: "claude-skills", root: claudeRoot }, { place: "claude-commands", root: commandsRoot });
+    const earlier = moveEarlierBackups(backupsFolder, places, { rename });
+    if (earlier.moved.length > 0) {
+      output(`Moved ${earlier.moved.length} backups of earlier installers out of the skills folders to ${dirname(dirname(earlier.moved[0]))}`);
+    }
+    for (const warning of [...earlier.warnings, ...pruneSets(backupsFolder, existsSync(backupSet) ? backupSet : null)]) {
+      output(`Warning: ${warning}`);
+    }
     output(`Legacy targets preserved: ${preservedLegacyTargets.join("; ")}`);
     return { installed: records.length };
   } finally {
@@ -896,6 +964,7 @@ export async function runPosixBootstrap({
   codexSkillsRoot = join(homedir(), ".agents", "skills"),
   claudeSkillsRoot = join(homedir(), ".claude", "skills"),
   claudeCommandsRoot = join(homedir(), ".claude", "commands"),
+  backupsRoot = defaultBackupsRoot(),
   pythonExecutable = null,
   planOnly = false,
   allowTestSource = false,
@@ -1011,6 +1080,7 @@ export async function runPosixBootstrap({
       codexSkillsRoot,
       claudeSkillsRoot,
       claudeCommandsRoot,
+      backupsRoot,
       pythonExecutable,
       planOnly,
       output
@@ -1034,6 +1104,7 @@ function parseBootstrapCliArgs(argv) {
     else if (token === "-CodexSkillsRoot") opts.codexSkillsRoot = argv[++i];
     else if (token === "-ClaudeSkillsRoot") opts.claudeSkillsRoot = argv[++i];
     else if (token === "-ClaudeCommandsRoot") opts.claudeCommandsRoot = argv[++i];
+    else if (token === "-BackupsRoot") opts.backupsRoot = argv[++i];
     else if (token === "-Python") opts.pythonExecutable = argv[++i];
     else if (token === "-PlanOnly") opts.planOnly = true;
     else if (token === "-AllowTestSource") opts.allowTestSource = true;
