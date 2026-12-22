@@ -7,7 +7,6 @@
   "en": "A free kit that teaches Claude Code and Codex to make Minecraft maps, packs, shaders, dialogs, models and plugins, and to test them in the game.",
   "vi": "Bộ kit miễn phí dạy Claude Code và Codex làm map, pack, shader, dialog, model và plugin Minecraft, rồi thử ngay trong game."
  },
- "map": "maps/spring.bin",
  "film": "media/film",
  "motion_on": {
   "en": "Turn motion on",
@@ -25,16 +24,12 @@
     "vi": "NÓI"
    },
    "title": {
-    "en": "Say what your server needs",
-    "vi": "Nói server bạn cần gì"
+    "en": "Say a sentence. Get an island.",
+    "vi": "Nói một câu. Có cả hòn đảo."
    },
    "text": {
-    "en": "In your own words, in any language. You never type a command after this.",
-    "vi": "Nói sao cũng được, tiếng Việt cũng được. Từ đây trở đi bạn không phải gõ lệnh nào."
-   },
-   "say": {
-    "en": "A spring spawn: a huge cherry tree, a torii gate, a tea house, and somewhere to hide a secret.",
-    "vi": "Một spawn mùa xuân: cây anh đào thật lớn, cổng torii, một quán trà và chỗ để giấu một bí mật."
+    "en": "MCKit teaches Claude Code and Codex to make Minecraft maps, packs, shaders, models and plugins. You only talk.",
+    "vi": "MCKit dạy Claude Code và Codex làm map, pack, shader, model và plugin Minecraft. Bạn chỉ việc nói."
    },
    "start": true
   },
@@ -52,8 +47,8 @@
     "vi": "Người chơi tới từ đâu, nhìn thấy gì trước, cổng dịch chuyển nằm chỗ nào. Còn là bản vẽ thì đổi ý vẫn dễ."
    },
    "say": {
-    "en": "Put the pond next to the tea house. And fewer portals.",
-    "vi": "Cho cái ao sát quán trà đi. Với lại bớt cổng dịch chuyển."
+    "en": "Move the pond closer to the middle. And fewer portals.",
+    "vi": "Dời cái ao vào gần giữa đi. Với lại bớt cổng dịch chuyển."
    }
   },
   {
@@ -129,22 +124,6 @@
    }
   }
  ],
- "wall": {
-  "en": "Open one, take the files",
-  "vi": "Mở bức nào, lấy file bức đó"
- },
- "wall_lead": {
-  "en": "Everything here was made with the kit and photographed in the game. Vanilla players see all of it.",
-  "vi": "Tất cả làm bằng kit và chụp ngay trong game. Người chơi không cần cài mod."
- },
- "features": [
-  "shader",
-  "map",
-  "rpg",
-  "dialog",
-  "model",
-  "pack"
- ],
  "more": {
   "en": "All sixteen examples",
   "vi": "Xem đủ mười sáu ví dụ"
@@ -176,5 +155,170 @@
  "end_link": {
   "en": "Read the guide first",
   "vi": "Đọc hướng dẫn trước"
- }
+ },
+ "maps": "maps",
+ "seasons": {
+  "spring": {
+   "name": {
+    "en": "SPRING",
+    "vi": "XUÂN"
+   },
+   "chip": {
+    "en": "Spring",
+    "vi": "Xuân"
+   },
+   "paper": "#f4a3ba",
+   "color": "#c92f63",
+   "say": {
+    "en": "A spring spawn: a huge cherry tree, a torii gate, a tea house, and somewhere to hide a secret.",
+    "vi": "Một spawn mùa xuân: cây anh đào thật lớn, cổng torii, quán trà và chỗ giấu một bí mật."
+   }
+  },
+  "summer": {
+   "name": {
+    "en": "SUMMER",
+    "vi": "HẠ"
+   },
+   "chip": {
+    "en": "Summer",
+    "vi": "Hạ"
+   },
+   "paper": "#7fd3e6",
+   "color": "#0f7fa6",
+   "say": {
+    "en": "A beach town with a lighthouse, palm trees, and a lagoon where a ship can dock.",
+    "vi": "Một thị trấn biển có hải đăng, hàng dừa và vịnh nhỏ cho tàu cập bến."
+   }
+  },
+  "autumn": {
+   "name": {
+    "en": "AUTUMN",
+    "vi": "THU"
+   },
+   "chip": {
+    "en": "Autumn",
+    "vi": "Thu"
+   },
+   "paper": "#f6b04a",
+   "color": "#b8431a",
+   "say": {
+    "en": "A harvest village: a clock tower, a windmill, red maples, market stalls.",
+    "vi": "Một ngôi làng mùa gặt: tháp đồng hồ, cối xay gió, phong đỏ và mấy sạp chợ."
+   }
+  },
+  "winter": {
+   "name": {
+    "en": "WINTER",
+    "vi": "ĐÔNG"
+   },
+   "chip": {
+    "en": "Winter",
+    "vi": "Đông"
+   },
+   "paper": "#b9cdf5",
+   "color": "#3558c0",
+   "say": {
+    "en": "Winter for the holidays: a giant lit tree, ice spires, and an observatory on the hill.",
+    "vi": "Mùa đông đón lễ: cây thông khổng lồ sáng đèn, tháp băng và đài thiên văn trên đồi."
+   }
+  }
+ },
+ "pick": {
+  "en": "Choose an island",
+  "vi": "Chọn một hòn đảo"
+ },
+ "reel_link": {
+  "en": "Get the files",
+  "vi": "Lấy file"
+ },
+ "reel": [
+  {
+   "id": "map",
+   "clip": "media/map/clip.mp4",
+   "color": "#c92f63",
+   "title": {
+    "en": "Now the real game",
+    "vi": "Còn đây là trong game thật"
+   }
+  },
+  {
+   "id": "shader",
+   "clip": "media/shader/clip.mp4",
+   "color": "#e2611c",
+   "title": {
+    "en": "The boss hits your screen",
+    "vi": "Boss đánh thẳng vào màn hình"
+   }
+  },
+  {
+   "id": "rpg",
+   "clip": "media/rpg/clip-seasonquests.mp4",
+   "color": "#2340c8",
+   "title": {
+    "en": "Beat the boss, bring the flowers back",
+    "vi": "Hạ trùm xong, hoa mọc lại"
+   }
+  },
+  {
+   "id": "model",
+   "dragon": "media/film/dragon",
+   "word": {
+    "en": "DRAGON",
+    "vi": "RỒNG"
+   },
+   "color": "#0b3b44",
+   "title": {
+    "en": "One sentence, one dragon",
+    "vi": "Một câu, một con rồng"
+   }
+  },
+  {
+   "id": "dialog",
+   "clip": "media/dialog/clip.mp4",
+   "color": "#8a2f6b",
+   "title": {
+    "en": "Characters that talk back",
+    "vi": "Nhân vật biết trả lời"
+   }
+  },
+  {
+   "id": "pack",
+   "clip": "media/pack/clip.mp4",
+   "color": "#0d8a84",
+   "title": {
+    "en": "Weapons, armour, menus: one style",
+    "vi": "Vũ khí, giáp, menu cùng một nét"
+   }
+  }
+ ],
+ "ideas": [
+  {
+   "paper": "#f5b92e",
+   "text": {
+    "en": "an underwater server like Atlantis, with a shop and quests",
+    "vi": "sv chủ đề dưới biển kiểu atlantis có shop với nhiệm vụ"
+   }
+  },
+  {
+   "paper": "#f4a3ba",
+   "text": {
+    "en": "a pack for desert pirates: guns, armour, a treasure map",
+    "vi": "pack cướp biển sa mạc: súng, giáp, bản đồ kho báu"
+   }
+  },
+  {
+   "paper": "#8fd6d0",
+   "text": {
+    "en": "a space station with a nebula and an oxygen bar",
+    "vi": "trạm vũ trụ có tinh vân và thanh oxy"
+   }
+  },
+  {
+   "paper": "#b9cdf5",
+   "text": {
+    "en": "a dwarf hall under a mountain",
+    "vi": "đại sảnh người lùn dưới lòng núi"
+   }
+  }
+ ]
 }

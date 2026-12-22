@@ -195,6 +195,9 @@ class Page:
         m = next((m for m in d.get("media", []) if not m["file"].endswith(".mp4")), None)
         return f'<img src="{self.up}{m["file"]}" alt="" width="1280" height="720" loading="lazy" decoding="async">' if m else ""
 
+    def poster(self, d: dict) -> str:
+        return next(m["file"] for m in d["media"] if not m["file"].endswith(".mp4"))
+
     def guides(self, names: list[str]) -> str:
         out = []
         for name in names:
@@ -280,21 +283,32 @@ class Page:
 
         def s(node, key):
             return E(self.say(node[key]))
+        def wide(word):
+            return f"{sum({'I': 0.62, 'M': 1.3, 'W': 1.4, 'G': 1.08, 'N': 1.08}.get(ch, 1) for ch in word):.2f}"
+        seasons = {k: {"name": self.say(x["name"]), "wide": wide(self.say(x["name"])), "say": self.say(x["say"]), "paper": x["paper"], "color": x["color"]} for k, x in c["seasons"].items()}
+        first, chips = next(iter(seasons.values())), "".join(f'<button type="button" data-season="{k}">{s(x, "chip")}</button>' for k, x in c["seasons"].items())
         words, scenes = "", ""
         for n, x in enumerate(c["scenes"]):
-            word, head = self.say(x["word"]), "h2" if n else "h1"
-            wide = sum({"I": 0.62, "M": 1.3, "W": 1.4, "G": 1.08, "N": 1.08}.get(ch, 1) for ch in word)
-            words += f'<div class="word" style="--n:{wide:.2f}">{E(word)}</div>'
-            extra = f'<p class="say-it">{s(x, "say")}</p>' if "say" in x else ""
-            extra += code(x["code"]) if "code" in x else ""
-            extra += f'<a class="btn" href="start.html">{E(self.t["start"])}</a>' if x.get("start") else ""
-            scenes += f'<li class="step"><div class="label"><{head}>{s(x, "title")}</{head}><p>{s(x, "text")}</p>{extra}</div></li>'
-        art = "".join(f'<a class="art" href="{sid}.html"><span class="pic2">{self.cover(data[sid])}</span><b>{E(self.say(data[sid]["title"]))}</b><span>{say_inline(self.say(data[sid]["tagline"]))}</span></a>' for sid in c["features"] if sid in data)
+            word = self.say(x["word"]) if n else first["name"]
+            words += f'<div class="word" style="--n:{wide(word)}"><span>{E(word)}</span></div>'
+            if n:
+                scenes += f'<li class="step"><div class="label"><p class="chat">{s(x, "say")}</p><div class="answer"><h2>{s(x, "title")}</h2><p>{s(x, "text")}</p></div></div></li>'
+            else:
+                scenes += f"""<li class="step opening"><div class="pitch"><h1>{s(x, "title")}</h1><p>{s(x, "text")}</p></div>
+<div class="desk"><p class="chat"><span class="typed" aria-hidden="true">{E(first["say"])}</span><span class="sr">{E(first["say"])}</span></p><div class="picks" role="group" aria-label="{s(c, "pick")}">{chips}<a class="btn" href="start.html">{E(self.t["start"])}</a></div></div></li>"""
+        reel = ""
+        for x in c["reel"]:
+            show = f'<video src="{self.up}{x["clip"]}" muted loop playsinline preload="none" poster="{self.up}{self.poster(data[x["id"]])}"></video>' if "clip" in x else \
+                f'<div class="giant" style="--n:{wide(self.say(x["word"]))}" aria-hidden="true">{s(x, "word")}</div><canvas class="dragon" data-film="{self.up}{x["dragon"]}" aria-hidden="true"></canvas>'
+            reel += f'<article class="panel of-{x["id"]}" style="--c:{x["color"]}">{show}<div class="cap"><h2>{s(x, "title")}</h2><p>{say_inline(self.say(data[x["id"]]["tagline"]))}</p><a href="{x["id"]}.html">{s(c, "reel_link")}</a></div></article>'
+        ideas = json.dumps([{"paper": x["paper"], "text": self.say(x["text"])} for x in c["ideas"]], ensure_ascii=False)
         proof = c["proof"]
-        body = f"""<main id="main"><section class="tour"><div class="stick"><div aria-hidden="true">{words}</div><img class="still" src="{self.up}{c['still']}" alt="" loading="lazy"><div class="stage3d" data-map="{self.up}{c['map']}" data-film="{self.up}{c['film']}" aria-hidden="true"></div><div class="finder"></div><button class="motion" type="button" data-on="{s(c, 'motion_on')}" data-off="{s(c, 'motion_off')}">{s(c, 'motion_off')}</button></div><ol class="scenes">{scenes}</ol></section>
-<section class="wall"><header><h2>{s(c, 'wall')}</h2><p>{s(c, 'wall_lead')}</p></header>{art}<p class="more"><a href="showcase.html">{s(c, 'more')}</a></p></section>
+        body = f"""<main id="main"><section class="tour"><div class="stick"><div aria-hidden="true">{words}</div><img class="still" src="{self.up}{c['still']}" alt="" loading="lazy"><div class="stage3d" data-maps="{self.up}{c['maps']}" data-film="{self.up}{c['film']}" aria-hidden="true"></div><div class="finder"></div><div class="hud" aria-hidden="true"><i></i><b></b></div><button class="motion" type="button" data-on="{s(c, 'motion_on')}" data-off="{s(c, 'motion_off')}">{s(c, 'motion_off')}</button></div><ol class="scenes">{scenes}</ol></section>
+<script type="application/json" id="seasons">{json.dumps(seasons, ensure_ascii=False)}</script>
+<section class="reel"><div class="screen">{reel}</div></section>
+<p class="more"><a href="showcase.html">{s(c, 'more')}</a></p>
 <section class="proof"><img src="{self.up}{proof['image']}" alt="" loading="lazy"><div><h2>{s(proof, 'title')}</h2><p>{s(proof, 'text')}</p><p><a href="{proof['href']}">{s(proof, 'link')}</a></p></div></section>
-<section class="end"><h2>{s(c, 'end')}</h2>{code('npx minecraftkit')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
+<section class="end"><h2>{s(c, 'end')}</h2><p class="chat"><span class="typed" aria-hidden="true" data-ideas="{E(ideas)}">{s(c["ideas"][0], "text")}</span><span class="sr">{s(c["ideas"][0], "text")}</span></p>{code('npx minecraftkit')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
 <script type="module" src="{self.up}landing.js"></script>"""
         page = self.shell("index.html", self.say(c["page"]), self.say(c["lead"]), body, season="spring")
         return page.replace("</head><body>", f'<link rel="stylesheet" href="{self.up}landing.css"></head><body class="landing">', 1)

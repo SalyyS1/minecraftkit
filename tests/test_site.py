@@ -71,13 +71,17 @@ class SiteTest(unittest.TestCase):
             walk(json.loads(path.read_text(encoding="utf-8")), path.parent.name)
 
     def test_front_page_film_is_complete(self):
-        # The page shows these pictures wherever 3D is missing, so a gap would freeze the island there.
+        # The page shows these pictures wherever 3D is missing, so a gap would freeze the islands there.
         import film_landing
-        script = (ROOT / "site" / "landing.js").read_text(encoding="utf-8")
-        self.assertIn(f"FILM_STEP = {film_landing.STEP},", script)
-        self.assertEqual(film_landing.SCENES, len(re.findall(r"^  \{ paper:", script, re.M)))
-        wanted = {f"{i:03}.webp" for i in range((film_landing.SCENES - 1) * film_landing.STEP + 1)}
-        self.assertEqual(wanted, {p.name for p in (ROOT / "site" / "media" / "film").iterdir()})
+        script = "".join((ROOT / "site" / name).read_text(encoding="utf-8") for name in ("landing-island.js", "landing.js"))
+        self.assertIn(f"GROW = {film_landing.GROW}, SWAY = {film_landing.SWAY}, TRIP = {film_landing.TRIP},", script)
+        self.assertIn(f"FLAPS = {film_landing.FLAPS},", script)
+        self.assertEqual(film_landing.SCENES, len(re.findall(r"^  \{.* yaw: .*halo: ", script, re.M)))
+        home = json.loads((ROOT / "site" / "pages" / "home.json").read_text(encoding="utf-8"))
+        self.assertEqual(tuple(home["seasons"]), film_landing.SEASONS)
+        wanted = {f"{job[0]}/{job[1]}.avif" for job in film_landing.jobs()}
+        film = ROOT / "site" / "media" / "film"
+        self.assertEqual(wanted, {p.relative_to(film).as_posix() for p in film.rglob("*.*")})
 
 
 if __name__ == "__main__":

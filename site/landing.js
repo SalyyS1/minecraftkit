@@ -1,242 +1,108 @@
-// The front page: one island that is asked for, drawn, built, looked at, played on and handed over while you scroll.
-// Devices without a graphics card get the same island as a strip of ready-made pictures (site/media/film, made by
-// scripts/film_landing.py), so it moves for them too.
-let THREE;
+// The front page. A sentence is typed and an island grows from it, then the reader scrolls through how it was made,
+// steps onto it at night, and ends in films from the real game.
+import { SCENES, Stage3D, Film, hasCard, mix, ease, clamp, rgb, blend } from './landing-island.js';
 
-const tour = document.querySelector('.tour'), stage = tour.querySelector('.stage3d'), steps = [...tour.querySelectorAll('.step')];
-const words = [...tour.querySelectorAll('.word')], frame = tour.querySelector('.finder');
-const button = tour.querySelector('.motion'), film = new URLSearchParams(location.search).has('film'), GROUND = 53;
-const choice = () => { try { return localStorage.mckitMotion; } catch { return ''; } };
-let calm = choice() ? choice() === 'off' : matchMedia('(prefers-reduced-motion: reduce)').matches;
+const find = (q, from = document) => from.querySelector(q), all = (q, from = document) => [...from.querySelectorAll(q)];
+const tour = find('.tour'), stage = find('.stage3d'), steps = all('.step', tour), words = all('.word', tour);
+const button = find('.motion'), menu = find('.top'), labels = steps.slice(1).map(s => s.firstElementChild);
+const seasons = JSON.parse(find('#seasons').textContent), names = Object.keys(seasons), film = new URLSearchParams(location.search).has('film');
+for (const s of Object.values(seasons)) { s.paperRgb = rgb(s.paper); s.wordRgb = rgb(s.color); }
 
-const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
-// The film: pictures per scene change, and how much more it shows above and below than the screen does.
-const FILM_STEP = 20, FILM_ROOM = 1.25;
-// One line per scene. yaw, pitch and dist place the camera around target; show is how much of the island exists,
-// build how much of it has risen from the drawing, ink the blueprint look, night the light.
-const SCENES = [
-  { paper: '#f4a3ba', word: '#c92f63', yaw: 30, pitch: 12, dist: 112, at: [0, 64, -2], show: 0.24, build: 1, ink: 0, night: 0 },
-  { paper: '#2340c8', word: '#4d6bff', yaw: 0, pitch: 89, dist: 268, at: [0, 53, 12], show: 1.1, build: 0, ink: 1, night: 0 },
-  { paper: '#f5b92e', word: '#e2611c', yaw: 38, pitch: 24, dist: 262, at: [0, 54, 0], show: 1.1, build: 0.6, ink: 0, night: 0 },
-  { paper: '#8fd6d0', word: '#0d8a84', yaw: 52, pitch: 1, dist: 92, at: [40, 72, -24], show: 1.1, build: 1, ink: 0, night: 0 },
-  { paper: '#17204a', word: '#33439a', yaw: -22, pitch: 5, dist: 172, at: [0, 74, 0], show: 1.1, build: 1, ink: 0, night: 1 },
-  { paper: '#ffffff', word: '#f4a3ba', yaw: -62, pitch: 18, dist: 300, at: [0, 52, 0], show: 1.1, build: 1, ink: 0, night: 0 },
-].map(s => ({ ...s, paper: rgb(s.paper), word: rgb(s.word) }));
+// Motion is on unless the reader switched it off here.
+let calm = false;
+try { calm = localStorage.mckitMotion === 'off'; } catch { /* private mode */ }
 
-// The island never stands quite still: it turns a little from side to side and floats.
-const sway = () => Math.sin(now.time * 0.42) * 11, bob = () => Math.sin(now.time * 0.9) * 1.3;
-
-const mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-const blend = (a, b, t) => a.map((v, k) => Math.round(mix(v, b[k], t)));
-const now = { p: 0, paper: [0, 0, 0], time: 0, intro: film ? 1 : 0 };
+const now = { season: names[0], p: 0, grow: 0, sway: 0, bob: 0, time: 0, paper: seasons[names[0]].paperRgb };
+let paper = now.paper, color = seasons[names[0]].wordRgb, island, wanted = null, held = 0, auto = true, mouse = 0, turn = 0, slow = 0, last = 0, asked = 0;
 
 // How far the reader is: 0 at the first scene, 1 at the second and so on. Each scene holds still for a while.
 function place() {
-  const mid = innerHeight / 2;
-  const at = steps.map(s => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; });
+  const mid = innerHeight / 2, at = steps.map(s => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; });
   if (at[0] >= mid) return 0;
-  for (let i = 0; i < at.length - 1; i++) if (at[i + 1] >= mid) return i + ease(Math.min(1, Math.max(0, ((mid - at[i]) / (at[i + 1] - at[i]) - 0.2) / 0.6)));
+  for (let i = 0; i < at.length - 1; i++) if (at[i + 1] >= mid) return i + ease(clamp(((mid - at[i]) / (at[i + 1] - at[i]) - 0.2) / 0.6));
   return at.length - 1;
 }
 
 // A label fades before it slides under the menu, unless the screen is so low that it rests there.
-const menu = document.querySelector('.top'), labels = steps.map(s => s.querySelector('.label'));
 function fade() {
-  const edge = menu.offsetHeight;
-  const tops = labels.map(l => l.getBoundingClientRect());
-  labels.forEach((l, i) => { l.style.opacity = innerHeight - 34 - tops[i].height < edge + 70 ? 1 : Math.min(1, Math.max(0, (tops[i].top - edge) / 70)); });
+  const edge = menu.offsetHeight, tops = labels.map(l => l.getBoundingClientRect());
+  labels.forEach((l, i) => { l.style.opacity = innerHeight - 34 - tops[i].height < edge + 70 ? 1 : clamp((tops[i].top - edge) / 70); });
 }
 
 function paint(p) {
   const i = Math.min(SCENES.length - 2, Math.floor(p)), t = p - i, a = SCENES[i], b = SCENES[i + 1];
-  now.paper = blend(a.paper, b.paper, t);
+  now.paper = blend(a.paper || paper, b.paper, t);
   tour.style.setProperty('--paper', `rgb(${now.paper})`);
-  tour.style.setProperty('--word', `rgb(${blend(a.word, b.word, t)})`);
+  tour.style.setProperty('--word', `rgb(${blend(a.word || color, b.word, t)})`);
   document.body.classList.toggle('dark', p > 0.5 && p < 1.5 || p > 3.5 && p < 4.5);
   words.forEach((w, n) => { w.style.transform = `translate(-50%, calc(-50% + ${(n - p) * 100}svh))`; });
-  frame.style.opacity = Math.max(0, 1 - Math.abs(p - 3) * 3);
-  return { a, b, t };
+  find('.finder').style.opacity = Math.max(0, 1 - Math.abs(p - 3) * 3);
+  find('.hud').style.opacity = Math.max(0, 1 - Math.abs(p - 4) * 4);
 }
 
-class Island {
-  constructor(group) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: film });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    stage.append(this.renderer.domElement);
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, 1, 1, 1200);
-    this.u = { uShow: { value: 0 }, uBuild: { value: 1 }, uInk: { value: 0 }, uNight: { value: 0 }, uPaper: { value: new THREE.Color() }, uTime: { value: 0 } };
-    for (const mesh of group.children) this.dress(mesh);
-    this.scene.add(group);
-    this.petals();
-    this.lamps(group.children.find(m => m.name === 'glow'));
-    new ResizeObserver(() => { this.size(); this.dirty = true; }).observe(stage);
-    this.size();
-  }
+// The hero says one sentence after another, and each one gets its island.
+const said = find('.opening .typed'), chips = all('.opening [data-season]');
+function type() {
+  const text = seasons[now.season].say, n = calm ? text.length : Math.ceil(text.length * clamp(now.grow / 0.8));
+  if (said.dataset.n !== `${now.season}${n}`) { said.textContent = text.slice(0, n); said.dataset.n = `${now.season}${n}`; }
+}
+function choose(season) {
+  now.season = season;
+  const word = words[0].firstElementChild, s = seasons[season];
+  word.textContent = s.name;
+  words[0].style.setProperty('--n', s.wide);
+  if (!calm) word.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'cubic-bezier(.16,1,.3,1)' });
+}
+const mark = season => chips.forEach(c => c.setAttribute('aria-pressed', c.dataset.season === season));
+async function want(season) {
+  mark(season);
+  if (wanted === season || (!wanted && season === now.season)) return;
+  wanted = season;
+  try { await island?.load(season); } catch { if (wanted === season) { wanted = null; mark(now.season); } }
+}
+chips.forEach(c => c.addEventListener('click', () => { auto = false; want(c.dataset.season); }));
+const loaded = season => island.islands ? island.islands[season]?.group : island.strips[season]?.g.length > 20;
 
-  // Every face learns where its middle is, so that it can fly in on its own.
-  dress(mesh) {
-    const at = mesh.geometry.attributes.position.array, n = at.length / 12, mid = new Float32Array(at.length), luck = new Float32Array(n * 4);
-    for (let q = 0; q < n; q++) {
-      const o = q * 12, x = (at[o] + at[o + 6]) / 2, y = (at[o + 1] + at[o + 7]) / 2, z = (at[o + 2] + at[o + 8]) / 2;
-      const r = Math.abs(Math.sin(Math.floor(x) * 12.9898 + Math.floor(z) * 78.233) * 43758.5453) % 1;
-      for (let k = 0; k < 4; k++) { mid.set([x, y, z], o + k * 3); luck[q * 4 + k] = r; }
-    }
-    mesh.geometry.setAttribute('aMid', new THREE.BufferAttribute(mid, 3));
-    mesh.geometry.setAttribute('aLuck', new THREE.BufferAttribute(luck, 1));
-    mesh.frustumCulled = false;
-    const glow = mesh.name === 'glow' ? 1 : 0;
-    mesh.material.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, this.u);
-      shader.vertexShader = `attribute vec3 aMid; attribute float aLuck; varying float vHigh; uniform float uShow, uBuild, uTime;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `
-        vHigh = aMid.y;
-        float away = length(aMid.xz) / 72.0;
-        float here = smoothstep(0.0, 0.10, uShow - away - aLuck * 0.05);
-        float flat_ = 1.0 - smoothstep(0.0, 0.17, uBuild * 1.45 - away * 1.05 - aLuck * 0.09);
-        vec3 transformed = mix(aMid, position, here);
-        transformed.y = mix(transformed.y, ${GROUND}.0 + (transformed.y - ${GROUND}.0) * 0.006, flat_);
-        float air = flat_ * (1.0 - flat_) * 4.0;
-        transformed.y += air * (8.0 + 30.0 * aLuck);
-        transformed.xz += air * vec2(sin(aLuck * 40.0), cos(aLuck * 57.0)) * 5.0;
-        transformed.y += (1.0 - here) * -8.0;`);
-      shader.fragmentShader = `uniform float uInk, uNight; uniform vec3 uPaper; varying float vHigh;\n${shader.fragmentShader}`.replace('#include <color_fragment>', `#include <color_fragment>
-        float light = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${glow ? 'diffuseColor.rgb * vec3(1.9, 1.5, 0.9)' : 'diffuseColor.rgb * vec3(0.30, 0.38, 0.74)'}, uNight);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaper * mix(0.72, 0.9, step(0.35, light)), vec3(1.0), floor(clamp((vHigh - 53.2) / 26.0, 0.0, 1.0) * 4.0 + 0.9) / 4.0), uInk);`);
-    };
+function live(dt) {
+  const change = wanted && wanted !== now.season && loaded(wanted);
+  if (change) {
+    now.grow = calm ? 0 : Math.max(0, now.grow - dt / 0.8);
+    if (!now.grow) { choose(wanted); wanted = null; held = 0; }
+  } else if (now.grow < 1) now.grow = calm ? 1 : Math.min(1, now.grow + dt / (now.p > 0.05 ? 0.7 : 3.4));
+  else if (now.p < 0.05) {
+    held += dt;
+    const next = names[(names.indexOf(now.season) + 1) % names.length];
+    if (auto && !calm && !wanted) { if (held > 1.5 && !loaded(next)) island.load(next).catch(() => {}); if (held > 6.5 && loaded(next)) want(next); }
   }
-
-  petals() {
-    const n = 260, at = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) at.set([(Math.random() - 0.5) * 150, 40 + Math.random() * 60, (Math.random() - 0.5) * 150], i * 3);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(at, 3));
-    this.fall = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffd3df', size: 0.7, transparent: true }));
-    this.scene.add(this.fall);
-  }
-
-  // A warm halo around every light, seen at night.
-  lamps(glow) {
-    if (!glow) return;
-    const mid = glow.geometry.attributes.aMid.array, spots = new Map();
-    for (let i = 0; i < mid.length; i += 12) spots.set(`${Math.floor(mid[i])},${Math.floor(mid[i + 1])},${Math.floor(mid[i + 2])}`, [mid[i], mid[i + 1], mid[i + 2]]);
-    const c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = c.height = 64;
-    const ball = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    ball.addColorStop(0, 'rgba(255,214,130,1)');
-    ball.addColorStop(0.25, 'rgba(255,176,84,.45)');
-    ball.addColorStop(1, 'rgba(255,150,60,0)');
-    x.fillStyle = ball;
-    x.fillRect(0, 0, 64, 64);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...spots.values()].flat()), 3));
-    this.halo = new THREE.Points(g, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.scene.add(this.halo);
-  }
-
-  size() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.tall = w / h < 1 ? Math.min(1.9, 1.05 * h / w) : 1;
-    if (w < 761) this.camera.setViewOffset(w, h, 0, h * 0.12, w, h); else this.camera.clearViewOffset();
-    this.camera.updateProjectionMatrix();
-  }
-
-  draw({ a, b, t }, dt) {
-    this.u.uPaper.value.setRGB(...now.paper.map(v => v / 255), THREE.SRGBColorSpace);
-    for (const [key, name] of [['uShow', 'show'], ['uBuild', 'build'], ['uInk', 'ink'], ['uNight', 'night']]) this.u[key].value = mix(a[name], b[name], t);
-    this.u.uShow.value *= ease(now.intro);
-    const yaw = (mix(a.yaw, b.yaw, t) + sway()) * Math.PI / 180, pitch = mix(a.pitch, b.pitch, t) * Math.PI / 180;
-    const close = Math.min(mix(a.dist, b.dist, t) / 90, 1), dist = mix(a.dist, b.dist, t) * mix(1, this.tall, close);
-    const at = a.at.map((v, k) => mix(v, b.at[k], t) - (k === 1 ? bob() : 0));
-    this.camera.position.set(at[0] + Math.sin(yaw) * Math.cos(pitch) * dist, at[1] + Math.sin(pitch) * dist, at[2] + Math.cos(yaw) * Math.cos(pitch) * dist);
-    this.camera.lookAt(...at);
-    if (this.halo) { this.halo.material.opacity = this.u.uNight.value * 0.9; this.halo.visible = this.u.uNight.value > 0.02; }
-    this.fall.material.opacity = 1 - this.u.uInk.value;
-    if (dt) {
-      const spots = this.fall.geometry.attributes.position, v = spots.array;
-      for (let i = 0; i < spots.count; i++) {
-        v[i * 3] += Math.sin(now.time + i) * dt * 1.8;
-        v[i * 3 + 1] -= dt * (2 + i % 4);
-        if (v[i * 3 + 1] < 30) v[i * 3 + 1] = 100;
-      }
-      spots.needsUpdate = true;
-    }
-    this.renderer.render(this.scene, this.camera);
-  }
+  type();
 }
 
-// The same trip as pictures, 20 for each scene change. Every fourth one is fetched first, so scrolling works early.
-class Film {
-  constructor(folder) {
-    this.canvas = document.createElement('canvas');
-    this.pen = this.canvas.getContext('2d');
-    this.frames = [];
-    this.petals = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random()]);
-    this.first = this.fetch(folder);
-  }
-
-  async fetch(folder) {
-    const count = (SCENES.length - 1) * FILM_STEP + 1, order = [];
-    for (const gap of [FILM_STEP, 4, 1]) for (let i = 0; i < count; i += gap) if (!order.includes(i)) order.push(i);
-    const one = async i => {
-      const picture = new Image();
-      picture.src = `${folder}/${String(i).padStart(3, '0')}.webp`;
-      await picture.decode();
-      this.frames[i] = picture;
-    };
-    await one(order.shift());
-    const next = async () => { while (order.length) await one(order.shift()).catch(() => {}); };
-    for (let k = 0; k < 6; k++) next();
-  }
-
-  draw({ a, b, t }, dt) {
-    const w = stage.clientWidth, h = stage.clientHeight, at = now.p * FILM_STEP, { canvas, pen } = this;
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    pen.clearRect(0, 0, w, h);
-    let near;
-    this.frames.forEach((_, i) => { if (near === undefined || Math.abs(i - at) < Math.abs(near - at)) near = i; });
-    const picture = this.frames[near], size = h / (w / h < 1 ? Math.min(1.9, 1.05 * h / w) : 1) * FILM_ROOM * mix(0.9, 1, ease(now.intro));
-    const wide = size * picture.width / picture.height;
-    pen.globalAlpha = ease(now.intro);
-    pen.save();
-    pen.translate(w / 2 + sway() * size * 0.0022, h * (w < 761 ? 0.38 : 0.5) + bob() * size * 0.009 + (1 - ease(now.intro)) * 60);
-    pen.rotate(sway() * 0.0011);
-    pen.drawImage(picture, -wide / 2, -size / 2, wide, size);
-    pen.restore();
-    pen.globalAlpha = 1 - mix(a.ink, b.ink, t);
-    pen.fillStyle = '#ffd3df';
-    for (const petal of this.petals) {
-      petal[0] = (petal[0] + Math.sin(now.time + petal[2] * 20) * dt * 0.03 + 1) % 1;
-      petal[1] = (petal[1] + dt * 0.06 * petal[2]) % 1;
-      pen.fillRect(petal[0] * w, petal[1] * h, 5 * petal[2], 5 * petal[2]);
-    }
-    pen.globalAlpha = 1;
-  }
-}
-
-let island, last = 0, seen = true, slow = 0, asked = 0;
+const again = () => { asked ||= requestAnimationFrame(loop); };
+let seen = true;
 const awake = () => seen && !document.hidden;
-now.p = place();
-paint(now.p);
-const again = () => { asked ||= requestAnimationFrame(frameLoop); };
-function frameLoop(time) {
+function loop(time) {
   asked = 0;
   if (!awake()) { last = 0; return; }
   again();
-  const gap = last ? (time - last) / 1000 : 0, dt = Math.min(0.05, gap);
+  const gap = last ? (time - last) / 1000 : 0, dt = Math.min(0.05, gap), target = place();
   last = time;
-  const want = place();
   fade();
-  now.p = calm ? Math.round(want) : Math.abs(want - now.p) < 0.0005 ? want : mix(now.p, want, 1 - Math.exp(-dt * 7));
-  if (island) now.intro = calm ? 1 : Math.min(1, now.intro + dt / 1.6);
-  if (!calm) now.time += dt;
-  island?.draw(paint(now.p), calm ? 0 : dt);
-  if (!island) paint(now.p);
+  now.p = calm ? Math.round(target) : Math.abs(target - now.p) < 0.0005 ? target : mix(now.p, target, 1 - Math.exp(-dt * 7));
+  if (!calm) {
+    now.time += dt;
+    turn = mix(turn, mouse, 1 - Math.exp(-dt * 3));
+    now.sway = clamp(Math.sin(now.time * 0.45) * 0.6 + turn * 0.6, -1, 1) * mix(1, 0.28, clamp(now.p * 8)) * ease(now.grow);
+    now.bob = Math.sin(now.time * 0.9) * 1.2;
+  }
+  const goal = seasons[wanted && loaded(wanted) ? wanted : now.season], soft = calm ? 1 : 1 - Math.exp(-dt * 4);
+  paper = paper.map((v, k) => mix(v, goal.paperRgb[k], soft));
+  color = color.map((v, k) => mix(v, goal.wordRgb[k], soft));
+  paint(now.p);
+  if (!island) return;
+  live(dt);
+  island.draw(now, calm ? 0 : dt);
   // Twenty slow frames, counted against the fast ones, mean this device cannot keep up.
-  if (THREE && island instanceof Island) {
+  if (island instanceof Stage3D) {
     slow = Math.max(0, slow + (gap > 0.09 && gap < 2 ? 1 : -1));
     if (slow > 20) showFilm();
   }
@@ -244,64 +110,132 @@ function frameLoop(time) {
 const wake = () => { if (awake() && !film) again(); };
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(tour);
 document.addEventListener('visibilitychange', wake);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = e.clientX / innerWidth * 2 - 1; }, { passive: true });
+now.p = place();
+paint(now.p);
 wake();
-const past = () => document.body.classList.toggle('past', tour.getBoundingClientRect().bottom < 56);
-addEventListener('scroll', past, { passive: true });
-past();
 
-const tell = () => { button.textContent = calm ? button.dataset.on : button.dataset.off; };
+// Films from the game. Each one rises over the last as columns of blocks.
+const reel = find('.reel'), panels = all('.panel', reel), columns = innerWidth < 760 ? 7 : 16, dragon = find('.dragon', reel);
+const late = Array.from({ length: columns }, (_, i) => Math.abs(Math.sin((i + 3) * 78.233) * 43758.5453) % 1);
+reel.style.height = `${panels.length * 125}svh`;
+reel.classList.add('on');
+let top = 0;
+function roll() {
+  const box = reel.getBoundingClientRect(), q = -box.top / (innerHeight * 1.25);
+  document.body.classList.toggle('past', box.bottom < 60);
+  document.body.classList.toggle('reeling', box.top < 60 && box.bottom >= 60);
+  top = 0;
+  panels.forEach((panel, i) => {
+    const r = i ? clamp((q - i + 0.62) / 0.55) : 1, shown = calm ? +(r > 0.5) : r;
+    if (shown > 0.5) top = i;
+    panel.style.visibility = shown ? 'visible' : 'hidden';
+    panel.style.clipPath = shown >= 1 || !shown ? 'none' : `polygon(0 100%,${late.map((l, c) => {
+      const y = 100 - Math.ceil(clamp(shown * 1.6 - l * 0.6) * 12) / 12 * 100;
+      return `${c / columns * 100}% ${y}%,${(c + 1) / columns * 100}% ${y}%`;
+    }).join(',')},100% 100%)`;
+  });
+  play();
+}
+let near = false;
+function play() {
+  panels.forEach((panel, i) => {
+    const video = find('video', panel);
+    if (!video) return;
+    if (near && i <= top + 1) video.preload = 'auto';
+    if (near && i === top && !calm) video.play().catch(() => {}); else video.pause();
+  });
+}
+new IntersectionObserver(([e]) => { near = e.isIntersecting; roll(); fly(); }, { rootMargin: '30% 0px' }).observe(reel);
+addEventListener('scroll', roll, { passive: true });
+addEventListener('resize', roll);
+roll();
+
+// The dragon crosses its panel, flapping.
+const FLAPS = 24, wings = [];
+let flying = 0;
+async function fly() {
+  if (!near || !dragon || flying) return;
+  flying = 1;
+  await Promise.all(Array.from({ length: FLAPS }, async (_, i) => {
+    const picture = new Image();
+    picture.src = `${dragon.dataset.film}/${String(i).padStart(2, '0')}.avif`;
+    await picture.decode();
+    wings[i] = picture;
+  })).catch(() => {});
+  if (wings.filter(Boolean).length < FLAPS) return;
+  const pen = dragon.getContext('2d'), panel = dragon.closest('.panel');
+  let start = 0;
+  const step = time => {
+    requestAnimationFrame(step);
+    if (!near || document.hidden || panel.style.visibility === 'hidden') return;
+    start ||= time;
+    const w = dragon.width = dragon.clientWidth, h = dragon.height = dragon.clientHeight, t = calm ? 3.6 : (time - start) / 1000, size = Math.max(w * 0.72, h * 0.9), lap = t / 8 % 1;
+    const x = calm ? w / 2 : mix(w + size * 0.6, -size * 0.6, lap), y = h * 0.42 + Math.sin(lap * 9) * h * 0.09;
+    pen.translate(x, y);
+    pen.rotate(Math.cos(lap * 9) * 0.1);
+    const picture = wings[Math.floor(t / 1.8 * FLAPS) % FLAPS];
+    pen.drawImage(picture, -size / 2, -size / 2 * picture.height / picture.width, size, size * picture.height / picture.width);
+  };
+  requestAnimationFrame(step);
+}
+
+// The last question answers itself with things people asked for.
+const end = find('.end'), idea = find('.end .typed'), ideas = JSON.parse(idea.dataset.ideas);
+let asking = 0, turnOf = 0, letters = 0, rest = 0;
+function ask() {
+  const { text, paper: back } = ideas[turnOf % ideas.length];
+  end.style.setProperty('--end', back);
+  if (calm) idea.textContent = text;
+  else if (letters < text.length) idea.textContent = text.slice(0, ++letters);
+  else if (++rest > 55) { letters = rest = 0; turnOf++; }
+}
+new IntersectionObserver(([e]) => { clearInterval(asking); if (e.isIntersecting) { ask(); asking = setInterval(ask, 45); } }).observe(end);
+
+const tell = () => { button.textContent = calm ? button.dataset.on : button.dataset.off; document.body.classList.toggle('calm', calm); };
 button.addEventListener('click', () => {
   calm = !calm;
   try { localStorage.mckitMotion = calm ? 'off' : 'on'; } catch { /* private mode */ }
   tell();
+  roll();
 });
 tell();
 
-function show(next) {
-  stage.replaceChildren(next.canvas || next.renderer.domElement);
+async function show(next) {
+  await next.load(now.season);
+  stage.replaceChildren(next.canvas);
+  island?.close();
   island = next;
+  if (wanted) island.load(wanted).catch(() => { wanted = null; });
   tour.classList.add('ready');
 }
-
 let filming;
 function showFilm() {
-  return filming ??= (async () => {
-    const next = new Film(stage.dataset.film);
-    await next.first;
-    island?.renderer?.dispose();
-    show(next);
-  })().catch(error => { console.warn('no moving island on this device, showing a photograph', error); if (!island) tour.classList.add('flat'); });
+  return filming ??= show(new Film(stage)).catch(error => {
+    console.warn('no moving island on this device, showing a photograph', error);
+    if (!island) { tour.classList.add('flat'); said.textContent = seasons[now.season].say; }
+  });
 }
 
-// A browser that draws 3D on the processor would crawl, so it gets the film from the start.
-function hasCard() {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (!gl) return false;
-  const info = gl.getExtension('WEBGL_debug_renderer_info'), name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-}
-
+mark(now.season);
 try {
   if (!film && !hasCard()) throw new Error('no graphics card');
   const [three, { loadMap }] = await Promise.all([import('three'), import('./mapview.js')]);
-  THREE = three;
-  const next = new Island((await loadMap(stage.dataset.map)).group);
-  next.renderer.domElement.addEventListener('webglcontextlost', showFilm);
-  show(next);
+  const next = new Stage3D(stage, three, loadMap, film);
+  next.canvas.addEventListener('webglcontextlost', showFilm);
+  await show(next);
 } catch {
   await showFilm();
 }
 
 // film_landing.py asks for one picture at a time.
-if (film) window.landingFrame = (p, width, height) => {
-  stage.style.cssText = `inset:auto;left:0;top:0;width:${width}px;height:${height}px`;
+if (film) window.landingFrame = async (season, p, grow, sway, width, height) => {
+  await island.load(season);
   island.renderer.setPixelRatio(1);
-  island.size();
-  island.camera.fov = 2 * Math.atan(Math.tan(18 * Math.PI / 180) * FILM_ROOM) * 180 / Math.PI;
-  island.camera.updateProjectionMatrix();
   island.fall.visible = false;
-  now.p = p;
-  island.draw(paint(p), 0);
-  return island.renderer.domElement.toDataURL('image/webp', 0.8);
+  now.season = season;
+  paper = seasons[season].paperRgb;
+  paint(p);
+  island.draw({ season, p, grow, sway, bob: 0, time: 0, paper: now.paper }, 0, [width, height]);
+  return island.canvas.toDataURL('image/webp', 0.95);
 };
