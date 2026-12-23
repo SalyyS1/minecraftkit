@@ -159,12 +159,12 @@
       "sha256": "0a54551b9702fea5376e2ffcc7334d2e8ecedbfc13cec5a2a2bbfb8b1702cbea"
     },
     "scripts/install-global.ps1": {
-      "bytes": 34407,
-      "sha256": "798724ec000e6830965f95198d03b7fb211feb907cbfba38f99b98878acd0702"
+      "bytes": 34743,
+      "sha256": "84d75eafb7289176ad26fab2829b8eed9b7ef57cc003ad2289274776fb4ae089"
     },
     "scripts/install-from-github.ps1": {
-      "bytes": 32274,
-      "sha256": "31260093642756a416f1cd82596b8839db9b8b53c33fc79a6be1250f5e737bdb"
+      "bytes": 33938,
+      "sha256": "89fa6c3431c2b0b2ba50a0d3651597c8e8aa850a028cc83efb8e36a2815aadbb"
     }
   },
   "install_targets": {

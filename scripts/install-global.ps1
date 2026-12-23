@@ -42,6 +42,18 @@ function Get-RelativePath {
     return [Uri]::UnescapeDataString($rootUri.MakeRelativeUri($pathUri).ToString()).Replace('/', [IO.Path]::DirectorySeparatorChar)
 }
 
+function Get-Sha256 {
+    # Not Get-FileHash: Windows PowerShell cannot find it when it is started from PowerShell 7, which hands down its own module folders.
+    param([Parameter(Mandatory)][string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $hasher = [Security.Cryptography.SHA256]::Create()
+        try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '') }
+        finally { $hasher.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
+
 function Test-ReparsePoint {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return $false }
@@ -166,13 +178,13 @@ function Get-ContentManifest {
     param([Parameter(Mandatory)][string]$Root)
     $fullRoot = Get-FullPath $Root
     if (Test-Path -LiteralPath $fullRoot -PathType Leaf) {
-        $hash = (Get-FileHash -LiteralPath $fullRoot -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hash = (Get-Sha256 $fullRoot).ToLowerInvariant()
         return @("$((Get-Item -LiteralPath $fullRoot -Force).Length)|$hash")
     }
     return @(
         foreach ($file in @(Get-PayloadFiles $fullRoot)) {
             $relative = (Get-RelativePath -Root $fullRoot -Path $file.FullName).Replace('\', '/')
-            $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $hash = (Get-Sha256 $file.FullName).ToLowerInvariant()
             "$relative|$($file.Length)|$hash"
         }
     )
@@ -204,14 +216,14 @@ $EarlierBackupPattern = '^(?:minecraftkit|mc(?:-[a-z0-9]+)*|mc\.md)\.backup-\d{8
 function Get-Fingerprint {
     param([Parameter(Mandatory)][string]$Path)
     if (Test-Path -LiteralPath $Path -PathType Leaf) {
-        return @((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash)
+        return @(Get-Sha256 $Path)
     }
     $fullRoot = Get-FullPath $Path
     return @(
         foreach ($item in @(Get-ChildItem -LiteralPath $fullRoot -Recurse -Force | Sort-Object FullName)) {
             $relative = (Get-RelativePath -Root $fullRoot -Path $item.FullName).Replace('\', '/')
             if ($item.PSIsContainer) { "$relative|folder" }
-            else { "$relative|$((Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash)" }
+            else { "$relative|$(Get-Sha256 $item.FullName)" }
         }
     )
 }

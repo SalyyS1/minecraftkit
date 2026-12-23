@@ -6,18 +6,19 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync
 } from "node:fs";
 import https from "node:https";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import {
-  createSet, defaultBackupsRoot, discardEmptySet, installedVersion, isForeignCommand, moveEarlierBackups, movePath,
+  createSet, defaultBackupsRoot, discardEmptySet, homeFolder, installedVersion, isForeignCommand, moveEarlierBackups, movePath,
   newSetPath, pruneSets
 } from "./install-backups.js";
 import { resolvePython } from "./mcp.js";
@@ -729,9 +730,9 @@ function releaseLocks(locks) {
 export function installFromSourceRoot({
   sourceRoot,
   target = "both",
-  codexSkillsRoot = join(homedir(), ".agents", "skills"),
-  claudeSkillsRoot = join(homedir(), ".claude", "skills"),
-  claudeCommandsRoot = join(homedir(), ".claude", "commands"),
+  codexSkillsRoot = join(homeFolder(), ".agents", "skills"),
+  claudeSkillsRoot = join(homeFolder(), ".claude", "skills"),
+  claudeCommandsRoot = join(homeFolder(), ".claude", "commands"),
   backupsRoot = defaultBackupsRoot(),
   pythonExecutable = null,
   planOnly = false,
@@ -1007,9 +1008,9 @@ export async function runPosixBootstrap({
   repository = "SalyyS1/minecraftkit",
   version = null,
   kitVersion = null,                                                  // the version this program was published with
-  codexSkillsRoot = join(homedir(), ".agents", "skills"),
-  claudeSkillsRoot = join(homedir(), ".claude", "skills"),
-  claudeCommandsRoot = join(homedir(), ".claude", "commands"),
+  codexSkillsRoot = join(homeFolder(), ".agents", "skills"),
+  claudeSkillsRoot = join(homeFolder(), ".claude", "skills"),
+  claudeCommandsRoot = join(homeFolder(), ".claude", "commands"),
   backupsRoot = defaultBackupsRoot(),
   pythonExecutable = null,
   planOnly = false,
@@ -1106,7 +1107,7 @@ export async function runPosixBootstrap({
     writeFileSync(destination, bytes, { flag: "wx" });
   }
 
-  const tempParent = resolve(tmpdir());
+  const tempParent = realpathSync(tmpdir());                            // on macOS /var is a link of the system to /private/var
   assertNoSymlinkAncestors(tempParent);
   const tempDir = join(tempParent, `mk-${randomUUID().replace(/-/g, "")}`);
   assertDirectChild(tempDir, tempParent);

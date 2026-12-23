@@ -5,7 +5,7 @@
 // listed, read or written here. scripts/install-global.ps1 follows the same rules.
 import { createHash } from "node:crypto";
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmdirSync, rmSync,
+  cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmdirSync, rmSync,
   writeFileSync
 } from "node:fs";
 import { homedir } from "node:os";
@@ -19,7 +19,12 @@ const SET_NAME = /^\d{8}-\d{6}-(?:\d+\.\d+\.\d+|unknown)(?:-\d+)?$/;
 // What earlier installers left beside the skills: <name>.backup-<date>-<time>-<32 hex digits>.
 const EARLIER_NAME = /^(?:minecraftkit|mc(?:-[a-z0-9]+)*|mc\.md)\.backup-\d{8}-\d{6}-[0-9a-f]{32}$/;
 
-export function defaultBackupsRoot(home = homedir()) {
+/** Where the home folder really lies: on some Linux systems (Fedora Silverblue, Bazzite) /home is a link of the system to /var/home. */
+export function homeFolder() {
+  try { return realpathSync(homedir()); } catch { return homedir(); }
+}
+
+export function defaultBackupsRoot(home = homeFolder()) {
   return join(home, ".minecraftkit", "backups");
 }
 

@@ -35,6 +35,18 @@ function Get-FullPath {
     return [IO.Path]::GetFullPath($Path)
 }
 
+function Get-Sha256 {
+    # Not Get-FileHash: Windows PowerShell cannot find it when it is started from PowerShell 7, which hands down its own module folders.
+    param([Parameter(Mandatory)][string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $hasher = [Security.Cryptography.SHA256]::Create()
+        try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '') }
+        finally { $hasher.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
+
 function Test-ReparsePoint {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return $false }
@@ -55,6 +67,29 @@ function Assert-NoReparseAncestors {
         }
         $current = $parent.FullName
     }
+}
+
+function Get-PhysicalPath {
+    # The folder for temporary files may lie behind a link of the system itself: on macOS /var is /private/var. Only for that folder
+    # links are followed; afterwards the usual rule holds.
+    param([Parameter(Mandatory)][string]$Path)
+    $full = Get-FullPath $Path
+    for ($round = 0; $round -lt 20; $round++) {
+        $link = $null
+        $current = $full.TrimEnd([IO.Path]::DirectorySeparatorChar)
+        while ($current) {
+            if ((Test-Path -LiteralPath $current) -and (Test-ReparsePoint $current)) { $link = $current }
+            $parent = [IO.Directory]::GetParent($current)
+            if ($null -eq $parent -or $parent.FullName.Equals($current, [StringComparison]::OrdinalIgnoreCase)) { break }
+            $current = $parent.FullName
+        }
+        if (-not $link) { return $full }
+        $target = [string]@((Get-Item -LiteralPath $link -Force).Target)[0]
+        if ([string]::IsNullOrWhiteSpace($target)) { return $full }
+        if (-not [IO.Path]::IsPathRooted($target)) { $target = Join-Path ([IO.Directory]::GetParent($link).FullName) $target }
+        $full = Get-FullPath ($target + $full.Substring($link.Length))
+    }
+    return $full
 }
 
 function Assert-DirectChild {
@@ -684,7 +719,7 @@ if (-not $Version -and $release -is [array]) {
 }
 $selection = Select-ReleaseAssets -Release $release -RequestedVersion $Version
 
-$temporaryParent = Get-FullPath ([IO.Path]::GetTempPath())
+$temporaryParent = Get-PhysicalPath ([IO.Path]::GetTempPath())
 Assert-NoReparseAncestors $temporaryParent
 $temporaryDirectory = Join-Path $temporaryParent "mk-$([guid]::NewGuid().ToString('N'))"
 Assert-DirectChild -Child $temporaryDirectory -Parent $temporaryParent
@@ -698,7 +733,7 @@ try {
     Copy-ReleaseAsset -Asset $selection.Checksum -Name $selection.ChecksumName -Destination $checksumPath -RepositoryName $Repository -PublicHeaders $assetHeaders -ExpectedBytes $selection.ChecksumBytes -MaximumBytes $MaximumChecksumBytes -FixtureRoot $fixtureRoot
 
     $expectedHash = Read-StrictChecksum -Path $checksumPath -ArchiveName $selection.ArchiveName -ArchiveVersion $selection.Version
-    $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+    $actualHash = Get-Sha256 $archivePath
     if (-not (Test-FixedTimeHexEqual -Expected $expectedHash -Actual $actualHash)) {
         throw "SHA-256 checksum mismatch for $($selection.ArchiveName)."
     }

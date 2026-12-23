@@ -1,21 +1,22 @@
 name: Installer
 
-# The way of a real user: the bundled installer loads the newest release, once with GitHub's interface and once without it.
+# The way of a real user on three systems: the installers against a package made from this tree, then the newest release from GitHub,
+# once with GitHub's interface and once while it refuses to answer.
 on:
   workflow_dispatch:
   push:
     branches: ["**"]                                                    # not for tags: those belong to the release workflows
-    paths: ["npm/lib/**", "npm/bin/**", "scripts/install-from-github.ps1", ".github/workflows/installer.yml"]
+    paths: ["npm/lib/**", "npm/bin/**", "scripts/install-*.ps1", "scripts/package_kit.py", "tests/installer_*", ".github/workflows/installer.yml"]
 permissions:
   contents: read
 jobs:
-  load:
+  install:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +25,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -B scripts/package_kit.py
+      - name: First installation and update, every way this system has
+        run: python -B tests/installer_e2e.py
       - name: Ask GitHub which release is the newest
         env:
           GITHUB_TOKEN: ${{ github.token }}
