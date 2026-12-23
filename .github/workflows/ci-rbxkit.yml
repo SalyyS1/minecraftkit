@@ -80,6 +80,11 @@ jobs:
           node npm/work/pack.mjs "$RUNNER_TEMP/package"
           cp "$RUNNER_TEMP"/package/rbxkit-*.tgz "$RUNNER_TEMP/rbxkit.tgz"
 
+      # r-interface draws with the graphics driver. This runner has none, so it gets the one of Mesa that calculates without a card.
+      - name: A graphics driver for the pictures
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvulkan1 mesa-vulkan-drivers
+
       # In a pretended home folder with a blank and Vietnamese letters: first installation, tools, new game, make, check, look, screens, play, update, uninstall.
       - name: First installation, a game, an update, taking it away
         run: node npm/work/try-package.mjs "$RUNNER_TEMP/rbxkit.tgz" --engine

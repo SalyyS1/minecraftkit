@@ -74,7 +74,7 @@ try {
     const picture = (path) => () => statSync(join(market, path)).size > 20_000;
     await step("pictures of the world", an.rbx(["look"], market), ["there is no sheet of pictures", picture("out/look/sheet.jpg")]);
     if (engine) await step("the test engine is loaded", an.rbx(["doctor", "--fix", "--with", "r-engine,r-object,r-interface"]));
-    await step("the screens are measured", an.rbx(["screens"], market), ...(engine ? [["no picture was drawn", ({ text }) => !/No pictures/.test(text)]] : []));
+    await step("the screens are measured", an.rbx(["screens"], market), ...(engine ? [["no picture was drawn", picture("out/screens/sheet-desktop.jpg")]] : []));
     // Exit code 1 is a verdict about the game, and other tests give that one. Here somebody has to walk and to get something.
     const verdict = (end) => (end.code === 1 ? { ...end, code: 0 } : end);
     if (engine) await step("a newcomer plays the game", an.rbx(["play", "--only", "start,newcomer"], market).then(verdict), ["nobody got a reward", ({ text }) => /After \d+ seconds the first reward/.test(text)], ["there is no page", () => existsSync(join(market, "out/play/index.html"))]);
