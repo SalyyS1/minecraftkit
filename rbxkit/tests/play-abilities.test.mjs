@@ -77,7 +77,7 @@ test("rbx play tries every ability with two players", async (t) => {
   const own = makeContext({ folder: process.cwd(), quiet: true }), engine = findEngine(own), cast = players(own);
   if (!engine) return t.skip("r-engine is not here");
   const list = PLANTED.filter((one) => only.length === 0 || only.includes(one.id)), root = mkdtempSync(join(tmpdir(), "rbxkit whistles ")), jobs = [], contexts = new Map();
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10 }));
   for (const one of list) {
     const folder = join(root, one.id), files = { ...FILES };
     for (const side of ["ReplicatedStorage", "ServerScriptService"]) cpSync(resolve(CORE, side), join(folder, "src", side), { recursive: true });

@@ -270,7 +270,7 @@ export function smallGame(root, { change = () => {}, place = (tree) => tree } = 
 // A folder that vanishes with the test.
 export function makeFolder(t) {
   const folder = mkdtempSync(join(tmpdir(), "rbxkit-play-"));
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   return folder;
 }
 

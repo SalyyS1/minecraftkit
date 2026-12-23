@@ -23,7 +23,7 @@ const FILES = {
 // A project folder that goes away after the test. The key and the home folder of the person are never touched.
 export function smallProject(t, more = {}) {
   const base = mkdtempSync(join(env.RBXKIT_TEST_ROOM ?? tmpdir(), "rbxkit-cloud-")), root = join(base, "small game đẹp");
-  t.after(() => rmSync(base, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(base, { recursive: true, force: true, maxRetries: 10 }));
   const put = (file, data) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), data); };
   for (const [file, data] of [...Object.entries(FILES), ...Object.entries(more)]) put(file, data);
   return {

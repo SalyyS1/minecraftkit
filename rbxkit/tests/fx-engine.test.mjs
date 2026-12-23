@@ -15,7 +15,7 @@ const only = process.argv.slice(2).filter((word) => !word.startsWith("-"));
 
 test("effects, sound, feel, camera, controls, motion and creatures keep their promises in the engine", async (t) => {
   const folder = mkdtempSync(join(tmpdir(), "rbxkit feel ")), slashes = (path) => path.replaceAll("\\", "/");
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   mkdirSync(join(folder, "src"));
   writeFileSync(join(folder, "rbxkit.json"), '{ "name": "feel" }');
   writeFileSync(join(folder, "default.project.json"), JSON.stringify({ name: "feel", emitLegacyScripts: false, tree: { $className: "DataModel",

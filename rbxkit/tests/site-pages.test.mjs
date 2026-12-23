@@ -18,7 +18,7 @@ before(async () => {
   out = mkdtempSync(join(tmpdir(), "rbxkit-site-")); made = await makeSite(out, { quiet: true });
   pages = made.files.map(([f]) => f).filter((f) => f.endsWith(".html") && !f.startsWith("play/")).map((path) => ({ path, html: text(path) }));
 });
-after(() => rmSync(out, { recursive: true, force: true }));
+after(() => rmSync(out, { recursive: true, force: true, maxRetries: 10 }));
 
 test("every page exists in English and Vietnamese, with its own title and description", () => {
   assert.ok(pages.length >= 36, `${pages.length} pages`); const titles = new Set();

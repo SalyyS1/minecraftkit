@@ -20,7 +20,7 @@ describe("demo places", { concurrency: 3 }, () => {
   for (const style of ["sunny", "island", "hearth", "lantern", "neon", "orbit"]) {
     test(style, { skip: lune ? false : "Lune is not here" }, async (t) => {
       const out = mkdtempSync(join(tmpdir(), "rbxkit-demo-"));
-      t.after(() => rmSync(out, { recursive: true, force: true }));
+      t.after(() => rmSync(out, { recursive: true, force: true, maxRetries: 10 }));
       const end = await run(["run", `world/demos/${style}`, out]);
       assert.equal(end.code, 0, end.text);
       const report = JSON.parse(readFileSync(join(out, "world-check.json"), "utf8")), light = JSON.parse(readFileSync(join(out, "light.json"), "utf8"));

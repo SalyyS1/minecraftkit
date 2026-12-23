@@ -280,7 +280,7 @@ export function plantAll(t, list) {
   const base = process.env.RBXKIT_TEST_ROOM ?? tmpdir();
   mkdirSync(base, { recursive: true });
   const room = mkdtempSync(join(base, "rbxkit play "));
-  t.after(() => rmSync(room, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(room, { recursive: true, force: true, maxRetries: 10 }));
   return new Map(list.map((one) => [one.id, smallGame(join(room, one.id), { change: one.plant })]));
 }
 

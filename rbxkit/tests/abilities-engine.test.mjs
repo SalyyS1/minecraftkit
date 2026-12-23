@@ -12,7 +12,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), CORE = process.env.RBXKIT_
 
 test("the second player sees the sign before the blow, forged wishes change nothing, a carried tower is never lost", async (t) => {
   const folder = mkdtempSync(join(tmpdir(), "rbxkit abilities ")), slashes = (...path) => resolve(...path).replaceAll("\\", "/");
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   mkdirSync(join(folder, "src"));
   writeFileSync(join(folder, "rbxkit.json"), '{ "name": "abilities" }');
   writeFileSync(join(folder, "default.project.json"), JSON.stringify({ name: "abilities", emitLegacyScripts: false, tree: { $className: "DataModel",

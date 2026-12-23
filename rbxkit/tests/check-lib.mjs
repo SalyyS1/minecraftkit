@@ -14,7 +14,7 @@ export const api = loadApi({ kitRoot: KIT });
 
 export function folder(t, name = "Trò chơi của Bé") {
   const path = mkdtempSync(join(tmpdir(), `rbxkit-check ${name} `));
-  t.after(() => rmSync(path, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(path, { recursive: true, force: true, maxRetries: 10 }));
   return path;
 }
 

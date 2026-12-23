@@ -32,7 +32,7 @@ test("shapes are asked for once, by number, and what wants a login is not asked 
     assert.deepEqual(await loadShapes(want(), folder, { ask }), { came: 2, closed: 1, offline: false }); assert.equal(openMesh(new Uint8Array(readFileSync(join(folder, "11111.bin")))).index.length, 6);
     await loadShapes(want(), folder, { ask }); assert.deepEqual(asked, [3]);
     assert.equal((await loadShapes(new Map([["44444", "bin"]]), folder, { ask: async () => { throw new Error("no net"); } })).offline, true);
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { rmSync(folder, { recursive: true, force: true, maxRetries: 10 }); }
 });
 
 test("leaves are cut out where their picture is see-through, are seen from both sides, and take the tint", async () => {

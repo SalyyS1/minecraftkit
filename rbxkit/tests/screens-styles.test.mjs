@@ -19,7 +19,7 @@ test("no ready screen has a fault in any style", { concurrency: 2 }, async (t) =
   if (!ctx.tools.find("lune")) return t.skip("Lune is not here");
   await Promise.all(styleIds(ctx.kit.root).map((id, i) => t.test(`${id}, ${ROUND[i][0]}${ROUND[i][1] ? ", long texts" : ""}${ROUND[i][2] ? ", with a notch" : ""}`, async (t) => {
     const folder = mkdtempSync(join(tmpdir(), "rbxkit-style-")), [size, long, notch] = ROUND[i];
-    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
     const subject = kitSubject(ctx, id, folder), names = (await namesOf(ctx, subject, folder)).names.filter((name) => !["icons", "parts", "signs", "portraits"].includes(name));
     assert.ok(names.length >= 20, `only ${names.length} screens`);
     const shots = await calculate(ctx, subject, folder, names.map((screen) => ({ screen, size, long, notch })));

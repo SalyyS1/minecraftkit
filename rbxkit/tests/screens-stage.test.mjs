@@ -20,13 +20,13 @@ if (process.argv.includes("--record")) {
   const [shot] = await drawAll(ctx, await ctx.tools.get("r-interface"), [{ subject, screens: ["cases"], size: SIZE, folder }]);
   if (shot.fault) throw new Error(shot.fault);
   writeFileSync(KEPT, `{\n${Object.entries(listed(shot.nodes)).map(([path, place]) => ` ${JSON.stringify(path)}: ${JSON.stringify(place)}`).join(",\n")}\n}\n`);
-  rmSync(`${folder}-0`, { recursive: true, force: true });
+  rmSync(`${folder}-0`, { recursive: true, force: true, maxRetries: 10 });
   console.log(`${shot.nodes.length} places written, ${SIZES[SIZE].say}`);
 } else test("the stage puts everything where Roblox puts it", async (t) => {
   const ctx = makeContext({ folder: HERE, quiet: true });
   if (!ctx.tools.find("lune")) return t.skip("Lune is not here");
   const folder = mkdtempSync(join(tmpdir(), "rbxkit-stage-"));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   const [shot] = await calculate(ctx, subject, folder, [{ screen: "cases", size: SIZE }]);
   assert.equal(shot.fault, undefined);
   const mine = listed(shot.nodes), kept = JSON.parse(readFileSync(KEPT, "utf8")), wrong = [];

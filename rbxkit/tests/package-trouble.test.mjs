@@ -15,7 +15,7 @@ import { KIT, all, asRoot, person, put, room } from "./package-lib.mjs";
 const PACKAGE = join(mkdtempSync(join(tmpdir(), "rbxkit package ")), "rbxkit");
 for (const file of packageFiles()) { mkdirSync(dirname(join(PACKAGE, file)), { recursive: true }); copyFileSync(join(KIT, file), join(PACKAGE, file)); }
 chmodSync(dirname(PACKAGE), 0o755);
-after(() => rmSync(dirname(PACKAGE), { recursive: true, force: true, maxRetries: 5 }));
+after(() => rmSync(dirname(PACKAGE), { recursive: true, force: true, maxRetries: 10 }));
 
 // Starts npx rbxkit as a program. kill: the window is closed so many milliseconds after the first written list appears.
 function start(home, args, { kill, ...options } = {}) {
@@ -155,7 +155,7 @@ test("MCKit and RBXKit live beside each other", { skip: !existsSync(theirs) && "
   // MCKit asks the system for the real home folder first; on macOS the one of this test lies behind the link /var.
   const an = person(t, { signs: [".claude", ".codex"] }), home = realpathSync(an.home), source = join(realpathSync(an.base), "minecraftkit");
   const mckit = (version) => {
-    rmSync(source, { recursive: true, force: true });
+    rmSync(source, { recursive: true, force: true, maxRetries: 10 });
     put(source, {
       "SKILL.md": `---\nname: minecraftkit\n---\n${version}\n`, "manifest.json": JSON.stringify({ version }), "scripts/validate_kit.py": "", "scripts/query_api.py": "",
       "data/minecraft-domain-catalog.json": JSON.stringify({ schema_version: 1, domains: [{ id: "map", route: "mc:map", skill_directory: "mc-map" }] }),

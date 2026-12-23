@@ -11,7 +11,7 @@ export const asRoot = process.getuid?.() === 0;
 // A folder with a space and Vietnamese letters in its name, because real people have those.
 export function room(t) {
   const folder = mkdtempSync(join(tmpdir(), "rbxkit Nhà của Bé Ơi "));
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   return folder;
 }
 

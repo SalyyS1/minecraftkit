@@ -59,7 +59,7 @@ test("the file is a WAV that Roblox takes", () => {
 
 function game(t, files) {
   const root = mkdtempSync(join(tmpdir(), "rbxkit nghe "));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10 }));
   for (const [path, text] of Object.entries({ "rbxkit.json": '{ "name": "hear" }', ...files })) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); }
   return root;
 }

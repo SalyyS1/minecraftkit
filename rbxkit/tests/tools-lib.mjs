@@ -17,7 +17,7 @@ export const sha = (data) => createHash("sha256").update(data).digest("hex");
 // A folder with spaces and Vietnamese letters in its name, because real people have those.
 export function room(t, name = "Nhà của Bé Ơi") {
   const folder = mkdtempSync(join(tmpdir(), `rbxkit ${name} `));
-  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 }));
   return folder;
 }
 

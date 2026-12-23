@@ -55,6 +55,6 @@ test("the sheet stays small enough to be read, before and after tell what has ch
   const noise = (seed) => { const rgb = new Uint8Array(960 * 540 * 3); let s = seed; for (let i = 0; i < rgb.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; rgb[i] = 90 + (s >> 16) % 90; } return { w: 960, h: 540, rgb }; }, one = noise(5), folder = mkdtempSync(join(tmpdir(), "rbxkit look "));
   try {
     for (const count of [1, 2, 5, 9]) { const sheet = contactSheet(Array.from({ length: count }, (_, i) => ({ picture: one, title: `view-${i + 1}`, words: "A long sentence that must not run out of its place on the sheet, however long it may be" }))), bytes = saveSheet(join(folder, "sheet.jpg"), sheet); assert.ok(Math.max(sheet.w, sheet.h) <= 1400, `${count} pictures: ${sheet.w} x ${sheet.h}`); assert.ok(bytes <= 200_000 || count === 0, `${count} pictures: ${bytes} bytes`); assert.equal(readFileSync(join(folder, "sheet.jpg")).length, bytes); }
-  } finally { rmSync(folder, { recursive: true, force: true }); }
+  } finally { rmSync(folder, { recursive: true, force: true, maxRetries: 10 }); }
   const same = beforeAfter(one, one); assert.equal(same.changed, 0); const other = { ...one, rgb: one.rgb.slice() }; other.rgb.fill(255, 0, 960 * 3 * 135); const half = beforeAfter(one, other); assert.ok(Math.abs(half.changed - 0.25) < 0.01, `a quarter has changed: ${half.changed}`);
 });

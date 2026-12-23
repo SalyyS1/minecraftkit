@@ -14,7 +14,7 @@ import { ownFaults } from "../scripts/lib/screens/own.mjs";
 import { checkStyle, fontWeights, readStyle, styleIds, styleToLuau } from "../scripts/lib/screens/style.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), KIT = join(HERE, "..");
-const room = (t) => { const folder = mkdtempSync(join(tmpdir(), "rbxkit-screens-")); t.after(() => rmSync(folder, { recursive: true, force: true })); return folder; };
+const room = (t) => { const folder = mkdtempSync(join(tmpdir(), "rbxkit-screens-")); t.after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 10 })); return folder; };
 
 test("every planted fault is found by its name, a good screen is left in peace", async (t) => {
   const ctx = makeContext({ folder: HERE, quiet: true }), folder = room(t);
