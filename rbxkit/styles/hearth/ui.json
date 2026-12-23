@@ -1,0 +1,41 @@
+{
+	"id": "hearth",
+	"title": "Hearth",
+	"say": "Timber and parchment: a beam carries the title, things stand on a shelf, the chosen one on a light card. For tower defence and adventure.",
+	"fonts": {
+		"title": { "family": "GrenzeGotisch", "weight": "Bold", "strong": "Bold", "grow": 1.48 },
+		"button": { "family": "Merriweather", "weight": "Bold", "grow": 1.26 },
+		"number": { "family": "Merriweather", "weight": "Bold", "grow": 1.26 },
+		"text": { "family": "Merriweather", "weight": "Regular", "strong": "Bold", "grow": 1.26 }
+	},
+	"colors": {
+		"ink": "#23150C",
+		"paper": "#EADFC8",
+		"card": "#FAF2DD",
+		"line": "#C9B289",
+		"text": "#2E1D12",
+		"soft": "#5B452C",
+		"light": "#FCF3DC",
+		"dark": "#352417",
+		"veil": "#140B06",
+		"main": "#5C3B25",
+		"second": "#2C5A62",
+		"plain": "#FAF2DD",
+		"off": "#DCD0B8",
+		"good": "#437A3A",
+		"bad": "#A8322A",
+		"gold": "#D8A23C",
+		"wood": "#5C3B25",
+		"edge": "#B5A382",
+		"new": "#FFB45A",
+		"robux": "#754481",
+		"portrait": "#8FB0AC"
+	},
+	"rarity": ["#8E836F", "#5E8C4A", "#3B7389", "#8E4A86", "#C98A1E"],
+	"shape": { "skin": "beam", "corner": 10, "small": 6, "stroke": 3, "edge": 3, "pad": 13, "veil": 0.5 },
+	"pattern": { "kind": "none", "strength": 0, "size": 0 },
+	"hud": { "button": "plain" },
+	"motion": { "damping": 0.75, "speed": 3.2, "enter": "drop", "press": 3 },
+	"icons": { "a": "second", "b": "gold", "bayA": "paper", "bayB": "gold" },
+	"sounds": { "press": "wood", "open": "paper", "close": "paper", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "wood" }
+}

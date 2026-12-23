@@ -1,0 +1,658 @@
+{
+ "picture title": [
+  "9a1c54f5",
+  "Bức hình"
+ ],
+ "picture assistant": [
+  "282f492a",
+  "Trả lời ba câu hỏi về luật chơi trước, rồi đến nơi chốn, chủ nhân và rắc rối, sao cho nhìn vào là thấy luật. Nghĩ ra mười ý, gạch bỏ ba ý đầu, đưa xem ba hình, mỗi hình kèm một câu."
+ ],
+ "picture person": [
+  "8d6e3b71",
+  "Nói hình nào là của mình."
+ ],
+ "picture gate": [
+  "90fed75a",
+  "Đã chọn một hình, và bạn nói lại được luật chơi bằng lời của mình."
+ ],
+ "action title": [
+  "395ecace",
+  "Chơi thử hành động chính"
+ ],
+ "action assistant": [
+  "ff4fb12d",
+  "Chỉ làm đúng một hành động trên nền xám, có ánh sáng, âm thanh và phản hồi. Không danh sách, không nhân vật, không bộ thứ hai. Sau đó một người chơi thử làm theo luật và một người phớt lờ luật: rbx cards rule."
+ ],
+ "action person": [
+  "81e2cc06",
+  "Chơi thử."
+ ],
+ "action gate": [
+  "e440b3f8",
+  "Bạn nói \"chơi lại\", còn ai phớt lờ luật thì không đi được xa."
+ ],
+ "first set title": [
+  "3ef367a6",
+  "Bộ đầu tiên"
+ ],
+ "first set assistant": [
+  "1242561c",
+  "Viết các thẻ của bộ đầu tiên: hành động, phản hồi và phần thưởng, mỗi thẻ bảy ô. Bỏ thứ nào không nói được game sẽ mất gì nếu thiếu nó."
+ ],
+ "first set person": [
+  "24e51e47",
+  "Không phải làm gì. Bạn hỏi thì được xem danh sách."
+ ],
+ "first set gate": [
+  "9ce2180a",
+  "rbx cards không còn gì cần sửa."
+ ],
+ "corner title": [
+  "d2b87c68",
+  "Góc mẫu"
+ ],
+ "corner assistant": [
+  "69e80f5a",
+  "Làm mỗi loại một thứ với chất lượng hoàn chỉnh, đặt cạnh nhau: một nơi chốn, một nhân vật, một đồ vật, một đối thủ, một cửa sổ, một âm thanh. Mọi thứ khác vẫn để xám."
+ ],
+ "corner person": [
+  "9136993f",
+  "Xem một hình và đi dạo qua góc đó: đây có phải game của mình không?"
+ ],
+ "corner gate": [
+  "8415a2dd",
+  "Bạn nói đây đúng là game của mình."
+ ],
+ "sets title": [
+  "757a2ebb",
+  "Các bộ"
+ ],
+ "sets assistant": [
+  "1ef26154",
+  "Làm xong từng bộ một bên cạnh góc mẫu, rồi bỏ thứ yếu nhất ra. rbx cards close SET cho biết còn thiếu gì."
+ ],
+ "sets person": [
+  "59bcd4a9",
+  "Xem mỗi bộ một hình và chỉ ra thứ xấu nhất."
+ ],
+ "sets gate": [
+  "b1abbcf7",
+  "Bộ nào cũng đã xong: không còn đồ tạm, mọi thứ đều có trong game."
+ ],
+ "numbers title": [
+  "b0640f0f",
+  "Số liệu"
+ ],
+ "numbers assistant": [
+  "5ba0b49c",
+  "Tính giá, các đợt và quãng đường bằng phép tính, rồi để những người chơi thử đi từ đầu đến cuối. Người phớt lờ luật chơi lại với số mới: rbx cards rule."
+ ],
+ "numbers person": [
+  "ece5813f",
+  "Chơi từ đầu đến cuối trong khi có người ngồi cạnh và im lặng, rồi nói chỗ nào quá sức."
+ ],
+ "numbers gate": [
+  "a61b5d0c",
+  "Không ai bị kẹt, luật vẫn cần thiết, và một người đã chơi đến cuối."
+ ],
+ "show title": [
+  "74484e01",
+  "Đem cho xem"
+ ],
+ "show assistant": [
+  "9ec19408",
+  "Làm trang giới thiệu và hình từ phần cốt lõi của game, chạy rbx cards release, rồi rbx ship."
+ ],
+ "show person": [
+  "62117836",
+  "Xem hình và trang giới thiệu, rồi đồng ý rõ ràng với đúng bản này."
+ ],
+ "show gate": [
+  "9898b0be",
+  "Không còn thẻ nào giữ game lại, và bạn đã đồng ý."
+ ],
+ "day 0 title": [
+  "bc403cd6",
+  "Sẵn sàng bắt đầu"
+ ],
+ "day 0 assistant": [
+  "9be92e6f",
+  "Chạy rbx doctor, hỏi quốc gia và tuổi của tài khoản, đã xác minh tuổi chưa và đã bật xác minh 2 bước chưa, tạo dự án, ghi chép vào GAME.md và PROGRESS.md."
+ ],
+ "day 0 person": [
+  "63f83696",
+  "Trả lời bốn câu hỏi về tài khoản. Không bao giờ viết mật khẩu hay API key vào khung chat."
+ ],
+ "day 0 gate": [
+  "d01063e9",
+  "Bản đầu tiên của game mở lên và chơi được."
+ ],
+ "day 1 title": [
+  "0ec851a7",
+  "Ý tưởng trong một câu"
+ ],
+ "day 1 assistant": [
+  "f5cd8a80",
+  "Tìm hiểu khoảng mười game cùng loại đang có người chơi, nói tất cả giống nhau ở đâu và chưa game nào có gì, viết ba ý tưởng, mỗi ý một câu, kèm tên và hình trên trang chủ sẽ cho thấy gì."
+ ],
+ "day 1 person": [
+  "acf69b16",
+  "Chọn một ý tưởng và trả lời mười câu hỏi. \"Chọn giúp mình\" lúc nào cũng là câu trả lời tốt."
+ ],
+ "day 1 gate": [
+  "1ad8cbe8",
+  "Một người bạn hiểu câu đó mà không cần giải thích."
+ ],
+ "day 2 title": [
+  "cfa6c196",
+  "Hành động chính"
+ ],
+ "day 2 assistant": [
+  "831c237b",
+  "Chỉ tập trung vào việc người chơi làm mỗi mười giây: có ngay từ đầu âm thanh, chuyển động, con số và một chút rung."
+ ],
+ "day 2 person": [
+  "a69f9341",
+  "Chơi mười phút rồi nói trong một câu chỗ nào chán."
+ ],
+ "day 2 gate": [
+  "fe8f4a9f",
+  "Hành động đó đã sướng tay dù chưa có phần thưởng nào."
+ ],
+ "day 3 title": [
+  "738f4c56",
+  "Ba bản khác nhau"
+ ],
+ "day 3 assistant": [
+  "d160f07c",
+  "Mỗi lần đổi một thứ và làm ba bản khác nhau về tốc độ, kích thước và độ nặng."
+ ],
+ "day 3 person": [
+  "ba8a9b63",
+  "So sánh rồi chọn."
+ ],
+ "day 3 gate": [
+  "c08c981d",
+  "Thử xong rồi mà bạn vẫn chơi tiếp."
+ ],
+ "day 4 title": [
+  "f61b2ebe",
+  "Chơi cùng bạn bè"
+ ],
+ "day 4 assistant": [
+  "1c975db0",
+  "Làm cho game chạy được với hai người chơi trở lên và bỏ các phím dùng để thử."
+ ],
+ "day 4 person": [
+  "cb565e67",
+  "Mời hai hoặc ba người bạn, ngồi xem và không nói gì."
+ ],
+ "day 4 gate": [
+  "13bc2b5d",
+  "Có người hỏi: chơi lại không? Nếu không ai hỏi, quay về ngày 1. Đừng trang trí cho một game không vui."
+ ],
+ "day 5 title": [
+  "096b7362",
+  "Lưu dữ liệu"
+ ],
+ "day 5 assistant": [
+  "acb38f29",
+  "Lưu dữ liệu với giá trị ban đầu an toàn và số phiên bản. Thử: thoát ra rồi vào lại, hai server cùng lúc, một bản lưu không đọc được."
+ ],
+ "day 5 person": [
+  "35095618",
+  "Thoát ra rồi vào lại ba lần."
+ ],
+ "day 5 gate": [
+  "a8e82a7f",
+  "Không mất gì, không bị nhân đôi gì."
+ ],
+ "day 6 title": [
+  "85ce0926",
+  "Tiền và mục tiêu đầu tiên"
+ ],
+ "day 6 assistant": [
+  "ea002a42",
+  "Làm năm món đầu tiên để mua và mục tiêu đầu tiên. Giá lấy từ một bảng tính theo thời gian, không theo cảm tính."
+ ],
+ "day 6 person": [
+  "8e0792a6",
+  "Chơi 15 phút."
+ ],
+ "day 6 gate": [
+  "3506ce6e",
+  "Mua được món đầu tiên trong phút đầu, và lúc nào cũng thấy mục tiêu kế tiếp."
+ ],
+ "day 7 title": [
+  "579aa3f9",
+  "Lớp chơi thứ hai"
+ ],
+ "day 7 assistant": [
+  "48a81882",
+  "Thêm ván chơi, một khu vực mới hoặc cách chơi lại từ đầu có thưởng. Liệt kê mọi script và bỏ các bản trùng. Chơi hết vòng lặp chơi từ một bản lưu trống."
+ ],
+ "day 7 person": [
+  "a51deff7",
+  "Chơi từ một bản lưu trống trên điện thoại."
+ ],
+ "day 7 gate": [
+  "e485a34c",
+  "Chơi trọn vòng lặp mà không cần ai giúp."
+ ],
+ "day 8 title": [
+  "c490a717",
+  "Map xám"
+ ],
+ "day 8 assistant": [
+  "57a31e1a",
+  "Dựng tầm nhìn, một điểm mốc, cửa rộng, đường ngắn. Đo xem đi hết các đoạn đường mất bao lâu."
+ ],
+ "day 8 person": [
+  "bd004759",
+  "Đi một vòng rồi nói chỗ nào quá dài, quá hẹp hoặc dễ lạc."
+ ],
+ "day 8 gate": [
+  "96d51c85",
+  "Tìm được đường mà không cần mũi tên."
+ ],
+ "day 9 title": [
+  "8bce4d98",
+  "Cái nhìn đầu tiên"
+ ],
+ "day 9 assistant": [
+  "1f1f4b3a",
+  "Chỉnh lại kích thước và xoay chỗ bắt đầu để cái nhìn đầu tiên thấy ngay mục tiêu và những người chơi khác."
+ ],
+ "day 9 person": [
+  "6ad4aee4",
+  "Hỏi một người bạn: bạn sẽ đi đâu?"
+ ],
+ "day 9 gate": [
+  "bcbc0090",
+  "Ba lần đều trả lời đúng."
+ ],
+ "day 10 title": [
+  "0a11a3c6",
+  "Một phong cách"
+ ],
+ "day 10 assistant": [
+  "3ded8a9e",
+  "Gom hai đến bốn hình theo phong cách bạn muốn, chốt sáu màu, một font chữ và các kích thước, rồi lưu vào các file phong cách của dự án."
+ ],
+ "day 10 person": [
+  "062b3e74",
+  "Chọn hình nào thấy hợp."
+ ],
+ "day 10 gate": [
+  "6f6d9e42",
+  "Đã có một trang phong cách, và mọi thứ mới đều làm theo nó."
+ ],
+ "day 11 title": [
+  "2dfb5a1e",
+  "Bốn thứ hợp nhau"
+ ],
+ "day 11 assistant": [
+  "57f5208d",
+  "Làm một cái cây, một ngôi nhà, một nút và một món đồ theo phong cách đó rồi đặt cạnh nhau cho xem."
+ ],
+ "day 11 person": [
+  "ebb9ac22",
+  "Nói \"xấu\" cho đến khi hết xấu."
+ ],
+ "day 11 gate": [
+  "9f977a1c",
+  "Cả bốn thứ trông như thuộc cùng một game."
+ ],
+ "day 12 title": [
+  "959a7a22",
+  "Map hoàn chỉnh"
+ ],
+ "day 12 assistant": [
+  "5cc4a94a",
+  "Thay các khối xám, làm mặt đất hai hoặc ba sắc độ, xếp theo cụm thay vì theo hàng, làm viền, đặt thứ gì đó ở xa. Đếm số part."
+ ],
+ "day 12 person": [
+  "1c757050",
+  "Tự đặt những thứ đặc biệt."
+ ],
+ "day 12 gate": [
+  "61ab389f",
+  "Góc nhìn rộng nhất vẫn chạy mượt trên điện thoại yếu."
+ ],
+ "day 15 title": [
+  "82f24ee8",
+  "Ánh sáng và khung cảnh"
+ ],
+ "day 15 assistant": [
+  "da1a275e",
+  "Chỉnh bầu trời, giờ trong ngày, màu bóng đổ, sương mờ, đèn theo cặp, âm thanh xung quanh."
+ ],
+ "day 15 person": [
+  "632c7c09",
+  "Xem trên một màn hình sáng, một màn hình tối và một chiếc điện thoại."
+ ],
+ "day 15 gate": [
+  "54ee1dfb",
+  "Ở chỗ tối nhất vẫn đọc được mọi thứ."
+ ],
+ "day 16 title": [
+  "ac339ca6",
+  "Cửa sổ và nút"
+ ],
+ "day 16 assistant": [
+  "db585606",
+  "Làm mọi cửa sổ từ một bảng phong cách chung. Kiểm tra điện thoại nhỏ, máy tính bảng và tay cầm, nút đóng và cỡ chữ."
+ ],
+ "day 16 person": [
+  "2e7dc830",
+  "Dùng từng cửa sổ bằng ngón cái."
+ ],
+ "day 16 gate": [
+  "e52eba51",
+  "Không có gì đè lên nhau, không chữ nào quá nhỏ."
+ ],
+ "day 18 title": [
+  "36137658",
+  "Âm thanh và cảm giác khi chơi"
+ ],
+ "day 18 assistant": [
+  "68d7fddc",
+  "Mỗi hành động có một âm thanh, một chuyển động nhỏ và một hiệu ứng; thứ hiếm nhất có một khoảnh khắc thật hoành tráng; tiếng bước chân hợp với mặt đất."
+ ],
+ "day 18 person": [
+  "c40ed5d3",
+  "Chơi khi bật tiếng và khi tắt tiếng."
+ ],
+ "day 18 gate": [
+  "24fb6244",
+  "Tắt tiếng đi là thấy thiếu."
+ ],
+ "day 20 title": [
+  "49f4ac1c",
+  "Nội dung cho ba giờ đầu"
+ ],
+ "day 20 assistant": [
+  "8e90ff5f",
+  "Làm đầy game từ đầu đến cuối, có hai thứ hài hước hoặc đậm chất địa phương mà không nơi nào khác có."
+ ],
+ "day 20 person": [
+  "82d691c9",
+  "Nghĩ ra tên, câu đùa và hai điều bất ngờ."
+ ],
+ "day 20 gate": [
+  "84d9a777",
+  "Chơi một buổi tối vẫn chưa hết việc để làm."
+ ],
+ "day 22 title": [
+  "11f682ef",
+  "Trọn chặng đường"
+ ],
+ "day 22 assistant": [
+  "0e85f62d",
+  "Lập bảng thời gian cho toàn bộ tiến trình, tính thử hàng nghìn ván, chơi đến cấp cuối."
+ ],
+ "day 22 person": [
+  "655cce57",
+  "Chơi hai giờ liền một mạch."
+ ],
+ "day 22 gate": [
+  "a570c570",
+  "Không ai bị kẹt, không ai chơi xong quá sớm."
+ ],
+ "day 23 title": [
+  "e9a573d0",
+  "Phút đầu tiên"
+ ],
+ "day 23 assistant": [
+  "c0887f5e",
+  "Làm phần mở đầu an toàn, một câu, một mũi tên, một phần thưởng. Đếm từng bước. Người chơi mới thấy ít nút hơn."
+ ],
+ "day 23 person": [
+  "d70f3ed1",
+  "Đưa điện thoại cho một người chưa từng thấy game, và không nói gì."
+ ],
+ "day 23 gate": [
+  "429cdc91",
+  "Hiểu được vòng lặp chơi trong vòng hai đến năm phút."
+ ],
+ "day 24 title": [
+  "e305b5e6",
+  "Bán hàng tử tế"
+ ],
+ "day 24 assistant": [
+  "edd2b5e6",
+  "Làm hai hoặc ba sản phẩm có hình và mô tả, xử lý hóa đơn an toàn, thử mỗi lần mua hai lượt, bên cạnh mỗi món có một cách lấy miễn phí."
+ ],
+ "day 24 person": [
+  "9bdba131",
+  "Xem lại từng mức giá: mình có khuyên bạn mình mua món này không?"
+ ],
+ "day 24 gate": [
+  "a7f55baf",
+  "Mua một lần thì nhận đúng một lần."
+ ],
+ "day 25 title": [
+  "d24b43ee",
+  "Thử với người lạ"
+ ],
+ "day 25 assistant": [
+  "901cdef8",
+  "Chuẩn bị buổi thử kín, vài câu hỏi ngắn và nhật ký sự kiện."
+ ],
+ "day 25 person": [
+  "40c95058",
+  "Mời mười đến hai mươi người, trong đó có người không phải bạn thân, vào ngồi trong server và im lặng."
+ ],
+ "day 25 gate": [
+  "fff9f191",
+  "Đã có danh sách mười chỗ vướng hay gặp nhất."
+ ],
+ "day 26 title": [
+  "1c007c29",
+  "Sửa lỗi"
+ ],
+ "day 26 assistant": [
+  "99b19a68",
+  "Sửa từ đầu danh sách trở xuống và đo một server đầy người."
+ ],
+ "day 26 person": [
+  "5ccc41ae",
+  "Quyết định bỏ bớt thứ gì."
+ ],
+ "day 26 gate": [
+  "fa5709cb",
+  "Ở lần thử thứ hai, một nửa số chỗ vướng đã hết."
+ ],
+ "day 27 title": [
+  "43b49b7f",
+  "Trang giới thiệu game"
+ ],
+ "day 27 assistant": [
+  "f4b6f790",
+  "Tên, biểu tượng, năm tới mười hình chụp từ chính game, một đoạn phim ngắn quay thật, mô tả, thể loại."
+ ],
+ "day 27 person": [
+  "8227a5f8",
+  "Chọn, và trả lời trung thực các câu hỏi về nội dung và độ tuổi."
+ ],
+ "day 27 gate": [
+  "98045967",
+  "Hình nói đúng điều mà tên game nói."
+ ],
+ "day 28 title": [
+  "8ab0d403",
+  "Kiểm tra trước khi phát hành"
+ ],
+ "day 28 assistant": [
+  "9bdebdf4",
+  "Đi qua danh sách phát hành từng dòng một, giữ một bản sao của place và ghi lại cách quay về."
+ ],
+ "day 28 person": [
+  "6498e1b3",
+  "Xem ai được chỉnh sửa game và chỉ mở game cho bạn bè."
+ ],
+ "day 28 gate": [
+  "10521c65",
+  "Dòng nào cũng đã đánh dấu, hoặc cố ý bỏ qua."
+ ],
+ "day 29 title": [
+  "120a3c70",
+  "Thử ở nơi thật"
+ ],
+ "day 29 assistant": [
+  "497da064",
+  "Thử place đã phát hành với việc lưu dữ liệu thật trên hai thiết bị."
+ ],
+ "day 29 person": [
+  "f8550d1f",
+  "Mua sản phẩm rẻ nhất một lần."
+ ],
+ "day 29 gate": [
+  "4eb7d474",
+  "Ra khỏi xưởng, game vẫn chạy."
+ ],
+ "day 30 title": [
+  "8174eefe",
+  "Phát hành lặng lẽ"
+ ],
+ "day 30 assistant": [
+  "ad41364d",
+  "Phát hành cho người chơi từ 16 tuổi trở lên, một hai ngày đầu không lên phần đề xuất, và theo dõi lỗi."
+ ],
+ "day 30 person": [
+  "718b2a5f",
+  "Có mặt trong server, chào hỏi và hỏi chuyện."
+ ],
+ "day 30 gate": [
+  "a579dbd2",
+  "Hai mươi người lạ đã chơi mà không gặp lỗi nặng nào."
+ ],
+ "day 31 title": [
+  "c4ae58d2",
+  "Một trăm người đầu tiên"
+ ],
+ "day 31 assistant": [
+  "8246ff56",
+  "Chạy một quảng cáo nhỏ, hoặc nếu ít tiền thì làm ba clip ngắn, mỗi clip một câu lạ tai. Đếm xem ai ở lại."
+ ],
+ "day 31 person": [
+  "3e104a33",
+  "Nói có hoặc không với từng khoản tiền trước khi chi."
+ ],
+ "day 31 gate": [
+  "52a62383",
+  "Đã có số liệu từ một trăm người chơi."
+ ],
+ "day 34 title": [
+  "bb639cb4",
+  "Mỗi ngày một con số"
+ ],
+ "day 34 assistant": [
+  "d7ef9a01",
+  "Mỗi sáng: ai thoát trong vòng một phút, những bước đầu dừng ở đâu, ai quay lại. Chọn con số tệ nhất và đổi một thứ. Mỗi tối: thử từ một bản lưu trống, phát hành, ghi một dòng vào nhật ký."
+ ],
+ "day 34 person": [
+  "f37b3cc8",
+  "Chơi thử thay đổi đó một lần trước khi đưa ra."
+ ],
+ "day 34 gate": [
+  "e3b96e39",
+  "Con số tệ nhất đã tốt hơn ngày 33."
+ ],
+ "day 38 title": [
+  "c25fd7d6",
+  "Bản update đầu tiên"
+ ],
+ "day 38 assistant": [
+  "ad64abe9",
+  "Thêm một việc mới để làm, thông báo trong lịch sự kiện và cho cộng đồng."
+ ],
+ "day 38 person": [
+  "1073b580",
+  "Kể cho người chơi về nó bằng lời của mình."
+ ],
+ "day 38 gate": [
+  "c1dac73c",
+  "Những người đã nghỉ chơi quay lại."
+ ],
+ "day 44 title": [
+  "3b79a82a",
+  "Quyết định"
+ ],
+ "day 44 assistant": [
+  "611831a7",
+  "Xem tỉ lệ người chơi quay lại vào ngày hôm sau: trên 12% thì làm tiếp, mỗi tuần một bản update nhỏ; từ 5 đến 12% thì dành thêm hai tuần cho lượt chơi đầu tiên; 3 hoặc 4% dù đã sửa thì khép lại game một cách tử tế và giữ những phần hay cho game nhỏ tiếp theo."
+ ],
+ "day 44 person": [
+  "e18c389b",
+  "Quyết định."
+ ],
+ "day 44 gate": [
+  "9fc513d6",
+  "Quyết định đã ghi trong GAME.md."
+ ],
+ "player newcomer title": [
+  "bbc5d543",
+  "người chơi mới chưa biết gì"
+ ],
+ "player newcomer who": [
+  "f5f63846",
+  "Bạn chưa từng thấy game này. Một người bạn gửi link cho bạn. Bạn làm theo những gì game chỉ, ngoài ra không làm gì khác."
+ ],
+ "player tim title": [
+  "fdb5026c",
+  "đứa trẻ thiếu kiên nhẫn chơi trên điện thoại"
+ ],
+ "player tim who": [
+  "1419be94",
+  "Bạn là Tim, 10 tuổi, chơi bằng điện thoại của mẹ. Bạn bấm trước, đọc sau, hoặc chẳng đọc bao giờ. Thứ gì thử hai lần không được là bạn bực. Một lúc không có gì xảy ra là bạn đi tìm game khác."
+ ],
+ "player ana title": [
+  "b43f7b77",
+  "người đọc kỹ"
+ ],
+ "player ana who": [
+  "8d875e2e",
+  "Bạn là Ana, 24 tuổi. Bạn đọc hết mọi tấm bảng, mọi dòng chữ rồi mới bấm, và bạn muốn hiểu vì sao mọi chuyện xảy ra."
+ ],
+ "player ben title": [
+  "e7633f47",
+  "người thích sưu tầm"
+ ],
+ "player ben who": [
+  "761226ec",
+  "Bạn là Ben, 17 tuổi. Bạn muốn có tất cả: từng đồng xu, từng món đồ, từng badge. Thấy con số tăng lên là bạn vui."
+ ],
+ "player ida title": [
+  "4f3047c7",
+  "người chỉ đi ngắm"
+ ],
+ "player ida who": [
+  "fae6768e",
+  "Bạn là Ida, 31 tuổi. Bạn đi dạo và ngắm cảnh đẹp. Bạn không quan tâm đến shop, xu hay nhiệm vụ."
+ ],
+ "player mia title": [
+  "68d3c938",
+  "người bạn dẫn đường"
+ ],
+ "player mia who": [
+  "dfebc0bc",
+  "Bạn là Mia, 14 tuổi, chơi cùng bạn mình là Leo. Bạn muốn hai đứa làm mọi thứ cùng nhau."
+ ],
+ "player leo title": [
+  "205d4932",
+  "người bạn đi theo"
+ ],
+ "player leo who": [
+  "40646fae",
+  "Bạn là Leo, 15 tuổi. Mia đi đâu bạn theo đó, Mia làm gì bạn làm nấy, và bạn muốn có nhiều hơn Mia."
+ ],
+ "player zed title": [
+  "4d93afec",
+  "kẻ gian lận có chương trình riêng"
+ ],
+ "player zed who": [
+  "fcd05379",
+  "Bạn là Zed. Bạn không chơi, bạn gửi: mọi tin của game, với mọi giá trị, vào mọi thời điểm."
+ ]
+}

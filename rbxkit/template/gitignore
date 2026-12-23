@@ -1,0 +1,9 @@
+# Made by rbx make, or only useful on this computer
+/gen/
+/out/
+/.rbxkit/history/
+/.rbxkit/lock-*
+*.rbxl.lock
+*.rbxlx.lock
+.DS_Store
+Thumbs.db

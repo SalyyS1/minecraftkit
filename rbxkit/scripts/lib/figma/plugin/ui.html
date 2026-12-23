@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<style>body{font:14px/1.45 Inter,system-ui,sans-serif;margin:18px;color:#1e1e1e;background:#fff}b{font-size:16px}button,input{font:inherit}button{margin-top:14px;padding:10px 16px;border:0;border-radius:6px;background:#1e1e1e;color:#fff;cursor:pointer}</style>
+<div id="save" hidden><b id="title"></b><p id="what"></p><button id="go">Save file</button></div>
+<div id="bring" hidden><b>Bring the styles of the kit</b><p>Choose the file variables.json that your assistant wrote.</p><input id="file" type="file" accept=".json"></div>
+<script>
+const $ = (i) => document.getElementById(i), say = (m) => parent.postMessage({ pluginMessage: m }, "*");
+const text = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+onmessage = ({ data }) => { const m = data.pluginMessage; if (!m) return;
+  if (m.kind === "bring") $("bring").hidden = false;
+  if (m.kind === "save") { $("save").hidden = false; $("title").textContent = m.name; $("what").textContent = m.files.length ? `One file with the design and ${m.files.length} pictures.` : "One file with the design. It holds no pictures.";
+    $("go").onclick = () => { m.json["rbx:pictures"] = m.files.map((f) => ({ ...f, bytes: undefined, png: text(f.bytes) })); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(m.json)], { type: "application/json" })); a.download = m.name.replace(/[^A-Za-z0-9]+/g, "-") + ".figma.json"; a.click(); setTimeout(() => say({ kind: "done" }), 600); }; } };
+$("file").onchange = async () => { try { say({ kind: "styles", json: JSON.parse(await $("file").files[0].text()) }); } catch { alert("This is not the file variables.json."); } };
+</script>

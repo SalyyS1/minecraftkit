@@ -1,0 +1,157 @@
+{
+ "home": [
+  {
+   "file": "img/screens/bench-choose-phone.webp",
+   "say": {
+    "en": "Ruk's Bench: choose a tower and compare",
+    "vi": "Bàn thợ của Ruk: chọn tháp và so sánh"
+   }
+  },
+  {
+   "file": "img/screens/talk-first-phone.webp",
+   "say": {
+    "en": "Bram the baker speaks, three answers",
+    "vi": "Ông thợ bánh Bram nói chuyện, ba câu trả lời"
+   }
+  },
+  {
+   "file": "img/screens/morning-won-phone.webp",
+   "say": {
+    "en": "The morning after a won night",
+    "vi": "Buổi sáng sau một đêm thắng"
+   }
+  },
+  {
+   "file": "img/screens/hud-calm-phone.webp",
+   "say": {
+    "en": "A quiet moment: a tower on the back, two buttons",
+    "vi": "Lúc yên ắng: tháp trên lưng, hai cái nút"
+   }
+  }
+ ],
+ "groups": [
+  {
+   "id": "play",
+   "title": {
+    "en": "While you play",
+    "vi": "Trong lúc chơi"
+   },
+   "say": {
+    "en": "Only what counts now: bread, spoons, which lamp burns, who comes, and one large button.",
+    "vi": "Chỉ hiện những gì đang cần: bánh mì, thìa, ngọn đèn nào đang cháy, ai đang kéo tới, và một nút thật to."
+   },
+   "pictures": [
+    {
+     "file": "img/screens/hud-calm-phone.webp",
+     "say": {
+      "en": "A quiet moment: a tower on the back, two buttons",
+      "vi": "Lúc yên ắng: tháp trên lưng, hai cái nút"
+     }
+    },
+    {
+     "file": "img/screens/hud-danger-phone.webp",
+     "say": {
+      "en": "Danger: three loaves are left",
+      "vi": "Nguy cấp: chỉ còn ba ổ bánh"
+     }
+    },
+    {
+     "file": "img/screens/hud-lamp-phone.webp",
+     "say": {
+      "en": "A new lamp: a sign says what comes",
+      "vi": "Ngọn đèn mới: tấm biển báo kẻ sắp đến"
+     }
+    },
+    {
+     "file": "img/screens/hud-calm-desktop.webp",
+     "say": {
+      "en": "The same on a monitor, with the keys on the buttons",
+      "vi": "Cũng màn đó trên màn hình lớn, nút có ghi phím"
+     }
+    }
+   ]
+  },
+  {
+   "id": "things",
+   "title": {
+    "en": "Windows",
+    "vi": "Cửa sổ"
+   },
+   "say": {
+    "en": "Made like things of the village: a bench, a rack, a shelf. Too expensive says how much is missing.",
+    "vi": "Làm giống đồ vật trong làng: cái ghế thợ, cái giá treo, cái kệ. Món nào chưa đủ tiền thì ghi rõ còn thiếu bao nhiêu."
+   },
+   "pictures": [
+    {
+     "file": "img/screens/bench-choose-phone.webp",
+     "say": {
+      "en": "Ruk's Bench: choose a tower and compare",
+      "vi": "Bàn thợ của Ruk: chọn tháp và so sánh"
+     }
+    },
+    {
+     "file": "img/screens/rack-many-phone.webp",
+     "say": {
+      "en": "The rack with patterns for the carrying frame",
+      "vi": "Giá treo hoa văn cho cái gùi"
+     }
+    },
+    {
+     "file": "img/screens/talk-first-phone.webp",
+     "say": {
+      "en": "Bram the baker speaks, three answers",
+      "vi": "Ông thợ bánh Bram nói chuyện, ba câu trả lời"
+     }
+    },
+    {
+     "file": "img/screens/quiet-given-phone.webp",
+     "say": {
+      "en": "Settings: sound, shaking, name tags",
+      "vi": "Cài đặt: âm thanh, rung màn hình, bảng tên"
+     }
+    }
+   ]
+  },
+  {
+   "id": "begin",
+   "title": {
+    "en": "Beginning and end",
+    "vi": "Bắt đầu và kết thúc"
+   },
+   "say": {
+    "en": "The first picture says what one does. The last one shows what everybody did.",
+    "vi": "Hình đầu tiên nói bạn phải làm gì. Hình cuối cho thấy mỗi người đã làm được gì."
+   },
+   "pictures": [
+    {
+     "file": "img/screens/start-first-phone.webp",
+     "say": {
+      "en": "The start: one sentence, one button",
+      "vi": "Màn mở đầu: một câu, một nút"
+     }
+    },
+    {
+     "file": "img/screens/morning-won-phone.webp",
+     "say": {
+      "en": "The morning after a won night",
+      "vi": "Buổi sáng sau một đêm thắng"
+     }
+    },
+    {
+     "file": "img/screens/morning-lost-phone.webp",
+     "say": {
+      "en": "The morning after a lost night",
+      "vi": "Buổi sáng sau một đêm thua"
+     }
+    },
+    {
+     "file": "img/screens/ask-leave-phone.webp",
+     "say": {
+      "en": "Leaving while a friend still plays",
+      "vi": "Rời đi khi bạn mình còn đang chơi"
+     }
+    }
+   ]
+  }
+ ]
+}

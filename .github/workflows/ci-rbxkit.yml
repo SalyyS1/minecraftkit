@@ -1,0 +1,106 @@
+# RBXKit, the second kit of this repository. The workflows of MCKit leave the folder rbxkit out, this one looks at nothing else.
+name: CI RBXKit
+
+on:
+  push:
+    branches: [main]
+    paths: ["rbxkit/**", ".github/workflows/ci-rbxkit.yml"]
+  pull_request:
+    paths: ["rbxkit/**", ".github/workflows/ci-rbxkit.yml"]
+  workflow_dispatch:
+  # Reused by release-rbxkit.yml so a release runs exactly the checks CI runs, against the release tag.
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to verify (defaults to the triggering ref)
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: rbxkit
+
+jobs:
+  tests:
+    name: Tests on ${{ matrix.os }} with Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest] # Windows first: most readers have it
+        node: ["18", "lts/*"] # the oldest one the kit promises, and the current one
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || '' }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Is the kit complete, and does it fit together
+        run: node scripts/check-kit.mjs
+
+      # From their release pages by fixed addresses with checksums, never by asking GitHub's interface.
+      - name: Load the outside tools
+        run: node scripts/rbx.mjs doctor --fix
+
+      - name: All tests
+        run: node tests/run.mjs
+
+  package:
+    name: The way of a real person on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || '' }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "lts/*"
+          package-manager-cache: false
+
+      - name: Make the archive, compare its content with the list of the kit
+        run: |
+          node npm/work/pack.mjs "$RUNNER_TEMP/package"
+          cp "$RUNNER_TEMP"/package/rbxkit-*.tgz "$RUNNER_TEMP/rbxkit.tgz"
+
+      # r-interface draws with the graphics driver. This runner has none, so it gets the one of Mesa that calculates without a card.
+      - name: A graphics driver for the pictures
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvulkan1 mesa-vulkan-drivers
+
+      # In a pretended home folder with a blank and Vietnamese letters: first installation, tools, new game, make, check, look, screens, play, update, uninstall.
+      - name: First installation, a game, an update, taking it away
+        run: node npm/work/try-package.mjs "$RUNNER_TEMP/rbxkit.tgz" --engine
+
+      # What a person types. The black window first, then both kinds of PowerShell.
+      - name: npx in the Command Prompt
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: npx --yes --package="%RUNNER_TEMP%\rbxkit.tgz" rbxkit --dry-run
+
+      - name: npx in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: npx --yes --package="$env:RUNNER_TEMP\rbxkit.tgz" rbxkit --dry-run
+
+      - name: npx in PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: npx --yes --package="$env:RUNNER_TEMP\rbxkit.tgz" rbxkit --dry-run

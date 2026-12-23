@@ -1,0 +1,554 @@
+{
+ "abilities": [
+  "df6a08a4",
+  "skill do server quyết định: yêu cầu dùng, dấu báo trước cho mọi người ở gần, trúng ai, tốn bao nhiêu; game chỉ cần viết skill đó làm gì"
+ ],
+ "abilitycard": [
+  "b1c08aff",
+  "một skill gồm những gì, lời mô tả với số liệu thật, và dấu báo trước của nó có đủ lâu không"
+ ],
+ "abilitywire": [
+  "92111c58",
+  "các tin về skill và đòn đánh: yêu cầu gửi lên, dấu báo gửi xuống; không ai cần require file này"
+ ],
+ "achievements": [
+  "5255b979",
+  "thành tích để tự hào mãi mãi: được đếm trong dữ liệu đã lưu, kèm badge của Roblox nếu có"
+ ],
+ "aim": [
+  "8ddfb177",
+  "những gì thiết bị gửi lên khi bắn, và độ tản đạn mà hai bên tính giống nhau"
+ ],
+ "alive": [
+  "6edddbc5",
+  "cơ thể sống động của sinh vật có khớp: dáng đi, nhịp thở, chớp mắt, tư thế, đòn đánh; Motion chạy cùng với nó"
+ ],
+ "ambient": [
+  "2428c40d",
+  "những thứ luôn diễn ra ở một nơi: lửa, khói và cổng dịch chuyển đặt bằng tag, thời tiết quanh camera, nhạc và âm thanh của nơi đó"
+ ],
+ "arrivals": [
+  "d43331ac",
+  "người chơi đã thật sự vào game chưa, và đến một nơi bằng cách nào: mặt đất hiện trước, nhân vật đến sau"
+ ],
+ "balance": [
+  "d77f284d",
+  "một người chơi bằng con số, hễ đủ tiền là mua món tiếp theo: cho thấy chỗ phải chờ và chỗ nhàm chán trước khi người thật gặp phải"
+ ],
+ "bodies": [
+  "c23955a4",
+  "vẽ quái của Crowd và Waves trên thiết bị: thân quái được dùng lại và lướt mượt giữa hai lần nhận tin"
+ ],
+ "bots": [
+  "41e75db0",
+  "robot nhỏ lấp chỗ trống trong ván ít người để không ai phải chờ một mình; ai cũng thấy đó là bot"
+ ],
+ "brain": [
+  "953fca8f",
+  "quái muốn làm gì tiếp theo: nghỉ, phát hiện, đuổi, vung tay, đánh, về chỗ; ở đây chỉ có luật, Crowd lo phần di chuyển"
+ ],
+ "cameramoves": [
+  "449079c0",
+  "di chuyển camera: bay, cảnh đầu tiên nhìn ra thế giới, góc xem shop, cảnh boss xuất hiện, các góc khác, chế độ chụp ảnh"
+ ],
+ "carry": [
+  "26509417",
+  "đồ có quai đeo: nhấc lên lưng, đặt xuống, đưa cho người khác, hai quai cho hai người; không bao giờ bị mất"
+ ],
+ "carrylook": [
+  "911f4b52",
+  "đồ có quai đeo trông thế nào trên thiết bị: người đeo còng lưng, đồ hạ xuống theo một đường cong ngắn, nằm nghiêng rồi từ từ đứng thẳng lại"
+ ],
+ "cast": [
+  "39a90fe6",
+  "đồng hồ của mọi skill: nhấn, giữ, dấu báo, lúc tung chiêu, nghỉ, chờ; server và thiết bị dùng cùng một luật"
+ ],
+ "chances": [
+  "3fe38681",
+  "một bảng tỉ lệ duy nhất vừa để quay, vừa cho người chơi xem, vừa kiểm tra được: con số không thể nói dối"
+ ],
+ "checkpoints": [
+  "586a9ab0",
+  "chỗ an toàn gần nhất của người chơi: chỉ tính theo đúng thứ tự, có lưu lại, và người chơi sẽ quay về đó"
+ ],
+ "checks": [
+  "692407f1",
+  "các loại giá trị mà một tin được phép mang; Net dùng chúng, bài kiểm tra cũng đọc được"
+ ],
+ "choice": [
+  "8dbce260",
+  "cả một cửa sổ để chọn đồ: danh sách, chi tiết, nút chính, tiền, thẻ, ô tìm, và mọi lúc nó trống, khóa hay đang chờ"
+ ],
+ "client-abilities": [
+  "21ce47a7",
+  "hiện skill trên thiết bị: của mình thì ngay khung hình bấm nút, của người khác thì trước khi trúng; skill nào server từ chối thì lặng lẽ rút lại"
+ ],
+ "clock": [
+  "1fd0fa02",
+  "mỗi khung hình một nhịp chung cho mọi thứ chuyển động trên thiết bị này, có cả hit stop (khựng hình khi trúng đòn)"
+ ],
+ "codes": [
+  "7085d6e5",
+  "giftcode: mỗi người chơi dùng một lần, có hạn, không bao giờ thấy được từ thiết bị của người chơi"
+ ],
+ "combat": [
+  "95b79b59",
+  "đòn đánh và phát bắn do server quyết định: yêu cầu gửi lên, server xem ai thật sự đứng đó, và mọi người ở gần thấy đòn trước khi nó trúng"
+ ],
+ "comfort": [
+  "60ee0acf",
+  "người chơi này và thiết bị này chịu được đến đâu: chuyển động nhẹ, điện thoại yếu, âm lượng, rung camera"
+ ],
+ "commands": [
+  "40168a0d",
+  "lệnh gõ trong chat dành cho chủ game: tặng đồ, kick, xem log; không ai khác dùng được"
+ ],
+ "controls": [
+  "942c415f",
+  "một hành động dùng chung cho phím, tay cầm và nút cảm ứng; gợi ý hiện đúng phím; người chơi được đổi phím"
+ ],
+ "creatures": [
+  "17abf976",
+  "tạo các sinh vật làm sẵn của bộ kit (mèo trong thùng hàng, mòng biển ngậm chiếc tất, cua trong ấm trà ...) và đồ để cầm"
+ ],
+ "crowd": [
+  "2d2e89eb",
+  "tối đa 300 con quái cùng lúc ở gần người chơi: trên server chỉ là con số, thân hình chỉ có trên thiết bị"
+ ],
+ "crowdwire": [
+  "ea652b00",
+  "nhiều quái trong một tin nhỏ, mỗi con 11 byte; Crowd ghi, Bodies đọc"
+ ],
+ "daily": [
+  "102a3263",
+  "quà cho người quay lại: tờ lịch biết chờ người chơi và không bao giờ bắt họ về lại ngày một"
+ ],
+ "dailyrules": [
+  "b07b6c52",
+  "khi nào có món quà tiếp theo và đó là món nào; server và màn hình tính giống nhau"
+ ],
+ "damage": [
+  "2c61677d",
+  "con đường duy nhất khiến người chơi mất máu: đội, thời gian bảo vệ khi mới vào, ai được tính hạ gục"
+ ],
+ "draft": [
+  "0720bda2",
+  "sửa một bảng dữ liệu theo kiểu được hết hoặc không gì cả, rồi báo đã đổi những gì; PlayerData dùng nó để lưu dữ liệu"
+ ],
+ "drawn": [
+  "46d3858d",
+  "những thứ cần cho màn hình mang dáng một món đồ trong thế giới: đặt đâu cũng được, từng mảnh là hình có sẵn hoặc tự vẽ, hàng hóa hiện bằng hình, model hoặc ký hiệu"
+ ],
+ "effectparts": [
+  "e50bae4c",
+  "các viên gạch để xếp thành hiệu ứng: mỗi loại lớp có một hàm tạo riêng (emitter, vòng, tia, mảnh vỡ ...)"
+ ],
+ "effects": [
+  "b064b987",
+  "phát hiệu ứng có trong danh sách tại một chỗ: dùng lại đồ cũ, chung một đồng hồ, nhẹ hơn khi máy yếu hoặc ở xa"
+ ],
+ "effectsrelay": [
+  "ede87e9e",
+  "cho người chơi ở gần thấy một hiệu ứng, chỉ bằng một tin nhỏ"
+ ],
+ "effectswire": [
+  "1b2b9b33",
+  "danh sách hiệu ứng, và một hiệu ứng gói trong tin nhỏ từ 14 đến 34 byte"
+ ],
+ "envelopes": [
+  "d76599c4",
+  "hai bản lưu cùng đổi hoặc không bản nào đổi, dù kho dữ liệu hay server nào hỏng; Trade dùng module này"
+ ],
+ "feel": [
+  "5277ecb8",
+  "phản hồi cho mỗi hành động: nảy, bẹp, rung, khựng hình khi trúng đòn, chớp sáng, số bay, bộ đếm, tối màn hình, rung máy"
+ ],
+ "figures": [
+  "ec87907a",
+  "làm nhân vật có sức sống: người biết chào, nhìn và nói, pet đi theo chủ, người đi bộ và quái đi theo đường"
+ ],
+ "firecontrol": [
+  "77809035",
+  "phát bắn này có được phép không: súng có trên tay không, còn mấy viên, cách phát trước bao lâu, có đang nạp đạn không; server là bên đếm"
+ ],
+ "footsteps": [
+  "6d0a86ba",
+  "tiếng và bụi của bước chân theo mặt đất: cỏ, cát, tuyết, gỗ, đá, kim loại, nước, cho mọi người chơi ở gần"
+ ],
+ "format": [
+  "7483f8f4",
+  "số và thời gian viết theo kiểu người chơi quen đọc: 1.23M, 1,234, 2:05, 1d 4h"
+ ],
+ "gaits": [
+  "40056fec",
+  "từng khớp của sinh vật ở tư thế nào tại một thời điểm: đi, thở, nói, trúng đòn, đánh, ngã; chỉ toàn con số"
+ ],
+ "grid": [
+  "107c07e0",
+  "ai đang đứng gần chỗ này, không cần so từng người với tất cả những người khác"
+ ],
+ "growth": [
+  "f3fe591f",
+  "những thứ lớn dần theo đồng hồ, kể cả khi người chơi đi vắng: cây, lò nướng, trứng, thu nhập"
+ ],
+ "guide": [
+  "da906279",
+  "chỉ cho người chơi mới bước tiếp theo: một dòng chữ và một mũi tên tới chỗ, món đồ hoặc nút cần bấm"
+ ],
+ "history": [
+  "c469555c",
+  "từng nhân vật đứng ở đâu trong nửa giây vừa qua, để phát bắn được xét đúng như người bắn đã thấy"
+ ],
+ "hittest": [
+  "7471dccd",
+  "một đường thẳng có trúng cái hộp không, và trúng hộp nào trước: chính xác, cả với hộp bị xoay, không hỏng khi gặp hướng bắn sai"
+ ],
+ "icons": [
+  "9633d0a8",
+  "hơn 100 icon vẽ bằng khung đơn giản với hai màu, không phải tải gì lên"
+ ],
+ "interface-basic": [
+  "645351d4",
+  "chữ, nút, nhãn nhỏ, thanh, bộ đếm, đồng hồ, thanh trượt, công tắc, ô tìm kiếm, thanh đồ nhanh, tab"
+ ],
+ "interface-core": [
+  "5b47b2ba",
+  "màu sắc, phông chữ, một tỉ lệ cho mọi màn hình, chuyển động lò xo, và hàm duy nhất tạo ra các thứ trên màn hình"
+ ],
+ "interface-lists": [
+  "7f8821d9",
+  "danh sách và lưới vẫn mượt với 500 mục, và một cột đơn giản cuộn được"
+ ],
+ "interface-sizes": [
+  "72ec0655",
+  "mọi kích thước của các cửa sổ có sẵn nằm ở một chỗ; mỗi phong cách đổi từng con số trong ui.json của nó"
+ ],
+ "interface-states": [
+  "de9c47b7",
+  "những thứ cửa sổ nào cũng cần ngoài lúc mọi việc suôn sẻ: đang tải, trống, bị lỗi, và đường gửi yêu cầu lên server"
+ ],
+ "interface-windows": [
+  "d004b50b",
+  "mỗi lúc một cửa sổ, nút quay lại, câu hỏi, thông báo ngắn, băng chữ lớn, đếm ngược"
+ ],
+ "inventory": [
+  "e5cbf599",
+  "túi đồ của người chơi: đồ giống nhau thì xếp chồng, đồ riêng lẻ thì có id và giá trị riêng"
+ ],
+ "kitmessages": [
+  "2f099131",
+  "các tin do chính bộ kit gửi, tách khỏi tin của game; không ai cần require file này"
+ ],
+ "layout": [
+  "5503ad7f",
+  "trật tự chung của mọi cửa sổ: đồ bên trái, món đang chọn bên phải, một nút chính ở dưới cùng"
+ ],
+ "leaderboard": [
+  "ed684838",
+  "những người chơi giỏi nhất của mọi server, từ trước đến nay hoặc trong tuần này: ít khi ghi, đọc từ bộ nhớ đệm"
+ ],
+ "legs": [
+  "609e82d3",
+  "di chuyển những con quái chỉ là con số: trên mặt đất, vòng qua tường, không rơi xuống vực, không dính vào nhau"
+ ],
+ "live": [
+  "d9a6c6ed",
+  "những con số và công tắc mà chủ game đổi trong Creator Hub khi game đang chạy, không cần phiên bản mới"
+ ],
+ "loading": [
+  "ad15a26a",
+  "hình ảnh đầu tiên: tên game, đang tải gì, một thanh tiến độ nói thật"
+ ],
+ "log": [
+  "180f35d3",
+  "một chỗ ghi lại mọi lỗi trên server: chỉ báo một lần, có đếm, giữ lại cho chủ game"
+ ],
+ "loot": [
+  "5e7bea1d",
+  "mở trứng, rương và đồ rơi: trả tiền, quay và nhận đồ trong một bước, tỉ lệ trung thực, may mắn, chắc chắn ra đồ sau chuỗi xui"
+ ],
+ "maps": [
+  "5b1b6ad8",
+  "các map của game chơi theo ván: được kiểm tra lúc bắt đầu, chọn, tải từng phần, dọn đi nguyên cả map"
+ ],
+ "marks": [
+  "be6804cd",
+  "dấu trên mặt đất trước khi đòn đánh tới: hình nón, đường thẳng hoặc vòng tròn đúng mép thật, đầy dần cho tới lúc trúng"
+ ],
+ "motion": [
+  "f2c69313",
+  "làm cho hình người ghép từ part, sinh vật và nhân vật thật cử động mà không cần tải animation nào lên: đứng yên, đi, vẫy tay, nói, vung tay ..."
+ ],
+ "movers": [
+  "1b0c0cec",
+  "bệ di chuyển theo đồng hồ chung, băng chuyền và bệ nảy, chỉ cần gắn tag; không phải gửi gì qua mạng"
+ ],
+ "mydata": [
+  "c9dc1777",
+  "những gì người chơi này sở hữu, ngay trên thiết bị của họ: luôn là bản sao mới nhất của dữ liệu đã lưu"
+ ],
+ "net": [
+  "9c509ae4",
+  "mọi tin giữa server và người chơi nằm trong một danh sách, giá trị nào cũng được kiểm tra, người chơi nào cũng có giới hạn"
+ ],
+ "offers": [
+  "d5cad6c7",
+  "luật khi hai bên bàn chuyện trao đổi: phiên bản, chấp nhận, đếm ngược; không thay đổi nào lọt qua mà không ai biết"
+ ],
+ "passes": [
+  "3af8832a",
+  "ngay lúc này ai có game pass nào; không bao giờ lưu, vì bản dùng thử sẽ hết hạn và giao dịch mua có thể được hoàn tiền"
+ ],
+ "path": [
+  "525afd6c",
+  "một con đường xuyên qua thế giới: đi bao nhiêu stud thì tới điểm nào; server và thiết bị tính ra giống nhau"
+ ],
+ "people": [
+  "0948e745",
+  "đặt người có trang phục và sinh vật của bộ kit vào thế giới, bằng code hoặc tại các điểm đánh dấu trên map"
+ ],
+ "pictures": [
+  "f813e7ea",
+  "số của các hình vẽ dùng cho màn hình, tra theo tên; màn hình hỏi ở đây, không có hình thì tự vẽ mảnh đó"
+ ],
+ "placerules": [
+  "7de72a17",
+  "món đồ nặng có đặt ở đây được không, nếu không thì vì sao: mặt đất, nước, dốc, đường, đồ bên cạnh, chỗ cấm"
+ ],
+ "playerdata": [
+  "a7b25020",
+  "những gì người chơi giữ được giữa các lượt chơi: chỉ mở một lần, đổi được hết hoặc không gì cả, lưu an toàn"
+ ],
+ "playerstates": [
+  "01cd7a33",
+  "người chơi ngồi, bị chậm, mang nặng hoặc bị ẩn trong một lúc: tốc độ thay đổi theo, mọi thiết bị đều thấy"
+ ],
+ "plotrules": [
+  "6969a183",
+  "món này có đặt ở đây được không: một lưới ô trên đất của người chơi, hai bên dùng cùng một luật"
+ ],
+ "plots": [
+  "18660afb",
+  "mỗi người chơi có một mảnh đất riêng, xây gì ở đó thì lượt chơi sau vẫn còn"
+ ],
+ "policy": [
+  "1bed2877",
+  "được phép mời người chơi những gì, tùy nơi họ sống và độ tuổi: trả tiền để thử vận may, trao đổi, quảng cáo"
+ ],
+ "portrait": [
+  "bba44bcd",
+  "khuôn mặt người hoặc sinh vật để đặt trong cửa sổ: luôn cùng ánh sáng và khung cắt, sáu tâm trạng, không phải tải lên"
+ ],
+ "prices": [
+  "54fb6d07",
+  "giá và cấp độ tăng thế nào, theo số liệu của những game có người chơi thật"
+ ],
+ "purchases": [
+  "52454376",
+  "bán đồ lấy Robux: món hàng và biên nhận lưu chung một lần, chỉ trả lời \"yes\" cho Roblox khi kho dữ liệu đã giữ cả hai"
+ ],
+ "questrules": [
+  "a8c9e02c",
+  "hôm nay có nhiệm vụ nào và người chơi làm tới đâu; server và màn hình tính giống nhau"
+ ],
+ "quests": [
+  "7769f885",
+  "nhiệm vụ viết dưới dạng dữ liệu: đếm những gì xảy ra, nhận phần thưởng, mỗi ngày có nhiệm vụ mới giống nhau cho mọi người"
+ ],
+ "roles": [
+  "17d60805",
+  "ai làm thợ săn, kẻ phản bội, đội trưởng: công bằng theo thời gian chờ, giữ bí mật khi cần"
+ ],
+ "roundmachine": [
+  "e994f31a",
+  "kế hoạch của game chơi theo ván, chỉ gồm luật: ai được chơi, tiếp theo là gì, khi nào hết; Rounds cho nó chạy"
+ ],
+ "rounds": [
+  "8743528b",
+  "hết ván này đến ván khác: chờ, bỏ phiếu, chuẩn bị, chơi, trả thưởng, dọn dẹp; vẫn chạy khi có người thoát, có lỗi hoặc chỉ còn một người chơi"
+ ],
+ "screens/bag": [
+  "bd6daf1b",
+  "đồ người chơi đang có: lưới ô vẫn nhanh khi có 500 món, có thẻ, ô tìm, món đang chọn nằm bên cạnh"
+ ],
+ "screens/board": [
+  "aa715a70",
+  "ai giỏi nhất: một cửa sổ có tab và một bức tường trong thế giới, luôn thấy hạng của mình"
+ ],
+ "screens/chatcolours": [
+  "3ad3b843",
+  "khung chat của Roblox theo màu và phông chữ của game"
+ ],
+ "screens/codes": [
+  "b3baf3d7",
+  "ô nhập giftcode và câu trả lời của server"
+ ],
+ "screens/daily": [
+  "a18eb249",
+  "mỗi ngày liên tiếp một món quà, bảy ngày, món tốt nhất ở ngày cuối"
+ ],
+ "screens/hud": [
+  "87381541",
+  "những thứ luôn có trên màn hình: tiền, hai tới bốn nút, một dòng nói bây giờ làm gì, bạn bè, đồng hồ, các thanh"
+ ],
+ "screens/offers": [
+  "66f21ca2",
+  "pass và sản phẩm bán bằng Robux, có chừng mực: chỉ người chơi mới mở được, giá thật, cho xem tỉ lệ trước khi mua"
+ ],
+ "screens/podium": [
+  "147b7525",
+  "cuối ván: ba người giỏi nhất hoặc ba danh hiệu, kết quả của mình bằng một con số lớn, nhận được gì, đi tiếp thế nào"
+ ],
+ "screens/quests": [
+  "fbdfc13c",
+  "việc cần làm tiếp: một dòng, một thanh tiến độ, bên cạnh là phần thưởng để nhận"
+ ],
+ "screens/settings": [
+  "dab9580d",
+  "âm thanh, rung màn hình, hiệu ứng của người khác, mỗi thứ một dòng, có nút trả về như cũ, lưu theo người chơi"
+ ],
+ "screens/shop": [
+  "91d89552",
+  "quầy bán bằng tiền trong game: hàng bên trái, món đang chọn kèm giá bên phải"
+ ],
+ "screens/spectate": [
+  "eef3d5c2",
+  "xem người khác chơi khi ván của mình đã xong: mũi tên, tên người chơi, đường quay lại"
+ ],
+ "screens/talk": [
+  "d11cb880",
+  "lời nhân vật ở mép dưới: khuôn mặt, mỗi lần một trang, tối đa bốn câu trả lời"
+ ],
+ "screens/trade": [
+  "c6643e11",
+  "hai người đổi đồ: thấy cả hai bên kèm tên, sửa gì là phải đồng ý lại, có đếm ngược trước khi chốt"
+ ],
+ "screens/vote": [
+  "cefb3ddd",
+  "hai tới bốn bản đồ để chọn, đếm phiếu ngay trước mắt mọi người, có đồng hồ"
+ ],
+ "screens/worldui": [
+  "91a4c299",
+  "bảng hiệu trong thế giới và quái lớn: bảng tên trên đầu, thanh máu của boss, giá ở món đồ"
+ ],
+ "season": [
+  "8646cc68",
+  "shop và sự kiện thay đổi theo đồng hồ: mọi server và mọi thiết bị đều khớp nhau, không phải lưu gì"
+ ],
+ "settings": [
+  "8db450fd",
+  "những tùy chọn người chơi được tự đổi: một danh sách tên cho phép, còn lại đều bị từ chối"
+ ],
+ "shapes": [
+  "2957ebc9",
+  "vòng tròn, hình nón, đường thẳng và người gần nhất: ai đứng bên trong; dấu trên mặt đất cũng vẽ từ chính các số đó"
+ ],
+ "shop": [
+  "ecfab6a6",
+  "bán và mua lại bằng tiền trong game: giá lấy từ danh sách, được hết hoặc không gì cả, lần từ chối nào cũng có lý do"
+ ],
+ "signs": [
+  "abdf1386",
+  "báo cho mọi người ở gần biết có ai sắp đánh, trước khi đòn trúng; Combat và Abilities dùng nó"
+ ],
+ "skin": [
+  "a41d4861",
+  "sáu kiểu dựng cửa sổ, nút và bảng; mỗi phong cách chọn một kiểu"
+ ],
+ "skin-beam": [
+  "843c7154",
+  "vẻ ngoài của phong cách \"hearth\": một món đồ mộc, thanh xà trên nền giấy, đồ bày trên kệ, món đang chọn nằm trên thẻ sáng"
+ ],
+ "skin-note": [
+  "ffcc70b9",
+  "giao diện của phong cách \"lantern\": ván gỗ tối màu, một ngọn đèn ấm từ trên cao, giấy xé với chữ máy đánh chữ"
+ ],
+ "skin-panel": [
+  "1eb1a3d5",
+  "giao diện của phong cách \"orbit\": tấm vỏ tàu màu trắng có một góc bo tròn lớn, màu cam tín hiệu, ký hiệu kỹ thuật nhỏ"
+ ],
+ "skin-slant": [
+  "46cdfdcd",
+  "vẻ ngoài của phong cách \"neon\": mặt đường và sơn kẻ đường, góc cắt vát, một màu vàng thành mảng phẳng, sọc cảnh báo"
+ ],
+ "skin-toy": [
+  "3d811d9f",
+  "giao diện của phong cách \"sunny\": viền đậm và dày, cạnh dưới đặc, các núm stud, tiêu đề là một tab nghiêng"
+ ],
+ "skin-wood": [
+  "550dffab",
+  "giao diện của phong cách \"island\": vải buồm trong khung gỗ, tấm ván sơn treo trên hai sợi dây, ô cửa tròn như trên tàu"
+ ],
+ "sounds": [
+  "88c399b0",
+  "phát âm thanh, nhạc và tiếng của một nơi: chia nhóm, nhiều biến thể, khoảng cách, tự nhỏ đi khi có tiếng quan trọng hơn, tắt tiếng"
+ ],
+ "start": [
+  "4cf7d298",
+  "khởi động các module của game theo thứ tự đã ghi và dừng lại, báo rõ khi có cái bị lỗi"
+ ],
+ "state": [
+  "190f9039",
+  "tấm bảng chung treo trên tường: những gì ai cũng được xem nằm trong attribute ở ReplicatedStorage.State"
+ ],
+ "states": [
+  "4265f7a7",
+  "ngồi, chậm, bận, ẩn: cái nào cũng có lúc hết; chỉ tính cái mạnh nhất, không bao giờ cộng dồn"
+ ],
+ "steps": [
+  "84a806e4",
+  "những bước đầu tiên của người chơi mới, báo vào phễu thống kê chính thức (funnel): cho thấy người ta bỏ đi ở đâu"
+ ],
+ "sums": [
+  "bcb1dc8f",
+  "các phép tính nhỏ cho mọi thứ chuyển động: đường cong, easing, lò xo, nhiễu, đường đi qua các điểm, đổi số thành chữ"
+ ],
+ "teams": [
+  "a2300e5c",
+  "chia đội đều nhau, kể cả khi có người vào hoặc thoát giữa chừng"
+ ],
+ "textfilter": [
+  "1ba61a90",
+  "chữ do một người chơi viết mà người khác đọc được: Roblox lọc, mỗi phút chỉ đổi được một lần"
+ ],
+ "touch": [
+  "82a39fa7",
+  "người chơi chạm vào một part có tag: xu, bẫy, đích, nút; server kiểm tra, mỗi lúc chỉ tính một lần"
+ ],
+ "trade": [
+  "687da62a",
+  "người chơi đổi đồ và tiền trong cửa sổ hiện phần đưa ra của cả hai; không có gì bị nhân đôi hay mất đi"
+ ],
+ "tradedesk": [
+  "be7a2d5c",
+  "nối cửa sổ trao đổi của người chơi với server: lời mời, món mình đưa, cả hai đồng ý"
+ ],
+ "ui": [
+  "30a1cbe6",
+  "mọi thứ phẳng trên màn hình: cửa sổ, nút, bộ đếm, thông báo, HUD"
+ ],
+ "values": [
+  "efca9b3a",
+  "sao chép, so sánh và khóa bảng dữ liệu, và trả lời câu hỏi kho dữ liệu có giữ được một giá trị không"
+ ],
+ "walker": [
+  "a30e01a7",
+  "giúp nhân vật có Humanoid tự tìm đường: vòng qua tường, lên cầu thang, vượt khoảng trống, và không bao giờ đứng chờ mãi"
+ ],
+ "wallet": [
+  "7a794061",
+  "cộng và trừ tiền trong game, không bao giờ âm, và báo cho thống kê biết tiền từ đâu ra"
+ ],
+ "walls": [
+  "d533ce2d",
+  "giữa hai chỗ có tường không; nhân vật và những thứ đi xuyên qua được thì không chặn gì"
+ ],
+ "waves": [
+  "67f12aa4",
+  "quái đến từng đợt theo một con đường, như trong game thủ thành: chỉ gửi lúc xuất hiện, tốc độ và lúc kết thúc"
+ ],
+ "zones": [
+  "c3134bf8",
+  "ai đang đứng trong khu nào: khu an toàn, shop, phòng boss; mỗi khu là part có tag Zone"
+ ]
+}

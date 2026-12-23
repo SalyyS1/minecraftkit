@@ -1,0 +1,44 @@
+{
+	"name": "{{title}}",
+	"emitLegacyScripts": false,
+	"globIgnorePaths": ["**/*.test.luau", "**/*.md"],
+	"tree": {
+		"$className": "DataModel",
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": true,
+				"StreamingMinRadius": 128,
+				"StreamingTargetRadius": 1024,
+				"ModelStreamingBehavior": "Improved",
+				"StreamOutBehavior": "Opportunistic",
+				"StreamingIntegrityMode": "PauseOutsideLoadedArea",
+				"SignalBehavior": "Deferred",
+				"PlayerCharacterDestroyBehavior": "Enabled",
+				"PlayerScriptsUseInputActionSystem": "Enabled",
+				"FallenPartsDestroyHeight": -120
+			},
+			"Terrain": { "$path": "gen/Terrain.rbxm" },
+			"World": { "$path": "gen/World.rbxm" }
+		},
+		"Lighting": { "$path": "gen/Lighting.model.json" },
+		"MaterialService": { "$properties": { "Use2022Materials": true } },
+		"TextChatService": { "$properties": { "ChatVersion": "TextChatService", "PlatformIntegratedChat": "Enabled" } },
+		"SoundService": { "$properties": { "RespectFilteringEnabled": true, "DefaultListenerLocation": "Character" } },
+		"HttpService": { "$properties": { "HttpEnabled": false } },
+		"Players": { "$properties": { "MaxPlayers": 12, "RespawnTime": 2 } },
+		"StarterPlayer": {
+			"$properties": {
+				"CameraMinZoomDistance": 0.5,
+				"CameraMaxZoomDistance": 60,
+				"CharacterUseJumpPower": false,
+				"CharacterJumpHeight": 7.2,
+				"CharacterWalkSpeed": 18,
+				"CharacterBreakJointsOnDeath": false,
+				"EnableMouseLockOption": false
+			}
+		},
+		"ReplicatedFirst": { "$path": "src/ReplicatedFirst" },
+		"ReplicatedStorage": { "$path": "src/ReplicatedStorage" },
+		"ServerScriptService": { "$path": "src/ServerScriptService" }
+	}
+}

@@ -1,0 +1,40 @@
+{
+	"id": "sunny",
+	"title": "Sunny",
+	"say": "Loud toy world. Thick dark outlines, solid edges, studs, one tilted tab as title. For collectors, tycoons and obbies.",
+	"fonts": {
+		"title": { "family": "FredokaOne", "grow": 1.21 },
+		"button": { "family": "FredokaOne", "grow": 1.21 },
+		"number": { "family": "FredokaOne", "grow": 1.21 },
+		"text": { "family": "BuilderSans", "weight": "Medium", "strong": "ExtraBold", "grow": 1.28 }
+	},
+	"colors": {
+		"ink": "#232B3D",
+		"paper": "#FFF1CF",
+		"card": "#FFFFFF",
+		"line": "#E3D2A6",
+		"text": "#2B3246",
+		"soft": "#5E6075",
+		"light": "#FFFFFF",
+		"dark": "#232B3D",
+		"veil": "#141A28",
+		"main": "#FF8420",
+		"second": "#1FA2E0",
+		"plain": "#FFFFFF",
+		"off": "#EADFC2",
+		"good": "#2FA944",
+		"bad": "#EA3F3C",
+		"gold": "#FFC02E",
+		"edge": "#CDBB8C",
+		"new": "#FF8420",
+		"robux": "#9F4CB1",
+		"portrait": "#8FD0F2"
+	},
+	"rarity": ["#97A2B1", "#5BC24A", "#2BA6EA", "#C054C8", "#FFB01F"],
+	"shape": { "skin": "toy", "corner": 16, "small": 10, "stroke": 3, "edge": 4, "pad": 13, "veil": 0.45 },
+	"pattern": { "kind": "studs", "strength": 0.14, "size": 20 },
+	"hud": { "button": "plain" },
+	"motion": { "damping": 0.55, "speed": 4.2, "enter": "drop", "press": 4 },
+	"icons": { "a": "second", "b": "gold", "line": "ink", "wide": 1.5 },
+	"sounds": { "press": "press", "open": "open", "close": "close", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "toggle" }
+}

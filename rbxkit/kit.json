@@ -1,0 +1,8 @@
+{
+  "name": "rbxkit",
+  "title": "RBXKit",
+  "version": "1.0.0",
+  "npm": false,
+  "engine": "0.751",
+  "description": "An assistant builds your Roblox game with you: idea, world, code, looks, sound, tests, release."
+}

@@ -1,0 +1,78 @@
+{
+ "parts": 4573,
+ "coins": 10,
+ "groups": {
+  "lighthouse": {
+   "parts": 169,
+   "lights": 2
+  },
+  "noodles": {
+   "parts": 39,
+   "lights": 4
+  },
+  "lanterns": {
+   "parts": 60,
+   "lights": 0
+  },
+  "windmill": {
+   "parts": 153,
+   "lights": 1
+  },
+  "cabin": {
+   "parts": 377,
+   "lights": 3
+  },
+  "tree": {
+   "parts": 22,
+   "lights": 0
+  },
+  "gumball": {
+   "parts": 81,
+   "lights": 0
+  },
+  "shuttle": {
+   "parts": 27,
+   "lights": 2
+  },
+  "knight": {
+   "parts": 579,
+   "lights": 0
+  },
+  "boat1": {
+   "parts": 23,
+   "lights": 0
+  },
+  "boat2": {
+   "parts": 23,
+   "lights": 0
+  },
+  "boat3": {
+   "parts": 23,
+   "lights": 0
+  },
+  "ship1": {
+   "parts": 51,
+   "lights": 0
+  },
+  "ship2": {
+   "parts": 49,
+   "lights": 0
+  },
+  "buoy1": {
+   "parts": 4,
+   "lights": 0
+  },
+  "buoy2": {
+   "parts": 4,
+   "lights": 0
+  },
+  "duck1": {
+   "parts": 9,
+   "lights": 0
+  },
+  "duck2": {
+   "parts": 9,
+   "lights": 0
+  }
+ }
+}

@@ -1,0 +1,1534 @@
+{
+ "2.5D Demo learn": [
+  "624d0db1",
+  "hai file project (chỉ code / cả place), mỗi khu vực nằm trong file, có assets.json, luật chiến đấu viết thuần; do một AI agent viết dưới sự chỉ dẫn của một lập trình viên; chúng tôi dựng thử mất một giây: 24.569 vật thể, 190 script"
+ ],
+ "2.5D Demo kind": [
+  "7b967965",
+  "RPG đánh theo lượt, chơi chung 4 người"
+ ],
+ "2.5D Demo reuse": [
+  "2dc4a54d",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; các asset có id trong danh sách là Open Use, âm thanh giữ điều khoản của người làm ra"
+ ],
+ "Glass Lake learn": [
+  "d805e427",
+  "chỉ cần rojo build là có ngay một place chơi được; readme giải thích từng hệ thống kèm số liệu; máy người chơi báo một lần wrap, server kiểm tra lại"
+ ],
+ "Glass Lake kind": [
+  "6cd59d41",
+  "nơi gặp gỡ, trượt băng"
+ ],
+ "Glass Lake reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Plant learn": [
+  "ec52e2d7",
+  "khóa phiên, giá trị riêng tư, khâu mua hàng chờ đến khi bản lưu xong, UI chia lớp với menu xếp chồng, giá là thuộc tính của model"
+ ],
+ "Plant kind": [
+  "30811a0c",
+  "simulator làm vườn, có chợ và hướng dẫn cho người chơi mới"
+ ],
+ "Plant reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Boneheads learn": [
+  "c0aa9223",
+  "Systems và Libraries, ManagedContent và Content, các cơ quan chạy bằng tag + thuộc tính + liên kết đầu vào, Server Authority"
+ ],
+ "Boneheads kind": [
+  "9f94920b",
+  "giải đố vật lý, chơi chung"
+ ],
+ "Boneheads reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Laser Tag Part 1 learn": [
+  "61f75358",
+  "các bước kiểm tra trên server chia thành file nhỏ, sai số cho phép đều có tên; LỖI: có tạo bản đã kiểm tra nhưng lại lấy bảng thô để tính sát thương"
+ ],
+ "Laser Tag Part 1 kind": [
+  "e2e0b5db",
+  "bắn súng theo ván (bài hướng dẫn)"
+ ],
+ "Laser Tag Part 1 reuse": [
+  "4d7df773",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; hãy sửa lỗi đã nêu trước"
+ ],
+ "Classic Obby template learn": [
+  "d0064d00",
+  "hành vi gắn bằng tag (Checkpoint, TrapPart, Conveyor, BouncePad) và thuộc tính; checkpoint không có thứ tự, không lưu gì"
+ ],
+ "Classic Obby template kind": [
+  "b03e14bd",
+  "obby"
+ ],
+ "Classic Obby template reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Gold Rush learn": [
+  "2403b298",
+  "LỖI: nếu tải dữ liệu thất bại, lần tự động lưu kế tiếp sẽ ghi đè lên số vàng đã lưu"
+ ],
+ "Gold Rush kind": [
+  "cfbba2f7",
+  "thu thập, có lưu điểm (bài hướng dẫn)"
+ ],
+ "Gold Rush reuse": [
+  "f12f6670",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; đừng lấy làm nền cho việc lưu dữ liệu"
+ ],
+ "High Fidelity Motion Obstacle Course learn": [
+  "44516c4d",
+  "mọi chướng ngại chạy theo đồng hồ chung của server ngay trên máy từng người chơi, không phải gửi gì qua mạng; trong place còn sót hàng nghìn thuộc tính phụ"
+ ],
+ "High Fidelity Motion Obstacle Course kind": [
+  "88230def",
+  "obby có chướng ngại chuyển động"
+ ],
+ "High Fidelity Motion Obstacle Course reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "NPC State Machine learn": [
+  "2165556c",
+  "mỗi trạng thái là một file, các điều kiện ghép với nhau bằng AND, OR, NOT"
+ ],
+ "NPC State Machine kind": [
+  "674c238e",
+  "lính gác đi tuần và tấn công (mẫu)"
+ ],
+ "NPC State Machine reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Dialog System learn": [
+  "5adbf7a9",
+  "lời thoại là file dữ liệu riêng cho từng nhân vật, nhân vật được gắn tag"
+ ],
+ "Dialog System kind": [
+  "88c21364",
+  "cốt truyện, trò chuyện với nhân vật (mẫu)"
+ ],
+ "Dialog System reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Hollowmere (Studio2D) learn": [
+  "53324337",
+  "mỗi loại giá trị một file: Config, Constants, Types, DialogueLines, Messages; không lưu gì"
+ ],
+ "Hollowmere (Studio2D) kind": [
+  "38dc4c9d",
+  "RPG hành động 2D"
+ ],
+ "Hollowmere (Studio2D) reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Old Open Source Levels learn": [
+  "76ddf3d4",
+  "để xem lịch sử: các place nhỏ, mỗi place một ý rõ ràng; script đã lỗi thời"
+ ],
+ "Old Open Source Levels kind": [
+  "cbc0c620",
+  "30 place kinh điển: Crossroads, Base Wars, Haunted Mansion ..."
+ ],
+ "Old Open Source Levels reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Place CI/CD demo learn": [
+  "0f6a4a25",
+  "cách chính thức để đi từ một commit đến một place đã kiểm thử"
+ ],
+ "Place CI/CD demo kind": [
+  "86faf3d8",
+  "ví dụ về công cụ"
+ ],
+ "Place CI/CD demo reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Throw Treats, Tame Pets! learn": [
+  "4b774a24",
+  "mỗi hệ thống một file Config, phần Logic thuần, map và code khớp nhau qua tên và thuộc tính, các bước chuyển đổi dữ liệu có đánh số, chỉ xác nhận giao dịch mua khi bản lưu đã có biên lai, một người chơi giả lập giữ cho nhịp chơi đúng như đã hứa"
+ ],
+ "Throw Treats, Tame Pets! kind": [
+  "4579d4c1",
+  "simulator: ném, sưu tầm pet, có thu nhập khi treo máy"
+ ],
+ "Throw Treats, Tame Pets! reuse": [
+  "34a6e2e2",
+  "code thì được, kèm nguyên văn giấy phép và tên tác giả; tên game, hình ảnh, model và âm thanh thì không"
+ ],
+ "Hotshot learn": [
+  "d421e43a",
+  "bộ máy điều khiển ván, gặp lỗi thì chuyển sang trạng thái dọn dẹp, phát bắn được kiểm tra bằng cách nhìn lại tối đa 0,5 giây, các bước chuyển đổi dữ liệu là danh sách có đánh số, file CREDITS ghi từng file của bên thứ ba; LỖI: giao hàng đã mua mà không có mã biên lai và không chờ lưu xong"
+ ],
+ "Hotshot kind": [
+  "a7bc9f34",
+  "bắn súng theo ván, người trụ lại cuối cùng thắng, 12 người chơi"
+ ],
+ "Hotshot reuse": [
+  "44a50274",
+  "file do chính họ viết thì được, kèm thông báo giấy phép (xem CREDITS.md trong kho mã); vài module của người khác không ghi giấy phép: đừng lấy; tên và hình ảnh thì không"
+ ],
+ "Lantai Runtuh learn": [
+  "59cb3a7c",
+  "cấu trúc nhỏ gọn gàng nhất: luật chơi là một máy trạng thái không dính tới Roblox, service mỏng, phần lưu nhận kho lưu, đồng hồ và cách chờ từ bên ngoài đưa vào, có bài test mở place đã dựng, phát hành không cần Studio"
+ ],
+ "Lantai Runtuh kind": [
+  "ee017c3c",
+  "party game chơi theo ván"
+ ],
+ "Lantai Runtuh reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Slime Factory Tycoon learn": [
+  "736e1581",
+  "mọi remote nằm trong một bảng, kèm kiểm tra và giới hạn nhịp gửi; LỖI: lưu thất bại mà không hay biết, giao dịch mua vẫn được xác nhận; có số phiên bản nhưng không có bước chuyển đổi dữ liệu"
+ ],
+ "Slime Factory Tycoon kind": [
+  "5c6f07aa",
+  "mẫu tycoon treo máy"
+ ],
+ "Slime Factory Tycoon reuse": [
+  "041fa3a3",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; hãy sửa phần lưu và phần mua hàng trước"
+ ],
+ "Miner's Haven learn": [
+  "2fe891d3",
+  "576 món đồ là model có gắn value object, bậc giá thật lên tới 4e28, công thức rebirth; kiểu lưu cũ (mỗi lần lưu một key mới)"
+ ],
+ "Miner's Haven kind": [
+  "cd269469",
+  "tycoon nhà máy có rebirth"
+ ],
+ "Miner's Haven reuse": [
+  "f442ced4",
+  "được, theo Apache-2.0 và kèm thông báo giấy phép; không dùng tên và thương hiệu cho mục đích thương mại"
+ ],
+ "Vesteria learn": [
+  "9f94d82e",
+  "mỗi món đồ và quái vật một file, công thức cấp độ và vàng, tỉ lệ rơi đồ; chính nhóm làm game gọi đây là bản vớt vát lại; LỖI: thứ tự khởi động theo độ ưu tiên không có tác dụng gì"
+ ],
+ "Vesteria kind": [
+  "b7b4f0e4",
+  "MMORPG"
+ ],
+ "Vesteria reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Zombie Strike learn": [
+  "c2e35357",
+  "các bảng nội dung được kiểm tra lúc khởi động, số liệu nhiệm vụ và đồ rơi, cơ chế càng xui càng dễ trúng; LỖI: giao dịch mua không có mã biên lai"
+ ],
+ "Zombie Strike kind": [
+  "5b5fd265",
+  "bắn súng cùng bạn, nhặt đồ, có place sảnh chờ và place nhiệm vụ"
+ ],
+ "Zombie Strike reuse": [
+  "36cf4f11",
+  "được, nhưng mọi file lấy từ đây vẫn theo MPL-2.0 và phải được công bố kèm các thay đổi"
+ ],
+ "SkyRally learn": [
+  "87ac4b5a",
+  "file luật chơi nằm cạnh service, bản quy hoạch map được biên dịch thành code, phần lưu từ chối dữ liệu của phiên bản mới hơn, mỗi lỗi lưu có một thông báo thành thật; ghi chú trong code đầy những số kế hoạch mà không ai khác có"
+ ],
+ "SkyRally kind": [
+  "996255a2",
+  "đua xe: kart và máy bay, có boss"
+ ],
+ "SkyRally reuse": [
+  "cbb5b792",
+  "code theo MIT, phần mỹ thuật theo CC BY 4.0 (ghi công Waku Worldwide); xem kỹ các ngoại lệ được nêu tên"
+ ],
+ "Aura Forge learn": [
+  "d55de24f",
+  "tỉ lệ ghi dạng 1 trên X, mỗi bậc chịu ảnh hưởng của may mắn một mức riêng; khâu mua hàng làm đúng, mã biên lai nằm trong cùng một lần ghi và có sổ ghi chép"
+ ],
+ "Aura Forge kind": [
+  "ebe3a69b",
+  "game RNG (quay lấy aura)"
+ ],
+ "Aura Forge reuse": [
+  "aa747027",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; ProfileService bên trong theo Apache-2.0"
+ ],
+ "Card Factory Tycoon learn": [
+  "22d719c2",
+  "chỉ có Claude làm qua kết nối với Studio, không dùng Rojo; sinh vật được tạo tự động, có danh sách chặn các tên đã nổi tiếng; có danh sách những bước chỉ con người làm được"
+ ],
+ "Card Factory Tycoon kind": [
+  "d0f98209",
+  "tycoon có gói thẻ bài"
+ ],
+ "Card Factory Tycoon reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Forth Tower Defense learn": [
+  "964557b5",
+  "tám đợt nằm trong một bảng, thời gian xây 30 giây; trong file cấu hình cùng một tên mục bị ghi hai lần; một file client dài 1.769 dòng"
+ ],
+ "Forth Tower Defense kind": [
+  "7b4373b8",
+  "thủ thành (tower defense)"
+ ],
+ "Forth Tower Defense reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Luau Tower Defense learn": [
+  "e75dfbf9",
+  "tháp, kẻ địch và các đợt là ba bảng; việc đặt tháp được kiểm tra trên server"
+ ],
+ "Luau Tower Defense kind": [
+  "9fbb4ced",
+  "thủ thành (tower defense), bản nhỏ"
+ ],
+ "Luau Tower Defense reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Sounder learn": [
+  "c858ad3c",
+  "một bảng ghi lý do đằng sau từng con số, các mốc công việc dài bảy dòng có mục \"done when\" (khi nào là xong), trạng thái lưu bằng thuộc tính cùng một thời điểm kết thúc cố định"
+ ],
+ "Sounder kind": [
+  "1558d00e",
+  "kinh dị trong mê cung, chơi chung"
+ ],
+ "Sounder reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Grand Hotel Heist learn": [
+  "93e177df",
+  "chữ của từng ngôn ngữ nằm trong file; mỗi lần gộp code là đến thẳng tay người chơi; 38 script lạ lọt vào theo các model trên shop"
+ ],
+ "Grand Hotel Heist kind": [
+  "c4062446",
+  "phi vụ trộm chơi chung, có cốt truyện và nhiệm vụ, hai ngôn ngữ"
+ ],
+ "Grand Hotel Heist reuse": [
+  "3887d645",
+  "code thì được; model của các nhà hàng nổi tiếng và các model khác của người ngoài thì không"
+ ],
+ "SurvivorCore learn": [
+  "44ff133d",
+  "nội dung lấy từ danh sách đăng ký hoặc tag, phần bạn sửa để riêng khỏi phần lõi; chưa lưu tiến độ"
+ ],
+ "SurvivorCore kind": [
+  "d753e2c2",
+  "bộ khung làm game sinh tồn"
+ ],
+ "SurvivorCore reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "rpg-framework and roblox-rpg learn": [
+  "d1cf8ff6",
+  "cốt truyện là dữ liệu theo kiểu RPG Maker: sự kiện, trang, điều kiện, lệnh; có bài test chạy thử từng cảnh"
+ ],
+ "rpg-framework and roblox-rpg kind": [
+  "db135a17",
+  "game nhập vai dùng lệnh, có cốt truyện"
+ ],
+ "rpg-framework and roblox-rpg reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Traitor! learn": [
+  "a2df3f54",
+  "remote xếp vào thư mục theo chiều gửi, chế độ chơi và món đồ là từng file, có giao diện công khai cho người làm map; LỖI: khi lưu karma, số nguyên bị từ chối"
+ ],
+ "Traitor! kind": [
+  "9e111047",
+  "chơi theo ván, vai trò bí mật, 16 người chơi"
+ ],
+ "Traitor! reuse": [
+  "36cf4f11",
+  "được, nhưng mọi file lấy từ đây vẫn theo MPL-2.0 và phải được công bố kèm các thay đổi"
+ ],
+ "Imperium learn": [
+  "9d7c1ae8",
+  "place sảnh chờ và place trận đấu, thiết lập của trận giữ ở phía server chứ không nằm trong dữ liệu dịch chuyển"
+ ],
+ "Imperium kind": [
+  "aed60ee8",
+  "board game cho 8 người, có người chơi máy"
+ ],
+ "Imperium reuse": [
+  "dbb6c4c0",
+  "được, nhưng mọi file lấy từ đây vẫn theo MPL-2.0 và phải được công bố kèm các thay đổi; bản thân board game này thuộc về người khác"
+ ],
+ "Slither learn": [
+  "15bb5268",
+  "đưa lên place thử trước rồi mới lên place thật; pass, badge và chữ trên trang giới thiệu game nằm trong một file; công cụ của nó cần cookie tài khoản; giao dịch mua không có mã biên lai"
+ ],
+ "Slither kind": [
+  "16444ea2",
+  "đấu trường chơi nhẹ nhàng, 25 người chơi (TypeScript)"
+ ],
+ "Slither reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Deliver a Parcel learn": [
+  "6933d624",
+  "tiền công là công thức thuần, có bài test tính sẵn bằng tay; làm bản thử trên trình duyệt trước; việc ban đêm có hàng cấm nên cần đối chiếu với quy định nội dung"
+ ],
+ "Deliver a Parcel kind": [
+  "2fc0e848",
+  "thị trấn, giao hàng, nhà ở"
+ ],
+ "Deliver a Parcel reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Roblox Warzone learn": [
+  "db930835",
+  "năm giai đoạn của vòng bo nằm trong một bảng, số liệu vũ khí"
+ ],
+ "Roblox Warzone kind": [
+  "939e669b",
+  "battle royale"
+ ],
+ "Roblox Warzone reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Tiny Royale learn": [
+  "f8466c8d",
+  "readme liệt kê chính xác người lạ phải thêm những model nào: kho mã thiếu phần thế giới thì chưa phải là game"
+ ],
+ "Tiny Royale kind": [
+  "985b6611",
+  "battle royale nhỏ, 12 nhân vật"
+ ],
+ "Tiny Royale reuse": [
+  "34a6e2e2",
+  "code thì được, kèm nguyên văn giấy phép và tên tác giả; tên game, hình ảnh, model và âm thanh thì không"
+ ],
+ "CombatKit learn": [
+  "c69cc39a",
+  "mỗi đòn = lấy đà, thu tay, choáng, đẩy lùi, tất cả trong một bảng có giới hạn; server quyết định"
+ ],
+ "CombatKit kind": [
+  "aa656574",
+  "đánh nhau: combo, đỡ đòn, đạn bay"
+ ],
+ "CombatKit reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Red vs Blue Dodgeball learn": [
+  "30dea8b6",
+  "số liệu về bóng, cú ném, cú lướt và trận đấu; lời khuyên khi thử với hai người chơi"
+ ],
+ "Red vs Blue Dodgeball kind": [
+  "e76d81f3",
+  "thể thao: bóng né"
+ ],
+ "Red vs Blue Dodgeball reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Paddock learn": [
+  "9b6a2aba",
+  "cùng một luật đặt đồ ở cả hai phía, màu của bóng mờ chỉ là gợi ý, hoàn tác được, vị trí lưu tính theo ô đất"
+ ],
+ "Paddock kind": [
+  "bea53a39",
+  "xây trên ô đất"
+ ],
+ "Paddock reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Muster learn": [
+  "d3dd8965",
+  "sáu trạng thái, chỉ một hàm được đổi trạng thái; map bị lỗi thì ván kết thúc và có ghi lý do"
+ ],
+ "Muster kind": [
+  "f7cff03d",
+  "chơi theo ván, bình chọn map, chia đội"
+ ],
+ "Muster reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Ratas learn": [
+  "835780ae",
+  "tiền từ mọi game nhỏ đều đi qua một service; thế giới do script dựng trong Studio rồi lưu vào place"
+ ],
+ "Ratas kind": [
+  "b4d6741f",
+  "nơi gặp gỡ có các game nhỏ"
+ ],
+ "Ratas reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Roblox Obby Tutorial learn": [
+  "1c7dee49",
+  "checkpoint phải đi đúng thứ tự, chỉ lưu khi đã tải dữ liệu thành công, làm ra place mà không cần Studio hay Rojo"
+ ],
+ "Roblox Obby Tutorial kind": [
+  "0ec33c0e",
+  "obby, sáu thế giới, có lưu"
+ ],
+ "Roblox Obby Tutorial reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Cookie Clicker (Roblox) learn": [
+  "e217a8b6",
+  "năm lỗi có thật kèm nguyên nhân và cách sửa, ví dụ: xóa quyền nhận thưởng trước rồi mới trả thưởng"
+ ],
+ "Cookie Clicker (Roblox) kind": [
+  "94342c02",
+  "clicker treo máy"
+ ],
+ "Cookie Clicker (Roblox) reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Mapleford and Rivergate learn": [
+  "82f9e177",
+  "các gói mỹ thuật miễn phí không được phép chia sẻ lại: kho mã chỉ cách lấy chúng ở đâu"
+ ],
+ "Mapleford and Rivergate kind": [
+  "3b195104",
+  "thị trấn và ngôi làng giả tưởng để dạo chơi"
+ ],
+ "Mapleford and Rivergate reuse": [
+  "34a6e2e2",
+  "code thì được, kèm nguyên văn giấy phép và tên tác giả; tên game, hình ảnh, model và âm thanh thì không"
+ ],
+ "RDC 2018 demo learn": [
+  "dbca3722",
+  "để xem lịch sử: mẫu đầu tiên được nhiều người đọc có trạng thái và UI tách riêng"
+ ],
+ "RDC 2018 demo kind": [
+  "b9b9dd9c",
+  "mẫu sinh tồn nhỏ"
+ ],
+ "RDC 2018 demo reuse": [
+  "2458214d",
+  "được, thuộc phạm vi công cộng (CC0)"
+ ],
+ "Super Nostalgia Zone learn": [
+  "8de0d838",
+  "tác giả yêu cầu ghi công và công khai các thay đổi"
+ ],
+ "Super Nostalgia Zone kind": [
+  "421f74f8",
+  "sảnh chung theo phong cách Roblox cổ điển"
+ ],
+ "Super Nostalgia Zone reuse": [
+  "36cf4f11",
+  "được, nhưng mọi file lấy từ đây vẫn theo MPL-2.0 và phải được công bố kèm các thay đổi"
+ ],
+ "Frazer's boilerplate learn": [
+  "77902652",
+  "danh sách hệ thống ghi rõ ràng, gặp lỗi đầu tiên là dừng khởi động, dữ liệu có phiên bản lạ thì bị từ chối chứ không bị đặt lại từ đầu, những thứ chỉ dùng khi chỉnh sửa được gỡ khỏi thế giới lúc chạy"
+ ],
+ "Frazer's boilerplate kind": [
+  "da338625",
+  "game trống dành cho trợ lý AI"
+ ],
+ "Frazer's boilerplate reuse": [
+  "e7eaf6dc",
+  "được, thuộc phạm vi công cộng (Unlicense); các gói bên trong giữ giấy phép riêng"
+ ],
+ "roblox-hub learn": [
+  "8eca1f16",
+  "hệ thống được chép vào game chứ không liên kết, có ghi lại phiên bản; mỗi hệ thống có readme kèm danh sách cần kiểm tra trong Studio"
+ ],
+ "roblox-hub kind": [
+  "a80eaf9b",
+  "bộ công cụ: game mẫu, 20 hệ thống, bài học"
+ ],
+ "roblox-hub reuse": [
+  "03ba4f8d",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; các skill của bên khác kèm trong đó giữ giấy phép riêng"
+ ],
+ "Anomaly Grove learn": [
+  "d4af898e",
+  "script dựng có thể chạy lại nhiều lần, chạy giả lập 1.200 giờ, có công cụ xóa dữ liệu khi có người yêu cầu"
+ ],
+ "Anomaly Grove kind": [
+  "5075cf65",
+  "tycoon trồng và trộm"
+ ],
+ "Anomaly Grove reuse": [
+  "1ef6c579",
+  "không ghi giấy phép: chỉ để học, không chép gì"
+ ],
+ "Don't Wave Back learn": [
+  "72a9b891",
+  "bản giả lập cho người chơi máy chơi hàng nghìn đêm rồi báo số lần hù dọa mỗi đêm; tên thư mục cá nhân còn sót trong readme công khai"
+ ],
+ "Don't Wave Back kind": [
+  "3b7f1d39",
+  "kinh dị trên thuyền chèo, chơi chung"
+ ],
+ "Don't Wave Back reuse": [
+  "1ef6c579",
+  "không ghi giấy phép: chỉ để học, không chép gì"
+ ],
+ "Build a Tower learn": [
+  "285bf139",
+  "tháp chỉ được tính khi chính người xây đã leo hết"
+ ],
+ "Build a Tower kind": [
+  "95a78756",
+  "xây tháp obby theo ván"
+ ],
+ "Build a Tower reuse": [
+  "1ef6c579",
+  "không ghi giấy phép: chỉ để học, không chép gì"
+ ],
+ "Pit Lane Tycoon learn": [
+  "06aba568",
+  "hai nửa nuôi lẫn nhau; 24 món mua trong khoảng một giờ, +50% mỗi mùa"
+ ],
+ "Pit Lane Tycoon kind": [
+  "41a8bff5",
+  "tycoon và đua xe"
+ ],
+ "Pit Lane Tycoon reuse": [
+  "af0da638",
+  "không: 'All rights reserved' (giữ mọi quyền); chỉ để học"
+ ],
+ "QBCore RP learn": [
+  "96059c5b",
+  "nghề nghiệp, gara, điện thoại, ngân hàng là các service; bản chuẩn nằm trong Studio, file cập nhật theo qua Script Sync"
+ ],
+ "QBCore RP kind": [
+  "582c38c0",
+  "bộ khung cho game nhập vai trong thị trấn"
+ ],
+ "QBCore RP reuse": [
+  "9cdd8993",
+  "không dùng cho bộ kit của chúng tôi (GPL: toàn bộ sản phẩm làm ra cũng sẽ phải theo GPL); chỉ để học"
+ ],
+ "Studio templates learn": [
+  "72ddfa3f",
+  "với người có Studio, đây là cách nhanh nhất để có place đầu tiên chơi được; đọc trước khi sửa, phần lớn cũ hơn các API hiện nay"
+ ],
+ "Studio templates kind": [
+  "dbbe5c26",
+  "platformer, đua xe, laser tag, FPS, cướp cờ, đấu trường theo đội, chiến đấu, chạy theo đường (line runner), simulator, buổi hòa nhạc, làng, ngoại ô, lâu đài, đảo cướp biển, thành phố hiện đại, shop đồ cho avatar"
+ ],
+ "Studio templates reuse": [
+  "989f7815",
+  "dùng trong game trên Roblox thì được, Roblox giữ mọi quyền (Creator Terms 2.a.iv); không bao giờ đưa vào kho mã của chúng tôi"
+ ],
+ "Roblox Battle Royale kit learn": [
+  "b966e826",
+  "một file cấu hình, có danh sách các giai đoạn cho từng vai trò của place (Lobby, Queue, Gameplay)"
+ ],
+ "Roblox Battle Royale kit kind": [
+  "b415ef43",
+  "battle royale, sáu place"
+ ],
+ "Roblox Battle Royale kit reuse": [
+  "45e5a23b",
+  "chỉ dùng trong game trên Roblox (Limited Use License, có thể bị thu hồi); không được chia sẻ lại trong kho mã của chúng tôi"
+ ],
+ "The Mystery of Duvall Drive learn": [
+  "0e7ad9e8",
+  "cách lên kế hoạch, tải dần (streaming) và chiếu sáng một ngôi nhà có cốt truyện"
+ ],
+ "The Mystery of Duvall Drive kind": [
+  "5a15dc07",
+  "cốt truyện, nhà kinh dị"
+ ],
+ "The Mystery of Duvall Drive reuse": [
+  "989f7815",
+  "dùng trong game trên Roblox thì được, Roblox giữ mọi quyền (Creator Terms 2.a.iv); không bao giờ đưa vào kho mã của chúng tôi"
+ ],
+ "Beyond the Dark learn": [
+  "3c37cb81",
+  "dựng cảnh bằng khối ghép, âm thanh"
+ ],
+ "Beyond the Dark kind": [
+  "ec89579e",
+  "game trình diễn có cốt truyện, trạm vũ trụ"
+ ],
+ "Beyond the Dark reuse": [
+  "989f7815",
+  "dùng trong game trên Roblox thì được, Roblox giữ mọi quyền (Creator Terms 2.a.iv); không bao giờ đưa vào kho mã của chúng tôi"
+ ],
+ "37 places of asimo3089 learn": [
+  "cbeca173",
+  "một nhà làm game nổi tiếng (Jailbreak) mở các place thời đầu của mình vào ngày 1 tháng 10 năm 2026"
+ ],
+ "37 places of asimo3089 kind": [
+  "6a3e7ade",
+  "obby, tàu lượn, place trưng bày 2009-2017"
+ ],
+ "37 places of asimo3089 reuse": [
+  "1dda688d",
+  "dùng trong game trên Roblox thì được, nhưng chỉ phần do chính chủ game làm ra (Creator Terms 2.b.ii); không bao giờ đưa vào kho mã của chúng tôi; thương hiệu, nhân vật và model của người khác thì không"
+ ],
+ "35 games of GamerKreep learn": [
+  "49415d75",
+  "chính chủ game cảnh báo: script cũ đã hỏng, âm thanh phải tải lên lại, vài place cũ có thể chứa virus"
+ ],
+ "35 games of GamerKreep kind": [
+  "9f381f2f",
+  "casino, đánh nhau, thủ thành, cướp, nhập vai"
+ ],
+ "35 games of GamerKreep reuse": [
+  "e081e534",
+  "chủ game: \"for whatever purpose\" (cho bất kỳ mục đích nào); những phần của người khác bên trong thì chủ game không có quyền cho: hãy học rồi tự làm"
+ ],
+ "Crossovers learn": [
+  "08896a51",
+  "theo tác giả: 8,4 triệu lượt chơi; các nhân vật thuộc về game khác"
+ ],
+ "Crossovers kind": [
+  "a52e4144",
+  "đánh nhau bằng nhân vật của các game khác"
+ ],
+ "Crossovers reuse": [
+  "c763185f",
+  "dùng trong game trên Roblox thì được, nhưng chỉ phần do chính chủ game làm ra (Creator Terms 2.b.ii); không bao giờ đưa vào kho mã của chúng tôi; thương hiệu, nhân vật và model của người khác thì không; các nhân vật trong game này thì không"
+ ],
+ "OpenKart learn": [
+  "ef6a8e39",
+  "trọn vẹn một game đua xe của giai đoạn 2016-2022"
+ ],
+ "OpenKart kind": [
+  "a346ed14",
+  "đua kart có cốt truyện, đua tính giờ, chạy tự do"
+ ],
+ "OpenKart reuse": [
+  "038c330b",
+  "chủ game: \"take OpenKart for themselves and make a new racing game\" (cứ lấy OpenKart về và làm một game đua mới); không có văn bản giấy phép, phần của người khác chưa rõ"
+ ],
+ "Spray Paint Deluxe Simulator learn": [
+  "b4e77634",
+  "cọ vẽ, lớp vẽ, màu sắc"
+ ],
+ "Spray Paint Deluxe Simulator kind": [
+  "8ce86162",
+  "vẽ cùng nhau"
+ ],
+ "Spray Paint Deluxe Simulator reuse": [
+  "43daf573",
+  "được, CC BY 4.0: ghi tên HooferBevelops và ShuriDev"
+ ],
+ "Speed Towers learn": [
+  "6498d2e6",
+  "khoảng 30 tháp"
+ ],
+ "Speed Towers kind": [
+  "b82714d4",
+  "tháp obby chạy đua với thời gian"
+ ],
+ "Speed Towers reuse": [
+  "4538cbc4",
+  "chủ game: \"Do whatever you want with any of the assets\" (muốn làm gì với bất kỳ asset nào cũng được)"
+ ],
+ "Egg Hatching Simulator learn": [
+  "184420aa",
+  "mỗi màn hình được vẽ thành hình, duyệt xong mới dựng; map, model và màn hình đều tạo từ code"
+ ],
+ "Egg Hatching Simulator kind": [
+  "b3d52db8",
+  "simulator, trứng và pet"
+ ],
+ "Egg Hatching Simulator reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Grow a Brainrot learn": [
+  "320b07c2",
+  "kho mã có đủ cả place; chủ đề lấy từ một trò đùa nhất thời"
+ ],
+ "Grow a Brainrot kind": [
+  "a0303065",
+  "nuôi sinh vật rồi cho đấu"
+ ],
+ "Grow a Brainrot reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Asura Hunt learn": [
+  "bdcdd1a5",
+  "phần khởi đầu nhỏ của một game, có bài hướng dẫn cài đặt rõ ràng cho trợ lý AI"
+ ],
+ "Asura Hunt kind": [
+  "5bf7cd37",
+  "RPG hành động"
+ ],
+ "Asura Hunt reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "RENTED learn": [
+  "cd50497d",
+  "chưa làm xong; chủ game giải thích Rojo cho người mới"
+ ],
+ "RENTED kind": [
+  "860da0bc",
+  "kinh dị, một người chơi"
+ ],
+ "RENTED reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Slime Defense learn": [
+  "d7f93bf0",
+  "mẫu cũ từ năm 2024"
+ ],
+ "Slime Defense kind": [
+  "7b4373b8",
+  "thủ thành (tower defense)"
+ ],
+ "Slime Defense reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Roblox minigames learn": [
+  "1d60f704",
+  "script cho vài game nhỏ, trong đó có một game bóng đá đơn giản"
+ ],
+ "Roblox minigames kind": [
+  "680e5f24",
+  "bóng đá và các game nhỏ khác"
+ ],
+ "Roblox minigames reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Survival Island learn": [
+  "8267a88a",
+  "game mã mở hiện đại đầy đủ nhất có giấy phép rõ ràng: một event nhận yêu cầu với 18 tên được phép, căn cứ được lưu theo vị trí so với cột totem, một robot chơi thử gửi cả yêu cầu giả mạo, danh sách các lỗi tác giả tự tìm ra; khâu mua hàng còn ba lỗ hổng"
+ ],
+ "Survival Island kind": [
+  "ad599d95",
+  "sinh tồn, chơi chung"
+ ],
+ "Survival Island reuse": [
+  "0d84dceb",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; mọi model đều ghép từ khối thường"
+ ],
+ "Block Party learn": [
+  "36875308",
+  "một lệnh dựng ra cả place (14.217 vật thể); màn hình vẽ bằng tay rồi code điền nội dung; shop trên mọi server giống nhau nhờ tính theo đồng hồ; LỖI: giao dịch mua không có số biên lai"
+ ],
+ "Block Party kind": [
+  "9a5b981d",
+  "xếp khối, có ô đất, bảng chơi treo máy và đấu tay đôi"
+ ],
+ "Block Party reuse": [
+  "34a6e2e2",
+  "code thì được, kèm nguyên văn giấy phép và tên tác giả; tên game, hình ảnh, model và âm thanh thì không"
+ ],
+ "Last Bus Home learn": [
+  "a448754e",
+  "vị trí còn trống do đồng nghiệp máy đảm nhận, nên một mình vẫn chơi được game đồng đội; mỗi đêm có ba luật làm chuyến đi thay đổi chứ không kết thúc nó"
+ ],
+ "Last Bus Home kind": [
+  "454766fd",
+  "lái xe đêm chơi chung, kinh dị nhẹ, 1 đến 6 người chơi"
+ ],
+ "Last Bus Home reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Rooftop Rush learn": [
+  "174cf802",
+  "chạy được không cần Rojo: một danh sách script và một trình dựng nhỏ bằng Python; chỉ một chỗ quyết định cửa sổ nào đang mở; phải bỏ hết script thử trước khi phát hành"
+ ],
+ "Rooftop Rush kind": [
+  "e7974865",
+  "chạy đua trên mái nhà, 12 chặng"
+ ],
+ "Rooftop Rush reuse": [
+  "9d2c068b",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; xem ghi chú của game về asset của người khác"
+ ],
+ "Cryptlings learn": [
+  "67dbcfa4",
+  "trao đổi phải xác nhận hai lần, tỉ lệ được thử bằng 200.000 lần quay, người chơi bị hạn chế không mua được món ngẫu nhiên trả tiền; LỖI: xác nhận giao dịch mua trước khi lưu"
+ ],
+ "Cryptlings kind": [
+  "08d25409",
+  "kinh dị chơi chung, có trao đổi"
+ ],
+ "Cryptlings reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Trash learn": [
+  "707b5104",
+  "một tình trạng chung (ô nhiễm) mà người chơi nào cũng làm thay đổi, nhờ vậy người lạ có ý nghĩa với nhau"
+ ],
+ "Trash kind": [
+  "ab185158",
+  "RPG hành động về rác thải, có phe phái"
+ ],
+ "Trash reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Avalanche Relay learn": [
+  "b063f093",
+  "mỗi ngày một đường đua mới tính từ ngày tháng, ai cũng chơi cùng một đường: có nội dung mới mà không tốn công"
+ ],
+ "Avalanche Relay kind": [
+  "705fbdec",
+  "đua parkour chơi chung cho 1 đến 4 người"
+ ],
+ "Avalanche Relay reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Super Coin World learn": [
+  "ccded2f7",
+  "trọng lực riêng hướng về hành tinh gần nhất: một ý tưởng di chuyển lạ gánh được cả game"
+ ],
+ "Super Coin World kind": [
+  "64609acd",
+  "platformer trên các hành tinh tròn nhỏ"
+ ],
+ "Super Coin World reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Game Studio Tycoon learn": [
+  "77144345",
+  "danh sách dài các sự kiện hằng ngày và hằng tuần; chúng tôi chưa mở xem thêm vì quá nặng (574 MB)"
+ ],
+ "Game Studio Tycoon kind": [
+  "971749d2",
+  "tycoon: điều hành một studio làm game"
+ ],
+ "Game Studio Tycoon reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Power Punch Simulator learn": [
+  "a99cc1f1",
+  "vòng lặp chơi nhỏ mà trọn vẹn: 4 khu, 6 bậc trang bị, rebirth, 4 pass, 3 sản phẩm"
+ ],
+ "Power Punch Simulator kind": [
+  "57b9ec17",
+  "simulator: đấm, trang bị, khu vực, rebirth"
+ ],
+ "Power Punch Simulator reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Paint or Hide learn": [
+  "98134db8",
+  "chúng tôi chưa đọc thêm"
+ ],
+ "Paint or Hide kind": [
+  "989e5fa6",
+  "trốn tìm bằng sơn"
+ ],
+ "Paint or Hide reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Bagel Arena learn": [
+  "32b8bd0f",
+  "mẫu cũ từ năm 2021"
+ ],
+ "Bagel Arena kind": [
+  "705a281a",
+  "bắn súng đấu trường tốc độ nhanh"
+ ],
+ "Bagel Arena reuse": [
+  "9cdd8993",
+  "không dùng cho bộ kit của chúng tôi (GPL: toàn bộ sản phẩm làm ra cũng sẽ phải theo GPL); chỉ để học"
+ ],
+ "Extract learn": [
+  "66185ecb",
+  "mẫu cũ từ năm 2019"
+ ],
+ "Extract kind": [
+  "59e8152d",
+  "bắn súng theo đội"
+ ],
+ "Extract reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Hikayat Pemuda learn": [
+  "e338751f",
+  "dùng framework Knit, nay không còn được bảo trì"
+ ],
+ "Hikayat Pemuda kind": [
+  "3df8ece0",
+  "RPG cốt truyện ở các thành phố Indonesia"
+ ],
+ "Hikayat Pemuda reuse": [
+  "8d33dd2a",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả"
+ ],
+ "Dodgeball Zero learn": [
+  "3ebdb304",
+  "ba LỖI, lỗi nào cũng đáng có một bài test: người chơi nào cũng tự tăng được điểm của mình bằng một yêu cầu; tải dữ liệu thất bại thì lưu luôn số 0; tiền ủng hộ chỉ được đếm trong bộ nhớ"
+ ],
+ "Dodgeball Zero kind": [
+  "7bf6d43f",
+  "thể thao: ném vào mục tiêu, chơi một mình"
+ ],
+ "Dodgeball Zero reuse": [
+  "af2a7346",
+  "được: khi chép phải kèm nguyên văn giấy phép và tên tác giả; đừng lấy làm nền"
+ ],
+ "Cubular learn": [
+  "7d3821dd",
+  "game nhỏ làm ra để minh họa code hướng đối tượng"
+ ],
+ "Cubular kind": [
+  "adecd0f2",
+  "giải đố với khối lập phương"
+ ],
+ "Cubular reuse": [
+  "1dda688d",
+  "dùng trong game trên Roblox thì được, nhưng chỉ phần do chính chủ game làm ra (Creator Terms 2.b.ii); không bao giờ đưa vào kho mã của chúng tôi; thương hiệu, nhân vật và model của người khác thì không"
+ ],
+ "Island Tycoon learn": [
+  "cd8c1afc",
+  "cũ nhưng đầy đủ, do chính tác giả làm"
+ ],
+ "Island Tycoon kind": [
+  "4da5b36a",
+  "tycoon"
+ ],
+ "Island Tycoon reuse": [
+  "1dda688d",
+  "dùng trong game trên Roblox thì được, nhưng chỉ phần do chính chủ game làm ra (Creator Terms 2.b.ii); không bao giờ đưa vào kho mã của chúng tôi; thương hiệu, nhân vật và model của người khác thì không"
+ ],
+ "World map with fishing, shop and admin panel learn": [
+  "39eed283",
+  "câu cá, cấp độ, shop hằng ngày, thẻ hồ sơ; tác giả đem cho sau khi tranh chấp với khách hàng, nên chưa rõ ai là chủ"
+ ],
+ "World map with fishing, shop and admin panel kind": [
+  "12ee220c",
+  "nơi gặp gỡ, câu cá"
+ ],
+ "World map with fishing, shop and admin panel reuse": [
+  "c5f67853",
+  "chỉ xem: chủ game cho biết đang có tranh chấp về việc ai sở hữu"
+ ],
+ "Time Slow Shooter and grapple test learn": [
+  "b82b5abd",
+  "làm chậm thời gian mà nhiều người cùng chơi vẫn chạy đúng; một place vay mượn từ một series nổi tiếng"
+ ],
+ "Time Slow Shooter and grapple test kind": [
+  "34e8271c",
+  "bắn súng, di chuyển"
+ ],
+ "Time Slow Shooter and grapple test reuse": [
+  "1dda688d",
+  "dùng trong game trên Roblox thì được, nhưng chỉ phần do chính chủ game làm ra (Creator Terms 2.b.ii); không bao giờ đưa vào kho mã của chúng tôi; thương hiệu, nhân vật và model của người khác thì không"
+ ],
+ "helper Script Sync (built into Studio) need": [
+  "c1c3b2bd",
+  "đồng bộ code giữa ổ đĩa và Studio"
+ ],
+ "helper Script Sync (built into Studio) reason": [
+  "18d9739e",
+  "Chính thức, không phải cài gì, đồng bộ hai chiều, chạy được với Team Create, nhớ thư mục. Chỉ có script và thư mục, nên mọi vật thể khác phải tạo bằng code hoặc trong Studio."
+ ],
+ "helper Rojo need": [
+  "c1c3b2bd",
+  "đồng bộ code giữa ổ đĩa và Studio"
+ ],
+ "helper Rojo reason": [
+  "095b97cc",
+  "Dựng file place hoặc model từ cùng một thư mục trong 0,03 giây trên mọi hệ điều hành; có thêm đồng bộ trực tiếp. Là chuẩn chung của cả giới làm game Roblox."
+ ],
+ "helper Azul need": [
+  "c1c3b2bd",
+  "đồng bộ code giữa ổ đĩa và Studio"
+ ],
+ "helper Azul reason": [
+  "fd7fef68",
+  "Chép cả place xuống ổ đĩa, bản chuẩn nằm trong Studio. Cần Node; GPL-3.0; mới một năm tuổi."
+ ],
+ "helper Rokit need": [
+  "18ae1e8e",
+  "giữ công cụ ở đúng phiên bản cố định"
+ ],
+ "helper Rokit reason": [
+  "488689aa",
+  "Tài liệu chính thức khuyên dùng cho nhóm. Nó hỏi bạn có tin từng công cụ không, và nếu không đăng nhập thì sẽ chạm giới hạn 60 lượt gọi mỗi giờ của GitHub."
+ ],
+ "helper Wally need": [
+  "b28b1ed9",
+  "gói thư viện"
+ ],
+ "helper Wally reason": [
+  "6cbdb0c9",
+  "6.417 gói, 40 phần trăm có bản mới trong năm 2026. Bản ổn định gần nhất từ năm 2023, 0.4.0 còn ở giai đoạn alpha. Cách xếp thư mục của nó cần có Rojo."
+ ],
+ "helper roblox-api-lints need": [
+  "9dfb33cb",
+  "bắt những tên bịa ra hoặc đã cũ trong engine Roblox"
+ ],
+ "helper roblox-api-lints reason": [
+  "62d05b81",
+  "Bộ quy tắc chính thức, biết mọi class, thành viên và enum của một bản Studio, chỉ ra cách viết đúng và dẫn link tới trang tài liệu. Cần Lute từ tháng 8 năm 2026 trở lên. Chúng tôi đã thử."
+ ],
+ "helper selene need": [
+  "9dfb33cb",
+  "bắt những tên bịa ra hoặc đã cũ trong engine Roblox"
+ ],
+ "helper selene reason": [
+  "0325625d",
+  "Công cụ soát code chung, chạy nhanh; tìm ra ít lỗi về Roblox hơn. Hữu ích trên Mac chip Intel, nơi Lute không có bản cài."
+ ],
+ "helper luau-lsp (analyze) need": [
+  "dad0939a",
+  "kiểm tra kiểu dữ liệu"
+ ],
+ "helper luau-lsp (analyze) reason": [
+  "6cca5c71",
+  "Công cụ kiểm tra duy nhất ngoài Studio biết các kiểu dữ liệu của Roblox. File cần có --!strict ở đầu."
+ ],
+ "helper Lute need": [
+  "841d792a",
+  "chạy Luau bên ngoài Roblox"
+ ],
+ "helper Lute reason": [
+  "28dc7642",
+  "Do chính nhóm làm Luau viết; soát lỗi, test, kiểm tra, biến đổi code trong một file 10 MB. Không có bản cho Mac chip Intel và Windows trên ARM."
+ ],
+ "helper Lune need": [
+  "841d792a",
+  "chạy Luau bên ngoài Roblox"
+ ],
+ "helper Lune reason": [
+  "3b99cd96",
+  "Đọc và ghi .rbxl và .rbxm không cần Studio (@lune/roblox); gửi được yêu cầu web; chạy trên mọi hệ điều hành."
+ ],
+ "helper StyLua need": [
+  "6c7aa935",
+  "định dạng code"
+ ],
+ "helper StyLua reason": [
+  "f0dc9806",
+  "Là chuẩn chung; các trang chính thức có nhắc tên. lute format vẫn được ghi là thử nghiệm."
+ ],
+ "helper Asphalt need": [
+  "8cb6fd8e",
+  "tải hình ảnh, âm thanh và model lên"
+ ],
+ "helper Asphalt reason": [
+  "b90809aa",
+  "Tải cả thư mục lên, nhớ những gì đã có sẵn, viết ra một module chứa các id. Cần API key có quyền asset:read và asset:write. Với mesh: làm qua Studio tốt hơn."
+ ],
+ "helper rojo upload need": [
+  "1ed0d776",
+  "phát hành và chạy trên đám mây"
+ ],
+ "helper rojo upload reason": [
+  "6b84a0d1",
+  "Có sẵn trong công cụ rồi; tên quyền mới từ bản 7.8.0: universe:publish trên key của một người dùng, universe-places:write nếu chỉ lưu."
+ ],
+ "helper rocale-cli need": [
+  "1ed0d776",
+  "phát hành và chạy trên đám mây"
+ ],
+ "helper rocale-cli reason": [
+  "c3a277bf",
+  "Chính thức: dựng, tải lên và chạy một script trong place thật từ dòng lệnh. Dành cho các bài test cần engine thật."
+ ],
+ "helper ProfileStore need": [
+  "66784197",
+  "lưu dữ liệu người chơi"
+ ],
+ "helper ProfileStore reason": [
+  "dc9beecd",
+  "2.242 dòng trong một file, không cần thư viện nào khác, khóa phiên có nhắn tin giữa các server. Có mặt trong 818 file Luau công khai. Chúng tôi đo được: đổi server bình thường 0,1 giây, server bị sập 45,5 giây. Không thay đổi gì từ tháng 7 năm 2025."
+ ],
+ "helper player-data-example in Roblox/resources need": [
+  "66784197",
+  "lưu dữ liệu người chơi"
+ ],
+ "helper player-data-example in Roblox/resources reason": [
+  "1e4b282e",
+  "Chính thức, khoảng 1.900 dòng, ghi chú tốt. Chúng tôi đã chứng minh ba lỗi: phía client luôn nhận success là false, trường thêm về sau vẫn là nil, waitForDataLoadAsync bị treo khi dữ liệu đã có. Ai quay lại ngay sau khi server sập phải chờ 40 giây rồi chơi cả lượt chơi đó với dữ liệu trống không bao giờ được lưu (đã thử)."
+ ],
+ "helper dataServiceTyped with networker need": [
+  "66784197",
+  "lưu dữ liệu người chơi"
+ ],
+ "helper dataServiceTyped with networker reason": [
+  "c88c6150",
+  "907 và 475 dòng, viết dễ chịu. Không có nâng cấp dữ liệu, không có biên lai, trong Studio vẫn lưu thật nếu bạn không chỉnh khác đi."
+ ],
+ "helper Replica need": [
+  "6d1c57fd",
+  "cho người chơi thấy dữ liệu của server"
+ ],
+ "helper Replica reason": [
+  "2e283186",
+  "Đưa trạng thái từ server sang client, do tác giả của ProfileStore làm; không có trên Wally; 2.643 dòng."
+ ],
+ "helper Zap need": [
+  "6633f0ec",
+  "gửi tin giữa server và người chơi"
+ ],
+ "helper Zap reason": [
+  "c5cf7c93",
+  "Dành cho game gửi vị trí nhiều lần mỗi giây. Có file mô tả và code tự sinh: ba loại tin tạo ra 620 dòng mà không ai nên sửa. Chúng tôi đã thử."
+ ],
+ "helper networker need": [
+  "6633f0ec",
+  "gửi tin giữa server và người chơi"
+ ],
+ "helper networker reason": [
+  "2e9b12b4",
+  "Gọi hàm từ xa bằng tên; không kiểm tra tham số, không có giới hạn."
+ ],
+ "helper Vide need": [
+  "d394ffc4",
+  "làm giao diện"
+ ],
+ "helper Vide reason": [
+  "29ca1bd8",
+  "2.096 dòng, một gói; dành cho màn hình thay đổi liên tục. Một người bảo trì, phiên bản 0.4."
+ ],
+ "helper Stud UI Clean Roblox need": [
+  "aaf0a148",
+  "các thành phần giao diện làm sẵn"
+ ],
+ "helper Stud UI Clean Roblox reason": [
+  "246616a0",
+  "896 dòng gồm các object thường theo phong cách simulator, làm cho trợ lý AI dùng."
+ ],
+ "helper TopbarPlus need": [
+  "bea5f15e",
+  "nút ở thanh trên cùng màn hình"
+ ],
+ "helper TopbarPlus reason": [
+  "4ef77502",
+  "5.869 dòng, vẫn được phát triển. Giấy phép yêu cầu ghi công."
+ ],
+ "helper Charm need": [
+  "4ba69735",
+  "quản lý trạng thái"
+ ],
+ "helper Charm reason": [
+  "aac387e9",
+  "Nhỏ và được ưa chuộng; phiên bản kế tiếp đang ở giai đoạn alpha."
+ ],
+ "helper jecs need": [
+  "3ba8da14",
+  "hệ thống entity"
+ ],
+ "helper jecs reason": [
+  "1105a340",
+  "Nhanh, một file 8.277 dòng, phiên bản 1.0, vẫn được phát triển. Chỉ dành cho hàng trăm đơn vị mang nhiều khả năng trộn lẫn."
+ ],
+ "helper Trove need": [
+  "e1d79448",
+  "dọn dẹp"
+ ],
+ "helper Trove reason": [
+  "21ae1ff7",
+  "316 dự án công khai; trợ lý AI thuộc nằm lòng; MIT; vẫn được phát triển."
+ ],
+ "helper Janitor need": [
+  "e1d79448",
+  "dọn dẹp"
+ ],
+ "helper Janitor reason": [
+  "0f4d439e",
+  "198 dự án công khai."
+ ],
+ "helper Signal need": [
+  "8fa239bc",
+  "event tự tạo"
+ ],
+ "helper Signal reason": [
+  "f98532a9",
+  "Gói được dùng nhiều nhất: 495 dự án công khai, 104 tác giả xây dựng trên nó trong năm 2026."
+ ],
+ "helper GoodSignal need": [
+  "8fa239bc",
+  "event tự tạo"
+ ],
+ "helper GoodSignal reason": [
+  "a60faa4b",
+  "Bản gốc."
+ ],
+ "helper TableUtil need": [
+  "d98a034f",
+  "bảng (table)"
+ ],
+ "helper TableUtil reason": [
+  "3d4b569d",
+  "Trước hết: dùng các hàm có sẵn của Luau (table.clone, table.find, table.move)."
+ ],
+ "helper Promise need": [
+  "86b93815",
+  "chờ đợi và promise"
+ ],
+ "helper Promise reason": [
+  "ba9fe1af",
+  "Chỉ khi một thư viện bạn đã chọn cần đến nó. Bản chính thức: roblox/promise 3.5.2."
+ ],
+ "helper t need": [
+  "8520e044",
+  "kiểm tra giá trị khi đang chạy"
+ ],
+ "helper t reason": [
+  "55cb73ae",
+  "Trước hết: dùng các bước kiểm tra trong Net.luau."
+ ],
+ "helper Cmdr need": [
+  "13d3a54a",
+  "lệnh cho chủ game"
+ ],
+ "helper Cmdr reason": [
+  "b7b7e9d1",
+  "Bảng lệnh cho người làm game, 7.258 dòng, vẫn được phát triển."
+ ],
+ "helper Shake from RbxUtil need": [
+  "89e8b951",
+  "camera"
+ ],
+ "helper Shake from RbxUtil reason": [
+  "3624c902",
+  "532 dòng."
+ ],
+ "helper spr need": [
+  "55069c20",
+  "lò xo và chuyển động"
+ ],
+ "helper spr reason": [
+  "e4d814b1",
+  "Một dòng code là làm mọi thứ chuyển động kiểu lò xo; 838 dòng; MIT. Nếu chỉ cần bám theo đơn giản thì đã có sẵn TweenService:SmoothDamp."
+ ],
+ "helper ripple need": [
+  "55069c20",
+  "lò xo và chuyển động"
+ ],
+ "helper ripple reason": [
+  "6a9c9f0d",
+  "Dành cho React và Vide."
+ ],
+ "helper ShapecastHitbox need": [
+  "6f0824ba",
+  "đòn cận chiến"
+ ],
+ "helper ShapecastHitbox reason": [
+  "e70995de",
+  "Dành cho lưỡi kiếm phải trúng thật chính xác; bản kế nhiệm của RaycastHitbox, do cùng nhóm làm."
+ ],
+ "helper FastCast2 need": [
+  "a5c7a088",
+  "đạn bay"
+ ],
+ "helper FastCast2 reason": [
+  "68f0fef1",
+  "Nối tiếp FastCast; dành cho lượng đạn rất lớn."
+ ],
+ "helper Server authority (built in) need": [
+  "000c6cf0",
+  "bắn súng vẫn công bằng khi mạng trễ"
+ ],
+ "helper Server authority (built in) reason": [
+  "5da9354b",
+  "Chính thức: server quyết định, máy người chơi dự đoán trước."
+ ],
+ "helper RollbackHitbox need": [
+  "000c6cf0",
+  "bắn súng vẫn công bằng khi mạng trễ"
+ ],
+ "helper RollbackHitbox reason": [
+  "8b6b58f7",
+  "Nhỏ và thành thật về giới hạn của mình; ít người dùng."
+ ],
+ "helper RagdollService need": [
+  "4faa9ae3",
+  "ragdoll (nhân vật ngã mềm người)"
+ ],
+ "helper RagdollService reason": [
+  "ba6e0621",
+  "1.033 dòng, R6, R15, NPC; xử lý được các khớp mới sẽ áp dụng cho mọi game R15 vào ngày 18 tháng 2 năm 2027."
+ ],
+ "helper A-Chassis need": [
+  "c9b87872",
+  "xe cộ"
+ ],
+ "helper A-Chassis reason": [
+  "400ad887",
+  "Ô tô chân thực, 6.131 dòng, MPL-2.0, vẫn được phát triển."
+ ],
+ "helper Hotbar of Roblox need": [
+  "a08af4ff",
+  "công cụ và ba lô"
+ ],
+ "helper Hotbar of Roblox reason": [
+  "79344a09",
+  "Chạy trên mọi thiết bị, không cần code."
+ ],
+ "helper Purse need": [
+  "a08af4ff",
+  "công cụ và ba lô"
+ ],
+ "helper Purse reason": [
+  "e191680f",
+  "Thanh hotbar ở dạng code của riêng bạn, để đổi phong cách."
+ ],
+ "helper placement-kit need": [
+  "3816531b",
+  "đặt đồ và xây dựng"
+ ],
+ "helper placement-kit reason": [
+  "c387f167",
+  "210 dòng, rõ ràng, MIT; mới một tuần tuổi, chưa có ai dùng."
+ ],
+ "helper SimplePath need": [
+  "8e3fc348",
+  "NPC đi lại"
+ ],
+ "helper SimplePath reason": [
+  "8edeba1b",
+  "349 dòng; event Stopped của nó truyền nil và Destroy bỏ sót các event."
+ ],
+ "helper npc-state-machine in Roblox/resources need": [
+  "a91069f8",
+  "hành vi của NPC"
+ ],
+ "helper npc-state-machine in Roblox/resources reason": [
+  "7fb62d33",
+  "Chính thức, nhỏ, MIT."
+ ],
+ "helper dialog-system in Roblox/resources need": [
+  "abe0ba24",
+  "hội thoại"
+ ],
+ "helper dialog-system in Roblox/resources reason": [
+  "2c3af0f5",
+  "Chính thức: NPC gắn tag, chữ hiện dần từng ký tự, ảnh chân dung, lời thoại rẽ nhánh, MIT."
+ ],
+ "helper Official feature packages (Missions, Season Passes, Engagement Rewards, Bundles) need": [
+  "fdfa6b54",
+  "nhiệm vụ, phần thưởng hằng ngày, season pass"
+ ],
+ "helper Official feature packages (Missions, Season Passes, Engagement Rewards, Bundles) reason": [
+  "3b767214",
+  "Đầy đủ cả cửa sổ và số liệu thống kê; chỉ lấy được qua Creator Store trong Studio; được ghi là beta."
+ ],
+ "helper round-keeper need": [
+  "206cd5ee",
+  "ván chơi"
+ ],
+ "helper round-keeper reason": [
+  "31eac23c",
+  "273 dòng rõ ràng, MIT; mới một tuần tuổi."
+ ],
+ "helper QuickZone need": [
+  "8c279b58",
+  "vùng (zone)"
+ ],
+ "helper QuickZone reason": [
+  "5066d7ea",
+  "Dành cho hàng nghìn vùng; đã được kiểm thử, vẫn được phát triển; 8.375 dòng."
+ ],
+ "helper Matchmaking of the platform need": [
+  "802628e1",
+  "ghép trận"
+ ],
+ "helper Matchmaking of the platform reason": [
+  "c5b39060",
+  "Phần lớn game không cần hàng chờ nào cả."
+ ],
+ "helper queue-based-matchmaking (official) need": [
+  "802628e1",
+  "ghép trận"
+ ],
+ "helper queue-based-matchmaking (official) reason": [
+  "5c1fe026",
+  "Dành cho game xếp hạng và chơi theo nhóm bạn: 3.898 dòng, có bài test và tài liệu; beta 0.1.0 ngày 9 tháng 12 năm 2026."
+ ],
+ "helper ReceiptProcessor in Roblox/resources need": [
+  "a9563697",
+  "mua hàng trong game"
+ ],
+ "helper ReceiptProcessor in Roblox/resources reason": [
+  "12bb5b94",
+  "179 dòng, giải thích bốn sai lầm kinh điển."
+ ],
+ "helper AnalyticsService (built in) need": [
+  "49d48431",
+  "số liệu thống kê"
+ ],
+ "helper AnalyticsService (built in) reason": [
+  "19188223",
+  "Phễu, kinh tế trong game, tiến độ, sự kiện tự đặt, xem trong Creator Dashboard."
+ ],
+ "helper Automatic translation and LocalizationService need": [
+  "6cb574fa",
+  "ngôn ngữ"
+ ],
+ "helper Automatic translation and LocalizationService reason": [
+  "dd8a24b0",
+  "Có sẵn; không cần thư viện nào."
+ ],
+ "helper lute test for modules without engine need": [
+  "cf80cd8a",
+  "kiểm thử"
+ ],
+ "helper lute test for modules without engine reason": [
+  "4845cefb",
+  "Chúng tôi chạy hai bài test hết 0,17 giây. Các module phải gọi nhau bằng đường dẫn tương đối dạng chữ."
+ ],
+ "helper Jest for Luau (official) need": [
+  "cf80cd8a",
+  "kiểm thử"
+ ],
+ "helper Jest for Luau (official) reason": [
+  "147ca173",
+  "Chạy trên đám mây hoặc trong Studio; 51 gói, 53.171 dòng. Dành cho dự án lớn."
+ ],
+ "helper Animator (built in) need": [
+  "803b75f9",
+  "chuyển động của nhân vật"
+ ],
+ "helper Animator (built in) reason": [
+  "088c5757",
+  "Phát các animation đã tải lên; các khớp mới của năm 2027 do Roblox tự xử lý."
+ ],
+ "helper Players:BanAsync (built in) need": [
+  "ff8b1004",
+  "cấm người chơi"
+ ],
+ "helper Players:BanAsync (built in) reason": [
+  "c9499ebe",
+  "Có hiệu lực trên mọi server mà không cần tự làm data store riêng."
+ ],
+ "helper loading-screen in Roblox/resources need": [
+  "4d0f8cda",
+  "màn hình chờ tải"
+ ],
+ "helper loading-screen in Roblox/resources reason": [
+  "1931b881",
+  "87 dòng, MIT, chạy từ ReplicatedFirst."
+ ]
+}

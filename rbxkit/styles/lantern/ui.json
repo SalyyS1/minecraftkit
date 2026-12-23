@@ -1,0 +1,42 @@
+{
+	"id": "lantern",
+	"title": "Lantern",
+	"say": "Dark boards, one warm lamp, torn paper with typewriter words, almost nothing on the screen. For survival and horror together.",
+	"fonts": {
+		"title": { "family": "SpecialElite", "grow": 1.06 },
+		"button": { "family": "SourceSansPro", "weight": "Bold", "grow": 1.32 },
+		"number": { "family": "SourceSansPro", "weight": "Bold", "grow": 1.32 },
+		"text": { "family": "SourceSansPro", "weight": "Regular", "strong": "Bold", "grow": 1.32 }
+	},
+	"colors": {
+		"ink": "#16130D",
+		"paper": "#2B2419",
+		"card": "#383022",
+		"line": "#6A5D44",
+		"text": "#EFE4C8",
+		"soft": "#C2B596",
+		"light": "#FAF0D6",
+		"dark": "#14120D",
+		"veil": "#050403",
+		"main": "#E8963A",
+		"second": "#8FA36B",
+		"plain": "#4B412E",
+		"off": "#332C20",
+		"good": "#7FB66C",
+		"bad": "#D0553C",
+		"gold": "#F2BC55",
+		"note": "#DCCB9F",
+		"tape": "#F4E9C4",
+		"edge": "#6A5D44",
+		"new": "#E8963A",
+		"robux": "#BD8DC8",
+		"portrait": "#4C4636"
+	},
+	"rarity": ["#8D8671", "#7FA05F", "#6D9CA6", "#B07AAE", "#E0A840"],
+	"shape": { "skin": "note", "corner": 2, "small": 2, "stroke": 2, "edge": 2, "pad": 13, "veil": 0.3 },
+	"pattern": { "kind": "none", "strength": 0, "size": 0 },
+	"hud": { "button": "plain" },
+	"motion": { "damping": 1, "speed": 2.2, "enter": "fade", "press": 2 },
+	"icons": { "a": "note", "b": "main" },
+	"sounds": { "press": "paper", "open": "paper", "close": "paper", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "switch" }
+}

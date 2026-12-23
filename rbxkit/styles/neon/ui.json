@@ -1,0 +1,40 @@
+{
+	"id": "neon",
+	"title": "Neon",
+	"say": "Asphalt and road paint: cut corners, one yellow in flat blocks, warning stripes, huge narrow capitals. For fights, races and party games.",
+	"fonts": {
+		"title": { "family": "Oswald", "weight": "Bold", "strong": "Bold", "grow": 1.42, "upper": true },
+		"button": { "family": "Oswald", "weight": "Bold", "grow": 1.46, "upper": true },
+		"number": { "family": "Oswald", "weight": "Bold", "grow": 1.46 },
+		"text": { "family": "TitilliumWeb", "weight": "Regular", "strong": "Bold", "grow": 1.52 }
+	},
+	"colors": {
+		"ink": "#0B0D10",
+		"paper": "#171B20",
+		"card": "#232930",
+		"line": "#3B4450",
+		"text": "#F1F4F6",
+		"soft": "#A9B4BF",
+		"light": "#FFFFFF",
+		"dark": "#0F1216",
+		"veil": "#04060A",
+		"main": "#FFE500",
+		"second": "#8FA0B0",
+		"plain": "#3A444F",
+		"off": "#2A3139",
+		"good": "#38E07B",
+		"bad": "#FF5148",
+		"gold": "#FFC93F",
+		"edge": "#4C5763",
+		"new": "#FFE500",
+		"robux": "#D292E1",
+		"portrait": "#46525E"
+	},
+	"rarity": ["#8894A0", "#4CC38A", "#3CB4F0", "#D57BE0", "#FFB52E"],
+	"shape": { "skin": "slant", "corner": 0, "small": 0, "stroke": 2, "edge": 4, "pad": 13, "veil": 0.35 },
+	"pattern": { "kind": "stripes", "strength": 0.28, "size": 26 },
+	"hud": { "button": "plain" },
+	"motion": { "damping": 0.8, "speed": 5.5, "enter": "slide", "press": 3 },
+	"icons": { "a": "light", "b": "main" },
+	"sounds": { "press": "click", "open": "whoosh", "close": "whoosh", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "click" }
+}

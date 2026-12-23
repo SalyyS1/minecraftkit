@@ -1,0 +1,36 @@
+local Want = require("@game/ReplicatedStorage/Want")
+local character = Want.body()
+local Motion, Figures = require("@game/ReplicatedStorage/Kit/Client/Motion"), require("@game/ReplicatedStorage/Kit/Client/Figures")
+local Creatures = require("@game/ReplicatedStorage/Kit/Creatures")
+while not workspace:GetAttribute("Town") do task.wait() end
+local town = workspace:WaitForChild("Town") task.wait(1)
+local function find(name) return town:WaitForChild(name, 5) end
+local cat, baker = find("The posted cat"), find("Bram Crumb")
+Want.that(cat and cat:HasTag("Npc") and (cat:GetPivot().Position - Vector3.new(6, 0, 2)).Magnitude < 0.05, "a mark with the Id of a creature is filled, its feet on the ground")
+Want.that(baker and baker:FindFirstChild("Held") and baker:FindFirstChildOfClass("Humanoid"), "the baker is there and holds his bread")
+Want.that(#Creatures.names() == 12 and #Creatures.names(true) == 10, "twelve creatures, ten things")
+Figures.start() task.wait(1.4)
+local count = 0 for _ in Creatures.names() do count += 1 end
+Want.that(Figures.count().people >= count + 3, `everybody lives: {Figures.count().people}`)
+local bubble = game.Players.LocalPlayer.PlayerGui:FindFirstChild("SpeechBubble", true) Want.that(bubble ~= nil, "somebody near says a line")
+local body = Motion.on(cat) Want.that(body.rig.kind == "creature", "a creature is known as one")
+local head = cat:FindFirstChild("Head") Want.that(head.Head.Transform ~= CFrame.identity, "its head moves")
+body:hold("sleep", true) task.wait(1.6) Want.that(cat.ClosedEyes.Transparency == 0, "the cat closes its eyes") body:hold("sleep", false) task.wait(1.6) Want.that(cat.ClosedEyes.Transparency == 1, "and opens them")
+Want.fails(function() body:hold("handstand", true) end, "no pose", "a wrong pose is named")
+local Portrait = require("@game/ReplicatedStorage/Kit/Client/Portrait")
+for _, mood in Portrait.moods do for _, who in { "wader", cat, baker } :: { any } do
+	local face = Portrait.make(who, { mood = mood }) local window = face and face:FindFirstChildOfClass("ViewportFrame")
+	Want.that(window ~= nil and window.CurrentCamera ~= nil and #window:GetDescendants() > 6, `{who} has a face for {mood}`) if face then face:Destroy() end
+end end
+Want.that((baker:GetPivot().Position - Vector3.new(-6, 0, 2)).Magnitude < 0.1, "the baker still stands where he stood") Want.fails(function() Portrait.make("nobody") end, "neither", "a wrong name is named")
+Want.that(cat:GetAttribute("HabitAlone") == "sleep" and #string.split(baker:GetAttribute("Lines"), "|") == 2, "habits and lines come with them")
+local mine = Figures.make("potling", nil, 0.8) mine.Parent = workspace local walker = Motion.on(mine) walker:put(CFrame.new(0, 0, -12))
+walker:walk(9) local most = 0 for _ = 1, 30 do task.wait() local leg = mine.RightLeg.RightLeg.Transform:ToOrientation() most = math.max(most, math.abs(math.deg(leg))) end Want.that((mine:GetPivot().Position - Vector3.new(0, 0, -12)).Magnitude < 0.05, "put sets its feet on the point")
+walker.at = nil for _ = 1, 40 do task.wait() local leg = mine.RightLeg.RightLeg.Transform:ToOrientation() most = math.max(most, math.abs(math.deg(leg))) end Want.that(most > 20, `the legs go when it walks: {most}`)
+walker:walk(0) walker:look(mine:GetPivot() * Vector3.new(8, 2, -6)) task.wait(1) local _, yaw = mine.Head.Head.Transform:ToOrientation() Want.that(math.deg(yaw) < -20, `it looks to its right: {math.deg(yaw)}`) walker:look(nil)
+walker:play("swing") task.wait(Motion.hitAt("swing")) local lean = mine.Body.Body.Transform.Position.Z Want.that(lean < -0.05, `the blow lands with Motion.hitAt: {lean}`)
+walker:play("wave") walker:play("hurt") Figures.say(mine, "Pot on. Go go go.", 1) mine:Destroy()
+local runner = town.Runner task.wait(3) Want.that((runner:GetPivot().Position - Vector3.new(20, 0, 6)).Magnitude > 3, "the server moved the runner")
+Want.that(math.abs(town.snuff.Body.Body.Transform.Position.Y) > 0.2, "the snuff fell") Want.that(#Motion.on(baker).playing > 0, "the baker stands in a motion")
+Figures.pets() game.Players.LocalPlayer:SetAttribute("Pets", "postcat,slime") task.wait(1) Want.that(Figures.count().pets == 2, "a creature can be a pet") game.Players.LocalPlayer:SetAttribute("Pets", "")
+Want.done()

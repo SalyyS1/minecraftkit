@@ -1,0 +1,40 @@
+{
+"about": "The answer to an action, all parts in the same picture. Feel.moment(name, where, { ... }) plays one. One table, so that a game answers everywhere in the same voice.",
+"how_to_read": [
+  "Times are seconds. stop = hit stop on this device only. shake = trauma from 0 to 1 (the picture shakes with trauma x trauma, at most 0.9 studs and 1.8 degrees, it falls by 1.5 per second). near = the shake gets weaker with distance, gone at this many studs.",
+  "flash = [colour, seconds]: the hit thing lights up. push = [studs, seconds out, seconds hold, seconds back]: the hit thing jumps back and returns. pop = strength of one growing and shrinking. squash = share that is pressed flat, then it springs.",
+  "number = look of the number that rises: plain, big, crit, gain, heal. zoom = degrees the view opens or closes. dim = [share, seconds]: the screen gets darker behind a big moment. tint = [colour, share, seconds]: the edges of the screen take a colour. rumble = click, soft, strong, notice.",
+  "effect and sound are names of the lists. The effect brings its own sound; sound is only written where there is no effect, or another sound fits better."
+],
+"rules": [
+  "Everything starts in the picture of the press or the blow, on the device, before the answer of the server. The server corrects the value only.",
+  "The more often something happens, the smaller its answer. The biggest answer belongs to the rarest moment.",
+  "The action must be clear with shake 0 and without sound.",
+  "Never move the view without the switch in the settings; players who asked their system for less motion get none."
+],
+"sources": [
+  { "what": "hit stop, trauma, flash, push back, dimming", "page": "https://github.com/Roblox/resources/tree/main/experimental/2.5d-demo", "licence": "MIT, (c) 2021 Roblox Corporation", "date": "2026-12-19" },
+  { "what": "counter to 1.25 in 0.15 s, coin flies 1 s, next after 0.15 s, at most 10", "page": "https://github.com/Roblox/resources/tree/main/experiences/plant", "licence": "MIT, (c) 2021 Roblox Corporation", "date": "2026-12-19" },
+  { "what": "coin: pitch 0.05 higher each time, back after 1 s; view 1 degree wider at a shot", "page": "https://github.com/Roblox/open-game-eval/tree/main/Places", "licence": "MIT, (c) 2025 Roblox Corporation", "date": "2026-12-23" },
+  { "what": "values without a source above are our own start values", "page": "", "licence": "", "date": "2026-12-23" }
+],
+"moments": [
+  { "id": "take", "use": "coin, gem, star, food is picked up; the most frequent answer, so the smallest", "effect": "coin", "number": "gain", "rumble": "click" },
+  { "id": "hit", "use": "my blow meets an enemy or a dummy", "effect": "hit", "stop": 0.03, "shake": 0.22, "flash": ["#FFF0D6", 0.035], "push": [0.6, 0.06, 0.12, 0.18], "number": "plain", "rumble": "soft" },
+  { "id": "crit", "use": "heavy blow, weak point, last blow", "effect": "hit", "radius": 4.4, "sound": "crit", "stop": 0.045, "shake": 0.32, "flash": ["#FFF0D6", 0.05], "push": [1.1, 0.06, 0.12, 0.18], "number": "crit", "zoom": -1.5, "rumble": "strong" },
+  { "id": "hurt", "use": "I am hit", "sound": "hurt", "shake": 0.4, "tint": ["#D8262C", 0.55, 0.45], "rumble": "strong" },
+  { "id": "block", "use": "I blocked or parried in time", "effect": "shield-hit", "stop": 0.09, "shake": 0.42, "rumble": "strong" },
+  { "id": "work", "use": "pickaxe, axe, hoe: one blow of many", "stop": 0.025, "shake": 0.12, "squash": 0.12, "rumble": "soft" },
+  { "id": "finish", "use": "the last blow: rock breaks, tree falls, crate bursts", "effect": "rock-break", "stop": 0.045, "shake": 0.3, "number": "gain", "rumble": "strong" },
+  { "id": "place", "use": "house, wall, tower, plant is set down or upgraded", "effect": "build", "pop": 0.22, "shake": 0.1, "rumble": "soft" },
+  { "id": "harvest", "use": "ripe fruit, crop, fish out of the water", "effect": "harvest", "pop": 0.25, "number": "gain", "rumble": "click" },
+  { "id": "buy", "use": "bought, unlocked, upgraded in the world", "effect": "buy", "pop": 0.2, "rumble": "notice" },
+  { "id": "denied", "use": "too little money, locked, full", "sound": "deny", "shy": 0.35 },
+  { "id": "level-up", "use": "level, rank, rebirth", "effect": "level-up", "zoom": 4, "dim": [0.35, 0.9], "shake": 0.2, "rumble": "notice" },
+  { "id": "open", "use": "chest, egg, capsule: shakes first, then opens (open = the effect: chest or egg)", "effect": "chest", "wobble": [0.9, 0.3], "zoom": -4, "dim": [0.3, 1.2], "rumble": "notice" },
+  { "id": "land", "use": "hard landing of my own body", "effect": "land", "shake": 0.28, "rumble": "soft" },
+  { "id": "boom", "use": "explosion, stomp of a boss: weaker the further away", "effect": "explosion", "stop": 0.04, "shake": 0.75, "near": 90, "zoom": 3, "rumble": "strong" },
+  { "id": "win", "use": "round won, last level done", "effect": "win", "zoom": 3, "shake": 0.15, "rumble": "notice" },
+  { "id": "lose", "use": "round lost, eliminated", "effect": "lose", "dim": [0.4, 1.6] }
+]
+}

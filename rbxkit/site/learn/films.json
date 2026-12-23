@@ -1,0 +1,3194 @@
+{
+ "read": "2026-12-23",
+ "films": [
+  {
+   "id": "V01",
+   "group": "Official talks",
+   "title": "What Drives Discovery: Understanding the Algorithm RDC 2026",
+   "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "33:04",
+   "teaches": "What the home page rewards since 2026: 28-day retention and spending, signals, launch playbook of a studio with 70+ games, Brookhaven's numbers",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "13:44",
+     "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw&t=824s",
+     "subject": "The idea"
+    },
+    {
+     "at": "22:07",
+     "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw&t=1327s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "23:38",
+     "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw&t=1418s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "25:09",
+     "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw&t=1509s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "31:17",
+     "link": "https://www.youtube.com/watch?v=bkRZeTZAvLw&t=1877s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V02",
+   "group": "Official talks",
+   "title": "Mastering Monetization: Lessons from Top Creators RDC 2026",
+   "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "30:22",
+   "teaches": "New shop, trials, rewarded video, ads with return on spend; Adopt Me and Ingame on updates and A/B tests",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:49",
+     "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU&t=229s",
+     "subject": "Money"
+    },
+    {
+     "at": "04:36",
+     "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU&t=276s",
+     "subject": "Money"
+    },
+    {
+     "at": "06:07",
+     "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU&t=367s",
+     "subject": "Money"
+    },
+    {
+     "at": "10:43",
+     "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU&t=643s",
+     "subject": "Money"
+    },
+    {
+     "at": "24:22",
+     "link": "https://www.youtube.com/watch?v=hoMbv_R8AMU&t=1462s",
+     "subject": "Money"
+    }
+   ]
+  },
+  {
+   "id": "V03",
+   "group": "Official talks",
+   "title": "Build Games That Bring Players Together RDC 2026",
+   "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "28:54",
+   "teaches": "Why friends decide retention; how Fisch came back from 10k to 1.3M players; concrete social features",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "09:15",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=555s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "15:25",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=925s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "16:57",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1017s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "18:27",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1107s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "19:58",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1198s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "21:29",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1289s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "22:15",
+     "link": "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1335s",
+     "subject": "The first minute"
+    }
+   ]
+  },
+  {
+   "id": "V04",
+   "group": "Official talks",
+   "title": "Rapid Creation with Agentic Studio RDC 2026",
+   "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "34:35",
+   "teaches": "Studio's agent tools; six workflows of a former producer who builds with AI and his children, and the rule behind them",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "13:16",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=796s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "14:16",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=856s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "17:17",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1037s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "21:22",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1282s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "23:21",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1401s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "24:24",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1464s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "25:22",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1522s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "26:22",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1582s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "31:15",
+     "link": "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1875s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V05",
+   "group": "Official talks",
+   "title": "Building 3D Worlds with AI RDC 2026",
+   "link": "https://www.youtube.com/watch?v=QhZpK2hdnjE",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "43:48",
+   "teaches": "Assistant commands for layouts, meshes with named parts, procedural models, textures; quotas; what is missing",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=QhZpK2hdnjE&t=0s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "07:06",
+     "link": "https://www.youtube.com/watch?v=QhZpK2hdnjE&t=426s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "28:26",
+     "link": "https://www.youtube.com/watch?v=QhZpK2hdnjE&t=1706s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "38:38",
+     "link": "https://www.youtube.com/watch?v=QhZpK2hdnjE&t=2318s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V06",
+   "group": "Official talks",
+   "title": "Deep Systems, Deep Engagement: Building Complex RPG Mechanics RDC 2026",
+   "link": "https://www.youtube.com/watch?v=qLP05zvMsW0",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "30:05",
+   "teaches": "RPG content that lasts: time as the unit of balance, cost of classes, spacing of releases",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=121s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "05:04",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=304s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "07:05",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=425s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "10:06",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=606s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "13:09",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=789s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "14:10",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=850s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "16:10",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=970s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "18:11",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=1091s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "21:13",
+     "link": "https://www.youtube.com/watch?v=qLP05zvMsW0&t=1273s",
+     "subject": "What the films show per kind of game"
+    }
+   ]
+  },
+  {
+   "id": "V07",
+   "group": "Official talks",
+   "title": "How to Design, Grow, and Retain an 18+ Player Base on Roblox RDC 2026",
+   "link": "https://www.youtube.com/watch?v=vumAuOqSmNA",
+   "channel": "Roblox",
+   "date": "2026-10-12",
+   "long": "33:35",
+   "teaches": "Older players: large text, no dexterity tests, a clear way, ship the prototype; split numbers by age",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "12:05",
+     "link": "https://www.youtube.com/watch?v=vumAuOqSmNA&t=725s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "18:14",
+     "link": "https://www.youtube.com/watch?v=vumAuOqSmNA&t=1094s",
+     "subject": "The idea"
+    },
+    {
+     "at": "19:15",
+     "link": "https://www.youtube.com/watch?v=vumAuOqSmNA&t=1155s",
+     "subject": "Interface"
+    }
+   ]
+  },
+  {
+   "id": "V08",
+   "group": "Official talks",
+   "title": "RDC 22: Creating an Intriguing First Time User Experience - Onett (Bee Swar...",
+   "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk",
+   "channel": "Onett",
+   "date": "2022-09-16",
+   "long": "27:36",
+   "teaches": "First session design by the maker of Bee Swarm Simulator: curiosity instead of tutorial",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:07",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=187s",
+     "subject": "The idea"
+    },
+    {
+     "at": "05:25",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=325s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "08:30",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=510s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "10:02",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=602s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "13:06",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=786s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "16:09",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=969s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "21:30",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=1290s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "23:00",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=1380s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "24:30",
+     "link": "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=1470s",
+     "subject": "The first minute"
+    }
+   ]
+  },
+  {
+   "id": "V09",
+   "group": "Official talks",
+   "title": "Roblox made a friendslop template",
+   "link": "https://www.youtube.com/watch?v=2XP882xARSQ",
+   "channel": "Roblox Creators",
+   "date": "2026-10-30",
+   "long": "15:02",
+   "teaches": "Official open template for co-op games: ability modules, puzzle parts that switch each other, server authority",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=2XP882xARSQ&t=60s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V10",
+   "group": "Makers of hits",
+   "title": "They built 99 Nights in 3 months… it blew up overnight Made on Roblox #1",
+   "link": "https://www.youtube.com/watch?v=hohwBQGQO7c",
+   "channel": "Roblox Creators",
+   "date": "2026-09-30",
+   "long": "51:31",
+   "teaches": "99 Nights in the Forest: three months, soft release, watching testers, burn-out",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "06:05",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=365s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "07:35",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=455s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "15:20",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=920s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "19:58",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=1198s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "25:21",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=1521s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "26:53",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=1613s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "30:41",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=1841s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "33:41",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2021s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "35:12",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2112s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "35:57",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2157s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "46:34",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2794s",
+     "subject": "The idea"
+    },
+    {
+     "at": "48:05",
+     "link": "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2885s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V11",
+   "group": "Makers of hits",
+   "title": "RIVALS launched with 20 players and zero marketing… then this happened Made...",
+   "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo",
+   "channel": "Roblox Creators",
+   "date": "2026-10-30",
+   "long": "44:52",
+   "teaches": "RIVALS: failed prototype, five-minute grey map, one week of onboarding fixes that turned it",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:06",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=186s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "04:38",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=278s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "12:20",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=740s",
+     "subject": "The idea"
+    },
+    {
+     "at": "13:52",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=832s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "14:40",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=880s",
+     "subject": "Interface"
+    },
+    {
+     "at": "31:30",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=1890s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "41:34",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=2494s",
+     "subject": "Money"
+    },
+    {
+     "at": "42:21",
+     "link": "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=2541s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V12",
+   "group": "Makers of hits",
+   "title": "Cracky4 Reveals The Secrets Of Being A Top Roblox Developer Interview",
+   "link": "https://www.youtube.com/watch?v=JCMIb008Y6E",
+   "channel": "Daiorg",
+   "date": "2025-12-21",
+   "long": "1:17:31",
+   "teaches": "The designer of 99 Nights and Break In: simple art on purpose, optional difficulty, first 20 minutes",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:02",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=182s",
+     "subject": "The idea"
+    },
+    {
+     "at": "30:27",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=1827s",
+     "subject": "The idea"
+    },
+    {
+     "at": "33:27",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2007s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "37:30",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2250s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "39:31",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2371s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "43:33",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2613s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "44:33",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2673s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "46:35",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2795s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "51:39",
+     "link": "https://www.youtube.com/watch?v=JCMIb008Y6E&t=3099s",
+     "subject": "Money"
+    }
+   ]
+  },
+  {
+   "id": "V13",
+   "group": "Makers of hits",
+   "title": "The Rise of Steal A Brainrot",
+   "link": "https://www.youtube.com/watch?v=XEA41eXTfoA",
+   "channel": "CaberJaber",
+   "date": "2026-03-14",
+   "long": "15:55",
+   "teaches": "Fan documentary on Steal a Brainrot: bought idea + trend, why the loop holds",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=XEA41eXTfoA&t=302s",
+     "subject": "The idea"
+    },
+    {
+     "at": "08:05",
+     "link": "https://www.youtube.com/watch?v=XEA41eXTfoA&t=485s",
+     "subject": "What the films show per kind of game"
+    }
+   ]
+  },
+  {
+   "id": "V14",
+   "group": "Discovery, stats, ads",
+   "title": "How Home Recommendations & Ads Actually Work",
+   "link": "https://www.youtube.com/watch?v=tUz_OekIIiU",
+   "channel": "Roblox Creators",
+   "date": "2025-10-30",
+   "long": "35:28",
+   "teaches": "How retrieval and ranking work, why impressions fall, ads by goal (before the 28-day change)",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "28:12",
+     "link": "https://www.youtube.com/watch?v=tUz_OekIIiU&t=1692s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V15",
+   "group": "Discovery, stats, ads",
+   "title": "How to use Configs and Experimentation to grow your game faster",
+   "link": "https://www.youtube.com/watch?v=-CdXP025MvU",
+   "channel": "Roblox Creators",
+   "date": "2025-12-01",
+   "long": "22:13",
+   "teaches": "Live configs and A/B experiments, with three real results and how to read them",
+   "value": "A",
+   "minutes": []
+  },
+  {
+   "id": "V16",
+   "group": "Discovery, stats, ads",
+   "title": "BIG UPDATE! New Roblox Algorithm Changes June 2026",
+   "link": "https://www.youtube.com/watch?v=pu2o80prNV8",
+   "channel": "Tizzy RBLX",
+   "date": "2026-06-20",
+   "long": "15:42",
+   "teaches": "The June 2026 change in plain words: bounce rate, detail page, game as a funnel",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:02",
+     "link": "https://www.youtube.com/watch?v=pu2o80prNV8&t=62s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "03:03",
+     "link": "https://www.youtube.com/watch?v=pu2o80prNV8&t=183s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "12:08",
+     "link": "https://www.youtube.com/watch?v=pu2o80prNV8&t=728s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "14:09",
+     "link": "https://www.youtube.com/watch?v=pu2o80prNV8&t=849s",
+     "subject": "Numbers inside the game: economy and balance"
+    }
+   ]
+  },
+  {
+   "id": "V17",
+   "group": "Discovery, stats, ads",
+   "title": "How to Improve Your Roblox Game Stats FAST",
+   "link": "https://www.youtube.com/watch?v=HFcegpPPvpI",
+   "channel": "Tizzy RBLX",
+   "date": "2026-06-10",
+   "long": "16:47",
+   "teaches": "Which stat means which fault; how to form and test an update",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=HFcegpPPvpI&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=HFcegpPPvpI&t=121s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=HFcegpPPvpI&t=181s",
+     "subject": "Money"
+    },
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=HFcegpPPvpI&t=242s",
+     "subject": "Money"
+    }
+   ]
+  },
+  {
+   "id": "V18",
+   "group": "Discovery, stats, ads",
+   "title": "How Much I Spent on Roblox Ads to Hit 2k+ CCU (Proven Strategy)",
+   "link": "https://www.youtube.com/watch?v=lrubtajkaeI",
+   "channel": "Kradez",
+   "date": "2026-10-20",
+   "long": "17:55",
+   "teaches": "One complete ad plan with credits, days and thumbnails; the game took off four months later",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:02",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=122s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "04:03",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=243s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "08:05",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=485s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "10:06",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=606s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "12:06",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=726s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "16:08",
+     "link": "https://www.youtube.com/watch?v=lrubtajkaeI&t=968s",
+     "subject": "What they regret"
+    }
+   ]
+  },
+  {
+   "id": "V19",
+   "group": "Discovery, stats, ads",
+   "title": "Why Your Roblox Game Gets Stuck at 0 CCU",
+   "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs",
+   "channel": "Dev Deved",
+   "date": "2026-12-19",
+   "long": "8:03",
+   "teaches": "All thresholds in one place, four days old; most agree with the official pages",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=120s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "04:01",
+     "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=241s",
+     "subject": "The idea"
+    },
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=302s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "06:03",
+     "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=363s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "07:03",
+     "link": "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=423s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V20",
+   "group": "Discovery, stats, ads",
+   "title": "Why 90% of Roblox Games Never Get Players",
+   "link": "https://www.youtube.com/watch?v=xIBc5He_sy4",
+   "channel": "MoseyTube77",
+   "date": "2026-08-25",
+   "long": "8:02",
+   "teaches": "Five benchmarks shown on one real dashboard",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=xIBc5He_sy4&t=60s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "03:02",
+     "link": "https://www.youtube.com/watch?v=xIBc5He_sy4&t=182s",
+     "subject": "Money"
+    },
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=xIBc5He_sy4&t=242s",
+     "subject": "Money"
+    },
+    {
+     "at": "05:04",
+     "link": "https://www.youtube.com/watch?v=xIBc5He_sy4&t=304s",
+     "subject": "The order in which good makers work"
+    }
+   ]
+  },
+  {
+   "id": "V21",
+   "group": "Discovery, stats, ads",
+   "title": "How to Boost your Game using Roblox Funnel Analytics",
+   "link": "https://www.youtube.com/watch?v=u_8p65Bsm2Y",
+   "channel": "GnomeCode",
+   "date": "2025-03-08",
+   "long": "7:55",
+   "teaches": "Funnel events in a door game: 6,000 players, where they leave",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:03",
+     "link": "https://www.youtube.com/watch?v=u_8p65Bsm2Y&t=183s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "05:05",
+     "link": "https://www.youtube.com/watch?v=u_8p65Bsm2Y&t=305s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "06:05",
+     "link": "https://www.youtube.com/watch?v=u_8p65Bsm2Y&t=365s",
+     "subject": "Tests and what they check before release"
+    }
+   ]
+  },
+  {
+   "id": "V22",
+   "group": "Icons and thumbnails",
+   "title": "How my Roblox Game hit 10%+ CTR Making Good Thumbnails NO BULLSH*T",
+   "link": "https://www.youtube.com/watch?v=dgMlDAYesQw",
+   "channel": "Tap",
+   "date": "2026-11-30",
+   "long": "17:48",
+   "teaches": "From 2 % to 10 % clicks: what changed in the pictures",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=dgMlDAYesQw&t=61s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "07:05",
+     "link": "https://www.youtube.com/watch?v=dgMlDAYesQw&t=425s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "10:06",
+     "link": "https://www.youtube.com/watch?v=dgMlDAYesQw&t=606s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "11:07",
+     "link": "https://www.youtube.com/watch?v=dgMlDAYesQw&t=667s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V23",
+   "group": "Icons and thumbnails",
+   "title": "How to Make HIGH CTR Roblox GFX",
+   "link": "https://www.youtube.com/watch?v=GyoA8dHKdZw",
+   "channel": "gfxrhino",
+   "date": "2025-08-30",
+   "long": "14:51",
+   "teaches": "Two-panel thumbnail from Studio through Blender to Photoshop, with settings",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "05:04",
+     "link": "https://www.youtube.com/watch?v=GyoA8dHKdZw&t=304s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V24",
+   "group": "Icons and thumbnails",
+   "title": "How I make HIGH CTR Roblox Thumbnails to Hit 2k+ CCU",
+   "link": "https://www.youtube.com/watch?v=f-AgKj87oho",
+   "channel": "Kradez",
+   "date": "2026-11-02",
+   "long": "16:38",
+   "teaches": "Scene from the own game, finished by an image model (and a way to copy rivals that the kit must not use)",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "09:07",
+     "link": "https://www.youtube.com/watch?v=f-AgKj87oho&t=547s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V25",
+   "group": "Money",
+   "title": "Roblox Game Monetization Explained Like You're 5",
+   "link": "https://www.youtube.com/watch?v=zoz3PSMqets",
+   "channel": "Tizzy RBLX",
+   "date": "2026-06-15",
+   "long": "15:08",
+   "teaches": "Consumables, purchase paths, placement, products that remove a pain",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=0s",
+     "subject": "Money"
+    },
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=120s",
+     "subject": "Money"
+    },
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=242s",
+     "subject": "Money"
+    },
+    {
+     "at": "05:04",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=304s",
+     "subject": "Money"
+    },
+    {
+     "at": "07:06",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=426s",
+     "subject": "Money"
+    },
+    {
+     "at": "08:06",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=486s",
+     "subject": "Money"
+    },
+    {
+     "at": "10:07",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=607s",
+     "subject": "Money"
+    },
+    {
+     "at": "11:08",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=668s",
+     "subject": "Money"
+    },
+    {
+     "at": "12:09",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=729s",
+     "subject": "Money"
+    },
+    {
+     "at": "13:09",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=789s",
+     "subject": "Money"
+    },
+    {
+     "at": "14:10",
+     "link": "https://www.youtube.com/watch?v=zoz3PSMqets&t=850s",
+     "subject": "Money"
+    }
+   ]
+  },
+  {
+   "id": "V26",
+   "group": "Income and mistakes",
+   "title": "My Roblox Game Makes $119,300/mo (38K CCU, here's how)",
+   "link": "https://www.youtube.com/watch?v=LZOohZHsJus",
+   "channel": "Tizzy RBLX",
+   "date": "2026-07-20",
+   "long": "23:03",
+   "teaches": "A producer's flops with prices, then a top-100 game: friction, depth, nine tutorials",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "05:08",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=308s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "06:09",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=369s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "13:14",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=794s",
+     "subject": "The idea"
+    },
+    {
+     "at": "15:17",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=917s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "16:18",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=978s",
+     "subject": "The idea"
+    },
+    {
+     "at": "18:21",
+     "link": "https://www.youtube.com/watch?v=LZOohZHsJus&t=1101s",
+     "subject": "The order in which good makers work"
+    }
+   ]
+  },
+  {
+   "id": "V27",
+   "group": "Income and mistakes",
+   "title": "Avoid These 5 Roblox Dev Mistakes (They Cost Me Thousands)",
+   "link": "https://www.youtube.com/watch?v=f63stwpsaXw",
+   "channel": "AlvinBlox",
+   "date": "2025-04-04",
+   "long": "8:31",
+   "teaches": "Five classic mistakes",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=f63stwpsaXw&t=0s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "01:03",
+     "link": "https://www.youtube.com/watch?v=f63stwpsaXw&t=63s",
+     "subject": "The idea"
+    },
+    {
+     "at": "03:04",
+     "link": "https://www.youtube.com/watch?v=f63stwpsaXw&t=184s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V28",
+   "group": "Income and mistakes",
+   "title": "If I Started Roblox Dev Again, I'd Do This",
+   "link": "https://www.youtube.com/watch?v=FdKWeB1RYko",
+   "channel": "AlvinBlox",
+   "date": "2026-11-26",
+   "long": "10:42",
+   "teaches": "Four years on a dream game that flopped; how he would start today",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=FdKWeB1RYko&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=FdKWeB1RYko&t=120s",
+     "subject": "The idea"
+    },
+    {
+     "at": "05:01",
+     "link": "https://www.youtube.com/watch?v=FdKWeB1RYko&t=301s",
+     "subject": "The idea"
+    },
+    {
+     "at": "09:02",
+     "link": "https://www.youtube.com/watch?v=FdKWeB1RYko&t=542s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V29",
+   "group": "Income and mistakes",
+   "title": "6 Mistakes That Killed My Roblox Game (I Built It With Claude)",
+   "link": "https://www.youtube.com/watch?v=ccZnA-t0JDc",
+   "channel": "SonohoDev",
+   "date": "2026-11-29",
+   "long": "4:02",
+   "teaches": "Post-mortem of a game built with an AI assistant: six faults",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=ccZnA-t0JDc&t=61s",
+     "subject": "The idea"
+    },
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=ccZnA-t0JDc&t=121s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=ccZnA-t0JDc&t=181s",
+     "subject": "The first minute"
+    }
+   ]
+  },
+  {
+   "id": "V30",
+   "group": "Income and mistakes",
+   "title": "I Made a Successful Roblox Game to Prove It’s Not Luck",
+   "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ",
+   "channel": "Zyonic",
+   "date": "2026-09-08",
+   "long": "8:00",
+   "teaches": "Dodge game: tests at every step, ads off, 5,000 players after two months",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=0s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=181s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "04:01",
+     "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=241s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=302s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V31",
+   "group": "Income and mistakes",
+   "title": "How much I made in 2026 Developing on Roblox ... as a Solo Developer",
+   "link": "https://www.youtube.com/watch?v=Ovargk2cuIk",
+   "channel": "Crimson_Phil",
+   "date": "2026-11-03",
+   "long": "5:15",
+   "teaches": "Three games of a beginner in 2026 with visits and Robux",
+   "value": "B",
+   "minutes": []
+  },
+  {
+   "id": "V32",
+   "group": "Income and mistakes",
+   "title": "How Much ROBUX I Make as a Small Roblox Developer..",
+   "link": "https://www.youtube.com/watch?v=mMfwlQKrHCw",
+   "channel": "Kio",
+   "date": "2026-10-26",
+   "long": "5:46",
+   "teaches": "Horror game with short videos: ads for engagement, when to stop them",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=mMfwlQKrHCw&t=60s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=mMfwlQKrHCw&t=120s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=mMfwlQKrHCw&t=181s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V33",
+   "group": "Income and mistakes",
+   "title": "The Reality of Being a Solo Roblox Developer",
+   "link": "https://www.youtube.com/watch?v=fgQ1WgnVaHY",
+   "channel": "whyitsjohnny",
+   "date": "2026-10-11",
+   "long": "8:46",
+   "teaches": "Essay on hope and money from a solo developer",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "02:04",
+     "link": "https://www.youtube.com/watch?v=fgQ1WgnVaHY&t=124s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V34",
+   "group": "Income and mistakes",
+   "title": "How PolarCub Faked It Until She Made It Creators on the Blox",
+   "link": "https://www.youtube.com/watch?v=i__6ncvt09Q",
+   "channel": "Creators on the Blox",
+   "date": "2025-11-27",
+   "long": "1:45:39",
+   "teaches": "Artist and co-founder of a drawing game: two years of work, then a quick prototype of another idea was the hit",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "1:12:20",
+     "link": "https://www.youtube.com/watch?v=i__6ncvt09Q&t=4340s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "1:13:20",
+     "link": "https://www.youtube.com/watch?v=i__6ncvt09Q&t=4400s",
+     "subject": "What they regret"
+    }
+   ]
+  },
+  {
+   "id": "V35",
+   "group": "Income and mistakes",
+   "title": "How I Made $14M Robux in 1 WEEK",
+   "link": "https://www.youtube.com/watch?v=K-4fRBnN2Ek",
+   "channel": "Laughability",
+   "date": "2025-11-15",
+   "long": "51:50",
+   "teaches": "A famous channel builds a trend game in eight days; what one week of silence and the home page did after",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "46:30",
+     "link": "https://www.youtube.com/watch?v=K-4fRBnN2Ek&t=2790s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V36",
+   "group": "Built in N days",
+   "title": "My Viral Roblox Game DIED… So I Made a Better One",
+   "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4",
+   "channel": "Duckable",
+   "date": "2026-07-04",
+   "long": "26:20",
+   "teaches": "Keycap RNG: order of work, buyers, a copyright threat, 569 players at best",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=121s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=181s",
+     "subject": "The idea"
+    },
+    {
+     "at": "07:01",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=421s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "11:07",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=667s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "12:07",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=727s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "16:10",
+     "link": "https://www.youtube.com/watch?v=eRhFPgj8tc4&t=970s",
+     "subject": "What they regret"
+    }
+   ]
+  },
+  {
+   "id": "V37",
+   "group": "Built in N days",
+   "title": "I Made a VIRAL Roblox Game Without AI",
+   "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ",
+   "channel": "Duckable",
+   "date": "2026-08-04",
+   "long": "22:47",
+   "teaches": "Smoothie tycoon in nine days without AI: feel tricks, order, customers as friends",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=181s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "06:01",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=361s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "07:01",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=421s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "09:03",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=543s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "15:09",
+     "link": "https://www.youtube.com/watch?v=Cc7HT3uNjeQ&t=909s",
+     "subject": "Feel: what makes an action pleasant"
+    }
+   ]
+  },
+  {
+   "id": "V38",
+   "group": "Built in N days",
+   "title": "Making a Viral Roblox RNG Game in 30 Days",
+   "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY",
+   "channel": "janisjanis01",
+   "date": "2026-08-30",
+   "long": "19:48",
+   "teaches": "30-day diary of an RNG + tower defence game with ad money, bugs after launch and the balance sheet",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=0s",
+     "subject": "The idea"
+    },
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=61s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "04:08",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=248s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "08:12",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=492s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "09:13",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=553s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "12:18",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=738s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "13:19",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=799s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "15:19",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=919s",
+     "subject": "The idea"
+    },
+    {
+     "at": "16:21",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=981s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "18:24",
+     "link": "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=1104s",
+     "subject": "What they regret"
+    }
+   ]
+  },
+  {
+   "id": "V39",
+   "group": "Built in N days",
+   "title": "Making a Viral Roblox Tycoon in 14 Days",
+   "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo",
+   "channel": "janisjanis01",
+   "date": "2025-12-13",
+   "long": "17:47",
+   "teaches": "14-day diary of a tycoon with hours, tests and ad results",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=61s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "06:05",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=365s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "07:06",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=426s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "10:09",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=609s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "11:12",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=672s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "14:16",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=856s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "15:17",
+     "link": "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=917s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V40",
+   "group": "Built in N days",
+   "title": "Can I Make $1M ROBUX in 30 DAYS?",
+   "link": "https://www.youtube.com/watch?v=X9YYjb_mY5w",
+   "channel": "Duckable",
+   "date": "2026-05-01",
+   "long": "17:18",
+   "teaches": "Card duel in 30 days: quick rise, overnight fall, a purchase bug",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=X9YYjb_mY5w&t=61s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "07:04",
+     "link": "https://www.youtube.com/watch?v=X9YYjb_mY5w&t=424s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "13:09",
+     "link": "https://www.youtube.com/watch?v=X9YYjb_mY5w&t=789s",
+     "subject": "Tests and what they check before release"
+    }
+   ]
+  },
+  {
+   "id": "V41",
+   "group": "Built in N days",
+   "title": "Making a Viral Roblox Survival Game in 14 Days",
+   "link": "https://www.youtube.com/watch?v=MML_z-jpmF4",
+   "channel": "janisjanis01",
+   "date": "2025-10-11",
+   "long": "17:19",
+   "teaches": "Survival game in 14 days: best click rate, worst balance",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=MML_z-jpmF4&t=181s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "10:08",
+     "link": "https://www.youtube.com/watch?v=MML_z-jpmF4&t=608s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "15:14",
+     "link": "https://www.youtube.com/watch?v=MML_z-jpmF4&t=914s",
+     "subject": "What the films show per kind of game"
+    }
+   ]
+  },
+  {
+   "id": "V42",
+   "group": "Obby",
+   "title": "I made a VIRAL 2 player obby in only 30 DAYS!",
+   "link": "https://www.youtube.com/watch?v=IEAr0I_sUV4",
+   "channel": "PineappleDev",
+   "date": "2025-03-04",
+   "long": "9:23",
+   "teaches": "Two-player \"carry\" obby in 30 days with visits and Robux",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:08",
+     "link": "https://www.youtube.com/watch?v=IEAr0I_sUV4&t=128s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "03:08",
+     "link": "https://www.youtube.com/watch?v=IEAr0I_sUV4&t=188s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "04:08",
+     "link": "https://www.youtube.com/watch?v=IEAr0I_sUV4&t=248s",
+     "subject": "Money"
+    },
+    {
+     "at": "05:08",
+     "link": "https://www.youtube.com/watch?v=IEAr0I_sUV4&t=308s",
+     "subject": "Feel: what makes an action pleasant"
+    }
+   ]
+  },
+  {
+   "id": "V43",
+   "group": "Obby",
+   "title": "How to Make an Obby on Roblox Studio Beginners Scripting Tutorial",
+   "link": "https://www.youtube.com/watch?v=9v3GvfX_qr8",
+   "channel": "AlvinBlox",
+   "date": "2023-05-16",
+   "long": "16:20",
+   "teaches": "Classic three-stage obby from an empty place",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "10:10",
+     "link": "https://www.youtube.com/watch?v=9v3GvfX_qr8&t=610s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V44",
+   "group": "Obby",
+   "title": "Can 1 DEV make a VIRAL Roblox Game?",
+   "link": "https://www.youtube.com/watch?v=w3ls4Wnn6ok",
+   "channel": "RiceDummy",
+   "date": "2025-12-19",
+   "long": "13:17",
+   "teaches": "Slap tower copy with an investor: 37,000 visits, 7,349 Robux",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:02",
+     "link": "https://www.youtube.com/watch?v=w3ls4Wnn6ok&t=122s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "05:10",
+     "link": "https://www.youtube.com/watch?v=w3ls4Wnn6ok&t=310s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "12:20",
+     "link": "https://www.youtube.com/watch?v=w3ls4Wnn6ok&t=740s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V45",
+   "group": "Courses from zero",
+   "title": "How to make your FIRST Roblox Game (Make Robux)",
+   "link": "https://www.youtube.com/watch?v=-QSmtYVMRH4",
+   "channel": "CodeBro29",
+   "date": "2024-01-01",
+   "long": "29:49",
+   "teaches": "First game with checkpoints and a paid skip, scripts to copy",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "09:07",
+     "link": "https://www.youtube.com/watch?v=-QSmtYVMRH4&t=547s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "20:05",
+     "link": "https://www.youtube.com/watch?v=-QSmtYVMRH4&t=1205s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V46",
+   "group": "Courses from zero",
+   "title": "HOW TO CREATE A ROBLOX GAME FROM SCRATCH 2026!!!",
+   "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4",
+   "channel": "GDBLOOX",
+   "date": "2026-08-01",
+   "long": "12:45",
+   "teaches": "From template to published obby with the built-in Assistant",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=0s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "01:31",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=91s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "02:18",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=138s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "03:04",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=184s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "08:07",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=487s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "10:45",
+     "link": "https://www.youtube.com/watch?v=8vxhtY2v0O4&t=645s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V47",
+   "group": "Courses from zero",
+   "title": "Roblox Studio Full Tutorial for Beginners 2026: How to Use Roblox Studio",
+   "link": "https://www.youtube.com/watch?v=YO4lGQJVUGM",
+   "channel": "Mikey Vibe Coding",
+   "date": "2026-04-11",
+   "long": "27:06",
+   "teaches": "Tour of the 2026 Studio: windows, test modes, scale, plugins",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "07:04",
+     "link": "https://www.youtube.com/watch?v=YO4lGQJVUGM&t=424s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "09:16",
+     "link": "https://www.youtube.com/watch?v=YO4lGQJVUGM&t=556s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V48",
+   "group": "Courses from zero",
+   "title": "How I Learned To Make Roblox Games in a Week",
+   "link": "https://www.youtube.com/watch?v=vUN2cJD4mUk",
+   "channel": "BinzuDev",
+   "date": "2024-08-13",
+   "long": "39:38",
+   "teaches": "A programmer's seven-day diary: where a newcomer gets stuck",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "13:17",
+     "link": "https://www.youtube.com/watch?v=vUN2cJD4mUk&t=797s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "23:36",
+     "link": "https://www.youtube.com/watch?v=vUN2cJD4mUk&t=1416s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "28:43",
+     "link": "https://www.youtube.com/watch?v=vUN2cJD4mUk&t=1723s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V49",
+   "group": "Courses from zero",
+   "title": "The ULTIMATE Beginner Guide to Roblox Studio.. (Start BUILDING Now!)",
+   "link": "https://www.youtube.com/watch?v=p005iduooyw",
+   "channel": "SmartyRBX",
+   "date": "2023-05-10",
+   "long": "39:32",
+   "teaches": "Most watched beginner course: Studio tour and a first house, old window layout",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "09:06",
+     "link": "https://www.youtube.com/watch?v=p005iduooyw&t=546s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V50",
+   "group": "Tycoon",
+   "title": "How To Make a Tycoon Game in 20 Minutes - Roblox Studio",
+   "link": "https://www.youtube.com/watch?v=ZhlvcOTtKE4",
+   "channel": "Nirv",
+   "date": "2026-04-10",
+   "long": "21:38",
+   "teaches": "Dropper, collector, dependent buttons, saving in 20 minutes (no speech)",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V51",
+   "group": "Tycoon",
+   "title": "Can I Make a VIRAL TYCOON in 24 HOURS?",
+   "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw",
+   "channel": "Duckable",
+   "date": "2025-11-21",
+   "long": "20:28",
+   "teaches": "Duck tycoon against the clock: which hours went where, saving as the enemy",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "05:07",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=307s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "09:08",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=548s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "10:08",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=608s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "13:13",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=793s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "17:15",
+     "link": "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=1035s",
+     "subject": "The order in which good makers work"
+    }
+   ]
+  },
+  {
+   "id": "V52",
+   "group": "Tower defence",
+   "title": "Version 2 How to Make a Tower Defense Game on Roblox (FREE GAME KIT 2025)",
+   "link": "https://www.youtube.com/watch?v=9G1EvWfJqsc",
+   "channel": "aGoldenMilk",
+   "date": "2025-11-22",
+   "long": "29:03",
+   "teaches": "Free kit of its maker, configured step by step; what breaks when people extend it",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V53",
+   "group": "Tower defence",
+   "title": "I Spent 2 Years Building the Roblox Tower Defense Game I Wanted to Play",
+   "link": "https://www.youtube.com/watch?v=T5OH2F6_ik0",
+   "channel": "Superstitic",
+   "date": "2026-10-17",
+   "long": "11:05",
+   "teaches": "2,000 hours on one game: roles instead of price tiers, reasons to replay",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "01:02",
+     "link": "https://www.youtube.com/watch?v=T5OH2F6_ik0&t=62s",
+     "subject": "The idea"
+    },
+    {
+     "at": "02:02",
+     "link": "https://www.youtube.com/watch?v=T5OH2F6_ik0&t=122s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "03:04",
+     "link": "https://www.youtube.com/watch?v=T5OH2F6_ik0&t=184s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V54",
+   "group": "Horror",
+   "title": "I Created a Roblox Horror Game in 14 Days",
+   "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0",
+   "channel": "Cxnfusion",
+   "date": "2026-03-28",
+   "long": "14:19",
+   "teaches": "Two weeks from one sentence to a tested game; what the first testers changed",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:06",
+     "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0&t=6s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "02:08",
+     "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0&t=128s",
+     "subject": "What the films show per kind of game"
+    },
+    {
+     "at": "07:12",
+     "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0&t=432s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "09:46",
+     "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0&t=586s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "10:47",
+     "link": "https://www.youtube.com/watch?v=RE5C2Rws2J0&t=647s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V55",
+   "group": "Horror",
+   "title": "Upgrading My PROFESSIONAL Roblox Horror Game",
+   "link": "https://www.youtube.com/watch?v=xFChdrFtRS8",
+   "channel": "Ark Hannold",
+   "date": "2025-11-22",
+   "long": "21:01",
+   "teaches": "Props from references, greybox, procedural rooms by calculation, UI inside the world",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "05:48",
+     "link": "https://www.youtube.com/watch?v=xFChdrFtRS8&t=348s",
+     "subject": "What they regret"
+    },
+    {
+     "at": "10:03",
+     "link": "https://www.youtube.com/watch?v=xFChdrFtRS8&t=603s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "12:05",
+     "link": "https://www.youtube.com/watch?v=xFChdrFtRS8&t=725s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "14:06",
+     "link": "https://www.youtube.com/watch?v=xFChdrFtRS8&t=846s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "19:25",
+     "link": "https://www.youtube.com/watch?v=xFChdrFtRS8&t=1165s",
+     "subject": "The order in which good makers work"
+    }
+   ]
+  },
+  {
+   "id": "V56",
+   "group": "Round game",
+   "title": "How to make a Round Based Game",
+   "link": "https://www.youtube.com/watch?v=oEWoyT-GBZY",
+   "channel": "GnomeCode",
+   "date": "2024-09-19",
+   "long": "20:42",
+   "teaches": "The round loop: wait for players, clone a map, teleport, count down, clean up",
+   "value": "B",
+   "minutes": []
+  },
+  {
+   "id": "V57",
+   "group": "RPG",
+   "title": "I Created an RPG on Roblox in 313 Days With Zero Experience",
+   "link": "https://www.youtube.com/watch?v=Nywo2NwQPNo",
+   "channel": "Lnor Roblox",
+   "date": "2025-12-03",
+   "long": "8:08",
+   "teaches": "313 days, rewrite, burn-out, three players on opening day",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=Nywo2NwQPNo&t=60s",
+     "subject": "Tests and what they check before release"
+    },
+    {
+     "at": "06:01",
+     "link": "https://www.youtube.com/watch?v=Nywo2NwQPNo&t=361s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "07:01",
+     "link": "https://www.youtube.com/watch?v=Nywo2NwQPNo&t=421s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V58",
+   "group": "Role play",
+   "title": "I built an ENTIRE ROLEPLAY GAME in 1 HOUR! (ROBLOX)",
+   "link": "https://www.youtube.com/watch?v=pqglPT4Exso",
+   "channel": "AmazePlays",
+   "date": "2022-12-18",
+   "long": "21:23",
+   "teaches": "A city from free models in one hour: what a layman does and what goes wrong",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "14:22",
+     "link": "https://www.youtube.com/watch?v=pqglPT4Exso&t=862s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "15:22",
+     "link": "https://www.youtube.com/watch?v=pqglPT4Exso&t=922s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V59",
+   "group": "Role play",
+   "title": "How to make a ROLEPLAY GAME on ROBLOX",
+   "link": "https://www.youtube.com/watch?v=0tZ3d2q7yTc",
+   "channel": "Disobeyedcrab",
+   "date": "2021-08-27",
+   "long": "8:03",
+   "teaches": "Bare minimum of a role play town: small plate, one house per player, outfits, names, things to hold",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "03:04",
+     "link": "https://www.youtube.com/watch?v=0tZ3d2q7yTc&t=184s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V60",
+   "group": "Fighting",
+   "title": "I Made a Roblox BATTLEGROUNDS Game in 1 WEEK",
+   "link": "https://www.youtube.com/watch?v=sUDNc2kU6zE",
+   "channel": "CodeBro29",
+   "date": "2024-09-30",
+   "long": "9:50",
+   "teaches": "Battlegrounds in a week: hits, sounds, characters with three abilities",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=sUDNc2kU6zE&t=181s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "05:03",
+     "link": "https://www.youtube.com/watch?v=sUDNc2kU6zE&t=303s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V61",
+   "group": "Fighting",
+   "title": "How To Make Simple Combat System In Roblox Studio Tutorial For Beginners 2026",
+   "link": "https://www.youtube.com/watch?v=046_Q08DAII",
+   "channel": "VuukStudios",
+   "date": "2026-04-05",
+   "long": "34:19",
+   "teaches": "Punch, block, combo, hitbox, effects as a course",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V62",
+   "group": "Incremental",
+   "title": "How to Make an Incremental Game in Roblox! – Full Tutorial",
+   "link": "https://www.youtube.com/watch?v=twPSKTm3_SU",
+   "channel": "Shoot the creeper 64",
+   "date": "2024-11-27",
+   "long": "14:26",
+   "teaches": "Free kit of its maker: upgrades as table rows, reset layers",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V63",
+   "group": "Made with AI",
+   "title": "How My 100 Player AI Roblox Game Made 2,000,000 Robux (NO BULLSH*T)",
+   "link": "https://www.youtube.com/watch?v=KoGT6LokHBE",
+   "channel": "Tap",
+   "date": "2026-11-09",
+   "long": "23:51",
+   "teaches": "100 players, 1.9M Robux: older audience, fading winner made better, 100 thumbnails",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:06",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=186s",
+     "subject": "The idea"
+    },
+    {
+     "at": "04:38",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=278s",
+     "subject": "The idea"
+    },
+    {
+     "at": "06:11",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=371s",
+     "subject": "The idea"
+    },
+    {
+     "at": "11:30",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=690s",
+     "subject": "The idea"
+    },
+    {
+     "at": "13:02",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=782s",
+     "subject": "The idea"
+    },
+    {
+     "at": "14:32",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=872s",
+     "subject": "Interface"
+    },
+    {
+     "at": "16:34",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=994s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "19:06",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=1146s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "20:37",
+     "link": "https://www.youtube.com/watch?v=KoGT6LokHBE&t=1237s",
+     "subject": "Getting seen"
+    }
+   ]
+  },
+  {
+   "id": "V64",
+   "group": "Made with AI",
+   "title": "Can AI Make an Entire Roblox Incremental Game? (Art, 3D Models, Code)",
+   "link": "https://www.youtube.com/watch?v=RNnUqomUaII",
+   "channel": "SyphoDev",
+   "date": "2026-09-26",
+   "long": "19:13",
+   "teaches": "One skill per craft, research before the idea, honest failures (dark map, empty plots)",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=242s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "06:05",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=365s",
+     "subject": "The idea"
+    },
+    {
+     "at": "08:11",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=491s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "12:15",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=735s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "13:18",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=798s",
+     "subject": "Interface"
+    },
+    {
+     "at": "15:19",
+     "link": "https://www.youtube.com/watch?v=RNnUqomUaII&t=919s",
+     "subject": "Light and atmosphere"
+    }
+   ]
+  },
+  {
+   "id": "V65",
+   "group": "Made with AI",
+   "title": "I Built a Roblox RPG That ISN'T AI Slop (Here's How)",
+   "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4",
+   "channel": "SuperBullet",
+   "date": "2026-11-07",
+   "long": "18:11",
+   "teaches": "RPG from one fight outward; fresh-save test finds the blocked quest",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=0s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=61s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=242s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=302s",
+     "subject": "Interface"
+    },
+    {
+     "at": "07:02",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=422s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "14:04",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=844s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "15:04",
+     "link": "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=904s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V66",
+   "group": "Made with AI",
+   "title": "How to Make A Roblox Game Using AI (Full Course)",
+   "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI",
+   "channel": "TheDevKing",
+   "date": "2026-12-16",
+   "long": "35:50",
+   "teaches": "Ten steps from tools to publishing, with all errors on camera",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=181s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "03:46",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=226s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "05:46",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=346s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "09:50",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=590s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "12:50",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=770s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "15:06",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=906s",
+     "subject": "Interface"
+    },
+    {
+     "at": "18:52",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1132s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "20:23",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1223s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "26:27",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1587s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "28:47",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1727s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "31:02",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1862s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "31:47",
+     "link": "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=1907s",
+     "subject": "Numbers inside the game: economy and balance"
+    }
+   ]
+  },
+  {
+   "id": "V67",
+   "group": "Made with AI",
+   "title": "AI Built My Roblox Game in 2 Hours — It Made $1,000 in 7 Days",
+   "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc",
+   "channel": "Sanji Nai-Chien",
+   "date": "2026-12-10",
+   "long": "22:22",
+   "teaches": "Three passes and a video plan; income claims not confirmed by public data",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "05:20",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=320s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "07:37",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=457s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "11:31",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=691s",
+     "subject": "Money"
+    },
+    {
+     "at": "12:16",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=736s",
+     "subject": "The first minute"
+    },
+    {
+     "at": "17:00",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=1020s",
+     "subject": "Getting seen"
+    },
+    {
+     "at": "18:19",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=1099s",
+     "subject": "Interface"
+    },
+    {
+     "at": "19:04",
+     "link": "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=1144s",
+     "subject": "The first minute"
+    }
+   ]
+  },
+  {
+   "id": "V68",
+   "group": "Made with AI",
+   "title": "How to make a game using AI on Roblox",
+   "link": "https://www.youtube.com/watch?v=XsY8xhluuZM",
+   "channel": "Roblox Creators",
+   "date": "2026-06-11",
+   "long": "11:18",
+   "teaches": "Roblox staff: plan in testable chunks, ask the assistant to teach",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=XsY8xhluuZM&t=242s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "07:02",
+     "link": "https://www.youtube.com/watch?v=XsY8xhluuZM&t=422s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V69",
+   "group": "Made with AI",
+   "title": "I Tested Every Roblox AI",
+   "link": "https://www.youtube.com/watch?v=MBRNAqkDEFA",
+   "channel": "Duckable",
+   "date": "2026-09-12",
+   "long": "21:17",
+   "teaches": "The only unpaid comparison found: four tools and Claude build the same card shop",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=MBRNAqkDEFA&t=0s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "14:08",
+     "link": "https://www.youtube.com/watch?v=MBRNAqkDEFA&t=848s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V70",
+   "group": "Building and light",
+   "title": "MASTER Roblox Lighting With This Video",
+   "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M",
+   "channel": "Ice Guy",
+   "date": "2026-08-08",
+   "long": "34:41",
+   "teaches": "Every lighting setting with values: realistic, night, interior, horror, cartoon",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=0s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "04:02",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=242s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "11:07",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=667s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "12:07",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=727s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "13:09",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=789s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "16:10",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=970s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "18:10",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1090s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "21:10",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1270s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "22:11",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1331s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "25:11",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1511s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "30:15",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1815s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "32:17",
+     "link": "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=1937s",
+     "subject": "Light and atmosphere"
+    }
+   ]
+  },
+  {
+   "id": "V71",
+   "group": "Building and light",
+   "title": "How I Do Lighting & Atmosphere in Roblox",
+   "link": "https://www.youtube.com/watch?v=UlvSrWHESwA",
+   "channel": "RingWorld Studio",
+   "date": "2026-02-07",
+   "long": "12:14",
+   "teaches": "One valley by day, at night and in rain, with sound; place open for copying",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=UlvSrWHESwA&t=61s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=UlvSrWHESwA&t=121s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "06:05",
+     "link": "https://www.youtube.com/watch?v=UlvSrWHESwA&t=365s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "08:08",
+     "link": "https://www.youtube.com/watch?v=UlvSrWHESwA&t=488s",
+     "subject": "Light and atmosphere"
+    }
+   ]
+  },
+  {
+   "id": "V72",
+   "group": "Building and light",
+   "title": "How To Make a Fisch Style Map In Roblox Studio",
+   "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE",
+   "channel": "Kingkade 3D",
+   "date": "2026-05-14",
+   "long": "52:59",
+   "teaches": "A low-poly island from eight octagons, six rocks, three bushes, four trees; layer trick for grass",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=0s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=61s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "04:06",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=246s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "12:07",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=727s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "13:09",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=789s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "16:00",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=960s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "16:11",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=971s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "21:04",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=1264s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "23:05",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=1385s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "24:06",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=1446s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "25:07",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=1507s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "34:10",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=2050s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "35:10",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=2110s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "37:12",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=2232s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "48:18",
+     "link": "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=2898s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V73",
+   "group": "Building and light",
+   "title": "10 Building Tip You Need To Know In Roblox Studio",
+   "link": "https://www.youtube.com/watch?v=J57CWAn7-34",
+   "channel": "Kingkade 3D",
+   "date": "2026-06-13",
+   "long": "10:27",
+   "teaches": "Ten building rules shown on four maps",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=0s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=61s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=121s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "03:02",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=182s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "04:03",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=243s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "05:03",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=303s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "07:04",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=424s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "08:05",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=485s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "09:06",
+     "link": "https://www.youtube.com/watch?v=J57CWAn7-34&t=546s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V74",
+   "group": "Building and light",
+   "title": "How to polish your environment on Roblox",
+   "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ",
+   "channel": "Roblox Creators",
+   "date": "2025-08-12",
+   "long": "14:55",
+   "teaches": "Official polish pass: grey props swapped by the Assistant, second ground colour, smoke, mist, sand, fireflies with values, wind",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:01",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=61s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "05:04",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=304s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "06:06",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=366s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "08:08",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=488s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "10:09",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=609s",
+     "subject": "Light and atmosphere"
+    },
+    {
+     "at": "12:14",
+     "link": "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=734s",
+     "subject": "Light and atmosphere"
+    }
+   ]
+  },
+  {
+   "id": "V75",
+   "group": "Building and light",
+   "title": "How to graybox on Roblox",
+   "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ",
+   "channel": "Roblox Creators",
+   "date": "2025-06-30",
+   "long": "12:19",
+   "teaches": "Official greybox lesson: folders, silhouettes, sight lines, room for the camera, a bad, a middling and a good example",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=0s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "03:31",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=211s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "04:32",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=272s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "05:38",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=338s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "07:39",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=459s",
+     "subject": "Maps: from grey blocks to a place"
+    },
+    {
+     "at": "09:39",
+     "link": "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=579s",
+     "subject": "Maps: from grey blocks to a place"
+    }
+   ]
+  },
+  {
+   "id": "V76",
+   "group": "UI",
+   "title": "The Greatest Cartoony UI Tutorial on Roblox (w/ Figma)",
+   "link": "https://www.youtube.com/watch?v=z16zs2v-FNI",
+   "channel": "Kek",
+   "date": "2026-02-26",
+   "long": "41:53",
+   "teaches": "Cartoon inventory window layer by layer",
+   "value": "A",
+   "minutes": []
+  },
+  {
+   "id": "V77",
+   "group": "UI",
+   "title": "Make Your Roblox UI Look 10x Better",
+   "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY",
+   "channel": "Develuper",
+   "date": "2026-08-21",
+   "long": "7:03",
+   "teaches": "A good button and a shop window in seven minutes, export to Studio",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:01",
+     "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=121s",
+     "subject": "Interface"
+    },
+    {
+     "at": "03:01",
+     "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=181s",
+     "subject": "Interface"
+    },
+    {
+     "at": "04:01",
+     "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=241s",
+     "subject": "Interface"
+    },
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=302s",
+     "subject": "Interface"
+    },
+    {
+     "at": "06:06",
+     "link": "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=366s",
+     "subject": "Interface"
+    }
+   ]
+  },
+  {
+   "id": "V78",
+   "group": "UI",
+   "title": "How to style your UI on Roblox",
+   "link": "https://www.youtube.com/watch?v=_k1ea0OIKaU",
+   "channel": "Roblox Creators",
+   "date": "2025-05-22",
+   "long": "8:35",
+   "teaches": "Official: style sheets, tokens and themes, one place for all colours",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:02",
+     "link": "https://www.youtube.com/watch?v=_k1ea0OIKaU&t=122s",
+     "subject": "Interface"
+    },
+    {
+     "at": "05:03",
+     "link": "https://www.youtube.com/watch?v=_k1ea0OIKaU&t=303s",
+     "subject": "Interface"
+    }
+   ]
+  },
+  {
+   "id": "V79",
+   "group": "VFX",
+   "title": "How to Learn Roblox Aura VFX in 1 Hour",
+   "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw",
+   "channel": "Twist VFX",
+   "date": "2026-03-01",
+   "long": "41:46",
+   "teaches": "Particle properties one by one, then an aura in seven layers, with values",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "03:02",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=182s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "09:05",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=545s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "12:10",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=730s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "14:12",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=852s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "17:13",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=1033s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "21:17",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=1277s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "23:17",
+     "link": "https://www.youtube.com/watch?v=u2o-wHKDlpw&t=1397s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V80",
+   "group": "VFX",
+   "title": "The RIGHT Way to Use VFX in Roblox",
+   "link": "https://www.youtube.com/watch?v=rn7CLHjaaKM",
+   "channel": "Develuper",
+   "date": "2026-11-18",
+   "long": "9:37",
+   "teaches": "Effects on the client, relayed by the server: laser and transformation",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "01:03",
+     "link": "https://www.youtube.com/watch?v=rn7CLHjaaKM&t=63s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "04:04",
+     "link": "https://www.youtube.com/watch?v=rn7CLHjaaKM&t=244s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V81",
+   "group": "Vietnamese",
+   "title": "Kinh tế học của game Roblox",
+   "link": "https://www.youtube.com/watch?v=T-_O3INYXC4",
+   "channel": "Lóng",
+   "date": "2026-12-19",
+   "long": "15:59",
+   "teaches": "Roblox as an economy, for adults",
+   "value": "C",
+   "minutes": [
+    {
+     "at": "14:05",
+     "link": "https://www.youtube.com/watch?v=T-_O3INYXC4&t=845s",
+     "subject": "The idea"
+    }
+   ]
+  },
+  {
+   "id": "V82",
+   "group": "Vietnamese",
+   "title": "TÔI TỰ TẠO RA GAME STEAL AN EGG BẰNG AI GIỐNG BẢN GỐC 99% TRONG ROBLOX",
+   "link": "https://www.youtube.com/watch?v=8mrw3bh697g",
+   "channel": "LongMG02",
+   "date": "2026-11-21",
+   "long": "11:46",
+   "teaches": "Copying a hit with an assistant in Vietnamese: how people really ask",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=8mrw3bh697g&t=0s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "08:07",
+     "link": "https://www.youtube.com/watch?v=8mrw3bh697g&t=487s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "09:07",
+     "link": "https://www.youtube.com/watch?v=8mrw3bh697g&t=547s",
+     "subject": "Numbers inside the game: economy and balance"
+    }
+   ]
+  },
+  {
+   "id": "V83",
+   "group": "Vietnamese",
+   "title": "Liệu tôi có thể làm 1 game Roblox nổi tiếng trong 7 ngày? (Không)",
+   "link": "https://www.youtube.com/watch?v=sNssvOUDw1I",
+   "channel": "Dapeaker",
+   "date": "2026-05-07",
+   "long": "9:40",
+   "teaches": "Seven-day clicker, hand-coded, feature by feature",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:02",
+     "link": "https://www.youtube.com/watch?v=sNssvOUDw1I&t=122s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "03:02",
+     "link": "https://www.youtube.com/watch?v=sNssvOUDw1I&t=182s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "05:06",
+     "link": "https://www.youtube.com/watch?v=sNssvOUDw1I&t=306s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "06:07",
+     "link": "https://www.youtube.com/watch?v=sNssvOUDw1I&t=367s",
+     "subject": "Numbers inside the game: economy and balance"
+    },
+    {
+     "at": "07:07",
+     "link": "https://www.youtube.com/watch?v=sNssvOUDw1I&t=427s",
+     "subject": "Money"
+    }
+   ]
+  },
+  {
+   "id": "V84",
+   "group": "Vietnamese",
+   "title": "MÌNH ĐÃ LÀM GAME ROBLOX TRONG VÒNG 7 NGÀY VỚI 0 KINH NGHIỆM",
+   "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4",
+   "channel": "ngoac",
+   "date": "2024-12-07",
+   "long": "10:12",
+   "teaches": "Seven days without experience: maze horror from ready parts, viewers as co-authors",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=120s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "03:00",
+     "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=180s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "04:00",
+     "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=240s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "05:01",
+     "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=301s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "07:02",
+     "link": "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=422s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V85",
+   "group": "Vietnamese",
+   "title": "Thử Làm game Thủ Thành trong Roblox",
+   "link": "https://www.youtube.com/watch?v=yr54jaVLIAA",
+   "channel": "RammusVN",
+   "date": "2026-09-19",
+   "long": "9:06",
+   "teaches": "Tower defence in local colours: a phở restaurant, a delivery rider as tower",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "01:02",
+     "link": "https://www.youtube.com/watch?v=yr54jaVLIAA&t=62s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "03:31",
+     "link": "https://www.youtube.com/watch?v=yr54jaVLIAA&t=211s",
+     "subject": "Vietnamese creators"
+    }
+   ]
+  },
+  {
+   "id": "V86",
+   "group": "Vietnamese",
+   "title": "60 Ngày hồi sinh trò chơi Roblox Thất Bại của tôi",
+   "link": "https://www.youtube.com/watch?v=PxBBla_Nxmw",
+   "channel": "Poboro",
+   "date": "2025-10-11",
+   "long": "3:50",
+   "teaches": "Hide and seek rebuilt in six round modules; safe teleport for slow phones",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=PxBBla_Nxmw&t=0s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=PxBBla_Nxmw&t=120s",
+     "subject": "What the films show per kind of game"
+    }
+   ]
+  },
+  {
+   "id": "V87",
+   "group": "Vietnamese",
+   "title": "Roblox Scripting #0 Cách Tạo Game - Điều Kiện Để Đăng Được Game!",
+   "link": "https://www.youtube.com/watch?v=J7RAS5VG28w",
+   "channel": "Gà Làm Game",
+   "date": "2026-04-24",
+   "long": "9:09",
+   "teaches": "What must be set before a game can be public in 2026: group, age, products",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=J7RAS5VG28w&t=0s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "05:03",
+     "link": "https://www.youtube.com/watch?v=J7RAS5VG28w&t=303s",
+     "subject": "Where beginners get stuck"
+    }
+   ]
+  },
+  {
+   "id": "V88",
+   "group": "Vietnamese",
+   "title": "Những gì tôi biết về Roblox Studio",
+   "link": "https://www.youtube.com/watch?v=ns_z2sOZXus",
+   "channel": "Dapeaker",
+   "date": "2026-05-11",
+   "long": "8:50",
+   "teaches": "Tour of the new Studio in Vietnamese",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V89",
+   "group": "Vietnamese",
+   "title": "Mình Dùng \"AI\" Làm Game Roblox Để Thành \"Tỷ Phú\"",
+   "link": "https://www.youtube.com/watch?v=u61JQJSKh4I",
+   "channel": "Haros Gaming",
+   "date": "2026-12-16",
+   "long": "10:30",
+   "teaches": "A creator who cannot read code directs two assistants in Vietnamese by pictures; a showroom, not yet a game",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "02:03",
+     "link": "https://www.youtube.com/watch?v=u61JQJSKh4I&t=123s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "06:07",
+     "link": "https://www.youtube.com/watch?v=u61JQJSKh4I&t=367s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "08:07",
+     "link": "https://www.youtube.com/watch?v=u61JQJSKh4I&t=487s",
+     "subject": "Making games with AI: what the films prove"
+    },
+    {
+     "at": "09:07",
+     "link": "https://www.youtube.com/watch?v=u61JQJSKh4I&t=547s",
+     "subject": "Making games with AI: what the films prove"
+    }
+   ]
+  },
+  {
+   "id": "V90",
+   "group": "Vietnamese",
+   "title": "Tôi TỰ LÀM Steal An Egg Của Riêng Mình Và Nó Còn HAY HƠN Bản Gốc..",
+   "link": "https://www.youtube.com/watch?v=hjwneT5M_28",
+   "channel": "Noxuss Gaming",
+   "date": "2026-09-28",
+   "long": "16:39",
+   "teaches": "Built-in Assistant and ready kits: where a layman gets stuck, kits that fight each other",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "04:03",
+     "link": "https://www.youtube.com/watch?v=hjwneT5M_28&t=243s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "05:03",
+     "link": "https://www.youtube.com/watch?v=hjwneT5M_28&t=303s",
+     "subject": "Where beginners get stuck"
+    },
+    {
+     "at": "13:11",
+     "link": "https://www.youtube.com/watch?v=hjwneT5M_28&t=791s",
+     "subject": "Vietnamese creators"
+    },
+    {
+     "at": "15:13",
+     "link": "https://www.youtube.com/watch?v=hjwneT5M_28&t=913s",
+     "subject": "Vietnamese creators"
+    }
+   ]
+  },
+  {
+   "id": "V91",
+   "group": "Animation",
+   "title": "Roblox ANIMATION Guide #1 - Moon Animator (2026)",
+   "link": "https://www.youtube.com/watch?v=267aFypaeWU",
+   "channel": "Nisky",
+   "date": "2025-10-28",
+   "long": "12:07",
+   "teaches": "Moon Animator from zero: anticipation, whole body, easing, export",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "02:00",
+     "link": "https://www.youtube.com/watch?v=267aFypaeWU&t=120s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "04:00",
+     "link": "https://www.youtube.com/watch?v=267aFypaeWU&t=240s",
+     "subject": "Effects, animation, models, sound"
+    },
+    {
+     "at": "05:02",
+     "link": "https://www.youtube.com/watch?v=267aFypaeWU&t=302s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V92",
+   "group": "Animation",
+   "title": "Roblox Animation in Blender: Full Beginner Guide 2026",
+   "link": "https://www.youtube.com/watch?v=eg6COxaPCyo",
+   "channel": "Nisky",
+   "date": "2025-11-18",
+   "long": "7:45",
+   "teaches": "Free rig in Blender, automatic easing, in-between poses, overshoot, back to Studio",
+   "value": "B",
+   "minutes": []
+  },
+  {
+   "id": "V93",
+   "group": "Blender",
+   "title": "The ULTIMATE Blender Modeling Guide for Noobs! (Make Assets For Games!)",
+   "link": "https://www.youtube.com/watch?v=W337AL7n3dc",
+   "channel": "SmartyRBX",
+   "date": "2025-01-12",
+   "long": "34:20",
+   "teaches": "First tree: extrude, remesh, palette texture, export",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "24:19",
+     "link": "https://www.youtube.com/watch?v=W337AL7n3dc&t=1459s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V94",
+   "group": "Sound",
+   "title": "How to make natural sounds on Roblox",
+   "link": "https://www.youtube.com/watch?v=B3bZHRfnwdo",
+   "channel": "Roblox Creators",
+   "date": "2026-12-18",
+   "long": "2:56",
+   "teaches": "Official, five days old: footsteps and landings that match animation and material",
+   "value": "A",
+   "minutes": [
+    {
+     "at": "00:00",
+     "link": "https://www.youtube.com/watch?v=B3bZHRfnwdo&t=0s",
+     "subject": "Effects, animation, models, sound"
+    }
+   ]
+  },
+  {
+   "id": "V95",
+   "group": "Method and mood (not Roblox lessons)",
+   "title": "I Spent 12 Days Making a Game With Claude... I Almost Quit",
+   "link": "https://www.youtube.com/watch?v=gxeMisB4J9E",
+   "channel": "Clydiie",
+   "date": "2026-11-12",
+   "long": "12:34",
+   "teaches": "One fight built in three other engines with an assistant: capsules first, a picture to aim at, one change at a time",
+   "value": "B",
+   "minutes": [
+    {
+     "at": "01:00",
+     "link": "https://www.youtube.com/watch?v=gxeMisB4J9E&t=60s",
+     "subject": "The order in which good makers work"
+    },
+    {
+     "at": "04:07",
+     "link": "https://www.youtube.com/watch?v=gxeMisB4J9E&t=247s",
+     "subject": "Feel: what makes an action pleasant"
+    },
+    {
+     "at": "07:33",
+     "link": "https://www.youtube.com/watch?v=gxeMisB4J9E&t=453s",
+     "subject": "Feel: what makes an action pleasant"
+    }
+   ]
+  },
+  {
+   "id": "V96",
+   "group": "Method and mood (not Roblox lessons)",
+   "title": "I just figured out how ALL ROBLOX games make their MAPS...",
+   "link": "https://www.youtube.com/watch?v=wmB8BW4y5EA",
+   "channel": "DatBoiEle",
+   "date": "2026-04-23",
+   "long": "8:26",
+   "teaches": "Building with bought assets (advert); read for its comments on bans",
+   "value": "C",
+   "minutes": []
+  },
+  {
+   "id": "V97",
+   "group": "Method and mood (not Roblox lessons)",
+   "title": "Why Roblox Developers Are The LAZIEST Beings On Earth...",
+   "link": "https://www.youtube.com/watch?v=E43sfIqv_uI",
+   "channel": "TechyOP",
+   "date": "2026-10-30",
+   "long": "11:23",
+   "teaches": "Commentary on AI made hits; read for what players write under it",
+   "value": "C",
+   "minutes": []
+  }
+ ]
+}
