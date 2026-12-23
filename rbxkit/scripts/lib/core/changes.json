@@ -1,0 +1,6 @@
+{
+  "about": "What a new version of the kit asks of a project. rbx renew shows the entries between the version of the project and the installed one, oldest first. say: what is different. do: what the assistant has to change in files outside of the Kit folders; leave it out when nothing is to be done.",
+  "changes": [
+    { "version": "1.0.0", "say": "The first version." }
+  ]
+}

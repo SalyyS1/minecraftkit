@@ -1,0 +1,78 @@
+{
+  "name": "rbxkit",
+  "version": "1.0.0",
+  "description": "Make a Roblox game by talking with an AI assistant: idea, world, code, looks, sound, tests, release. Independent, not affiliated with Roblox Corporation.",
+  "mcpName": "io.github.SalyyS1/rbxkit",
+  "type": "module",
+  "bin": {
+    "rbxkit": "npm/bin/rbxkit.mjs"
+  },
+  "files": [
+    "kit.json",
+    "SKILL.md",
+    "skills",
+    "commands",
+    "references",
+    "scripts",
+    "core",
+    "world",
+    "styles",
+    "template",
+    "games",
+    "features",
+    "data",
+    "npm/bin",
+    "npm/lib",
+    "README.md",
+    "README.vi.md",
+    "LICENSE",
+    "LICENSE-ASSETS",
+    "NOTICE.md",
+    "CREDITS.md",
+    "!scripts/check-kit.mjs",
+    "!core/**/*.test.luau",
+    "!world/demos/**",
+    "!world/docs/**",
+    "!world/examples/**",
+    "!world/tests/**",
+    "!games/*/.rbxkit/**",
+    "!games/*/gen/**",
+    "!games/*/out/**",
+    "!games/*/release/**",
+    "!**/*.tmp",
+    "!**/*.log"
+  ],
+  "scripts": {
+    "check": "node scripts/check-kit.mjs",
+    "test": "node tests/run.mjs",
+    "prepublishOnly": "node scripts/check-kit.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "roblox",
+    "luau",
+    "game-development",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor",
+    "mcp-server"
+  ],
+  "author": "SalyVn / Salyyy",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SalyyS1/minecraftkit.git",
+    "directory": "rbxkit"
+  },
+  "bugs": {
+    "url": "https://github.com/SalyyS1/minecraftkit/issues"
+  },
+  "homepage": "https://github.com/SalyyS1/minecraftkit/tree/main/rbxkit#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  }
+}

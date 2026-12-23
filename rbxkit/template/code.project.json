@@ -1,0 +1,13 @@
+{
+	"name": "{{title}} (code only)",
+	"servePort": 34872,
+	"emitLegacyScripts": false,
+	"globIgnorePaths": ["**/*.test.luau", "**/*.md"],
+	"tree": {
+		"$className": "DataModel",
+		"$ignoreUnknownInstances": true,
+		"ReplicatedFirst": { "$path": "src/ReplicatedFirst", "$ignoreUnknownInstances": true },
+		"ReplicatedStorage": { "$path": "src/ReplicatedStorage", "$ignoreUnknownInstances": true },
+		"ServerScriptService": { "$path": "src/ServerScriptService", "$ignoreUnknownInstances": true }
+	}
+}

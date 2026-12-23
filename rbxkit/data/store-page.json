@@ -1,0 +1,147 @@
+{
+  "about": "What the page of a game on Roblox needs: name, text, genre, pictures, film, and what the questionnaire about the content asks. rbx ship checks with it. \"rule\" names a fact in data/platform-rules.json, \"from\" a source below, \"own\" marks a rule of the kit that no official page states.",
+  "read": "2026-12-23",
+  "sources": {
+    "genres": "https://create.roblox.com/docs/production/publishing/experience-genres (page of 18 December 2026)",
+    "texts": "https://create.roblox.com/docs/production/publishing/descriptions (page of 18 December 2026; Roblox calls these guidelines experimental)",
+    "pictures": "https://create.roblox.com/docs/production/publishing/thumbnails (page of 18 December 2026)",
+    "icons": "https://create.roblox.com/docs/production/publishing/experience-icons (page of 18 December 2026)",
+    "ratings": "https://create.roblox.com/docs/production/promotion/content-ratings (page of 18 December 2026)",
+    "brand": "https://en.help.roblox.com/hc/en-us/articles/115001708126 (help page, compare it in a browser)",
+    "found": "https://create.roblox.com/docs/discovery-faq (page of 18 December 2026)"
+  },
+  "name": {
+    "goal": "Two to four words that say what one does, easy to type and to say to a friend.",
+    "words": [1, 5],
+    "characters": { "good": 26, "most": 50, "own": "No official page names a length. Longer names are cut on small tiles." },
+    "bad": [
+      { "find": "\\brob\\s?lox|\\bblox|\\brblx\\b", "say": "The name uses the word Roblox or Blox. Those names belong to Roblox.", "from": "brand" },
+      { "find": "robux|\\bfree\\b|\\bgifts?\\b|giveaway|\\bprizes?\\b", "say": "The name promises Robux or gifts. Such games get less reach.", "rule": "page.no-gifts" },
+      { "find": "hang\\s?-?out|\\bvibe|\\bchill(ing)?\\b|\\bvoice chat\\b|\\bsocial\\b", "say": "The name sounds like a place for meeting and talking. The word alone can make the game 16 and older.", "rule": "rating.hangout-word" },
+      { "find": "https?:|www\\.|\\.com\\b|\\.gg\\b|discord|youtube|tiktok", "say": "The name leads out of Roblox. That is not allowed." }
+    ],
+    "look": [
+      { "find": "[\\[(【](upd|update|new|2x|x2|x\\d|alpha|beta|release|sale|event)[^\\])】]*[\\])】]", "say": "A tag in brackets makes the game look like all others. Keep it for an event that really runs.", "own": true },
+      { "find": "^\\s*\\+\\d", "say": "Names that begin with +1 look like the copy of a copy.", "own": true },
+      { "find": "\\p{Extended_Pictographic}", "say": "Signs like stars and fire do not say what one does.", "own": true },
+      { "find": "\\b(best|ultimate|amazing|epic|insane|crazy|super|mega|official|the real)\\b", "say": "Praise in the name says nothing about the game.", "own": true },
+      { "find": "\\bsimulator\\b", "say": "\"Simulator\" stands in thousands of names. The thing one does is stronger.", "own": true }
+    ]
+  },
+  "text": {
+    "goal": "First sentence: what one does, in at most 160 characters. Second: with whom, or what is special. Then three short lines about what there is to do. No praise, no list of keys, no hashtags.",
+    "parts": ["the first sentence says what one does", "what makes it different", "three things to do or to reach", "alone or with friends, on which devices", "last: what is new, only when something is new"],
+    "bad": [
+      { "find": "\\bfree\\s+(robux|ugc|items?)|robux\\s+(giveaway|prize)", "say": "The text promises Robux or gifts.", "rule": "page.no-gifts" },
+      { "find": "hang\\s?-?out|\\bvibe\\b|chill (place|spot|with)", "say": "The text calls the game a place for meeting. Roblox then rates it 16 and older.", "rule": "rating.hangout-word" },
+      { "find": "https?:|www\\.|\\.com\\b|\\.gg\\b|discord|tiktok", "say": "Links and other networks do not belong into the text. Social links have their own field on the page." },
+      { "find": "\\b(dating|girlfriend|boyfriend|sexy|kiss)\\b", "say": "Words about dating are forbidden on Roblox.", "from": "ratings" }
+    ],
+    "look": [
+      { "find": "(^|\\s)#\\w", "say": "Hashtags do nothing for the ranking and take room.", "from": "texts" },
+      { "find": "\\bWASD\\b|press\\s+[A-Z]\\b|left click|controls?:", "say": "The keys belong into the game, not into the text.", "from": "texts" },
+      { "find": "^\\s*welcome\\b", "say": "\"Welcome to\" wastes the most important words. Begin with what one does.", "own": true },
+      { "find": "\\b(best|ultimate|amazing|epic|insane|#1|number one|most popular|addictive)\\b", "say": "Praise does not say what the game is.", "own": true },
+      { "find": "like (and|&) favou?rite|don'?t forget to like|thumbs up", "say": "Asking for likes makes a game look cheap.", "own": true }
+    ]
+  },
+  "brands": {
+    "about": "Names that belong to others. \"sure\": anywhere in a name or text. \"whole\": only when the name is exactly this, because the words are ordinary.",
+    "sure": ["pokemon", "pikachu", "naruto", "one piece", "luffy", "dragon ball", "goku", "jujutsu", "demon slayer", "attack on titan", "blue lock", "solo leveling", "chainsaw man", "my hero academia", "hunter x hunter", "minecraft", "fortnite", "among us", "five nights at freddy", "fnaf", "poppy playtime", "huggy wuggy", "squid game", "harry potter", "hogwarts", "star wars", "marvel", "avengers", "spider-man", "spiderman", "batman", "superman", "disney", "nintendo", "super mario", "zelda", "sonic the hedgehog", "hello kitty", "sanrio", "barbie", "lego", "peppa pig", "paw patrol", "spongebob", "minions", "godzilla", "stranger things", "kpop demon hunters", "labubu", "genshin", "valorant", "league of legends", "call of duty", "gta", "skibidi", "ferrari", "lamborghini", "mcdonald", "coca cola", "nike", "adidas", "doraemon", "conan", "liên quân", "blox fruits", "adopt me", "brookhaven", "grow a garden", "steal a brainrot", "99 nights in the forest", "murder mystery", "pet simulator", "tower of hell", "bee swarm", "dress to impress", "blade ball", "king legacy", "plants vs brainrots", "dead rails"],
+    "whole": ["doors", "rivals", "arsenal", "jailbreak", "frozen", "bleach", "fisch", "forsaken", "pressure", "evade", "bluey", "doom", "roblox"]
+  },
+  "genres": {
+    "from": "genres", "rule": "page.genre-days",
+    "list": {
+      "Action": ["Battlegrounds & Fighting", "Music & Rhythm", "Open World Action"],
+      "Adventure": ["Exploration", "Scavenger Hunt", "Story"],
+      "Education": [],
+      "Entertainment": ["Music & Audio", "Showcase & Hub", "Video"],
+      "Obby & platformer": ["Classic Obby", "Runner", "Tower Obby"],
+      "Party & casual": ["Childhood Game", "Coloring & Drawing", "Minigame", "Quiz"],
+      "Puzzle": ["Escape Room", "Match & Merge", "Word"],
+      "RPG": ["Action RPG", "Open World & Survival RPG", "Turn-based RPG"],
+      "Roleplay & avatar sim": ["Animal Sim", "Dress Up", "Life", "Morph Roleplay", "Pet Care"],
+      "Shooter": ["Battle Royale", "Deathmatch Shooter", "PvE Shooter"],
+      "Shopping": ["Avatar Shopping"],
+      "Simulation": ["Idle", "Incremental Simulator", "Physics Sim", "Sandbox", "Tycoon", "Vehicle Sim"],
+      "Social": [],
+      "Sports & racing": ["Racing", "Sports"],
+      "Strategy": ["Board & Card Games", "Tower Defense"],
+      "Survival": ["1 vs All", "Escape"],
+      "Utility & other": []
+    },
+    "kinds": {
+      "obby": ["Obby & platformer", "Classic Obby"], "tycoon": ["Simulation", "Tycoon"], "collector": ["Simulation", "Incremental Simulator"], "clicker": ["Simulation", "Incremental Simulator"],
+      "rng": ["Simulation", "Incremental Simulator"], "garden": ["Simulation", "Idle"], "fishing": ["Simulation", ""], "mining": ["Simulation", "Incremental Simulator"], "pets": ["Roleplay & avatar sim", "Pet Care"],
+      "steal": ["Simulation", ""], "tower-defence": ["Strategy", "Tower Defense"], "dungeon": ["RPG", "Action RPG"], "rpg": ["RPG", "Action RPG"], "cultivation": ["RPG", "Action RPG"], "training": ["Simulation", "Incremental Simulator"],
+      "fighting": ["Action", "Battlegrounds & Fighting"], "shooter": ["Shooter", "Deathmatch Shooter"], "battle-royale": ["Shooter", "Battle Royale"], "survival": ["RPG", "Open World & Survival RPG"], "journey": ["Adventure", "Exploration"],
+      "horror": ["Survival", "Escape"], "hidden-roles": ["Survival", "1 vs All"], "hide-and-seek": ["Party & casual", "Childhood Game"], "party": ["Party & casual", "Minigame"], "racing": ["Sports & racing", "Racing"], "sports": ["Sports & racing", "Sports"],
+      "restaurant": ["Simulation", "Tycoon"], "town": ["Roleplay & avatar sim", "Life"], "fashion": ["Roleplay & avatar sim", "Dress Up"], "building": ["Simulation", "Sandbox"], "puzzle": ["Puzzle", ""], "quiz": ["Party & casual", "Quiz"], "story": ["Adventure", "Story"], "escape-room": ["Puzzle", "Escape Room"], "rhythm": ["Action", "Music & Rhythm"], "drawing": ["Party & casual", "Coloring & Drawing"], "physics": ["Simulation", "Physics Sim"], "strategy": ["Strategy", ""], "board": ["Strategy", "Board & Card Games"], "grow": ["Simulation", "Incremental Simulator"], "hangout": ["Social", ""]
+    }
+  },
+  "pictures": {
+    "never": {
+      "from": "pictures",
+      "list": ["heavy blood, also cartoon blood", "violent contact, a gun pointed at the viewer or at a figure, a crosshair", "disfigured figures, organs, bleeding eyes, open wounds", "toilets and what belongs to them", "gambling or casino games in use", "weapons in or near schools, hospitals, theatres, offices, arenas, playgrounds", "adverts and claims: 50% off, Free UGC", "anything that is not in the game"]
+    },
+    "icon": { "size": [512, 512], "small": 150, "say": "One face or one object, large, on a calm ground. No words. It must be recognized at 150 pixels." },
+    "four": [
+      { "id": "place", "promise": "Here I want to be.", "take": "The landmark and the way to it from the height of a player, one small figure in the lower third, seen from behind." },
+      { "id": "action", "promise": "This is what I will do.", "take": "The moment in which the main action happens, near, slightly from below, the figure large and not in the middle." },
+      { "id": "friends", "promise": "My friends and I will laugh here.", "take": "Two or three figures who do something together, facing each other, near enough to see the faces." },
+      { "id": "reward", "promise": "This is what I want to reach.", "take": "The best thing of the game, lit, large, one figure looking up at it." }
+    ],
+    "own": "Four pictures that make four different promises. Nothing important in the lowest 15 percent, because the number of players covers it (page.bottom-covered)."
+  },
+  "film": {
+    "seconds": 20,
+    "about": "A film of real play, recorded by the person in Studio (Left Shift + P switches the free camera on during a test) or with the recorder of the computer.",
+    "shots": [
+      { "from": 0, "to": 3, "say": "The best moment of the game, without any lead-in. Most people see only this." },
+      { "from": 3, "to": 8, "say": "The main action three times, each time from another side." },
+      { "from": 8, "to": 13, "say": "What one gets for it: the purchase, the new place, the bigger thing." },
+      { "from": 13, "to": 17, "say": "Two players together." },
+      { "from": 17, "to": 20, "say": "The landmark in good light, the figure runs towards it." }
+    ],
+    "never": ["a voice, voice chat or a song with words", "words of advertising, prices, codes", "scenes, effects or graphics that are not in the game", "real people and places", "a slow start with a logo"],
+    "from": "pictures"
+  },
+  "questions": {
+    "about": "The questions about content, in the order of the form. The first release for 16 and older needs only the first one. \"signs\" are words in the files of the project that speak for a yes; they help to find things, they do not decide.",
+    "from": "ratings",
+    "first": { "ask": "Does the game contain content that is only for adults: strong violence, much realistic blood, alcohol, romantic themes, swearing?", "yes": "Then only players of 18 and older come, and the maker must have shown an identity document.", "rule": "release.one-question" },
+    "list": [
+      { "id": "violence", "ask": "Is anybody or anything hit, shot, slapped or blown up? Whom does it hit: figures that look like people, or others?", "note": "With the normal camera choose both: often and far away, and rarely and close up (rating.camera). Invented world or real one; cartoon or realistic; do the hit vanish or bleed?", "signs": ["sword", "gun", "shoot", "weapon", "TakeDamage", "damage", "punch", "explosion", "bullet", "slash", "kill", "enemy", "arrow"] },
+      { "id": "blood", "ask": "Is there blood, also green or pixelated blood, also without a fight?", "note": "Say how much, and whether it looks real. Much realistic blood is for 18 and older.", "signs": ["blood", "bleed", "gore", "wound"] },
+      { "id": "fear", "ask": "Is there something meant to frighten: monsters, darkness, sudden shocks?", "note": "Scary (monster, tension) or horrifying (jump scare, disfigured face)? Not often, often or very often?", "signs": ["jumpscare", "jump scare", "scare", "monster", "ghost", "horror", "zombie", "scream", "skeleton"] },
+      { "id": "gambling", "ask": "Are there slot machines, roulette, cards for money, bets?", "note": "Playable gambling is forbidden at every age, also with play money (rating.gambling-played). As decoration it means 13 and older.", "signs": ["casino", "slot machine", "roulette", "poker", "blackjack", "gamble", "wager", "betting", "jackpot"] },
+      { "id": "language", "ask": "Do words like damn or stronger ones appear, in texts, names or sounds?", "note": "Strong words are only for 18 and older.", "signs": ["damn", "hell", "crap", "bastard", "shit", "fuck", "stupid"] },
+      { "id": "substances", "ask": "Is there beer, wine, a bar, a cigarette, a drug, or something that looks like one?", "note": "Alcohol means 18 and older. Tobacco and drugs are forbidden. Potions that do not look like drugs are fine.", "signs": ["beer", "wine", "vodka", "alcohol", "drunk", "cigarette", "smoking", "tavern", "liquor"] },
+      { "id": "crude", "ask": "Are there jokes with burps, farts, vomit, pee or poop?", "note": "Name each kind. Mild ones stay mild.", "signs": ["fart", "poop", "burp", "vomit", "puke", "toilet", "pee"] },
+      { "id": "buying", "ask": "Can players buy something with Robux? Is the content of anything bought left to chance?", "note": "Products and passes: yes. Eggs, wheels, luck potions that cost Robux or bought coins: yes to chance, too.", "signs": ["PromptProductPurchase", "PromptGamePassPurchase", "ProcessReceipt", "PromptPurchase", "PromptSubscriptionPurchase", "MarketplaceService"] },
+      { "id": "talking", "ask": "Can players talk or exchange things with each other?", "note": "Nearly always yes, because the chat of Roblox is built in. Blocking, reporting and a watched chat: yes, Roblox brings them.", "signs": ["TextChatService", "TradeRequest"] },
+      { "id": "hangout", "ask": "Is meeting and talking the main thing? Are there closed private rooms such as bedrooms or bathrooms?", "note": "Main thing: 16 and older. With private rooms: 18 and older. Role play with roles and tasks is not a hangout.", "signs": ["hangout", "hang out", "vibe", "sad room"] },
+      { "id": "drawing", "ask": "Can players draw, paint or write something freely that others see?", "note": "16 and older. Building with ready pieces does not count.", "signs": ["EditableImage", "DrawPixels", "WritePixels", "paintbrush", "spray paint", "canvas"] },
+      { "id": "issues", "ask": "Is a subject of the news or of politics or religion the main theme?", "note": "16 and older and hardly recommended. Real tragedies are forbidden.", "signs": ["election", "president", "titanic", "9/11"] },
+      { "id": "captures", "ask": "Can players see pictures or films from other games, or share their own with others inside the game?", "note": "Seeing: 13 and older. Sharing: 16 and older, and the game must ask IsContentSharingAllowed.", "signs": ["CaptureService", "RecommendationService", "PromptShareCapture"] },
+      { "id": "ai", "ask": "Can players talk to an AI in the game?", "note": "Without limit or with memory between visits: 18 and older. The tools with which the game was made do not count (rating.ai-tools-not-asked).", "signs": ["TextGenerator", "GenerateTextAsync", "GenerationService", "openai", "chatgpt"] },
+      { "id": "feed", "ask": "Is there a list that loads by itself without end, or a film that starts by itself?", "note": "Say so in the form.", "signs": ["VideoFrame", "VideoPlayer"] }
+    ]
+  },
+  "safety": {
+    "about": "Ten questions before every release. They come from the reasons for which games disappeared in 2026, as their makers told them in the developer forum. A yes is not forbidden, but it has to be looked at.",
+    "list": [
+      { "id": "free-text", "ask": "Can players write something that others see outside of the chat: signs, names of pets, notes?", "do": "Better leave it out. Otherwise filter it on the server and allow one change a minute (text.signs).", "signs": ["TextBox", "FilterStringAsync"] },
+      { "id": "admin", "ask": "Is a module for admin commands in the game?", "do": "Take it out, or only the newest version, only for the owner, without messages to all.", "signs": ["Adonis", "Kohl", "HD Admin", "HDAdmin", "Cmdr", "BasicAdmin", "AdminCommands"] },
+      { "id": "links", "ask": "Does anything in the game lead out of Roblox?", "do": "Take it out. Social links have their own field on the page.", "signs": ["discord", "youtube.com", "tiktok", "http://", "https://", "patreon"] },
+      { "id": "join-reward", "ask": "Is there a reward for joining a chat server, liking or following?", "do": "Take it out. A game with millions of visits was removed after that.", "signs": ["join our", "like the game", "follow us", "subscribe"] },
+      { "id": "chance", "ask": "Can something with chance be bought, also with coins that cost Robux?", "do": "Show every result with its percentage before the purchase (chance.percent) and ask the platform for each player (chance.ask).", "signs": ["PolicyService", "ArePaidRandomItemsRestricted", "Weight =", "chance"] },
+      { "id": "foreign", "ask": "Are pictures, sounds, models or figures of others inside?", "do": "Each one needs a line in CREDITS.md with its licence. Nothing with a figure or a sign that belongs to somebody.", "signs": ["rbxassetid://"] },
+      { "id": "brands", "ask": "Does a name, a figure or a building copy something known?", "do": "An own name and an own look. Ideas are free, names and pictures are not.", "signs": [] },
+      { "id": "words", "ask": "Do words in the name, the text or the game have a second meaning in English?", "do": "Read them aloud to somebody who grew up with English, or take plainer words.", "signs": [] },
+      { "id": "horror", "ask": "Do pictures of the page or the game show wounds, organs or disfigured faces?", "do": "Not on the page at all. In the game say so in the questionnaire.", "signs": ["organ", "disfigured", "bleeding"] },
+      { "id": "web", "ask": "Does the server talk to other web pages?", "do": "Only when the game needs it. No keys in scripts, use the secrets of Roblox.", "signs": ["RequestAsync", "GetAsync(\"http", "PostAsync", "HttpEnabled"] }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Shop",
+  "say": "a stall where players buy boots, a lantern and spring shoes for the coins of the game",
+  "needs": ["playerdata", "wallet", "net", "ui", "mydata", "shop", "screens/shop"],
+  "server": ["Shop"],
+  "client": ["Screens/Shop"],
+  "messages": { "buy": ["{ from = \"client\", rate = 4, answer = true, args = { Net.id(24) } }", "the player wants this thing; the server knows the price"] },
+  "data": { "coins": ["0", "money of the game"], "things": ["{} :: { [string]: boolean }", "what was bought in the shop, by its id"] },
+  "money": { "coins": "1_000_000_000" },
+  "shares": ["coins"],
+  "buttons": { "Shop": "icon = \"shop\", key = \"B\"" },
+  "after": ["World: put a stall where people pass. In world/make.luau, before w:save():   w:put(\"stall\", { x = 24, z = 30, tag = \"Shop\" })   Whoever stands there can open the shop; without a stall only the button does."]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "RBXKit bridge",
+  "id": "rbxkit-bridge-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"],
+  "networkAccess": { "allowedDomains": ["none"] },
+  "menu": [
+    { "name": "Save this frame for the kit", "command": "save" },
+    { "name": "Bring the styles of the kit", "command": "bring" }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+	"id": "orbit",
+	"title": "Orbit",
+	"say": "White hull plates with one large round corner, signal orange, small technical marks. For rounds and hidden roles.",
+	"fonts": {
+		"title": { "family": "Michroma", "grow": 0.72, "upper": true },
+		"button": { "family": "BuilderSans", "weight": "Bold", "grow": 1.05 },
+		"number": { "family": "BuilderMono", "weight": "Bold", "grow": 1.05 },
+		"text": { "family": "BuilderSans", "weight": "Medium", "strong": "Bold", "grow": 1.08 }
+	},
+	"colors": {
+		"ink": "#10222B",
+		"paper": "#EEF2F4",
+		"card": "#FFFFFF",
+		"line": "#C3CFD6",
+		"text": "#142A34",
+		"soft": "#4E626D",
+		"light": "#FFFFFF",
+		"dark": "#173039",
+		"veil": "#0A1A20",
+		"main": "#FF7D1F",
+		"second": "#0A747A",
+		"plain": "#D8E1E6",
+		"off": "#E2E8EB",
+		"good": "#0B7F6B",
+		"bad": "#CE3029",
+		"gold": "#F0AE0A",
+		"bay": "#E1E8EC"
+	},
+	"rarity": ["#94A4AD", "#35A07A", "#2B87B8", "#D9465F", "#F0AE0A"],
+	"shape": { "skin": "panel", "corner": 6, "small": 6, "stroke": 1.5, "edge": 0, "pad": 16, "veil": 0.45 },
+	"pattern": { "kind": "marks", "strength": 0.5, "size": 11 },
+	"hud": { "buttons": ["main", "second", "main", "second"] },
+	"motion": { "damping": 0.9, "speed": 4, "enter": "rise", "press": 0 },
+	"icons": { "a": "second", "b": "main" },
+	"sounds": { "press": "blip", "open": "air", "close": "air", "buy": "buy", "deny": "deny", "gain": "blip", "reward": "reward", "tick": "tick", "toggle": "blip" }
+}

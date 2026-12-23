@@ -1,0 +1,165 @@
+{
+	"about": "Measures for everything the world kit makes, in studs (1 stud is about 28 cm). official = measured by our script in place files that Roblox published (MIT, Copyright 2025 Roblox Corporation), read on 23 December 2026. kit = what our pieces use. Order of three numbers: wide, high, deep.",
+	"source": "https://github.com/Roblox/open-game-eval/tree/main/Places",
+	"date": "2026-12-23",
+	"body": {
+		"classic": [4, 5, 1],
+		"largest_avatar": [8, 10, 4],
+		"smallest_avatar": [1, 4, 0.5],
+		"walk_speed": 16,
+		"jump_height": 7.2,
+		"gravity": 196.2,
+		"eyes": 4.5,
+		"camera_back": 13,
+		"say": "A door for every avatar is 10 high; 8.4 is right when most players keep usual bodies."
+	},
+	"doors": {
+		"official": "house 6 x 9 with frame, leaf 5.4 x 8.4; village leaf 5 x 7.8; shop double door 12 x 10.8; shooter opening 10.6 x 10.3",
+		"kit": {
+			"house": [5, 8.4],
+			"shop": [5.2, 8.4],
+			"city": [5.4, 8.8],
+			"barn": [11.2, 11],
+			"station": [12, 11],
+			"gate": [14, 12]
+		},
+		"check": {
+			"low": 7,
+			"high": 13.4
+		}
+	},
+	"windows": {
+		"official": "5 x 5, 6 x 8, 9 x 6.2; village 6.4 x 4.4",
+		"kit": {
+			"house": [4.6, 4.4],
+			"sill": 3,
+			"shop": [13.4, 6]
+		}
+	},
+	"rooms": {
+		"official": "houses 12 to 14 high, village 10.5 to 11, castle halls 16 to 28",
+		"kit": {
+			"house": 10.5,
+			"shop": 12,
+			"corridor": 13,
+			"hall": [16, 24]
+		},
+		"walls": {
+			"official": 2.5,
+			"kit": 0.9,
+			"station": 1.2,
+			"say": "At least 1 where light must not leak in."
+		}
+	},
+	"steps": {
+		"official": "houses 1.0 up and 1.2 forward, 7.2 wide; laser tag 1 up, 2.5 forward; flat steps 0.8",
+		"kit": {
+			"up": 0.8,
+			"deep": 1.5,
+			"wide": 10
+		},
+		"largest_step_up": 1.15
+	},
+	"furniture": {
+		"official": "chair 2.4 to 3.2 wide, 3.8 to 4.2 high; dining table 12 x 2.8 x 7; village table 10 x 3.2 x 5; bench 8 x 1.8 x 2; counter 2.6 to 2.8 high; shelf 6 x 9 x 2.2; barrel 3.9 to 4.8 x 4.4",
+		"kit": {
+			"seat": 2,
+			"table": 3.1,
+			"counter": 3.3,
+			"bench": [8, 4, 2.6],
+			"shelf": [6, 9, 2],
+			"barrel": [3.6, 4.4, 3.6],
+			"bed": [5, 3.6, 9],
+			"crate": 3.6
+		}
+	},
+	"ways": {
+		"official": "road tile 64, sidewalk 8 wide and 1 high, lane mark 1 wide",
+		"kit": {
+			"main": [10, 16],
+			"side": [7, 9],
+			"road": 26,
+			"sidewalk": 10,
+			"curb": 0.7,
+			"lane_mark": [0.8, 5]
+		},
+		"two_players_pass": 10,
+		"steepest": 0.62
+	},
+	"outside": {
+		"official": "fence post 9.8, road sign 11, sign post 10.2; pine 27 x 57, leaf tree 37 x 35, apple tree 20 x 20, suburb pine 18 x 38, bush 2 x 2.4; small house 40 x 21 x 31, big house 63 x 42 x 59",
+		"kit": {
+			"fence": 3.8,
+			"signpost": 10,
+			"tree": [13, 19],
+			"tall_pine": [13, 48],
+			"street_lamp": 17,
+			"house": [27, 26, 27],
+			"landmark": [46, 150]
+		},
+		"landmark": "At least 1.7 times the usual height around it, better 3 times."
+	},
+	"lamps": {
+		"say": "brightness / range / shadows. A glowing part gives no light by itself, so every lamp has both in one colour.",
+		"street_lamp": ["Spot", 5, 30, false],
+		"lantern_on_a_post": ["Point", 2, 22, false],
+		"iron_lantern": ["Point", 2.4, 26, false],
+		"wall_lantern": ["Point", 1.7, 18, false],
+		"torch": ["Point", 2.4, 24, false],
+		"camp_fire": ["Point", 2.2, 34, true],
+		"window_or_sign": ["Surface", 2, 16, false],
+		"candle": ["Point", 0.8, 10, false],
+		"ceiling_panel": ["Surface", 1.4, 28, false],
+		"official": "camp fire 2.6 / 24, house lantern 1.3 / 11, street lamp 4 / 12, candle 0.7 / 8, light from a window 1.8 / 14"
+	},
+	"jumps": {
+		"say": "Reach of the body centre at speed 16 and jump height 7.2; keep a gap below 85 percent of it.",
+		"reach": {
+			"-10": 11.0,
+			"-5": 10.0,
+			"0": 8.7,
+			"2": 8.0,
+			"4": 7.2,
+			"5": 6.7,
+			"6": 6.1,
+			"7": 5.1
+		},
+		"easy_gap": 5,
+		"hard_gap": 7,
+		"platform": [4, 12],
+		"checkpoint": 12,
+		"official_obby": "gaps 3, 5, then 4 with 2 up, 3 with 4 up, 2.9 with 6.3 up; the hardest is 7 with 4.1 up"
+	},
+	"moving": {
+		"official": "platform 12 x 1 x 12, touch box of a coin 4 x 4 x 4",
+		"kit": {
+			"mover": [12, 1, 12],
+			"coin": 2.6,
+			"coin_height": 3
+		}
+	},
+	"terrain": {
+		"cell": 4,
+		"ground_height": "(cell + 0.5 + full) * 4, full is 0 to 1",
+		"steepest_walk_degrees": 89,
+		"beach_under_water": [8, 16],
+		"grass_length": [0.3, 0.45]
+	},
+	"variety": {
+		"size": [0.05, 0.15],
+		"shade": [0.03, 0.06],
+		"another_piece_in_five": true
+	},
+	"budget": {
+		"parts": 6000,
+		"parts_most": 15000,
+		"parts_within_90_studs": 3600,
+		"lights": 160,
+		"lights_with_shadows": 12,
+		"neon_share": 0.05,
+		"neon_share_city": 0.12,
+		"say": "The numbers of parts are ours, from finished demo places; Roblox names 1,000 draw calls and 1,000,000 triangles per picture as an example for one baseline phone.",
+		"link": "https://create.roblox.com/docs/en-us/performance-optimization/design",
+		"date": "2026-12-18"
+	}
+}

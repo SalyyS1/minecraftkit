@@ -1,0 +1,650 @@
+{
+  "about": "The way from the first idea to the release and the two weeks after it. One day is one sitting: the person plays, looks and decides for one to two hours, the assistant does the rest. Merged from about thirty films of makers, read on 23 December 2026; the links go to the minute. rbx status reads this file. A game with cards (rbx cards) goes by stations; each day belongs to one.",
+  "ends": "Every sitting ends the same way: what is new, how to try it in three steps, what you should see, one question, one next step.",
+  "stations": [
+    {
+      "id": "picture",
+      "title": "Picture",
+      "assistant": "Answers the three questions of the rule first, then place, owner and trouble so that one can see the rule. Thinks of ten, strikes the first three, shows three pictures with one sentence each.",
+      "person": "Says which picture is his.",
+      "gate": "One picture is chosen, and the person can say the rule in his own words.",
+      "proof": [
+        "make",
+        "look"
+      ]
+    },
+    {
+      "id": "action",
+      "title": "Play the action",
+      "assistant": "Makes only the one action on a grey page, with light, sound and answer. No list, no figures, no second set. Then one test player keeps the rule and one ignores it: rbx cards rule.",
+      "person": "Plays it.",
+      "gate": "The person says \"again\", and whoever ignores the rule does not get far.",
+      "proof": [
+        "make",
+        "play"
+      ]
+    },
+    {
+      "id": "first set",
+      "title": "The first set",
+      "assistant": "Writes the cards of the first set: action, answer and reward, seven fields each. Drops what cannot say what the game loses without it.",
+      "person": "Nothing. He sees the list when he asks for it.",
+      "gate": "rbx cards has nothing to repair.",
+      "proof": [
+        "make",
+        "check"
+      ]
+    },
+    {
+      "id": "corner",
+      "title": "The corner",
+      "assistant": "Makes one of each kind in final quality, side by side: a place, a person, a thing, an opponent, a window, a sound. Everything else stays grey.",
+      "person": "Looks at one picture and walks through it: is this your game?",
+      "gate": "The person says that this is his game.",
+      "proof": [
+        "make",
+        "check",
+        "look"
+      ]
+    },
+    {
+      "id": "sets",
+      "title": "The sets",
+      "assistant": "Finishes one set after the other beside the corner, then takes the weakest thing out. rbx cards close SET says what is open.",
+      "person": "Sees one picture for each set and names the ugliest thing.",
+      "gate": "Every set is closed: no stand-in, everything is in the game.",
+      "proof": [
+        "make",
+        "check",
+        "play",
+        "look"
+      ]
+    },
+    {
+      "id": "numbers",
+      "title": "Numbers",
+      "assistant": "Prices, waves and ways as sums, then test players from start to end. The one who ignores the rule plays again with the new numbers: rbx cards rule.",
+      "person": "Plays from the start to the end while somebody sits beside him and is silent, and says where it was too much.",
+      "gate": "Nobody is stuck, the rule is still needed, and one person has played it to the end.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ]
+    },
+    {
+      "id": "show",
+      "title": "Show it",
+      "assistant": "Page and pictures from the heart, rbx cards release, then rbx ship.",
+      "person": "Looks at picture and page and gives a clear yes to exactly this.",
+      "gate": "The cards keep nothing back, and the person has said yes.",
+      "proof": [
+        "make",
+        "check",
+        "play",
+        "look"
+      ]
+    }
+  ],
+  "sizes": {
+    "small": {
+      "say": "about ten sittings, for a game with one simple action",
+      "join": [
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          16,
+          19
+        ],
+        [
+          20,
+          23
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          26,
+          30
+        ],
+        [
+          31,
+          44
+        ]
+      ]
+    },
+    "normal": {
+      "say": "about thirty sittings"
+    },
+    "large": {
+      "say": "about three times as long, nearly all of it on days 2 to 4 and 20 to 26: games together, fights, role play"
+    }
+  },
+  "questions": [
+    "What does the player do every ten seconds?",
+    "Alone or together?",
+    "Which game do you love, and what annoys you in it?",
+    "What is different in yours?",
+    "What does the picture on the home page show?",
+    "What grows: money, height, a collection, time survived?",
+    "What makes one laugh or shudder?",
+    "Which look? Name a picture or a game.",
+    "On the phone too? (yes, unless you say no)",
+    "How many days do you want to give it?"
+  ],
+  "words": {
+    "make": "rbx make",
+    "check": "rbx check",
+    "look": "rbx look",
+    "play": "rbx play"
+  },
+  "days": [
+    {
+      "day": 0,
+      "station": "picture",
+      "title": "Ready to start",
+      "assistant": "Runs rbx doctor, asks for the country and the age of the account, whether the age check is done and whether 2-step verification is on, makes the project, keeps GAME.md and PROGRESS.md.",
+      "person": "Answers four questions about the account. Never writes a password or a key into the chat.",
+      "gate": "The first version of the game opens and can be played.",
+      "proof": [
+        "make"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=181s",
+        "https://www.youtube.com/watch?v=0tZ3d2q7yTc&t=184s",
+        "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1401s"
+      ]
+    },
+    {
+      "day": 1,
+      "station": "picture",
+      "title": "The idea in one sentence",
+      "assistant": "Looks up about ten games of this kind that are played today, says what all of them share and what none has, writes three ideas in one sentence each, with a name and what the home page picture shows.",
+      "person": "Picks one idea and answers the ten questions. \"You choose\" is always a good answer.",
+      "gate": "A friend understands the sentence without explanation.",
+      "seen": [
+        "https://www.youtube.com/watch?v=RNnUqomUaII&t=365s",
+        "https://www.youtube.com/watch?v=f63stwpsaXw&t=63s",
+        "https://www.youtube.com/watch?v=KoGT6LokHBE&t=782s",
+        "https://www.youtube.com/watch?v=FdKWeB1RYko&t=542s"
+      ]
+    },
+    {
+      "day": 2,
+      "station": "action",
+      "title": "The one action",
+      "assistant": "Works only on the thing a player does every ten seconds: sound, movement, number and a little shake from the start.",
+      "person": "Plays ten minutes and says in one sentence what was boring.",
+      "gate": "The action feels good without any reward.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=233s",
+        "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=0s",
+        "https://www.youtube.com/watch?v=HFcegpPPvpI&t=60s"
+      ]
+    },
+    {
+      "day": 3,
+      "station": "action",
+      "title": "Three variants",
+      "assistant": "Changes one thing at a time and makes three variants of speed, size and weight.",
+      "person": "Compares them and chooses.",
+      "gate": "The person plays on after the test is over.",
+      "proof": [
+        "make",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=XsY8xhluuZM&t=242s",
+        "https://www.youtube.com/watch?v=HFcegpPPvpI&t=792s"
+      ]
+    },
+    {
+      "day": 4,
+      "station": "action",
+      "title": "With friends",
+      "assistant": "Makes it work for two and more players and takes test keys away.",
+      "person": "Invites two or three friends, watches and says nothing.",
+      "gate": "Somebody asks: again? If nobody does, go back to day 1. Do not decorate a game that is not fun.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=233s",
+        "https://www.youtube.com/watch?v=hohwBQGQO7c&t=920s",
+        "https://www.youtube.com/watch?v=RIWPfMJyVhQ&t=181s"
+      ]
+    },
+    {
+      "day": 5,
+      "station": "first set",
+      "title": "Saving",
+      "assistant": "Saves with safe start values and a version number. Tests: leave and come back, two servers at once, a save that cannot be read.",
+      "person": "Leaves and comes back three times.",
+      "gate": "Nothing lost, nothing doubled.",
+      "proof": [
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=F9sfnpkzcPw&t=793s",
+        "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=61s"
+      ]
+    },
+    {
+      "day": 6,
+      "station": "first set",
+      "title": "Money and the first goal",
+      "assistant": "The first five things to buy and the first goal. Prices come from a table by time, not by feeling.",
+      "person": "Plays 15 minutes.",
+      "gate": "The first purchase happens in the first minute, and the next goal is always in sight.",
+      "proof": [
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=qLP05zvMsW0&t=789s",
+        "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=736s"
+      ]
+    },
+    {
+      "day": 7,
+      "station": "first set",
+      "title": "The second layer",
+      "assistant": "Rounds, a new area or a new beginning with a bonus. Lists all scripts and removes doubles. Plays the whole loop from an empty save.",
+      "person": "Plays from an empty save on the phone.",
+      "gate": "The full loop works without help.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=844s",
+        "https://www.youtube.com/watch?v=M0LpnuI0aA4&t=120s"
+      ]
+    },
+    {
+      "day": 8,
+      "station": "corner",
+      "title": "The map in grey",
+      "assistant": "Sight lines, one landmark, wide doors, short ways. Measures how long the ways take.",
+      "person": "Walks through and says where it is too long, too narrow or where one gets lost.",
+      "gate": "The way is found without arrows.",
+      "proof": [
+        "make",
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=149s",
+        "https://www.youtube.com/watch?v=T--CNfkfBBQ&t=338s",
+        "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=242s"
+      ]
+    },
+    {
+      "day": 9,
+      "station": "corner",
+      "title": "The first view",
+      "assistant": "Corrects sizes and turns the start so that the first view shows the goal and other players.",
+      "person": "Asks a friend: where would you go?",
+      "gate": "Three times the right answer.",
+      "proof": [
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=510s",
+        "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=1017s"
+      ]
+    },
+    {
+      "day": 10,
+      "station": "corner",
+      "title": "One style",
+      "assistant": "Collects two to four pictures of the wanted look, fixes six colours, one font and the sizes, and keeps them in the style files of the project.",
+      "person": "Chooses the picture that feels right.",
+      "gate": "There is one page of style, and everything new follows it.",
+      "proof": [
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=xFChdrFtRS8&t=603s",
+        "https://www.youtube.com/watch?v=J57CWAn7-34&t=243s",
+        "https://www.youtube.com/watch?v=F6AtQKo3uIY&t=61s"
+      ]
+    },
+    {
+      "day": 11,
+      "station": "corner",
+      "title": "Four things that belong together",
+      "assistant": "Makes one tree, one house, one button and one item in the style and shows them side by side.",
+      "person": "Says \"ugly\" until it is not.",
+      "gate": "All four look like one game.",
+      "proof": [
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=u61JQJSKh4I&t=547s",
+        "https://www.youtube.com/watch?v=BuoqRmzTtRI&t=906s"
+      ]
+    },
+    {
+      "day": 12,
+      "to": 14,
+      "station": "sets",
+      "title": "The finished map",
+      "assistant": "Replaces the grey things, ground in two or three shades, groups instead of rows, edges, something far away. Counts the parts.",
+      "person": "Places what is special.",
+      "gate": "The widest view runs smoothly on a weak phone.",
+      "proof": [
+        "make",
+        "check",
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=4kasDMSDvcQ&t=304s",
+        "https://www.youtube.com/watch?v=J57CWAn7-34&t=61s",
+        "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=789s"
+      ]
+    },
+    {
+      "day": 15,
+      "station": "sets",
+      "title": "Light and surroundings",
+      "assistant": "Sky, time of day, colour of the shadows, haze, lamps in pairs, sounds of the surroundings.",
+      "person": "Looks at it on a bright screen, a dark one and a phone.",
+      "gate": "Everything can be read at the darkest place.",
+      "proof": [
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=242s",
+        "https://www.youtube.com/watch?v=UlvSrWHESwA&t=365s",
+        "https://www.youtube.com/watch?v=j2ZhZv_L38M&t=667s"
+      ]
+    },
+    {
+      "day": 16,
+      "to": 17,
+      "station": "sets",
+      "title": "Windows and buttons",
+      "assistant": "All windows from one style sheet. Checks small phone, tablet and controller, close button and size of the letters.",
+      "person": "Uses every window with the thumb.",
+      "gate": "Nothing overlaps, no text is too small.",
+      "proof": [
+        "check",
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=_k1ea0OIKaU&t=122s",
+        "https://www.youtube.com/watch?v=fDZ8GX4aGzc&t=1099s",
+        "https://www.youtube.com/watch?v=vumAuOqSmNA&t=1155s"
+      ]
+    },
+    {
+      "day": 18,
+      "to": 19,
+      "station": "sets",
+      "title": "Sound and feel",
+      "assistant": "One sound, one small movement and one effect for each action, one great moment for the rarest thing, steps that fit the ground.",
+      "person": "Plays with and without sound.",
+      "gate": "Silence feels wrong.",
+      "proof": [
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=sUDNc2kU6zE&t=181s",
+        "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=492s",
+        "https://www.youtube.com/watch?v=rn7CLHjaaKM&t=244s",
+        "https://www.youtube.com/watch?v=B3bZHRfnwdo&t=0s"
+      ]
+    },
+    {
+      "day": 20,
+      "to": 21,
+      "station": "sets",
+      "title": "Content for the first three hours",
+      "assistant": "Fills the game from the beginning towards the end, with two funny or local things that nobody else has.",
+      "person": "Invents names, jokes and two surprises.",
+      "gate": "There is more to do than one evening.",
+      "proof": [
+        "make",
+        "check"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=JCMIb008Y6E&t=2673s",
+        "https://www.youtube.com/watch?v=pu2o80prNV8&t=849s"
+      ]
+    },
+    {
+      "day": 22,
+      "station": "numbers",
+      "title": "The whole way",
+      "assistant": "Makes a time table of the whole progress, calculates thousands of rounds, plays to the last level.",
+      "person": "Plays two hours in one go.",
+      "gate": "Nobody is stuck, nobody is done too early.",
+      "proof": [
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=KB5iAzy86Fo&t=1278s",
+        "https://www.youtube.com/watch?v=qLP05zvMsW0&t=970s",
+        "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=799s"
+      ]
+    },
+    {
+      "day": 23,
+      "station": "numbers",
+      "title": "The first minute",
+      "assistant": "A harmless start, one sentence, one arrow, one reward. Counts every step. Newcomers see fewer buttons.",
+      "person": "Gives the phone to somebody who has never seen it, and says nothing.",
+      "gate": "The loop is understood within two to five minutes.",
+      "proof": [
+        "play",
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=TZ14iO23Bpk&t=602s",
+        "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=880s",
+        "https://www.youtube.com/watch?v=u_8p65Bsm2Y&t=183s"
+      ]
+    },
+    {
+      "day": 24,
+      "station": "numbers",
+      "title": "Honest things to sell",
+      "assistant": "Two or three products with picture and text, safe receipts, every purchase tried twice, a free way beside each.",
+      "person": "Checks each price: would I tell a friend to buy this?",
+      "gate": "Bought once means given once.",
+      "proof": [
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=X9YYjb_mY5w&t=789s",
+        "https://www.youtube.com/watch?v=zoz3PSMqets&t=789s",
+        "https://www.youtube.com/watch?v=zoz3PSMqets&t=607s"
+      ]
+    },
+    {
+      "day": 25,
+      "station": "numbers",
+      "title": "Test with strangers",
+      "assistant": "Prepares the closed test, short questions and the event log.",
+      "person": "Brings ten to twenty people, some of them no close friends, sits in the server and is silent.",
+      "gate": "There is a list of the ten most frequent snags.",
+      "proof": [
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=qLP05zvMsW0&t=1091s",
+        "https://www.youtube.com/watch?v=MML_z-jpmF4&t=791s",
+        "https://www.youtube.com/watch?v=hohwBQGQO7c&t=1613s"
+      ]
+    },
+    {
+      "day": 26,
+      "station": "numbers",
+      "title": "Repairs",
+      "assistant": "Repairs from the top of the list and measures a full server.",
+      "person": "Decides what is left out.",
+      "gate": "In a second test half of the snags are gone.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=278s",
+        "https://www.youtube.com/watch?v=Nywo2NwQPNo&t=60s"
+      ]
+    },
+    {
+      "day": 27,
+      "station": "show",
+      "title": "The page of the game",
+      "assistant": "Name, icon, ten or more pictures from the game itself, a short true video, description, genre.",
+      "person": "Picks, and answers the questions about content and age honestly.",
+      "gate": "The pictures say what the name says.",
+      "proof": [
+        "look"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=dgMlDAYesQw&t=606s",
+        "https://www.youtube.com/watch?v=f-AgKj87oho&t=547s",
+        "https://www.youtube.com/watch?v=KoGT6LokHBE&t=1146s"
+      ]
+    },
+    {
+      "day": 28,
+      "station": "show",
+      "title": "The release check",
+      "assistant": "Goes through the release list line by line, keeps a copy of the place and writes down how to go back.",
+      "person": "Looks at who may edit the game and opens it for friends only.",
+      "gate": "Every line is ticked, or left out on purpose.",
+      "proof": [
+        "make",
+        "check",
+        "look",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=JYvGdKRzwEo&t=856s",
+        "https://www.youtube.com/watch?v=hohwBQGQO7c&t=2112s"
+      ]
+    },
+    {
+      "day": 29,
+      "station": "show",
+      "title": "Test in the real place",
+      "assistant": "Tests the released place with real saving on two devices.",
+      "person": "Buys the cheapest product once.",
+      "gate": "It works outside of the workshop.",
+      "seen": [
+        "https://www.youtube.com/watch?v=wSzIE4NCiSE&t=1264s",
+        "https://www.youtube.com/watch?v=xOH3JKcCLk4&t=904s"
+      ]
+    },
+    {
+      "day": 30,
+      "station": "show",
+      "title": "Quiet release",
+      "assistant": "Releases for players of 16 and older, for the first day or two without recommendations, and watches errors.",
+      "person": "Is in the server, greets and asks.",
+      "gate": "Twenty strangers have played without a severe fault.",
+      "seen": [
+        "https://www.youtube.com/watch?v=gy_fAtIkqfo&t=278s",
+        "https://www.youtube.com/watch?v=JCMIb008Y6E&t=1158s"
+      ]
+    },
+    {
+      "day": 31,
+      "to": 33,
+      "station": "show",
+      "title": "The first hundred",
+      "assistant": "A small advertisement, or three short clips with one strange sentence each when money is short. Counts who stays.",
+      "person": "Says yes or no to every amount of money before it is spent.",
+      "gate": "There are numbers from a hundred players.",
+      "seen": [
+        "https://www.youtube.com/watch?v=mMfwlQKrHCw&t=181s",
+        "https://www.youtube.com/watch?v=pjN_aBDHAfY&t=919s",
+        "https://www.youtube.com/watch?v=mMfwlQKrHCw&t=60s"
+      ]
+    },
+    {
+      "day": 34,
+      "to": 37,
+      "station": "show",
+      "title": "One number a day",
+      "assistant": "Every morning: who leaves within a minute, where the first steps stop, who comes back. Picks the worst number and changes one thing. Every evening: test from an empty save, release, one line in the log.",
+      "person": "Plays the change once before it goes out.",
+      "gate": "The worst number is better than on day 33.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=HFcegpPPvpI&t=732s",
+        "https://www.youtube.com/watch?v=tUz_OekIIiU&t=781s"
+      ]
+    },
+    {
+      "day": 38,
+      "to": 43,
+      "station": "show",
+      "title": "The first update",
+      "assistant": "Something new to do, announced in the event calendar and to the community.",
+      "person": "Tells the players about it in own words.",
+      "gate": "Players who had stopped come back.",
+      "proof": [
+        "make",
+        "check",
+        "play"
+      ],
+      "seen": [
+        "https://www.youtube.com/watch?v=J7RAS5VG28w&t=303s",
+        "https://www.youtube.com/watch?v=LIKiUlkTqZc&t=692s"
+      ]
+    },
+    {
+      "day": 44,
+      "station": "show",
+      "title": "The decision",
+      "assistant": "Reads the share of players who come back the next day: above 12 percent go on with a small update every week; 5 to 12 percent two more weeks on the first session; 3 or 4 percent in spite of repairs, end it kindly and keep the good parts for the next small game.",
+      "person": "Decides.",
+      "gate": "The decision stands in GAME.md.",
+      "seen": [
+        "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=302s",
+        "https://www.youtube.com/watch?v=eWdWrFqbHxs&t=363s",
+        "https://www.youtube.com/watch?v=FdKWeB1RYko&t=542s"
+      ]
+    }
+  ]
+}

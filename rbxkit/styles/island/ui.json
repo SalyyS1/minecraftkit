@@ -1,0 +1,39 @@
+{
+	"id": "island",
+	"title": "Island",
+	"say": "Sailcloth in a wooden frame, painted boards on ropes, round portholes. For fishing, farming and calm games.",
+	"fonts": {
+		"title": { "family": "AmaticSC", "weight": "Bold", "grow": 1.42 },
+		"button": { "family": "JosefinSans", "weight": "Bold", "grow": 0.92 },
+		"number": { "family": "JosefinSans", "weight": "Bold", "grow": 0.92 },
+		"text": { "family": "Nunito", "weight": "SemiBold", "strong": "ExtraBold", "grow": 1.12 }
+	},
+	"colors": {
+		"ink": "#18323A",
+		"paper": "#F2E5C6",
+		"card": "#FFF9EA",
+		"line": "#CDB88C",
+		"text": "#1C3840",
+		"soft": "#556662",
+		"light": "#FFF8E6",
+		"dark": "#17414A",
+		"veil": "#0C2127",
+		"main": "#1C767E",
+		"second": "#D9573A",
+		"plain": "#7A5C42",
+		"off": "#CBBE9E",
+		"good": "#3F7F45",
+		"bad": "#BE4030",
+		"gold": "#F0B13C",
+		"wood": "#8C5C38",
+		"rope": "#D8BD86",
+		"sand": "#E4D0A2"
+	},
+	"rarity": ["#A7A893", "#6FA35A", "#3D93B5", "#D9573A", "#F0B13C"],
+	"shape": { "skin": "wood", "corner": 9, "small": 8, "stroke": 8, "edge": 4, "pad": 16, "veil": 0.42 },
+	"pattern": { "kind": "grain", "strength": 0.28, "size": 18 },
+	"hud": { "buttons": ["main", "second", "good", "plain"] },
+	"motion": { "damping": 0.7, "speed": 2.6, "enter": "drop", "press": 3 },
+	"icons": { "a": "main", "b": "gold" },
+	"sounds": { "press": "wood", "open": "cloth", "close": "cloth", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "wood" }
+}

@@ -1,0 +1,238 @@
+# Release automation for RBXKit, for releases whose tag looks like rbxkit-v1.2.3.
+#
+# It runs the checks of CI on the tagged files, attaches the archive and its SHA-256 to the release, and publishes this very archive on
+# npm through npm Trusted Publishing (OIDC: no NPM_TOKEN, no 2FA prompt, provenance attached). https://docs.npmjs.com/trusted-publishers
+#
+# The trusted publisher of the package rbxkit on npmjs.com must name this exact filename (release-rbxkit.yml). Keep the `npm publish`
+# step in this file: npm validates the workflow that triggered the run. The very first version has to be published by hand, because a
+# trusted publisher can only be added to a package that exists, and it expires when no release uses it within two days.
+#
+# MCKit lives in the same repository. Its older installers ask GitHub for the release marked "latest", so a release of RBXKit must
+# never carry that mark: make it with `gh release create rbxkit-v1.2.3 --latest=false`. The first job puts the mark back, the last proves it.
+name: Release RBXKit
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, e.g. rbxkit-v1.0.0
+        type: string
+        required: true
+      dry_run:
+        description: Make and verify only; no asset upload, `npm publish --dry-run`
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # Not the group of release.yml: that one starts for the same event, and one would wait for the other.
+  group: rbxkit-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    name: Resolve tag, keep MCKit the latest release
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'rbxkit-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # gh release edit --latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      dry_run: ${{ steps.tag.outputs.dry_run }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Resolve release tag
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ]; then
+            tag="$RELEASE_TAG"
+            dry_run=false
+          else
+            tag="$INPUT_TAG"
+            dry_run="$INPUT_DRY_RUN"
+          fi
+          if ! printf '%s' "$tag" | grep -Eq '^rbxkit-v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Release tag '$tag' is not of the form rbxkit-vX.Y.Z"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "version=${tag#rbxkit-v}"
+            echo "dry_run=$dry_run"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Give the mark "latest" back to MCKit when this release has taken it
+        env:
+          DRY_RUN: ${{ steps.tag.outputs.dry_run }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          gh api "repos/$GH_REPO/releases/latest" > "$RUNNER_TEMP/latest.json"
+          newest="$(node rbxkit/npm/work/mckit-newest.mjs "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/latest.json" --name)"
+          latest="$(jq -r .tag_name "$RUNNER_TEMP/latest.json")"
+          echo "Newest MCKit: ${newest:-none}. Marked latest: $latest."
+          if [ -z "$newest" ]; then
+            echo "::error::No release of MCKit was found."
+            exit 1
+          fi
+          if [ "$latest" = "$newest" ]; then exit 0; fi
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::warning::Dry run: would run gh release edit $newest --latest"
+            exit 0
+          fi
+          gh release edit "$newest" --latest
+          echo "::warning::$latest carried the mark latest, $newest has it again. Next time: gh release create TAG --latest=false"
+
+      - name: Tag and versions agree
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: node rbxkit/scripts/check-kit.mjs --only versions --tag "$TAG"
+
+  checks:
+    name: CI checks on release tag
+    needs: resolve
+    uses: ./.github/workflows/ci-rbxkit.yml
+    with:
+      ref: refs/tags/${{ needs.resolve.outputs.tag }}
+
+  release:
+    name: Package, attach assets, publish npm
+    needs: [resolve, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # gh release upload
+      id-token: write # npm Trusted Publishing (OIDC) + provenance
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      DRY_RUN: ${{ needs.resolve.outputs.dry_run }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      # Trusted Publishing needs npm >= 11.5.1 and Node >= 22.14.0; Node 24.23.0 bundles npm 11.21.3.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.23.0"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Check npm supports Trusted Publishing
+        run: |
+          set -euo pipefail
+          version="$(npm --version)"
+          echo "node $(node --version), npm $version"
+          if [ "$(printf '%s\n%s\n' 11.5.1 "$version" | sort -V | head -n1)" != "11.5.1" ]; then
+            echo "::error::npm $version is older than 11.5.1 and cannot use Trusted Publishing"
+            exit 1
+          fi
+
+      - name: Make the archive and its SHA-256
+        run: |
+          set -euo pipefail
+          node rbxkit/npm/work/pack.mjs "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/package"
+          test -f "rbxkit-$VERSION.tgz"
+          sha256sum -c "rbxkit-$VERSION.tgz.sha256"
+
+      - name: Attach archive and SHA-256 to the release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/package"
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.digest // "")"')"
+          same=true
+          for name in "rbxkit-$VERSION.tgz" "rbxkit-$VERSION.tgz.sha256"; do
+            digest="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
+            remote="$(printf '%s\n' "$assets" | awk -v n="$name" '$1 == n {print $2}')"
+            echo "$name $digest (on the release: ${remote:-missing})"
+            [ "$remote" = "$digest" ] || same=false
+          done
+          if [ "$same" = "true" ]; then
+            echo "The release already carries identical assets; skipping upload."
+          elif [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::Dry run: would upload both files to $TAG."
+          else
+            gh release upload "$TAG" "rbxkit-$VERSION.tgz" "rbxkit-$VERSION.tgz.sha256" --clobber
+          fi
+
+      - name: Publish the same archive on npm (Trusted Publishing)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/package"
+          # Exists the package at all, and this version? E404 is the only answer that means no; anything else is a real error.
+          ask() {
+            if npm view "$1" version > "$RUNNER_TEMP/npm-view.out" 2> "$RUNNER_TEMP/npm-view.err" && [ -s "$RUNNER_TEMP/npm-view.out" ]; then echo yes
+            elif [ ! -s "$RUNNER_TEMP/npm-view.err" ] || grep -q E404 "$RUNNER_TEMP/npm-view.err"; then echo no
+            else cat "$RUNNER_TEMP/npm-view.err" >&2; return 1; fi
+          }
+          version_there="$(ask "rbxkit@$VERSION")"
+          package_there="$(ask rbxkit)"
+          if [ "$version_there" = "yes" ]; then
+            echo "::notice::rbxkit@$VERSION is already on npm; publish skipped."
+            exit 0
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            npm publish "./rbxkit-$VERSION.tgz" --access public --dry-run
+            exit 0
+          fi
+          if [ "$package_there" = "no" ]; then
+            echo "::error::rbxkit does not exist on npm yet, and a trusted publisher can only be added to a package that exists. Publish this first version by hand: download rbxkit-$VERSION.tgz from the release, then npm login and npm publish ./rbxkit-$VERSION.tgz --access public. Then run this job again; it will see the version and finish."
+            exit 1
+          fi
+          # Authenticates through OIDC (id-token: write); there is no NPM_TOKEN.
+          npm publish "./rbxkit-$VERSION.tgz" --provenance --access public
+
+  mckit:
+    name: MCKit is still found by its installers
+    needs: [resolve, release]
+    if: always() && needs.resolve.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          persist-credentials: false
+
+      - name: By the list of releases and by the mark "latest"
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          gh api "repos/$GH_REPO/releases/latest" > "$RUNNER_TEMP/latest.json"
+          node rbxkit/npm/work/mckit-newest.mjs "$RUNNER_TEMP/releases.json" "$RUNNER_TEMP/latest.json"
+
+      # Both installers of MCKit, up to the plan: they load the newest release and check it, but write nothing.
+      - name: MCKit's installer in Node
+        run: node npm/lib/posix-installer.js -Target claude -PlanOnly | tail -n 5
+
+      - name: MCKit's installer in PowerShell
+        run: pwsh -NoLogo -NoProfile -File npm/lib/install-from-github.ps1 -Target claude -PlanOnly | tail -n 5

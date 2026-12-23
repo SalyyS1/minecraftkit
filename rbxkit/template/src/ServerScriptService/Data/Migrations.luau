@@ -1,0 +1,11 @@
+--!strict
+-- Steps that turn old saves into new ones, in this order: [1] turns version 1 into version 2, [2] version 2 into 3 ...
+-- A step that was published is never edited or removed, there are saves that still need it. Add a new one below.
+--
+--	return {
+--		function(data) -- 1 -> 2: "gold" is called "coins" now
+--			data.coins = (data.coins or 0) + (data.gold or 0)
+--			data.gold = nil
+--		end,
+--	}
+return {} :: { (data: { [string]: any }) -> () }

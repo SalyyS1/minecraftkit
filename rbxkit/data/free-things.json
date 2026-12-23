@@ -1,0 +1,183 @@
+{
+ "about": "Things that are really free and may be used in a game on Roblox: official ones first. rbx find shows this list without a key. Every line has its licence and its page. Nothing here is copied into the kit.",
+ "read": "2026-12-23",
+ "rule": "A thing without a named licence is not free. Every foreign thing gets a line in CREDITS.md.",
+ "never": [
+  "models from pages that copy other games",
+  "leaked or 'uncopylocked' copies of known games without the word of the owner",
+  "figures, logos, music and pictures of films, series, games and brands",
+  "anything that loads a script by a number"
+ ],
+ "limits": {
+  "about": "Own lines of the kit for a free model from the store (research of 23 December 2026: of 25 free NPCs 21 had scripts, one had 793).",
+  "votes": 20,
+  "likes": 85,
+  "scripts": 0,
+  "triangles": {
+   "prop": 1500,
+   "house": 10000
+  }
+ },
+ "list": [
+  {
+   "id": "official-templates",
+   "from": "official",
+   "title": "Templates of Studio: Baseplate, Platformer, Racing, Combat, Laser Tag, Village and more",
+   "words": "start, whole place, platformer, racing, combat, shooter, village",
+   "licence": "Made by Roblox for own games",
+   "link": "https://create.roblox.com/docs/resources/templates",
+   "how": "Studio: New, choose the template",
+   "note": "Change it before a release: nearly the same place as others is recommended less."
+  },
+  {
+   "id": "roblox-resources",
+   "from": "official",
+   "title": "Sample projects of Roblox as open files, among them a whole RPG with turn based fights",
+   "words": "code, sample, rpg, battle, whole game, scripts",
+   "licence": "MIT (code). Pictures and sounds behind numbers keep the terms of their makers",
+   "link": "https://github.com/Roblox/resources",
+   "how": "Download from GitHub, copy single files, keep licence and author",
+   "note": "The best thing to read for good code."
+  },
+  {
+   "id": "weapons-kit",
+   "from": "official",
+   "title": "Weapons kit: crossbow, railgun, rocket launcher, shotgun and more, with server and effects",
+   "words": "weapon, gun, shooter, bow, combat, pvp",
+   "licence": "Roblox Limited Use License: only inside games on Roblox",
+   "link": "https://create.roblox.com/docs/resources/weapons-kit",
+   "how": "Studio: Toolbox, Inventory",
+   "note": "The server believes the client in places. rbx check names them."
+  },
+  {
+   "id": "npc-kit",
+   "from": "official",
+   "title": "NPC kit: soldiers, robots and a zombie that roam and attack",
+   "words": "npc, enemy, soldier, mob, character",
+   "licence": "Roblox Limited Use License: only inside games on Roblox",
+   "link": "https://create.roblox.com/docs/resources/npc-kit",
+   "how": "Studio: Toolbox, Inventory",
+   "note": ""
+  },
+  {
+   "id": "feature-packages",
+   "from": "official",
+   "title": "Feature packages: bundles, season pass, missions, engagement rewards",
+   "words": "shop, bundle, season pass, quest, mission, daily reward",
+   "licence": "Made by Roblox for own games",
+   "link": "https://create.roblox.com/docs/resources/feature-packages",
+   "how": "Studio: Toolbox",
+   "note": "RBXKit has own modules for the same things (rbx parts). Take one of the two, not both."
+  },
+  {
+   "id": "battle-royale",
+   "from": "official",
+   "title": "Battle Royale kit: a whole game in stages with a guide for each",
+   "words": "battle royale, shooter, storm, whole game",
+   "licence": "Roblox Limited Use License: only inside games on Roblox",
+   "link": "https://create.roblox.com/docs/resources/battle-royale",
+   "how": "Open the page, follow the stages",
+   "note": "Older code. Good for reading how such a game is put together."
+  },
+  {
+   "id": "mystery-of-duvall",
+   "from": "official",
+   "title": "The Mystery of Duvall Drive: a large haunted house, with articles about how it was made",
+   "words": "horror, house, interior, haunted, building",
+   "licence": "Made by Roblox. For reading and learning; its page does not say that it may be copied",
+   "link": "https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive",
+   "how": "Open the page",
+   "note": "Look how light and rooms are made."
+  },
+  {
+   "id": "beyond-the-dark",
+   "from": "official",
+   "title": "Beyond the Dark: a space station with animated characters, open for copying",
+   "words": "space, station, sci-fi, orbit, interior",
+   "licence": "Made by Roblox; its page says: not copylocked, editable in Studio",
+   "link": "https://create.roblox.com/docs/resources/beyond-the-dark",
+   "how": "Open the page",
+   "note": ""
+  },
+  {
+   "id": "plant",
+   "from": "official",
+   "title": "Plant: a garden game of Roblox with shops, saves and phone screens",
+   "words": "garden, plant, farm, grow, simulator, shop, save",
+   "licence": "Made by Roblox; its page explains how to open it in Studio",
+   "link": "https://create.roblox.com/docs/resources/plant-reference-project",
+   "how": "Open the page",
+   "note": "The clearest example of a whole small game."
+  },
+  {
+   "id": "forest-pack",
+   "from": "official",
+   "title": "Forest pack: trees, bushes, rocks, grass (number 6432306802)",
+   "words": "tree, forest, rock, bush, nature, grass",
+   "licence": "Made by Roblox, Creator Store",
+   "link": "https://create.roblox.com/store/asset/6432306802",
+   "how": "Studio: Toolbox, or rbx find get 6432306802",
+   "note": "Heavy: take single trees, never the whole pack."
+  },
+  {
+   "id": "store-sounds",
+   "from": "official",
+   "title": "Sounds of the Creator Store: more than 100,000 effects and pieces of music for games on Roblox",
+   "words": "sound, music, effect, audio, ambience, footstep, click",
+   "licence": "Free inside Roblox games. For a film on YouTube the licence of the piece decides",
+   "link": "https://create.roblox.com/store/audio",
+   "how": "Studio: Toolbox, Audio; or rbx find \"rain\" --kind sound",
+   "note": "The kit has its own list of tried sounds: data/sounds.json."
+  },
+  {
+   "id": "kenney",
+   "from": "outside",
+   "title": "Kenney: thousands of simple models, icons and sounds in one clean style",
+   "words": "model, icon, ui, sound, car, castle, food, furniture, space, tree, nature, lamp, street",
+   "licence": "CC0: free for everything, naming him is polite",
+   "link": "https://kenney.nl/assets",
+   "how": "Download, import in Studio (3D Importer) or rbx assets upload",
+   "note": "Fits the styles sunny, hearth and orbit after recolouring."
+  },
+  {
+   "id": "quaternius",
+   "from": "outside",
+   "title": "Quaternius: low poly models, animals, people, nature, with animations",
+   "words": "model, animal, monster, character, nature, tree, dungeon, ship, house",
+   "licence": "CC0 for most packs; the page of each pack says it",
+   "link": "https://quaternius.com",
+   "how": "Download, import in Studio",
+   "note": "Read the licence on the page of the pack, newer ones may differ."
+  },
+  {
+   "id": "poly-haven",
+   "from": "outside",
+   "title": "Poly Haven: realistic surfaces, skies and models",
+   "words": "texture, material, sky, realistic, wood, stone",
+   "licence": "CC0: free for everything",
+   "link": "https://polyhaven.com",
+   "how": "Download 1K, never larger, then MaterialVariant",
+   "note": "Realistic surfaces fit none of the six styles without care."
+  },
+  {
+   "id": "ambientcg",
+   "from": "outside",
+   "title": "ambientCG: realistic surfaces",
+   "words": "texture, material, ground, wall, metal",
+   "licence": "CC0: free for everything",
+   "link": "https://ambientcg.com",
+   "how": "Download 1K",
+   "note": ""
+  },
+  {
+   "id": "own-voice",
+   "from": "outside",
+   "title": "Own recordings: doors, steps, voices, a pan from the kitchen",
+   "words": "sound, voice, effect, own",
+   "licence": "Yours",
+   "link": "",
+   "how": "Record with the phone, save as mp3 or ogg, rbx assets upload",
+   "note": "Nobody else has it, and there is no question about the licence."
+  }
+ ]
+}

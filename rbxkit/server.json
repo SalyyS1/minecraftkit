@@ -1,0 +1,36 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SalyyS1/rbxkit",
+  "title": "RBXKit",
+  "description": "Make a Roblox game by talking: world, code, checks, test players, pictures. Unofficial.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/SalyyS1/minecraftkit",
+    "source": "github",
+    "subfolder": "rbxkit"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "rbxkit",
+      "version": "1.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "named",
+          "name": "--folder",
+          "description": "Folder in which your games lie. The server works only inside of it.",
+          "format": "filepath",
+          "isRequired": true
+        }
+      ]
+    }
+  ]
+}

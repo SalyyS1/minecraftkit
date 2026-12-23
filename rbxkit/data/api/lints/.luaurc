@@ -1,0 +1,8 @@
+{
+    "aliases": {
+        "api": "./api",
+        "util": "./util",
+        "rules": "./rules",
+        "optional_rules": "./optional_rules"
+    }
+}

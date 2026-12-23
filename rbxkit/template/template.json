@@ -1,0 +1,17 @@
+{
+  "about": "game: files that belong to the small game of the template. A starter game brings its own, so they are left out then. looks/ID.luau becomes world/plan.luau. moods: the light that fits this place, where it is not the first one of the style.",
+  "game": [
+    "src/ReplicatedFirst",
+    "src/ReplicatedStorage/Shared",
+    "src/ReplicatedStorage/Client",
+    "src/ServerScriptService/Main.server.luau",
+    "src/ServerScriptService/Services",
+    "src/ServerScriptService/Data",
+    "world/make.luau",
+    "world/plan.luau",
+    "tests"
+  ],
+  "moods": {
+    "orbit": "orbit-night"
+  }
+}

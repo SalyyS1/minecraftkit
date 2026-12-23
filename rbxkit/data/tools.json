@@ -1,0 +1,289 @@
+{
+  "read": "2026-12-23",
+  "note": "Address, size and SHA-256 of every file as the release pages on GitHub name them (field digest). needed: always, instead (only where the other program has no version for the computer), ask (only after a yes of the person).",
+  "tools": {
+    "lune": {
+      "version": "0.11.2",
+      "title": "Lune",
+      "does": "makes the world from its scripts and runs the tests",
+      "licence": "MPL-2.0",
+      "home": "https://github.com/lune-org/lune",
+      "needed": "always",
+      "binary": "lune",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-x86_64.zip",
+          "size": 5481498,
+          "sha256": "6d57c0becb358e5865abc60a5b8c442f4a48e3882439c6e7c39f24216b623790"
+        },
+        "win-arm64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-windows-aarch64.zip",
+          "size": 5150403,
+          "sha256": "bf152ed4070405864abc5a92f36655ef6a2d4d92e36f32151869ec55fdb4553e"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-macos-aarch64.zip",
+          "size": 5178438,
+          "sha256": "36f4fddf552d1f18d33dfde431085a57a849f4f76b400dcaeca4d81a95557593"
+        },
+        "mac-x64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-macos-x86_64.zip",
+          "size": 5396563,
+          "sha256": "6cc504d9910ec77f0c5b06bfe3d0a3bbf0d68220115eb8a84418ec0d0f71988a"
+        },
+        "linux-x64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip",
+          "size": 5642405,
+          "sha256": "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-aarch64.zip",
+          "size": 5535778,
+          "sha256": "54cddb21812ef229769036b63ddd69ab1fecdc66f72ee1559f5c7874bf2ec33a"
+        }
+      }
+    },
+    "rojo": {
+      "version": "7.8.1",
+      "title": "Rojo",
+      "does": "joins code, world and light into one place file",
+      "licence": "MPL-2.0",
+      "home": "https://github.com/rojo-rbx/rojo",
+      "needed": "always",
+      "binary": "rojo",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-windows-x86_64.zip",
+          "size": 4889294,
+          "sha256": "24e97b03021afe7a24f32823098bb32b050f79b861d2eeb7247c1e491f146ee4"
+        },
+        "win-arm64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-windows-aarch64.zip",
+          "size": 4625591,
+          "sha256": "fcc2e79f135b2e959dac39658195956c23c15e21e8b9d2ef22fdacf50248d76e"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-macos-aarch64.zip",
+          "size": 5642089,
+          "sha256": "e593e4745960116d0d869ffd2362d7bda5c2d6ff89ad890867da0f409eac922b"
+        },
+        "mac-x64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-macos-x86_64.zip",
+          "size": 6074976,
+          "sha256": "e367ce108144d92ecf6bc00e7194c23bf80066aa0728126984b06160ac75cdcc"
+        },
+        "linux-x64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip",
+          "size": 6360706,
+          "sha256": "4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-aarch64.zip",
+          "size": 6372287,
+          "sha256": "f9fbb80a688108e1e9114276f70bee16fd8722dc2a860766a8ebc97f97caafff"
+        }
+      }
+    },
+    "luau-lsp": {
+      "version": "1.71.0",
+      "title": "Luau Language Server",
+      "does": "finds wrong names and types in the code",
+      "licence": "MIT",
+      "home": "https://github.com/JohnnyMorganz/luau-lsp",
+      "needed": "always",
+      "binary": "luau-lsp",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-win64.zip",
+          "size": 5505430,
+          "sha256": "161e790671463b39b2f5060df1846c2e7cb1caa62bb579d0e49c695045cf1693"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-macos.zip",
+          "size": 7930866,
+          "sha256": "612629aebc90b80d5925409d42958bacbca4921879ed01474308af1324dea726"
+        },
+        "mac-x64": {
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-macos.zip",
+          "size": 7930866,
+          "sha256": "612629aebc90b80d5925409d42958bacbca4921879ed01474308af1324dea726"
+        },
+        "linux-x64": {
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-x86_64.zip",
+          "size": 4592684,
+          "sha256": "8da6ed202c577bca5907ba40d43eb8f50c8807f427a866622c8831fdc11418c2"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux-arm64.zip",
+          "size": 4335149,
+          "sha256": "840f1a91119fccf677bedebc695bc7ec74cb72be130cab890d7dcc733517036b"
+        }
+      }
+    },
+    "lute": {
+      "version": "1.0.1-nightly.20261219",
+      "title": "Lute",
+      "does": "runs the rules of Roblox against old and invented names",
+      "licence": "MIT",
+      "home": "https://github.com/luau-lang/lute",
+      "needed": "always",
+      "instead": "selene",
+      "binary": "lute",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/luau-lang/lute/releases/download/v1.0.1-nightly.20261219/lute-windows-x86_64.zip",
+          "size": 3701427,
+          "sha256": "1d64703b09b768ac8a7a802dda6946f6ab55d41ad455ca7fd63e20fd601bc4e8"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/luau-lang/lute/releases/download/v1.0.1-nightly.20261219/lute-macos-aarch64.zip",
+          "size": 3942061,
+          "sha256": "9fb2c7278e3059f6b9b692c18b9210e80e7d25ccaca1ebf4f3375b28cc512c5f"
+        },
+        "linux-x64": {
+          "url": "https://github.com/luau-lang/lute/releases/download/v1.0.1-nightly.20261219/lute-linux-x86_64.zip",
+          "size": 4417485,
+          "sha256": "e2cd277778c2185fe862eff422ac168fba10adad0ac3172cf2da82a211a80649"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/luau-lang/lute/releases/download/v1.0.1-nightly.20261219/lute-linux-aarch64.zip",
+          "size": 4164604,
+          "sha256": "e269bd7bb353543428f443ea6f212573129142f423f7a915e3cb1363e8b15880"
+        }
+      }
+    },
+    "selene": {
+      "version": "0.33.0",
+      "title": "selene",
+      "does": "finds common mistakes in the code, where Lute has no version for the computer",
+      "licence": "MPL-2.0",
+      "home": "https://github.com/Kampfkarren/selene",
+      "needed": "instead",
+      "binary": "selene",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-windows.zip",
+          "size": 3065748,
+          "sha256": "6f8f04a0958bc2a68ba7c2498db38395f31621c871d9a39a34d3d864e6b12795"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-macos.zip",
+          "size": 3277643,
+          "sha256": "f320eede54718c3c64239c435aedbecf26bd76fc9841cd5fd5b77622057ac37d"
+        },
+        "mac-x64": {
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-macos.zip",
+          "size": 3277643,
+          "sha256": "f320eede54718c3c64239c435aedbecf26bd76fc9841cd5fd5b77622057ac37d"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-linux.zip",
+          "size": 3626148,
+          "sha256": "713a9c35758e51ca008a00f6fdc2bdfe36504a04212f06e63013fa5a6fe41168"
+        }
+      }
+    },
+    "r-engine": {
+      "version": "0.36.0",
+      "title": "r-engine",
+      "does": "plays the game without Roblox Studio",
+      "licence": "GPL-3.0 (source GPL-2.0)",
+      "home": "https://github.com/Anime-Vanguards/r-engine",
+      "needed": "ask",
+      "binary": "r-engine",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-engine/releases/download/v0.36.0/r-engine-0.36.0-windows-x86_64.zip",
+          "size": 15545628,
+          "sha256": "118f597af1c69f144d5ed4b4edbcaca66ed6c6f78bbe4f5b9d5d209e05aa4f73"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Anime-Vanguards/r-engine/releases/download/v0.36.0/r-engine-0.36.0-macos-aarch64.zip",
+          "size": 14892431,
+          "sha256": "3a3f6cff10f96468d045248cfd308f091ca560d610ff703403f3fbe7274c9207"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-engine/releases/download/v0.36.0/r-engine-0.36.0-linux-x86_64.zip",
+          "size": 16540564,
+          "sha256": "f4983ba72d4cc69f00ac4c1134ce34dacd988b75fc5632866a2309b2f27a8bd2"
+        }
+      }
+    },
+    "r-object": {
+      "version": "0.33.0",
+      "title": "r-object",
+      "does": "takes pictures of things and windows without Roblox Studio",
+      "licence": "GPL-3.0 (source GPL-2.0)",
+      "home": "https://github.com/Anime-Vanguards/r-object",
+      "needed": "ask",
+      "binary": "r-object",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-object/releases/download/v0.33.0/r-object-0.33.0-windows-x86_64.zip",
+          "size": 13899409,
+          "sha256": "2aa62091b581c36fb2b9250ea4994d786a702bfc8d4a4bac1a60190f347b872e"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Anime-Vanguards/r-object/releases/download/v0.33.0/r-object-0.33.0-macos-aarch64.zip",
+          "size": 10228242,
+          "sha256": "5dc5edcdeaa1f51e429908fdc413b5c2f77bb12c93967180702280e599f519e8"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-object/releases/download/v0.33.0/r-object-0.33.0-linux-x86_64.zip",
+          "size": 11691002,
+          "sha256": "ecd3d6f5bfee61e9a2e19a292b0acc5dadca9e2667f095239844b2fd08ca2f7c"
+        }
+      }
+    },
+    "r-interface": {
+      "version": "0.32.0",
+      "title": "r-interface",
+      "does": "draws the windows of the game for r-object",
+      "licence": "GPL-3.0 (source GPL-2.0)",
+      "home": "https://github.com/Anime-Vanguards/r-interface",
+      "needed": "ask",
+      "binary": "r-interface",
+      "test": [
+        "--version"
+      ],
+      "files": {
+        "win-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-interface/releases/download/v0.32.0/r-interface-0.32.0-windows-x86_64.zip",
+          "size": 36427147,
+          "sha256": "2f33a5b72e793c95c0531608464444398541b462e90a35bee984f016801faf16"
+        },
+        "mac-arm64": {
+          "url": "https://github.com/Anime-Vanguards/r-interface/releases/download/v0.32.0/r-interface-0.32.0-macos-aarch64.zip",
+          "size": 31620229,
+          "sha256": "e1e25e715c146db472eb27ddb93983ea24f3b14658ef465401d68fd7e9aab46c"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Anime-Vanguards/r-interface/releases/download/v0.32.0/r-interface-0.32.0-linux-x86_64.zip",
+          "size": 36828392,
+          "sha256": "4a2bb933de6ec4fac0f801da79c388af6ef7167acacf7b3ac0ecea40375e655b"
+        }
+      }
+    }
+  }
+}
