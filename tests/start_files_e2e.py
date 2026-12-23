@@ -378,7 +378,7 @@ class StartFiles(unittest.TestCase):
 
     def test_ship_starts_nothing_without_a_yes(self) -> None:
         folder = self.from_ship()
-        window = self.open(folder, self.computer(self.java(21)))
+        window = self.open(folder, self.computer(self.java(25)))
         self.sees(window, "Type yes and press Enter")
         window.type("no\r")
         self.until(window, lambda: not window.is_open(), "the window closes")
