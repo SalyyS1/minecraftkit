@@ -1,0 +1,44 @@
+# RBXKit 1.0.0
+
+> A free kit with which an AI assistant builds a Roblox game together with a person who only talks: idea, world, code, screens, sound, tests, release. Independent, not affiliated with Roblox Corporation. Luau is a trademark of Roblox Corporation.
+
+For an assistant that is asked to use it: `npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz` puts the kit beside you (Node 18 or newer). Then read SKILL.md of the skill "rbxkit"; it says which command and which guide belongs to which wish. The person types nothing but the first line. Facts about the platform carry their day; look at the page of Roblox before you rely on one. The kit never asks for a password, a cookie or a key in the chat, and publishes nothing without a clear yes.
+
+## Make a game
+
+- [Install RBXKit](https://salyys1.github.io/minecraftkit/roblox/install/): Three steps on Windows, macOS and Linux: Node, one line, one sentence. What you see on the screen, for which assistants it works, how to renew it and take it away, and what to do when it fails.
+- [Get started](https://salyys1.github.io/minecraftkit/roblox/start/): One command, one sentence, and a first world to look at in the first sitting. What you need, with Roblox Studio and without, which assistant, what it costs.
+- [Your account](https://salyys1.github.io/minecraftkit/roblox/account/): What Roblox asks of an account before a game goes public: age check, two-step login, waiting times, and what is only reported from Vietnam. Every fact with its day and its page.
+- [From the idea to the release](https://salyys1.github.io/minecraftkit/roblox/days/): Seven stations and thirty sittings: what the assistant does, what you do, and when it goes on.
+- [Games made with the kit](https://salyys1.github.io/minecraftkit/roblox/games/): A timber village in its final look, and six worlds, each the result of one sentence.
+
+## What is inside
+
+- [The world kit](https://salyys1.github.io/minecraftkit/roblox/world/): Every piece with picture and size, six looks, thirty kinds of light and the ready arrangements. Turn the pieces in your browser.
+- [Screens and icons](https://salyys1.github.io/minecraftkit/roblox/screens/): The windows a game needs, measured for phone, tablet and monitor: shop, bag, quests, trading, settings and more.
+- [Effects, sounds, motion](https://salyys1.github.io/minecraftkit/roblox/effects/): All effects of the kit running in your browser, every sound to listen to, and the motions of figures and pets.
+- [The code of a game](https://salyys1.github.io/minecraftkit/roblox/code/): Every module of the kit: what it does, how it is used, what it gives. How a message travels, and how saving works.
+
+## Before you say done
+
+- [Checks before “done”](https://salyys1.github.io/minecraftkit/roblox/checks/): Every message of the check with what it means and how it is repaired: code, safety, place, looks, phone, rules of Roblox, English.
+- [Test players](https://salyys1.github.io/minecraftkit/roblox/players/): Who plays your game before other people do, what a real report looks like, and what test players cannot tell you.
+- [Studio and cloud](https://salyys1.github.io/minecraftkit/roblox/studio/): How the assistant connects to Roblox Studio, what each tool may do, and the road without Studio with a key.
+
+## Out to the players
+
+- [Release, store page, and after](https://salyys1.github.io/minecraftkit/roblox/release/): The way from a finished game to its first players: private test, one friend, the page, the question about content, the first weeks.
+- [Rules and limits of Roblox](https://salyys1.github.io/minecraftkit/roblox/rules/): Every dated fact the kit relies on: fees, ages, limits, dates to come. Each with how sure it is and a link to its page.
+
+## Learn and ask
+
+- [Learn from others](https://salyys1.github.io/minecraftkit/roblox/learn/): 97 films with what each teaches and the minute that matters, and open Roblox games to read, with their licence and what to learn from their structure.
+- [Questions, faults and cures](https://salyys1.github.io/minecraftkit/roblox/questions/): Short answers about phones, age, cost and rights, and what to do when something does not work.
+- [News, licence, credits, privacy](https://salyys1.github.io/minecraftkit/roblox/about/): What is new in RBXKit, what you may do with it, whose work is inside, and what this website knows about you: nothing.
+
+## Files
+
+- [SKILL.md](https://github.com/SalyyS1/minecraftkit/blob/main/rbxkit/SKILL.md): the entry for assistants
+- [All words of these pages](https://salyys1.github.io/minecraftkit/roblox/llms-full.txt)
+- [Source](https://github.com/SalyyS1/minecraftkit/tree/main/rbxkit)
+- Vietnamese: https://salyys1.github.io/minecraftkit/roblox/vi/
