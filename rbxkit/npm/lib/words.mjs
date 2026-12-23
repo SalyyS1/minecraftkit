@@ -1,5 +1,7 @@
 // What the installer says, in English and in Vietnamese. Plain sentences, because most readers have never used a terminal.
 
+import { spoken } from "../../scripts/lib/core/start.mjs";
+
 // "vi" when the system speaks Vietnamese. The variables come first; Windows has none, there the regional setting counts.
 export function languageOf(env = process.env, locale = Intl.DateTimeFormat().resolvedOptions().locale) {
   const text = String(env.LC_ALL || env.LC_MESSAGES || env.LANG || "");
@@ -136,4 +138,5 @@ const vi = {
 Mọi từ khác được chuyển cho chính bộ kit. Trợ lý của bạn dùng những lệnh này:`,
 };
 
-export const WORDS = { en, vi };
+const told = (words) => Object.fromEntries(Object.entries(words).map(([key, say]) => [key, typeof say === "string" ? spoken(say) : typeof say === "function" ? (...given) => { const text = say(...given); return typeof text === "string" ? spoken(text) : text; } : say]));
+export const WORDS = { en: told(en), vi: told(vi) };

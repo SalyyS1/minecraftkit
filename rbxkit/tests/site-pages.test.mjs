@@ -9,6 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { kitLists } from "../site/lists.mjs";
 import { makeSite } from "../site/make.mjs";
 import { missing } from "../site/words/strings.mjs";
+import { START } from "../scripts/lib/core/start.mjs";
 
 const KIT = join(dirname(fileURLToPath(import.meta.url)), "..");
 let out, made, pages;
@@ -86,7 +87,7 @@ test("the first view stays light, and the site is no part of the npm package", (
 });
 
 test("assistants and search engines find every page", () => {
-  const llms = text("llms.txt"); assert.match(llms, /npx rbxkit/);
+  const llms = text("llms.txt"); assert.ok(llms.includes(START));
   for (const { path } of pages) if (/^\w+\/index/.test(path) && !path.startsWith("vi/")) assert.ok(llms.includes(`/${path.replace("index.html", "")})`), path);
   assert.ok(text("llms-full.txt").length > 100_000); assert.equal(text("sitemap.xml").match(/<url>/g).length, pages.length);
 });

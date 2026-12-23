@@ -13,7 +13,7 @@ Bạn cần [Node](https://nodejs.org) (chọn bản có chữ LTS) và một tr
 **Windows:** nhấn phím Windows, gõ `cmd`, nhấn Enter. Rồi gõ dòng này và nhấn Enter:
 
 ```bash
-npx rbxkit
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz
 ```
 
 (Trong cửa sổ PowerShell màu xanh, dòng này hay báo chữ đỏ về script. Cửa sổ `cmd` màu đen thì không bị.)
@@ -82,10 +82,11 @@ Cursor, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Kiro và các trợ lý 
 
 ## Về sau
 
+Muốn lên bản mới nhất: gõ lại dòng lệnh trên [trang hướng dẫn cài](https://salyys1.github.io/minecraftkit/roblox/vi/start/). Thêm một chữ phía sau thì cũng dòng đó cho biết kit đang nằm ở đâu và bạn đã sửa gì (`list`), hoặc gỡ kit ra (`uninstall`: chỉ gỡ tệp của chính nó, game của bạn vẫn còn):
+
 ```bash
-npx rbxkit update       bản mới nhất của bộ kit
-npx rbxkit list         đã cài ở đâu, bạn đã sửa những gì
-npx rbxkit uninstall    gỡ ra; chỉ gỡ tệp của chính nó, game của bạn vẫn còn
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz list
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz uninstall
 ```
 
 Những gì bạn sửa trong các tệp của bộ kit đều được giữ. Bộ kit không thu thập và không gửi dữ liệu nào về bạn.
@@ -93,7 +94,7 @@ Những gì bạn sửa trong các tệp của bộ kit đều được giữ. B
 Với trợ lý không chạy được lệnh, ví dụ Claude Desktop, có một máy chủ theo chuẩn Model Context Protocol. Nó chỉ làm việc trong thư mục bạn chỉ định:
 
 ```json
-{ "mcpServers": { "rbxkit": { "command": "npx", "args": ["-y", "rbxkit", "mcp", "--folder", "C:\\Users\\An\\Documents\\Games"] } } }
+{ "mcpServers": { "rbxkit": { "command": "npx", "args": ["-y", "https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz", "mcp", "--folder", "C:\\Users\\An\\Documents\\Games"] } } }
 ```
 
 ## Giấy phép

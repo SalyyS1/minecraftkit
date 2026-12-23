@@ -6,6 +6,7 @@ import { createReadStream, existsSync, mkdirSync, openSync, closeSync, renameSyn
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { patient } from "./files.mjs";
+import { spoken } from "./start.mjs";
 
 // kind: "sum" (another file than expected), "gone" (the address does not have it), "net" (no connection), "disk"
 export class NoFile extends Error {
@@ -40,7 +41,7 @@ async function once({ url, size, part, stall, progress, name }) {
     alive();
     if (new URL(url).protocol === "https:" && new URL(reply.url).protocol !== "https:") throw new NoFile("sum", `${name}: the address leads to a page without protection. Nothing was loaded.`);
     if (reply.status === 416) return rmSync(part, { force: true }), "again";
-    if (reply.status === 404 || reply.status === 410) throw new NoFile("gone", `${name} is no longer at its address (${url}).`, "This version of RBXKit is too old for it. Bring the kit up to date: npx rbxkit@latest");
+    if (reply.status === 404 || reply.status === 410) throw new NoFile("gone", `${name} is no longer at its address (${url}).`, spoken("This version of RBXKit is too old for it. Bring the kit up to date: npx rbxkit@latest"));
     if (!reply.ok) {
       const wait = Number(reply.headers.get("retry-after"));
       return { again: `the server answered ${reply.status}`, wait: wait > 0 ? Math.min(wait, 60) * 1000 : 0 };

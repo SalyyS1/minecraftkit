@@ -10,7 +10,7 @@ export const plain = (html) => html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>
 export const MARK = `<svg class="mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="var(--coin)" d="M6 2h28l4 5v19l-5 5H19l-8 8v-8H7l-5-5V7z"/><path fill="var(--ink)" d="M17.6 10h4.8l1.8 15H15.8z"/><path fill="var(--paper)" d="M17.1 14.4h5.8l.5 3.6h-6.8z"/><path fill="var(--ink)" d="M16.2 9.2 20 5l3.8 4.2z"/><path fill="var(--sea)" d="M7 28l5-3.4h16L33 28l-1.6 1.6H8.6z"/></svg>`;
 
 export const GROUPS = [
-  { id: "make", title: { en: "Make a game", vi: "Làm game" }, pages: ["start", "account", "days", "games"] },
+  { id: "make", title: { en: "Make a game", vi: "Làm game" }, pages: ["install", "start", "account", "days", "games"] },
   { id: "parts", title: { en: "What is inside", vi: "Bên trong bộ kit" }, pages: ["world", "screens", "effects", "code"] },
   { id: "proof", title: { en: "Before you say done", vi: "Trước khi nói là xong" }, pages: ["checks", "players", "studio"] },
   { id: "out", title: { en: "Out to the players", vi: "Đưa game đến người chơi" }, pages: ["release", "rules"] },

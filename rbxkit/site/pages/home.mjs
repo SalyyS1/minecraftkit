@@ -1,4 +1,5 @@
 // The start page. Its words are here in both languages side by side; the island behind them is live/home.mjs.
+import { START } from "../../scripts/lib/core/start.mjs";
 import { esc, frame } from "../shell.mjs";
 import { keepPic } from "./_shows.mjs";
 
@@ -100,9 +101,9 @@ export function body(c) {
 
 <section class="rule" data-lid><div class="rule-picture">${keepPic(c, 7, { sizes: "100vw" })}</div>
 <div class="rule-words"><h2>${t("The rule comes before the beauty", "Luật chơi trước, đẹp tính sau")}</h2>
-<p>${t("Carry Keep is the first game we make with the kit. You carry the towers on your back, because there are never enough of them. Before anybody drew a house, the rule had to be fun on grey ground, and a player who ignores it had to lose.", "Carry Keep là game đầu tiên tụi mình làm bằng bộ kit. Bạn phải cõng tháp trên lưng chạy đi chạy lại, vì tháp không bao giờ đủ. Trước khi vẽ căn nhà nào, luật chơi phải vui ngay trên nền xám, và ai bỏ qua luật thì phải thua.")}</p>
+<p>${t("Before a house is drawn, test players have to show that the rule of the game matters: whoever ignores it must lose. In this village one carries towers on the back, because there are never enough of them.", "Trước khi vẽ căn nhà nào, người chơi thử phải chứng minh luật chơi có ý nghĩa: ai bỏ qua luật thì phải thua. Ở ngôi làng này, bạn cõng tháp trên lưng chạy đi chạy lại, vì tháp không bao giờ đủ.")}</p>
 <dl><div><dt>300 / 300</dt><dd>${t("nights lost by a test player who never carries", "đêm thua, nếu người chơi thử không bao giờ cõng tháp")}</dd></div><div><dt>288 / 300</dt><dd>${t("nights won by one who carries well", "đêm thắng, nếu người chơi thử cõng giỏi")}</dd></div></dl>
-<p class="both"><a class="main" href="${href("games/carry-keep")}">${t("Play the rule in your browser", "Chơi thử luật ngay trên trình duyệt")}</a><span>${t("A grey trial, not the finished game.", "Bản thử màu xám, chưa phải game hoàn chỉnh.")}</span></p><p class="from"><a href="${href("about")}#credits">${t("The pictures show pieces by us and by Synty Studios", "Trong hình có đồ của tụi mình và của Synty Studios")}</a></p></div></section>
+<p><a href="${href("days")}#rule">${t("Why the rule comes first", "Vì sao luật chơi phải có trước")}</a></p><p class="from"><a href="${href("about")}#credits">${t("The pictures show pieces by us and by Synty Studios", "Trong hình có đồ của tụi mình và của Synty Studios")}</a></p></div></section>
 ${facts.screens ? screens(c) : ""}
 <section class="stop" data-stop="release"><div class="sheet left">
 <h2>${t("Then it goes out to the players", "Rồi game đến tay người chơi")}</h2>
@@ -112,7 +113,7 @@ ${facts.screens ? screens(c) : ""}
 <p><a href="${href("days")}">${t("The way, day by day", "Lộ trình từng ngày")}</a></p></div></section>
 
 <section class="begin" data-lid><div class="begin-in"><h2>${t("Start this evening", "Bắt đầu ngay tối nay")}</h2>
-<div class="begin-row"><div><p>${t("You need Node (the version marked LTS) and one AI assistant. Then this line:", "Bạn cần Node (bản ghi LTS) và một trợ lý AI. Rồi gõ dòng này:")}</p>${copy("npx rbxkit")}<p>${t("Open your assistant and say what you want, for example:", "Mở trợ lý AI lên và nói điều bạn muốn, ví dụ:")}</p>${copy(t("Use RBXKit and make me a cozy fishing game for Roblox. Show me pictures first.", "Dùng RBXKit làm cho mình một game câu cá yên bình trên Roblox. Cho mình xem hình trước."))}</div>
+<div class="begin-row"><div><p>${t("You need Node (the version marked LTS) and one AI assistant. Then this line:", "Bạn cần Node (bản ghi LTS) và một trợ lý AI. Rồi gõ dòng này:")}</p>${copy(START)}<p><a href="${href("install")}">${t("Step by step, with help when it fails", "Hướng dẫn từng bước, kèm cách xử lý khi lỗi")}</a></p><p>${t("Open your assistant and say what you want, for example:", "Mở trợ lý AI lên và nói điều bạn muốn, ví dụ:")}</p>${copy(t("Use RBXKit and make me a cozy fishing game for Roblox. Show me pictures first.", "Dùng RBXKit làm cho mình một game câu cá yên bình trên Roblox. Cho mình xem hình trước."))}</div>
 <dl class="costs"><div><dt>${t("The kit", "Bộ kit")}</dt><dd>${t("costs nothing", "không mất tiền")}</dd></div><div><dt>${t("The assistant", "Trợ lý AI")}</dt><dd>${t("free with limits, or from 8 to 20 dollars a month (23 December 2026)", "miễn phí nhưng có giới hạn, hoặc từ 8 đến 20 đô la mỗi tháng (23/12/2026)")}</dd></div><div><dt>Roblox Studio</dt><dd>${t("free, and not needed on the first day", "miễn phí, ngày đầu chưa cần đến")}</dd></div><div><dt>${t("Computer", "Máy tính")}</dt><dd>${t("Windows, macOS or Linux. A phone alone is not enough.", "Windows, macOS hoặc Linux. Chỉ có điện thoại thì chưa đủ.")}</dd></div></dl></div>
 <ul class="roads">${next.map(([page, head, words]) => `<li><a href="${href(page)}"><b>${head}</b><span>${words}</span></a></li>`).join("")}</ul></div></section>
 </main>

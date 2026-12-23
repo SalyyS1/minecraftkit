@@ -5,44 +5,19 @@ import { KEEP, keepPic } from "./_shows.mjs";
 
 const games = {
   id: "games", nav: { en: "Games", vi: "Các game" }, title: { en: "Games made with the kit", vi: "Game làm bằng bộ kit" },
-  say: { en: "Carry Keep, the first game in work, playable as a grey trial in your browser. And six worlds, each the result of one sentence.", vi: "Carry Keep, game đầu tiên đang làm, chơi thử được bản màu xám ngay trên trình duyệt. Và sáu thế giới, mỗi cái ra đời từ một câu nói." },
+  say: { en: "A timber village in its final look, and six worlds, each the result of one sentence.", vi: "Một ngôi làng gỗ đã lên hình hoàn chỉnh, và sáu thế giới, mỗi cái ra đời từ một câu nói." },
   body(c) {
     const { t, h, pic, href, lang } = c, L = lang === "vi" ? 1 : 0;
     return wiki(c, {
       wide: true, picture: "img/keep/5.webp", alt: t(...KEEP[5]),
-      intro: `<p>${t("No game made with RBXKit has been released to the public yet. What you find here is what really exists: one rule you can play, one village in its final look, and six first worlds.", "Chưa có game nào làm bằng RBXKit được phát hành công khai. Ở đây chỉ có những gì có thật: một luật chơi thử được, một ngôi làng đã lên hình hoàn chỉnh, và sáu thế giới đầu tiên.")}</p>`,
+      intro: `<p>${t("No game made with RBXKit has been released to the public yet. What you find here is what really exists: one village in its final look, and six first worlds.", "Chưa có game nào làm bằng RBXKit được phát hành công khai. Ở đây chỉ có những gì có thật: một ngôi làng đã lên hình hoàn chỉnh, và sáu thế giới đầu tiên.")}</p>`,
       body: `
-<article class="feature"><a href="${href("games/carry-keep")}">${keepPic(c, 7, { lazy: false })}</a><div>${h(2, "Carry Keep", "carry-keep")}<p>${t("Night after night potlings come out of the wood to grab the bread. You have towers that shoot nails and soup, but never enough of them. So you carry them on your back to where they are needed, and slam them down.", "Đêm nào lũ potling cũng từ rừng kéo ra cướp bánh mì. Bạn có những cái tháp bắn đinh và bắn súp, nhưng không bao giờ đủ. Vì thế bạn cõng tháp trên lưng chạy đến chỗ đang cần, rồi nện nó xuống đất.")}</p><p><a class="main" href="${href("games/carry-keep")}">${t("Play the rule", "Chơi thử luật")}</a></p></div></article>
+${h(2, t("The village", "Ngôi làng"), "village")}
+<div class="worlds two">${[7, 4, 2, 5].map((n) => keepPic(c, n)).join("")}</div>
+<p>${t("Pictures of the place as it stands. The figures and the screens in it are still in work.", "Hình chụp ngôi làng như hiện nay. Nhân vật và màn hình trong đó vẫn đang làm.")}</p>
 ${h(2, t("Six sentences, six first worlds", "Sáu câu nói, sáu thế giới đầu tiên"), "six")}
 <p>${t("Each picture is what stands there right after the sentence. There are ten coins to collect and a goal to reach, no more. This is where the talk begins.", "Mỗi tấm hình là những gì hiện ra ngay sau câu nói. Trong đó có mười đồng xu để nhặt và một cái đích để đến, chỉ vậy thôi. Từ đây mới bắt đầu trò chuyện.")}</p>
 <div class="worlds">${SIX.map((s) => `<figure id="${s.id}" data-find="${esc(s.words[L])}">${pic(`img/six/${s.id}.webp`, s.words[L])}<figcaption>“${s.words[L]}”</figcaption></figure>`).join("")}</div>`,
-    });
-  },
-};
-
-const keep = {
-  id: "games/carry-keep", nav: { en: "Carry Keep", vi: "Carry Keep" }, title: { en: "Carry Keep", vi: "Carry Keep" },
-  say: { en: "A night defence in which you carry your towers on your back. Play its rule in the browser: a grey trial, with the proof that the rule is needed.", vi: "Game thủ thành ban đêm, bạn phải cõng tháp trên lưng. Chơi thử luật ngay trên trình duyệt: bản thử màu xám, kèm bằng chứng luật này thật sự cần." },
-  body(c) {
-    const { t, h, pic, href, asset } = c;
-    return wiki(c, {
-      wide: true, picture: "img/keep/6.webp", alt: t(...KEEP[6]),
-      intro: `<p>${t("You never have enough towers. So you carry them.", "Tháp không bao giờ đủ. Vậy thì cõng chúng mà chạy.")}</p>`,
-      body: `
-<div class="play" id="play"><div class="play-cover">${pic("img/trial.webp", t("The grey trial: a road, a shelf with bread, a tower, small figures", "Bản thử màu xám: con đường, kệ bánh mì, cái tháp và mấy nhân vật nhỏ"), { lazy: false })}<button type="button" class="main" data-play="${asset("play/carry-keep.html")}">${t("Play the grey trial", "Chơi bản thử màu xám")}</button></div></div>
-<p class="note">${t("This is a trial, not the finished game. Everything is grey on purpose, because only one question counts here: is it fun to carry? It runs in the browser, on a computer with W A S D, E and the space bar, on a phone with both thumbs.", "Đây là bản thử, chưa phải game hoàn chỉnh. Mọi thứ cố ý để màu xám, vì ở đây chỉ có một câu hỏi: cõng tháp có vui không? Chơi ngay trên trình duyệt: trên máy tính dùng W A S D, E và phím cách, trên điện thoại dùng hai ngón cái.")}</p>
-${h(2, t("Does the game need its rule?", "Game có cần đến luật của nó không?"), "proof")}
-<p>${t("Test players played 300 nights each. The first one sets the towers down once and never lifts them again, in the best places anybody found. The third carries well.", "Mỗi người chơi thử chơi 300 đêm. Người đầu tiên đặt tháp xuống một lần rồi không nhấc lên nữa, đặt ở những chỗ tốt nhất tìm được. Người thứ ba cõng tháp giỏi.")}</p>
-<table class="bars"><thead><tr><th>${t("Test player", "Người chơi thử")}</th><th>${t("Nights won", "Số đêm thắng")}</th><th>${t("It usually ends at", "Thường kết thúc ở")}</th></tr></thead><tbody>
-<tr><td>${t("never lifts a tower again", "không bao giờ nhấc tháp lên nữa")}</td><td><i style="--w:0"></i>0 / 300</td><td>${t("lamp 4, every time", "ngọn đèn thứ 4, lần nào cũng vậy")}</td></tr>
-<tr><td>${t("carries, but clumsily", "có cõng, nhưng vụng")}</td><td><i style="--w:.0033"></i>1 / 300</td><td>${t("lamp 5", "ngọn đèn thứ 5")}</td></tr>
-<tr><td>${t("carries well", "cõng giỏi")}</td><td><i style="--w:.96"></i>288 / 300</td><td>${t("the morning, with bread left", "sáng hôm sau, vẫn còn bánh mì")}</td></tr></tbody></table>
-<p>${t("So the rule carries the game. Only after that was sure, the village was drawn.", "Vậy là luật này gánh cả game. Chắc chắn điều đó rồi, ngôi làng mới được vẽ.")}</p>
-${h(2, t("The village", "Ngôi làng"), "village")}
-<div class="worlds two">${[7, 4, 2, 5].map((n) => keepPic(c, n)).join("")}</div>
-<p>${t("These are pictures of the place as it stands today. The figures, the towers and the screens are still in work, and nobody outside of the kit has played it yet.", "Đây là hình chụp ngôi làng như hiện nay. Nhân vật, tháp và màn hình vẫn đang làm, và chưa có ai ngoài nhóm làm bộ kit chơi thử.")}</p>
-<p><a href="${href("days")}#rule">${t("Why the rule comes first", "Vì sao luật chơi phải có trước")}</a></p>`,
-      scripts: `<script type="module" src="${asset("play.js")}"></script>`,
     });
   },
 };
@@ -162,4 +137,4 @@ ${h(2, t("Not in the kit", "Bộ kit chưa có"), "not")}
     });
   },
 };
-export const pages = [games, keep, world, screens, effects, code];
+export const pages = [games, world, screens, effects, code];

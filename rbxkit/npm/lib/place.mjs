@@ -8,7 +8,7 @@ import { patient, readJson } from "../../scripts/lib/core/files.mjs";
 import { withLock } from "../../scripts/lib/core/lock.mjs";
 import { checksum } from "./contents.mjs";
 
-const NOTE = "Written by npx rbxkit: every file it put here, with its checksum. npx rbxkit uninstall removes exactly these files.";
+const NOTE = "Written by the installer of RBXKit: every file it put here, with its checksum. Its command uninstall removes exactly these files.";
 
 // A file is either the old one or the whole new one. What a break leaves half written has this ending, so the next run finds it.
 const PART = ".rbxkit-part";

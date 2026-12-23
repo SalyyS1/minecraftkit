@@ -1,4 +1,5 @@
 // Get started, Your account, Day by day.
+import { START } from "../../scripts/lib/core/start.mjs";
 import { wiki } from "../shell.mjs";
 import { drafts, helper, KEEP, talk } from "./_shows.mjs";
 
@@ -12,11 +13,9 @@ const start = {
       intro: `<p>${t("You need a computer, Node, and one AI assistant. No code, no Roblox account on the first day.", "Bạn cần một máy tính, Node và một trợ lý AI. Không cần biết code, ngày đầu cũng chưa cần tài khoản Roblox.")}</p>`,
       body: `
 ${h(2, t("Put the kit on your computer", "Đưa bộ kit vào máy"), "install")}
-<ol><li>${t(`Install ${out("https://nodejs.org", "Node")}. Take the version marked LTS.`, `Cài ${out("https://nodejs.org", "Node")}. Chọn bản có chữ LTS.`)}</li>
-<li>${t("Windows: press the Windows key, type <code>cmd</code>, press Enter. Mac and Linux: open the program Terminal.", "Windows: bấm phím Windows, gõ <code>cmd</code>, bấm Enter. Mac và Linux: mở chương trình Terminal.")}</li>
-<li>${t("Type this line and press Enter:", "Gõ dòng này rồi bấm Enter:")}</li></ol>
-${copy("npx rbxkit", { say: t("It finds your assistant, says which folders it will write to, and asks once.", "Nó tự tìm trợ lý AI trong máy, nói rõ sẽ ghi vào thư mục nào, và chỉ hỏi một lần.") })}
-<p class="note">${t("On Windows the blue PowerShell window often answers with red text about scripts. The black window <code>cmd</code> does not have this problem.", "Trên Windows, cửa sổ PowerShell màu xanh hay báo chữ đỏ về script. Cửa sổ đen <code>cmd</code> thì không bị.")}</p>
+<p>${t(`Install ${out("https://nodejs.org", "Node")} (the version marked LTS), open a window for commands, type this line and press Enter:`, `Cài ${out("https://nodejs.org", "Node")} (bản có chữ LTS), mở cửa sổ gõ lệnh, gõ dòng này rồi bấm Enter:`)}</p>
+${copy(START, { say: t("It finds your assistant, says which folders it will write to, and asks once.", "Nó tự tìm trợ lý AI trong máy, nói rõ sẽ ghi vào thư mục nào, và chỉ hỏi một lần.") })}
+<p><a href="${href("install")}">${t("Step by step for Windows, macOS and Linux, and what to do when it fails", "Từng bước cho Windows, macOS, Linux, và làm gì khi bị lỗi")}</a></p>
 ${h(2, t("Say what you want", "Nói điều bạn muốn"), "say")}
 <p>${t("Open your assistant in an empty folder and say it in your own words. For example:", "Mở trợ lý AI trong một thư mục trống rồi nói theo cách của bạn. Ví dụ:")}</p>
 ${copy(t("Use RBXKit and make me a cozy fishing game for Roblox. Show me pictures first.", "Dùng RBXKit làm cho mình một game câu cá yên bình trên Roblox. Cho mình xem hình trước."))}
@@ -52,8 +51,7 @@ ${h(2, t("Which assistant, and what it costs", "Chọn trợ lý AI nào, tốn 
 ${h(3, t("When the limit is reached in the middle", "Đang làm thì hết lượt"), "limit")}
 <p>${t("Your files are safe. “Go on” is enough the next day. One thing for each talk saves the most, and so does saying what is wrong and where: “the shop button lies under the jump button” costs a tenth of “make the UI better”.", "File của bạn vẫn an toàn. Hôm sau chỉ cần nói “làm tiếp”. Mỗi lần nói chuyện chỉ làm một việc là tiết kiệm nhất. Nói rõ sai gì, ở đâu cũng vậy: “nút shop nằm dưới nút nhảy” chỉ tốn bằng một phần mười “làm UI đẹp hơn đi”.")}</p>
 ${h(2, t("Later", "Về sau"), "later")}
-${copy("npx rbxkit update\nnpx rbxkit list\nnpx rbxkit uninstall")}
-<p>${t("The first line brings the newest version, the second says where the kit is and what you changed, the third takes it away. Your games stay: each lies in its own folder and works on without the kit.", "Dòng đầu lấy bản mới nhất, dòng thứ hai cho biết bộ kit nằm ở đâu và bạn đã đổi gì, dòng thứ ba gỡ bộ kit. Game của bạn vẫn còn: mỗi game nằm trong thư mục riêng và chạy được mà không cần bộ kit.")}</p>
+<p>${t("Each game lies in its own folder and works on without the kit.", "Mỗi game nằm trong thư mục riêng và chạy được mà không cần bộ kit.")} <a href="${href("install", "later")}">${t("Renew the kit or take it away", "Cập nhật hoặc gỡ bộ kit")}</a></p>
 <p class="from">${t(`Version ${lists.kit.version}. No game made with it has been released to the public yet.`, `Phiên bản ${lists.kit.version}. Chưa có game nào làm bằng bộ kit này được phát hành công khai.`)}</p>`,
     });
   },
@@ -109,7 +107,8 @@ const days = {
       intro: `<p>${t("You meet three moments: which picture, play it, is this your game. Everything between them is the work of the assistant. Here is all of it, for those who want to know.", "Bạn chỉ cần có mặt ở ba thời điểm: chọn hình nào, chơi thử, và đây có phải game của bạn không. Mọi việc ở giữa là của trợ lý AI. Ai tò mò thì đây là toàn bộ.")}</p>`,
       body: `
 ${h(2, t("Is the rule needed?", "Luật chơi có thật sự cần không?"), "rule")}
-<p>${t("This question stands above all others. Before a house is drawn, you play the one action on grey ground. One test player keeps the rule of the game, another ignores it. If the second gets nearly as far, the rule is only decoration, and the game goes back to the start.", "Câu hỏi này quan trọng hơn mọi câu khác. Trước khi vẽ căn nhà nào, bạn chơi đúng một hành động trên nền xám. Một người chơi thử làm theo luật, một người mặc kệ luật. Nếu người thứ hai đi xa gần bằng người thứ nhất thì luật chỉ để cho đẹp, và game phải quay lại từ đầu.")} <a href="${href("games/carry-keep")}">${t("See how that looks in Carry Keep", "Xem chuyện đó diễn ra trong Carry Keep")}</a></p>
+<p>${t("This question stands above all others. Before a house is drawn, the assistant tries the one action by itself, without looks. One test player keeps the rule of the game, another ignores it. If the second gets nearly as far, the rule is only decoration, and the game goes back to the start.", "Câu hỏi này quan trọng hơn mọi câu khác. Trước khi vẽ căn nhà nào, trợ lý AI tự thử đúng một hành động, chưa cần hình đẹp. Một người chơi thử làm theo luật, một người mặc kệ luật. Nếu người thứ hai đi xa gần bằng người thứ nhất thì luật chỉ để cho đẹp, và game phải quay lại từ đầu.")}</p>
+<p>${t("What you then play is no grey trial. The first version already has other players, money to earn and spend, real looks, and one line that says what to do now.", "Còn thứ bạn chơi không phải bản nháp màu xám. Ngay bản đầu tiên đã có người chơi khác, có tiền để kiếm và tiêu, có hình ảnh tử tế, và một dòng nói rõ bây giờ làm gì.")}</p>
 <p>${t("Three questions lead to a rule:", "Ba câu hỏi dẫn đến luật chơi:")}</p>
 <ol><li>${t("What may the player not do, or what do they not have?", "Người chơi không được làm gì, hoặc không có gì?")}</li><li>${t("What happens when they fail?", "Thua thì chuyện gì xảy ra?")}</li><li>${t("What does a friend do that they cannot do alone?", "Bạn bè làm được gì mà một mình thì không?")}</li></ol>
 ${h(2, t("Seven stations", "Bảy chặng"), "stations")}

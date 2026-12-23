@@ -13,7 +13,7 @@ You need [Node](https://nodejs.org) (take the version marked LTS) and one AI ass
 **Windows:** press the Windows key, type `cmd`, press Enter. Then type this line and press Enter:
 
 ```bash
-npx rbxkit
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz
 ```
 
 (In the blue PowerShell window the same line often ends in red text about scripts. The black window `cmd` does not have this problem.)
@@ -81,10 +81,11 @@ Cursor, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Kiro and others that rea
 
 ## Later
 
+The newest version: type the line from the [page of the kit](https://salyys1.github.io/minecraftkit/roblox/start/) again. With a word behind it the same line shows where the kit is installed and what you changed (`list`), or takes it away (`uninstall`: only its own files, your games stay):
+
 ```bash
-npx rbxkit update       the newest version of the kit
-npx rbxkit list         where it is installed, and what you changed
-npx rbxkit uninstall    take it away; only its own files, your games stay
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz list
+npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz uninstall
 ```
 
 What you changed in the files of the kit is kept. The kit does not collect or send any data about you.
@@ -92,7 +93,7 @@ What you changed in the files of the kit is kept. The kit does not collect or se
 For assistants that cannot run commands, such as Claude Desktop, there is a server for the Model Context Protocol. It works only inside of the folder you name:
 
 ```json
-{ "mcpServers": { "rbxkit": { "command": "npx", "args": ["-y", "rbxkit", "mcp", "--folder", "C:\\Users\\An\\Documents\\Games"] } } }
+{ "mcpServers": { "rbxkit": { "command": "npx", "args": ["-y", "https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz", "mcp", "--folder", "C:\\Users\\An\\Documents\\Games"] } } }
 ```
 
 ## Licence

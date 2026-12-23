@@ -4,6 +4,7 @@ import { hash, readJson, writeJson } from "../lib/core/files.mjs";
 import { openHistory } from "../lib/core/history.mjs";
 import { lookOf, useStyle } from "../lib/core/project.mjs";
 import { moods, styles, usualMood } from "../lib/core/shelf.mjs";
+import { spoken } from "../lib/core/start.mjs";
 import { listed, nearest } from "../lib/core/words.mjs";
 
 const same = (a, b) => existsSync(a) && existsSync(b) && hash(readFileSync(a)) === hash(readFileSync(b));
@@ -19,7 +20,7 @@ Colours that were changed by hand in world/style.json or world/ui.json are named
 them back. World scripts that ask for things only one style has must be looked at afterwards.`,
   async run(args, ctx) {
     const { use, mood, force, rest } = ctx.options(args, { flags: ["use", "force"], values: ["mood"] }), kit = ctx.kit.root, list = styles(kit), allMoods = moods(kit);
-    if (list.length === 0) ctx.fail("The styles of the kit are missing.", "Bring the kit up to date: npx rbxkit@latest");
+    if (list.length === 0) ctx.fail("The styles of the kit are missing.", spoken("Bring the kit up to date: npx rbxkit@latest"));
     const id = rest[0]?.toLowerCase(), one = list.find((style) => style.id === id);
     if (id && !one) { const near = nearest(id, list.map((style) => style.id)); ctx.fail(`There is no style "${rest[0]}".`, `${near ? `Did you mean ${near}? ` : ""}There are: ${list.map((style) => style.id).join(", ")}.`); }
     if (mood && !use) ctx.fail("--mood only works together with --use.", `rbx styles ${id ?? ""} --use --mood ${mood}`.replace(/ +/g, " "));

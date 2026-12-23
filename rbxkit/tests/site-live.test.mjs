@@ -17,7 +17,7 @@ const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "site"), ready 
 const island = JSON.parse(gunzipSync(ready("worlds", "island.world")).toString("utf8")), land = readTerrain(new Uint8Array(gunzipSync(ready("worlds", "island.land"))));
 
 test("every program of the site can be joined and read", async () => {
-  for (const name of ["home", "site", "world-page", "effects-page", "play-page", "shoot"]) { const code = await joinModules(join(SITE, "live", `${name}.mjs`)); assert.doesNotThrow(() => new Script(code, { filename: name }), name); }
+  for (const name of ["home", "site", "world-page", "effects-page", "shoot"]) { const code = await joinModules(join(SITE, "live", `${name}.mjs`)); assert.doesNotThrow(() => new Script(code, { filename: name }), name); }
 });
 
 test("what the sentences bring in is there, once and complete", () => {

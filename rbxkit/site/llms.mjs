@@ -1,4 +1,5 @@
 // For assistants: llms.txt says what is where, llms-full.txt holds the words of all English pages without their frame.
+import { START } from "../scripts/lib/core/start.mjs";
 import { CODE, GROUPS, plain, ROOT } from "./shell.mjs";
 
 // Headings, lists and tables of a page as plain markdown.
@@ -11,7 +12,7 @@ export function llms({ pages, lists, texts }) {
 
 > A free kit with which an AI assistant builds a Roblox game together with a person who only talks: idea, world, code, screens, sound, tests, release. Independent, not affiliated with Roblox Corporation. Luau is a trademark of Roblox Corporation.
 
-For an assistant that is asked to use it: \`npx rbxkit\` puts the kit beside you (Node 18 or newer). Then read SKILL.md of the skill "rbxkit"; it says which command and which guide belongs to which wish. The person types nothing but the first line. Facts about the platform carry their day; look at the page of Roblox before you rely on one. The kit never asks for a password, a cookie or a key in the chat, and publishes nothing without a clear yes.
+For an assistant that is asked to use it: \`${START}\` puts the kit beside you (Node 18 or newer). Then read SKILL.md of the skill "rbxkit"; it says which command and which guide belongs to which wish. The person types nothing but the first line. Facts about the platform carry their day; look at the page of Roblox before you rely on one. The kit never asks for a password, a cookie or a key in the chat, and publishes nothing without a clear yes.
 `;
   return {
     "llms.txt": `${head}

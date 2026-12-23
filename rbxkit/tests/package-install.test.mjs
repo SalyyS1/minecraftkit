@@ -8,6 +8,7 @@ import { packageFiles } from "../npm/lib/contents.mjs";
 import { newer } from "../npm/lib/place.mjs";
 import { WORDS, languageOf } from "../npm/lib/words.mjs";
 import { all, person, put, smallKit } from "./package-lib.mjs";
+import { START } from "../scripts/lib/core/start.mjs";
 
 const read = (...parts) => readFileSync(join(...parts), "utf8");
 const SKILLS = [".claude/skills/rbxkit/SKILL.md", ".claude/skills/rbx-world/SKILL.md", ".claude/commands/rbx.md", ".claude/commands/rbx/look.md"];
@@ -22,7 +23,7 @@ describe("npx rbxkit", { concurrency: true }, () => {
     assert.match(text, /\.claude.skills +\d+ files, \d+ kB +for Claude Code/);
     assert.match(text, /\.claude.commands/);
     assert.match(text, /\.agents.skills .*for Codex/);
-    assert.match(text, /To go ahead: npx rbxkit --yes/);
+    assert.match(text, new RegExp(`To go ahead: ${START.replace(/[.?+/]/g, "\\$&")} --yes`));
     assert.deepEqual(all(an.home), before);
   });
 

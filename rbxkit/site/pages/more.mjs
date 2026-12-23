@@ -53,7 +53,7 @@ const ASK = [
   [["Does the kit send data about me?", "Bộ kit có gửi dữ liệu của mình đi đâu không?"], ["No. It collects nothing and sends nothing. Your assistant and Roblox have their own rules for data.", "Không. Nó không thu thập và không gửi gì. Trợ lý AI và Roblox có quy định dữ liệu riêng của họ."]],
 ];
 const FAULTS = [
-  [["Red text about scripts after npx rbxkit", "Chữ đỏ về script sau khi gõ npx rbxkit"], ["You are in the blue PowerShell window. Open <code>cmd</code>, the black one, and type the line there.", "Bạn đang ở cửa sổ PowerShell màu xanh. Mở <code>cmd</code>, cửa sổ màu đen, rồi gõ lại ở đó."]],
+  [["Red text about scripts when I install", "Chữ đỏ về script lúc cài"], ["You are in the blue PowerShell window. Open <code>cmd</code>, the black one, and type the line there.", "Bạn đang ở cửa sổ PowerShell màu xanh. Mở <code>cmd</code>, cửa sổ màu đen, rồi gõ lại ở đó."]],
   [["“npx is not recognized”", "Báo “npx is not recognized”"], ["Node is missing, or the window was open before Node was installed. Install the LTS version, close the window, open a new one.", "Máy chưa có Node, hoặc cửa sổ đã mở từ trước khi cài Node. Cài bản LTS, đóng cửa sổ rồi mở cửa sổ mới."]],
   [["The assistant does not know the kit", "Trợ lý AI không biết bộ kit"], ["Close the assistant and open it again after the installation. Then begin with “Use RBXKit”.", "Cài xong thì đóng trợ lý AI rồi mở lại. Sau đó bắt đầu bằng câu “Dùng RBXKit”."]],
   [["The assistant says “done”, but nothing is different", "Trợ lý AI nói “xong” mà chẳng thấy gì đổi"], ["Say: “show me”. It then has to make a new picture. If nothing changed, say what you see and what you wanted.", "Nói: “cho xem”. Nó phải chụp hình mới. Nếu vẫn không đổi, hãy nói bạn thấy gì và bạn muốn gì."]],

@@ -4,6 +4,7 @@ import { hashes, readJson, walk, writeJson } from "../lib/core/files.mjs";
 import { openHistory } from "../lib/core/history.mjs";
 import { KIT_FOLDERS, copyKit, kitFilesPath } from "../lib/core/project.mjs";
 import { listed, plural } from "../lib/core/words.mjs";
+import { spoken } from "../lib/core/start.mjs";
 
 // -1, 0 or 1 for two versions like 1.10.0 and 1.9.2
 export function compare(a, b) {
@@ -31,9 +32,9 @@ rbx renew --yes    also when files in the Kit folders were changed by hand: thos
 It names what a new version asks of the rest of the game (saves, names that changed) and makes the place again. rbx undo takes it back.`,
   async run(args, ctx) {
     const { dry, yes, rest } = ctx.options(args, { flags: ["dry", "yes"] });
-    if (rest.length > 0) ctx.fail(`rbx renew does not know what to do with "${rest[0]}".`, "It always goes to the installed version. For another one: npx rbxkit@VERSION renew");
+    if (rest.length > 0) ctx.fail(`rbx renew does not know what to do with "${rest[0]}".`, "It always goes to the installed version.");
     const { root, config } = ctx.project, version = ctx.kit.version, from = config.kit ?? "0.0.0", order = compare(from, version);
-    if (order > 0) ctx.fail(`This project was made with RBXKit ${from}, which is newer than the installed ${version}. Going back could break it.`, "Install the newer kit: npx rbxkit@latest");
+    if (order > 0) ctx.fail(`This project was made with RBXKit ${from}, which is newer than the installed ${version}. Going back could break it.`, spoken("Install the newer kit: npx rbxkit@latest"));
 
     // The new Kit folders are made beside the old ones, so the two can be compared.
     mkdirSync(join(root, ".rbxkit"), { recursive: true });

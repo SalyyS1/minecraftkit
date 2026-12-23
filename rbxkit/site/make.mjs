@@ -2,7 +2,9 @@
 // Writes the whole website of RBXKit into a folder: English at its root, Vietnamese under vi/. Seconds, no internet, no packages.
 //   node site/make.mjs OUT          the site, ready to be served at .../minecraftkit/roblox/
 //   node site/make.mjs OUT --only home,world     only these pages (for work on them)
+//   node site/make.mjs OUT --package            also the archive that the line on the installation page fetches (needs npm); always for the real website
 // Lists come from the kit (lists.mjs), words of the pages from pages/, Vietnamese for the lists from words/vi, pictures and worlds from ready/.
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -71,6 +73,8 @@ export async function makeSite(out, { only = null, quiet = false } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2), at = args.indexOf("--only"), only = at >= 0 ? args.splice(at, 2)[1].split(",") : null;
+  const packs = args.indexOf("--package"); if (packs >= 0) args.splice(packs, 1);
   if (!args[0]) { console.error("Name the folder: node site/make.mjs OUT"); process.exit(2); }
   await makeSite(resolve(args[0]), { only });
+  if (packs >= 0) process.exitCode = spawnSync(process.execPath, [join(KIT, "npm", "work", "pack.mjs"), resolve(args[0])], { stdio: "inherit" }).status ?? 1;
 }

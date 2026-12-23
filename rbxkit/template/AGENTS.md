@@ -1,7 +1,7 @@
 # {{title}}: for every assistant that works here
 
 Read GAME.md (what the game is) and PROGRESS.md (where it stands) before you touch anything.
-`rbx` stands for `node FOLDER-OF-RBXKIT/scripts/rbx.mjs` or `npx rbxkit`, run in this folder.
+`rbx` stands for `node FOLDER-OF-RBXKIT/scripts/rbx.mjs`, run in this folder.
 
 ## Every change goes this way
 1. Say in one sentence what you are going to change. Look whether it exists already.
