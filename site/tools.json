@@ -381,7 +381,7 @@
       },
       {
         "name": "mc_diagnose_server_log",
-        "description": "Read a Paper, Folia, Purpur or Velocity log excerpt and explain known problems such as wrong-thread access, wrong Java version, class loading conflicts and stalled ticks. Returns each diagnosis with suspect plugins and fixes.",
+        "description": "Read a Paper, Folia, Purpur or Velocity log and explain its errors: missing plugins, plugins that fail at start or on an event, Mythic configs, wrong Java, wrong-thread access, stalled ticks. Returns each problem with the plugin it belongs to and what to do.",
         "core": true
       },
       {
