@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { freemem } from "node:os";
 import { join } from "node:path";
+import { engineVars } from "../play/engine.mjs";
 import { nodesOf } from "./nodes.mjs";
 
 // w, h: size in points as Roblox counts them. sharp: dots to the point. mm: height of the glass, to know how large a finger is.
@@ -24,7 +25,7 @@ async function drawLine(ctx, tool, job) {
   const args = ["sequence", "--story", subject.story, ...subject.mounts.flatMap(([at, from]) => ["--mount", `${at}=${from}`]),
     "--controls", JSON.stringify({ screens: screens.join(","), each: EACH, long: job.long ? 1.4 : 1 }), "--mode", "play", "--device", view.device, "--viewport", `${view.w}x${view.h}`, "--scale", String(view.sharp),
     "--from", String(AFTER), "--fps", String(1 / EACH), "--frames", String(screens.length), "--all-layers", "1", "--offline", "--no-video", "--scenes", "--dir", folder];
-  const done = await ctx.run(tool, args, { timeout: 60_000 + 20_000 * screens.length });
+  const done = await ctx.run(tool, args, { vars: engineVars(ctx), timeout: 60_000 + 20_000 * screens.length });
   let summary = {};
   try { summary = JSON.parse(done.out.trim().split("\n").at(-1)); } catch { /* it stopped before it could say anything */ }
   const said = Object.values(summary.diagnostics?.output ?? {}), warned = said.filter((line) => line.kind === "warn").map((line) => line.message), errors = said.filter((line) => line.kind === "error").map((line) => line.message);

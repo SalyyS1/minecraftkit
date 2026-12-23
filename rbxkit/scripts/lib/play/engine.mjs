@@ -75,7 +75,7 @@ export async function workers(jobs) {
 }
 
 // The engine keeps its caches beside the tools of the kit, never in the project.
-export const engineVars = (ctx) => ({ R_INTERFACE_STATE_DIR: process.env.R_INTERFACE_STATE_DIR ?? join(ctx.tools.home, "state", "r-engine"), R_ENGINE_CLIENT_PROFILE: "", R_ENGINE_HOST_CALL: "", R_ENGINE_HOST_TOKEN: "" });
+export const engineVars = (ctx) => ({ R_INTERFACE_STATE_DIR: process.env.R_INTERFACE_STATE_DIR ?? join(ctx.tools.home, "state", "r-engine"), R_INTERFACE_CACHE_DIR: process.env.R_INTERFACE_CACHE_DIR ?? join(ctx.tools.home, "cache", "r-engine"), R_ENGINE_CLIENT_PROFILE: "", R_ENGINE_HOST_CALL: "", R_ENGINE_HOST_TOKEN: "" });
 
 // A slow computer and a loop without an end look alike: the time is over. But the same job always runs the same way, so a loop stops the
 // second try in the very same picture and at the same line, and a slow computer does not. The run that came the least far is tried again alone, so that

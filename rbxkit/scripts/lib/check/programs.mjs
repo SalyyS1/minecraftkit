@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { writeWhole } from "../core/files.mjs";
-import { ascii, inside, plainFolder, plainWay } from "../core/paths.mjs";
+import { toLuau } from "../core/luau.mjs";
+import { ascii, inside, plainFolder } from "../core/paths.mjs";
 import { finding } from "./rules.mjs";
 import { inProject } from "./project.mjs";
 
@@ -107,12 +108,19 @@ export async function ownTests({ root, files, run, lune }) {
 const NAMES = new Set(["unknown_enum", "enum_from_argument", "invalid_class_name", "unknown_member", "unknown_datatype_member"]);
 const WRONG = new Set(["suspicious_udim2_new", "color3_new_out_of_range"]);
 
-export async function names({ root, folders, run, lute, selene, kitRoot, home, api, units = [], windows = process.platform === "win32" }) {
+// Where the rules lie stands in a file and not in the command line; core/paths.mjs says why. A .config.luau of the project does not
+// count here: it could switch rules off without a word, and what is right after all is said beside the line (-- check: ...).
+function luteSettings(root, kitRoot) {
+  const file = "out/check/lute.luau", rules = join(kitRoot, "data", "api", "lints", "rules").replaceAll("\\", "/");
+  writeWhole(join(root, file), `return ${toLuau({ rulepaths: [rules] })}\n`);
+  return file;
+}
+
+export async function names({ root, folders, run, lute, selene, kitRoot, home, api, units = [] }) {
   const mine = (file) => !kitFile(file) && !units.some((unit) => unit.file === file && !own(unit)), files = wanted(units, folders);
   if (!files.length && (lute || selene)) return { findings: [] };
   if (lute) {
-    const rules = join(plainWay(join(kitRoot, "data", "api", "lints"), { from: root, shelf: join(root, "out", "check", "lints"), windows }), "rules");
-    const end = await run(lute, ["lint", "--json", "--no-default-lints", "-r", rules, ...(windows && !files.every(ascii) ? folders : files)], { cwd: root, timeout: 60_000 });
+    const end = await run(lute, ["lint", "--json", "--no-default-lints", "-c", luteSettings(root, kitRoot), ...(files.every(ascii) ? files : folders)], { cwd: root, timeout: 60_000 });
     if (end.late) return { skipped: "lute was not ready after 60 seconds" };
     let answer = null;
     try { answer = JSON.parse(end.out.slice(end.out.indexOf("{"))); } catch { /* said below */ }

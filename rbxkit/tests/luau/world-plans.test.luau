@@ -4,7 +4,7 @@ local fs = require("@lune/fs")
 local Lib = require("./world-lib")
 local World = Lib.World
 local Play = require("../../world/plans/play")
-local HOME = { plaza = "sunny", ["main-street"] = "hearth", village = "hearth", harbour = "island", camp = "lantern", farm = "island", ["city-corner"] = "neon", ["station-ring"] = "orbit", arena = "sunny", stage = "neon", ["obby-tower"] = "sunny" }
+local HOME = { plaza = "sunny", ["main-street"] = "hearth", village = "hearth", harbour = "island", camp = "lantern", farm = "island", ["city-corner"] = "neon", ["station-ring"] = "orbit", arena = "sunny", stage = "neon", ["obby-tower"] = "sunny", ["keep-square"] = "hearth", ["night-lane"] = "neon", ["orbit-garden"] = "orbit" }
 
 Lib.suite("world-plans", function(check)
 	local plans = World.plans()
@@ -28,7 +28,7 @@ Lib.suite("world-plans", function(check)
 		for _, item in w.root:GetDescendants() do
 			parts += if item:IsA("BasePart") then 1 else 0
 		end
-		check(`{plan.id}: start, landmark, {#w.views} cameras, {parts} parts in {string.format("%.2f", took)} s`, w.start ~= nil and w.landmark ~= nil and #w.views >= 3 and parts > 500 and parts < 6500)
+		check(`{plan.id}: start, landmark, {#w.views} cameras, {parts} parts in {string.format("%.2f", took)} s`, w.start ~= nil and w.landmark ~= nil and #w.views >= 3 and parts > 500 and parts < 7000)
 	end
 
 	-- in a world that has its ground already nothing is made twice

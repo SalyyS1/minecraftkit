@@ -3,7 +3,7 @@
 return {
 	-- the ready arrangement of the kit it stands on (rbx parts --world lists all), and its options
 	place = "village",
-	with = {},
+	with = { landmark = "keep" },
 	-- the board with the name of the game
 	sign = { x = -8, z = 73, face = { -31, 96 } },
 	-- where the ten coins lie, first those on the way to the landmark. Each moves to the next free spot by itself.

@@ -13,9 +13,9 @@
 | `rbx check --renew` | fetches the newest list of the engine from Roblox, at most once a week |
 | `rbx check --json` | the same as one JSON object; `out/report.json` keeps the last result with all places of each finding |
 
-**States.** `ok`: looked at, nothing found. `bad`: repair it, the game is not good before. `look`: it may be meant so; look at it once, then repair it or say why it is right. `skipped`: it did not run. Skipped never counts as ok: the last line then says that the game may not be called good.
+**States.** `ok`: looked at, nothing found. `bad`: repair it, the game is not good before. `look`: it may be meant so; look at it once, then repair it or say why it is right. `skipped`: it did not run. Skipped never counts as ok: the last line then says that the game may not be called good. The name of a folder is never the reason: blanks and letters as in `Nguyễn An` are fine, on Windows too.
 
-**Saying that something is right.** Only after you have looked. Behind the line, or on the line above: `-- check: degrees is fine, the wheel counts in whole turns`. For the whole game in `rbxkit.json`: `"accepted": { "silence": "the owner wants a silent museum" }`; one kind of the world check alone: `"world-check:flicker": "..."`. Without a reason it does not count. Findings about keys and foreign code (`bad` in secrets and foreign) cannot be accepted, only repaired. Never accept something to make the row green: the person reads the list too.
+**Saying that something is right.** Only after you have looked. Behind the line, or on the line above: `-- check: degrees is fine, the wheel counts in whole turns`. For the whole game in `rbxkit.json`: `"accepted": { "silence": "the owner wants a silent museum" }`; one kind of the world check alone: `"world-check:flicker": "..."`. Without a reason it does not count. Findings about keys and foreign code (`bad` in secrets and foreign) cannot be accepted, only repaired. Settings for lute in a `.config.luau` do not count here. Never accept something to make the row green: the person reads the list too.
 
 **What the check cannot see.** Whether the game is fun, whether it is beautiful, whether a rule of the game is fair, how fast it runs on a real phone. For that: `rbx play`, `rbx look`, and ten minutes on the oldest phone in the house.
 

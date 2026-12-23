@@ -70,7 +70,7 @@ local function build(w: any, o: any, fixed: boolean): any
 	-- the castle first: it owns the line of sight
 	local id = o.landmark or "knight-castle"
 	if o.landmark ~= false then
-		put(id, 38, -160, -7, { landmark = true, scale = if id == "knight-castle" then 0.82 elseif id == "keep" then 1.5 else nil, name = if fixed then "Old Keep" else nil })
+		put(id, 38, -160, -7, { landmark = true, scale = if id == "knight-castle" then 0.82 elseif id == "keep" then 1.3 else nil, high = if id == "keep" then 56 else nil, name = if fixed then "Old Keep" else nil })
 		f:sight({ -24 * m, 78 }, { 38 * m, -160 }, 40)
 		f:sight({ -1 * m, -13 }, { 38 * m, -160 }, 34)
 	end

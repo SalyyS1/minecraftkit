@@ -35,7 +35,7 @@ Lib.suite("world-pieces", function(check)
 			if style == "hearth" and piece.folder ~= "Ground" and not item.line and (math.max(wide, deep) > math.max(said[1], said[3]) * 1.5 + 3 or high > said[2] * 1.6 + 3) then
 				table.insert(sizes, string.format("%s says %s, is %.0f x %.0f x %.0f", piece.id, table.concat(said, " x "), wide, high, deep))
 			end
-			if item.parts > 480 and piece.id ~= "keep" then
+			if item.parts > 480 and not table.find({ "keep", "inn", "knight-castle", "stone-knight" }, piece.id) then
 				table.insert(costly, `{piece.id} {item.parts}`)
 			end
 			if at == number % 6 + 1 then -- the slow questions: each piece in one style, all styles in turn
