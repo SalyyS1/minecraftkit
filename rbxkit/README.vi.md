@@ -82,7 +82,7 @@ Cursor, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Kiro và các trợ lý 
 
 ## Về sau
 
-Muốn lên bản mới nhất: gõ lại dòng lệnh trên [trang hướng dẫn cài](https://salyys1.github.io/minecraftkit/roblox/vi/start/). Thêm một chữ phía sau thì cũng dòng đó cho biết kit đang nằm ở đâu và bạn đã sửa gì (`list`), hoặc gỡ kit ra (`uninstall`: chỉ gỡ tệp của chính nó, game của bạn vẫn còn):
+Muốn lên bản mới nhất: gõ lại dòng lệnh trên [trang hướng dẫn cài](https://salyys1.github.io/minecraftkit/roblox/vi/install/). Thêm một chữ phía sau thì cũng dòng đó cho biết kit đang nằm ở đâu và bạn đã sửa gì (`list`), hoặc gỡ kit ra (`uninstall`: chỉ gỡ tệp của chính nó, game của bạn vẫn còn):
 
 ```bash
 npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz list

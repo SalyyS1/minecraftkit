@@ -81,7 +81,7 @@ Cursor, GitHub Copilot, Windsurf, OpenCode, Gemini CLI, Kiro and others that rea
 
 ## Later
 
-The newest version: type the line from the [page of the kit](https://salyys1.github.io/minecraftkit/roblox/start/) again. With a word behind it the same line shows where the kit is installed and what you changed (`list`), or takes it away (`uninstall`: only its own files, your games stay):
+The newest version: type the line from the [page of the kit](https://salyys1.github.io/minecraftkit/roblox/install/) again. With a word behind it the same line shows where the kit is installed and what you changed (`list`), or takes it away (`uninstall`: only its own files, your games stay):
 
 ```bash
 npx -y https://salyys1.github.io/minecraftkit/roblox/rbxkit-1.0.0.tgz list

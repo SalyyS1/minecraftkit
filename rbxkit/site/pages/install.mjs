@@ -13,10 +13,10 @@ const HOME = [
 const TROUBLE = [
   ["npx is not recognized", ["Node is missing, or the window was open before Node was installed. Install the LTS version, close the window, open a new one.", "Máy chưa có Node, hoặc cửa sổ đã mở từ trước khi cài Node. Cài bản LTS, đóng cửa sổ này rồi mở cửa sổ mới."]],
   ["running scripts is disabled on this system", ["This is the blue PowerShell window. Open the black window <code>cmd</code> and type the line there.", "Đây là cửa sổ PowerShell màu xanh. Mở cửa sổ <code>cmd</code> màu đen rồi gõ dòng lệnh ở đó."]],
-  ["No assistant was found on this computer", ["Install Claude Code, Codex or another assistant, open it once, then type the line again.", "Cài Claude Code, Codex hoặc một trợ lý AI khác, mở nó lên một lần, rồi gõ lại dòng lệnh."]],
-  ["Another program holds a file", ["Close your assistant completely and type the line again.", "Đóng hẳn trợ lý AI rồi gõ lại dòng lệnh."]],
-  ["Files disappeared right after they were written", ["A virus scanner did that. Allow the folder that is named there and type the line again.", "Phần mềm diệt virus đã xóa. Cho phép thư mục được nêu trong thông báo rồi gõ lại dòng lệnh."]],
-  ["may not be written to", ["On Mac and Linux this often comes from a command that was once started with <code>sudo</code>. The message shows the line that gives the folder back to you. Never start the installation with <code>sudo</code>.", "Trên Mac và Linux, lỗi này thường do trước đây có lệnh chạy bằng <code>sudo</code>. Thông báo ghi sẵn dòng lệnh trả thư mục lại cho bạn. Đừng bao giờ cài bằng <code>sudo</code>."]],
+  ["No assistant was found on this computer", ["This is no fault. The kit is put there for Claude Code, Codex, Cursor and Copilot all the same. Install one of them, open it, and go on with step 3.", "Không phải lỗi. Kit vẫn được đặt sẵn cho Claude Code, Codex, Cursor và Copilot. Cài một trong số đó, mở lên rồi làm tiếp bước 3."], "Chưa thấy trợ lý AI nào trên máy này"],
+  ["Another program holds a file", ["Close your assistant completely and type the line again.", "Đóng hẳn trợ lý AI rồi gõ lại dòng lệnh."], "Có chương trình khác đang giữ một tệp"],
+  ["Files disappeared right after they were written", ["A virus scanner did that. Allow the folder that is named there and type the line again.", "Phần mềm diệt virus đã xóa. Cho phép thư mục được nêu trong thông báo rồi gõ lại dòng lệnh."], "biến mất ngay sau khi được ghi"],
+  ["may not be written to", ["On Mac and Linux this often comes from a command that was once started with <code>sudo</code>. The message shows the line that gives the folder back to you. Never start the installation with <code>sudo</code>.", "Trên Mac và Linux, lỗi này thường do trước đây có lệnh chạy bằng <code>sudo</code>. Thông báo ghi sẵn dòng lệnh trả thư mục lại cho bạn. Đừng bao giờ cài bằng <code>sudo</code>."], "Không được phép ghi vào thư mục"],
   ["ETIMEDOUT, ENOTFOUND, ECONNRESET", ["No connection to the internet, or a school or company blocks it. Try another network.", "Mất mạng, hoặc mạng của trường hay công ty đang chặn. Thử mạng khác."]],
 ];
 
@@ -25,7 +25,7 @@ const install = {
   say: { en: "Three steps on Windows, macOS and Linux: Node, one line, one sentence. What you see on the screen, for which assistants it works, how to renew it and take it away, and what to do when it fails.", vi: "Ba bước cho Windows, macOS và Linux: cài Node, gõ một dòng, nói một câu. Màn hình sẽ hiện gì, dùng được với trợ lý AI nào, cập nhật và gỡ ra sao, và làm gì khi bị lỗi." },
   body(c) {
     const { t, h, copy, out, href, pic, lang } = c, L = lang === "vi" ? 1 : 0;
-    const screen = (text) => `<pre tabindex="0" class="screen"><code>${esc(text)}</code></pre>`;
+    const screen = (text) => `<pre tabindex="0" class="window"><code>${esc(text)}</code></pre>`;
     return wiki(c, {
       picture: "img/head/start.webp", alt: t("A wooden dock on a small island, somebody is fishing, a lighthouse in the back", "Bến gỗ trên hòn đảo nhỏ, có người câu cá, phía sau là ngọn hải đăng"),
       intro: `<p>${t("Three steps: Node, one line, one sentence. You need no code and no Roblox account for it.", "Ba bước: cài Node, gõ một dòng, nói một câu. Không cần biết code, cũng chưa cần tài khoản Roblox.")}</p>`,
@@ -59,7 +59,7 @@ ${copy(t("Use RBXKit and make me a cozy fishing game for Roblox. Show me picture
 
 ${h(2, t("For which assistants", "Dùng được với trợ lý AI nào"), "assistants")}
 <p>${t("The installation finds by itself what is on your computer. This is where it writes:", "Trình cài tự tìm trợ lý đang có trong máy. Nó ghi vào đây:")}</p>
-<div class="scroll"><table><thead><tr><th>${t("Assistant", "Trợ lý AI")}</th><th>${t("Folder", "Thư mục")}</th></tr></thead><tbody>${HOME.map(([who, where]) => `<tr><td><b>${who}</b></td><td>${where.split(", ").map((one) => `<code>${one}</code>`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>
+<table class="stack"><thead><tr><th>${t("Assistant", "Trợ lý AI")}</th><th>${t("Folder", "Thư mục")}</th></tr></thead><tbody>${HOME.map(([who, where]) => `<tr><td><b>${who}</b></td><td>${where.split(", ").map((one) => `<code>${one}</code>`).join("<br>")}</td></tr>`).join("")}</tbody></table>
 <p>${t("Others that read the folder <code>.agents/skills</code> find the kit there too. Only for one of them, or only in the folder in which you are:", "Trợ lý khác biết đọc thư mục <code>.agents/skills</code> cũng tìm thấy kit ở đó. Muốn cài cho riêng một trợ lý, hoặc chỉ trong thư mục đang mở:")}</p>
 ${copy(`${START} --assistant claude\n${START} --project`)}
 
@@ -72,8 +72,8 @@ ${npm ? copy(`${START} update`) : ""}
 ${copy(`${START} uninstall`)}
 
 ${h(2, t("When it does not work", "Khi bị lỗi"), "trouble")}
-<div class="scroll"><table><thead><tr><th>${t("The window says", "Cửa sổ báo")}</th><th>${t("Do this", "Làm thế này")}</th></tr></thead><tbody>${TROUBLE.map(([said, todo]) => `<tr><td><code>${said}</code></td><td>${todo[L]}</td></tr>`).join("")}
-<tr><td>${t("Installed, but the assistant does not know RBXKit", "Đã cài mà trợ lý AI không biết RBXKit")}</td><td>${t("Close it completely, open it again, and begin with “Use RBXKit”.", "Đóng hẳn trợ lý, mở lại, rồi bắt đầu bằng câu “Dùng RBXKit”.")}</td></tr></tbody></table></div>
+<table class="stack"><thead><tr><th>${t("The window says", "Cửa sổ báo")}</th><th>${t("Do this", "Làm thế này")}</th></tr></thead><tbody>${TROUBLE.map(([said, todo, own]) => `<tr><td><code>${(L && own) || said}</code></td><td>${todo[L]}</td></tr>`).join("")}
+<tr><td>${t("Installed, but the assistant does not know RBXKit", "Đã cài mà trợ lý AI không biết RBXKit")}</td><td>${t("Close it completely, open it again, and begin with “Use RBXKit”.", "Đóng hẳn trợ lý, mở lại, rồi bắt đầu bằng câu “Dùng RBXKit”.")}</td></tr></tbody></table>
 <p>${t(`Something else? Copy the whole text of the window and give it to your assistant, or write to us on ${out("https://github.com/SalyyS1/minecraftkit/issues", "GitHub")}. Look that no password stands in it.`, `Lỗi khác? Chép toàn bộ chữ trong cửa sổ rồi đưa cho trợ lý AI, hoặc báo trên ${out("https://github.com/SalyyS1/minecraftkit/issues", "GitHub")}. Nhớ xem trong đó không có mật khẩu.`)}</p>
 <p class="from">${t(`Version ${c.lists.kit.version}, tried on Windows, macOS and Linux with Node 18 and the current one. `, `Phiên bản ${c.lists.kit.version}, đã thử trên Windows, macOS và Linux với Node 18 và bản hiện tại. `)}${npm ? "" : `<a href="${START.split(" ").at(-1)}.sha256">SHA-256</a>`}</p>`,
     });

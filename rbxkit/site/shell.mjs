@@ -24,7 +24,7 @@ export function context({ lang, page, pages, lists, words, facts, sizes }) {
   // A sentence out of the lists of the kit in the language of the page. Where Vietnamese is still missing, the English one says that it is English.
   const v = (group, id, english, { raw = false } = {}) => { if (lang !== "vi") return raw ? english : inline(english); const own = words[group]?.[id]?.[1]; return own ? (raw ? own : inline(own)) : raw ? english : `<span lang="en">${inline(english)}</span>`; };
   const pic = (path, alt, { cls = "", lazy = true, sizes: s = "" } = {}) => { const [w, h] = sizes.get(path) ?? []; if (!w) throw new Error(`The picture "${path}" does not exist or has no size (page ${page.id || "start"})`); const small = path.replace(/(\.\w+)$/, "-s$1"), set = sizes.has(small) ? ` srcset="${asset(small)} ${sizes.get(small)[0]}w, ${asset(path)} ${w}w" sizes="${s || "(max-width: 900px) 100vw, 900px"}"` : ""; return `<img src="${asset(path)}"${set} width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}${cls ? ` class="${cls}"` : ""}>`; };
-  const copy = (text, { say = "" } = {}) => `<div class="copy"><pre tabindex="0"><code>${esc(text)}</code></pre><button type="button" data-copy>${t("Copy", "Chép")}</button>${say ? `<p>${say}</p>` : ""}</div>`;
+  const copy = (text, { say = "" } = {}) => `<div class="copy"><pre tabindex="0"><code>${esc(text).replace(/--[\w-]+/g, "<span>$&</span>")}</code></pre><button type="button" data-copy>${t("Copy", "Chép")}</button>${say ? `<p>${say}</p>` : ""}</div>`;
   const out = (address, text) => `<a href="${esc(address)}" rel="noopener">${text}</a>`;
   const h = (level, text, id = slug(plain(text))) => `<h${level} id="${id}">${text}<a class="here" href="#${id}" aria-label="${t("Link to this part", "Liên kết đến phần này")}">#</a></h${level}>`;
   return { lang, page, pages, lists, words, facts, up, t, v, href, asset, pic, copy, out, h, esc, inline, has: (path) => sizes.has(path), code: (file) => `${CODE.replace("/tree/", "/blob/")}/${file}` };
@@ -54,7 +54,7 @@ ${head}</head>
 <a class="skip" href="#page">${t("To the text", "Đến phần nội dung")}</a>
 <header id="top">
 <a class="brand" href="${href("")}"${home ? ' aria-current="page"' : ""}>${MARK}<b>RBXKit</b></a>
-<nav aria-label="${t("Main", "Chính")}">${["start", "games", "world", "learn"].map((id) => link(find(id))).join("")}</nav>
+<nav aria-label="${t("Main", "Chính")}">${["install", "start", "games", "world", "learn"].map((id) => link(find(id))).join("")}</nav>
 <div class="tools"><button type="button" id="find" aria-haspopup="dialog">${t("Search", "Tìm")}<kbd>/</kbd></button><a class="tongue" href="${there}" hreflang="${other}" lang="${other}">${other === "vi" ? "Tiếng Việt" : "English"}</a><details class="menu"><summary>${t("All pages", "Tất cả trang")}</summary><nav class="all" aria-label="${t("All pages", "Tất cả trang")}">${everything}</nav></details></div>
 </header>
 ${body}
