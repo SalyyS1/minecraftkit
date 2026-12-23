@@ -53,8 +53,8 @@ def main() -> int:
         source = base / "release"
         source.mkdir()
         release(source)
-        for title, call in ways():
-            home = base / title.replace(" ", "-")
+        for number, (title, call) in enumerate(ways()):
+            home = base / f"home {number}"                               # short: Windows allows 260 letters for a whole path
             claude, codex, commands = home / ".claude" / "skills", home / ".agents" / "skills", home / ".claude" / "commands"
             options = ["-Target", "both", "-ClaudeSkillsRoot", str(claude), "-CodexSkillsRoot", str(codex), "-ClaudeCommandsRoot", str(commands), "-AllowTestSource", "-TestReleaseDirectory", str(source)]
             home.mkdir()
