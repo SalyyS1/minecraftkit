@@ -15,31 +15,32 @@ import unicodedata
 from pathlib import Path
 from typing import NamedTuple
 
-from mckit_presets import ARMS, COLOURS, ELSEWHERE, GENRE, IN_PARTS, KINDS, LAYOUTS_OF, LAYOUTS_ON, MODIFIERS, PLACE_LOOK, PLACES, PRESETS, ROOF_OF, SKY_GUIDE, SWORDS
+from mckit_presets import ARMS, COLOURS, CREATURES, ELSEWHERE, GENRE, IN_PARTS, KINDS, LAYOUTS_OF, LAYOUTS_ON, MODIFIERS, MOON_SKY, NOT_THE_HOUR, ONE_THING, PLACE_LOOK, PLACES, PRESETS, ROOF_OF, SHOWN, SKY_GUIDE, SWORDS
 
 # Words for the kind of place. They work with every setting: "winter castle", "cyberpunk harbour market".
-LANDMARK = {"temple": "temple pyramid ziggurat đền", "keep": "castle keep fortress stronghold palace prison jail lâu_đài ngục_tù pháo_đài cung_điện nhà_tù", "tower": "tower lighthouse observatory tháp ngọn_hải_đăng hải_đăng", "ruin": "ruin ruins graveyard crypt nghĩa_địa",
-            "pagoda": "pagoda dojo chùa ngôi_chùa", "spire": "spire skyscraper reactor", "arena": "arena arenas colosseum coliseum stadium gym đấu_trường khu_pvp map_pvp sân_pvp pvp_arena pvp_map sàn_đấu", "longhouse": "longhouse", "saloon": "saloon", "covered bridge": "covered_bridge chùa_cầu", "volcano": "volcano volcanoes núi_lửa",
+LANDMARK = {"temple": "temple pyramid ziggurat đền đền_cổ", "keep": "castle keep fortress stronghold palace prison jail lâu_đài ngục_tù pháo_đài cung_điện nhà_tù", "tower": "tower lighthouse observatory tháp ngọn_hải_đăng hải_đăng", "ruin": "ruin ruins graveyard crypt nghĩa_địa",
+            "pagoda": "pagoda dojo chùa ngôi_chùa đền_chùa", "spire": "spire skyscraper reactor", "arena": "arena arenas colosseum coliseum stadium gym đấu_trường khu_pvp map_pvp sân_pvp pvp_arena pvp_map sàn_đấu", "longhouse": "longhouse", "saloon": "saloon", "covered bridge": "covered_bridge chùa_cầu", "volcano": "volcano volcanoes núi_lửa",
             "holiday tree": "holiday_tree christmas_tree xmas_tree cây_thông_noel cây_noel", "asylum": "asylum hospital bệnh_viện", "sky gate": "sky_gate"}
-GROUND = {"harbour": "harbour harbor port dock docks marina pier bay cảng bến vịnh longship longships bến_cảng hải_cảng bến_tàu làng_chài chợ_nổi sông_nước miền_tây floating_market fishing_village river sông", "undersea": "atlantis underwater undersea submerged sunken aquarium thủy_cung dưới_biển đáy_biển", "mountain": "mountain mountains hill hills peak alps núi", "cave": "underground cave cavern caves hang mine hầm hầm_mỏ hang_động", "island": "island islands floating sky skyblock sky_block đảo trên_trời đảo_trời đảo_bay"}
+GROUND = {"harbour": "harbour harbor port dock docks marina pier bay cảng bến vịnh longship longships bến_cảng hải_cảng bến_tàu làng_chài chợ_nổi sông_nước miền_tây floating_market fishing_village river sông", "undersea": "atlantis underwater undersea submerged sunken aquarium thủy_cung dưới_biển đáy_biển", "mountain": "mountain mountains hill hills peak alps núi", "cave": "underground cave cavern caves hang mine hầm hầm_mỏ hang_động hang_rồng dragon_cave dragon_lair", "island": "island islands floating sky skyblock sky_block đảo đảo_hoang trên_trời đảo_trời đảo_bay"}
 EXTRA = {"market": "market markets bazaar shop shops stall stalls chợ chợ_nổi chợ_đêm night_market street_food floating_market cửa_hàng quầy_hàng", "village": "village town city street làng làng_quê làng_quê_việt_nam nông_thôn phố phố_cổ thị_trấn ngôi_làng", "forest": "forest woods grove garden trees rừng vườn", "quests": "quest quests mission missions nhiệm_vụ"}
 # How the map is laid out, see map_plan.LAYOUTS.
-LAYOUT = {"plaza": "plaza town_square quảng_trường", "street": "street streets long_street lane alley alleys boulevard đường_phố con_đường_dài khu_phố phố phố_cổ ngõ con_hẻm", "terraces": "terrace terraces terraced hillside stairs stairway staircase bậc_thang ruộng_bậc_thang sườn_đồi sườn_núi",
+LAYOUT = {"plaza": "plaza town_square quảng_trường", "street": "street streets long_street lane alley alleys boulevard đường_phố con_đường_dài khu_phố phố phố_cổ ngõ hẻm hẻm_nhỏ con_hẻm", "terraces": "terrace terraces terraced hillside stairs stairway staircase bậc_thang ruộng_bậc_thang sườn_đồi sườn_núi",
           "ring": "ring lake lakeside crater lagoon hồ hồ_nước bờ_hồ miệng_núi_lửa", "harbour": "amphitheatre amphitheater", "canyon": "canyon gorge ravine valley hẻm_núi khe_núi thung_lũng vực",
           "courtyard": "courtyard compound walled cloister sân_trong tứ_hợp_viện tường_thành", "islets": "islets islands archipelago quần_đảo đảo_nhỏ"}
 # Things that can be added to every setting, see mckit_places.FEATURES.
 THINGS = {"lanterns": "lantern lanterns lantern_town paper_lanterns đèn_lồng lồng_đèn", "floating rocks": "floating_rocks floating_mountains đá_bay núi_bay", "clouds": "cloud clouds mây trên_mây",
           "floating market": "chợ_nổi floating_market", "railway": "railway railways train trains train_station tàu_hỏa xe_lửa đường_ray đường_sắt nhà_ga ga_tàu",
-          "rice fields": "rice_field rice_fields rice_paddy ruộng ruộng_lúa đồng_lúa cánh_đồng_lúa lúa", "food stalls": "food_stall food_stalls street_food food_court quán_ăn quán_phở hàng_rong ẩm_thực đồ_ăn_đường_phố"}
+          "rice fields": "rice_field rice_fields rice_paddy ruộng ruộng_lúa đồng_lúa cánh_đồng_lúa lúa", "food stalls": "food_stall food_stalls street_food food_court quán_ăn quán_phở hàng_rong ẩm_thực đồ_ăn bán_đồ_ăn đồ_ăn_đường_phố"}
 # Colours by name: (ramp of the kits, dye of blocks). Vietnamese ones count with "màu" or with their accents, because "den" is a temple.
 PAINT = {"pink": ("petal", "pink"), "red": ("blood", "red"), "orange": ("autumn", "orange"), "yellow": ("gold", "yellow"), "gold": ("gold", "yellow"), "golden": ("gold", "yellow"), "green": ("leaf", "lime"), "blue": ("royal", "light_blue"), "teal": ("teal", "cyan"), "turquoise": ("teal", "cyan"),
          "purple": ("violet", "purple"), "violet": ("violet", "purple"), "white": ("snow", "white"), "black": ("ink", "black"), "silver": ("silver", "light_gray"), "brown": ("wood", "brown"), "grey": ("steel", "gray"), "gray": ("steel", "gray"),
          "màu_hồng": ("petal", "pink"), "màu_đỏ": ("blood", "red"), "màu_cam": ("autumn", "orange"), "màu_vàng": ("gold", "yellow"), "màu_xanh_lá": ("leaf", "lime"), "màu_xanh_lục": ("leaf", "lime"), "màu_xanh_dương": ("royal", "light_blue"), "màu_xanh_biển": ("royal", "light_blue"), "màu_xanh_lam": ("royal", "light_blue"), "màu_xanh_ngọc": ("teal", "cyan"), "màu_xanh": ("royal", "light_blue"),
-         "màu_tím": ("violet", "purple"), "màu_trắng": ("snow", "white"), "màu_đen": ("ink", "black"), "màu_bạc": ("silver", "light_gray"), "màu_nâu": ("wood", "brown"), "màu_xám": ("steel", "gray"),
+         "màu_tím": ("violet", "purple"), "màu_trắng": ("snow", "white"), "màu_đen": ("ink", "black"), "màu_bạc": ("silver", "light_gray"), "màu_nâu": ("wood", "brown"), "màu_xám": ("steel", "gray"), "màu_tối": ("ink", "black"),
          "xanh_lá": ("leaf", "lime"), "xanh_dương": ("royal", "light_blue"), "xanh_ngọc": ("teal", "cyan"), "hồng": ("petal", "pink"), "đỏ": ("blood", "red"), "tím": ("violet", "purple"), "vàng": ("gold", "yellow"), "trắng": ("snow", "white"), "đen": ("ink", "black"), "nâu": ("wood", "brown"), "xám": ("steel", "gray")}
 COLOUR_COMES = {"màu", "mau", "tông", "tong", "tone", "gam", "sắc", "sac"}                # after these a colour follows: "tông cam", "tone đen đỏ", "tông màu tím"
 # Several words that mean one, as people type them without accents.
-PHRASES = {"hang ngay": "", "xung quanh": "", "binh thuong": "", "nhin chan": "", "co hon": "", "xay ho": "", "rong bang": "winter", "canh thien than": "wings", "canh cho": "wings", "cam sung": "súng",
+PHRASES = {"bang hoi": "bang_hội", "sinh nhat": "sinh_nhật", "bua tiec": "bữa_tiệc", "chu nhat": "", "kieu nhat": "japan", "phong cach nhat": "japan",      # a guild is no ice, a birthday not Japan, a party no hammer
+           "hang ngay": "", "moi toi": "", "moi dem": "", "hang toi": "", "hang dem": "", "toi nay": "", "toi mai": "", "toi qua": "", "dem nay": "", "dem qua": "", "every night": "", "do ruc": "màu_đỏ", "ruc ro": "", "trang tri": "", "di bo": "", "xung quanh": "", "binh thuong": "", "nhin chan": "", "co hon": "", "xay ho": "", "rong bang": "winter", "canh thien than": "wings", "canh cho": "wings", "cam sung": "súng",
            "chu tren man hinh": "title", "chu chay chay": "title", "duoi long dat": "underground", "long dat": "underground", "ngon hai dang": "lighthouse", "bang tuyet": "winter", "thanh pho": "city", "tren troi": "floating", "bay lo lung": "floating",
            "duoi bien": "underwater", "duoi day bien": "underwater", "duoi nuoc": "underwater", "long bien": "underwater", "under the sea": "underwater", "under water": "underwater", "under sea": "underwater", "sci fi": "scifi", **{f"{since} {season}": "" for since in ("since", "last", "this", "next") for season in ("spring", "summer", "autumn", "fall", "winter", "night", "christmas")}, "thanh pho bay": "floating", "dao bay": "floating", "dao troi": "floating", "duong dai": "street", "con duong dai": "street", "lang bay": "floating", "lau dai bay": "floating", "ngoi den": "đền", "ban do": "", "the gioi": "", "man hinh": "", "y chang": "", "bao nhieu": "", "chi phi": "", "khong lo": "", "vien tay": "western"}
 # Words that say nothing about the look.
@@ -53,9 +54,9 @@ cái cai con cây cay ngôi ngoi căn can tòa toà toa nhà nha dãy day chiế
 có co là la làm lam được duoc dc đc bị bi để de thì thi mà ma-thi rồi roi đang đã sẽ sắp mới moi vừa vua nên nen phải phai cần muốn muon thích thich xin lấy lay đặt dat xây xay dựng dung giúp giup giùm gium dùm dum hộ sửa sua đổi doi chỉnh chinh nâng nang cấp cap thay nhìn nhin trông trong thấy thay nghĩ biết biet nói noi gọi goi đi di chơi choi
 mình minh tôi toi tao tui bạn ban em anh chị chi bác bac chú cô cậu tớ mn ae mng mik mk e t m người nguoi ng gia đình lớp bè be đám dam
 máy may chủ sv sever svr server nhỏ nho to lớn lon bự đẹp dep cổ co xưa xua cũ cu xịn xin xỉn ngầu ngau xinh dễ de thương thuong chất lung linh huyền huyen ảo ao vui vẻ ve hay siêu sieu cực cuc quá qua rất rat lắm lam thật that thiệt khá hơi hoi xíu xiu chút chut tí ti đủ du riêng rieng toàn toan hoàn từng cùng nhau dài-dang ổn đỉnh mượt sẵn san
-ạ à ơi oi nha nhá nhé nhe nhỉ nhi hả ha nè ne ấy ay này nay kia đó do đây day vậy vay thế the sao gì gi đâu dau nào nao thôi thoi khi lúc luc giờ gio hôm hom nay mai bây khoảng khoang tầm tam chừng vì vi nếu neu hoặc hoac k ko r h j z v bt nma oke okie lên phù hợp hop đúng dung phần phan thứ thu-tu đồ do-dac dự du-an án nó tên ten mở mo chỉ hiện hien tại tai đc ngay sẽ khác khac xóa xoá""".split())
+ạ à ơi oi nha nhá nhé nhe nhỉ nhi hả ha nè ne ấy ay này nay kia đó do đây day vậy vay thế the sao gì gi đâu dau nào nao thôi thoi khi lúc luc giờ gio hôm hom nay mai bây khoảng khoang tầm tam chừng vì vi nếu neu hoặc hoac k ko r h j z v bt nma oke okie lên phù hợp hop đúng dung phần phan thứ thu-tu đồ do-dac dự du-an án nó tên ten mở mo chỉ hiện hien tại tai đc ngay sẽ khác khac xóa xoá sảnh va da cao ngày chờ đầy treo lần vụ nhất nhat""".split())
 NIGHT_SKY = "#131B31"
-MISTAKEN = {"cat", "thu", "hang", "co", "dong", "port", "nam", "ham", "song", "may", "hue", "mua", "bao", "dem", "ban", "chu", "quat", "canh", "giao", "do", "den", "ngo", "vang", "bac", "tim", "hong", "nhac", "mob", "sac", "tong", "gam", "luc", "chat", "san", "lung"}                 # without accents these mean something else in English or in Vietnamese
+MISTAKEN = {"cat", "thu", "hang", "co", "dong", "port", "nam", "ham", "song", "may", "hue", "mua", "bao", "dem", "ban", "chu", "quat", "canh", "giao", "do", "den", "ngo", "vang", "bac", "tim", "hong", "nhac", "mob", "sac", "tong", "gam", "luc", "chat", "san", "lung", "nhat", "toi", "trang", "dua"}                 # without accents these mean something else in English or in Vietnamese
 
 
 SLANG = {"w": "with", **dict.fromkeys(("ko", "k", "kh", "hông", "hok", "hem", "khum", "kg", "hổng"), "không"), **dict.fromkeys(("dc", "đc"), "được"), **dict.fromkeys(("vs", "zới", "dới"), "với"), **dict.fromkeys(("dont", "doesnt", "didnt", "isnt", "shouldnt", "cannot"), "not"), "wo": "without", "nite": "night", "xmass": "xmas"}
@@ -67,6 +68,7 @@ PLAIN_REFUSE = {"khong": "không", "khoi can": "khỏi cần", "dung co": "đừ
 STOPS = set("but just only with having instead please pls plz because cause since so then want need make build add like where when nhưng nhung mà ma chỉ chi thay thêm them muốn muon cần can để de có co với voi nha nhé nhe thôi thoi vì vi nên nen còn con làm lam cho xin".split())
 JOINS = {"and", "or", "nor", "hoặc", "hoac", "hay", "và", "va", "cũng", "lẫn"}
 TALK = set("ạ à a vậy vay mn ae mng ta nhỉ nhi hả ha nè ne em e anh bác bạn ban mình minh mọi người nguoi bro shop b ad admin nhé nha thế the".split())
+ONLY_WITH_ACCENTS = {"hom qua", "toi da", "mau toi"}                              # typed so they mean "yesterday", "I have" and "my colour" far more often
 TONES = "\u0300\u0301\u0303\u0309\u0323"
 
 
@@ -82,7 +84,7 @@ def words(text: str) -> list[Word]:
     text = re.sub(r"\bw/o\b", "without", re.sub(r"\bw/(?!o\b)", "with ", text, flags=re.I), flags=re.I)
     text = re.sub(r"\b(giết|giet|kill|diệt|diet)\s+\d+\s+(con\s+)?\w+", " ", text, flags=re.I)        # "kill 20 zombies" is a task, not a setting
     out, clause = [], 0
-    for found in re.finditer(r"\w+(?:-\w+)*|[,.;:!?()\[\]\n/|]", text):
+    for found in re.finditer(r"\w+(?:-\w+)*|[,.;:!?()\[\]\n/|+&]", text):
         written = found.group()
         if not re.match(r"\w", written):
             clause += 1
@@ -115,7 +117,7 @@ def known_word(word: str, group) -> bool:
     return len(word) > 2 and word not in MISTAKEN and any(plain(g) == word for g in group if not g.isascii())
 
 
-PLAIN_PAINT = {plain(w.removeprefix("màu_")): w for w in PAINT if w.startswith("màu_") and w.count("_") == 1}
+PLAIN_PAINT = {plain(w.removeprefix("màu_")): w for w in PAINT if w.startswith("màu_") and w.count("_") == 1 and w != "màu_tối"}
 
 
 def _said(word: str, meant: str) -> bool:
@@ -125,7 +127,7 @@ def _said(word: str, meant: str) -> bool:
 @functools.lru_cache(maxsize=None)
 def _vocabulary() -> frozenset:
     """Every word that has a meaning somewhere in the tables."""
-    tables = (LANDMARK, GROUND, EXTRA, THINGS, LAYOUT, PLACES, MODIFIERS, IN_PARTS, ARMS, KINDS, {k: v[0] for k, v in ELSEWHERE.items()})
+    tables = (LANDMARK, GROUND, EXTRA, THINGS, LAYOUT, PLACES, MODIFIERS, IN_PARTS, ARMS, KINDS, NOT_THE_HOUR, {k: v[0] for k, v in ELSEWHERE.items()})
     return frozenset(w for group in (*(p["words"] for p in PRESETS.values()), *(t.split() for table in tables for t in table.values()), PAINT, PRESETS) for w in group)
 
 
@@ -140,7 +142,15 @@ def _phrase(given: list[str], parts: tuple) -> bool:
     if len(given) != len(parts):
         return False
     right = [_said(g, p) for g, p in zip(given, parts)]
-    return all(right) or sum(right) == len(right) - 1 > 0 and any(not g.isascii() and plain(g) == plain(p) and len(g) > 1 for g, p, ok in zip(given, parts, right) if not ok)
+    if all(right):
+        return " ".join(given) not in ONLY_WITH_ACCENTS
+    return sum(right) == len(right) - 1 > 0 and any(not g.isascii() and plain(g) == plain(p) and len(g) > 1 and not _a_word(g) for g, p, ok in zip(given, parts, right) if not ok)
+
+
+@functools.lru_cache(maxsize=4096)
+def _a_word(word: str) -> bool:
+    """Spelled right already, so no typing mistake: "hang rồng" is not "hàng rong", "đèn cổ" is not "đền cổ"."""
+    return word == "đèn" or word in IDLE or word in _vocabulary()
 
 
 # Words that are one letter away from a word of the tables and mean something else.
@@ -181,7 +191,7 @@ def _meant(word: str) -> str | None:
 def _vietnamese(given: list[Word]) -> bool:
     if any(re.search("[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]", unicodedata.normalize("NFC", w.written.lower())) or plain(w.written.lower()) != w.written.lower() for w in given):
         return True
-    return len({w.text for w in given} & {"thi", "ra", "luc", "cho", "co", "minh", "sv", "cai", "lam", "nha", "la", "nhu", "kieu", "voi", "dep", "duoc", "được", "không", "khong", "di", "nua", "xiu", "sao", "mot", "cua", "lai", "sua", "gi", "nay", "vao", "nhin", "vs", "dc", "cx", "nhau", "xay", "vui"}) > 1
+    return len({w.text for w in given} & {"thi", "ra", "luc", "cho", "co", "minh", "sv", "cai", "lam", "nha", "la", "nhu", "kieu", "voi", "dep", "duoc", "được", "không", "khong", "di", "nua", "xiu", "sao", "mot", "cua", "lai", "sua", "gi", "nay", "vao", "nhin", "vs", "dc", "cx", "nhau", "xay", "vui", "tren", "troi", "duoi", "muon", "toi", "gioi", "phim", "quanh", "nguoi", "choi", "mau", "rong", "nui", "trong", "ngoi", "bien"}) > 1
 
 
 def _refused(given: list[Word]) -> list[bool]:
@@ -207,6 +217,10 @@ def _refused(given: list[Word]) -> list[bool]:
         if not size or not rest or asks or idiom:
             marks[i] = marks[i] or int(bool(size) and here[0] != "bỏ" or here[0] == "không" or here[0] == "no")      # "bỏ hoang" is one word
             if idiom and here[0] == "không" and plain(here[1]) in ("lo", "gian", "khi", "sao"):      # "không gian" is space, "không khí" is mood
+                if i and plain(given[i - 1].text) in ("tram", "tau"):             # "trạm không gian" is a space station
+                    marks[i] = 0
+                    i += 2
+                    continue
                 marks[i + 1] = 1
             i += 1
             continue
@@ -261,7 +275,8 @@ def tokens(text: str) -> list[Token]:
             continue
         room = next((n for n in range(i, len(given)) if given[n].clause != given[i].clause or marks[n] != marks[i]), len(given)) - i
         intro = texts[i] in COLOUR_COMES
-        meant = next((w for w, parts in _together() if len(parts) <= room and _phrase(texts[i:i + len(parts)], parts)), None)
+        fits = [w for w, parts in _together() if len(parts) <= room and _phrase(texts[i:i + len(parts)], parts)]
+        meant = max(fits, key=lambda w: (w.count("_"), all(map(_said, texts[i:], w.split("_")))), default=None)      # the longest, and of two the one without a mistake
         if meant:
             put(meant.count("_") + 1, meant)
             colour, i = meant in PAINT, i + meant.count("_") + 1
@@ -415,7 +430,7 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
     wanted = [t for t in said if not t.refused]
     meanings = {t.meaning for t in wanted}
     land = {**preset["land"], "ground": [], "extra": list(preset["land"]["extra"]), "things": list(preset["land"]["things"]), "usual": list(preset["land"]["ground"])}
-    paints, mood, kinds, nights = [], [], [], []
+    paints, mood, kinds, nights, moons = [], [], [], [], []
     heard, unused, elsewhere = {}, [], {}
     look = {}
     for t in wanted:                                                           # a real place has a shape of its own, unless the wish says another
@@ -476,6 +491,14 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
             if name in ("winter", "holiday") or land["top"] in ("grass_block", "podzol", "coarse_dirt", "snow_block"):
                 used = hear("winter setting" if name == "winter" else "snow on the ground", t)
                 land.update(top="snow_block", biome="snowy_plains", tree={"palm": "fir", "cherry": "cherry"}.get(land["tree"], land["tree"]))
+        elif weather in ("moon", "fine sky"):                                  # a moon stands in a night; "trời đẹp" alone may be a day
+            moons.append(t)
+            if weather == "moon":
+                mood.append("night")
+                nights.append(t)
+            if known_word(word, preset["words"]):                                # "trung thu" names the setting as well
+                hear(f"{name} setting", t)
+            continue
         elif weather:
             mood.append(weather)
             if weather == "night":
@@ -487,7 +510,7 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
             mood.append("night")
         if kind := find(word, KINDS):
             kinds.append(kind)
-            used = used and not known_word(word, PRESETS["neutral"]["words"]) or hear(f"{kind} as the kind of server, which adds nothing to the starter yet", t)
+            used = used and not known_word(word, PRESETS["neutral"]["words"]) or hear(f"{kind} as the kind of server" + (", which adds nothing to the starter yet" if kind != "survival" else ""), t)
         if part := find(word, IN_PARTS):
             used = hear(part, t)
         if arm := find(word, ARMS):
@@ -520,8 +543,14 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
         land["sky"] = NIGHT_SKY                                                # mckit_build keeps the clock of a map with a dark sky at midnight
         for t in nights:
             hear("night on the map", t)
-    elif nights:
-        elsewhere[nights[0].written] = SKY_GUIDE
+        for t in moons:
+            if set(mood) & {"stars", "aurora", "storm", "rain", "fog", "blood moon"}:      # the wish names a sky of its own
+                elsewhere[t.written] = SKY_GUIDE
+            else:
+                hear(f"the living sky {MOON_SKY}, which the starter cannot build: see {SKY_GUIDE}", t)
+    else:
+        for t in (*nights, *moons):
+            elsewhere[t.written] = SKY_GUIDE
     land["market"] = "market" in land["extra"]
     del land["usual"]
     land.pop("dry", None)
@@ -543,3 +572,86 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
     known = known or bool(land.get("asked") or preset["land"]["ground"] or paints or land.get("layout") or len(land["extra"]) > len(PRESETS[name]["land"]["extra"])) and not unused      # "an orange lobby" needs no setting
     theme = {"name": text.strip() or name, "base": preset["base"], "style": style or preset["style"], "emblem": preset["emblem"], "colors": mine}
     return theme, preset, known
+
+
+# -- a wish for one thing, which needs a guide and no server look
+
+LOOK_WORDS = set("spawn spawns lobby lobbies hub sảnh sanh map maps bản_đồ server servers sever sv svr world worlds plugin plugins mod mods".split())
+OWNED = set("my our the mình minh của cua em tui tôi toi tao tớ này nay nhà anh đang dang".split())                   # "my server", "sv của em": it is there already
+HAVE = set("have has got run running có co chạy chay".split())                    # "I have a server"
+TOWARDS = set("for in into on onto at over around across through above inside behind near from to of by under during when where who that which whose cho vào vao trong trên tren ở o quanh qua khắp khap của cua từ tu tới toi đến den gần gan khi lúc luc với voi like style kiểu kieu như nhu canh giữ guarding guards".split())
+JOINING = {"and", "plus", "và", "va", "cùng", "kèm", "rồi", "then", "also", "with"}
+LEADS = {"a", "an", "my", "one", "con", "pet"}
+
+
+def _finished(names) -> tuple[str, str, str]:
+    """The first of these pieces that stands in the table of the guide, what it is, and what a project does with it."""
+    from mckit_finished import table
+    return next(((file, about, use) for name in names for file, (_, about, use) in table().items() if file == name or file.startswith(name + "-")), ("", "", ""))
+
+
+def _topic(word: str) -> str | None:
+    """Which row of ONE_THING a word belongs to."""
+    about = find(word, {k: f"{v[0]} {ELSEWHERE.get(k, ('',))[0]}" for k, v in ONE_THING.items()})
+    return about or ("sky and weather" if find(word, {"sky": f"{MODIFIERS['fine sky']} sky skies skybox"}) else None)
+
+
+def one_thing(text: str) -> dict | None:
+    """What a wish asks for when it is one thing and no server look, else None:
+    "làm con boss rồng lửa cho sv mình" -> {"thing": "boss", "words": ["con boss"], "guide": "references/boss-craft.md", "piece": "BossStage-1.0.1.jar",
+    "shows": "plugin with five boss fights ...", "in_project": "extra/plugins; also needs ...", "also": []}.
+
+    piece, shows and in_project are a row of the table in references/project-workflow.md, or "" when nothing finished shows that thing; also holds a second thing in the same form.
+    A place or a part named first ("sv có boss", "a lobby with wings") is a look; named after the thing it only says where that goes.
+    """
+    given = words(text)
+    marks = _refused(given)
+    raw = [w.text for w in given]
+    vietnamese = _vietnamese(given)
+    said = [t for t in tokens(text) if not t.refused]
+    things = [(t.at, t.end, about, t.written) for t in said if (about := _topic(t.meaning))]
+    for i in range(1, len(given)):                                            # "con rồng", "a small dragon"
+        lead = next((k for k in (i - 1, i - 2) if k >= 0 and raw[k] in LEADS and given[k].clause == given[i].clause), None)
+        if lead is not None and not marks[i] and known_word(raw[i], CREATURES.split()) and (lead == i - 1 or not vietnamese) and not any(a <= i < b for a, b, *_ in things):
+            things.append((lead, i + 1, "pets and mobs", " ".join(w.written for w in given[lead:i + 1])))
+    things.sort()
+    animals = [x for x in things if x[2] == "pets and mobs" and (x[1] - x[0] > 1 and raw[x[0]] in LEADS or known_word(raw[x[0]], CREATURES.split()))]
+    if len(animals) < len(things):                                            # "con boss rồng", "npc mèo": what it looks like is no second thing
+        things = [x for x in things if x not in animals]
+    if len(things) > 1 and any(x[2] != "sky and weather" for x in things):     # a cutscene under a fine sky is a cutscene
+        things = [x for x in things if x[2] != "sky and weather"]
+    topics = list(dict.fromkeys(x[2] for x in things))
+    if not things or len(topics) > 2:
+        return None
+    begin, end = things[0][:2]
+
+    def context(at: int, stop: int) -> bool:
+        """Does this place or part only say where the thing goes, whose it is or how it looks?"""
+        owned = any(w in OWNED for w in raw[max(0, at - 1):at] + raw[stop:stop + 2])
+        if raw[at] in LOOK_WORDS and (owned or any(w in HAVE for w in raw[max(0, at - 2):at])):
+            return True
+        before = raw[max(0, at - 4):at]
+        if at == end and not vietnamese and given[at].clause == given[begin].clause:      # "boss arena", "boss map": the last noun is what they want
+            return False
+        if at < begin:
+            straight = not vietnamese and raw[at] not in ("map", "maps", "server", "sv", "svr") and given[at].clause == given[begin].clause and stop == begin      # "volcano boss", "castle furniture"
+            return straight or raw[at] in LOOK_WORDS and before[-1:] in (["for"], ["cho"])
+        if given[at].clause != given[begin].clause and not set(before) & TOWARDS:
+            return False
+        joined = next((w for w in reversed(raw[end:at]) if w in JOINING | TOWARDS), "")
+        return joined not in JOINING or joined == "with" and raw[at] not in LOOK_WORDS
+
+    places = [(t.at, t.end) for t in said if not _topic(t.meaning) and any(find(t.meaning, table) for table in (LANDMARK, GROUND, EXTRA, LAYOUT, THINGS, IN_PARTS, ARMS, KINDS, PLACES))]
+    places += [(i, i + 1) for i, w in enumerate(raw) if w in LOOK_WORDS and not marks[i]]
+    inside = [(a, b) for a, b in places if not any(x[0] <= a < x[1] for x in things)]
+    if not all(context(a, b) for a, b in inside):
+        return None
+
+    def row(about: str) -> dict:
+        _, guide, pieces = ONE_THING[about]
+        named = [x[3] for x in things if x[2] == about]
+        shown = [file for file, kinds in SHOWN.items() if set(" ".join(named).lower().split()) & set(f"{kinds} {plain(kinds)}".split())]
+        piece, shows, use = _finished(pieces or shown)
+        return {"thing": about, "words": named, "guide": guide, "piece": piece, "shows": shows, "in_project": use}
+    return {**row(topics[0]), "also": [row(x) for x in topics[1:]]}
+

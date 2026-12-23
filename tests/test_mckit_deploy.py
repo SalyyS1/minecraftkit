@@ -1,6 +1,7 @@
 """mckit deploy against a pretend panel: files in a temporary folder, the client API of Pterodactyl on 127.0.0.1. No real panel is involved."""
 from __future__ import annotations
 
+import argparse
 import contextlib
 import http.server
 import io
@@ -9,6 +10,7 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -245,6 +247,61 @@ class Deploy(unittest.TestCase):
         self.assertEqual(self.deploy("--rollback")[0], 0)
         after = {k: v for k, v in tree(self.root).items() if not k.startswith("mckit-before-")}
         self.assertEqual({k: v for k, v in after.items() if k.startswith("plugins")}, {k: v for k, v in before.items() if k.startswith("plugins")})
+
+    def local(self, *args: str, **more) -> tuple[int, str]:
+        """deploy --folder, straight at the module."""
+        given = {"key": False, "panel": None, "server": None, "sftp": None, "folder": str(self.root), "pack_url": None, "keep_world": False, "new_map": False, "yes": None, "stopped": False, "rollback": False, **more}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            try:
+                code = mckit_deploy.deploy(mckit_deploy.Project.find(str(self.project)), argparse.Namespace(**given))
+            except mckit_deploy.Stop as e:
+                code, _ = 2, print(str(e))
+        return code, out.getvalue()
+
+    def test_server_folder_on_this_computer(self) -> None:
+        (self.root / "server.properties").write_bytes("# mine\nmotd=\u00a7aHi\nlevel-name=world\nserver-port=1\n".encode("latin-1"))
+        before = tree(self.root)
+        code, text = self.local()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(tree(self.root), before, "a plan changes nothing")
+        self.assertIn("offline", text)
+        self.assertEqual(self.local(yes="000000")[0], 2)
+        yes = re.search(r"--yes (\w+)", text)[1]
+        with mock.patch.object(mckit_deploy.Folder, "running", return_value=True):
+            code, text = self.local(yes=yes)
+        self.assertEqual((code, tree(self.root)), (2, before))
+        self.assertIn("still running", text)
+        code, text = self.local(yes=yes, folder=None)                   # the folder is remembered
+        self.assertEqual(code, 0, text)
+        self.assertIn("server_setup.py", text)
+        self.assertTrue((self.root / "harbour_town_spawn/datapacks/harbour_town-data.zip").is_file())
+        self.assertFalse((self.root / "harbour_town_spawn.zip").exists())
+        now = (self.root / "server.properties").read_bytes()
+        self.assertIn(b"motd=\xa7aHi\n", now)
+        self.assertIn(b"level-name=harbour_town_spawn\n", now)
+        other = self.base / "other"
+        other.mkdir(exist_ok=True)
+        self.assertIn("not the server of the last deploy", self.local(rollback=True, folder=str(other))[1])
+        self.assertEqual(self.local(rollback=True)[0], 0)
+        self.assertEqual(tree(self.root), before)
+
+    def test_server_folder_refusals(self) -> None:
+        self.assertIn("no folder", self.local(folder=str(self.base / "nothing"))[1])
+        self.assertIn("inside the project", self.local(folder=str(self.project / "extra"))[1])
+        self.assertIn("two servers", self.local(sftp="a@b:22")[1])
+
+    @unittest.skipIf(os.name == "nt", "the lock of another process is made with fcntl here")
+    def test_a_running_server_is_recognised_by_its_open_world(self) -> None:
+        lock = self.root / "world/session.lock"
+        lock.write_bytes(b"x")
+        self.assertFalse(mckit_deploy.is_locked(lock))
+        code = "import fcntl,sys;f=open(sys.argv[1],'r+b');fcntl.lockf(f,fcntl.LOCK_EX);print('ready',flush=True);sys.stdin.read()"
+        with subprocess.Popen([sys.executable, "-c", code, str(lock)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
+            holder.stdout.readline()
+            self.assertTrue(mckit_deploy.is_locked(lock))
+            holder.stdin.close()
+        self.assertFalse(mckit_deploy.is_locked(lock))
 
     def test_a_server_that_does_not_start_well_is_put_back(self) -> None:
         self.with_key()

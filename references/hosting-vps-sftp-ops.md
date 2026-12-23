@@ -88,6 +88,20 @@ Restore: check the checksum, unpack beside the live folder, stop, rename the liv
 6. The deploy is good when the server answers a ping, `plugins` lists the name, and the log has no `Error occurred while enabling`.
 7. Otherwise put jar and settings back and start again.
 
+**A whole MCKit project** (map, data pack, plugins from `extra/plugins`) goes to a server with `mckit.py deploy`. All three ways show the same plan first, act only with its code, move every changed file into `mckit-before-...` on the server, and go back with `--rollback`.
+
+| The server is | Command | Stop and start |
+|---|---|---|
+| in a folder on this computer, for example made by `server_setup.py` | `deploy --folder PATH` | the user; the command sees whether it still runs and then changes nothing |
+| behind a Pterodactyl or Pelican panel | `deploy --panel URL`, key with `deploy --key` | by itself |
+| reached by SFTP only | `deploy --sftp NAME@HOST:PORT` | the user, then add `--stopped` |
+
+- The project's own test server in `PROJECT/server` is not a target: `mckit.py try` renews it.
+- `--keep-world` puts only data pack and plugins into the world the server already has. Take it for a survival server that people play on; without it the spawn of the project becomes the main world, and the old world stays in its folder but is not loaded.
+- `--rollback` takes out what `deploy` brought. Settings folders that a new plugin made by itself at its first start stay in `plugins/`; without the jar they do nothing.
+- After the start: `server_setup.py check FOLDER` reads settings and log.
+- The resource pack still needs a web address (`--pack-url`), also for a server on this computer.
+
 ## 6. Settings worth changing
 
 Keep the defaults unless you have a reason. The example changes these; `showcase/ops/README.md` has the full table with reasons.

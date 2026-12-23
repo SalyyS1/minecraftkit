@@ -158,6 +158,13 @@ class Rebuild(Case):
         self.assertEqual(code, 2)
         self.assertIn("undo --list", err)
 
+    def test_another_hour_builds_the_map_again(self) -> None:
+        folder = self.fresh("Hours", "--theme", "winter", "--parts", "map", "--no-build")
+        project = mckit_project.Project.load(folder)
+        before = mckit_build.part_key(project, "map")
+        project.config["time"] = "night"
+        self.assertNotEqual(before, mckit_build.part_key(project, "map"))
+
     def test_a_project_made_with_dist_keeps_it(self) -> None:
         folder = self.fresh("Older", "--theme", "royal", "--parts", "shader")
         (folder / "release").rename(folder / "dist")

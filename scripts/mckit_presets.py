@@ -20,14 +20,14 @@ def _land(house, second, tree, landmark, biome, top, soil, rock, floor, path, tr
 # arms: two of (id, kind, options, English, Vietnamese). armour: (id, cloth or metal style, helmet, back, English, Vietnamese).
 # fx: (first weapon's effect, second weapon's effect, motif, charge effect). screen: (overlay, title letters effect, sky of a boss fight).
 PRESETS = {
-    "spring": _p("spring blossom flower garden meadow xuân hoa vườn mùa_xuân vườn_hoa", "spring", "fantasy", "blossom", "petal leaf petal paper leaf",
+    "spring": _p("spring blossom flower garden meadow xuân hoa vườn mùa_xuân vườn_hoa hoa_sen", "spring", "fantasy", "blossom", "petal leaf petal paper leaf",
         (("petal_fan", "fan", {}, "Petal Fan", "Quạt Cánh Hoa"), ("bloom_staff", "staff", {"style": "ring"}, "Bloom Staff", "Trượng Khai Hoa")),
         ("bloom", "leaf", "wreath", "petal", "Bloom", "Khai Hoa"), ("slash", "circle", "petal", "gather"), ("firefly_jar", "Firefly Jar", "Lọ Đom Đóm"),
         ("Mira", dict(kind="elf", hair={"style": "long", "color": "chestnut"}, headwear="flower_crown", clothes={"style": "tunic", "color": "leaf", "trim": "petal"}, background="garden", lashes=True),
          "Careful, the bees are working. Pick a path, and I will pick you a flower.", "Đi khẽ thôi, đàn ong đang làm việc. Bạn chọn đường đi, tôi chọn hoa tặng bạn."),
         _land("garden", "sakura", "cherry", "tree", "cherry_grove", "grass_block", "dirt", ("stone", "andesite", "calcite"), ("stone_bricks", "calcite"), ("cobblestone", "andesite"), "stone_brick", "pink", ("pink", "white"), "flowers", {"grass": "#A7CE72", "leaf": "#7FB069"}),
         ("wipe", "wave", "golden_hour"), ("Spring Garden", "Vườn Xuân")),
-    "summer": _p("summer beach tropical island ocean sea coral hè biển đại_dương bãi_biển mùa_hè", "summer", "fantasy", "sun", "sand teal coral paper teal",
+    "summer": _p("summer beach tropical island ocean sea coral hè biển đại_dương bãi_biển mùa_hè dừa cây_dừa nắng_vàng sóng_biển đảo_hoang", "summer", "fantasy", "sun", "sand teal coral paper teal",
         (("tide_trident", "trident", {}, "Tide Trident", "Đinh Ba Thủy Triều"), ("coral_blade", "scimitar", {}, "Coral Blade", "Đao San Hô")),
         ("tide", "scale", "finned", "fin", "Tide", "Thủy Triều"), ("lance", "slash", "drop", "gather"), ("orb", "Tide Pearl", "Ngọc Thủy Triều"),
         ("Koa", dict(skin="tan", hair={"style": "short", "color": "brown"}, headwear="straw_hat", clothes={"style": "plain", "color": "teal", "trim": "sand"}, background="sea"),
@@ -55,21 +55,21 @@ PRESETS = {
          "Water first, then business. The well is free, the stories cost one coin.", "Uống nước đã, rồi hẵng bàn chuyện. Nước giếng miễn phí, chuyện kể một xu."),
         _land("desert", "oriental", "palm", "temple", "desert", "sand", "sandstone", ("sandstone", "smooth_red_sandstone", "sandstone"), ("smooth_sandstone", "smooth_red_sandstone"), ("smooth_red_sandstone", "sandstone"), "smooth_sandstone", "cyan", ("orange", "white"), "cloth", {"grass": "#BFB755", "leaf": "#8FA84A"}, sky="#F0DFC0"),
         ("void", "shine", "golden_hour"), ("Sun Oasis", "Ốc Đảo Mặt Trời")),
-    "pirate": _p("pirate corsair treasure kho_báu harbour harbor port ship cướp_biển hải_tặc one_piece cảng bến_cảng làng_chài", "pirate", "parchment", "skull", "brass burgundy verdigris linen gold",
+    "pirate": _p("pirate corsair treasure kho_báu harbour harbor port ship cướp_biển hải_tặc one_piece cảng bến_cảng làng_chài tàu_buồm thuyền_buồm con_tàu xác_tàu tàu_đắm đắm_tàu shipwreck shipwrecks", "pirate", "parchment", "skull", "brass burgundy verdigris linen gold",
         (("captain_cutlass", "scimitar", {}, "Captain's Cutlass", "Đao Thuyền Trưởng"), ("anchor_maul", "anchor", {}, "Anchor Maul", "Búa Mỏ Neo")),
         ("corsair", "cloth", "tricorne", "cape", "Corsair", "Hải Tặc"), ("slash", "smash", "drop", "gather"), ("compass", "Old Compass", "La Bàn Cũ"),
         ("Bess", dict(skin="tan", hair={"style": "wild", "color": "ginger"}, headwear="bandana", clothes={"style": "coat", "color": "burgundy", "trim": "brass"}, extras=["eyepatch"], background="sea"),
          "You look like someone who can keep a map dry. The tide leaves at midnight. Do you?", "Trông bạn có vẻ biết giữ bản đồ khô ráo. Nửa đêm thủy triều rút. Bạn đi cùng chứ?"),
         _land("harbour", "stone", "palm", "tower", "beach", "grass_block", "sand", ("stone", "andesite", "sandstone"), ("oak_planks", "stone_bricks"), ("gravel", "coarse_dirt"), "stone_brick", "green", ("red", "black"), "fish", {"grass": "#8CBF5A", "leaf": "#6FA850"}),
         ("wipe_ink", "swing", "storm"), ("Corsair Cove", "Vịnh Hải Tặc")),
-    "undead": _p("undead crypt grave graveyard skeleton zombie ghost haunted dungeon necromancer mộ ma xương map_ma nghĩa_địa hầm_mộ hầm_ngục", "undead", "stone", "skull", "bone obsidian moss bone moss",
+    "undead": _p("undead crypt grave graveyard skeleton zombie ghost haunted dungeon necromancer mộ ma xương map_ma nghĩa_địa hầm_mộ hầm_ngục ma_cà_rồng vampire vampires tối_tăm tăm_tối u_tối âm_u u_ám", "undead", "stone", "skull", "bone obsidian moss bone moss",
         (("grave_scythe", "scythe", {}, "Grave Scythe", "Lưỡi Hái Nghĩa Địa"), ("bone_staff", "staff", {"style": "crook"}, "Bone Staff", "Trượng Xương")),
         ("grave", "cloth", "skull", "tattered", "Gravekeeper", "Người Giữ Mộ"), ("claw", "circle", "bone", "gather"), ("eyeball", "Watching Eye", "Con Mắt Canh Gác"),
         ("The Keeper", dict(kind="skeleton", headwear="hood", clothes={"style": "robe", "color": "obsidian", "trim": "moss"}, eyes="moss", background="dungeon"),
          "You are early. Most guests arrive after they stop breathing. Mind the candles.", "Bạn đến sớm đấy. Phần lớn khách tới đây khi đã tắt thở. Coi chừng nến."),
         _land("elder", "ruin", "elder", "ruin", "swamp", "podzol", "coarse_dirt", ("deepslate", "tuff", "stone"), ("mossy_stone_bricks", "cracked_stone_bricks"), ("gravel", "coarse_dirt"), "mossy_stone_brick", "lime", ("gray", "green"), "potions", {"grass": "#6A7039", "leaf": "#6A7039"}, sky="#8E99A6"),
         ("vignette", "shake", "blood_moon"), ("Hollow Crypt", "Hầm Mộ Rỗng")),
-    "infernal": _p("infernal hell nether fire lava demon volcano dragon lửa quỷ rồng dung_nham núi_lửa địa_ngục", "infernal", "stone", "flame", "steel burgundy magma bone magma",
+    "infernal": _p("infernal hell nether fire lava demon volcano dragon lửa quỷ rồng dung_nham nham_thạch hang_rồng dragon_cave dragon_lair núi_lửa địa_ngục", "infernal", "stone", "flame", "steel burgundy magma bone magma",
         (("ember_blade", "greatsword", {"style": "saw"}, "Ember Blade", "Kiếm Tàn Lửa"), ("magma_hammer", "hammer", {}, "Magma Hammer", "Búa Dung Nham")),
         ("ember", "plate", "horned", "bat", "Ember", "Tàn Lửa"), ("slash", "smash", "ember", "gather"), ("flame_jar", "Bottled Flame", "Lọ Lửa"),
         ("Vark", dict(kind="orc", skin="orc", headwear="horns", clothes={"style": "armour", "color": "steel", "trim": "magma"}, background="forge"),
@@ -83,14 +83,14 @@ PRESETS = {
          "Do not touch the floating books. They are shy. Ask me instead.", "Đừng chạm vào những quyển sách đang bay. Chúng nhút nhát lắm. Hỏi tôi này."),
         _land("gothic", "stone", "elder", "tower", "dark_forest", "grass_block", "dirt", ("deepslate", "tuff", "amethyst_block"), ("polished_deepslate", "deepslate_tiles"), ("cobbled_deepslate", "tuff"), "deepslate_brick", "purple", ("purple", "white"), "potions", {"grass": "#5E8C5A", "leaf": "#4F7A5E"}, sky="#B9B2DC"),
         ("void", "rainbow", "void"), ("Rune Academy", "Học Viện Cổ Ngữ")),
-    "tech": _p("tech technology steampunk industrial space station scifi sci-fi robot robots modern hiện_đại viễn_tưởng factory mars laboratory lab futuristic galaxy vũ_trụ trạm_vũ_trụ tương_lai space_station", "tech", "tech", "gear", "steel ink neon silver neon",
+    "tech": _p("tech technology steampunk industrial space station scifi sci-fi robot robots modern hiện_đại viễn_tưởng factory mars laboratory lab futuristic galaxy vũ_trụ trạm_vũ_trụ tương_lai space_station trạm_không_gian tàu_không_gian mặt_trăng moon_base", "tech", "tech", "gear", "steel ink neon silver neon",
         (("arc_pistol", "pistol", {}, "Arc Pistol", "Súng Hồ Quang"), ("grav_hammer", "hammer", {}, "Grav Hammer", "Búa Trọng Lực")),
         ("vector", "plate", "visor", None, "Vector", "Véc-tơ"), ("shot", "smash", "spark", "gather"), ("gears", "Spare Gears", "Bánh Răng Dự Phòng"),
         ("ARIA", dict(kind="core", background="bridge"),
          "Hull pressure is stable. Coffee pressure is critical. How can I help?", "Áp suất thân tàu ổn định. Áp suất cà phê báo động. Tôi giúp gì được bạn?"),
         _land("scifi", "modern", "birch", "spire", "plains", "smooth_stone", "stone", ("stone", "deepslate", "andesite"), ("light_gray_concrete", "polished_andesite"), ("gray_concrete", "smooth_stone"), "andesite", "cyan", ("cyan", "gray"), "tools", {"grass": "#86B27A", "leaf": "#6FA07A"}),
         ("wipe_scan", "glitch", "void"), ("Vector Station", "Trạm Véc-tơ")),
-    "cyberpunk": _p("cyberpunk cyber neon city synthwave hacker night_city neon_city neon_tokyo tokyo_neon thành_phố_neon", "tech", "neon", "chip", "violet ink #E0357F silver neon",
+    "cyberpunk": _p("cyberpunk cyber neon city synthwave hacker night_city neon_city neon_tokyo tokyo_neon thành_phố_neon đèn_neon", "tech", "neon", "chip", "violet ink #E0357F silver neon",
         (("mono_katana", "katana", {}, "Mono Katana", "Katana Đơn Phân Tử"), ("pulse_pistol", "pistol", {}, "Pulse Pistol", "Súng Xung")),
         ("runner", "plate", "visor", None, "Runner", "Kẻ Chạy Đêm"), ("slash", "shot", "bolt", "gather"), ("lamp", "Neon Tube", "Ống Neon"),
         ("Jax", dict(skin="olive", hair={"style": "wild", "color": "neon"}, headwear="visor", clothes={"style": "coat", "color": "ink", "trim": "#E0357F"}, background="city"),
@@ -104,7 +104,7 @@ PRESETS = {
          "Welcome to court. Bow to the king, nod to the cook. The cook matters more.", "Chào mừng đến triều đình. Cúi chào nhà vua, gật đầu với đầu bếp. Đầu bếp quan trọng hơn."),
         _land("castle", "stone", "oak", "keep", "plains", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("stone_bricks", "polished_andesite"), ("cobblestone", "andesite"), "stone_brick", "yellow", ("red", "yellow"), "bread", {"grass": "#8FBF62", "leaf": "#6FA84F"}),
         ("cinematic", "shine", "golden_hour"), ("King's Court", "Triều Đình")),
-    "jungle": _p("jungle dinosaur jurassic khủng_long rainforest rain_forest maya mayan aztec inca forest swamp rừng rừng_rậm nhiệt_đới", "jungle", "stone", "leaf", "verdigris moss gold linen leaf",
+    "jungle": _p("jungle dinosaur jurassic khủng_long rainforest rain_forest maya mayan aztec inca forest swamp rừng rừng_rậm rừng_già nhiệt_đới", "jungle", "stone", "leaf", "verdigris moss gold linen leaf",
         (("canopy_spear", "spear", {}, "Canopy Spear", "Giáo Tán Rừng"), ("idol_axe", "axe", {"style": "double"}, "Idol Axe", "Rìu Thần Tượng")),
         ("canopy", "leaf", "antlers", "leaf", "Canopy", "Tán Rừng"), ("thrust", "claw", "leaf", "gather"), ("firefly_jar", "Jungle Glow Jar", "Lọ Sáng Rừng Sâu"),
         ("Itzel", dict(skin="deep", hair={"style": "braids", "color": "black"}, headwear="diadem", clothes={"style": "tunic", "color": "moss", "trim": "gold"}, background="forest", lashes=True),
@@ -118,14 +118,14 @@ PRESETS = {
          "Come in from the rain. The kettle has just started to sing.", "Mời bạn vào kẻo ướt. Ấm nước vừa reo đấy."),
         _land("sakura", "oriental", "cherry", "pagoda", "cherry_grove", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("polished_andesite", "stone_bricks"), ("gravel", "andesite"), "stone_brick", "pink", ("red", "white"), "gifts", {"grass": "#A7CE72", "leaf": "#7FB069"}, "shrine"),
         ("wipe", "wave", "golden_hour"), ("Blossom Shrine", "Đền Anh Đào")),
-    "undersea": _p("atlantis underwater undersea mermaid submerged sunken poseidon neptune aquarium coral reef thủy_cung long_cung", "summer", "fantasy", "wave", "verdigris #123E63 coral paper teal",
+    "undersea": _p("atlantis underwater undersea mermaid submerged sunken poseidon neptune aquarium coral reef thủy_cung long_cung tiên_cá nàng_tiên_cá", "summer", "fantasy", "wave", "verdigris #123E63 coral paper teal",
         (("tide_blade", "trident", {}, "Tide Trident", "Đinh Ba Thủy Triều"), ("pearl_staff", "staff", {"style": "ring"}, "Pearl Staff", "Trượng Ngọc Trai")),
         ("abyss", "scale", "finned", "fin", "Abyss", "Vực Sâu"), ("lance", "circle", "drop", "gather"), ("orb", "Sea Pearl", "Ngọc Biển"),
         ("Nerida", dict(kind="elf", skin="frost", hair={"style": "long", "color": "teal"}, headwear="diadem", clothes={"style": "robe", "color": "teal", "trim": "gold"}, background="sea", lashes=True),
          "Mind the glass, it has held the sea back for a thousand years. Will you help us keep it so?", "Cẩn thận tấm kính, nó đã giữ biển ngoài kia cả nghìn năm. Bạn giúp chúng tôi giữ tiếp nhé?"),
         _land("undersea", "sunken", "coral", "temple", "lukewarm_ocean", "sand", "sandstone", ("prismarine", "stone", "dark_prismarine"), ("prismarine_bricks", "smooth_quartz"), ("smooth_sandstone", "sandstone"), "prismarine_brick", "cyan", ("cyan", "white"), "fish", {"grass": "#6FC7A8", "leaf": "#5FB59A", "water": "#3FA7DD"}, "top", "#0E3A5C"),
         ("vignette", "wave", "void"), ("Sunken City", "Thành Phố Dưới Biển")),
-    "vietnam": _p("vietnam vietnamese phố_cổ đèn_lồng miền_tây sông_nước chợ_nổi áo_dài cố_đô lantern_town floating_market paper_lanterns chợ_đêm night_market street_food làng_quê_việt_nam tết cây_đa giếng_nước", "autumn", "lacquer", "blossom", "wood burgundy blood paper gold",
+    "vietnam": _p("vietnam vietnamese phố_cổ đèn_lồng miền_tây sông_nước chợ_nổi áo_dài cố_đô lantern_town floating_market paper_lanterns chợ_đêm night_market street_food làng_quê_việt_nam tết tết_nguyên_đán hoa_mai hoa_đào trung_thu tết_trung_thu mid_autumn mid_autumn_festival cây_đa giếng_nước", "autumn", "lacquer", "blossom", "wood burgundy blood paper gold",
         (("bamboo_spear", "spear", {}, "Bamboo Spear", "Giáo Tre"), ("lotus_fan", "fan", {}, "Lotus Fan", "Quạt Hoa Sen")),
         ("lotus", "cloth", "conical", "feather", "Lotus", "Hoa Sen"), ("thrust", "spin", "petal", "gather"), ("firefly_jar", "River Lantern", "Hoa Đăng"),
         ("Lan", dict(skin="fair", hair={"style": "long", "color": "black"}, headwear="straw_hat", clothes={"style": "robe", "color": "blood", "trim": "gold"}, background="rays", lashes=True),
@@ -146,7 +146,7 @@ PRESETS = {
          "The ship leaves with the tide. Bring an axe, a coat, and one good story.", "Thuyền rời bến theo con nước. Mang theo rìu, áo ấm và một câu chuyện hay."),
         _land("nordic", "farm", "fir", "longhouse", "taiga", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("spruce_planks", "cobblestone"), ("gravel", "coarse_dirt"), "cobblestone", "yellow", ("red", "white"), "fish", {"grass": "#86A66A", "leaf": "#5E8C6A"}, "brazier", "#C3D2DC", ground=("harbour",)),
         ("wipe", "shake", "storm"), ("Longship Bay", "Vịnh Thuyền Rồng")),
-    "western": _p("western cowboy cowboys saloon sheriff wild_west outlaw gold_rush ranch texas miền_viễn_tây viễn_tây cao_bồi", "desert", "parchment", "star", "brass wood autumn linen gold",
+    "western": _p("western cowboy cowboys saloon sheriff wild_west outlaw gold_rush ranch texas miền_viễn_tây viễn_tây cao_bồi miền_tây_cao_bồi miền_tây_hoang_dã", "desert", "parchment", "star", "brass wood autumn linen gold",
         (("sheriff_revolver", "pistol", {}, "Sheriff's Revolver", "Súng Cảnh Trưởng"), ("ranch_axe", "axe", {}, "Ranch Axe", "Rìu Nông Trại")),
         ("sheriff", "cloth", "cowboy", "cape", "Sheriff", "Cảnh Trưởng"), ("shot", "slash", "sand", "gather"), ("medal", "Tin Star", "Huy Hiệu Sao"),
         ("Dusty", dict(skin="tan", hair={"style": "short", "color": "brown"}, beard="moustache", headwear="bandana", clothes={"style": "coat", "color": "wood", "trim": "autumn"}, background="rays"),
@@ -188,7 +188,7 @@ PRESETS = {
          "I checked the list twice. You are on it. Which side, we discuss over cocoa.", "Tôi xem danh sách hai lần rồi, có tên bạn. Tên nằm bên nào thì uống ca cao rồi nói."),
         _land("nordic", "nordic", "fir", "holiday tree", "snowy_plains", "snow_block", "dirt", ("stone", "andesite", "calcite"), ("stone_bricks", "polished_andesite"), ("cobblestone", "gravel"), "stone_brick", "red", ("red", "white"), "gifts", {"grass": "#9FC0B0", "leaf": "#3F7A52"}, extra=("market",)),
         ("freeze", "shine", "aurora"), ("Yule Market", "Chợ Giáng Sinh")),
-    "neutral": _p("village town cottage cozy ấm_cúng ấm_áp rustic countryside farm nông_trại đồng_quê làng_quê adventure rpg fantasy medieval survival sinh_tồn lobby spawn hub làng", "neutral", "fantasy", "star", "gold ink gold paper gold",
+    "neutral": _p("village town cottage cozy ấm_cúng ấm_áp rustic countryside farm nông_trại trang_trại đồng_quê làng_quê adventure rpg fantasy medieval survival sinh_tồn lobby spawn hub làng", "neutral", "fantasy", "star", "gold ink gold paper gold",
         (("wayfarer_sword", "sword", {}, "Wayfarer Sword", "Kiếm Lữ Khách"), ("oak_bow", "bow", {"style": "recurve"}, "Oak Bow", "Cung Gỗ Sồi")),
         ("wayfarer", "plate", "winged", "cape", "Wayfarer", "Lữ Khách"), ("slash", "burst", "star", "gather"), ("compass", "Pocket Compass", "La Bàn Bỏ Túi"),
         ("Tom", dict(hair={"style": "short", "color": "brown"}, beard="stubble", clothes={"style": "tunic", "color": "wood", "trim": "gold"}, background="garden"),
@@ -212,22 +212,26 @@ LAYOUTS_ON = {"harbour": ("harbour",), "undersea": ("plaza", "ring"), "cave": ("
 
 # Names of real places. They say more than "night" or "market" do, and less than "cyberpunk" or "christmas" (GENRE).
 PLACES = {
-    "vietnam": "việt_nam vietnam vn hội_an hoian sài_gòn saigon hcm tphcm hồ_chí_minh hà_nội hanoi hồ_gươm hồ_tây đà_lạt dalat sa_pa sapa hạ_long halong huế đà_nẵng danang nha_trang phú_quốc vũng_tàu cần_thơ bến_tre tây_nguyên",
+    "vietnam": "việt_nam vietnam vn hội_an hoian sài_gòn saigon hcm tphcm hồ_chí_minh hà_nội hanoi hồ_gươm hồ_tây đà_lạt dalat sa_pa sapa hạ_long halong huế đà_nẵng danang nha_trang phú_quốc vũng_tàu cần_thơ bến_tre tây_nguyên phố_đi_bộ_nguyễn_huệ nguyễn_huệ",
     "sakura": "nhật nhật_bản japan tokyo kyoto osaka nara hokkaido", "xianxia": "trung_quốc china beijing bắc_kinh thượng_hải shanghai", "desert": "ai_cập egypt cairo dubai morocco", "summer": "hawaii maldives bali", "royal": "rome", "heaven": "hy_lạp greece athens santorini",
 }
-GENRE = "cyberpunk cyber synthwave steampunk neon_tokyo tokyo_neon neon_city thành_phố_neon christmas xmas noel giáng_sinh halloween kinh_dị horror hải_tặc cướp_biển pirate viking tu_tiên tiên_hiệp kiếm_hiệp cổ_trang xianxia wuxia".split()
+GENRE = "cyberpunk cyber synthwave steampunk neon_tokyo tokyo_neon neon_city thành_phố_neon christmas xmas noel giáng_sinh halloween kinh_dị horror hải_tặc cướp_biển pirate viking tu_tiên tiên_hiệp kiếm_hiệp cổ_trang xianxia wuxia trung_thu tết_trung_thu mid_autumn mid_autumn_festival".split()
 # What such a place changes on the map, as long as the wish does not say otherwise.
 PLACE_LOOK = [
-    ("sài_gòn saigon hcm tphcm hồ_chí_minh", {"landmark": "tower", "layout": "street"}), ("hà_nội hanoi hồ_gươm hồ_tây", {"landmark": "pagoda", "layout": "ring"}), ("huế cố_đô", {"landmark": "pagoda", "layout": "courtyard"}),
+    ("sài_gòn saigon hcm tphcm hồ_chí_minh nguyễn_huệ phố_đi_bộ_nguyễn_huệ", {"landmark": "tower", "layout": "street"}), ("hà_nội hanoi hồ_gươm hồ_tây", {"landmark": "pagoda", "layout": "ring"}), ("huế cố_đô", {"landmark": "pagoda", "layout": "courtyard"}),
     ("đà_lạt dalat", {"ground": ["mountain"], "tree": "fir"}), ("sa_pa sapa", {"ground": ["mountain"], "layout": "terraces"}), ("hạ_long halong nha_trang phú_quốc vũng_tàu đà_nẵng danang", {"ground": ["harbour"]}),
     ("cần_thơ bến_tre", {"ground": ["harbour"], "things": ["floating market"]}), ("tokyo osaka", {"layout": "street"}), ("làng_quê làng_quê_việt_nam nông_thôn", {"layout": "village"}),
 ]
 # Hour, weather and season colour a setting, they do not replace it. Snow the starter can lay; the rest is named together with the guide.
 MODIFIERS = {
-    "night": "night nights midnight nighttime đêm ban_đêm về_đêm buổi_tối ánh_trăng moonlight moonlit", "sunset": "sunset dusk evening hoàng_hôn chiều_tà", "morning": "dawn sunrise bình_minh buổi_sáng", "rain": "rain rainy raining mưa trời_mưa monsoon",
+    "night": "night nights midnight nighttime đêm ban_đêm về_đêm đêm_tối tối buổi_tối trời_tối tối_trời ban_tối tối_om tối_thui", "sunset": "sunset dusk evening hoàng_hôn chiều_tà chiều_tối", "morning": "dawn sunrise bình_minh buổi_sáng sáng_sớm", "rain": "rain rainy raining mưa trời_mưa mưa_phùn mưa_rào monsoon",
+    "moon": "moon full_moon moonlight moonlit trăng ánh_trăng ông_trăng trăng_sáng trăng_tròn trăng_rằm đêm_rằm đêm_trăng tối_trời_đẹp đêm_trời_đẹp trung_thu tết_trung_thu mid_autumn mid_autumn_festival", "fine sky": "trời_đẹp bầu_trời bầu_trời_đẹp beautiful_sky pretty_sky nice_sky", "blood moon": "trăng_máu đêm_trăng_máu blood_moon",
     "storm": "storm stormy thunder bão giông sấm_sét", "fog": "fog foggy mist misty sương sương_mù", "aurora": "aurora northern_lights cực_quang", "stars": "stars starry trời_sao đầy_sao", "snow": "snow snowy tuyết",
 }
 SKY_GUIDE = "references/living-sky.md"
+MOON_SKY = "moon_festival"                                              # the living sky for a night with a moon or a fine sky; sky_moods.py has it
+# These hold "tối" and have nothing to do with the hour. They stay together and are named as they were written.
+NOT_THE_HOUR = {"a limit or a plain style": "tối_thiểu tối_đa tối_ưu tối_giản tối_tân tối_cao"}
 # Roofs and cloth in the colour of the wish: family of blocks by dye.
 ROOF_OF = {"pink": "cherry", "red": "mangrove", "orange": "acacia", "yellow": "bamboo", "lime": "waxed_oxidized_cut_copper", "light_blue": "dark_prismarine", "cyan": "warped", "purple": "purpur", "white": "smooth_quartz", "black": "polished_blackstone_brick", "light_gray": "deepslate_tile", "brown": "spruce", "gray": "deepslate_tile"}
 
@@ -247,12 +251,12 @@ ELSEWHERE = {
     "boss": ("boss bosses trùm con_boss raid_boss world_boss", "references/boss-craft.md"),
     "minimap": ("minimap mini_map minimaps waypoint waypoints bản_đồ_nhỏ bản_đồ_thu_nhỏ world_map", "references/minimap-waypoints-wardrobe.md"),
     "wardrobe": ("wardrobe outfit outfits skins tủ_đồ tủ_quần_áo quần_áo trang_phục thay_đồ", "references/minimap-waypoints-wardrobe.md"),
-    "furniture": ("furniture nội_thất bàn_ghế ghế bàn chair chairs sofa couch couches lò_sưởi fireplace ghế_bập_bênh rocking_chair giường đèn_bàn", "references/models-and-animation.md"),
+    "furniture": ("furniture nội_thất đồ_nội_thất bộ_bàn_ghế bàn_ghế ghế_sofa bộ_sofa ghế bàn chair chairs sofa couch couches lò_sưởi fireplace ghế_bập_bênh rocking_chair giường đèn_bàn", "references/models-and-animation.md"),
     "trains": ("train trains tàu_hỏa xe_lửa", ""),
     "vehicle": ("xe_đạp xe_máy xe_hơi ô_tô car cars", ""),
-    "pets and mobs": ("pet pets thú_cưng mob mobs quái quái_vật", "references/models-and-animation.md"),
-    "cutscene": ("cutscene cutscenes cinematic phim_cắt_cảnh cắt_cảnh camera_bay camera", "references/cutscenes.md"),
-    "crates": ("crate crates gacha loot_box lootbox rương_quà hòm_quà mở_hòm quay_thưởng", "references/weapons-in-hand-and-crates.md"),
+    "pets and mobs": ("pet pets thú_cưng thú_nuôi vật_nuôi thú_cưỡi mount mounts mèo con_mèo mob mobs quái quái_vật", "references/models-and-animation.md"),
+    "cutscene": ("cutscene cutscenes cinematic phim_cắt_cảnh cắt_cảnh camera_bay camera đoạn_phim phim_mở_đầu phim_giới_thiệu đoạn_phim_mở_đầu đoạn_phim_giới_thiệu", "references/cutscenes.md"),
+    "crates": ("crate crates gacha loot_box lootbox rương_quà hòm_quà hòm_quà_may_mắn mở_hòm mở_rương quay_thưởng rương_quay_thưởng hòm_quay_thưởng vòng_quay vòng_quay_may_mắn", "references/weapons-in-hand-and-crates.md"),
     "places in the wild": ("structure structures wild_structures công_trình_tự_nhiên", "references/wild-structures.md"),
     "travel": ("cổng_dịch_chuyển dịch_chuyển teleport teleports warp warps", "references/server-from-zero.md"),
     "ready-made plugins": ("luckperms essentials essentialsx rank ranks vip mmoitems itemsadder nexo deluxemenus tab", "references/server-from-zero.md"),
@@ -263,3 +267,22 @@ ELSEWHERE = {
     "pine trees": ("cây_thông rừng_thông pine_trees", ""),
     "wings": ("wings cánh đôi_cánh", "references/resource-and-data-packs.md"),
 }
+# A wish for one thing and no server look: words that count besides those of ELSEWHERE, the guide, and the file names (without version)
+# of finished pieces in the table of references/project-workflow.md. "" is a thing that no finished piece shows.
+ONE_THING = {
+    "boss": ("", "references/boss-craft.md", ("BossStage", "mythic-bosses.zip")),
+    "kill effect": ("", "references/models-and-animation.md", ("kill-effects.zip",)),
+    "furniture": ("tủ kệ_sách cái_ghế cái_bàn", "references/models-and-animation.md", ("christmas-furniture.zip",)),
+    "wings": ("", "references/resource-and-data-packs.md", ()),
+    "cutscene": ("intro_video camera_flight camera_flights", "references/cutscenes.md", ()),
+    "crates": ("", "references/weapons-in-hand-and-crates.md", ()),
+    "minimap": ("", "references/minimap-waypoints-wardrobe.md", ("minimap-waypoints.zip",)),
+    "wardrobe": ("", "references/minimap-waypoints-wardrobe.md", ("wardrobe.zip",)),
+    "figure for an NPC": ("npc npcs", "references/models-and-animation.md", ("five-npcs.zip",)),
+    "pets and mobs": ("", "references/models-and-animation.md", ()),                       # which piece depends on the animal, see SHOWN
+    "places in the wild": ("", "references/wild-structures.md", ("wild.zip",)),
+    "sky and weather": ("", SKY_GUIDE, ("sky.zip",)),
+}
+# Animals and monsters count as one thing behind "con", "a" or "my": "con rồng" is a model, "hang rồng" is a place.
+CREATURES = "rồng mèo chó hổ gấu sói thỏ cáo nhện rắn chim ngựa rùa voi sư_tử phượng_hoàng kỳ_lân quái quái_vật dragon cat dog wolf bear fox rabbit spider snake bird horse turtle lion phoenix unicorn monster golem con_mèo"
+SHOWN = {"five-animated-models.zip": "rồng dragon", "five-npcs.zip": "mèo con_mèo cat gấu bear thỏ rabbit"}

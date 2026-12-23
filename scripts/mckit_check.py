@@ -126,6 +126,15 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
             add("warning", "map", SOURCES["map"], f"Nobody can walk from the arrival point to {name!r}.", "Move what stands in the way, or give the place a road. Leave it when it is meant to be out of reach.")
         if m.get("outside", 0) > 200:
             add("warning", "map", SOURCES["map"], f"{m['outside']} blocks were placed outside the map and are lost.", "Make Map(width, height, depth) larger or move the building inwards.")
+    with zipfile.ZipFile(data) as z:
+        worlds = {"minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"} | {f"{n.split('/')[1]}:{n.split('/dimension/', 1)[1].removesuffix('.json')}" for n in z.namelist() if n.startswith("data/") and n.split("/")[2] == "dimension"}
+    for gate in state["facts"].get("gates", []):
+        if gate.get("moved"):
+            add("warning", "map", "mckit.json", f"The gate {gate['label']!r}: {gate['moved']}", 'Write a free place into "gates", or leave it when that place is right.')
+        if gate["kind"] == "far" and gate["world"] not in worlds:
+            add("warning", "map", "mckit.json", f"The gate {gate['label']!r} leads to the world {gate['world']}, which this project does not bring.", "It has to exist on the server under this name. Until then players stay where they are and are told so.")
+        if gate["kind"] == "server":
+            add("note", "map", "mckit.json", f"The gate {gate['label']!r} asks the player and then sends /server {gate['server']}.", f"This needs a proxy (Velocity or BungeeCord) that knows a server called {gate['server']}. On a single server nothing happens.")
     if any(q["kind"] == "buy" for q in parts.get("quests", {}).get("result", {}).get("quests", [])):
         shop = project.root / f"extra/datapack/data/{project.ns}/function/shop/buy.mcfunction"
         if not shop.is_file() or f"{project.ns}.bought" not in shop.read_text(encoding="utf-8"):
@@ -155,8 +164,11 @@ def check(project: Project, state: dict, as_json: bool = False, vanilla: str | N
     state.setdefault("done", {})["check"] = state["joined"]
     state["check"] = {**count, "skipped": skipped}
     write_json(project.root / "build" / "state.json", state)
+    import mckit_build
+    gates = mckit_build.gate_line(state)
     if as_json:
-        say(json.dumps({"counts": count, "findings": found, "not_checked": skipped}, ensure_ascii=False, indent=2))
+        waiting = [g["label"] for g in state["facts"].get("gates", []) if g["kind"] == "open"]
+        say(json.dumps({"counts": count, "findings": found, "not_checked": skipped, "gates_without_target": waiting}, ensure_ascii=False, indent=2))
         return 1 if count["error"] else 0
     if count["error"]:
         say(f"Not ready: {count['error']} thing{'s' * (count['error'] > 1)} would break in the game" + (f", {count['warning']} more to look at." if count["warning"] else "."))
@@ -168,6 +180,8 @@ def check(project: Project, state: dict, as_json: bool = False, vanilla: str | N
     rest = len(found) - len(shown)
     if rest:
         say(f"\n{rest} smaller ones: {command('check --json')}")
+    if gates:
+        say(f"\n{gates}")
     if skipped:
         say("\nNot checked: " + "; ".join(skipped) + ".")
     say(f"\nNext: {'correct number 1, then ' + command('check') if count['error'] else command('try --smoke --accept-eula') + '   (starts a real server and tests loading)'}")

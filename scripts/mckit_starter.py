@@ -249,8 +249,7 @@ def write_part(project: Project, part: str, preset: dict, parts: list[str]) -> l
     path = project.source(part)
     if part == "pack":
         put(path, as_json(pack(project, preset)), made)
-        put(project.root / f"extra/datapack/data/{project.ns}/function/shop/buy.mcfunction", BUY.format(ns=project.ns), made)
-        put(project.root / f"extra/datapack/data/{project.ns}/function/shop/answer.mcfunction", ANSWER.format(ns=project.ns), made)
+        (project.root / "extra").mkdir(exist_ok=True)                       # where finished packs go; the guide says so
     elif part == "dialog":
         put(path, as_json(dialog(project, preset, parts)), made)
     elif part == "quests":
@@ -269,6 +268,9 @@ def write_part(project: Project, part: str, preset: dict, parts: list[str]) -> l
         put(path.parent / "config.yml", f"# What /menu opens. Leave it empty to switch the command off.\nmenu-function: \"{project.ns}:start/menu\"\n", made)
         put(path.parent / "src/main/java" / package.replace(".", "/") / f"{java}.java", JAVA.format(**words), made)
         put(path.parent / "build.gradle.kts", GRADLE.format(**words), made)
+    if part in ("pack", "dialog") and {"pack", "dialog"} <= {part, *parts}:      # the goods come from the pack, the page from the dialogs: no shop without both
+        for name, text in (("buy", BUY), ("answer", ANSWER)):
+            put(project.root / f"extra/datapack/data/{project.ns}/function/shop/{name}.mcfunction", text.format(ns=project.ns), made)
     return made
 
 
@@ -279,8 +281,9 @@ def create(folder: Path, name: str, namespace: str, theme_words: str, parts: lis
     if chosen:
         theme.update({"name": theme_words.strip() or theme["name"], "as": chosen})
     screen = preset["screen"]
+    sky = "aurora" if screen[2] == "golden_hour" and "night" in preset["mood"] else screen[2]      # no evening sun over a map at midnight
     config = {"name": name, "namespace": namespace, "minecraft": "1.21.11", "platform": platform, "languages": languages, "theme": theme, "parts": [p for p in PARTS if p in parts], "npc": preset["npc"][0],
-              "welcome": {"title": name, "subtitle": Words(languages)("Welcome", "Chào mừng"), "effect": screen[1], "overlay": "cinematic", "sky": screen[2]}}
+              "welcome": {"title": name, "subtitle": Words(languages)("Welcome", "Chào mừng"), "effect": screen[1], "overlay": "cinematic", "sky": sky}}
     hour = next((h for word, h in (("sunset", "sunset"), ("morning", "sunrise"), ("sunrise", "sunrise")) if word in preset.get("mood", [])), None)
     if hour and "map" in parts:
         config["time"] = hour

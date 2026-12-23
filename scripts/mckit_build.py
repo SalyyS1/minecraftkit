@@ -19,6 +19,7 @@ from pathlib import Path
 
 import mckit_figures
 import mckit_history
+import mckit_land
 import mckit_quests
 from mckit_project import GAME_LANGUAGE, KIT, MINECRAFT, SOURCES, Project, Stop, cache, command, digest, java_tool, files_in, read_json, say, slug, tree_digest, write_json
 
@@ -73,13 +74,13 @@ def part_key(project: Project, part: str) -> str:
         shared.append([p for p in ADDITIONS if project.config.get(p)])
         shared.append(tree_digest(project.root / "pack") if "pack" in project.parts else "")   # the shop page shows the item pictures
     if part == "map":
-        shared.append([mckit_figures.people(project), Path(mckit_figures.__file__).read_text(encoding="utf-8")])
+        shared.append([mckit_figures.people(project), Path(mckit_figures.__file__).read_text(encoding="utf-8"), project.config.get("time")])
     jar = project.root / str(project.config.get("plugin_jar", "")) if part == "plugin" and project.config.get("plugin_jar") else None
     return digest(tree_digest(folder), tool_digest(part), json.dumps(shared), jar.read_bytes() if jar and jar.is_file() else "")
 
 
 def join_key(project: Project, keys: dict[str, str]) -> str:
-    return digest(json.dumps(project.config, sort_keys=True), tree_digest(project.root / "extra"), json.dumps(keys, sort_keys=True), Path(__file__).read_bytes(), (KIT / "scripts" / "mckit_figures.py").read_bytes())
+    return digest(json.dumps(project.config, sort_keys=True), tree_digest(project.root / "extra"), json.dumps(keys, sort_keys=True), Path(__file__).read_bytes(), (KIT / "scripts" / "mckit_figures.py").read_bytes(), (KIT / "scripts" / "mckit_land.py").read_bytes())
 
 
 def changes(project: Project) -> tuple[list[str], bool, dict[str, str]]:
@@ -288,6 +289,60 @@ def after_setup(m, module) -> list[str]:
     return names
 
 
+def gate_places(m, start, yaw: float, dy: int) -> tuple[list[dict], dict[str, list]]:
+    """(the gates of the map, where a player is set down for every mark), in world coordinates. A gate is a mark "portal/LABEL"; the
+    lit glass one step behind it says which way it faces and how wide it is. A gate works in the half block before that glass, so
+    that nobody is taken along who only walks past."""
+    boxes, gates = {}, []
+    for mark, (x, y, z) in m.marks.items():
+        x, y, z = math.floor(x), round(y), math.floor(z)
+        if not mark.startswith("portal/"):
+            continue
+        glass = next(((dx, dz) for dx, dz in ((0, -1), (0, 1), (-1, 0), (1, 0)) if m.name(x + dx, y, z + dz).endswith("_stained_glass")), None)
+        if glass:
+            dx, dz = glass
+            side = lambda k, s: m.name(x + dx + s * k * abs(dz), y, z + dz + s * k * abs(dx)).endswith("_stained_glass")
+            left, right = (next((k - 1 for k in range(1, 4) if not side(k, s)), 3) for s in (-1, 1))
+            box = [x + .65 * dx - left * abs(dz), y, z + .65 * dz - left * abs(dx), (left + right) * abs(dz), 1, (left + right) * abs(dx)]
+            guard, out = (x + dx, y, z + dz), (-dx, -dz)
+        else:                                                               # a gate of their own building: the tile of the mark
+            box, guard, out = [x, y, z, 0, 1, 0], (x, y - 1, z), None
+        boxes[mark] = (box, out)
+        name = slug(mark.split("/", 1)[1]) or f"gate_{len(gates) + 1}"
+        gates.append({"id": name + "_gate" * (name in ("load", "watch", "leave")), "mark": slug(mark), "label": mark.split("/", 1)[1], "box": [round(v, 2) for v in (box[0], box[1] + dy, *box[2:])], "block": [guard[0], guard[1] + dy, guard[2], m.name(*guard)]})
+    arrivals, seen = {}, None
+    for mark, at in m.marks.items():
+        out = boxes.get(mark, (None, None))[1]
+        spot = (math.floor(at[0]), round(at[1]), math.floor(at[2]))
+        if mark in boxes and out:
+            spot = (spot[0] + 3 * out[0], spot[1], spot[2] + 3 * out[1])
+        if not stands(m, spot, boxes) and seen is None:
+            seen = m.reach(start)
+        found = safe_place(m, spot, boxes, seen)
+        if found:
+            look = yaw if mark == "spawn" else math.degrees(math.atan2(-out[0], out[1])) if out else None
+            arrivals[slug(mark)] = [found[0] + .5, found[1] + dy, found[2] + .5, look]
+    return gates, arrivals
+
+
+def stands(m, at, boxes: dict) -> bool:
+    """Room for a player, firm ground that does not hurt, and no gate that would take him away again."""
+    x, y, z = at
+    burns = ("lava", "fire", "soul_fire", "campfire", "soul_campfire", "magma_block", "cactus", "sweet_berry_bush", "powder_snow")
+    free = lambda h: not m.is_solid(x, y + h, z) and m.name(x, y + h, z) not in ("water", *burns)
+    in_gate = any(b[0] - .8 < x + .5 < b[0] + b[3] + 1.8 and b[1] - 2 < y < b[1] + b[4] + 1 and b[2] - .8 < z + .5 < b[2] + b[5] + 1.8 for b, _ in boxes.values())
+    return m.inside(x, y - 1, z) and free(0) and free(1) and m.is_solid(x, y - 1, z) and m.name(x, y - 1, z) not in burns and not in_gate
+
+
+def safe_place(m, at, boxes: dict, seen=None) -> tuple[int, int, int] | None:
+    """`at` itself when a player can stand there, or else the nearest such place, first of all one with a way to the arrival point."""
+    x, y, z = at
+    near = sorted(((x + i, y + h, z + k) for i in range(-6, 7) for k in range(-6, 7) for h in range(-4, 5)), key=lambda p: (math.dist(p, at), p))
+    good = [p for p in near if stands(m, p, boxes)] if not stands(m, at, boxes) else [at]
+    walk = [p for p in good if seen is not None and seen[p[1], p[2] - m.z0, p[0] - m.x0]]
+    return next(iter(walk or good), None)
+
+
 def draw_plan(project: Project, plan, out: Path) -> list[str] | None:
     """The drawing of the plan in spawn.py and what its rules say; None for a map without a plan (projects made earlier, own scripts)."""
     import map_plan
@@ -336,9 +391,10 @@ def build_map(project: Project, out: Path) -> dict:
     for tag, name in (("load", "arrive_load"), ("tick", "arrive_watch")):
         write_json(tags / f"{tag}.json", {"values": [f"{project.ns}:map/{name}"]})
     reached, spots = m.walkable(at, m.marks), free_places(m, at)
+    gates, arrivals = gate_places(m, at, yaw, dy)
     stats = m.stats()
     rules = draw_plan(project, getattr(module, "PLAN", None), out / "plan.png") or []
-    return {"summary": f"{m.w} x {m.h} x {m.d}, {len(marks)} places" + (f", {len(m.entities)} figures" if m.entities else ""), "notes": [f"plan: {text}" for text in rules], "plan": rules, "time": hour, "dy": dy, "spawn": [x, y, z], "yaw": yaw, "roof": int(roof), "npcs": clickable, "spots": [[x + .5, y + dy, z + .5] for x, y, z in spots], "marks": marks, "problems": m.problems(), "unreachable": [k for k, ok in reached.items() if not ok],
+    return {"summary": f"{m.w} x {m.h} x {m.d}, {len(marks)} places" + (f", {len(m.entities)} figures" if m.entities else ""), "notes": [f"plan: {text}" for text in rules], "plan": rules, "time": hour, "dy": dy, "spawn": [x, y, z], "yaw": yaw, "roof": int(roof), "npcs": clickable, "spots": [[x + .5, y + dy, z + .5] for x, y, z in spots], "marks": marks, "gates": gates, "arrivals": arrivals, "problems": m.problems(), "unreachable": [k for k, ok in reached.items() if not ok],
             "views": list(getattr(module, "VIEWS", ["25:22", "205:30", "!spawn", "top"])), "sky": getattr(module, "SKY", "#BED4E8"), "tint": getattr(module, "TINT", None) or {}, "outside": m.outside, "stats": {k: v for k, v in stats.items() if isinstance(v, (int, float, str))}}
 
 
@@ -567,7 +623,7 @@ def extra_plugins(project: Project) -> dict[str, bytes]:
     return {k: v for k, v in tree(folder).items() if k not in PLUGIN_PACKS}
 
 
-def welcome(project: Project, results: dict, final: Path) -> tuple[dict[str, bytes], dict[str, str]]:
+def welcome(project: Project, results: dict, final: Path, gates: list[dict]) -> tuple[dict[str, bytes], dict[str, str]]:
     """The small functions that connect the parts: first arrival, the menu command, a test kit, one function per effect.
     Returns (data pack files, language keys with their texts)."""
     import core_shader_kit as s
@@ -599,6 +655,10 @@ def welcome(project: Project, results: dict, final: Path) -> tuple[dict[str, byt
         f.update(mckit_quests.functions(project, parts["quests"]["quests"], parts.get("map"), parts.get("pack")))
         words.update(mckit_quests.words(project, parts["quests"]["quests"]))
         load.append(f"function {ns}:quest/load")
+    gate_part, gate_words = gate_files(project, gates) if gates else ({}, {})
+    if gates:
+        load.append(f"function {ns}:gate/load")
+        words.update(gate_words)
     if conf is not False:
         conf = conf or {}
         title = conf.get("title", project.name)
@@ -650,13 +710,144 @@ def welcome(project: Project, results: dict, final: Path) -> tuple[dict[str, byt
             else:
                 f.setdefault(key, []).append(line)
     npcs = mckit_figures.click_files(project, parts.get("map", {}).get("npcs", []))
-    out = {f"data/{ns}/function/{k}.mcfunction": ("\n".join(v) + "\n").encode() for k, v in f.items()} | npcs
+    out = {f"data/{ns}/function/{k}.mcfunction": ("\n".join(v) + "\n").encode() for k, v in f.items()} | npcs | gate_part
     if load:
         out[f"data/{ns}/function/start/load.mcfunction"] = ("\n".join(load) + "\n").encode()
         out["data/minecraft/tags/function/load.json"] = (json.dumps({"values": [f"{ns}:start/load"]}) + "\n").encode()
     if "start/first" in f:
         out[f"data/{ns}/advancement/start/join.json"] = (json.dumps({"criteria": {"here": {"trigger": "minecraft:tick"}}, "rewards": {"function": f"{ns}:start/first"}}, indent=1) + "\n").encode()
     return out, {f"{ns}.{k}": v for k, v in words.items()}
+
+
+# ---------------------------------------------------------------- the gates to other places
+DIMENSIONS = {"overworld": "minecraft:overworld", "nether": "minecraft:the_nether", "end": "minecraft:the_end"}      # short names people write
+WHERE = 'a place of the map, "100 64 -20", "the_nether 0 80 0" or "server:NAME"'
+number = lambda v: f"{v:.3f}".rstrip("0") + "0" * float(v).is_integer()      # 100 without a point would mean the middle of the block
+NUMBER = r"-?\d+(?:\.\d+)?"
+
+
+def gate_targets(project: Project, info: dict | None) -> list[dict]:
+    """What every gate of the map does: "gates": {"LABEL": "target"} in mckit.json. A gate without a target has the kind "open"."""
+    wishes, found = project.config.get("gates") or {}, (info or {}).get("gates", [])
+    if not isinstance(wishes, dict):
+        raise Stop('"gates" in mckit.json must be an object in curly braces.', 'Write it like "gates": {"Survival": "landmark"}.')
+    known = {name: g for g in found for name in (g["id"], g["mark"])}
+    named = {}
+    for label, target in wishes.items():
+        gate = known.get(slug(str(label)))
+        if not gate:
+            raise Stop(f'"gates" in mckit.json names {label!r}, but the map has no such gate.', f"Its gates are: {', '.join(g['label'] for g in found)}." if found else "This project has no gates; take that line out, or place one with d.portal_gate in map/spawn.py.")
+        if gate["id"] in named:
+            raise Stop(f'"gates" in mckit.json names the gate {gate["label"]!r} twice.', "Keep one of the two lines.")
+        named[gate["id"]] = target
+    return mckit_land.land_gates(project, [{**{k: g[k] for k in ("id", "label", "box", "block")}, **gate_target(project, info, g, named.get(g["id"]), known)} for g in found])
+
+
+def gate_target(project: Project, info: dict, gate: dict, target, known: dict) -> dict:
+    if target in (None, "", []):
+        return {"kind": "open", "target": ""}
+    numbers = isinstance(target, list) and 3 <= len(target) <= 5 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in target)
+    text = " ".join(map(str, target)) if numbers else target.strip() if isinstance(target, str) else ""
+    wrong = lambda why, do=None: Stop(f'The gate {gate["label"]!r} leads to {target!r}: {why}.', do or f'Correct "gates" in mckit.json: {WHERE}.')
+    if mckit_land.wanted(project) and mckit_land.is_land(text) and slug(text) not in info["marks"]:
+        return mckit_land.target()
+    server = re.fullmatch(r"server:\s*([A-Za-z0-9_.-]{1,64})", text)
+    if server:
+        return {"kind": "server", "target": f"the server {server[1]}", "server": server[1]}
+    spot = re.fullmatch(rf"(?:([a-z0-9_.-]+(?::[a-z0-9_./-]+)?)[\s,]+)??({NUMBER})[\s,]+({NUMBER})[\s,]+({NUMBER})(?:[\s,]+({NUMBER}))?(?:[\s,]+({NUMBER}))?", text.lower())
+    if spot:
+        world = DIMENSIONS.get(spot[1], spot[1] if ":" in (spot[1] or "") else f"minecraft:{spot[1]}") if spot[1] else "minecraft:overworld"
+        x, y, z = (float(v) + (.5 if i != 2 and "." not in v else 0) for i, v in enumerate(spot.group(2, 3, 4), 1))
+        yaw, pitch = (float(v) if v else None for v in spot.group(5, 6))
+        if max(abs(x), abs(z)) > 29_999_000 or not -2032 <= y <= 2031 or abs(yaw or 0) > 360 or abs(pitch or 0) > 90:
+            raise wrong("these numbers are outside the world", "Write x y z, and if you like the direction to look in: from -180 to 180, then up and down from -90 to 90.")
+        out = {"kind": "far", "target": f"{world.removeprefix('minecraft:') + ' ' if world != 'minecraft:overworld' else ''}{' '.join(spot.group(2, 3, 4))}", "world": world, "at": [x, y, z], "yaw": yaw, "pitch": pitch}
+        return on_the_map(project, info, out, wrong) if world == "minecraft:overworld" else out
+    name = slug(text)
+    name = known[name]["mark"] if name in known and name not in info["marks"] else name
+    if name not in info["marks"]:
+        raise wrong("the map has no such place", f"Its places are: {', '.join(k for k in info['marks'])}. Or write {WHERE.split(', ', 1)[1]}.")
+    if name == gate["mark"]:
+        raise wrong("that is the gate itself")
+    if name not in info["arrivals"]:
+        raise wrong("nobody can stand there", "Give that place firm ground and two free blocks above it in map/spawn.py, or choose another one.")
+    *at, yaw = info["arrivals"][name]
+    return {"kind": "place", "target": name, "world": "minecraft:overworld", "at": at, "yaw": yaw, "pitch": 0 if yaw is not None else None}
+
+
+def on_the_map(project: Project, info: dict, out: dict, wrong) -> dict:
+    """Coordinates inside the map are looked up now: nobody shall arrive in a wall, in the air or in another gate."""
+    import map_builder
+    m, dy = map_builder.load_schem(project.root / "build" / "map" / "spawn.schem"), info["dy"]
+    x, y, z = math.floor(out["at"][0]), math.floor(out["at"][1]) - dy, math.floor(out["at"][2])
+    if not m.inside(x, y, z):
+        return out
+    boxes = {g["id"]: ([g["box"][0], g["box"][1] - dy, *g["box"][2:]], None) for g in info["gates"]}
+    if stands(m, (x, y, z), boxes):
+        return {**out, "kind": "place"}
+    spot = safe_place(m, (x, y, z), boxes, m.reach([info["spawn"][0], info["spawn"][1] - dy, info["spawn"][2]]))
+    if not spot:
+        raise wrong("nobody can stand there, and there is no free place near it")
+    at = [spot[0] + .5, spot[1] + dy, spot[2] + .5]
+    return {**out, "kind": "place", "at": at, "moved": f"Nobody can stand at {out['target']}, so players arrive at {' '.join(number(v).removesuffix('.0') for v in at)}."}
+
+
+def gate_line(state: dict) -> str | None:
+    """One line about the gates nobody has given a target, for new, check and ship."""
+    gates = state.get("facts", {}).get("gates", [])
+    waiting = [g["label"] for g in gates if g["kind"] == "open"]
+    if not waiting:
+        return None
+    marks = [k for k in state["parts"]["map"]["result"]["marks"] if not k.startswith("portal_")]
+    place = "landmark" if "landmark" in marks else marks[0]
+    return f'Gates without a target yet: {", ".join(waiting)}. Ask the user where they lead, then write "gates": {{"{waiting[0]}": "{place}"}} in mckit.json; a target is {WHERE}.'
+
+
+def gate_files(project: Project, gates: list[dict]) -> tuple[dict[str, bytes], dict]:
+    """One function per gate, and one look at all of them four times a second. Returns (data pack files, words)."""
+    import core_shader_kit as s
+    ns, words = project.ns, {
+        "gate.open": {"en": "This gate is not open yet.", "vi": "Cổng này chưa mở."},
+        "gate.owner": {"en": "For the owner: say where it should lead, and your assistant connects it.", "vi": "Chủ server: nói cổng này nên dẫn tới đâu, trợ lý sẽ nối giúp bạn."},
+        "gate.blocked": {"en": "There is no safe place on the other side, so you stay here.", "vi": "Bên kia chưa có chỗ đứng an toàn nên bạn ở lại đây."},
+        "gate.ask": {"en": "Go through to the other server?", "vi": "Bạn muốn sang máy chủ bên kia chứ?"},
+        "gate.go": {"en": "Go", "vi": "Đi"}, "gate.stay": {"en": "Stay", "vi": "Ở lại"}}
+    text = lambda key, **look: {"translate": f"{ns}.{key}", "fallback": words[key]["en"], **look}
+    tag, box = f"{ns}.gate", lambda g: ",".join(f"{k}={v:.10g}" for k, v in zip(("x", "y", "z", "dx", "dy", "dz"), g["box"]))
+    f = {"load": [f"scoreboard objectives add {tag} dummy", f"function {ns}:gate/watch"],
+         "watch": ["# Four times a second. The block behind the gate has to be there, so nothing happens in a world without this map.", f"schedule function {ns}:gate/watch 5t replace",
+                   *(f"execute in minecraft:overworld as @a[{box(g)},gamemode=!spectator,tag=!{tag}] if block {' '.join(map(str, g['block']))} at @s run function {ns}:gate/{g['id']}" for g in gates),
+                   f"execute as @a[tag={tag}] run function {ns}:gate/leave"],
+         "leave": ["# Whoever used a gate has to step out of every gate before one works again: nobody is sent straight back.", *(f"execute if entity @s[{box(g)}] run return 0" for g in gates), f"tag @s remove {tag}"]}
+    for g in gates:
+        tell = lambda key: "tellraw @s " + s.snbt([{"text": f"{g['label']}: ", "color": project.colour("glow"), "bold": True}, text(key, color="white", bold=False)])
+        owner = lambda more: f"tellraw @s[gamemode=creative] {s.snbt(more)}"
+        lines = [f"# The gate {g['label']!r}: {g['target'] or 'no target yet'}. Runs as the player who steps in.", f"tag @s add {tag}"]
+        if g["kind"] == "open":
+            lines += [tell("gate.open"), owner(text("gate.owner", color="gray"))]
+        elif g["kind"] == "land":
+            lines += mckit_land.gate_lines(project)
+        elif g["kind"] == "server":                                         # only the proxy can move a player on, and it listens to what players themselves send
+            button = lambda key, **more: {"label": text(key), "width": 120, **more}
+            lines.append("dialog show @s " + s.snbt({"type": "minecraft:confirmation", "title": {"text": g["label"]}, "body": [{"type": "minecraft:plain_message", "contents": text("gate.ask")}], "yes": button("gate.go", action={"type": "minecraft:run_command", "command": f"server {g['server']}"}), "no": button("gate.stay")}))
+        else:
+            place, look = " ".join(map(number, g["at"])), "" if g["yaw"] is None else f" {g['yaw']:g} {g['pitch'] or 0:g}"
+            if g["kind"] == "place":
+                lines.append(f"execute in {g['world']} run tp @s {place}{look}")
+            else:                                                           # spreadplayers loads the ground and refuses water, lava and fire; the exact place counts when it is free
+                x, y, z = g["at"]
+                lines += [f"scoreboard players set #arrived {tag} 0", f"execute in {g['world']} store success score #arrived {tag} run spreadplayers {number(x)} {number(z)} 0 1 under {math.floor(y) + 3} false @s",
+                          f"execute in {g['world']} positioned {place} if block ~ ~ ~ #{ns}:gate_free if block ~ ~1 ~ #{ns}:gate_free unless block ~ ~-1 ~ #{ns}:gate_no_floor store success score #arrived {tag} run tp @s ~ ~ ~{look}",
+                          *(f"execute unless score #arrived {tag} matches 1 in {g['world']} store success score #arrived {tag} run spreadplayers {number(x)} {number(z)} 0 {far} under {math.floor(y) + 3} false @s" for far in (12, 48)),      # lava or rock right there: further away
+                          f"execute unless score #arrived {tag} matches 1 run {owner({'text': g['target'], 'color': 'gray'})}", f"execute unless score #arrived {tag} matches 1 run return run {tell('gate.blocked')}"]
+            lines.append("execute at @s run playsound minecraft:entity.enderman.teleport player @s ~ ~ ~ 0.5 1.2")
+        f[g["id"]] = lines
+    out = {f"data/{ns}/function/gate/{k}.mcfunction": ("\n".join(v) + "\n").encode() for k, v in f.items()}
+    if any(g["kind"] == "far" for g in gates):
+        free = ["#minecraft:air", "#minecraft:small_flowers", "#minecraft:wool_carpets", "#minecraft:pressure_plates", "#minecraft:all_signs", *(f"minecraft:{n}" for n in ("light", "short_grass", "tall_grass", "fern", "large_fern", "snow", "torch"))]
+        for name, values in (("gate_free", free), ("gate_no_floor", [*free, "#minecraft:fire", "#minecraft:campfires", *(f"minecraft:{n}" for n in ("water", "lava", "magma_block", "cactus", "powder_snow"))])):
+            out[f"data/{ns}/tags/block/{name}.json"] = (json.dumps({"values": values}, indent=1) + "\n").encode()
+    return out, words
 
 
 def language_files(project: Project, words: dict) -> dict[str, bytes]:
@@ -708,6 +899,7 @@ def join(project: Project, results: dict) -> dict:
     import core_shader_kit as s
     build = project.root / "build"
     ns = project.ns
+    gates = gate_targets(project, results.get("map"))
     staged = build / "joined"
     shutil.rmtree(staged, ignore_errors=True)
     more = extras(project)
@@ -749,7 +941,10 @@ def join(project: Project, results: dict) -> dict:
             shader = "own version of the shader" in problem
             raise Stop(f"The resource packs do not fit together: {problem}", "Leave that pack out of extra/, or take the effects out: the part shader, minimap and wardrobe. The game loads only one version of a shader." if shader else "Rename the file, the item or the id in one of the two parts. Files of your own are in extra/.") from None
     merge({})
-    start, words = welcome(project, results, final)
+    start, words = welcome(project, results, final, gates)
+    land = mckit_land.wanted(project)
+    if land:
+        words.update(mckit_land.words(project))
     merge(language_files(project, words) | mckit_figures.files(project))
     words = {k: project.text(v) for k, v in words.items()}
     english, main = (final / "assets" / ns / "lang" / f"{GAME_LANGUAGE[x]}.json" for x in ("en", project.languages[0]))
@@ -759,6 +954,7 @@ def join(project: Project, results: dict) -> dict:
     data = [(f"the {p} part", tree(build / p / "datapack")) for p in results if (build / p / "datapack").is_dir()]
     data += [("the welcome functions", start)] + [(who, {k: v for k, v in files.items() if k.startswith("data/")}) for who, files in more]
     data = {"pack.mcmeta": meta(DATA_META), "pack.png": resources["pack.png"], **join_data(data)}
+    data = mckit_land.land_files(project, results, data, gates)
     data = {k: first_language(v, words) if k.startswith(f"data/{ns}/function/") else v for k, v in data.items()}
     folder("datapack", data)
 
@@ -767,13 +963,17 @@ def join(project: Project, results: dict) -> dict:
     sha1 = write_zip(dist / f"{ns}-resources.zip", resources)
     write_zip(dist / f"{ns}-data.zip", data)
     (dist / f"{ns}-resources.sha1").write_text(sha1 + "\n", encoding="ascii", newline="\n")
-    facts = {"sha1": sha1, "size": (dist / f"{ns}-resources.zip").stat().st_size, "resource_files": len(resources), "data_files": len(data)}
+    facts = {"sha1": sha1, "size": (dist / f"{ns}-resources.zip").stat().st_size, "resource_files": len(resources), "data_files": len(data), "gates": gates}
     if "map" in results:
         world = dist / "map" / f"{ns}_spawn"                            # a world folder that only has to be copied
-        shutil.copytree(build / "map" / "region", world / "region")
+        if land:
+            mckit_land.write_world(project, world)
+        else:
+            shutil.copytree(build / "map" / "region", world / "region")
         (world / "datapacks").mkdir()
         shutil.copyfile(dist / f"{ns}-data.zip", world / "datapacks" / f"{ns}-data.zip")
-        write_zip(world / "datapacks" / f"{ns}-first-start.zip", first_start(project))
+        if not land:                                                    # the land sets itself up
+            write_zip(world / "datapacks" / f"{ns}-first-start.zip", first_start(project))
         shutil.copyfile(build / "map" / "spawn.schem", dist / "map" / f"{ns}-spawn.schem")
     plugins = extra_plugins(project)
     if results.get("plugin", {}).get("jar"):
@@ -788,11 +988,11 @@ def join(project: Project, results: dict) -> dict:
     if paper:
         strings["dialogs"] = {k.removesuffix(".json"): json.loads(v) for k, v in paper.items() if k.endswith(".json")}
     write_json(dist / "plugin-strings.json", strings)
-    (dist / "COMMANDS.md").write_text(commands_text(project, results, data), encoding="utf-8", newline="\n")
+    (dist / "COMMANDS.md").write_text(commands_text(project, results, data, gates), encoding="utf-8", newline="\n")
     return facts
 
 
-def commands_text(project: Project, results: dict, data: dict) -> str:
+def commands_text(project: Project, results: dict, data: dict, gates: list[dict] = ()) -> str:
     ns = project.ns
     functions = sorted(k.split("/function/", 1)[1].removesuffix(".mcfunction") for k in data if k.startswith(f"data/{ns}/function/"))
     has = lambda name: name in functions
@@ -822,6 +1022,9 @@ def commands_text(project: Project, results: dict, data: dict) -> str:
         rows.append((f"/execute as PLAYER run function {ns}:quest/reset", "all quests from the start"))
     if has("map/setup"):
         rows += [(f"/function {ns}:map/setup", "arrival point, time of day and figures; a new world runs it by itself"), *((f"/function {ns}:{n}", "teleports you there") for n in functions if n.startswith("map/go/"))]
+    if mckit_land.wanted(project) and "map" in results:
+        rows += mckit_land.command_rows(project)
+    rows += [(f"/execute as PLAYER run function {ns}:gate/{g['id']}", f"what the gate {g['label']} does: " + (f"leads to {g['target']}" if g["target"] else "says that it is not open yet")) for g in gates]
     rows += [(f"/function {ns}:{n}", "puts this figure where you stand, looking where you look; the same with /remove takes it away") for n in functions if n.startswith("npc/") and n.endswith("/place")]
     rows += [(f"/execute as PLAYER run function {ns}:{n}", what) for n, what in (("daily/next_day", "allows the next daily gift now"), ("daily/reset", "daily gifts from the first day"), ("skills/reset", "takes all skills away"),
                                                                                 ("scene/music", "music off or on"), ("scene/report", "names the things that did not appear at their place"), ("scene/again", "places all things once more")) if has(n)]

@@ -25,6 +25,7 @@ import zipfile
 from pathlib import Path
 
 import mckit_build
+import mckit_land
 import mckit_prepare
 from mckit_project import MINECRAFT, Project, Stop, cache, command, digest, files_in, java_tool, say, write_json
 
@@ -193,6 +194,9 @@ def install(project: Project, state: dict, folder: Path, fresh: bool, real: bool
     want = digest(*(f.read_bytes() for f in files_in(regions))) if has_map else "flat"
     mark = folder / "world.txt"
     world = folder / "world"
+    if has_map and mckit_land.wanted(project):                          # the land stays when the map changes
+        want = f"land {want}"
+        note, fresh = mckit_land.install_world(project, folder, want, fresh, real), False
     if real and any((world / "playerdata").glob("*.dat")) and (not mark.is_file() or mark.read_text() != want):
         note, want = "Players have been in this world, so it stays as it is, with the old map. For the new map rename the folder world and run this again.", mark.read_text() if mark.is_file() else want
     elif world.exists() and (fresh or not mark.is_file() or mark.read_text() != want):
@@ -284,6 +288,8 @@ def properties(project: Project, state: dict, port: int, rcon: int, password: st
               "enable-command-block": "true", "motd": f"{slug_text(project.name)} (test)", "resource-pack": f"http\\://127.0.0.1\\:{pack_port}/pack.zip", "resource-pack-sha1": sha, "resource-pack-id": uuid.UUID(sha[:32]), "require-resource-pack": "false", "resource-pack-prompt": pack_question(project), "pause-when-empty-seconds": -1}
     grass = void.replace('minecraft\\:air","height"\\:1}', 'minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:3},{"block"\\:"minecraft\\:grass_block","height"\\:1}')
     values["generator-settings"] = void if "map" in state["parts"] else grass
+    if mckit_land.wanted(project):
+        values |= mckit_land.settings()
     return "".join(f"{k}={v}\n" for k, v in values.items())
 
 
@@ -328,6 +334,10 @@ def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: 
         out.append((hashlib.sha1(r.read()).hexdigest() == state["facts"]["sha1"], "the resource pack is served with the right SHA-1"))
     if "dialog" in state["parts"]:
         out.append(("unknown" not in rcon.run(f"scoreboard players get #nobody {ns}.menu").lower(), "the menu command is registered"))
+    console = rcon
+    if mckit_land.wanted(project):
+        out += mckit_land.smoke(project, console)
+        rcon = mckit_land.at_the_map(console, project)
     if "map" in state["parts"]:
         import map_builder
         import numpy as np
@@ -406,7 +416,7 @@ def run(project: Project, a) -> int:
     web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
     threading.Thread(target=web.serve_forever, daemon=True).start()
     (folder / "server.properties").write_text(properties(project, state, a.port, rcon_port, password, web.server_port, a.offline), encoding="latin-1", errors="replace")
-    (folder / "bukkit.yml").write_text("settings:\n  allow-end: false\n  connection-throttle: -1\n")
+    (folder / "bukkit.yml").write_text(f"settings:\n  allow-end: {str(mckit_land.wanted(project)).lower()}\n  connection-throttle: -1\n")
     console = folder / "console.log"
     began, log, lines, checks, visitors = time.time(), Log(console), [], [], []
     say(f"Starting {build_name} ...")
@@ -435,7 +445,7 @@ def run(project: Project, a) -> int:
         if os.name != "nt":
             (folder / "running.json").chmod(0o600)
         hour = state["parts"].get("map", {}).get("result", {}).get("time")
-        for line in ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}"):
+        for line in () if mckit_land.wanted(project) else ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}"):
             rcon.run(line)
         if new and "map" in state["parts"]:
             rcon.run(f"function {project.ns}:map/setup")

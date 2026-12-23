@@ -1,7 +1,7 @@
 """mckit deploy: put the project on the user's real server. Look first, show the plan, then act only with the code of that plan.
 
-Works with Pterodactyl and Pelican panels through their client API (one key does everything), and with plain SFTP, where the
-user stops and starts the server. Before anything changes, the old files are moved into a folder of their own on the server, and
+Works with Pterodactyl and Pelican panels through their client API (one key does everything), with plain SFTP, and with a server
+folder on this computer; in the last two the user stops and starts the server. Before anything changes, the old files are moved into a folder of their own on the server, and
 `--rollback` puts them back. The key is read from a private file or the environment; it is never printed and never in the project.
 """
 from __future__ import annotations
@@ -11,6 +11,8 @@ import json
 import os
 import posixpath
 import re
+import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -23,6 +25,7 @@ import zipfile
 from pathlib import Path
 
 import mckit_build
+import mckit_land
 import mckit_try
 from hosting_bridge import normalize_panel_url, open_sftp_session, redact_secrets, safe_remote_path
 from mckit_project import MINECRAFT, Project, Stop, command, digest, files_in, say, write_json
@@ -80,7 +83,7 @@ def ask_key(project: Project) -> int:
 # ---------------------------------------------------------------- two ways to reach a server
 class Panel:
     """Files, power and console of one server behind a Pterodactyl or Pelican panel."""
-    power = True
+    power, where = True, "in the panel of the host"
 
     def __init__(self, url: str, key: str, server: str = ""):
         self.url, self.key = normalize_panel_url(url), key
@@ -180,7 +183,7 @@ class Panel:
 
 class Sftp:
     """Files only. Starting and stopping stays with the user."""
-    power, info = False, {}
+    power, info, where = False, {}, "in the panel of the host"
 
     def __init__(self, target: str, password: str):
         found = re.fullmatch(r"([^@\s]+)@([^:\s/]+)(?::(\d+))?(/\S*)?", target)
@@ -218,8 +221,7 @@ class Sftp:
         self.sftp.putfo(io.BytesIO(body), self._at(posixpath.join(folder, name)))
 
     def unpack(self, folder, name):
-        with self.sftp.open(self._at(posixpath.join(folder, name)), "rb") as f:
-            z = zipfile.ZipFile(io.BytesIO(f.read()))
+        z = zipfile.ZipFile(io.BytesIO(self._zip(posixpath.join(folder, name))))
         made = set()
         for item in z.namelist():
             parts = item.split("/")
@@ -232,13 +234,127 @@ class Sftp:
                     except OSError:
                         pass                                            # it is there already
             self.upload(posixpath.join(folder, *parts[:-1]), parts[-1], z.read(item))
-        self.sftp.remove(self._at(posixpath.join(folder, name)))
+        self.remove(posixpath.join(folder, name))
+
+    def _zip(self, path: str) -> bytes:
+        with self.sftp.open(self._at(path), "rb") as f:
+            return f.read()
+
+    def remove(self, path: str) -> None:
+        self.sftp.remove(self._at(path))
 
     def backup(self):
         return None
 
     def close(self):
         self.sftp.close(), self.client.close()
+
+
+def is_locked(path: Path) -> bool:
+    """A running server holds a lock on session.lock of each world it has open."""
+    try:
+        with path.open("r+b") as f:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.lockf(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.lockf(f, fcntl.LOCK_UN)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
+class Folder:
+    """A server folder on this computer. Whether the server runs can be seen; starting and stopping stays with the user."""
+    power, info, where = False, {}, "in its own window (type stop there; to start it, use its start script)"
+
+    def __init__(self, folder: str, project: Project):
+        self.root = Path(folder).expanduser().resolve()
+        self.name, self.codes = str(self.root), {}
+        if not self.root.is_dir():
+            raise Stop(f"There is no folder {self.root}.", "Name the folder of the server, the one with server.properties in it.")
+        if self.root == project.root or project.root in self.root.parents:
+            raise Stop(f"{self.root} lies inside the project.", f"Its test server gets every change with {command('try')}. Name the folder of another server.")
+        if not os.access(self.root, os.W_OK):
+            raise Stop(f"This user may not write into {self.root}.", "Run the command as the user who starts the server.")
+
+    def _at(self, path: str) -> Path:
+        return self.root / safe_remote_path(path).lstrip("/")
+
+    def _owner(self, path: Path) -> None:
+        """What an administrator puts there must still belong to the user who runs the server."""
+        if os.name != "nt" and os.geteuid() == 0:
+            here = self.root.stat()
+            os.chown(path, here.st_uid, here.st_gid)
+
+    def running(self) -> bool:
+        try:
+            props = lines_of(self.read("/server.properties"))
+        except OSError:
+            return False
+        worlds = [f.parent for f in self.root.glob("*/session.lock")]
+        if any(is_locked(w / "session.lock") for w in worlds):
+            return True
+        port = props.get("server-port", "").strip()
+        with socket.socket() as s:                                      # a server that is still starting has no world open yet
+            s.settimeout(1)
+            return port.isdigit() and s.connect_ex((props.get("server-ip", "").strip() or "127.0.0.1", int(port))) == 0
+
+    def state(self) -> str:
+        return "running" if self.running() else "offline"
+
+    def list(self, folder):
+        return {f.name: -1 if f.is_dir() else f.stat().st_size for f in self._at(folder).iterdir()}
+
+    def read(self, path):
+        body = self._at(path).read_bytes()
+        try:
+            text, code = body.decode("utf-8"), "utf-8"
+        except UnicodeDecodeError:                                      # server.properties of an old server
+            text, code = body.decode("latin-1"), "latin-1"
+        self.codes[posixpath.basename(path)] = code
+        return text
+
+    def write(self, path, text):
+        at = self._at(path).resolve()                                   # the file itself, when only a link lies in the folder
+        new = at.with_name(at.name + ".mckit-new")
+        new.write_bytes(text.encode(self.codes.get(posixpath.basename(path), "utf-8")))
+        if at.exists():
+            shutil.copymode(at, new)
+        self._owner(new)
+        new.replace(at)
+
+    def move(self, old, new):
+        if self._at(new).exists():
+            raise FileExistsError(new)
+        shutil.move(self._at(old), self._at(new))
+
+    def folder(self, path):
+        self._at(path).mkdir()
+        self._owner(self._at(path))
+
+    def upload(self, folder, name, body):
+        self._at(posixpath.join(folder, name)).write_bytes(body)
+        self._owner(self._at(posixpath.join(folder, name)))
+
+    unpack = Sftp.unpack
+
+    def _zip(self, path: str) -> bytes:
+        return self._at(path).read_bytes()
+
+    def remove(self, path: str) -> None:
+        self._at(path).unlink()
+
+    def backup(self):
+        return None
+
+    def close(self):
+        pass
 
 
 # ---------------------------------------------------------------- plan
@@ -270,6 +386,8 @@ def inspect(project: Project, state: dict, server, pack_url: str | None, new_map
     if version and version != MINECRAFT:
         raise Stop(f"{server.name} runs Minecraft {version}; this project is made for {MINECRAFT}.", "Tell the user in one sentence. Updating a server needs a backup and a look at its plugins first: mc:ops.")
     ns, sha, own = project.ns, state["facts"]["sha1"], f"{project.ns}_spawn"
+    if "map" in state["parts"] and mckit_land.wanted(project):
+        raise Stop("This project has a survival land, and deploy knows servers with one world only.", f"Make the finished server with {command('ship --server')} and let the user copy that folder, or follow INSTALL.md step by step.")
     has_map = "map" in state["parts"] and not keep_world
     lines, steps = {}, []
     if has_map:
@@ -291,17 +409,17 @@ def inspect(project: Project, state: dict, server, pack_url: str | None, new_map
         lines.update({"resource-pack": pack_url.replace(":", "\\:", 1), "resource-pack-sha1": sha})
         steps.append("set the resource pack link")
     lines = {k: v for k, v in lines.items() if now.get(k) != v}
-    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if server.power else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": jars, "pack_url": pack_url}
+    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if hasattr(server, "state") else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": jars, "pack_url": pack_url}
     plan["code"] = digest(json.dumps({k: v for k, v in plan.items() if k != "running"}, sort_keys=True), text)[:6]
     return plan
 
 
 def show(plan: dict, server) -> None:
     say(f"Server: {plan['server']}, Minecraft {plan['version']}, {plan['running']}, world {plan['world']}\n\nThis would happen:")
-    todo = ["stop the server (players are offline for about two to five minutes)" if server.power else "nothing while the server runs: the user stops it in the panel of the host first",
-            "back up: the panel's own backup when the host allows one, and every changed file moved into a folder mckit-before-... on the server", *plan["steps"]]
+    todo = ["stop the server (players are offline for about two to five minutes)" if server.power else f"nothing while the server runs: the user stops it first {server.where}",
+            "back up: " + ("the panel's own backup when the host allows one, and " if server.power else "") + "every changed file moved into a folder mckit-before-... on the server", *plan["steps"]]
     todo += [f"in server.properties change only: {', '.join(plan['lines'])}"] if plan["lines"] else []
-    todo += ["start the server, read its log, check that the data pack is loaded; undo everything by itself when it is not"] if server.power else ["then the user starts the server"]
+    todo += ["start the server, read its log, check that the data pack is loaded; undo everything by itself when it is not"] if server.power else [f"then the user starts the server {server.where}"]
     for i, step in enumerate(todo, 1):
         say(f"  {i}. {step}")
     if not plan["pack_url"]:
@@ -326,6 +444,8 @@ def log_of(server) -> str:
 
 
 def halt(server) -> None:
+    if isinstance(server, Folder) and server.running():
+        raise Stop(f"The server in {server.name} is still running (its world is open, or something answers on its port), so nothing was changed.", "Ask the user to type stop in its window and to wait until it is closed. Then run the same command again.")
     if server.power and server.state() != "offline":
         server.signal("stop")
         if not wait_state(server, "offline", 120):
@@ -397,7 +517,7 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
         if plan["lines"]:
             server.write("/server.properties", change_lines(server.read("/server.properties"), plan["lines"]))
         if not server.power:
-            say(f"\nUploaded. Now the user starts the server in the panel of the host" + ("; the first start places the arrival point and the figures by itself" if plan["fresh"] else "") + f".\nWhen something is wrong: stop it, then {command('deploy --rollback')}")
+            say(f"\nUploaded. Now the user starts the server {server.where}" + ("; the first start places the arrival point and the figures by itself" if plan["fresh"] else "") + (f".\nAfter that start read its log: {'python' if os.name == 'nt' else 'python3'} {Path(__file__).with_name('server_setup.py')} check \"{server.name}\"" if isinstance(server, Folder) else "") + f".\nWhen something is wrong: stop it, then {command('deploy --rollback')}")
             return 0
         say("Starting ...")
         server.signal("start")
@@ -435,6 +555,8 @@ def roll_back(project: Project, server) -> int:
         raise Stop("There is nothing to put back: this project was not deployed from this computer.", f"First: {command('deploy')}")
     record = json.loads(note.read_text(encoding="utf-8"))
     aside = "/" + record["aside"]
+    if record["aside"] not in server.list("/"):
+        raise Stop(f"{server.name} is not the server of the last deploy: it has no folder {record['aside']}.", f"The last deploy went to {record['server']}. Name that one with --panel, --sftp or --folder.")
     halt(server)
     bin_ = f"{aside}/taken-out"
     server.folder(bin_)
@@ -470,19 +592,24 @@ def deploy(project: Project, a) -> int:
         return ask_key(project)
     settings_file = private() / f"{project.ns}.json"
     settings = json.loads(settings_file.read_text(encoding="utf-8")) if settings_file.is_file() else {}
-    for name in ("panel", "server", "sftp", "pack_url"):
-        if getattr(a, name):
+    ways = [w for w in ("panel", "sftp", "folder") if getattr(a, w, None)]
+    if len(ways) > 1:
+        raise Stop(f"--{ways[0]} and --{ways[1]} name two servers.", "Give only one of them.")
+    if ways:
+        settings = {k: v for k, v in settings.items() if k not in ("panel", "sftp", "folder")}
+    for name in ("panel", "server", "sftp", "folder", "pack_url"):
+        if getattr(a, name, None):
             settings[name] = getattr(a, name)
-    if a.sftp:
-        settings.pop("panel", None)
-    if a.panel:
-        settings.pop("sftp", None)
-    if not settings.get("panel") and not settings.get("sftp"):
-        raise Stop("It is not known yet where the server is.", f"Ask for the web address where the user manages the server, then: {command('deploy --panel https://panel.example.com')}. Without such a panel: {command('deploy --sftp name@address:22')}")
-    key = read_key(project)
-    if not key:
-        raise Stop("The key of the server is missing.", f"Run {command('deploy --key')} and pass its three lines on to the user.")
-    server = Panel(settings["panel"], key, settings.get("server", "")) if settings.get("panel") else Sftp(settings["sftp"], key)
+    if settings.get("folder"):
+        server = Folder(settings["folder"], project)
+        settings["folder"] = server.name                                # the next command may be typed in another folder
+    elif settings.get("panel") or settings.get("sftp"):
+        key = read_key(project)
+        if not key:
+            raise Stop("The key of the server is missing.", f"Run {command('deploy --key')} and pass its three lines on to the user.")
+        server = Panel(settings["panel"], key, settings.get("server", "")) if settings.get("panel") else Sftp(settings["sftp"], key)
+    else:
+        raise Stop("It is not known yet where the server is.", f"Ask for the web address where the user manages the server, then: {command('deploy --panel https://panel.example.com')}. Without such a panel: {command('deploy --sftp name@address:22')}. A server on this computer: {command('deploy --folder FOLDER')}")
     try:
         if isinstance(server, Panel):
             settings["server"] = server.id
@@ -498,7 +625,7 @@ def deploy(project: Project, a) -> int:
             return 0
         if a.yes != plan["code"]:
             raise Stop("That code does not belong to the present plan: the project or the server changed since.", f"Look at the plan again: {command('deploy')}")
-        if not server.power and not a.stopped:
+        if isinstance(server, Sftp) and not a.stopped:
             raise Stop("Over SFTP the server cannot be stopped from here.", "Ask the user to stop it in the panel of the host, wait until it says offline, then add --stopped.")
         return act(project, state, server, plan)
     finally:

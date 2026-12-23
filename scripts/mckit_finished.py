@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import re
 import urllib.error
 import urllib.request
@@ -15,6 +16,8 @@ from pathlib import Path
 from mckit_project import KIT, Project, Stop, command, say
 
 SITE = "https://salyys1.github.io/minecraftkit/downloads/"
+# The website moves on, a released kit does not: it takes the files that were in the repository when this version was made.
+RELEASED = "https://raw.githubusercontent.com/SalyyS1/minecraftkit/v{}/site/downloads/"
 GUIDE = KIT / "references" / "project-workflow.md"
 SKIP = {"moc-font.zip": ("moc-everywhere.zip",), "sky.zip": ("fields-datapack.zip",)}      # second choices of a download, not for the same project
 LIMIT = 40 * 2**20
@@ -33,17 +36,31 @@ def table() -> dict[str, tuple[str, str, str]]:
     return out
 
 
-def fetch(name: str, folder: str | None) -> bytes:
+def sources(name: str) -> list[str]:
+    version = json.loads((KIT / "manifest.json").read_text(encoding="utf-8"))["version"]
+    return [RELEASED.format(version) + name, SITE + name]
+
+
+def fetch(name: str, folder: str | None, sha1: str = "") -> bytes:
+    """The file of this version of the kit; the website is the second choice, for a kit that was never released."""
     if folder:
         path = Path(folder).expanduser() / name
         if not path.is_file():
             raise Stop(f"There is no file {path}.", f"Download {SITE}{name} into that folder.")
         return path.read_bytes()
-    try:
-        with urllib.request.urlopen(urllib.request.Request(SITE + name, headers={"User-Agent": "mckit"}), timeout=60) as answer:
-            return answer.read(LIMIT + 1)
-    except (urllib.error.URLError, OSError) as error:
-        raise Stop(f"{name} could not be downloaded: {error}", f"Try again later, or download {SITE}{name} in a browser and use --from FOLDER.") from None
+    body, trouble = None, None
+    for address in sources(name):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "mckit"}), timeout=60) as answer:
+                body = answer.read(LIMIT + 1)
+        except (urllib.error.URLError, OSError) as error:
+            trouble = error
+            continue
+        if not sha1 or hashlib.sha1(body).hexdigest() == sha1:
+            return body
+    if body is None:
+        raise Stop(f"{name} could not be downloaded: {trouble}", f"Try again later, or download {sources(name)[0]} in a browser and use --from FOLDER.")
+    return body
 
 
 def sorted_out(name: str, body: bytes) -> dict[str, bytes]:
@@ -72,7 +89,7 @@ def get(project: Project, wish: str, folder: str | None = None) -> int:
         raise Stop(f"There is no finished piece {wish!r}.", f"Choose from: {', '.join(n.rsplit('.', 1)[0] for n, row in known.items() if row[2].startswith(JOINS))}.")
     if not known[name][2].startswith(JOINS):
         raise Stop(f"{name} does not go into a project: {known[name][2]}.", f"For use outside a project: {SITE}{name}")
-    body = fetch(name, folder)
+    body = fetch(name, folder, known[name][0])
     if hashlib.sha1(body).hexdigest() != known[name][0]:
         raise Stop(f"{name} is not the file this kit knows: its SHA-1 is different. Nothing was kept.", f"Update the kit (npx minecraftkit@latest update) and run {command('get ' + wish)} again.")
     files = sorted_out(name, body)
@@ -108,5 +125,19 @@ def update(folder: Path = KIT / "site" / "downloads") -> list[str]:
     return changed
 
 
+def add_licences(folder: Path = KIT / "site" / "downloads") -> list[str]:
+    """Every zip says how it may be used. It is written here, before the SHA-1 is taken, so that nothing changes a file afterwards."""
+    from build_site import LICENSE_NOTE
+    done = []
+    for archive in sorted(folder.glob("*.zip")):
+        with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as z:
+            if "LICENSE.txt" not in z.namelist():
+                z.writestr(zipfile.ZipInfo("LICENSE.txt", (2026, 1, 1, 0, 0, 0)), LICENSE_NOTE)
+                done.append(archive.name)
+    return done
+
+
 if __name__ == "__main__":
+    if made := add_licences():
+        say("LICENSE.txt added to " + ", ".join(made))
     say("\n".join(update()) or "The list agrees with site/downloads.")

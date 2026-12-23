@@ -124,7 +124,76 @@ WISHES = {
     "make my server look sick": ("neutral", dict(known=False, left=[])),
     "castle with a portcullis": ("royal", dict(left=["portcullis"])),
     "running a small survival server since summer, a cozy autumn feel please": ("autumn", dict(kinds=["survival"], left=["cozy"])),
+    # -- "tối" is the evening, but not in "tối thiểu", "tối đa", "mỗi tối"
+    "sv sinh tồn cho lớp mình, tối trời đẹp": ("neutral", dict(kinds=["survival"], mood=["night"], sky=mckit_themes.NIGHT_SKY, left=[])),
+    "sv sinh ton toi troi dep co qua diem danh": ("neutral", dict(kinds=["survival"], mood=["night"], left=["diem danh"])),
+    "làm giúp mình cái sảnh chờ kiểu lâu đài cổ, trời tối có đom đóm": ("royal", dict(mood=["night"], landmark="keep", left=["đom đóm"])),
+    "lau dai bang troi toi": ("winter", dict(mood=["night"], landmark="keep", left=[])),
+    "làng chài buổi tối, đèn lồng treo khắp nơi": ("pirate", dict(mood=["night"], ground=["harbour"], things=["lanterns"], left=[])),
+    "dem trang o lang chai": ("pirate", dict(mood=["night"], left=[])),
+    "tối thiểu 5 người chơi, lâu đài": ("royal", dict(mood=[], left=["tối thiểu"])),
+    "tối đa 50 người chơi, spawn nhỏ thôi, kiểu bắc âu": ("viking", dict(mood=[], left=["tối đa"])),
+    "toi da 30 nguoi choi, spawn kieu trung co": ("royal", dict(mood=[], left=[])),
+    "sv tối ưu, spawn làng nhỏ": ("neutral", dict(mood=[], extra=["village"], left=["tối ưu"])),
+    "event mỗi tối lúc 8 giờ, spawn đấu trường la mã": ("royal", dict(mood=[], landmark="arena", left=["event"])),
+    "đêm nay cần cái spawn giáng sinh": ("holiday", dict(mood=[], left=[])),
+    "toi muon lam map rung ram co den co": ("jungle", dict(mood=[], landmark="temple", left=[])),
+    "giao diện màu tối, lobby": ("neutral", dict(mood=[], deep="ink", left=[])),
+    "màu tôi thích là xanh ngọc, spawn đảo": ("neutral", dict(colour="teal", deep="ink", ground=["island"], left=[])),
+    "lâu đài tối tăm trong rừng": ("undead", dict(mood=[], landmark="keep", extra=["forest"], left=[])),
+    "lâu đài ma cà rồng đêm trăng máu": ("undead", dict(mood=["blood moon"], landmark="keep", left=["đêm trăng máu (see references/living-sky.md)"])),
+    "castle under a full moon": ("royal", dict(mood=["night"], left=[])),
+    "moon base": ("tech", dict(mood=[], left=[])),
+    # -- words that were taken for something else, or for nothing
+    "spawn trung thu có ông trăng to": ("vietnam", dict(mood=["night"], things=["lanterns"], left=[])),
+    "sảnh server phong cách tết nguyên đán, hoa mai hoa đào": ("vietnam", dict(left=[])),
+    "mình muốn spawn giống phố đi bộ nguyễn huệ": ("vietnam", dict(layout="street", left=[])),
+    "đảo dừa nắng vàng, sóng biển": ("summer", dict(ground=["island"], colour="coral", left=[])),
+    "map đảo hoang sau vụ đắm tàu": ("pirate", dict(ground=["island"], left=[])),
+    "hang rồng đầy kho báu": ("pirate", dict(ground=["cave"], things=[], left=[])),
+    "trạm không gian trên mặt trăng": ("tech", dict(refused=[], mood=[], left=[])),
+    "nhà cổ hội an mưa phùn": ("vietnam", dict(mood=["rain"], left=["mưa phùn (see references/living-sky.md)"])),
+    "đền chùa trên núi": ("neutral", dict(landmark="pagoda", ground=["mountain"], left=[])),
+    "spawn trang trí hoa": ("spring", dict(colour="petal", left=[])),
+    "spawn trang trai": ("neutral", dict(known=True, left=[])),
+    "khu chợ đêm bán đồ ăn": ("vietnam", dict(market=True, things=["lanterns", "food stalls"], left=[])),
+    "rừng nấm ban đêm": ("fairytale", dict(mood=["night"], extra=["forest"], left=[])),
+    "thành phố bay trên mây, cầu vồng": ("heaven", dict(ground=["island"], left=["cầu vồng"])),
+    "sanh cho kieu nhat ban hoa anh dao roi": ("sakura", dict(left=[])),
+    "dao noi giua bien co ngon hai dang": ("summer", dict(ground=["island"], landmark="tower", left=[])),
+    "spawn kieu mien tay cao boi": ("western", dict(ground=[], left=[])),
+    "cho noi mien tay sang som suong mu": ("vietnam", dict(mood=["morning", "fog"], ground=["harbour"])),
+    "khu mo bo hoang duoi long dat": ("horror", dict(ground=["cave"], left=[])),
+    "lang ninja tren nui": ("sakura", dict(ground=["mountain"], extra=["village"], left=[])),
+    "thien duong tren may mau trang vang": ("heaven", dict(colour="snow", mood=[], left=[])),
+    "dia nguc nham thach do ruc": ("infernal", dict(colour="blood", left=[])),
+    "spawn giang sinh co ong gia noel va tuyet roi": ("holiday", dict(top="snow_block", left=[])),
+    "trụ sở bang hội": ("neutral", dict(known=False, left=["trụ sở bang hội"])),
+    "spawn dep nhat server": ("neutral", dict(known=False, left=[])),
+    "spawn kieu nhat": ("sakura", dict(left=[])),
+    "bua tiec sinh nhat keo ngot": ("candy", dict(left=["bua tiec", "sinh nhat"])),
+    "ao lang que co hoa sen": ("spring", dict(extra=["village"], left=[])),
+    "hẻm nhỏ sài gòn ban đêm": ("vietnam", dict(layout="street", mood=["night"], left=[])),
+    "cung điện dưới biển của nàng tiên cá": ("undersea", dict(landmark="keep", left=[])),
+    "map kinh di benh vien ban dem": ("horror", dict(mood=["night"], landmark="asylum", left=[])),
+    "lam sv pvp dau truong sa mac": ("desert", dict(landmark="arena", kinds=["PvP"], left=[])),
 }
+MOON = "the living sky moon_festival, which the starter cannot build: see references/living-sky.md"
+# One thing and no server look: thing, its guide, the finished piece without its version.
+ONE = {
+    "con boss nhện khổng lồ cho sv mình": ("boss", "boss-craft", "BossStage"), "lam con boss ky si den co 3 giai doan": ("boss", "boss-craft", "BossStage"), "thêm boss rồng băng vào sv sinh tồn của mình": ("boss", "boss-craft", "BossStage"),
+    "không cần spawn, chỉ cần con boss": ("boss", "boss-craft", "BossStage"), "an ice dragon boss with three phases": ("boss", "boss-craft", "BossStage"), "volcano boss with a health bar": ("boss", "boss-craft", "BossStage"), "a boss for my lobby": ("boss", "boss-craft", "BossStage"),
+    "bộ bàn ghế sân vườn bằng gỗ": ("furniture", "models-and-animation", "christmas-furniture"), "lam bo sofa voi ti vi phong khach": ("furniture", "models-and-animation", "christmas-furniture"), "sv của em cần thêm nội thất cho nhà dân": ("furniture", "models-and-animation", "christmas-furniture"),
+    "castle furniture": ("furniture", "models-and-animation", "christmas-furniture"), "i have a server, need a christmas sofa": ("furniture", "models-and-animation", "christmas-furniture"),
+    "đôi cánh phượng hoàng lửa": ("wings", "resource-and-data-packs", ""), "canh thien than mau trang cho vip": ("wings", "resource-and-data-packs", ""), "angel wings for vips": ("wings", "resource-and-data-packs", ""),
+    "hiệu ứng giết người kiểu sét đánh": ("kill effect", "models-and-animation", "kill-effects"), "hieu ung ha guc cho sv pvp": ("kill effect", "models-and-animation", "kill-effects"), "a lotus kill effect": ("kill effect", "models-and-animation", "kill-effects"), "kill effects for my pvp server": ("kill effect", "models-and-animation", "kill-effects"),
+    "đoạn phim mở đầu khi người chơi vào sv lần đầu": ("cutscene", "cutscenes", ""), "doan phim gioi thieu bay quanh spawn": ("cutscene", "cutscenes", ""), "cutscene flying over the spawn when players join": ("cutscene", "cutscenes", ""),
+    "rương quay thưởng kiểu cổ tích": ("crates", "weapons-in-hand-and-crates", ""), "hom qua may man quay thuong": ("crates", "weapons-in-hand-and-crates", ""), "lam minimap cho sv minh": ("minimap", "minimap-waypoints-wardrobe", "minimap-waypoints"),
+    "một con mèo đi theo người chơi": ("pets and mobs", "models-and-animation", "five-npcs"), "con rong cuoi duoc bay tren troi": ("pets and mobs", "models-and-animation", "five-animated-models"), "a wolf pet": ("pets and mobs", "models-and-animation", ""),
+    "npc mèo bán cá": ("figure for an NPC", "models-and-animation", "five-npcs"), "bầu trời đêm đẹp cho server": ("sky and weather", "living-sky", "sky"), "beautiful sky for my server": ("sky and weather", "living-sky", "sky"),
+}
+A_LOOK = ("sv có boss", "lâu đài có boss", "map hầm ngục có boss", "lam map boss", "boss arena", "boss and a spawn to match", "làm con boss rồi làm spawn luôn", "sakura lobby with a boss", "survival server with bosses", "winter spawn, wings, boss",
+          "sảnh chờ có nội thất gỗ", "spawn có con rồng to", "hang rồng", "a jungle temple", "bỏ boss đi, làm lâu đài", "furniture shop", "spawn + hud + kill effects all same purple crystal style", "hiệu ứng hạ gục, cánh, boss, minimap cùng một kiểu", "con đường hoa", "tối trời đẹp", "a server for my friends", "")
 
 
 class Wishes(unittest.TestCase):
@@ -176,7 +245,7 @@ class Wishes(unittest.TestCase):
         heard = mckit_themes.resolve("chợ noel")[1]["heard"]
         self.assertEqual(heard["market on the map"], ["chợ"])
         heard = mckit_themes.resolve("sci-fi sinh tồn")[1]["heard"]
-        self.assertTrue(any("survival" in k and "nothing" in k for k in heard), heard)
+        self.assertTrue(any("survival" in k and "nothing" not in k for k in heard), "a survival server has a land: " + str(heard))
         heard = mckit_themes.resolve("viking, no ships, no market")[1]["heard"]
         self.assertEqual((heard[LOOK], heard[NO]), (["ships"], ["market"]))
 
@@ -211,6 +280,57 @@ class Wishes(unittest.TestCase):
         for group in re.split(r"; layouts: |; colours: ", plus.replace("plus", "").strip()):
             for word in group.split(", "):
                 self.assertEqual(mckit_themes.resolve(f"sakura {word}")[1]["unused"], [], word)
+
+
+class Night(unittest.TestCase):
+    def test_a_fine_night_points_to_the_moon_sky(self) -> None:
+        for wish in ("tối trời đẹp", "đêm trăng", "lâu đài buổi tối, bầu trời đẹp", "castle at night with a pretty sky", "lễ hội trung thu"):
+            with self.subTest(wish=wish):
+                preset = mckit_themes.resolve(wish)[1]
+                self.assertEqual((preset["mood"], preset["land"]["sky"]), (["night"], mckit_themes.NIGHT_SKY))
+                self.assertIn(MOON, preset["heard"])
+        self.assertTrue((ROOT / "references/living-sky.md").read_text(encoding="utf-8").count("`moon_festival`"))
+
+    def test_other_skies_keep_their_own(self) -> None:
+        for wish in ("lâu đài buổi tối", "spawn mùa xuân trời đẹp", "đêm trăng máu", "đêm đầy sao, bầu trời đẹp", "hang động đêm trăng"):
+            with self.subTest(wish=wish):
+                self.assertNotIn(MOON, mckit_themes.resolve(wish)[1]["heard"])
+        self.assertIn("trời đẹp (see references/living-sky.md)", mckit_themes.resolve("spawn mùa xuân trời đẹp")[1]["unused"])
+
+
+class OneThing(unittest.TestCase):
+    maxDiff = None
+
+    def test_it_is_recognised_with_its_guide_and_finished_piece(self) -> None:
+        import mckit_finished
+        listed = mckit_finished.table()
+        for wish, (thing, guide, piece) in ONE.items():
+            with self.subTest(wish=wish):
+                found = mckit_themes.one_thing(wish)
+                self.assertIsNotNone(found)
+                self.assertEqual((found["thing"], found["guide"], found["also"]), (thing, f"references/{guide}.md", []))
+                self.assertTrue((ROOT / found["guide"]).is_file())
+                self.assertEqual(re.split(r"-\d|\.zip", found["piece"])[0], piece)
+                if piece:
+                    self.assertEqual((found["shows"], found["in_project"]), listed[found["piece"]][1:])
+
+    def test_a_server_look_is_none(self) -> None:
+        for wish in (*A_LOOK, *(w for w in WISHES if w != "hải tặc hiệu ứng hạ gục")):
+            with self.subTest(wish=wish):
+                self.assertIsNone(mckit_themes.one_thing(wish))
+
+    def test_two_things_that_belong_together(self) -> None:
+        found = mckit_themes.one_thing("cutscene boss xuất hiện")
+        self.assertEqual((found["thing"], [x["thing"] for x in found["also"]]), ("cutscene", ["boss"]))
+
+    def test_every_piece_and_guide_of_the_table_exists(self) -> None:
+        import mckit_finished
+        from mckit_presets import ONE_THING, SHOWN
+        for name, (_, guide, pieces) in ONE_THING.items():
+            self.assertTrue((ROOT / guide).is_file(), name)
+            for piece in pieces:
+                self.assertTrue(any(f == piece or f.startswith(piece + "-") for f in mckit_finished.table()), piece)
+        self.assertLessEqual(set(SHOWN), set(mckit_finished.table()))
 
 
 class Skills(unittest.TestCase):

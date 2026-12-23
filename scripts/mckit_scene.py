@@ -28,7 +28,7 @@ FUNCTION = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+( \{.*\})?")
 def starter(project: Project, marks: dict) -> dict:
     import mckit_themes
     setting = mckit_themes.of_project(project.theme)["name"]
-    sounds = [("inn", {"sound": "minecraft:block.campfire.crackle", "every": 3, "hear": 14}), ("landmark", {"sound": "minecraft:block.amethyst_block.chime", "every": 19, "hear": 24, "volume": 0.5, "pitch": 0.7}), ("shop", {"sound": "minecraft:block.bell.use", "every": 47, "hear": 16, "volume": 0.2, "pitch": 1.6})]
+    sounds = [("inn", {"sound": "minecraft:block.campfire.crackle", "every": 4, "hear": 14}), ("landmark", {"sound": "minecraft:block.amethyst_block.resonate", "every": 19, "hear": 24, "pitch": 0.7}), ("shop", {"sound": "minecraft:block.bell.use", "every": 47, "hear": 16, "volume": 0.2, "pitch": 1.6})]
     return {"music": {"tracks": CALM.get(setting, ["cat", "far"]), "volume": 0.35, "pause": 20}, "sounds": [{"at": at, **more} for at, more in sounds if at in marks], "things": []}
 
 

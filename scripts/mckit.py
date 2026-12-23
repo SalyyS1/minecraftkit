@@ -30,6 +30,9 @@ from mckit_project import GAME_LANGUAGE, PARTS, PLATFORMS, SOURCES, Project, Sto
 # What `add` can write besides the parts: ready functions in extra/ that need no plugin, made again when their description changes.
 READY = ("daily", "skills", "scene")
 SWITCHED = ("minimap", "wardrobe")                                         # drawn by the build itself: "minimap": true in mckit.json
+# Words that stand beside the name of a ready thing and are answered with it: "điểm danh nhận quà", "login rewards".
+BESIDE = {"daily": {"qua", "nhan", "tang", "thuong", "phan", "ngay", "moi", "hang", "gift", "gifts", "reward", "rewards", "login", "bonus"}, "skills": {"cay", "bang", "diem", "nang", "cap", "tree", "points", "upgrade", "upgrades"},
+          "scene": {"nen", "phat", "background", "ambient", "effects"}, "minimap": {"goc", "hud", "corner"}, "wardrobe": {"doi", "thay", "clothes"}}
 SAME = {"music": "scene", "sounds": "scene", "sound": "scene", "furniture": "scene", "gift": "daily", "gifts": "daily", "skill": "skills"}
 
 
@@ -93,6 +96,9 @@ def new(a) -> int:
     words = a.theme if a.theme is not None else a.name
     import mckit_themes
     parts = parts_of(a.parts)
+    if a.theme and not a.chosen and (one := mckit_themes.one_thing(words)):
+        rows = [f"{x['thing']} ({', '.join(x['words'])}): read {x['guide']}" + (f"; finished piece {x['piece']} ({x['shows']}); in a project: {x['in_project']}" if x["piece"] else "; no finished piece") for x in (one, *one["also"])]
+        raise Stop(f"The wish {words!r} is one thing and no server look. Nothing was written.", "\n".join([*rows, f"Pieces that join come with {command('get NAME')}. When they want a whole server look as well, run the same command with --as and words of {command('themes')}."]))
     if a.theme and not a.chosen and not mckit_themes.resolve(words)[2]:
         raise Stop(f"No setting of the kit goes by the words {words!r}. You know what they mean: choose what comes closest. Nothing was written yet.",
                    f"Run the same command with --as and words of this list, for example --as \"xianxia keep mountain\"; --as neutral for none of them. Build the rest of the wish yourself afterwards.\n{mckit_themes.menu()}")
@@ -101,17 +107,27 @@ def new(a) -> int:
     if "quests" in mckit_themes.resolve(a.chosen or words)[1]["land"]["extra"] and "dialog" in parts:
         parts.append("quests")
     project, made, brief = mckit_starter.create(folder, a.name, ns, words, parts, languages, a.platform, a.style, [c if c.startswith("#") or not all(x in "0123456789abcdefABCDEF" for x in c) else "#" + c for c in split(a.colors)] if a.colors else None, a.chosen)
+    import mckit_land
+    if "map" in project.parts and mckit_land.named(a.name, a.theme or "", a.chosen or ""):
+        project.config["land"] = True
+        project.save()
     say(f"{a.name} is ready in {folder}")
     say(f"  theme   {project.theme['name']}: colours {', '.join(f'{k} {v}' for k, v in project.theme['colors'].items())}; frames {project.theme['style']}")
     has_map = "map" in project.parts
-    said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if has_map or what.endswith("setting") or what.startswith("you do not want")]
+    here = lambda what: has_map or what.endswith("setting") or what.startswith(("you do not want", "the living sky"))      # the rest speaks of the map
+    said = [f"{what} ({', '.join(w)})" for what, w in brief["heard"].items() if here(what)]
+    if project.config.get("land"):
+        say("  land    a survival land with monsters, Nether and End behind the gate Survival; \"land\" in mckit.json, references/survival-land.md")
     if has_map:
         say(f"  map     layout {mckit_map_starter.choose(brief['preset'], f'{project.ns}/{project.name}')}; others that suit: {command('plan --options')}")
     say(f"  heard   {'; '.join(said) or 'no word that names a setting, so this is the neutral one'}")
     if a.chosen:
         say(f"  chosen by you with --as. Compare with the wish {words!r}: what is missing you build yourself, or tell the user.")
     asked = asked_for(f"{a.name} {words}") if "dialog" in project.parts and not a.no_build else {}
-    left = [x for x in (without(w, set().union(*asked.values())) for w in brief["unused"]) if x] + ([] if has_map else [w for what, ws in brief["heard"].items() if not what.endswith("setting") and not what.startswith("you do not want") for w in ws])
+    done = set().union(*asked.values())
+    beside = done.union(*(BESIDE[name] for name in asked))
+    told = {w for what, ws in brief["heard"].items() if here(what) for w in ws}
+    left = [x for x in (without(w, done if " (see " in w else beside) for w in brief["unused"]) if x] + ([] if has_map else [w for what, ws in brief["heard"].items() if not here(what) for w in ws if w not in told])
     if left or not a.chosen:
         say(f"  not in it yet: {', '.join(dict.fromkeys(left))}. Build these yourself or tell the user; if the setting itself is wrong, delete the folder and use --as." if left else "  not in it yet: nothing, every word was used")
     for f in made[1:]:
@@ -120,16 +136,19 @@ def new(a) -> int:
     if a.no_build:
         say(f"\nNext: go into the folder and run  {command('build')}")
         return 0
+    import mckit_build
     import mckit_pages
     say("\nFirst build:")
-    built(project)
+    state = built(project)
     if "map" not in project.parts:
         asked.pop("minimap", None)
     for name in asked:
         switch_on(project, name) if name in SWITCHED else mckit_pages.add(project, name) if name in mckit_pages.PAGES else add_scene(project)
     if asked:
         say(f"  added because the wish names it: {', '.join(asked)}")
-        built(project, quiet=True)
+        state = built(project, quiet=True)
+    if gates := mckit_build.gate_line(state):
+        say(f"\n{gates}")
     say(f"\nNext: cd {folder.name if folder.parent == Path.cwd() else folder}   then   {command('look')}")
     return 0
 
@@ -428,6 +447,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--panel", metavar="URL", help="web address of a Pterodactyl or Pelican panel")
     c.add_argument("--server", metavar="ID", help="which server of the panel, when the key opens several")
     c.add_argument("--sftp", metavar="NAME@HOST:PORT", help="files only, for a server without such a panel")
+    c.add_argument("--folder", metavar="PATH", help="a server folder on this computer; the server must be stopped")
     c.add_argument("--key", action="store_true", help="make the private file for the key and say what the user has to do")
     c.add_argument("--pack-url", metavar="LINK", help="direct download link of the resource pack")
     c.add_argument("--keep-world", action="store_true", help="only the data pack, into the present world; no map")

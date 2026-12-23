@@ -12,6 +12,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
+import mckit_land
 from mckit_project import MARK, MINECRAFT, Project, Stop, command, digest, files_in, java_tool, say, write_json
 
 CREDIT = "Built with MCKit by SalyVn / Salyyy: https://github.com/SalyyS1/minecraftkit"
@@ -74,11 +75,15 @@ def guide(project: Project, state: dict, vi: bool) -> str:
                          T(f"Start the server. The first start sets the arrival point ({x} {y} {z}), the time of day and the figures by itself. If that did not happen: `/function {ns}:map/setup`. {console}", f"Bật máy chủ. Lần chạy đầu tự đặt điểm xuất hiện ({x} {y} {z}), giờ trong ngày và các nhân vật. Nếu chưa thấy: `/function {ns}:map/setup`. {console}"), join]), "",
                 "## " + T("Or: into the world you have", "Hoặc: đưa vào thế giới đang có"), "",
                 *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), *pack,
-                         T(f"For the map you need the plugin WorldEdit or FAWE. Put `map/{ns}-spawn.schem` into its folder `schematics`, start the server, stand where players shall arrive and type `//schem load {ns}-spawn.schem`, then `//paste`, then `/function {ns}:map/figures`. The buttons that take players to places keep the coordinates of the new world above, so they do not fit here.",
-                           f"Để dán bản đồ, cần plugin WorldEdit hoặc FAWE. Đặt `map/{ns}-spawn.schem` vào thư mục `schematics` của plugin, bật máy chủ, đứng tại nơi người chơi sẽ xuất hiện rồi gõ `//schem load {ns}-spawn.schem`, `//paste`, và `/function {ns}:map/figures`. Các nút dịch chuyển tới địa điểm dùng tọa độ của thế giới mới ở trên nên không khớp ở đây."),
+                         T(f"For the map you need the plugin WorldEdit or FAWE. Put `map/{ns}-spawn.schem` into its folder `schematics`, start the server, stand where players shall arrive and type `//schem load {ns}-spawn.schem`, then `//paste`, then `/function {ns}:map/figures`. The buttons and gates that take players to places keep the coordinates of the new world above, so they do not work here.",
+                           f"Để dán bản đồ, cần plugin WorldEdit hoặc FAWE. Đặt `map/{ns}-spawn.schem` vào thư mục `schematics` của plugin, bật máy chủ, đứng tại nơi người chơi sẽ xuất hiện rồi gõ `//schem load {ns}-spawn.schem`, `//paste`, và `/function {ns}:map/figures`. Các nút và cổng dịch chuyển dùng tọa độ của thế giới mới ở trên nên không dùng được ở đây."),
                          join])]
     else:
         ways = ["## " + T("Install", "Cài đặt"), "", *number([*begin, T(f"Copy `{ns}-data.zip` into the folder `datapacks` of your main world (usually `world/datapacks`).", f"Chép `{ns}-data.zip` vào thư mục `datapacks` của thế giới chính (thường là `world/datapacks`)."), *pack, T("Start the server.", "Bật máy chủ."), join])]
+    land = has_map and mckit_land.wanted(project)
+    if land:
+        ways = mckit_land.ways(project, T, begin, pack, join)
+    gates = [gate_text(g, T) for g in state["facts"].get("gates", [])]
     lines = [f"# {project.name}: " + T("installation", "hướng dẫn cài đặt"), "", T(f"For Minecraft Java {MINECRAFT}. Resource pack SHA-1: `{sha}`", f"Dành cho Minecraft Java {MINECRAFT}. SHA-1 của gói tài nguyên: `{sha}`"), "",
              *ways, "",
              "## " + T("Commands", "Lệnh"), ""]
@@ -88,14 +93,22 @@ def guide(project: Project, state: dict, vi: bool) -> str:
         lines.append(f"- `/function {ns}:start/kit` " + T("gives one of everything.", "nhận mỗi món một cái để thử."))
     lines += ["- " + T("All others: `COMMANDS.md`. For plugin authors: `plugin-strings.json`.", "Các lệnh khác: xem `COMMANDS.md`. Dành cho người viết plugin: `plugin-strings.json`."), "",
               "## " + T("Good to know", "Cần biết"), "",
-              *([("- " + T("**The map is protected by the game mode.** Part 2 of `server.properties.txt` sets `gamemode=adventure`: players can walk, click and fight, but cannot break or place blocks. You build in creative: `/gamemode creative`. Should players dig somewhere, protect the spawn with a plugin such as WorldGuard first and then change that line to `survival`.",
+              *(["- " + x for x in mckit_land.good_to_know(project, T)] if land else [("- " + T("**The map is protected by the game mode.** Part 2 of `server.properties.txt` sets `gamemode=adventure`: players can walk, click and fight, but cannot break or place blocks. You build in creative: `/gamemode creative`. Should players dig somewhere, protect the spawn with a plugin such as WorldGuard first and then change that line to `survival`.",
                           "**Bản đồ được bảo vệ bằng chế độ chơi.** Phần 2 của `server.properties.txt` đặt `gamemode=adventure`: người chơi đi lại, bấm và đánh nhau được, nhưng không phá hay đặt khối được. Bạn xây bằng chế độ sáng tạo: `/gamemode creative`. Nếu muốn cho người chơi đào ở nơi khác, hãy bảo vệ khu spawn bằng plugin như WorldGuard trước, rồi mới đổi dòng đó thành `survival`.")),
                  "- " + T("In the new world no monsters and animals appear by themselves; those of the quests and bosses do. Back to normal: `/gamerule spawn_mobs true`.", "Trong thế giới mới, quái và thú không tự xuất hiện; quái của nhiệm vụ và boss vẫn có. Muốn như thường: `/gamerule spawn_mobs true`.")] if has_map else []),
+              *(["- " + T("**Gates.** Players step into the light. ", "**Cổng.** Người chơi bước vào vùng sáng là đi. ") + " ".join(gates)] if gates else []),
               "- " + T("The resource pack changes the look of buttons and the Escape menu while a player is on your server. Players without the pack get plain, working menus.", "Gói tài nguyên đổi giao diện nút bấm và menu Esc khi người chơi ở trong máy chủ. Người không tải gói vẫn có menu thường, dùng được."),
               "- " + T("New versions: stop the server, replace the files, start it. `/reload` is not enough, because menus and armour effects load at the start.", "Khi có bản mới: tắt máy chủ, thay tệp, rồi bật lại. Chỉ `/reload` là chưa đủ, vì menu và hiệu ứng giáp được nạp khi khởi động."),
               "- " + T("After every change of the resource pack replace its SHA-1 too, or players keep the old one.", "Mỗi lần thay gói tài nguyên phải thay cả SHA-1, nếu không người chơi vẫn giữ bản cũ."), "",
               "## " + T("Tested", "Đã kiểm thử"), "", *(f"- {x}" for x in (ja if vi else yes) or [T("Nothing yet.", "Chưa có gì.")]), "", "## " + T("Not tested", "Chưa kiểm thử"), "", *(f"- {x}" for x in (nein if vi else no)), "", CREDIT, ""]
     return "\n".join(lines)
+
+
+def gate_text(gate: dict, T) -> str:
+    """What one gate does, for the installation guide."""
+    return {"open": T(f"{gate['label']}: has no target yet and says so to the player.", f"{gate['label']}: chưa có đích, người chơi sẽ được báo là cổng chưa mở."),
+            "server": T(f"{gate['label']}: asks, then moves the player to the server `{gate.get('server')}`; this needs a proxy (Velocity or BungeeCord) that knows this name.", f"{gate['label']}: hỏi rồi đưa người chơi sang máy chủ `{gate.get('server')}`; cần proxy (Velocity hoặc BungeeCord) có tên máy chủ này."),
+            }.get(gate["kind"], T(f"{gate['label']}: leads to `{gate['target']}`.", f"{gate['label']}: dẫn tới `{gate['target']}`."))
 
 
 def needs_pack(project: Project) -> bool:
@@ -151,6 +164,7 @@ rem Starts the server. Stop it by typing  stop  in this window.
 rem Khoi dong may chu. Muon tat thi go  stop  vao cua so nay.
 setlocal
 set MEMORY=2G
+chcp 65001 >nul
 cd /d "%~dp0"
 title {ns}
 set "JAVA="
@@ -177,10 +191,10 @@ if /i not "%ANSWER:~0,1%"=="y" exit /b 1
 :run
 findstr /r "^resource-pack=.*127\\.0\\.0\\.1" server.properties >nul 2>nul
 if errorlevel 1 goto server
-if exist pack\\pack.zip start "{ns} pack" /min "%JAVA%" -m jdk.httpserver -b 127.0.0.1 -p {port} -d "%CD%\\pack"
+if exist pack\\pack.zip start "{ns} pack" /min /d "%CD%\\pack" "%JAVA%" -m jdk.httpserver -b 127.0.0.1 -p {port}
 :server
 "%JAVA%" -Xms512M -Xmx%MEMORY% -jar paper.jar --nogui
-taskkill /fi "WINDOWTITLE eq {ns} pack*" >nul 2>nul
+for /f "tokens=5" %%P in ('netstat -ano -p tcp ^| findstr /r /c:"127\\.0\\.0\\.1:{port} .*0\\.0\\.0\\.0:0 "') do taskkill /f /pid %%P /fi "IMAGENAME eq java.exe" >nul 2>nul
 echo The server is off. / May chu da tat.
 pause
 exit /b 0
@@ -188,7 +202,31 @@ exit /b 0
 :test
 if defined JAVA exit /b 0
 if not exist "%~1" exit /b 0
-for /f "tokens=2,3" %%A in ('""%~1" -version 2^>^&1"') do if "%%A"=="version" for /f "delims=." %%M in ("%%~B") do if %%M GEQ 21 set "JAVA=%~1"
+set "TOLD="
+call :ask "%~1"
+if defined TOLD exit /b 0
+rem Java cannot run from a folder with accents. It is copied once to a folder without them.
+rem Only a whole Java is copied, never the folder of a stray java.exe such as C:\\Windows.
+if exist "%~dp1..\\lib\\modules" for %%H in ("%~dp1..") do call :plain "%%~fH"
+exit /b 0
+
+:plain
+if exist "%ProgramData%\\mckit\\java-21\\bin\\java.exe" call :ask "%ProgramData%\\mckit\\java-21\\bin\\java.exe"
+if defined JAVA exit /b 0
+echo Java gets a place without accents, only this time ... / Dang chuan bi Java, chi mot lan nay ...
+robocopy "%~1" "%ProgramData%\\mckit\\java-21" /MIR /NFL /NDL /NJH /NJS /NP >nul
+call :ask "%ProgramData%\\mckit\\java-21\\bin\\java.exe"
+exit /b 0
+
+:ask
+for /f "tokens=2,3" %%A in ('^""%~1" -version 2^>^&1^"') do if "%%A"=="version" for /f "delims=." %%M in ("%%~B") do if %%M GEQ 21 (call :works "%~1") else set "TOLD=yes"
+exit /b 0
+
+:works
+"%~1" --list-modules >nul 2>nul
+if errorlevel 1 exit /b 0
+set "TOLD=yes"
+set "JAVA=%~1"
 exit /b 0
 """
 
@@ -233,7 +271,9 @@ def how_to(project: Project, state: dict, link: str | None, vi: bool) -> str:
                   "   mckit ship --server --pack-url https://..."]
     lines += [T("In the same house they type the address of this computer, for example 192.168.1.20. From outside your router has to forward port 25565, or you put this whole folder on a rented server.", "Cùng nhà thì gõ địa chỉ của máy này, ví dụ 192.168.1.20. Ở ngoài thì phải mở cổng 25565 trên router, hoặc đưa cả thư mục này lên máy chủ thuê."), "",
               T("GOOD TO KNOW", "CẦN BIẾT")]
-    if has_map:
+    if has_map and mckit_land.wanted(project):
+        lines += mckit_land.good_to_know(project, T)
+    elif has_map:
         lines.append(T("Nobody can break the map: new players are in adventure mode. You build with  /gamemode creative . If players shall dig somewhere, protect the spawn with a plugin such as WorldGuard before you change gamemode in server.properties.", "Không ai phá được bản đồ: người chơi ở chế độ phiêu lưu (adventure). Bạn xây bằng  /gamemode creative . Nếu muốn cho đào ở nơi khác, hãy bảo vệ khu spawn bằng plugin như WorldGuard trước khi đổi gamemode trong server.properties."))
     if "dialog" in state["parts"]:
         lines.append(T(f"/trigger {ns}.menu  opens the menu.", f"/trigger {ns}.menu  mở menu."))
@@ -262,7 +302,7 @@ def make_server(project: Project, state: dict, pack_url: str | None = None, pape
     _, note = mckit_try.install(project, state, folder, False, real=True)
     if note:
         say(note)
-    if "map" in state["parts"]:
+    if "map" in state["parts"] and not mckit_land.wanted(project):
         name = f"{ns}-first-start.zip"
         shutil.copyfile(project.root / project.results / "map" / f"{ns}_spawn" / "datapacks" / name, folder / "world" / "datapacks" / name)
     (folder / "pack").mkdir(exist_ok=True)
@@ -273,7 +313,8 @@ def make_server(project: Project, state: dict, pack_url: str | None = None, pape
     pack = {"resource-pack": link, "resource-pack-sha1": sha, "resource-pack-id": str(uuid.UUID(sha[:32]))}
     settings = folder / "server.properties"
     if settings.is_file():
-        settings.write_text(mckit_deploy.change_lines(settings.read_text(encoding="latin-1"), pack), encoding="latin-1", newline="\n")
+        natural = {k: v for k, v in mckit_land.settings().items() if k.startswith("gener") or k == "level-type"} if mckit_land.wanted(project) else {}
+        settings.write_text(mckit_deploy.change_lines(settings.read_text(encoding="latin-1"), {**pack, **natural}), encoding="latin-1", newline="\n")
     else:
         world = mckit_try.properties(project, state, 25565, 25575, "", 0, False)
         lines = {k: v for k, v in mckit_deploy.lines_of(world).items() if k not in ("server-ip", "enable-rcon", "rcon.port", "rcon.password", "pause-when-empty-seconds", "sync-chunk-writes", "simulation-distance")}
@@ -307,7 +348,9 @@ def ship(project: Project, state: dict, force: bool, server: bool = False, pack_
     state["check"] = {**count, "skipped": skipped}
     dist, ns, sha = project.root / project.results, project.ns, state["facts"]["sha1"]
     lines = [] if not needs_pack(project) else ["# Part 1: the resource pack. Replace the address with your own download link. Keep the \\ before the colon.", f"resource-pack=https\\://example.com/{ns}-resources.zip", f"resource-pack-sha1={sha}", "require-resource-pack=false"]
-    if "map" in state["parts"]:
+    if "map" in state["parts"] and mckit_land.wanted(project):
+        lines += ["", *mckit_land.properties_text(project)]
+    elif "map" in state["parts"]:
         lines += ["", "# Part 2: only when the map becomes a new world", f"level-name={ns}_spawn", "level-type=minecraft\\:flat", 'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}', "generate-structures=false", "spawn-protection=0", "# adventure: players cannot break or place blocks, so the map stays whole", "gamemode=adventure"]
     (dist / "server.properties.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     text = guide(project, state, False)
@@ -326,8 +369,14 @@ def ship(project: Project, state: dict, force: bool, server: bool = False, pack_
         if "/region/" not in f:
             say(f"  {f.split('/', 1)[1]}")
     say("\nTested:\n" + "\n".join(f"  {x}" for x in yes) + "\nNot tested:\n" + "\n".join(f"  {x}" for x in no))
+    if gates := mckit_build.gate_line(state):
+        say(f"\n{gates}")
     if "map" in state["parts"]:
         say("\nThe map is protected by gamemode=adventure: players cannot break it. Tell the user; you build with /gamemode creative.")
+        if mckit_land.wanted(project):
+            say("The gate Survival leads into a real survival land with monsters, Nether and End. /trigger " + ns + ".spawn leads back. References: references/survival-land.md")
+        elif mckit_land.named(project.theme.get("name", ""), project.name):
+            say('The wish names survival, but this project has no survival land: only the spawn. Write "land": true in mckit.json and run this again.')
     if server or pack_url:
         folder = make_server(project, state, pack_url, paper)
         say(f"\nFinished server: {folder}\n  start.bat (Windows), start.command (Mac) or start.sh starts it, then join localhost. The user reads START-HERE.txt" + (" or BAT-DAU.txt" if "vi" in project.languages else "") + ".")

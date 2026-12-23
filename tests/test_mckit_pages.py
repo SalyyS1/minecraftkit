@@ -269,7 +269,59 @@ class Finished(Case):
         self.assertIn("does not go into a project", self.run_it(folder, "get", "wardrobe", code=2))
 
 
+class ShopNeedsBothParts(Case):
+    """The page of the shop is a dialog and its goods are in the pack: with one of them alone the functions would call what is not there."""
+    SHOP = "extra/datapack/data/{}/function/shop/"
+
+    def shop(self, folder: Path) -> list[str]:
+        return sorted(f.name for f in folder.glob("extra/datapack/data/*/function/shop/*.mcfunction"))
+
+    def test_the_pack_alone_passes_its_own_check(self) -> None:
+        folder = self.fresh("Oak Friends", "--theme", "forest", "--parts", "pack")
+        self.assertEqual(self.shop(folder), [])
+        self.assertIn("Ready", self.run_it(folder, "check"))
+        self.run_it(folder, "add", "dialog")
+        self.assertEqual(self.shop(folder), ["answer.mcfunction", "buy.mcfunction"])
+        self.run_it(folder, "build")
+        self.assertIn("Ready", self.run_it(folder, "check"))
+
+    def test_the_pack_may_come_second_and_own_changes_stay(self) -> None:
+        folder = self.fresh("Pine Friends", "--theme", "forest", "--parts", "dialog", "--no-build")
+        self.assertEqual(self.shop(folder), [])
+        mine = folder / self.SHOP.format("pine_friends") / "buy.mcfunction"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("# my own shop\n", encoding="utf-8")
+        self.run_it(folder, "add", "pack")
+        self.assertEqual(self.shop(folder), ["answer.mcfunction", "buy.mcfunction"])
+        self.assertEqual(mine.read_text(encoding="utf-8"), "# my own shop\n")
+
+
+class Wish(Case):
+    def test_survival_in_a_fishing_village_at_night(self) -> None:
+        folder = self.base / "wish"
+        code, said, err = call("new", "Làng Chài", "--folder", str(folder), "--theme", "sv sinh tồn làng chài, tối trời đẹp, có quà điểm danh", "--parts", "pack,dialog")
+        self.assertEqual(code, 0, said + err)
+        left = said.split("not in it yet", 1)[1].splitlines()[0]
+        for word in ("quà", "tối", "điểm"):
+            self.assertNotIn(word, left)
+        with_map = self.fresh("Bến Cá", "--theme", "sv sinh tồn làng chài", "--parts", "map", "--no-build")
+        self.assertTrue(json.loads((with_map / "mckit.json").read_text(encoding="utf-8"))["land"])
+
+    def test_one_thing_is_no_server(self) -> None:
+        folder = self.base / "one"
+        code, said, err = call("new", "Rồng", "--folder", str(folder), "--theme", "con boss rồng lửa cho sv mình")
+        self.assertEqual(code, 2)
+        self.assertIn("references/boss-craft.md", said + err)
+        self.assertIn("BossStage-1.0.1.jar", said + err)
+        self.assertFalse(folder.exists())
+
+
 class SmallThings(Case):
+    def test_no_evening_sun_over_a_night_map(self) -> None:
+        for wish, sky in (("tối trời đẹp, lâu đài", "aurora"), ("lâu đài", "golden_hour"), ("horror village at night", "blood_moon")):
+            folder = self.fresh("Sky " + sky, "--theme", wish, "--parts", "map", "--no-build")
+            self.assertEqual(json.loads((folder / "mckit.json").read_text(encoding="utf-8"))["welcome"]["sky"], sky)
+
     def test_labels_titles_and_the_next_step(self) -> None:
         wide = lambda text: len(text) * 6
         self.assertEqual(mckit_look.wrap("Old Keep: medieval castle courtyard", 180, wide), ["Old Keep: medieval castle", "courtyard"])
