@@ -128,6 +128,42 @@ class Bosses(unittest.TestCase):
                 got = sorted(walk(f"{prefix}_{kit.identifier(skill['id'][6:])}", 0, []))
                 self.assertEqual(got, want, f"{name} {skill['id']}")
 
+    def test_every_hit_has_the_damage_and_the_zone_of_the_boss_file(self):
+        """Measured on a server: these numbers are what a player loses, and half a body outside the zone still counts."""
+        edges = {"circle": lambda h: {"r": h["radius"] + 0.3}, "cone": lambda h: {"a": h["angle"], "r": h["radius"] + 0.3}, "target": lambda h: {"r": h["radius"] + 0.3},
+                 "ring": lambda h: {"min": max(0, h["radius"] - h["width"] - 0.3), "max": h["radius"] + 0.3}, "lane": lambda h: {"r": h["width"] / 2 + 0.3}}
+        for name in BOSSES:
+            data, _, files = boss_files(name)
+            skills = kit.read_yaml(next(t for n, t in files.items() if "/Skills/" in n)).plain()
+            prefix = kit.identifier(data["name"]["en"])
+
+            def walk(metaskill, now=0):
+                for line in skills[metaskill]["Skills"]:
+                    call = kit.Line(line)
+                    if call.name == "delay":
+                        now += int(call.loose[0])
+                    elif call.name == "skill" and "_Hit" in call.args["s"]:
+                        hurt = [float(c.args["a"]) for c in map(kit.Line, skills[call.args["s"]]["Skills"]) if c.name == "damage"]
+                        zone = {k: float(v) for k, v in call.targeter[1].items() if k in ("a", "r", "min", "max")}
+                        yield now, sum(hurt), sorted((k, round(v, 2)) for k, v in zone.items())
+                    elif call.name == "skill":
+                        yield from walk(call.args["s"], now)
+
+            for skill in data["skills"]:
+                want = [(kit.ticks(h["at"]), h.get("damage", 0), sorted((k, round(v, 2)) for k, v in edges[h["shape"]](h).items())) for h in skill["hits"] if h["shape"] != "self"]
+                self.assertEqual(sorted(walk(f"{prefix}_{kit.identifier(skill['id'][6:])}")), sorted(want), f"{name} {skill['id']}")
+
+    def test_boss_is_turned_to_the_player_before_it_is_locked(self):
+        """A walking boss faces its path, not the player. What is left of that when the lock starts turns the mark and the hit for the whole skill."""
+        for name in BOSSES:
+            data, _, files = boss_files(name)
+            skills = kit.read_yaml(next(t for n, t in files.items() if "/Skills/" in n)).plain()
+            for skill in data["skills"]:
+                calls = [kit.Line(line) for line in skills[f"{kit.identifier(data['name']['en'])}_{kit.identifier(skill['id'][6:])}"]["Skills"]]
+                names = [c.name for c in calls]
+                self.assertLess(names.index("look"), names.index("aura"), f"{name} {skill['id']}")
+                self.assertEqual(calls[names.index("look")].args["force"], "true", f"{name} {skill['id']}")
+
     def test_blueprint_has_what_modelengine_needs(self):
         data, model, files = boss_files("beast")
         made = json.loads(files["plugins/MythicMobs/packs/MCKitBosses/models/boss_beast.bbmodel"])

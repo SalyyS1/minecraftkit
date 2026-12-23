@@ -69,6 +69,7 @@ First what they say, then where it goes. Two or more of these in one look are a 
 | They want | Guide | Tool in `scripts/` |
 |---|---|---|
 | "open a server for my friends", ranks, homes, claims, login, ready-made plugins / "mở sv sinh tồn", "cần plugin gì" | [A server from zero](references/server-from-zero.md) | `server_setup.py` |
+| a survival land behind the spawn map / "sv sinh tồn", "map đẹp mà có chỗ sinh tồn" | [Survival land](references/survival-land.md) | `mckit.py new`, then `"land": true` |
 | a finished thing at once: kill effects, Christmas furniture, animated villagers, bosses / "hiệu ứng hạ gục", "lò sưởi", "thợ bánh" | [Models and animation](references/models-and-animation.md), first table | download |
 | a boss with attacks and phases / "đánh boss" | [Boss craft](references/boss-craft.md) | `model_kit.py` |
 | MythicMobs, ModelEngine, MMOItems, Crucible, Nexo: new configs, "my mob does nothing" / "quái không ra skill" | [Mythic suite](references/mythic-suite.md) (`mc:mythic`) | `mythic_kit.py` |
@@ -80,6 +81,8 @@ First what they say, then where it goes. Two or more of these in one look are a 
 | own letters, Vietnamese accents, larger titles / "font tiếng Việt" | [Craft check](references/craft-check.md) | `pixel_font.py` |
 | "does it look made by AI?", a last check of art / "nhìn như AI làm" | [Craft check](references/craft-check.md) | `pixel_lint.py` |
 | walk through it yourself, click, take real pictures | [AI test client](references/ai-test-client.md) | `ai_client.py` |
+| a second player to hit, kill or reward while you test | [Bots](references/autonomous-bot-qa.md) | `test_player.py stay NAME --server localhost --respawn 6` |
+| sounds that come late, are too loud or missing / "âm thanh lệch" | names, timing to the visible hit, loudness between neighbours | `sound_check.py` |
 
 By subject:
 

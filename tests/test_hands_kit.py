@@ -71,6 +71,28 @@ class Pack(unittest.TestCase):
         poses = rig.poses(rig.clips["idle"])
         self.assertLess(len(hk.frame(rig, poses, 0, skip=("fp_*",))), len(hk.frame(rig, poses, 0)))
 
+    def test_a_weapon_in_the_bag_waits_in_the_first_picture_of_its_draw_scene(self):
+        """The client shows a new slot at once, the scene follows a moment later: no resting pose may flash up in between."""
+        self.assertEqual(self.data["data/hands/item_modifier/rest.json"][0]["floats"]["values"], [hk.AWAY])
+        for w in hk.EXAMPLE["weapons"]:
+            self.assertIn("custom_model_data={\"floats\":[-1", self.fn[f"give/{w['id']}"][-1])
+            def dispatch(node):
+                if isinstance(node, dict):
+                    if node.get("property") == "minecraft:custom_model_data" and node.get("index") == 0: yield node
+                    for v in node.values(): yield from dispatch(v)
+                elif isinstance(node, list):
+                    for v in node: yield from dispatch(v)
+            held = self.res[f"assets/hands/items/{w['id']}.json"]["model"]["cases"][0]
+            for d in dispatch(held):
+                self.assertEqual(d["fallback"], d["entries"][1]["model"], w["id"])
+                self.assertNotEqual(d["fallback"], d["entries"][0]["model"], w["id"])
+
+    def test_slots_show_a_bright_side(self):
+        """Without front light the game shades a slot model like a block, and the side the player sees is the dark one."""
+        for w in hk.EXAMPLE["weapons"]:
+            shown = json.loads(json.dumps(self.res[f"assets/hands/items/{w['id']}.json"]))["model"]["fallback"]["model"].split("/", 1)[1]
+            self.assertEqual(self.res[f"assets/hands/models/item/{shown}.json"].get("gui_light"), "front", w["id"])
+
     def test_lance_stays_where_the_clip_puts_it(self):
         """The game turns a held lance; the display of the last frame must undo exactly that."""
         last = max((k for k in self.res if "/models/item/lance/u" in k), key=lambda k: int(k.rsplit("/u", 1)[1][:-5]))

@@ -9,7 +9,7 @@ In the game: /function crate:key/ID gives a key, /function crate:place/ID puts u
 Right click with the key opens, left click on the station (or a sneaking right click with the key in the air) shows all chances.
 Sneaking during the show skips to the prize.
 
-Fair by construction: the prize is drawn and written down in the same moment the key is taken. It is paid 1.4 seconds after it has
+Fair by construction: the prize is drawn and written down in the same moment the key is taken. It is paid 2 seconds after it has
 landed, or, if the player left, died or the server stopped, as soon as he is back. The note is removed before the prize is given.
 
 Model contract (default: hands_crate.bbmodel): clips `open` and `short`; bones `prize`, `other_1` .. `other_4` are replaced by the
@@ -38,7 +38,7 @@ RARITIES = {"common": {"name": {"en": "Common", "vi": "Thường"}, "color": "#C
 WORDS = {"use": ("Right click: open. Sneak + right click: chances.", "Chuột phải: mở. Ngồi + chuột phải: xem tỉ lệ."), "nokey": ("You need the key: %s", "Bạn cần chìa khóa: %s"), "busy": ("Somebody is opening here", "Đang có người mở ở đây"),
          "one": ("Your last crate is still open", "Rương trước của bạn vẫn đang mở"), "won": ("You got: %s", "Bạn nhận được: %s"), "all": ("%1$s got %2$s from %3$s", "%1$s nhận được %2$s từ %3$s"), "late": ("Your prize from last time: %s", "Phần thưởng lần trước của bạn: %s"),
          "chances": ("Every key opens one crate. These are the real chances.", "Mỗi chìa mở được một rương. Đây là tỉ lệ thật."), "close": ("Close", "Đóng"), "skip": ("Sneak to skip", "Ngồi xuống để bỏ qua"), "station": ("Right click with the key, left click for the chances", "Cầm chìa bấm chuột phải, chuột trái xem tỉ lệ")}
-HOLD = 28                          # ticks the landed prize floats before it jumps into the hand: long enough to see it and to read its name
+HOLD = 40                          # ticks the landed prize floats before it jumps into the hand: long enough to see it and to read its name
 FULL = 100_000                     # draws are whole numbers from 1 to this: a step is a thousandth of a percent
 
 
@@ -145,10 +145,12 @@ def settle(settings, folder):
 # ================================================================ the scene
 OPEN_SOUNDS = [(0.05, "entity.breeze.slide", .5, .7), (.4, "block.anvil.land", .35, .6), (.4, "block.barrel.close", 1.2, .6), (.6, "block.barrel.close", .6, .8), (1.15, "block.chest.locked", .7, .9), (1.65, "block.chest.locked", .9, 1.0), (2.15, "block.chest.locked", 1.1, 1.15),
                (2.6, "entity.firework_rocket.large_blast", .8, .9), (2.6, "block.barrel.open", 1.2, .7), (2.65, "entity.zombie.break_wooden_door", .25, 1.4), (2.75, "block.amethyst_block.resonate", .8, 1.2),
-               *((t, "block.note_block.hat", .5, 1.2 + k * .05) for k, t in enumerate((2.95, 3.05, 3.15, 3.27, 3.42, 3.6, 3.82, 4.1))), (5.0, "block.anvil.land", .18, 1.5), (7.2, "block.barrel.close", .7, 1.0)]
-SHORT_SOUNDS = [(.05, "block.barrel.close", .8, .9), (.3, "entity.firework_rocket.large_blast", .7, 1.0), (.3, "block.barrel.open", 1.0, .8), (.9, "block.anvil.land", .18, 1.5), (2.7, "block.barrel.close", .6, 1.0)]
-OPEN_PARTICLES = [(.4, "dust_plume", .1, [.7, .05, .7], .08, 22), (2.6, "crit", 1.0, [.4, .1, .4], .5, 16), (5.0, "firework", 2.0, [.1, .1, .1], .06, 10)]
-SHORT_PARTICLES = [(.3, "crit", 1.0, [.4, .1, .4], .5, 14), (.9, "firework", 2.0, [.1, .1, .1], .06, 10)]
+               *((t, "block.note_block.hat", .5, 1.2 + k * .05) for k, t in enumerate((2.95, 3.05, 3.15, 3.27, 3.42, 3.6, 3.82, 4.1))), (5.0, "block.anvil.land", .18, 1.5), (7.25, "block.barrel.close", .7, 1.0)]
+SHORT_SOUNDS = [(.05, "block.barrel.close", .8, .9), (.3, "entity.firework_rocket.large_blast", .7, 1.0), (.3, "block.barrel.open", 1.0, .8), (.9, "block.anvil.land", .18, 1.5), (3.15, "block.barrel.close", .6, 1.0)]
+# small slow sparks out of the open chest when the prize lands; firework sparks are large white crosses and lay over the name
+GLITTER = ("end_rod", 1.0, [.35, .05, .2], .02, 7)
+OPEN_PARTICLES = [(.4, "dust_plume", .1, [.7, .05, .7], .08, 22), (2.6, "crit", 1.0, [.4, .1, .4], .5, 16), (5.0, *GLITTER)]
+SHORT_PARTICLES = [(.3, "crit", 1.0, [.4, .1, .4], .5, 14), (.9, *GLITTER)]
 
 
 def landing(rig, clip):
@@ -195,7 +197,7 @@ def key_model(ns, files):
     k = max(1, reach(els) / 23)
     slot = matrix((0, 0, 45)) @ matrix((-62, 0, 0)) @ matrix((0, -90, 0))
     files[f"assets/{ns}/textures/item/key.png"] = rig.textures[0]["png"]
-    files[f"assets/{ns}/models/item/key.json"] = {"textures": {"0": f"{ns}:item/key", "particle": f"{ns}:item/key"}, "elements": boxed(els, k), "display": {
+    files[f"assets/{ns}/models/item/key.json"] = {"textures": {"0": f"{ns}:item/key", "particle": f"{ns}:item/key"}, "elements": boxed(els, k), "gui_light": "front", "display": {
         "gui": fitted(els, slot, k), "fixed": fitted(els, matrix((0, 180, 0)) @ slot, k), "ground": {"rotation": [0, 0, 90], "translation": [0, 3, 0], "scale": [.4] * 3}, "thirdperson_righthand": {"rotation": [75, 0, 0], "translation": [0, 2, 0], "scale": [.5] * 3},
         "firstperson_righthand": {"rotation": [48, 24, 0], "translation": [-3, 6, -2], "scale": [.6] * 3}}}
     files[f"assets/{ns}/items/key.json"] = {"model": {"type": "minecraft:model", "model": f"{ns}:item/key"}}
@@ -302,13 +304,15 @@ def build(settings, folder=Path(".")):
     fn["land"] = ["# As the root, in the moment the prize lands.", *(f"execute if score {S('win')} matches {p['number']} run function {ns}:name/{p['number']}" for p in everything),
                   f"execute as @e[type=minecraft:text_display,tag={ns}.fresh,distance=..4] run ride @s mount @e[type=minecraft:item_display,tag={ns}.here,limit=1]", f"tag @s remove {ns}.here", f"tag @e[type=minecraft:text_display,tag={ns}.fresh] remove {ns}.fresh"]
     fn["reward"] = [f"# As the root, {HOLD} ticks after the landing. Paid at once, a weapon would jump into the hand and cover its own prize scene.",
+                    "# Picture and name go in the same tick: the prize is in the hand now, and the hotbar says its name.",
+                    f"execute on passengers if entity @s[tag={ns}.name] run kill @s", f"execute on passengers if entity @s[tag={part}prize] run item replace entity @s contents with minecraft:air",
                     f"scoreboard players operation #id {ns}.id = {S('id')}", f"execute as @a[scores={{{ns}.owed=1..}}] if score {S('id')} = #id {ns}.id at @s run function {ns}:pay"]
     fn["land"].insert(1, f"tag @s add {ns}.here")
     for c in crates:
         for p in c["prizes"]:
             r = rar[p["rarity"]]
             text = {"text": "", "extra": [prize_text(p), {"text": "\n"}, {"translate": f"{ns}.rarity.{p['rarity']}", "fallback": r["name"]["en"], "color": r["color"]}]}
-            fn[f"name/{p['number']}"] = [f'summon minecraft:text_display ~ ~ ~ {{Tags:["{ns}","{ns}.part","{ns}.fresh"],billboard:"center",background:0,shadow:1b,brightness:{{sky:15,block:15}},transformation:{{translation:[0f,2.95f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.1f,1.1f,1.1f]}},text:{snbt(text)}}}',
+            fn[f"name/{p['number']}"] = [f'summon minecraft:text_display ~ ~ ~ {{Tags:["{ns}","{ns}.part","{ns}.fresh","{ns}.name"],billboard:"center",background:0,shadow:1b,brightness:{{sky:15,block:15}},transformation:{{translation:[0f,3.15f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.1f,1.1f,1.1f]}},text:{snbt(text)}}}',
                                          f"playsound minecraft:{r.get('sound', 'ui.toast.challenge_complete' if r.get('announce') else 'entity.player.levelup')} player @a ~ ~1 ~ {.7 if r.get('announce') else .5} {1 if r.get('announce') else 1.3}"]
             # near the crate the name already floats above the prize: no second line that says the same
             pay = [f"execute unless score #late {ns}.t matches 1 unless entity @e[type=minecraft:item_display,tag={ns}.root,distance=..16] run title @s actionbar {J(say('won', prize_text(p)))}"]

@@ -2,7 +2,7 @@
 
     python3 -B make.py [--out cutscene.zip]
 
-The zip holds the ready packs, the JSON files to change, the skin and the README.
+The zip holds the ready packs, the JSON files to change, the skin, the README and the licence.
 """
 import argparse
 import sys
@@ -10,6 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+from build_site import LICENSE_NOTE  # noqa: E402
 from cutscene_kit import build, tell, zipped  # noqa: E402
 
 
@@ -18,6 +19,7 @@ def main():
     ap.add_argument("--out", type=Path, default=HERE / "cutscene.zip")
     a = ap.parse_args()
     files = {n: (HERE / n).read_bytes() for n in ("README.md", "tour.json", "boss.json", "mira.png")}
+    files["LICENSE.txt"] = LICENSE_NOTE.encode()
     files["boss.json"] = files["boss.json"].replace(b"../../site/models/", b"")
     files["boss_beast.bbmodel"] = (HERE.parents[1] / "site/models/boss_beast.bbmodel").read_bytes()
     for name in ("tour", "boss"):

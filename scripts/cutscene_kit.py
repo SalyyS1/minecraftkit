@@ -45,6 +45,13 @@ LANGUAGES = {"en": "en_us", "vi": "vi_vn", "de": "de_de", "fr": "fr_fr", "es": "
 SKIP_TEXT = {"en": "%s to skip", "vi": "%s để bỏ qua"}
 WAIT_TEXT = {"en": "The scene starts in a moment", "vi": "Cảnh phim sắp bắt đầu"}
 MOVES = ("orbit", "reveal", "flyover", "approach", "dolly")
+# First words of all commands of a 1.21.11 server, from its own report. Functions are read with level 2 (function-permission-level).
+VANILLA = frozenset("""advancement attribute bossbar clear clone damage data datapack defaultgamemode dialog difficulty effect enchant execute experience
+    fetchprofile fill fillbiome forceload function gamemode gamerule give help item kill list locate loot me msg particle place playsound random recipe reload
+    return ride rotate say schedule scoreboard seed setblock setworldspawn spawnpoint spectate spreadplayers stopsound stopwatch summon tag team teammsg teleport
+    tell tellraw test time title tm tp trigger version w waypoint weather worldborder xp""".split())
+HIGHER = {**dict.fromkeys("ban ban-ip banlist debug deop kick op pardon pardon-ip setidletimeout tick transfer whitelist".split(), 3),
+          **dict.fromkeys("jfr perf publish save-all save-off save-on stop".split(), 4)}
 SIDES = {"south": 0, "west": 90, "north": 180, "east": 270}   # where the camera stands, seen from the target
 
 
@@ -393,6 +400,7 @@ def read_scene(sid, number, raw, folder):
     s = Scene(sid, number, raw, place == "here", world, made, end, actors, fade, fade_out, raw.get("fade_color", "black"), np.round(level * FADES).astype(int), [], [], notes)
     read_texts(s, starts)
     judge(s)
+    read_commands(s)
     return s
 
 
@@ -627,6 +635,23 @@ def read_texts(s, starts):
         if len(plain(c.get("text", ""))) > 17: s.notes.append(f"the title \"{plain(c['text'])}\" is long: on small windows it leaves the screen (17 letters are safe)")
         if len(plain(c.get("sub", ""))) > 36: s.notes.append(f"the line \"{plain(c['sub'])[:40]}\" under the title is long (36 letters are safe)")
         s.titles.append((t, n, c))
+
+
+def read_commands(s):
+    """Names every command that plain Minecraft does not know. In a function one such line makes the server drop the whole file."""
+    import difflib
+    lists = [("finish", s.raw["finish"])] if s.raw.get("finish") else []
+    lists += [("commands", c["run"]) for c in s.raw.get("commands", ()) if isinstance(c, dict) and "run" in c]
+    for name, v in lists:
+        for line in command_list(v, f"{s.id}, {name}"):
+            word = command_word(line)
+            if word in VANILLA: continue
+            if word in HIGHER:
+                s.notes.append(f"{name}: \"{word}\" is refused in a data pack unless server.properties says function-permission-level={HIGHER[word]}")
+                continue
+            near = difflib.get_close_matches(word, [*sorted(VANILLA), *HIGHER], 1, .75)
+            s.notes.append(f"{name}: \"{word}\" is not a command of plain Minecraft 1.21.11" + (f". Did you mean \"{near[0]}\"? If not, a" if near else ": a")
+                           + " plugin on the server has to bring it. Without the plugin this line does nothing and nobody is told")
 
 
 def judge(s):
@@ -942,7 +967,7 @@ class Writer:
                 shown = b, d
         fn[f"{i}/back"] = [*back, f"execute if score @s {ns}.t matches {hold + out + 1 if out else 0}.. run tag @s remove {ns}.back"]
         if staying: fn[f"{i}/stay"] = s.stayers(x, staying)
-        if x.raw.get("finish"): fn[f"{i}/finish"] = ["# Once for every showing, also when all viewers skipped or left.", *command_list(x.raw["finish"], f"{i}, finish")]
+        if x.raw.get("finish"): fn[f"{i}/finish"] = ["# Once for every showing, also when all viewers skipped or left.", *map(s.safe, command_list(x.raw["finish"], f"{i}, finish"))]
         fn[f"check/{i}"] = s.checker(x)
 
     def lanes(s, x):
@@ -1081,7 +1106,14 @@ class Writer:
             only(c, ("at", "run", "as"), where)
             t = when(c.get("at", 0), starts, where, x.n)
             if c.get("as", "server") not in ("server", "viewer"): raise Problem(f"{where}: \"as\" is \"server\" or \"viewer\"")
-            for line in command_list(c.get("run"), where): ticks[t].append(f"execute as {me} at @s run {line}" if c.get("as") == "viewer" else line)
+            for line in command_list(c.get("run"), where): ticks[t].append(f"execute as {me} at @s run {s.safe(line)}" if c.get("as") == "viewer" else s.safe(line))
+
+    def safe(s, line):
+        """The line itself, or for a command that is not vanilla a call that hands it over as text. Functions are read before the
+        plugins start, and one unknown command makes the server drop the whole file. A macro line is read only when it runs."""
+        if command_word(line) in VANILLA: return line
+        s.fn["plugin"] = ["# Runs one command of a plugin. As a macro line it is read when it runs, so the pack loads without the plugin too.", "$$(run)"]
+        return f"function {s.ns}:plugin {{run:{dump(line)}}}"
 
     def checker(s, x):
         """A function that flies the path in the real world and names the seconds inside blocks."""
@@ -1119,7 +1151,27 @@ def item(v):
 def command_list(v, where):
     lines = [v] if isinstance(v, str) else v
     if not isinstance(lines, list) or not all(isinstance(c, str) and c.strip() for c in lines): raise Problem(f"{where}: a command in quotes is needed, for example \"time set night\"")
+    if any("\n" in c.strip() for c in lines): raise Problem(f"{where}: one command for each pair of quotes. Several commands are a list: [\"...\", \"...\"]")
     return [c.strip().removeprefix("/") for c in lines]
+
+
+def command_word(line):
+    """The first word of the command that is really run: behind "execute ... run" and "return run"."""
+    while True:
+        word, _, rest = line.strip().partition(" ")
+        if word not in ("execute", "return"): return word
+        depth, quote, skip, at = 0, "", False, None
+        for k, ch in enumerate(rest):                            # " run " inside a selector, NBT or a text is no command
+            if skip: skip = False
+            elif quote: skip, quote = ch == "\\", "" if ch == quote else quote
+            elif ch in "\"'": quote = ch
+            elif ch in "[{": depth += 1
+            elif ch in "]}": depth -= 1
+            elif not depth and rest.startswith("run ", k) and (not k or rest[k - 1] == " "):
+                at = k
+                break
+        if at is None: return word
+        line = rest[at + 4:]
 
 
 def starts_of(x):
@@ -1397,7 +1449,7 @@ def main(argv=None):
             x = next((x for x in spec.scenes if x.id == (a.only or spec.scenes[0].id)), None)
             if x is None: raise Problem(f"there is no scene {a.only}. The file has {', '.join(y.id for y in spec.scenes)}")
             cutscene_preview.sheet(x, a.out, m, a.frames, dict(v.split("=") for v in a.tint.split(",") if v), folder=a.scene.parent, gui=a.gui)
-            if m is None: print("  ! without --map there are no blocks in the picture" + ("; the grey boxes stand for the targets" if any(s.goal for s in x.shots) else ""))
+            if m is None: print("  ! without --map there are no blocks in the picture" + ("; the grey boxes stand for the targets, except where an actor stands" if any(s.goal for s in x.shots) else ""))
             print(a.out)
         return 0
     except Problem as e:

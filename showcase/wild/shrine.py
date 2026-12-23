@@ -279,19 +279,19 @@ def hall(lang, code):
     m = Map(23, 16, 23, seed=ord(code), module=True)
     y, r = 2, 6
     room(m, -r, y, -r, r, r, 8)
-    for x in (-3, 3):
+    for x in (-5, 5):                                                         # far out, so that all four levers are in sight from the entrance
         for z in (-3, 3):
             pillar(m, x, y + 1, z, 8)
     for a in range(-r, r + 1):                                                # ribs from post to post, sunken fields between
-        for b in (-3, 3):
-            m.set(a, y + 8, b, f"stripped_{WOOD}_log[axis=x]")
-            m.set(b, y + 8, a, f"stripped_{WOOD}_log[axis=z]")
+        for b in (-1, 1):
+            m.set(a, y + 8, b * 3, f"stripped_{WOOD}_log[axis=x]")
+            m.set(b * 5, y + 8, a, f"stripped_{WOOD}_log[axis=z]")
     for z in range(-r, r + 1):                                                # a gutter leads to the inner door
         m.set(0, y, z, "waxed_oxidized_copper_grate" if z % 3 else "chiseled_tuff_bricks")
     m.disc(0, y, 0, 2, "waxed_oxidized_cut_copper", ring=1)
     m.set(0, y, 0, "waxed_oxidized_chiseled_copper")
-    for x, z in ((-5, -3), (5, -3), (-5, 3), (5, 3), (0, 0)):
-        lamp(m, x, y + 9, z, 3 if x else 2)
+    for x, z in ((-2, 3), (2, 3), (0, 0)):
+        lamp(m, x, y + 9 - bool(x), z, 1 if x else 2)
     # north wall: frame, door, levers
     s = d.Side(m, 0, y, -r, "south")
     s.fill(-6, 1, 0, 6, 1, 0, DARK)
@@ -323,6 +323,9 @@ def hall(lang, code):
         s(u, 4, 0, "mangrove_slab[type=top]")
         s(u, 5, 0, f"candle[candles={i + 1},lit=true]")
         levers.append(s.at(u, 2, 0))
+    for u in (-4, 4):                                                         # a lamp under the shelf shows both levers beside it
+        s(u, 4, 0, "mangrove_slab[type=top]")
+        s(u, 3, 0, f"{LAMP}[hanging=true]")
     sk.lock(m, 0, y + 1, -4, levers, CODES[code], (-1, y + 1, -8, 1, y + 3, -8), "waxed_oxidized_copper_grate")
     m.box(-1, y + 1, -8, 1, y + 3, -8, "chiseled_tuff_bricks")
     m.set(0, y + 2, -8, "waxed_oxidized_chiseled_copper")

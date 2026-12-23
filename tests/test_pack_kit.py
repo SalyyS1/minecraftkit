@@ -554,6 +554,27 @@ class ScreenTextTests(unittest.TestCase):
                         if lang == lang2 or not lang or not lang2:
                             self.assertFalse(x0 < c + 1 and a < x1 + 1 and y0 < d + 1 and b < y1 + 1, f"{menu}: {text} touches {other}")
 
+    def test_no_slot_or_medallion_lies_on_the_rim_of_a_card_or_under_a_button(self):
+        """A card holds a slot completely or keeps away from it, and a button never covers the picture of the row above."""
+        for menu, make in pack_screens.SCREENS.items():
+            _, widgets, items, _ = make(Kit("demo"), menu, {"_body": "page", "theme": "autumn", "style": "timber"})
+            slots = [(7 + 18 * c, 17 + 18 * r, 7 + 18 * (c + w), 17 + 18 * (r + h)) for c, r, w, h in (x["slots"] for x in widgets if "slots" in x)]
+            nodes = [(4 + 18 * c, 12 + 18 * r, 28 + 18 * c, 112 + 18 * (r - 4)) for c, r in (x["node"] for x in widgets if "node" in x)]
+            cards = [(x, y, x + w, y + h) for x, y, w, h in (x["card"] for x in widgets if "card" in x)]
+            pushes = [(x, y, x + w, y + h) for x, y, w, h in (x["push"] for x in widgets if "push" in x)]
+            for key, item in items.items():
+                if isinstance(item, str) and item.startswith("button/"):
+                    pushes.append((8 + 18 * (int(key) % 9), 18 + 18 * (int(key) // 9), 60 + 18 * (int(key) % 9), 34 + 18 * (int(key) // 9)))
+            apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+            for card in cards:
+                for slot in slots:
+                    slot = (slot[0] + 1, slot[1] + 1, slot[2] - 1, slot[3] - 1)            # the 16x16 of the item; its own rim may touch
+                    inside = card[0] <= slot[0] and card[1] <= slot[1] and slot[2] <= card[2] and slot[3] <= card[3] - 4      # its lower rim is up to 4 px high
+                    self.assertTrue(apart(card, slot) or inside, f"{menu}: slot {slot} lies on the rim of card {card}")
+            for push in pushes:
+                for other in [*slots, *nodes, *cards]:
+                    self.assertTrue(apart(push, other), f"{menu}: the button {push} covers {other}")
+
     def test_prices_are_shortened_only_when_long(self):
         self.assertEqual([pack_screens.short_number(v) for v in (5, 2500, 12500, 12000, 125000, 999999, 1250000, "free")], ["5", "2500", "12.5K", "12K", "125K", "999K", "1.2M", "free"])
 

@@ -16,7 +16,7 @@
  },
  "prompt": {
   "en": "Make five village NPCs, each busy with a funny job of its own, and a set of Christmas furniture that players can place on my vanilla 1.21.11 server.",
-  "vi": "Làm cho tôi năm NPC trong làng, mỗi con bận một việc riêng thật vui, và một bộ nội thất Giáng Sinh đặt được trên máy chủ 1.21.11 không plugin."
+  "vi": "Làm cho tôi năm NPC trong làng, mỗi con bận một việc riêng thật vui, và một bộ nội thất Giáng Sinh đặt được trên server 1.21.11 không plugin."
  },
  "viewer": {
   "type": "model",
@@ -520,6 +520,7 @@
   },
   {
    "file": "media/cast/christmas-room.mp4",
+   "poster": "media/cast/room.webp",
    "alt": {
     "en": "Twelve seconds in the furnished room: train, fire, advent cupboard, table",
     "vi": "Mười hai giây trong căn phòng: tàu chạy, lửa cháy, tủ lịch mở cửa, bàn tiệc"
@@ -527,6 +528,7 @@
   },
   {
    "file": "media/cast/villagers.mp4",
+   "poster": "media/cast/villagers.webp",
    "alt": {
     "en": "Nine seconds of the five villagers in the game",
     "vi": "Chín giây ngắm năm dân làng ngay trong game"
@@ -558,7 +560,7 @@
    "`scripts/model_kit.py` dựng khối tròn, khối vát, vẽ texture và ghi chuyển động. Tay và chân được tính ngược từ đồ vật và mặt đất nên không bị trượt hay lơ lửng.",
    "Mũ, tai, tạp dề và đuôi tự đung đưa theo thân nhờ một phép mô phỏng lò xo nhỏ.",
    "Hai gói nội thất lấy đúng những khối và animation của các model trên trang này.",
-   "Lửa, tuyết rơi và đèn nháy là texture động, máy chủ không tốn gì. Chỉ món nào đang chuyển động mới được cập nhật."
+   "Lửa, tuyết rơi và đèn nháy là texture động, server không tốn gì. Chỉ món nào đang chuyển động mới được cập nhật."
   ]
  },
  "tested": {

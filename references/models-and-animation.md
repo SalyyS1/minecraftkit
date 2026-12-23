@@ -138,8 +138,21 @@ A resource pack and a data pack are enough for furniture that players place, cli
 
 - `clip_pack.py check MODEL.bbmodel` first: cost of every clip and what would look wrong. Then `clip_pack.py pack OUT MODEL.bbmodel --clips idle,wave`, and `/execute positioned X Y Z rotated YAW 0 run function clips:play/MODEL/CLIP`.
 - Ids are the names in a-z and 0-9; the report prints them. Names in Chinese or Japanese become `clip`, `clip_2`: choose with `--clips "走る=run,待機=idle"`.
+- A display can turn and stretch a part but not shear it. `up to 2.0 units off` in the report is the worst corner of that part, 16 units are a block; below 1 unit nothing is said. Cure: scale all three axes alike above a turned bone.
 - Molang of time (`math.sin(query.anim_time * 90) * 30`) works. Values that only a running game knows (`variable.x`, `query.ground_speed`), chance and bezier curves are named in the report: bake those clips in Blockbench. Meshes stay out; rebuild them from cubes.
 - `clip_pack.py kill` makes kill effects, with a mannequin that wears the skin of the player who died (contract: README of `kill-effects.zip`).
+
+**A kill effect with a victim.** `test_player.py` is a second player in plain Python; `NAME` is you, in the game. Test server with `online-mode=false`:
+
+```sh
+python <skill-root>/scripts/test_player.py stay Victim --server localhost --respawn 6     # stays, comes back 6 s after each death
+```
+
+1. In the game as operator: `/difficulty peaceful`, or a monster takes the kill. `/scoreboard players set NAME kill_effect.pick 1` chooses the effect.
+2. Stand 5 blocks beside a flat place and `/tp Victim X Y Z YAW 0` there, feet on a block.
+3. `/damage Victim 100 minecraft:player_attack by NAME` counts as your kill. `/kill Victim` has no killer, so no effect plays. "Target is invulnerable" means that the victim is dead or came back a moment ago.
+4. Watch, press F2. After the line `respawned` the victim stands at the spawn: go on with step 2. Choose the seconds longer than the clip, then nobody appears in the picture.
+5. Ctrl+C in the terminal: the victim leaves.
 
 Two facts from there: a scale modifier on a player survives the respawn, remove it by hand; glowing item faces are still darker on the sides unless a shader stops it.
 

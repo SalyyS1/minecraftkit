@@ -27,7 +27,7 @@ Moving markers: give an entity the tag `hudmap.quest`, a player the tag `hudmap.
 ## Good to know
 
 - The client scrolls the map by itself, so walking is smooth. The turning comes from the server and is one tick behind.
-- The map hangs on an invisible yellow boss bar, one per player, so nothing in the action bar covers it. The pack hides the strip of every yellow bar: use another colour for your own.
+- The map hangs on an invisible yellow boss bar, one per player, so nothing in the action bar covers it. The bar of a player who left is removed within seconds. The pack hides the strip of every yellow bar: use another colour for your own.
 - F1 hides the minimap. The marker in the world stays, like every display entity.
 - Without the resource pack players see a yellow bar with the name of the area and no markers; run `hudmap:hide` for them.
 - After a change of your map run `python scripts/hud_map.py refresh RESOURCES`, or the minimap still shows the old one.

@@ -1,5 +1,6 @@
 """3D crates: chances, the one-time note of the prize, and the scene of scripts/crate_kit.py."""
 import copy
+import io
 import json
 import re
 import sys
@@ -8,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from PIL import Image  # noqa: E402
+
 import crate_kit as ck  # noqa: E402
 
 
@@ -99,6 +102,32 @@ class Pack(unittest.TestCase):
             at = lambda name: int(re.search(r"matches (\d+) ", next(x for x in lines if x.endswith(f"function crate:{name}")))[1])
             self.assertEqual((at("land"), at("reward")), (tick, tick + ck.HOLD))
             self.assertLess(tick + ck.HOLD, end)
+
+    def test_prize_leaves_the_crate_when_it_is_paid(self):
+        """Else the weapon in the hand covers the same weapon over the crate, and the name stands on the screen twice."""
+        lines = self.fn["reward"]
+        pay = next(k for k, x in enumerate(lines) if "function crate:pay" in x)
+        name, picture = (next(k for k, x in enumerate(lines) if w in x) for w in ("tag=crate.name] run kill @s", "prize] run item replace entity @s contents with minecraft:air"))
+        self.assertTrue(name < pay and picture < pay)
+        for n in range(1, 7): self.assertIn('"crate.name"', self.fn[f"name/{n}"][0])
+        rig = ck.Rig(ROOT / "site/models/hands_crate.bbmodel")          # the clip lets it leap away in the same moment
+        for clip in ("open", "short"):
+            size = [ck.np.linalg.norm(p[0], axis=0).mean() for p in rig.poses(rig.clips[clip])[rig.find("prize")]]
+            gone = self.packs["land"][f"show1/{clip}"] + ck.HOLD
+            self.assertGreater(size[gone - 8], .9, clip)
+            self.assertLess(size[gone], .05, clip)
+
+    def test_light_can_be_seen_through(self):
+        """Solid pixels of one colour looked like loose pieces of wood."""
+        rig = ck.Rig(ROOT / "site/models/hands_crate.bbmodel")
+        sheets = {k: ck.np.array(Image.open(io.BytesIO(t["png"])).convert("RGBA")) for k, t in enumerate(rig.textures)}
+        for bone in ("shine", "tint_beam", "tint_sparks", "tint_ring", "tint_star"):
+            for cube in rig.bones[rig.find(bone)].cubes:
+                for face in cube["faces"].values():
+                    if face.get("texture") is None: continue
+                    x0, y0, x1, y1 = (int(round(v)) for v in face["uv"])
+                    alpha = sheets[face["texture"]][min(y0, y1):max(y0, y1), min(x0, x1):max(x0, x1), 3]
+                    self.assertLess(alpha.max(), 255, bone)
 
     def test_a_prize_is_named_once(self):
         """The name floats over the prize: no action bar beside it, and no chat line for the winner himself."""

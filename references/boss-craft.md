@@ -21,7 +21,7 @@ The files are not in the installed kit. In a project `mckit.py get BossStage-1.0
 
 | File | SHA-256 |
 |---|---|
-| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all six bosses inside | `6d518e16965536eb01c8896e5576831a06d11582c08238c029bcfcc2531127f4` |
+| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all six bosses inside | `32f47aecc69c1054ff9055bd583d14edf51762025cc27a850c46fab85f3429a7` |
 | `BetterModel-2.2.0-paper.jar` from [Modrinth](https://modrinth.com/plugin/bettermodel/versions), draws the models; the last version for Java 21 | `625b96e1e710c530656eba4973070b4433b349f4636c1fe92f4249d238ff83af` |
 | [BossStage-source.zip](https://salyys1.github.io/minecraftkit/downloads/BossStage-source.zip), only to change the plugin | |
 

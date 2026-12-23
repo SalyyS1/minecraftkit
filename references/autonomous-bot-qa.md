@@ -7,6 +7,7 @@ How to let scripted players test a Minecraft Java server. The facts were checked
 | Question | Use | Why |
 |---|---|---|
 | Is the server up, which version, how many players? | Server list ping (`mc_bot_ping_server`) | No login, works on any server you may ask |
+| I need somebody to hit, kill, reward or film: kill effect, crate, cutscene | `scripts/test_player.py`, section 4 | Plain Python, nothing to install, stays until you stop it |
 | Does a feature work for a player: command, menu, item, message? | One bot with checks | Fast, exact, repeatable |
 | Do several players work together, does joining and leaving leak? | `scenario-runner.mjs` with 5 to 20 bots | All bots in one process, one timeline, one report |
 | How does the server behave under load? | 20 to 40 bots, plus tick times from the server | Bots only create the load. Measure on the server |
@@ -73,6 +74,20 @@ echo '{"port":25565,"version":"1.21.11","username":"Tester","stages":[
 ```
 
 It answers `/register` and `/login` prompts in English and Vietnamese and replaces the password in all output.
+
+### A player that only has to be there
+
+```sh
+python scripts/test_player.py stay Bob --server localhost:25565 --count 3 --respawn 5 --say "/login test1234" --for 60
+```
+
+Bob, Bob2 and Bob3 join, say yes to the resource pack, accept teleports and come back 5 s after a death. Without `--for` they stay until Ctrl+C. Each event is a line: `joined at`, `at` (moved by the server), `health`, `chat`, `action bar`, `died`, `respawned`, `gone`. Exit code 0 means that all joined and stayed.
+
+- Paper 1.21.11, offline mode, this computer or the local network only. Other addresses are refused.
+- It stands still. It does not fall and hits do not push it. Left in the air it is kicked for flying after 4 s unless `allow-flight=true`.
+- It does not download the pack, open menus or click. Use the bots above for that, and a real client for the look.
+- Chat from the server keeps its translation keys: `death.attack.player Bob Alex` means "Bob was slain by Alex".
+- Monsters kill it at night. For a quiet test: `/difficulty peaceful`.
 
 ## 5. Writing checks that mean something
 

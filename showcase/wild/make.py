@@ -20,13 +20,16 @@ TINT = {"grass": "#7FA85A", "leaf": "#5F8F45", "water": "#4A7FA8"}
 
 
 def packs():
-    with zipfile.ZipFile(SITE / "downloads" / "wild.zip", "w", zipfile.ZIP_DEFLATED) as out, tempfile.TemporaryDirectory() as folder:
+    goal = SITE / "downloads" / "wild.zip"
+    draft = goal.with_suffix(".part")                                         # a build that is stopped halfway must not leave an empty download
+    with zipfile.ZipFile(draft, "w", zipfile.ZIP_DEFLATED) as out, tempfile.TemporaryDirectory() as folder:
         for lang in ("en", "vi"):
             kit = places.kit(lang)
             kit.write(Path(folder) / lang)
             out.writestr(zipfile.ZipInfo(f"wild-datapack-{lang}.zip", sk.DATE), (Path(folder) / lang / "wild.zip").read_bytes())
         out.writestr(zipfile.ZipInfo("README.md", sk.DATE), (HERE / "README.md").read_text(encoding="utf-8"), zipfile.ZIP_DEFLATED)
-    print("wild.zip", (SITE / "downloads" / "wild.zip").stat().st_size // 1024, "KB")
+    draft.replace(goal)
+    print("wild.zip", goal.stat().st_size // 1024, "KB")
 
 
 def _slice(m, low, high=None):

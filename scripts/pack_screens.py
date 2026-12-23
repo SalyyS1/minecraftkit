@@ -191,7 +191,7 @@ def figure(look, fam: str) -> Sprite:
     return s.paste(icons.drawn(body, 52, 72), 0, 0)
 
 
-KINDS = {"card": ("face", "mark"), "tabs": ("names", "icons", "chosen"), "title": ("x", "y", "ramp", "align"), "node": ("icon", "state"), "figure": (), "paragraph": ("x", "y", "width", "lines", "ramp", "level", "align"), "stamp": ("x", "y"), "rays": ("ramp",)}
+KINDS = {"card": ("face", "mark"), "tabs": ("names", "icons", "chosen"), "title": ("x", "y", "ramp", "align"), "node": ("icon", "state"), "push": ("icon", "text"), "figure": (), "paragraph": ("x", "y", "width", "lines", "ramp", "level", "align"), "stamp": ("x", "y"), "rays": ("ramp",)}
 
 
 def widget(canvas: Canvas, w: dict, kind: str) -> None:
@@ -222,6 +222,11 @@ def widget(canvas: Canvas, w: dict, kind: str) -> None:
     elif kind == "node":
         c, r = w["node"]
         canvas.put(node(look, fam, w.get("icon"), w.get("state", "open")), 7 + 18 * c - 6, 17 + 18 * r - 6)
+    elif kind == "push":                                                       # a low button of any size, part of the picture: it ends below a medallion of the row above
+        x, y, bw, bh = w["push"]
+        canvas.put(frames.button(bw, bh, look, fam, rich=False), x, y)
+        canvas.put(icons.medium(w["icon"]), x + 3, y + (bh - 11) // 2)
+        canvas.write(x + (bw + 13) // 2, y + (bh - 7) // 2, w["text"], "paper", 5, "centre")
     elif kind == "figure":
         canvas.put(figure(look, fam), *w["figure"][:2])
     elif kind == "stamp":
@@ -352,8 +357,10 @@ def skills(kit, name, spec):
     for i, n in enumerate(nodes):
         widgets.append({"node": n["at"], "icon": n.get("icon"), "state": n.get("state", "open")})
         items[str(9 * n["at"][1] + n["at"][0])] = _ghost(kit, f"{name}_node{i}", both(n["name"]) if "name" in n else _pair(f"Skill {i + 1}", f"Kỹ năng {i + 1}"), both(n.get("lore")))
-    widgets += [{"card": [6, 112, 82, 12], "face": "locked"}, {"icon": "gem", "x": 11, "y": 113}, {"label": word("points"), "x": 25, "y": 115, "ramp": "paper", "level": 5}, {"label": short_number(spec.get("points", 3)), "x": 82, "y": 115, "ramp": "gold", "level": 4, "align": "right"}]
-    _fill(items, 51, _push(kit, name, "reset", word("reset"), "left", 3, spec), 3)
+    widgets += [{"card": [6, 112, 82, 12], "face": "locked"}, {"icon": "gem", "x": 11, "y": 113}, {"label": word("points"), "x": 25, "y": 114, "ramp": "paper", "level": 5}, {"label": short_number(spec.get("points", 3)), "x": 82, "y": 114, "ramp": "gold", "level": 4, "align": "right"}]
+    widgets.append({"push": [115, 112, 53, 12], "icon": "left", "text": word("reset")})
+    for slot in (51, 52, 53):
+        items[str(slot)] = _ghost(kit, f"{name}_reset", word("reset"))
     return 6, widgets, items, "Skill Tree"
 
 
@@ -364,14 +371,13 @@ def crate(kit, name, spec):
     if len(reel) != 7 or len(prizes) > 7:
         raise ValueError("a crate has a reel of 7 and up to 7 prizes")
     won = reel[3][1]
-    widgets = [{"card": [6, 20, 164, 46], "face": "locked"}, {"rays": [61, 23, 54, 40], "ramp": frames.RARITY[won]}, *({"slots": [i + 1, 1, 1, 1], "state": rare} for i, (_, rare) in enumerate(reel)), {"card": [76, 32, 24, 24], "mark": "gold"}, {"slots": [4, 1, 1, 1], "state": won},
-               {"icon": "arrow_down", "x": 84, "y": 22}, {"icon": "arrow_up", "x": 84, "y": 57}, {"card": [6, 68, 164, 36], "face": None}, {"label": word("prizes"), "x": 88, "y": 73, "align": "centre"}]
+    widgets = [{"card": [6, 20, 164, 46], "face": "locked"}, {"rays": [61, 23, 54, 40], "ramp": frames.RARITY[won]}, *({"slots": [i + 1, 1, 1, 1], "state": rare} for i, (_, rare) in enumerate(reel)), {"card": [78, 32, 20, 24], "mark": "gold"}, {"slots": [4, 1, 1, 1], "state": won},
+               {"icon": "arrow_down", "x": 84, "y": 22}, {"icon": "arrow_up", "x": 84, "y": 57}, {"card": [6, 68, 164, 19], "face": None}, {"label": word("prizes"), "x": 88, "y": 74, "align": "centre"}]      # it ends above the prizes, which stand in row 4
     items = {str(9 + 1 + i): item for i, (item, _) in enumerate(reel)}
     left = 1 + (7 - len(prizes)) // 2
     for i, (item, rare) in enumerate(prizes):
         widgets.append({"slots": [left + i, 4, 1, 1], "state": rare}), items.update({str(36 + left + i): item})
-    widgets[-len(prizes) - 2]["card"] = [6, 68, 164, 40]
-    widgets += [{"icon": "chest", "size": 24, "x": 14, "y": 102}, {"icon": "key", "x": 128, "y": 112}, *([{"label": word("keys"), "x": 141, "y": 113}] if len(str(spec.get("keys", 2))) < 2 else []), {"label": short_number(spec.get("keys", 2)), "x": 167, "y": 113, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}]
+    widgets += [{"icon": "key", "x": 128, "y": 112}, *([{"label": word("keys"), "x": 141, "y": 113}] if len(str(spec.get("keys", 2))) < 2 else []), {"label": short_number(spec.get("keys", 2)), "x": 167, "y": 113, "align": "right", "ramp": "gold" if spec["_body"] == "deep" else "autumn", "level": 4 if spec["_body"] == "deep" else 1}]
     _fill(items, 45 + 3, _push(kit, name, "open", word("open"), "key", 3, spec), 3)
     return 6, widgets, items, "Crate"
 
@@ -393,7 +399,7 @@ def quests(kit, name, spec):
         widgets += [{"card": [6, 36 + 18 * i, 86 if i == at else 82, 17], "face": "accent" if i == at else None}, {"icon": q.get("icon", "quest"), "x": 10, "y": 40 + 18 * i}, {"label": _short(both(q["name"]), 64, f"quest {i + 1}"), "x": 23, "y": 41 + 18 * i, **({"ramp": "paper", "level": 5} if i == at else {})}]
         for c in range(5):
             items[str(9 * (i + 1) + c)] = _ghost(kit, f"{name}_quest{i}", both(q["name"]), both(q.get("text")))
-    widgets += [{"card": [92, 36, 78, 70]}, {"paragraph": both(here.get("text", "")), "x": 98, "y": 42, "width": 68, "lines": 3 if here.get("rewards") else 5}, {"bar": [97, 74, 40, 9], "fill": here.get("share", 0), "ramp": "leaf"}, {"label": here.get("count", ""), "x": 165, "y": 75, "align": "right"}]
+    widgets += [{"card": [92, 36, 78, 51 if here.get("rewards") else 70]}, {"paragraph": both(here.get("text", "")), "x": 98, "y": 42, "width": 68, "lines": 3 if here.get("rewards") else 5}, {"bar": [97, 74, 40, 9], "fill": here.get("share", 0), "ramp": "leaf"}, {"label": here.get("count", ""), "x": 165, "y": 75, "align": "right"}]
     for i, reward in enumerate(here.get("rewards", [])[:3]):
         widgets.append({"slots": [5 + i, 4, 1, 1], "state": "accent"}), items.update({str(36 + 5 + i): reward})
     _fill(items, 45 + 5, _push(kit, name, "claim", word("claim"), "check", 3, spec), 3)

@@ -165,7 +165,9 @@ what to copy when you write a boss by hand:
 2. **Base entity.** Iron golem with `Damage: 0`, AI cleared, then only `movewithindistanceoftarget` and `lookattarget`: all damage comes from skills.
 3. **One skill at a time.** `~onTimer:10` calls one `randomskill`. Every skill has the condition `offgcd`, a distance and an own cooldown, and starts with
    `gcd{ticks=length + pause}`. `randomskill` leaves out what is not ready.
-4. **Lock.** `look @target`, then `aura{...;components=[ - stun{facing=false} ]}` for the length of the clip. An aura ends by itself, `setai{ai=false}` does not.
+4. **Lock.** `look{force=true;immediately=true} @target` first, then `aura{...;components=[ - stun{facing=false} ]}` for the length of the clip: a walking mob
+   faces its path, 20 to 50 degrees beside the player, and the aura holds whatever is left of that. Without `force=true` 6 of 27 casts started by a command
+   had the mark beside the player, up to 34 degrees; with it none of 27. An aura ends by itself, `setai{ai=false}` does not.
 5. **Mark on the ground.** A hidden mob per size with a flat model whose red floor fills up in one second. It removes itself with `remove{delay=N} ~onSpawn`,
    so nothing stays behind when the boss dies in the middle of a cast. It needs `cullconfig{blockedcull=false}`: ModelEngine hides models that lie behind
    blocks, and a flat mark on the floor counts as behind the floor.
@@ -224,8 +226,16 @@ Several hits less than half a second apart need `ignoreinvulnerability=true;prev
 2. Start the server, read `mythic_kit.py log logs/latest.log`: nothing that is yours.
 3. Survival mode, not creative: creative players are not targeted. `/mm mobs spawn Name`, then stand still, step aside, run away.
 4. One skill alone: a copy of the mob with `- skill{s=Name_Slam} @target ~onSignal:slam`, then `/mm signal <uuid> slam`. `/mm test cast Name_Slam` casts it from you.
-5. Count what stays: `/execute if entity @e[type=armor_stand]` after a fight, and after killing the boss in the middle of a skill.
-6. Items: `/mm items give`, `/mi give TYPE ID`, `/nexo give`. Look at them in hand, on the ground and in the inventory; place and break furniture.
+5. Damage in numbers: a survival player without armour, `gamerule natural_health_regeneration false`, more health than the whole skill takes. Four ways to
+   measure nonsense, all of them happened here:
+   - `effect clear` in the same tick as `effect give ... instant_health` removes the healing before it works. Wait, then read the health.
+   - The player dies in the middle and comes back with full health. The sum is negative or far too small.
+   - The player stands at the edge of a zone and the boss takes a small step before the cast. Log the distance on the tick of the hit. In the pack the zones
+     begin and end 0.3 (half a player) outside the numbers of `boss.json`. Keep another 0.3 from that edge: within 0.05 blocks of the inner edge of a
+     `@PlayersInRing` the same cast at the same place hit twice and missed twice. The reason is not known.
+   - A headless bot is not moved by a push, a real player is and may leave the next zone. The number of a bot is the most a skill can take.
+6. Count what stays: `/execute if entity @e[type=armor_stand]` after a fight, and after killing the boss in the middle of a skill.
+7. Items: `/mm items give`, `/mi give TYPE ID`, `/nexo give`. Look at them in hand, on the ground and in the inventory; place and break furniture.
 
 ## Rules
 

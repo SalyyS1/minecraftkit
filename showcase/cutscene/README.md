@@ -33,6 +33,8 @@ After the scene the boss only stands there (`"stay": true` in `boss.json`), unti
 "finish": ["summon minecraft:ravager ^ ^ ^-2"]
 ```
 
+A boss from a plugin works the same way, here one of BossStage: `"finish": ["execute positioned ^ ^ ^-2 run boss spawn boss_beast"]`. The script writes commands of plugins so that the pack also loads without the plugin, and `check` names them.
+
 ## Make your own
 
 You need Python 3.10 or newer with numpy and Pillow, and a clone of the kit:

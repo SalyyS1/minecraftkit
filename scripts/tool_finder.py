@@ -18,7 +18,7 @@ from typing import Any, Iterable
 # tool name: what people say when they need it, separated by commas.
 KEYWORDS: dict[str, str] = {
     # look things up
-    "mc_route_skill": "where do i start, which skill, which guide, not sure how to begin, bắt đầu từ đâu, nên dùng gì, hướng dẫn nào",
+    "mc_route_skill": "background music, add music, music for my spawn, own sounds, nhạc nền, thêm nhạc, thêm âm thanh, where do i start, which skill, which guide, not sure how to begin, bắt đầu từ đâu, nên dùng gì, hướng dẫn nào",
     "mc_version_capabilities": "minecraft version, java version, which java, pack format number, protocol number, latest version, phiên bản, bản mới nhất, java mấy, cần java nào",
     "mc_search_api": "api, method name, function of plugin, does this method exist, event name, class name, find a method, tìm hàm, tên hàm, tên class, gọi api",
     "mc_inspect_type": "methods of a class, signature, constructor, class details, xem class, chi tiết class",
@@ -84,7 +84,7 @@ KEYWORDS: dict[str, str] = {
     "mc_ops_plan_proxy_migration": "move from bungeecord to velocity, waterfall to velocity, chuyển sang velocity, chuyển bungee",
     # crashes and lag
     "mc_diagnose_crash_report": "crash, crashed, crash report, game closes, game crashes, server crashed, exit code, crash game, bị crash, văng game, bị văng, game tự tắt, sập server, server bị sập",
-    "mc_diagnose_server_log": "latest.log, error in console, red text in console, stack trace, exception, plugin error, server does not start, could not load plugin, lỗi console, log lỗi, chữ đỏ, server không khởi động, server không chạy, không mở được server",
+    "mc_diagnose_server_log": "latest.log, error in console, red text in console, stack trace, exception, plugin error, server does not start, could not load plugin, lỗi console, log lỗi, đọc log, chữ đỏ, lỗi đỏ, dòng đỏ, báo đỏ, bị lỗi, lỗi rồi, server lỗi, lỗi server, plugin lỗi, lỗi plugin, server is broken, server has errors, read my log, pasted log, server không khởi động, server không chạy, không mở được server",
     "mc_ops_diagnose_spark_binary": "sparkprofile file, spark profile file, spark report, lag, lagging, tps, low tps, why is my server slow, giật lag, server lag, bị lag, tụt tps, file spark",
     "mc_ops_audit_spark_profile": "spark summary, timings, lag, tps, mspt, slow server, tick time, server giật, kết quả spark",
     "mc_audit_spark_flamegraph": "flamegraph, collapsed stacks, what uses tick time, call tree",

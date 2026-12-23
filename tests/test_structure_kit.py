@@ -4,6 +4,7 @@ import contextlib
 import gzip
 import io
 import json
+import math
 import re
 import sys
 import tempfile
@@ -203,6 +204,73 @@ class AssemblyTest(unittest.TestCase):
         lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/l[0-9a-f]{8}\.", k))
         self.assertIn("if block ^-1 ^1 ^-2 minecraft:lever[powered=true] if block ^0 ^1 ^-2 minecraft:lever[powered=false]", lines)
         self.assertEqual(2, lines.count(" run fill "))
+
+    def test_door_lock_finds_its_levers_in_all_four_turns(self):
+        """Turns the template like the game does and follows the ^ ^ ^ numbers of the lock from its marker."""
+        m = hut().m
+        m.set(-1, 6, -2, "lever[face=wall,facing=south]")
+        m.set(1, 6, -1, "lever[face=wall,facing=west]")
+        sk.lock(m, 0, 5, 0, [(-1, 6, -2), (1, 6, -1)], "01", (0, 5, 3, 1, 6, 3), "bricks")
+        files = kit_with([sk.Piece("door", m, feet=5)]).files()
+        body = read(files["data/test/structure/spot/door.nbt"])
+        lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/l[0-9a-f]{8}\.", k))
+        number = r"\^(-?[\d.]+)"
+        levers = [tuple(map(float, v)) for v in re.findall(rf"if block {number} {number} {number} minecraft:lever", lines)]
+        corners = [tuple(map(float, v)) for v in re.findall(rf"run fill {number} {number} {number} {number} {number} {number} air", lines)]
+        marker = next(e for e in body["entities"] if "test.lock" in e["nbt"]["Tags"])
+        for turn in range(4):
+            with self.subTest(turn=turn):
+                def spin(x, z, times=turn):                                    # around the middle of the block at 0 0
+                    x, z = sk._spin(x - .5, z - .5, times)
+                    return x + .5, z + .5
+                there = {}
+                for b in body["blocks"]:
+                    x, z = spin(b["pos"][0] + .5, b["pos"][2] + .5)
+                    there[(math.floor(x), b["pos"][1], math.floor(z))] = body["palette"][b["state"]]["Name"]
+                (x, z), y, yaw = spin(marker["pos"][0], marker["pos"][2]), marker["pos"][1], math.radians(marker["nbt"]["Rotation"][0] + 90 * turn)
+                def at(left, up, ahead):
+                    return math.floor(x + left * math.cos(yaw) - ahead * math.sin(yaw)), math.floor(y + up), math.floor(z + left * math.sin(yaw) + ahead * math.cos(yaw))
+                self.assertEqual(["minecraft:lever"] * 2, [there[at(*v)] for v in levers])
+                self.assertEqual(["minecraft:bricks"] * 4, [there[at(*v[i:i + 3])] for v in corners for i in (0, 3)])
+
+
+class WildPlacesTest(unittest.TestCase):
+    """What a player needs in showcase/wild: levers he can see and reach, a clue that is true, traders he can talk to."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.kit = sk.load(ROOT / "showcase/wild/places.py")
+
+    def test_levers_are_in_sight_on_the_way_in_and_free_to_stand_at(self):
+        for hall in self.kit.places["river_shrine"].pools["hall"]:
+            (lock,), m = hall.m.locks.values(), hall.m
+            for dx, dy, dz in lock["levers"]:
+                x, y, z = dx, hall.feet + dy, -4 + dz                          # the marker of the lock stands at 0, feet, -4
+                self.assertEqual("lever", m.name(x, y, z), hall.name)
+                for step in (1, 2):
+                    self.assertEqual(["air", "air"], [m.name(x, hall.feet + h, z + step) if m.name(x, hall.feet + h, z + step) != "moss_carpet" else "air" for h in (0, 1)], hall.name)
+                for back in range(5, -1, -1):                                  # on the way from the entrance to the middle
+                    for t in range(1, 60):
+                        p = [round(a + (b - a) * t / 60) for a, b in zip((0, hall.feet + 1.12, back), (x, y, z + .3))]
+                        self.assertFalse(mb.is_full(m.name(*p)), f"{hall.name}: {m.name(*p)} at {p} hides the lever at {x} {y} {z}")
+
+    def test_the_book_beside_the_hall_names_the_right_levers(self):
+        pools = self.kit.places["river_shrine"].pools
+        for hall in pools["hall"]:
+            (lock,) = hall.m.locks.values()
+            (log,) = pools["log_" + hall.name[-1]]
+            self.assertIn(f"log_{hall.name[-1]}", [d["@pool"] for d in hall.m.data.values() if "@pool" in d])
+            page = next(json.dumps(d, ensure_ascii=False, default=str) for d in log.m.data.values() if "Book" in d)
+            pull, leave = re.search(r"pull ([^.]*?)leave ([^.]*)\.", page).groups()
+            for i, right in enumerate(lock["right"], 1):
+                self.assertIn(str(i), pull if right == "1" else leave, log.name)
+
+    def test_traders_stay_within_reach_of_the_customer(self):
+        for piece in self.kit.places["traders_camp"].pools["maps"] + self.kit.places["traders_camp"].pools["plots"]:
+            for x, y, z, _yaw, kind, _tags in piece.m.entities:
+                if kind == "wandering_trader":
+                    around = [piece.m.name(x + a, y, z + b) for a, b in ((-1, 0), (1, 0), (0, 1))]
+                    self.assertEqual(["spruce_fence_gate"] * 3, around, piece.name)
 
 
 class ToolTest(unittest.TestCase):

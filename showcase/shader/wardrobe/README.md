@@ -27,8 +27,10 @@ The row at the bottom of the menu: surprise me, swap both colours, three ready l
 - The clothes are items in the four armour slots. They protect nothing.
 - A slot with real armour keeps its armour and its look. Clothes fill the empty slots only.
 - With "wear over armour" the real armour stays in its slot with its protection, enchantments and wear, and only looks like the clothes.
-  Turn it off **before** you store, trade or drop the armour, or the piece keeps the look. The data pack gives the vanilla look back to
-  every vanilla piece. Dyed leather and armour that already has a look of its own (from another plugin) is left alone.
+  This works for vanilla armour, dyed leather and armour with a look of its own from a resource pack.
+- The piece gets its own look back by itself when you turn the option off, take the armour off, drop it or die.
+- Elytra, carved pumpkins and heads are not covered. The tip of the button in the menu says which slot that is.
+- Before you delete the data pack run `/function wardrobe:remove` while everybody is online. Armour of players who are offline keeps the clothes.
 - Trims stay visible over the clothes.
 - Clothes vanish on death and come back a second later. Clothes that somebody moves into the inventory or drops are removed.
 - To put real armour on: hold it and right-click, or take the clothes off first.

@@ -601,6 +601,32 @@ dependencies:
         self.assertIn("java_bytecode_mismatch", cats)
         self.assertIn("com.acme.rpg.DungeonListener.onAsyncTick(DungeonListener.java:142)", diag["suspect_plugin_frames"])
 
+    def test_log_tool_says_the_same_as_the_server_check(self) -> None:
+        import server_setup
+        log = [
+            "[19:02:12 ERROR]: [ModernPluginLoadingStrategy] Could not load 'plugins/ShopGUIPlus-1.106.1.jar' in folder 'plugins'",
+            "org.bukkit.plugin.UnknownDependencyException: Unknown/missing dependency plugins: [Vault]. Please download and install these plugins to run 'ShopGUIPlus'.",
+            "[19:02:23 WARN]: [MythicMobs] \u2717 Configuration Error in Mechanic CustomMechanic:NULL",
+            "[19:02:23 WARN]: [MythicMobs] --| Skill: Slam | File: plugins/MythicMobs/packs/Hell/Skills/lord.yml",
+            "[19:02:23 WARN]: [MythicMobs] --| Error Message: Failed to load custom mechanic DAMGE",
+            "[19:05:45 ERROR]: Could not pass event PlayerJoinEvent to JoinTitle v1.4.2",
+            'java.lang.NullPointerException: Cannot invoke "String.length()" because "title" is null',
+            "\tat JoinTitle.jar/com.example.jointitle.JoinListener.onJoin(JoinListener.java:41) ~[JoinTitle.jar:?]",
+            "[19:07:02 WARN]: Can't keep up! Is the server overloaded? Running 5210ms or 104 ticks behind",
+        ]
+        diag, error = self.call_tool("mc_diagnose_server_log", {"log_text": "\n".join(log)})
+        self.assertFalse(error)
+        self.assertEqual([d["summary"] for d in diag["diagnoses"]], [f.title for f in server_setup.read_log("\n".join(log))])
+        by_category = {d["category"]: d for d in diag["diagnoses"]}
+        self.assertEqual(set(by_category), {"missing_dependency", "plugin_event_error", "mythic_config_error", "tick_stall_or_blocking_io"})
+        self.assertEqual(by_category["tick_stall_or_blocking_io"]["severity"], "info")
+        self.assertEqual(by_category["tick_stall_or_blocking_io"]["suspect_plugin_frames"], [])
+        self.assertIn("jointitle", by_category["plugin_event_error"]["suspect_plugin_frames"][0])
+        # an old check of this tool also blames only the trace of its own error
+        mixed = "\n".join([*log, "[19:08:00 WARN]: resource-pack-id missing, using default of dc360582-1d40-3db3-bbeb-19a943216481"])
+        diag, _ = self.call_tool("mc_diagnose_server_log", {"log_text": mixed})
+        self.assertEqual(next(d for d in diag["diagnoses"] if "resource_pack_id" in d["category"])["suspect_plugin_frames"], [])
+
     def test_mc_audit_paper_plugin_yml_catches_float_truncation_legacy_keys_and_graph_conflicts(self) -> None:
         broken_paper_yml = """
 name: Bad Plugin Name
@@ -1338,7 +1364,7 @@ dependencies:
         ):
             self.assertIn(expected, codes)
         self.assertEqual(res["sarif_report"]["version"], "2.1.0")
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.1.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.2.0")
 
         # Clean bounded RegistryFriendlyByteBuf codec with exact field wire math
         clean_codec = "\n".join([
@@ -1515,7 +1541,7 @@ dependencies:
             "CHUNK-IO-008",
         ):
             self.assertIn(expected, codes)
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.1.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.2.0")
 
         # Healthy sub-critical LZ4 async pipeline passes cleanly
         clean_src = "\n".join([

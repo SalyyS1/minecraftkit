@@ -3,7 +3,7 @@
   "skill": "mc-core",
   "title": {
     "en": "Petal Rush: a whole server that is one game",
-    "vi": "Petal Rush: cả máy chủ là một trò chơi"
+    "vi": "Petal Rush: cả server là một trò chơi"
   },
   "tagline": {
     "en": "Gather blossoms against your friends and a cheeky fox. One file, no Paper, no plugins.",
@@ -11,18 +11,18 @@
   },
   "what": {
     "en": "The wind has scattered Mira's blossoms over the spring island, and you have 90 seconds to gather the most. It is a complete round-based game with lobby, countdown, winner and reset, written with Minestom, a library for servers without vanilla Minecraft inside. The map, resource packs, dialog look and screen effects of the other showcases run on it unchanged.",
-    "vi": "Gió cuốn hoa của Mira bay khắp đảo mùa xuân, và bạn có 90 giây để nhặt được nhiều nhất. Đây là một minigame hoàn chỉnh, có sảnh chờ, đếm ngược, công bố người thắng rồi tự chơi lại, viết bằng Minestom, thư viện làm máy chủ không có sẵn luật chơi vanilla. Map, resource pack, kiểu hội thoại và hiệu ứng màn hình của các showcase khác chạy trên đó mà không phải sửa gì."
+    "vi": "Gió cuốn hoa của Mira bay khắp đảo mùa xuân, và bạn có 90 giây để nhặt được nhiều nhất. Đây là một minigame hoàn chỉnh, có sảnh chờ, đếm ngược, công bố người thắng rồi tự chơi lại, viết bằng Minestom, thư viện làm server không có sẵn luật chơi vanilla. Map, resource pack, kiểu hội thoại và hiệu ứng màn hình của các showcase khác chạy trên đó mà không phải sửa gì."
   },
   "prompt": {
     "en": "Use mc-core to make a small Minestom server for 1.21.11: a round-based blossom hunt for 1 to 8 players on our spring island.",
-    "vi": "Dùng mc-core làm một máy chủ Minestom nhỏ cho 1.21.11: minigame nhặt hoa theo vòng cho 1 đến 8 người trên đảo mùa xuân."
+    "vi": "Dùng mc-core làm một server Minestom nhỏ cho 1.21.11: minigame nhặt hoa theo vòng cho 1 đến 8 người trên đảo mùa xuân."
   },
   "files": [
     {
       "file": "PetalRush-1.0.0.jar",
       "label": {
         "en": "The server, ready to run (Java 25)",
-        "vi": "Máy chủ chạy được ngay (Java 25)"
+        "vi": "Server chạy được ngay (Java 25)"
       },
       "size": "10 MB",
       "url": "https://github.com/SalyyS1/minecraftkit/releases/download/v13.0.0/PetalRush-1.0.0.jar"
@@ -39,6 +39,7 @@
   "media": [
     {
       "file": "media/minestom/clip.mp4",
+      "poster": "media/minestom/play.webp",
       "alt": {
         "en": "Countdown, a round on the plaza, and the winner",
         "vi": "Đếm ngược, một vòng chơi ở quảng trường và người thắng"

@@ -40,7 +40,7 @@ Each skill has a finished example with downloads and source.
 | `mc-model` | Blockbench models and animation | [Five animated models](https://salyys1.github.io/minecraftkit/model.html) |
 | `mc-pack` | Textures, item models, fonts, recipes, loot | [Four Seasons Pack](https://salyys1.github.io/minecraftkit/pack.html) |
 | `mc-rpg` | Classes, combat, quests, bosses | [SeasonBlades and SeasonQuests](https://salyys1.github.io/minecraftkit/rpg.html) |
-| `mc-mythic` | Configs for MythicMobs, ModelEngine, MMOItems, Crucible and Nexo: write, check, repair | [Guide to the Mythic family](https://github.com/SalyyS1/minecraftkit/blob/main/references/mythic-suite.md) |
+| `mc-mythic` | Configs for MythicMobs, ModelEngine, MMOItems, Crucible and Nexo: write, check, repair | [Five bosses for MythicMobs and ModelEngine](https://salyys1.github.io/minecraftkit/mythic.html) |
 | `mc-dialog` | Native menus and forms without a mod | [Four Seasons Dialogs](https://salyys1.github.io/minecraftkit/dialog.html) |
 | `mc-build` | Plugin projects that build, test and ship | [Paper plugin template](https://salyys1.github.io/minecraftkit/build.html) |
 | `mc-core` | Platforms, versions and loaders | [SeasonCore: one feature, three platforms](https://salyys1.github.io/minecraftkit/core.html) |
@@ -54,6 +54,17 @@ Each skill has a finished example with downloads and source.
 | `mc-suite` | Seven companion command-line tools in one run | [Season Pipeline](https://salyys1.github.io/minecraftkit/suite.html) |
 
 In Claude Code the same routes exist as commands, for example `/mc:map`.
+
+## More made with the kit
+
+- [Five boss fights and a slime king](https://salyys1.github.io/minecraftkit/bosses.html), with the plugin that runs them
+- [Nine living skies](https://salyys1.github.io/minecraftkit/sky.html) that change on one command, without a mod or shader
+- [Weapons that move in the hand, and a crate that bursts open](https://salyys1.github.io/minecraftkit/hands.html)
+- [Six kill effects](https://salyys1.github.io/minecraftkit/kills.html), one of them a giant cat
+- [Cutscenes](https://salyys1.github.io/minecraftkit/cutscene.html): a flight over the spawn and a boss entrance
+- [Wild structures](https://salyys1.github.io/minecraftkit/wild.html) that generate by themselves in new land
+- [Minimap, waypoints and a wardrobe](https://salyys1.github.io/minecraftkit/hud.html) for players without mods
+- [A pixel interface](https://salyys1.github.io/minecraftkit/interface.html) for the ESC screen, menus and HUD, and [Moc](https://salyys1.github.io/minecraftkit/font.html), its own font
 
 ## MCP tools
 

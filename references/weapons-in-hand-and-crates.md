@@ -35,7 +35,7 @@ The smallest weapon is `{"id": "pistol", "kind": "gun"}`. Everything else has a 
 
 For all: `name` {"en", "vi"}, `color` of the name, `lore` (a text, {"en", "vi"} or a list of these, stands above the help lines), `model`, `scale`, `sounds` {scene: [[tick, sound, volume, pitch]]}, `feed` (an item that a reload uses up, for
 example "iron_nugget"), `recolour` [["7f2d28", "2c5a8c"]] moves one colour of the model to another and keeps light and shade, `hud` false,
-`give` {component: value} for anything else. Sneak and left click plays `inspect`. `"marker": false` at the top switches the hit mark off.
+`give` {component: value} for anything else. Sneak and left click plays `inspect`; with blow weapons not before two seconds after the last blow, so nobody admires his dagger in a fight. `"marker": false` at the top switches the hit mark off.
 
 A wish without a finished model ("a katana"): `{"id": "katana", "kind": "melee", "model": "hands_daggers.bbmodel"}` works at once with a borrowed
 body. Say so to the user, and offer to draw the real one: see "Making a model". Without `model` the script lists what fits the kind.
@@ -77,7 +77,7 @@ modifier with a score writes the number. Reload, draw and inspect are driven by 
 uses `using_item` + `use_duration`, which the client counts alone, so it starts without any delay.
 
 - `"hand_animation_on_swap": false` in the item file. Without it the hand dips at every single frame.
-- The number is on the item, so a weapon that is put away in mid-reload would keep that pose. The kit resets it when another item comes into the hand.
+- The number is on the item, so a weapon that is put away in mid-reload would keep that pose. The kit sets it to -1 when another item comes into the hand. Below 0 the item shows the first picture of `draw`.
 - The load is float 1 of the same component: it is dropped, traded and stored together with the item. The durability bar shows it too.
 - Faces that look away from the eye are left out of first-person models. That saves about half of all faces.
 - Other players see no gloves (`fp_*` bones are left out), but blows and shots move for them as well.
@@ -121,7 +121,7 @@ Rhythm that reads well at 20 frames a second:
 
 What makes it fair:
 1. Key away, draw, and a note (score `owed`) in one function. Nothing can come between.
-2. The note is paid 28 ticks after the prize has landed (`HOLD` in the script), so the player sees it before it is in his hand. If the show is gone (left, `/reload`, restart), it is paid as soon as the player is there. A dead player waits until he is alive, because items given to the dead are lost.
+2. The note is paid 40 ticks after the prize has landed (`HOLD` in the script), so the player sees it before it is in his hand. In the same tick the kit takes the picture and the name off the crate. If the show is gone (left, `/reload`, restart), it is paid as soon as the player is there. A dead player waits until he is alive, because items given to the dead are lost.
 3. `pay` clears the note **before** it gives. It is the only function that gives.
 4. The name and the rarity float above the prize; the winner gets no second line in the action bar or the chat. The others read the announcement.
 5. The preview (sneak + right click, or left click on a station) prints the same numbers the draw uses.
@@ -141,9 +141,14 @@ Everybody near sees the scene; a data pack cannot show displays to one player on
 | The left arm hid the whole weapon | Handles belong beside or below the weapon, never on top. For a reload pass another elbow: `arms(c, left=(-62, -16, -2))` |
 | Lid and lock of the crate looked sheared | A display cannot shear: no uneven scale on a bone while its child is turned. Finish the squash one tick before the lid opens |
 | The beam looked like yellow planks | It was two units wide, opaque, one flat colour, and stood for two seconds in a flat yellow lid. Now: streaks one unit wide, pale at the foot (`shine`, not tinted), broken into single pixels at the top, over after 0.6 seconds, and the chest has real walls and a dark floor. Displays cannot fade: let the foot vanish first, then the beam, then the last pixels |
-| The won halberd covered its own prize scene | Paid in the tick of the landing, it jumped into the empty hand and played its draw scene. Pay later |
+| The rays around the prize looked like loose sticks | Same fault, and two more. Solid pixels: item textures may be half transparent, so paint light with alpha 40 to 220. Mustard instead of gold: the game darkens upright faces to about three quarters, glowing ones too. Model such a plane lying back by 50 degrees (`rot=("x", 50)`) and set the bone upright again with -50: the game takes it for an upper side |
+| White crosses lay over the name of the prize | `firework` particles are large. `end_rod`, few and slow, out of the open chest, stay small |
+| The won halberd covered its own prize scene | Paid in the tick of the landing, it jumped into the empty hand and played its draw scene. Pay later, and let the prize leap towards the player and vanish in that very tick; if it stays, the weapon and its name are on the screen twice |
 | White sheets across the screen at a shot | It was the arrow, half a block from the eye and lying sideways. `execute summon` tells all clients about the entity **before** the function sets its motion. Put `Motion`, `Rotation` and `Owner` into the summon itself (a macro line), two blocks ahead. `Rotation` of an arrow is minus yaw, minus pitch of the shooter |
 | Bolts flew through somebody who stood close | An arrow that starts inside a body misses it. The kit starts it before the first body or block |
+| The weapon popped up, vanished, and only then was drawn | The client shows a new slot at once, the server's first frame arrives a tick or more later. What waits in the bag must already be the first picture of `draw`, not the resting pose |
+| The flying lock hid the burst | At the loudest moment nothing may cross the middle of the picture. Lids, locks and splinters fly to the sides |
+| Slot pictures were darker in the game than in the drawing | A 3D model in a slot is shaded like a block. `"gui_light": "front"` in the slot model lights the side one sees; the kit writes it |
 | Item names were aqua whatever the rarity said | The game lifts the rarity of everything enchanted. Give `item_name` its own `color` |
 | Rows of the chances dialog were ragged | A dialog centres each line. The kit ends each line with more spaces than fit: the game cuts at the border, all lines are equally wide. Numbers are lined up with spaces of 4 and bold spaces of 5 pixels |
 | For other players the couched lance pointed sideways | In third person the game turns what looks along +Y of the hand to the front. The kit keeps two views: upright at rest, `ahead` while the button is held |
@@ -156,7 +161,8 @@ Everybody near sees the scene; a data pack cannot show displays to one player on
 2. `/tick rate 5` shows every frame; the client follows. Good for films as well: record, then play four times faster.
 3. Crate: open; open and sneak; open and `/reload`; open and leave, then come back. Count the items each time, `/scoreboard players get NAME crate.owed` must be 0 afterwards.
 4. For pictures and films: a data pack with only `"filter": {"block": [{"namespace": "minecraft", "path": "advancement/.*"}]}` in its `pack.mcmeta` keeps
-   advancement and recipe messages away. `/xp set NAME 0 levels`. After mounting wait three seconds until the dismount line has gone.
+   advancement and recipe messages away; `gamerule show_advancement_messages false` alone leaves the pop-ups. Wait 20 seconds after joining for the chat lines, three after mounting for the dismount line.
+   Start the recorder first and act when its file grows, or the draw scene is missing. Move old targets below the ground before `/kill`: no white puffs.
 5. Second player beside you: does he see the blows, and no gloves?
 
 Cost: a scene sends the held item once a tick to its holder and to everybody who sees him, by our count of its fields under 1 KB each (not measured on the wire). At rest nothing is sent. Reloads of 2 seconds are harmless; do not make an endless idle film this way.

@@ -38,6 +38,7 @@
  "media": [
   {
    "file": "media/nms/clip.mp4",
+   "poster": "media/nms/winter.webp",
    "alt": {
     "en": "Colours spread chunk by chunk, for one player",
     "vi": "Màu lan dần theo từng chunk, chỉ với một người chơi"

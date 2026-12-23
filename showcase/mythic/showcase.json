@@ -47,8 +47,8 @@
   {
    "file": "media/mythic/lance.webp",
    "alt": {
-    "en": "Orzhakar aims his lightning lance along the red strip",
-    "vi": "Orzhakar nhắm thương sét dọc theo vệt đỏ"
+    "en": "Orzhakar's lightning lance shoots out along the red strip",
+    "vi": "Thương sét của Orzhakar phóng dọc theo vệt đỏ"
    }
   }
  ],
@@ -79,16 +79,18 @@
  "tested": {
   "en": [
    "Private test server, Paper 1.21.11: MythicMobs Premium 5.14.1 and ModelEngine R4.2.0 load all five bosses without one complaint about our files.",
-   "All 30 skills cast against a survival player run by a bot. The damage the player really lost was compared with the number in the boss file.",
+   "All 30 skills measured in one run against a survival player run by a bot, hit by hit: the health lost equals the number in the boss file every time. The table is in the source folder.",
    "The edges of the zones measured: half a block inside hurts, half a block outside does not, for circle, ring, cone and lane.",
+   "The turn to the player before a skill: Red Light, 27 casts started as it set off or walked, and the floor mark pointed at the player every time.",
    "Every boss spawned, changed form (untouchable meanwhile), killed, loot dropped. No mark was left on the ground after any skill.",
    "MMOItems 6.10.1 with MythicLib 1.7.1, MythicCrucible 5.13.1 and Nexo 1.28: weapons with our item models, a Mythic skill cast through an item ability, a crafting station, furniture, and one merged resource pack.",
    "The checker read the 568 examples of the official wiki and the example files of the plugins, to find and remove false alarms."
   ],
   "vi": [
    "Server thử riêng chạy Paper 1.21.11: MythicMobs Premium 5.14.1 và ModelEngine R4.2.0 nạp cả năm con boss, không một dòng báo lỗi nào về file của bộ kit.",
-   "Cho ra đủ 30 skill lên một người chơi sinh tồn do bot điều khiển, rồi so lượng máu thật sự mất với con số trong file boss.",
+   "Đo cả 30 chiêu trong một lần chạy, trên một người chơi sinh tồn do bot điều khiển, tính từng đòn một: lượng máu mất lần nào cũng đúng bằng con số trong file boss. Bảng số liệu nằm trong thư mục nguồn.",
    "Đo mép vùng đánh: lọt vào nửa block thì trúng, đứng ngoài nửa block thì không, với cả hình tròn, vòng khuyên, hình quạt và làn thẳng.",
+   "Động tác quay về phía người chơi trước khi ra chiêu: cho Red Light ra chiêu 27 lần lúc vừa cất bước hoặc đang đi, lần nào vệt báo dưới đất cũng chỉ đúng người chơi.",
    "Con nào cũng được gọi ra, cho biến hình (trong lúc đó không đánh được), hạ gục và rơi đồ. Không skill nào để sót vệt báo trên đất.",
    "MMOItems 6.10.1 với MythicLib 1.7.1, MythicCrucible 5.13.1 và Nexo 1.28: vũ khí mang đúng model của bộ kit, vật phẩm gọi được skill Mythic, bàn chế tạo, nội thất, và một resource pack đã gộp chung.",
    "Công cụ kiểm tra đã đọc thử 568 ví dụ trên wiki chính thức cùng các file mẫu của plugin để tìm và loại bỏ báo động giả."
@@ -96,7 +98,8 @@
  },
  "limits": {
   "en": [
-   "For four of 25 logged skills the measured damage did not match the plan: Midnight Bell, Bronze War Drum, Lightning Lance and Skyfall Dive. Try these first on your server.",
+   "The damage was measured without armour, with the player held in place. In a real fight armour lowers it. A hit may throw you out of the next zone; how far was not measured.",
+   "Right on the inner edge of a ring a hit sometimes misses: within 0.05 blocks of it, 3 of 10 casts did. We have not found the reason.",
    "You need your own licences of the plugins. Nothing of them is in the download.",
    "Not tried with several players in one fight, with other versions of the plugins, or on Folia.",
    "The bosses need flat ground. On stairs the flat marks sink into the blocks.",
@@ -104,7 +107,8 @@
    "Configs for MythicHUD, MythicDungeons and MythicRPG are explained in the guide, not generated."
   ],
   "vi": [
-   "Bốn trên 25 chiêu có ghi số đo không khớp mức sát thương dự định: Chuông Nửa Đêm, Trống Đồng Xuất Trận, Thương Sét và Thiên Lôi Giáng. Hãy thử mấy chiêu này trước trên server của bạn.",
+   "Sát thương được đo khi người chơi không mặc giáp và bị giữ yên một chỗ. Đánh thật thì giáp sẽ giảm bớt. Đòn đầu có thể hất bạn văng khỏi vùng của đòn sau; chưa đo văng bao xa.",
+   "Đứng sát mép trong của vòng khuyên thì có lúc đòn đánh hụt: trong khoảng 0,05 block tính từ mép, 10 lần thử hụt 3. Chưa tìm ra lý do.",
    "Bạn phải tự có bản quyền các plugin. File tải về không chứa gì của chúng.",
    "Chưa thử với nhiều người chơi trong một trận, với phiên bản khác của plugin, hay trên Folia.",
    "Boss cần mặt đất phẳng. Trên bậc thang, vệt báo phẳng sẽ lún vào block.",

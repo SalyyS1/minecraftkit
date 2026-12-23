@@ -151,7 +151,55 @@ class PackTest(unittest.TestCase):
             for row in text.splitlines():
                 self.assertEqual("$(" in row, row.startswith("$"), f"{f.name}: {row[:80]}")
             for slot in re.findall(r"\$\((\w+)\)", text) if f.parent.name == "show" else ():
-                self.assertRegex(slot, r"^(g[0-4]|[hclf][0-2]|m\d+)$")
+                self.assertRegex(slot, r"^(g[0-4]|n[0-4]|[hclf][0-2]|m\d+)$")
+
+    def fn(self, name):
+        return (self.root / f"d/data/wardrobe/function/{name}.mcfunction").read_text()
+
+    def test_armour_with_its_own_look_is_covered_and_gets_it_back(self):
+        put, back = self.fn("over/put"), self.fn("over/back")
+        self.assertIn("wardrobe_over.equippable set from storage wardrobe:o e", put)
+        self.assertIn("wardrobe_over.dyed_color set from storage wardrobe:o i.", put)
+        self.assertLess(put.index("wardrobe_over.equippable set from storage wardrobe:o e"), put.index("function wardrobe:over/set"))
+        self.assertIn("e set from storage wardrobe:o i.components.\"minecraft:custom_data\".wardrobe_over.equippable", back)
+        self.assertIn("data remove storage wardrobe:o i.components.\"minecraft:custom_data\".wardrobe_over", back)
+        for p in ward.PARTS:                                         # neither a dye nor an own look keeps a piece from being covered
+            rows = [r for r in self.fn("dress").splitlines() if f"over/put {{p:\"{p}\"}}" in r]
+            self.assertEqual(len(rows), 1)
+            self.assertNotIn("dyed_color", rows[0])
+
+    def test_a_covered_piece_is_changed_by_single_commands(self):
+        for name in ("over/put", "over/back"):                       # a failure in between must leave the piece as it was
+            self.assertNotIn("item modify", self.fn(name))
+            self.assertNotIn("item replace", self.fn(name))
+        self.assertEqual(self.fn("over/set").count("\n"), 1)
+
+    def test_every_way_out_of_the_slot_is_watched(self):
+        self.assertRegex(self.fn("tick"), r"as @a\[scores=\{wardrobe\.over=1\}\] run function wardrobe:over/watch")
+        for why in ("died", "drop"):
+            self.assertIn(f"wardrobe.{why}=1..", self.fn("tick"))
+            self.assertIn(f"scoreboard players set @s wardrobe.{why} 0", self.fn("over/dropped"))
+            self.assertIn(f"scoreboard objectives remove wardrobe.{why}", self.fn("remove"))
+        for slot in [f"container.{i}" for i in range(36)] + ["weapon.offhand", "player.cursor"] + [f"player.crafting.{i}" for i in range(4)]:
+            self.assertIn(f"{{slot:\"{slot}\"}}", self.fn("over/loose"))
+        self.assertIn("as @e[type=item] if items entity @s contents", self.fn("over/find"))
+        self.assertIn("function wardrobe:over/find", self.fn("remove"))
+        for p in ward.PARTS:
+            self.assertIn(f"{{slot:\"armor.{p}\"}}", self.fn("over/worn"))
+
+    def test_the_menu_names_what_is_not_covered(self):
+        for p in ward.PARTS:
+            self.assertIn(ward.WORDS[p] + ": " + ward.WORDS["keeps"], self.fn("note"))
+        self.assertIn("function wardrobe:note", self.fn("draw"))
+        for page in ("skin", "top", "top_2"):
+            self.assertIn("$(n4)", self.fn(f"show/{page}"))
+            self.assertIn("$(n0)$(n1)$(n2)$(n3)", self.fn(f"show/{page}"))
+
+    def test_plain_looks(self):
+        looks = ward._plain_looks()
+        self.assertEqual(len(looks), 7 * 4 + 1)
+        self.assertEqual(looks["minecraft:golden_boots"], {"slot": "feet", "asset_id": "minecraft:gold", "equip_sound": "minecraft:item.armor.equip_gold"})
+        self.assertEqual(looks["minecraft:turtle_helmet"]["asset_id"], "minecraft:turtle_scute")
 
     def test_button_labels_fit(self):
         icon, edge, tail = 19, -1, -2                                # a longer label would scroll

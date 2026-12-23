@@ -49,6 +49,7 @@ from model_kit import RATE, euler, matrix  # noqa: E402
 
 TOL = .35                       # units (1/16 block) a part may leave its true path between two commands
 HIDDEN = .004                   # below this scale a part counts as invisible
+SHEAR = 1.0                     # units a corner may be wrong before it is worth a warning; below that nobody sees it
 MAX_PARTS = 20
 DATE = (2025, 12, 1, 0, 0, 0)
 FLIP = np.diag([-1.0, 1.0, -1.0])   # an item display draws its model turned by half a circle
@@ -440,16 +441,17 @@ def gap(p, q, box):
     return float(np.linalg.norm(a - b, axis=1).max())
 
 
+def shear(rows, box):
+    """How many units a corner of a part is wrong at the worst moment, because a display can turn and stretch but not shear."""
+    return max(float(np.linalg.norm(box @ (M - R * (R * M).sum(axis=0)).T, axis=1).max()) for M, R, _ in rows)
+
+
 def track(rows, loop=False):
-    """Poses (place, quaternion, size) of a part for every tick, and the worst distortion a display cannot show."""
-    out, bent = [], 0.0
-    for M, R, P in rows:
-        size = (R * M).sum(axis=0)
-        bent = max(bent, float(np.abs(M - R * size).max()))
-        out.append((P, quat(R), size))
+    """Poses (place, quaternion, size) of a part for every tick, None if it is never visible."""
+    out = [(P, quat(R), (R * M).sum(axis=0)) for M, R, P in rows]
     seen = [k for k, p in enumerate(out) if np.abs(p[2]).max() >= HIDDEN]
     if not seen:
-        return None, 0.0
+        return None
     # while a part is hidden it already waits where it shows up next, so it never flies in from its old place
     k = 0
     while k < len(out):
@@ -460,7 +462,7 @@ def track(rows, loop=False):
             for i in range(k, end): out[i] = (source[0], source[1], np.zeros(3))
             k = end
         k += 1
-    return out, bent
+    return out
 
 
 def keys_of(poses, box, tol=TOL, longest=40):
@@ -555,10 +557,11 @@ def measure(film, tol=TOL):
     n, poses = ticks_of(clip), rig.poses(clip)
     film.parts, film.keys, film.start, stay = [], {}, {}, []
     for part in split(rig, [clip], film.skip):
-        rows, bent = track(poses[part.anchor], clip["loop"])
+        rows = track(poses[part.anchor], clip["loop"])
         if rows is None or part_model(rig, part, "x:x") is None:
             continue                                           # never visible in this clip
-        if bent > .02: notes.append(f"{part.name}: uneven scale above a turned bone; a display cannot shear, it will look different")
+        bent = shear(poses[part.anchor], part.box)
+        if bent >= SHEAR: notes.append(f"{part.name}: uneven scale above a turned bone; a display cannot shear, so its corners are up to {bent:.1f} units off (16 units are a block). Scale all three axes alike, or scale the turned bone itself")
         if (np.min([r[2] for r in rows]) < -HIDDEN): notes.append(f"{part.name}: negative scale")
         film.parts.append(part)
         film.start[part.name] = rows[0]

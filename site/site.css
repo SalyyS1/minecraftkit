@@ -98,7 +98,7 @@ main{min-width:0}
 .doc section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 48px;align-items:start}
 .doc p,.doc li{max-width:46em}
-.doc ul:not([class]),.doc ol{padding-left:22px;display:grid;gap:8px}
+.doc ul:not([class]),.doc ol{padding-left:22px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .viewer{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .stage{position:relative;aspect-ratio:16/9;max-height:74vh;width:100%;border-radius:14px;overflow:hidden;background:var(--sky)}
 .stage canvas,.stage .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;touch-action:pan-y}

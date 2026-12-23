@@ -250,7 +250,7 @@
      "lift": 0.5,
      "effect": "none",
      "particle": "minecraft:happy_villager",
-     "sound": "minecraft:entity.ravager.roar"
+     "sound": "minecraft:entity.breeze.shoot"
     }
    ]
   },

@@ -10,6 +10,13 @@ import math
 from hands_craft import *
 
 GLOW = ramp("b9b9b9", "d8d8d8", "f2f2f2", "ffffff")       # grey: the game multiplies it with the colour of the rarity
+
+
+def haze(alpha):
+    """Light one can see through. Solid pixels of one colour looked like wood; thin ones mix with what is behind them."""
+    return (255, 255, 255, alpha)
+
+
 W, D, H = 14, 10, 13                                       # half width, half depth, height of the lower part
 
 
@@ -64,33 +71,44 @@ STREAKS = ({1: 34, 6: 49, 10: 62, 15: 40}, {3: 43, 8: 56, 13: 30}, {2: 28, 11: 5
 FOOT, TALL = 3, 62                                         # the light starts on the floor of the chest
 
 
-def ray(k, low, high):
-    """Plane k of the beam, only the part between two heights."""
+def ray(k, low, high, pale):
+    """Plane k of the beam, only the part between two heights. The core streak of each plane stays pale twice as high as the others."""
     def paint(f, p, u, v, w, hh):
         y = hh - 1 - v
         tall = STREAKS[k].get(u, 0)
-        if y >= tall or not low <= y < high: return CLEAR
-        return GLOW[3 if y < tall * .55 else 2 if y < tall * .8 else 1] if LIT[y * len(LIT) // tall] else CLEAR
+        if y >= tall or not low <= y < high or not LIT[y * len(LIT) // tall]: return CLEAR
+        if pale != (y < (PALE * 2 if tall == max(STREAKS[k].values()) else PALE)): return CLEAR
+        return (*SPARK[4][:3], 225 if y < PALE else 170) if pale else haze(205 if y < tall * .5 else 150 if y < tall * .8 else 95)
     return paint
 
 
-for bone, low, high in (("shine", 0, 15), ("tint_beam", 15, 36), ("tint_sparks", 36, TALL)):
+PALE = 14
+for bone, low, high in (("shine", 0, 2 * PALE), ("tint_beam", PALE, 36), ("tint_sparks", 36, TALL)):
     m.bone(bone, (0, FOOT, 0))
     for k, turn in enumerate((0, 60, 120)):
-        paint = ray(k, low, high)
-        m.cube(bone, f"beam{k}", (-9, FOOT, 0), (9, FOOT + TALL, 0), (lambda f, p, u, v, w, hh, paint=paint: CLEAR if paint(f, p, u, v, w, hh) == CLEAR else SPARK[4]) if bone == "shine" else paint, rot=("y", turn), glow=True)
+        m.cube(bone, f"beam{k}", (-9, FOOT, 0), (9, FOOT + TALL, 0), ray(k, low, high, bone == "shine"), rot=("y", turn), glow=True)
 m.bone("tint_ring", (0, 30, 0))
 def hoop(f, p, u, v, w, hh):
     d = math.hypot(p[0], p[2])
-    return CLEAR if not 13 <= d < 16 else GLOW[3] if d >= 14.5 else GLOW[1]
+    return CLEAR if not 13 <= d < 16 else haze(230 if d >= 14.5 else 110)
 m.plane("tint_ring", "ring", (-16, 30, -16), (16, 30, 16), hoop, glow=True)
+RAYS, REACH = 10, 13                                       # every second ray is shorter
 def star(f, p, u, v, w, hh):
-    """Eight thin rays, long and short in turn, the long ones with a loose last piece."""
-    a, b = sorted((abs(p[0]), abs(p[1] - 38)))
-    if a > b * .5: return GLOW[3] if b - a < 1 and 7 <= b < 11 else CLEAR
-    return GLOW[3] if a < 1 and 9 <= b < 18 and int(b) != 15 else CLEAR
+    """Wedges of light behind the prize: narrow inside, wider and thinner outside, gone before they reach the name."""
+    x, y = p[0], p[1] - 38
+    d = math.hypot(x, y)
+    turn = math.degrees(math.atan2(y, x)) / (360 / RAYS)
+    k, off = round(turn) % RAYS, abs(turn - round(turn))
+    far = REACH if k % 2 == 0 else REACH * .72
+    if d >= far or off > (.24 if k % 2 == 0 else .16): return haze(70) if d < 5 else CLEAR
+    return haze(70 + 32 * int((1 - d / far) * 5.99))
+# The game darkens upright faces, glowing ones too (0.74 of the light), and gold turned into mustard. A face that is modelled
+# lying back more than 45 degrees counts as an upper side; the bone sets it upright again and it keeps nearly the full light.
+LEAN = 50
+m.density = 2                                              # the prize is a shrunken weapon with fine pixels, the light follows it
 m.bone("tint_star", (0, 38, 0))
-m.plane("tint_star", "star", (-18, 20, 0), (18, 56, 0), star, glow=True)
+m.plane("tint_star", "star", (-REACH, 38 - REACH, 0), (REACH, 38 + REACH, 0), star, rot=("x", LEAN), origin=(0, 38, 0), glow=True)
+m.density = 1
 # splinters of the bursting lid
 CHIPS = [((-10, H + 2, -6), 1), ((9, H + 2, -7), 2), ((-4, H + 3, 5), 3), ((7, H + 3, 4), 4)]
 for (x, y, z), k in CHIPS:
@@ -103,6 +121,7 @@ for name in ("prize", "other_1", "other_2", "other_3", "other_4"):
 OTHERS = [f"other_{k}" for k in range(1, 5)]
 ALL = ["prize", *OTHERS]
 BURST, LAND = 2.6, 5.0                                     # seconds; crate_kit reads LAND from the marker track below
+STAY = 2.0                                                 # the prize floats this long, then it leaps to the player: HOLD in crate_kit, 40 ticks
 
 
 def orbit(c, name, k, t0, t1, up, wide):
@@ -117,7 +136,8 @@ def orbit(c, name, k, t0, t1, up, wide):
 
 def show(c, land, end, others=True, t0=None):
     """The part after the burst: prizes, beam, landing, the end."""
-    t0 = t0 if t0 is not None else BURST
+    t0, off = t0 if t0 is not None else BURST, land + STAY
+    leap = lambda t: max(0, min(1, (t - off + .3) / .3)) ** 2 * np.array((0, -7, -26))      # towards the one who opened it
     if others:
         for k, name in enumerate(ALL):
             go = orbit(c, name, k, t0, land - .45, 44, 21)
@@ -131,7 +151,7 @@ def show(c, land, end, others=True, t0=None):
                     b = np.array((0, 30, 0))
                     return a + (b - a) * (x * x * (3 - 2 * x)) + np.array((0, 34 * x * (1 - x), 0))
                 y = max(0, 1 - (t - land) / .35)
-                return np.array((0, 30 + 2.2 * math.sin((t - land) * 9) * y ** 2, 0))
+                return np.array((0, 30 + 2.2 * math.sin((t - land) * 9) * y ** 2, 0)) + leap(t)
             def turn(t, go=go, name=name):
                 a = go(max(t0, min(t, land - .45)))[1]
                 face = -math.degrees(a) - 90
@@ -140,12 +160,12 @@ def show(c, land, end, others=True, t0=None):
                     face = face * (1 - x) + (-360 if face < -180 else 0) * x
                     if t > land + .6: face += 40 * math.sin((t - land - .6) * 1.7)
                 return (0, face, 0)
-            size = [(0, 0), (t0, 0), (t0 + .15, .5, "out"), (t0 + .45, .75)] + ([(gone, .75), (gone + .15, 0, "in"), (end, 0)] if gone else [(land - .45, .75), (land - .05, 1.25), (land + .05, 1.0), (end - .4, 1.0), (end - .1, 0, "in"), (end, 0)])
+            size = [(0, 0), (t0, 0), (t0 + .15, .5, "out"), (t0 + .45, .75)] + ([(gone, .75), (gone + .15, 0, "in"), (end, 0)] if gone else [(land - .45, .75), (land - .05, 1.25), (land + .05, 1.0), (off - .3, 1.0), (off - .05, .35, "in"), (off, 0), (end, 0)])
             c.put(name, "position", c._grid(pos)); c.put(name, "rotation", c._grid(turn)); c.scale(name, *size)
     else:
-        c.pos("prize", (0, (0, 6, 0)), (t0, (0, 6, 0)), (t0 + .3, (0, 42, 0), "out"), (land, (0, 30, 0), "in"), (land + .1, (0, 32, 0)), (land + .2, (0, 30, 0)), (end, (0, 30, 0)))
+        c.pos("prize", (0, (0, 6, 0)), (t0, (0, 6, 0)), (t0 + .3, (0, 42, 0), "out"), (land, (0, 30, 0), "in"), (land + .1, (0, 32, 0)), (land + .2, (0, 30, 0)), (off - .3, (0, 30, 0)), (off, (0, 23, -26), "in"), (end, (0, 23, -26)))
         c.rot("prize", (0, (0, 0, 0)), (t0, (0, 0, 0)), (land, (0, 360, 0), "out"), (land + .5, (0, 360, 0)), (land + 1.2, (0, 395, 0)), (end, (0, 340, 0)))
-        c.scale("prize", (0, 0), (t0, 0), (t0 + .3, 1.2, "out"), (land + .05, 1.0), (end - .4, 1.0), (end - .1, 0, "in"), (end, 0))
+        c.scale("prize", (0, 0), (t0, 0), (t0 + .3, 1.2, "out"), (land + .05, 1.0), (off - .3, 1.0), (off - .05, .35, "in"), (off, 0), (end, 0))
         c.hide(*OTHERS)
     # The light shoots up and is over after 0.6 s. A display cannot fade, so it goes from the foot upwards: foot, beam, last pixels.
     c.scale("shine", (0, 0), (t0, 0), (t0 + .05, (1, .7, 1), "hold"), (t0 + .1, (1, 1.2, 1), "linear"), (t0 + .25, (.8, .8, .8)), (t0 + .3, 0, "hold"), (end, 0))
@@ -154,15 +174,15 @@ def show(c, land, end, others=True, t0=None):
     c.pos("tint_beam", (0, (0, 0, 0)), (t0 + .15, (0, 0, 0)), (t0 + .45, (0, 9, 0)), (end, (0, 9, 0)))
     c.pos("tint_sparks", (0, (0, 0, 0)), (t0 + .15, (0, 0, 0)), (t0 + .6, (0, 15, 0), "out"), (end, (0, 15, 0)))
     c.scale("tint_ring", (0, 0), (land - .05, 0), (land, .3, "linear"), (land + .3, 1.7, "out"), (land + .4, 0, "linear"), (end, 0))
-    c.scale("tint_star", (0, 0), (land - .05, 0), (land + .15, 1.1, "back"), (land + .3, .95), (end - .45, .95), (end - .2, 0, "in"), (end, 0))
-    c.rot("tint_star", (0, (0, 0, 0)), (land, (0, 0, 0)), (end, (0, 0, 60), "linear"))
+    c.scale("tint_star", (0, 0), (land - .05, 0), (land + .15, 1.1, "back"), (land + .3, 1), (off - .4, 1), (off - .15, 0, "in"), (end, 0))
+    c.rot("tint_star", (0, (-LEAN, 0, -15)), (land, (-LEAN, 0, -15)), (off, (-LEAN, 0, 20), "linear"), (end, (-LEAN, 0, 20)))
     c.pos("tint_star", (0, (0, 0, 7)))
 
 
 def burst(c, t0, end):
     """Lid, lock and splinters."""
     c.rot("lid", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .1, (128, 0, 0), "out"), (t0 + .25, (104, 0, 0)), (t0 + .4, (112, 0, 0)), (end, (110, 0, 0)))
-    c.pos("lock", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .3, (3, 13, -20), "out"), (t0 + .6, (4, -12, -28), "in"), (end, (4, -12, -28)))
+    c.pos("lock", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .1, (9, 8, -5), "out"), (t0 + .3, (24, 12, -9), "out"), (t0 + .6, (34, -12, -12), "in"), (end, (34, -12, -12)))
     c.rot("lock", (0, (0, 0, 0)), (t0 - .05, (0, 0, 0)), (t0 + .6, (-260, 0, 40)), (end, (-260, 0, 40)))
     for (x, y, z), k in CHIPS:
         a = np.array((x * 2.6, 0, z * 3.0))
@@ -188,11 +208,11 @@ c.scale("tint_slit", (0, (1, .2, 1)), (1.1, (1, .2, 1)), (1.2, 1), (1.4, (1, .3,
 burst(c, BURST, END); show(c, LAND, END); c.done()
 
 # ---- the short way for a player who skips: chest, burst, one prize
-c = Clip(m, "short", 3.0)
+c = Clip(m, "short", 3.5)
 c.pos("chest", (0, (0, 0, 0)))
-c.scale("chest", (0, .3), (.15, 1.12, "out"), (.2, (1.1, .84, 1.1)), (.25, 1, "linear"), (2.6, 1), (2.9, 0, "in"), (3.0, 0))
-c.scale("tint_slit", (0, 1), (.3, 1), (.8, (1, .25, 1)), (3.0, (1, .25, 1)))
-burst(c, .3, 3.0); show(c, .9, 3.0, others=False, t0=.3); c.done()
+c.scale("chest", (0, .3), (.15, 1.12, "out"), (.2, (1.1, .84, 1.1)), (.25, 1, "linear"), (3.1, 1), (3.4, 0, "in"), (3.5, 0))
+c.scale("tint_slit", (0, 1), (.3, 1), (.8, (1, .25, 1)), (3.5, (1, .25, 1)))
+burst(c, .3, 3.5); show(c, .9, 3.5, others=False, t0=.3); c.done()
 
 # ---- poster and resting pose
 c = Clip(m, "idle", 4.0, loop=True)

@@ -91,7 +91,9 @@
 .opening{grid-template-columns:minmax(0,1fr);align-content:end;gap:14px}.pitch p{font-size:15.5px;line-height:1.5}
 .desk .chat{min-height:0;height:5.6em;font-size:14.5px;padding-block:12px}
 .picks{display:grid;grid-template-columns:repeat(4,1fr)}.picks button{padding:12px 4px;justify-content:center}.landing .picks .btn{grid-column:1/-1;margin:0;justify-content:center}
-.answer{padding:18px 20px 20px}.of-dialog video{object-fit:contain;height:66%}.proof{grid-template-columns:minmax(0,1fr)}.proof>img{min-height:52vh}
+.answer{padding:18px 20px 20px}.of-sky video{object-position:72%}.of-hands video{object-position:58%}
+.of-cutscene{background:#0d0813}.of-cutscene video{top:13%;height:48%}      /* the title of the film fits */
+.proof{grid-template-columns:minmax(0,1fr)}.proof>img{min-height:52vh}
 .finder{inset:12svh 5vw 40svh}.hud b{width:324px;scale:.86;transform-origin:bottom;display:none}
 }
 @media(max-height:640px) and (min-width:761px){.pitch h1{font-size:40px}.pitch p{font-size:16px}.desk .chat{min-height:84px;padding-block:12px}}

@@ -189,7 +189,7 @@
      "lift": 0.4,
      "effect": "none",
      "particle": "minecraft:cloud",
-     "sound": "minecraft:entity.iron_golem.attack"
+     "sound": "minecraft:entity.breeze.shoot"
     }
    ]
   },

@@ -309,8 +309,17 @@ class ClipPackTests(unittest.TestCase):
         m.save(path)
         notes = " ".join(cp.measure(cp.Film(cp.Rig(path), "kill", "bad", victim="victim"))["notes"])
         for word in ("cannot shear", "still visible", "no bone named victim"): self.assertIn(word, notes)
+        self.assertRegex(notes, r"b: uneven scale .* up to \d\.\d units off")
         with self.assertRaises(ValueError): cp.measure(cp.Film(cp.Rig(path), "walk", "bad"))
         with self.assertRaises(ValueError): cp.build([], "x")
+
+    def test_shear_is_measured_at_the_corners(self) -> None:
+        """The same slant is half a unit on a small part, which nobody sees, and five on a large one."""
+        slant = np.array([[1, .1, 0], [.1, 1, 0], [0, 0, 1.0]])
+        corners = np.array(np.meshgrid(*[(-1.0, 1.0)] * 3)).reshape(3, -1).T
+        for size in (3, 30):
+            self.assertAlmostEqual(cp.shear([(np.eye(3), np.eye(3), np.zeros(3)), (slant, np.eye(3), np.zeros(3))], corners * size), .1 * size * 2 ** .5)
+        self.assertLess(.1 * 3 * 2 ** .5, cp.SHEAR)
 
     def changed(self, name: str, change) -> Path:
         """A copy of the wheel or any small model with something done to its JSON."""

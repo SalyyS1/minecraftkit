@@ -43,7 +43,7 @@
      "lift": 0.0,
      "effect": "none",
      "particle": "minecraft:crit",
-     "sound": "minecraft:entity.evoker_fangs.attack"
+     "sound": "minecraft:entity.phantom.bite"
     },
     {
      "at": 1.5,
@@ -55,7 +55,7 @@
      "lift": 0.3,
      "effect": "none",
      "particle": "minecraft:crit",
-     "sound": "minecraft:entity.evoker_fangs.attack"
+     "sound": "minecraft:entity.phantom.bite"
     }
    ]
   },

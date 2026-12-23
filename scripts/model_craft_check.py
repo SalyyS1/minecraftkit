@@ -26,6 +26,10 @@ PRIORS = Path(__file__).resolve().parents[1] / "data" / "model-craft-priors.json
 KINDS = ("weapon", "furniture", "cosmetic", "pet", "mount", "boss", "npc", "dragon", "vfx")
 CREATURES = {"pet", "mount", "boss", "npc", "dragon"}
 MAX_BYTES = 90_000_000
+# The priors describe single downloads: half of the "vfx" have under 18 cubes, half of the "npc" under 33. Finished models of this
+# kit have far more: figures 110-306, furniture 112-162, a bow 190, whole kill effects with their stage 232-765, a long dragon 969.
+# So a finding starts above these numbers; between the usual range and here the first line of the report names both.
+MANY_CUBES = {"weapon": 200, "furniture": 200, "npc": 310, "boss": 310, "mount": 310, "dragon": 1000, "vfx": 800}
 SIDES = {"n": (0, 1), "s": (0, 1), "e": (2, 1), "w": (2, 1), "u": (0, 2), "d": (0, 2)}
 
 
@@ -221,7 +225,7 @@ def review(metrics: dict[str, Any], kind: str, priors: dict[str, Any], target: t
             add("FIX", "over_45", f"{metrics['over_45']} cubes rotate past 45 degrees; swap the cube's dimensions or rotate a bone")
         if metrics["multi_axis"]:
             add("FIX", "multi_axis", f"{metrics['multi_axis']} cubes rotate on several axes; before 1.21.11 split the rotation across bones")
-    if metrics["detached_pivots"]:
+    if metrics["detached_pivots"] and kind != "vfx":           # parts of an effect fly and orbit: there it is the normal case
         names = ", ".join(metrics["detached_pivots"][:6])
         add("LOOK", "pivot", f"pivot outside both the part and its parent: {names}; correct only for orbiting parts and effects")
     for clip in metrics["clips"]:
@@ -233,6 +237,8 @@ def review(metrics: dict[str, Any], kind: str, priors: dict[str, Any], target: t
         band = priors["kinds"][kind].get(metric)
         value = metrics.get(metric)
         if band is None or value is None:
+            continue
+        if metric == "cubes" and band["p90"] < value <= MANY_CUBES.get(kind, 0):
             continue
         text = low_text if value < band["p10"] else high_text if value > band["p90"] else None
         if metric == "plane_share" and value == 0 and band["p50"] >= 0.1:
@@ -260,7 +266,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({"kind": args.kind, "metrics": metrics, "findings": findings}, indent=2))
     else:
-        print(f"{args.model.name}: {metrics['cubes']} cubes, {metrics['bones']} bones, {len(metrics['clips'])} clips")
+        usual = json.loads(PRIORS.read_text(encoding="utf-8"))["kinds"][args.kind]["cubes"]
+        print(f"{args.model.name}: {metrics['cubes']} cubes (downloads of this kind {usual['p10']:.0f}-{usual['p90']:.0f}, fine up to "
+              f"{max(MANY_CUBES.get(args.kind, 0), round(usual['p90']))}), {metrics['bones']} bones, {len(metrics['clips'])} clips")
         for item in findings:
             print(f"{item['level']:4} {item['metric']}: {item['message']}")
         print(f"{sum(f['level'] == 'FIX' for f in findings)} to fix, {sum(f['level'] == 'LOOK' for f in findings)} to look at. Render the model before calling it done.")

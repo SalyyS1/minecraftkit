@@ -40,7 +40,7 @@
    ],
    "sounds": [
     {"at": 0.1, "sound": "minecraft:block.mud.break", "volume": 1.5, "pitch": 0.6, "pos": "boss"},
-    {"at": 0.9, "sound": "minecraft:entity.generic.splash", "volume": 1.2, "pitch": 0.6, "pos": "boss"},
+    {"at": 0.9, "sound": "minecraft:entity.player.splash.high_speed", "volume": 0.7, "pitch": 0.6, "pos": "boss"},
     {"at": "2+0.3", "sound": "minecraft:entity.ravager.step", "volume": 1.6, "pitch": 0.6, "pos": "boss"},
     {"at": "2+0.95", "sound": "minecraft:entity.ravager.step", "volume": 1.6, "pitch": 0.55, "pos": "boss"},
     {"at": "2+1.6", "sound": "minecraft:entity.ravager.step", "volume": 1.6, "pitch": 0.6, "pos": "boss"},

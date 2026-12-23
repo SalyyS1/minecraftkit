@@ -977,7 +977,6 @@ def menu_glyphs(frame=FRAMES["wood"]) -> list[dict]:
 
 BASE_ITEM = "minecraft:trial_key"                                      # no recipe names it, so nobody gets a recipe message
 ARMOUR = {"leather": "leather", "copper": "copper", "chainmail": "chainmail", "iron": "iron", "golden": "gold", "diamond": "diamond", "netherite": "netherite"}
-TAG = {"head": "head_armor", "chest": "chest_armor", "legs": "leg_armor", "feet": "foot_armor"}
 PIECE = {"head": "helmet", "chest": "chestplate", "legs": "leggings", "feet": "boots"}
 ROWS = {"skin": (None, "skin", None), "eyes": ("eyes", None, None), "hair": ("hair", "hair_color", None), "hat": ("hat", "hat_color", None), "top": ("top", "top_color", "top_accent"),
         "bottom": ("bottom", "bottom_color", "bottom_accent"), "shoes": ("shoes", "shoes_color", "shoes_accent")}
@@ -985,13 +984,27 @@ WORDS = {"title": "Wardrobe", "clothes": "Clothes", "random": "Surprise me", "sw
          "skin": "Skin", "eyes": "Eyes", "hair": "Hair", "hat": "Hat", "top": "Top", "bottom": "Trousers", "shoes": "Shoes", "own": "Keep my own skin", "highboots": "High boots", "tee": "T-shirt", "wellies": "Rubber boots", "bald": "No hair",
          "more": "press again for more", "topknot": "Top knot", "halfup": "Half up", "bamboo": "Bamboo hat", "guan": "Hair crown", "furhat": "Fur hat", "ruqun": "Wide sleeve blouse", "aodai": "Ao dai", "plate": "Plate armour",
          "lamellar": "Lamellar armour", "coat": "Winter coat", "hem": "Long robe", "longskirt": "Long skirt", "panels": "Ao dai panels", "greaves": "Leg armour", "tassets": "Plated skirt", "quilted": "Padded trousers",
-         "cloth": "Cloth shoes", "sabatons": "Iron shoes", "furboots": "Fur boots"}
+         "cloth": "Cloth shoes", "sabatons": "Iron shoes", "furboots": "Fur boots",
+         "now_on": "Now on", "now_off": "Now off", "keeps": "not covered, this piece keeps its own look", "head": "Head", "chest": "Chest", "legs": "Legs", "feet": "Feet"}
+# A piece of armour that wears clothes, and any other real piece. In packs built earlier the mark was the number 1, without the old look.
+DRESSED = "custom_data~{wardrobe_over:{}}|custom_data~{wardrobe_over:1b}"
+REAL = "!custom_data~{wardrobe:1b},!custom_data~{wardrobe_over:{}},!custom_data~{wardrobe_over:1b}"
 
 
 def item(part: str, value: int, name="Clothes") -> str:
     """The clothes as an item for /give and /item. Without the resource pack nothing is drawn on the player."""
     return (f"{BASE_ITEM}[custom_model_data={{strings:[\"{NS}:{part}\"]}},equippable={{slot:\"{part}\",asset_id:\"{NS}:wardrobe_{part}\",damage_on_hurt:false}},dyed_color={value},max_stack_size=1,"
             f"item_name=\"{name}\",enchantments={{\"minecraft:vanishing_curse\":1}},enchantment_glint_override=false,tooltip_display={{hidden_components:[\"minecraft:dyed_color\",\"minecraft:enchantments\"]}},custom_data={{wardrobe:1b}}]")
+
+
+def _plain_looks() -> dict:
+    """{item: equippable} of vanilla armour. Set to exactly this value, the component is the item's own again and is not stored."""
+    looks = {}
+    for p in PARTS:
+        for name, asset in ({**ARMOUR, "turtle": "turtle_scute"} if p == "head" else ARMOUR).items():
+            sound = {"golden": "gold", "chainmail": "chain"}.get(name, name)
+            looks[f"minecraft:{name}_{PIECE[p]}"] = {"slot": p, "asset_id": f"minecraft:{asset}", "equip_sound": f"minecraft:item.armor.equip_{sound}"}
+    return looks
 
 
 def data_pack(kit, spec=None) -> dict[str, str]:
@@ -1006,16 +1019,21 @@ def data_pack(kit, spec=None) -> dict[str, str]:
         out[f"data/{ns}/function/{name}.mcfunction"] = "\n".join(lines) + "\n"
     op = lambda a, o, b: f"scoreboard players operation {a} {o} {b}"
     fn("load", f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}.do trigger", f"scoreboard objectives add {ns}.tab dummy", f"scoreboard objectives add {ns}.view dummy", f"scoreboard objectives add {ns}.page dummy", f"scoreboard objectives add {ns}.over dummy",
+       f"scoreboard objectives add {ns}.died deathCount", f"scoreboard objectives add {ns}.drop minecraft.custom:minecraft.drop",
        *(f"scoreboard objectives add {o} dummy" for o in obj.values()), f"scoreboard players set #16 {ns} 16", f"scoreboard players set #256 {ns} 256",
-       f"data merge storage {ns}:t {{h:{json.dumps([f'{i:02X}' for i in range(256)])}}}")
+       f"data merge storage {ns}:t {{h:{json.dumps([f'{i:02X}' for i in range(256)])},plain:{json.dumps(_plain_looks())}}}")
     fn("tick", f"scoreboard players enable @a {ns}.do", f"execute as @a[scores={{{ns}.do=1..}}] at @s run function {ns}:do", f"scoreboard players add #beat {ns} 1",
+       f"execute as @a[scores={{{ns}.over=1}}] run function {ns}:over/watch", *(f"execute as @a[scores={{{ns}.over=1,{ns}.{why}=1..}}] at @s run function {ns}:over/dropped" for why in ("died", "drop")),
+       f"execute if score #beat {ns} matches 20.. run function {ns}:over/find",
        f"execute if score #beat {ns} matches 20.. as @a[tag={ns}.on] at @s run function {ns}:keep", f"execute if score #beat {ns} matches 20.. run scoreboard players set #beat {ns} 0")
     wears = lambda part, more="": f"*[custom_data~{{wardrobe:1b}}{more}]"
     fn("keep", "# Once a second: clothes that left their slot disappear, an empty slot is dressed again (after a death, or after real armour was taken off).",
        f"execute if items entity @s container.* {wears('')} run clear @s {BASE_ITEM}[custom_data~{{wardrobe:1b}}]", f"execute if items entity @s weapon.offhand {BASE_ITEM}[custom_data~{{wardrobe:1b}}] run item replace entity @s weapon.offhand with air",
        f"execute as @e[type=item,distance=..8] if items entity @s contents {BASE_ITEM}[custom_data~{{wardrobe:1b}}] run kill @s",
        f"tag @s remove {ns}.bare", *(f"execute unless items entity @s armor.{p} * run tag @s add {ns}.bare" for p in PARTS),
-       *(f"execute if score @s {ns}.over matches 1 if items entity @s armor.{p} #minecraft:{TAG[p]}[!dyed_color] unless data entity @s equipment.{p}.components.\"minecraft:equippable\" run tag @s add {ns}.bare" for p in PARTS),
+       f"# A piece that cannot be covered has the tag no_PART, so that it is not tried every second. Now and then it is, because another piece may be there.",
+       *(f"execute if entity @s[tag={ns}.no_{p}] if predicate {{condition:\"minecraft:random_chance\",chance:0.2}} run tag @s remove {ns}.no_{p}" for p in PARTS),
+       *(f"execute if score @s {ns}.over matches 1 if entity @s[tag=!{ns}.no_{p}] if items entity @s armor.{p} *[equippable,!glider,{REAL}] run tag @s add {ns}.bare" for p in PARTS),
        f"execute if entity @s[tag={ns}.bare] run function {ns}:wear")
 
     # --- numbers
@@ -1035,23 +1053,51 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     fn("wear", "# As a player: put the look on, for everybody to see.", f"tag @s add {ns}.on", f"function {ns}:code", f"function {ns}:dress with storage {ns}:v c")
     dress = []
     for p in PARTS:
-        own, real = f"armor.{p} *[custom_data~{{wardrobe:1b}}]", f"armor.{p} *[!custom_data~{{wardrobe:1b}}]"
+        own = f"armor.{p} *[custom_data~{{wardrobe:1b}}]"
         put = item(p, 0, words["clothes"]).replace("dyed_color=0", f"dyed_color=$({p})")
         dress += [f"$execute if items entity @s {own} run item replace entity @s armor.{p} with {put}", f"$execute unless items entity @s armor.{p} * run item replace entity @s armor.{p} with {put}",
-                  f"$execute if score @s {ns}.over matches 1 if items entity @s armor.{p} #minecraft:{TAG[p]}[!dyed_color] unless data entity @s equipment.{p}.components.\"minecraft:equippable\" run item modify entity @s armor.{p} "
-                  f"{{function:\"minecraft:set_components\",components:{{\"minecraft:equippable\":{{slot:\"{p}\",asset_id:\"{NS}:wardrobe_{p}\"}},\"minecraft:dyed_color\":$({p})}}}}",
-                  f"$execute if score @s {ns}.over matches 1 if items entity @s armor.{p} *[custom_data~{{wardrobe_over:1b}}] run item modify entity @s armor.{p} {{function:\"minecraft:set_components\",components:{{\"minecraft:dyed_color\":$({p})}}}}",
-                  f"execute if score @s {ns}.over matches 1 if items entity @s {real} if data entity @s equipment.{p}.components.\"minecraft:equippable\"{{asset_id:\"{NS}:wardrobe_{p}\"}} run item modify entity @s armor.{p} {{function:\"minecraft:set_custom_data\",tag:{{wardrobe_over:1b}}}}"]
+                  f"$execute if score @s {ns}.over matches 1 if items entity @s armor.{p} *[{DRESSED}] run item modify entity @s armor.{p} {{function:\"minecraft:set_components\",components:{{\"minecraft:dyed_color\":$({p})}}}}",
+                  f"execute if score @s {ns}.over matches 1 if items entity @s armor.{p} *[{REAL}] run function {ns}:over/put {{p:\"{p}\"}}"]
     fn("dress", "# Only called by wear. Own clothes and empty slots get clothes; real armour is dressed over when the player wants it, its protection stays.", *dress)
-    back = ["# Give real armour its own look back."]
-    for p in PARTS:
-        for name, asset in ({**ARMOUR, "turtle": "turtle_scute"} if p == "head" else ARMOUR).items():
-            sound = {"golden": "gold", "chainmail": "chain"}.get(name, name)
-            back.append(f"execute if items entity @s armor.{p} minecraft:{name}_{PIECE[p]}[custom_data~{{wardrobe_over:1b}}] run item modify entity @s armor.{p} "
-                        f"{{function:\"minecraft:set_components\",components:{{\"minecraft:equippable\":{{slot:\"{p}\",asset_id:\"minecraft:{asset}\",equip_sound:\"minecraft:item.armor.equip_{sound}\"}}}}}}")
-        back += [f"execute if items entity @s armor.{p} *[custom_data~{{wardrobe_over:1b}}] run item modify entity @s armor.{p} [{{function:\"minecraft:set_components\",components:{{\"!minecraft:dyed_color\":{{}}}}}},{{function:\"minecraft:set_custom_data\",tag:{{wardrobe_over:0b}}}}]"]
+
+    # --- over armour: the piece keeps everything and carries its old look in custom_data.wardrobe_over until it leaves the slot.
+    # Every change of a piece is one single item command, so a failure leaves the piece as it was.
+    store, old, data = f"storage {ns}:o", "i.components.\"minecraft:custom_data\".wardrobe_over", "\"minecraft:custom_data\""
+    fn("over/read", "# As a player or a dropped item: a copy of the item in a slot as data, storage o i. A display that lives for this one moment reads any slot, and spares reading the whole player.",
+       f"data modify {store} i set value {{}}", f"tag @s add {ns}.me", f"$execute at @s summon item_display run function {ns}:over/copy {{slot:\"$(slot)\"}}", f"tag @s remove {ns}.me")
+    fn("over/copy", f"$item replace entity @s contents from entity @n[tag={ns}.me,distance=..1] $(slot)", f"data modify {store} i set from entity @s item", "kill @s")
+    fn("over/plain", "# The look of a vanilla piece; it is not written in the item.", f"$data modify {store} e set from storage {ns}:t plain.\"$(id)\"")
+    fn("over/set", "$item modify entity @s $(slot) {function:\"minecraft:set_components\",components:$(k)}")
+    fn("over/put", "# As a player: the clothes over the armour in one slot. What has no look to give back, or wings, stays as it is; the menu says so (function note).",
+       f"$execute if items entity @s armor.$(p) *[glider] run return run tag @s add {ns}.no_$(p)",
+       f"$function {ns}:over/read {{slot:\"armor.$(p)\"}}", f"data modify {store} e set value {{}}", f"data modify {store} e set from {store} i.components.\"minecraft:equippable\"",
+       f"execute unless data {store} e.slot unless data {store} i.components.\"!minecraft:equippable\" run function {ns}:over/plain with {store} i",
+       f"$execute unless data {store} e{{slot:\"$(p)\"}} run return run tag @s add {ns}.no_$(p)",
+       f"$data modify {store} w set value {{slot:\"armor.$(p)\",k:{{}}}}", f"data modify {store} w.k.\"minecraft:equippable\" set from {store} e",
+       f"$data modify {store} w.k.\"minecraft:equippable\".asset_id set value \"{NS}:wardrobe_$(p)\"", f"$data modify {store} w.k.\"minecraft:dyed_color\" set from storage {ns}:v c.$(p)",
+       f"data modify {store} w.k.{data} set from {store} i.components.{data}", f"data modify {store} w.k.{data}.wardrobe_over set value {{}}",
+       f"data modify {store} w.k.{data}.wardrobe_over.equippable set from {store} e", f"data modify {store} w.k.{data}.wardrobe_over.dyed_color set from {store} i.components.\"minecraft:dyed_color\"",
+       f"function {ns}:over/set with {store} w")
+    fn("over/back", "# As a player or a dropped item: the piece in a slot gets its own look back and forgets the clothes.",
+       f"$function {ns}:over/read {{slot:\"$(slot)\"}}", f"$data modify {store} w set value {{slot:\"$(slot)\",k:{{}}}}", f"data modify {store} e set value {{}}", f"data modify {store} e set from {store} {old}.equippable",
+       f"execute unless data {store} e.slot run function {ns}:over/plain with {store} i", f"execute unless data {store} e.slot run return fail",
+       f"data modify {store} w.k.\"minecraft:equippable\" set from {store} e",
+       f"execute unless data {store} {old}.dyed_color run data modify {store} w.k.\"!minecraft:dyed_color\" set value {{}}", f"data modify {store} w.k.\"minecraft:dyed_color\" set from {store} {old}.dyed_color",
+       f"data remove {store} {old}", f"execute store result score #n {ns} run data get {store} i.components.{data}",
+       f"execute if score #n {ns} matches 0 run data modify {store} w.k.\"!minecraft:custom_data\" set value {{}}", f"execute unless score #n {ns} matches 0 run data modify {store} w.k.{data} set from {store} i.components.{data}",
+       f"function {ns}:over/set with {store} w")
+    loose = ["weapon.offhand", "player.cursor", *(f"player.crafting.{i}" for i in range(4))]
+    fn("over/watch", "# As a player: a dressed piece outside the armour slots? Every tick for players who wear over armour, so it is itself again before it can be put into a chest.",
+       *(f"execute if items entity @s {slot} *[{DRESSED}] run return run function {ns}:over/loose" for slot in ("container.*", "weapon.offhand", "player.cursor", "player.crafting.*")))
+    back = lambda slot: f"execute if items entity @s {slot} *[{DRESSED}] run function {ns}:over/back {{slot:\"{slot}\"}}"
+    fn("over/loose", *map(back, [f"container.{i}" for i in range(36)] + loose))
+    fn("over/worn", *(back(f"armor.{p}") for p in PARTS))
+    fn("over/dropped", "# As a player who died or dropped something.", f"execute as @e[type=item,distance=..16] {back('contents')[8:]}",
+       f"scoreboard players set @s {ns}.died 0", f"scoreboard players set @s {ns}.drop 0")
+    fn("over/find", "# Once a second: pieces that came to somebody in another way, out of a chest or from a plugin.", f"execute as @a run function {ns}:over/watch",
+       f"execute as @a unless score @s {ns}.over matches 1 if items entity @s armor.* *[{DRESSED}] run function {ns}:over/worn", f"execute as @e[type=item] {back('contents')[8:]}")
     fn("armour", f"execute if score @s {ns}.over matches 1 run return run function {ns}:armour_off", f"scoreboard players set @s {ns}.over 1", f"function {ns}:wear")
-    fn("armour_off", *back, f"scoreboard players set @s {ns}.over 0")
+    fn("armour_off", "# Real armour gets its own look back.", f"function {ns}:over/worn", f"scoreboard players set @s {ns}.over 0")
     fn("off", "# As a player: take the clothes off.", f"tag @s remove {ns}.on", f"function {ns}:armour_off", *(f"execute if items entity @s armor.{p} *[custom_data~{{wardrobe:1b}}] run item replace entity @s armor.{p} with air" for p in PARTS))
 
     # --- looks
@@ -1088,9 +1134,15 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     g = kit.glyphs
     for v, view in enumerate(VIEWS):
         fn(f"view/{v}", *(f"data modify storage {ns}:v m.g{i} set value \"{g[f'figure_{view}_{p}']['char'] + csk.space(-g[f'figure_{view}_{p}']['advance'])}\"" for i, p in enumerate(("bare", "legs", "feet", "chest", "head"))))
-    fn("draw", "# One picture frame for everything that is chosen, then the page.", f"function {ns}:code", *(f"execute if score @s {ns}.view matches {v} run function {ns}:view/{v}" for v in range(3)),
+    fn("draw", "# One picture frame for everything that is chosen, then the page.", f"function {ns}:code", f"function {ns}:note", *(f"execute if score @s {ns}.view matches {v} run function {ns}:view/{v}" for v in range(3)),
        *(f"execute if score @s {ns}.tab matches {t + 1} run function {ns}:page/{tab}" for t, tab in enumerate(TABS) if tab not in many),
        *(f"execute if score @s {ns}.tab matches {t + 1} {when} score @s {ns}.page matches 1 run function {ns}:page/{tab}{end}" for t, tab in enumerate(TABS) if tab in many for when, end in (("unless", ""), ("if", "_2"))))
+    line = lambda text: json.dumps(json.dumps("\n" + text, ensure_ascii=False)[1:-1], ensure_ascii=False)       # escaped twice: a macro puts it into the text of the button
+    fn("note", "# For the tip of the button: is it on, and which pieces cannot be covered.",
+       *(f"execute {when} score @s {ns}.over matches 1 run data modify storage {ns}:v m.n4 set value {line(words[w])}" for when, w in (("if", "now_on"), ("unless", "now_off"))),
+       *(f"data modify storage {ns}:v m.n{i} set value \"\"" for i in range(4)),
+       *(f"execute if score @s {ns}.over matches 1 if items entity @s armor.{p} *[{REAL}] run data modify storage {ns}:v m.n{i} set value {line(words[p] + ': ' + words['keeps'])}" for i, p in enumerate(PARTS)))
+    armour_tip = {"text": words["armour"], "extra": [{"text": "$(n4)", "color": "gray"}, {"text": "$(n0)$(n1)$(n2)$(n3)", "color": "gold"}]}
     edge, tail = csk.space(-1), csk.space(-2)
     mark = csk.space(-20) + chars["mark"] + csk.space(-1)
 
@@ -1124,7 +1176,7 @@ def data_pack(kit, spec=None) -> dict[str, str]:
                     picks.append(f"execute if score @s {obj[key]} matches {CUTS[key].index(name)} run data modify storage {ns}:v m.m{number} set value \"{mark}\"")
             if key and key not in CUTS:
                 picks += [f"scoreboard players operation #p {ns} = @s {obj[key]}", f"scoreboard players add #p {ns} {start}", f"execute store result storage {ns}:v p.n int 1 run scoreboard players get #p {ns}", f"function {ns}:mark with storage {ns}:v p"]
-        rows += [button("empty", None) if a == "empty" else button(f"preset_{a}" if a in looks else f"sign_{a}", 61 + i, pretty(a)) for i, a in enumerate(acts)]
+        rows += [button("empty", None) if a == "empty" else button(f"preset_{a}" if a in looks else f"sign_{a}", 61 + i, armour_tip if a == "armour" else pretty(a)) for i, a in enumerate(acts)]
         dialog = {"type": "minecraft:multi_action", "title": head, "columns": 8, "pause": False, "after_action": "none", "can_close_with_escape": True, "actions": rows}
         blank, page = ",".join(f'{m}:""' for m in marks), tab + ("_2" if turned else "")
         fn(f"page/{page}", f"data merge storage {ns}:v {{m:{{{blank}}}}}", *picks, f"function {ns}:show/{page} with storage {ns}:v m")
@@ -1135,7 +1187,7 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     for name, choice in looks.items():
         gear = ",".join(f"{p}:{_as_nbt(p, code(p, choice), words['clothes'])}" for p in PARTS)
         fn(f"npc/{name}", "# A mannequin with a plain skin from the pack, dressed like a player.", f"summon mannequin ~ ~ ~ {{profile:{{texture:\"{NS}:entity/wardrobe_bare\",model:\"wide\"}},hide_description:1b,immovable:1b,Tags:[\"{ns}.npc\"],equipment:{{{gear}}}}}")
-    fn("remove", f"execute as @a[tag={ns}.on] run function {ns}:off", f"kill @e[type=mannequin,tag={ns}.npc]", *(f"scoreboard objectives remove {o}" for o in (ns, f"{ns}.do", f"{ns}.tab", f"{ns}.view", f"{ns}.page", f"{ns}.over", *obj.values())))
+    fn("remove", f"execute as @a[tag={ns}.on] run function {ns}:off", f"function {ns}:over/find", f"data remove storage {ns}:o i", f"data remove storage {ns}:o w", f"kill @e[type=mannequin,tag={ns}.npc]", *(f"scoreboard objectives remove {o}" for o in (ns, f"{ns}.do", f"{ns}.tab", f"{ns}.view", f"{ns}.page", f"{ns}.over", f"{ns}.died", f"{ns}.drop", *obj.values())))
     out["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{ns}:load"]}) + "\n"
     out["data/minecraft/tags/function/tick.json"] = json.dumps({"values": [f"{ns}:tick"]}) + "\n"
     fmt = csk.VERSIONS["1.21.11"]["data_pack"]

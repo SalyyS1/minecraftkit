@@ -21,7 +21,7 @@ Another server resource pack: merge the folders. The only shared file is `assets
 | Halberd | cut, then thrust | hold, let go: blow to the ground, three seconds of rest | reaches 4.6 blocks, but not closer than 1.2 |
 | Twin daggers | right, left, then both with a leap forward | - | reaches 2.6 blocks, three blows a second |
 
-Sneak and left click: a look at the weapon. The number of loaded shots is stored in the item, so it survives a chest, a trade or a death.
+Sneak and left click: a look at the weapon (halberd and daggers: two seconds after the last blow at the earliest). The number of loaded shots is stored in the item, so it survives a chest, a trade or a death.
 
 ## Crates
 
@@ -35,7 +35,7 @@ Sneak and left click: a look at the weapon. The number of loaded shots is stored
 
 Key in the hand: right click opens, sneaking right click shows the chances. At a station: right click opens, left click shows the chances. Sneaking during the show jumps to the prize.
 
-The prize is drawn and noted down in the moment the key is taken. It is paid when it lands. If the player leaves, or the server stops or reloads in the middle, he gets it when he is back, once.
+The prize is drawn and noted down in the moment the key is taken. It floats above the crate for two seconds, then it leaps into the hand. If he leaves, or the server stops or reloads in the middle, he gets it when he is back, once.
 
 ## Change it
 
@@ -51,14 +51,19 @@ python3 scripts/crate_kit.py pack crates.json out
 
 ## Tested
 
-Paper 1.21.11 with a real client: all five weapons drawn and used, the scenes for inspecting them not filmed; damage of pistol, crossbow, halberd and daggers on husks; crates with full show, skip, `/reload` in the middle, a player who left before the prize landed, two crates at once. Each key gave exactly one prize.
+Paper 1.21.11 with a real client. In one session with exactly these packs: every weapon drawn, used and looked at, the lance also from the saddle (one husk lost 14 health, a second one 15 and 9 in two hits, thrown back about four blocks). Crates in the same session: full show, skip, `/reload` in the middle, a player who left before the prize landed, two crates at once. Each key gave exactly one prize.
 
-Not seen yet: the damage of the lance from the saddle (in the test it passed over the target), clicks on a placed crate station, changing the slot in the middle of a reload.
+Seen in earlier sessions with earlier builds, not repeated since: leaving between landing and payment, the station with both buttons, bolts at point blank, at a wall and 6000 blocks from the centre of the world, a weapon put away in mid-reload, the settings `spread`, `lore`, `color`, `recolour` and `feed`.
+
+Server time: 3 to 10 ms a tick on average on a busy machine, single ticks up to 103 ms, one of 0.8 seconds in the first minute.
+
+Not tried: the plain Mojang server, two real people fighting, many players at once. In the film of the web page the legendary prize was set by hand; its real chance is 2 %.
 
 ## Limits
 
-- A blow or a shot starts after one trip to the server and back. Above about 150 ms of ping it feels late; only the wind-up of the halberd starts at once.
+- A blow or a shot starts after one trip to the server and back. Above about 150 ms of ping it feels late; only the wind-up of the halberd and the lowering of the lance start at once.
 - Everybody near a crate sees it. To keep a show private, open it in a room of its own.
 - Other players see one dagger, not two.
+- The look at a weapon starts with a left click: if somebody stands in reach, it also hits him.
 - The sounds are sounds of the game, chosen by name. Change them per scene in `weapons.json`, for example `"sounds": {"fire": [[0, "entity.generic.explode", 0.6, 1.8]]}`.
 - `/reload` is enough for new prizes, but new weapons need a restart.

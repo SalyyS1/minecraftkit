@@ -122,10 +122,18 @@
     "en": "Data pack in English and in Vietnamese, README",
     "vi": "Datapack bản tiếng Anh và bản tiếng Việt, kèm hướng dẫn"
    },
-   "size": "597 KB"
+   "size": "649 KB"
   }
  ],
  "media": [
+  {
+   "file": "media/wild/clip.mp4",
+   "poster": "media/wild/shrine.webp",
+   "alt": {
+    "en": "The turtle shrine, the clue, the puzzle door, the Last Keeper, the camp and the tower, filmed in the game",
+    "vi": "Đền rùa đá, lời giải trong sổ, cửa câu đố, Người Giữ Cống, trại buôn và tháp canh, quay ngay trong game"
+   }
+  },
   {
    "file": "media/wild/shrine.webp",
    "alt": {
@@ -136,36 +144,36 @@
   {
    "file": "media/wild/hall.webp",
    "alt": {
-    "en": "The hall in front of the puzzle door",
-    "vi": "Sảnh trước cánh cửa câu đố"
+    "en": "The door hall: four levers under one to four candles, the inner door between them",
+    "vi": "Sảnh cửa: bốn cần gạt dưới một tới bốn ngọn nến, ở giữa là cửa trong"
    }
   },
   {
    "file": "media/wild/log.webp",
    "alt": {
-    "en": "The room of the last keeper: bed, books, a letter that begins the story",
-    "vi": "Phòng người canh đền cuối cùng: giường, sách và lá thư mở đầu câu chuyện"
+    "en": "The log room: the book on the lectern names the right levers, lit lamps behind the candles repeat them",
+    "vi": "Phòng sổ nước: cuốn sổ trên bục ghi cần nào phải gạt, đèn sáng sau hàng nến nhắc lại đúng mã đó"
    }
   },
   {
    "file": "media/wild/boss1.webp",
    "alt": {
-    "en": "Lanh, the Last Keeper, in the ring of water",
-    "vi": "Lành, người canh đền cuối cùng, giữa vòng nước"
+    "en": "Lành, the Last Keeper, in his basin with the trident in his hand",
+    "vi": "Lành, Người Giữ Cống, cầm đinh ba đứng giữa lòng bể"
    }
   },
   {
    "file": "media/wild/camp.webp",
    "alt": {
-    "en": "The merchants camp follows the ground, column by column",
-    "vi": "Trại buôn nằm theo mặt đất, từng cột một"
+    "en": "The Traders' Camp follows the ground, column by column",
+    "vi": "Trại Buôn Dọc Đường nương theo mặt đất, từng cột một"
    }
   },
   {
    "file": "media/wild/counter.webp",
    "alt": {
-    "en": "A trader behind the counter",
-    "vi": "Người bán hàng sau quầy"
+    "en": "A trader directly behind his counter, within reach",
+    "vi": "Người bán đứng ngay sau quầy, đưa tay là tới"
    }
   },
   {
@@ -213,23 +221,33 @@
  },
  "tested": {
   "en": [
-   "Paper 1.21.11 with the real client: a new world grew all three places by itself; the pictures show them where the game put them.",
-   "Finding a place shows its name and gives an advancement. The trader has goods, the mini boss fights, stays after `/reload` and leaves its reward."
+   "Paper 1.21.11 with the real client: the English and the Vietnamese pack each started without errors in a new world, and all three places grew there by themselves. Pictures and film come from the English pack.",
+   "The puzzle door in shrines facing all four directions, with real clicks on the levers: a wrong set leaves it shut, the right one opens it in about two seconds. In two of these shrines it was also tried after `/reload`. In one shrine the player opened the log book and took the code from the page; in the others a command read the same book. A command set the player in front of each lever.",
+   "Every one of the three places gives its advancement at the first visit. The name on the screen was seen at the camp and at the tower.",
+   "All three traders open their list of goods across the counter in survival. One purchase each was made at the herb wagon and at the cloth wagon; the cloth wagon was set down by command.",
+   "The mini boss wakes when a player comes, his water strikes whoever stays in the basin, and he is still there after `/reload`. A test script then beat him with real strokes, in iron armour with an iron sword and a shield, on normal difficulty: 49 seconds and one death. A command only turned the player's head.",
+   "In the same go the player opened the door, won the fight, picked up the seal and opened the vault with it."
   ],
   "vi": [
-   "Paper 1.21.11 với client thật: thế giới mới tự mọc ra đủ ba loại công trình; ảnh chụp đúng tại chỗ game đặt chúng.",
-   "Tìm ra một nơi thì hiện tên và được một tiến bộ. Người bán có hàng, mini boss đánh được, còn nguyên sau `/reload` và để lại phần thưởng."
+   "Paper 1.21.11 với client thật: bản tiếng Anh và bản tiếng Việt đều khởi động không lỗi trong thế giới mới, cả ba loại công trình tự mọc ra. Ảnh và phim quay bằng bản tiếng Anh.",
+   "Cửa câu đố ở những ngôi đền quay đủ bốn hướng, cần gạt đều bấm thật: gạt sai thì cửa đứng yên, gạt đúng thì khoảng hai giây là mở hết. Hai trong số đó còn thử thêm sau `/reload`. Ở một ngôi đền, người chơi mở sổ và lấy mã ngay trên trang giấy; ở các đền còn lại, mã được đọc từ chính cuốn sổ đó bằng lệnh. Người chơi được đưa tới trước từng cần gạt bằng lệnh.",
+   "Lần đầu ghé mỗi nơi trong ba nơi đều nhận được tiến bộ riêng. Dòng tên hiện trên màn hình đã thấy ở trại buôn và ở tháp.",
+   "Chơi sinh tồn, đứng trước quầy bấm vào là cả ba người bán đều mở bảng hàng. Đã mua thử một món ở xe lá thuốc và một món ở xe vải; riêng xe vải được đặt ra bằng lệnh.",
+   "Mini boss tỉnh dậy khi có người tới, nước của ông đánh trúng ai còn đứng dưới lòng bể, sau `/reload` ông vẫn còn đó. Sau đó một script chơi thử đã hạ ông bằng nhát chém thật, mặc giáp sắt, cầm kiếm sắt và khiên, độ khó thường: 49 giây, chết một lần. Lệnh chỉ dùng để xoay đầu người chơi.",
+   "Cũng trong lượt đó, người chơi mở cửa, thắng trận, nhặt chiếc ấn rơi ra rồi dùng nó mở két."
   ]
  },
  "limits": {
   "en": [
-   "In our last run the puzzle door did not open when a script pulled the levers. Whether script or door is at fault is not known yet, so try the door before you count on it.",
-   "Only new chunks get these places. In land that players have already seen use `/place structure`.",
+   "A script played the fight, no human yet. It won with less than two hearts left, so expect a hard fight in iron armour.",
+   "Tested with one player. The vault gives every player a turn, but nobody has tried it or the fight with a group yet.",
+   "Only new chunks get these places. In land that players have already seen use `/function wild:place/ID`.",
    "Not tried with other terrain packs such as Terralith."
   ],
   "vi": [
-   "Ở lượt thử cuối, cửa câu đố không mở khi script gạt cần. Chưa rõ lỗi ở script hay ở cửa, nên hãy thử cửa trước khi trông cậy vào nó.",
-   "Chỉ vùng đất mới tạo mới có các công trình này. Ở nơi người chơi đã đi qua thì dùng `/place structure`.",
+   "Trận đánh mới do script chơi, chưa có người thật. Nó thắng khi còn chưa tới hai tim, nên mặc giáp sắt vẫn sẽ khá chật vật.",
+   "Mới thử với một người chơi. Két vốn cho mỗi người mở một lần, nhưng cả két lẫn trận đánh đều chưa thử với cả nhóm.",
+   "Chỉ vùng đất mới tạo mới có các công trình này. Ở nơi người chơi đã đi qua thì dùng `/function wild:place/ID`.",
    "Chưa thử chung với các gói địa hình như Terralith."
   ]
  }

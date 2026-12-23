@@ -52,7 +52,7 @@ python3 $H build hud.json RESOURCES DATAPACK
 
 - `map` is a `.schem` or, from Python, a `map_builder.Map`. `origin` is the world position of the map's 0 0 0, which is the **middle** of the schematic in x and z and its lowest layer in y. `spawn` is where routes start.
 - One dimension per map. The picture is as old as the pack. `hud_map.py check RESOURCES` says whether a `.schem` or `hud.json` changed since then (exit code 1), `hud_map.py refresh RESOURCES` builds again only if so: run it after every change of the map.
-- The map travels in a **hidden yellow boss bar of its own per player**, so no HUD, chat hint or other plugin in the action bar covers it. The pack makes the strip of yellow bars invisible: use another colour for your own bars. `"channel": "actionbar"` is the old way; there every other sender wins for a moment, and two loops flicker.
+- The map travels in a **hidden yellow boss bar of its own per player**, so no HUD, chat hint or other plugin in the action bar covers it. The pack makes the strip of yellow bars invisible: use another colour for your own bars. The bar of a player who leaves or hides the map is removed within seconds and made again when he returns. `"channel": "actionbar"` is the old way; there every other sender wins for a moment, and two loops flicker.
 - Build this and the wardrobe into the same two folders if you like, in any order and again and again: each tool replaces only its own part, function tags are added up.
 - `tint` takes `grass`, `leaf`, `water` as in `map_render.py`; use the biome's colours. `void` is the colour around an island.
 - `always: true` keeps a place at the edge of the minimap when it is out of range. The tracked place always does that.
@@ -194,8 +194,18 @@ python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /
 **Armour**
 
 - Clothes occupy armour slots and protect nothing. A slot with real armour keeps it, and the clothes there are not shown.
-- "Wear over armour" writes the clothes into the look (`equippable.asset_id`, `dyed_color`) of the worn piece. Protection, enchantments and durability stay. Turning it off gives vanilla pieces their look back; dyed leather and pieces with an own look are skipped.
-- A piece that leaves the slot while the option is on keeps the look. A plugin does better: leave the items alone and change only what others see, with `player.sendEquipmentChange(...)` to every viewer, again after each equipment change.
+- "Wear over armour" writes the clothes into the look (`equippable.asset_id`, `dyed_color`) of the worn piece: vanilla armour, dyed leather, and every item with an `equippable` component of its own, such as the armour of a kit project. Protection, enchantments, wear, name and the data of other plugins stay.
+- The old look waits in the piece itself, in `custom_data.wardrobe_over`. It comes back, and the mark goes, when:
+
+| The piece | Its own look is back |
+|---|---|
+| option off, clothes off, `NS:remove` | at once |
+| taken off with the mouse or a key, dropped, dropped by death | in the next tick, so before it can go into a chest |
+| moved by a plugin into a chest, a grave or to another player | within a second after a player holds it or it lies on the ground. In the chest it still wears the clothes |
+| of a player who is offline during `NS:remove` | not at all: run `remove` with everybody online, or keep the data pack |
+
+- Not covered: elytra and everything else with `glider` (the wings would vanish), carved pumpkins and heads. They stay as they are, and the tip of the button in the menu names the slot.
+- While covered, an exact test of `custom_data` on the piece fails; test with `~`. A plugin can leave the items alone and change only what others see, with `player.sendEquipmentChange(...)` to every viewer, again after each equipment change.
 - Trims stay visible, the enchantment glint does not appear on the clothes.
 - An invisible player's clothes stay visible, like armour.
 
@@ -226,7 +236,7 @@ python3 $W code --hair bob --top hoodie --top-color violet       # numbers and /
 | Sharp lines crawl while the map turns | Sample with a soft edge of one window pixel, not `nearest` |
 
 - Any other pack that ships `core/rendertype_text*` or `core/entity` conflicts.
-- Wide sleeves, long skirts and brims on worn armour were checked with the real shader on the boxes of the game, outside the game. The boss bar of the data pack was checked on Paper with a headless player.
+- Wide sleeves, long skirts and brims on worn armour were checked with the real shader on the boxes of the game, outside the game. The boss bars of the data pack and wearing over armour (mouse, keys, chest, hopper, death, new login) were checked on Paper with headless players.
 - Not tested: graphics card drivers, Sodium and Iris with these three features, more than one real player at a time, Bedrock (will not work).
 
 ## 10. Sources

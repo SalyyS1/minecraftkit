@@ -59,6 +59,7 @@
   },
   {
    "file": "media/protocol/clip.mp4",
+   "poster": "media/protocol/top.webp",
    "alt": {
     "en": "The list updates every second",
     "vi": "Bảng cập nhật mỗi giây"

@@ -61,6 +61,7 @@ class World:
         s.fn = {n.split("/")[1] + ":" + n.split("/function/")[1][:-11]: b.splitlines() for n, b in files.items() if n.endswith(".mcfunction")}
         s.tags = {k: files[f"data/minecraft/tags/function/{k}.json"]["values"] for k in ("load", "tick")}
         s.bodies, s.away, s.fake, s.store, s.time, s.due = [], [], {}, {}, 1000, {}
+        s.plugins = []                                             # commands of plugins that ran, and where
         s.reload()
 
     # ---------------- what a server does
@@ -104,8 +105,10 @@ class World:
         try:
             for line in s.fn[name]:
                 if not line or line.startswith("#"): continue
-                if line.startswith("$"): line = re.sub(r"\$\((\w+)\)", lambda m: str(args[m[1]]), line[1:])
-                s.do(line, at)
+                macro = line.startswith("$")
+                if macro: line = re.sub(r"\$\((\w+)\)", lambda m: str(args[m[1]]), line[1:])
+                if macro and ck.command_word(line) not in ck.VANILLA: s.plugins.append((line, at.pos, at.who and at.who.name))
+                else: s.do(line, at)
         except Return: pass
 
     def pick(s, text, at):
@@ -151,6 +154,9 @@ class World:
             elif w[1] == "run": s.do(line[11:], at)
             raise Return
         if w[0] == "function":
+            if len(w) > 2 and w[2].startswith("{run:"):
+                s.call(w[1], at, {"run": json.loads(line.split(" ", 2)[2][5:-1])})
+                return 1
             args = s.get(w[4].split(":")[0], w[5] if len(w) > 5 else "") if len(w) > 3 else None
             if len(w) > 3 and not isinstance(args, dict): return 0
             s.call(w[1], at, args)
@@ -432,6 +438,15 @@ class WorldTests(unittest.TestCase):
         doubles = [b for b in self.w.bodies if "film.double" in b.tags]
         self.assertEqual([b.pos for b in doubles], [(3.5, 64, -7.25)])
 
+    def test_a_plugin_brings_the_boss_when_the_film_is_over(self):
+        boss = "execute positioned ^ ^ ^8 rotated ~180 ~ run boss spawn boss_slime"
+        w = World(ck.build(scene(finish=["say end", boss], commands=[{"at": 1, "as": "viewer", "run": 'npc talk "one two"'}])).data)
+        w.join("ann", (100, 64, 0))
+        w.call("film:play/one", Place(w.bodies[0], w.bodies[0].pos))
+        w.run(250)
+        self.assertEqual([c for c, *_ in w.plugins], ['npc talk "one two"', boss])      # each once
+        self.assertEqual(w.plugins[0][2], "ann")
+
     def test_one_skips_the_other_stays(self):
         binh = self.w.join("Binh", (6, 64, 0))
         self.w.call("film:near/show", Place(None, (0, 64, 0)))
@@ -551,6 +566,18 @@ class MistakeTests(unittest.TestCase):
             with redirect_stderr(err): self.assertEqual(ck.main(["check", str(Path(d) / "x.json")]), 1)
             self.assertIn("line", err.getvalue())
 
+    def test_check_names_what_is_not_vanilla(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, out = Path(d) / "x.json", io.StringIO()
+            path.write_text(json.dumps(scene(finish=["boss spawn boss_slime", "sumon pig", "say end"], commands=[{"at": 1, "run": "stop"}])))
+            with redirect_stdout(out): self.assertEqual(ck.main(["check", str(path)]), 0)
+        said = [l for l in out.getvalue().splitlines() if "!" in l]
+        self.assertEqual(len(said), 3, said)
+        self.assertIn('finish: "boss" is not a command of plain Minecraft', said[0])
+        self.assertIn('Did you mean "summon"', said[1])
+        self.assertIn("function-permission-level=4", said[2])
+        self.fails("one command for each pair of quotes", finish="say a\nsay b")
+
     def test_bad_direction_is_noticed(self):
         notes = " ".join(first(shots=[{"seconds": 1, "from": [0, 64, 0], "to": [60, 64, 0], "look": [0, 64, 90]}], captions=[{"text": "x " * 80, "for": 1}]).notes)
         for words in ("too short", "blocks a second", "nobody can read"): self.assertIn(words, notes)
@@ -587,6 +614,27 @@ class PackTests(unittest.TestCase):
         self.assertIn("~$(x) ~$(y) ~$(z)", "\n".join(lines(packs, "home/go")))
         self.assertIn("gamemode survival @s", "\n".join(lines(packs, "home/mode")))
         self.assertIn("function film:stop_all", lines(packs, "load"))
+
+    def test_commands_of_plugins_do_not_stop_the_pack_from_loading(self):
+        """A function is read before the plugins start: one unknown command outside of a macro line, and the server drops the file."""
+        packs = ck.build(scene(finish=["/say end", 'execute positioned ^ ^ ^8 run boss spawn "a b"', "whitelist off"],
+                               commands=[{"at": 1, "run": "boss skill x"}, {"at": 1, "as": "viewer", "run": ["eco give me 5", "give @s minecraft:stick"]}]))
+        for name, body in packs.data.items():
+            if not name.endswith(".mcfunction"): continue
+            for line in body.splitlines():
+                if line and line[0] not in "#$": self.assertIn(ck.command_word(line), ck.VANILLA, f"{name}: {line}")
+        self.assertEqual(lines(packs, "plugin")[-1], "$$(run)")
+        self.assertEqual(lines(packs, "one/finish")[1:], ["say end", 'function film:plugin {run:"execute positioned ^ ^ ^8 run boss spawn \\"a b\\""}', 'function film:plugin {run:"whitelist off"}'])
+        text = "\n".join(lines(packs, "one/second/1"))
+        self.assertIn('at @s run function film:plugin {run:"eco give me 5"}', text)
+        self.assertIn("at @s run give @s minecraft:stick", text)
+        self.assertNotIn("data/film/function/plugin.mcfunction", ck.build(scene(finish="say end")).data)
+
+    def test_the_command_behind_execute_is_found(self):
+        for line, word in {"say run boss": "say", "execute as @a at @s run boss spawn x": "boss", "execute if entity @e[name=\"a run b\"] run say hi": "say",
+                           "execute as @a run return run execute at @s run eco give": "eco", "return 1": "return", "execute if entity @p": "execute",
+                           'execute if data storage a:b {t:"\\" run x"} run minecraft:say a': "minecraft:say", "return fail": "return"}.items():
+            self.assertEqual(ck.command_word(line), word, line)
 
     def test_actors_make_a_second_viewer_wait(self):
         self.assertNotIn("one/wait", "\n".join(lines(ck.build(scene()), "one/start")))
@@ -685,6 +733,21 @@ class ModelTests(unittest.TestCase):
         x = ck.read(self.spec()).scenes[0]
         with_it, x.actors = np.array(cp.frame(x, 60, (160, 90))), {}
         self.assertGreater((with_it != np.array(cp.frame(x, 60, (160, 90)))).any(2).sum(), 4)
+
+    def test_the_box_of_a_target_never_hides_an_actor(self):
+        def seen(at, target=(0, 65, 5), size=4, tick=60):
+            """Share of the picture that the box changes, with the actor in it."""
+            spec, box = self.spec(), cp.draw_target
+            spec["scenes"]["one"]["actors"]["beast"]["at"] = list(at)
+            spec["scenes"]["one"]["shots"][0] = {"seconds": 2, "move": "orbit", "target": list(target), "size": size}
+            x, pictures = ck.read(spec).scenes[0], []
+            for cp.draw_target in (box, lambda *a: None): pictures.append(np.array(cp.frame(x, tick, (160, 90))))
+            cp.draw_target = box
+            return (pictures[0] != pictures[1]).any(2).mean()
+        self.assertEqual(seen((0, 64, 5)), 0)                       # in the orbit around him and in the shot after it
+        self.assertEqual(seen((0, 64, 5), tick=20), 0)
+        self.assertGreater(seen((12, 64, 5)), .001)                 # he stands elsewhere: the box says how large the target is
+        self.assertEqual(seen((3, 60, 5), (0, 70, 5), 20), 0)       # inside a tower
 
     def test_blocks_of_a_map_hide_an_actor(self):
         import map_builder as mb

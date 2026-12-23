@@ -111,7 +111,7 @@ them. Never use `block_rot` on a whole building: it also takes the block below a
 | A fair fight for several players | `kit.fight("guard", "drowned", total=3, pay="prize")`, `trial(m, x, y, z, "guard")` | It has to see the player: no block on it |
 | Everybody gets the treasure once | `vault(m, x, y, z, "treasure", key)`, the fight pays the same key | Key: `item`, `name`, `lore` as in the loot table |
 | Mini boss | `fight` with `total=1`, `CustomName`, `attributes`, `equipment`, `Tags` | One trick with a warning, see `toll()` in `shrine.py` |
-| Puzzle door | `lock(m, x, y, z, levers, "1010", (x1, y1, z1, x2, y2, z2))` | Works in all four directions, needs no redstone |
+| Puzzle door | `lock(m, x, y, z, levers, "1010", (x1, y1, z1, x2, y2, z2))` | Works in all four directions, needs no redstone. A wrong set does nothing; the right one starts the door within half a second, it is open two seconds later and stays open |
 | Shopkeeper, animals | `being(m, x, y, z, "llama")` | Fence them in |
 
 ## Pitfalls we really met
@@ -131,6 +131,12 @@ them. Never use `block_rot` on a whole building: it also takes the block below a
 - `visit` first reported wagons over holes. These were caves under a thin crust, and the floor had replaced the crust. Now only
   gaps that daylight reaches are reported.
 - Traders climbed over a half-high counter and walked off. A gap one block high above the counter keeps them in and still shows them.
+- With a stall three blocks deep the trader stood at the back wall, four blocks from the customer. In survival a player reaches three:
+  nobody could trade. Give a trader one block to stand on, directly behind the counter, with fence gates on the other sides.
+- Pillars stood between the middle of the hall and the levers of the door. Whoever pulls a lever must see all of them and the door.
+  Keep that line free, leave two free blocks in front of each lever, and put a lamp beside it.
+- The weapon in the hand of a monster counts on top of its own attack: `attack_damage` 6 and a trident gave 14 in the game. Ask with
+  `/attribute ENTITY minecraft:attack_damage get` while the creature stands there, and choose the base after that.
 - Trial spawners stay asleep in peaceful **and** when the game rule `spawn_mobs` is false.
 - Ore veins, gravel and dirt patches are made after the structures and eat into `stone`, `andesite`, `granite`, `diorite`, `tuff` and
   `deepslate`, in walls as well. Build with bricks, cobblestone or the polished kinds; `check` prints a note.
@@ -149,4 +155,11 @@ them. Never use `block_rot` on a whole building: it also takes the block below a
 2. New world with the pack, `/locate`, visit three copies of each place. Then stop the server and let the kit look at all of them:
    `structure_kit.py visit places.py WORLD/region`. It compares each block with the plan and asks the questions of step 1 on real ground.
 3. In the game: the name appears once, chests give items, the door opens with the right levers only, the fight ends and pays,
-   `/reload` during the fight changes nothing.
+   `/reload` during the fight changes nothing. All four turns of a room without searching for them:
+   `/place template NS:PLACE/PIECE ~ ~ ~ clockwise_90` (also `180`, `counterclockwise_90`).
+4. Pull levers with a real click, in survival. A script that sends an absolute mouse position together with the click turns the head of
+   the player, and the click lands on the floor. Compare `data get entity NAME Rotation` before and after, then blame the door:
+   `/execute if block X Y Z lever[powered=true]` tells whether the lever moved at all.
+5. A fight counts as tested when a player has won it with real strokes. `/kill` shows only that the spawner pays.
+   Scripts: `data get` cuts long answers off with `...`. Ask for single values (`data get entity NAME Health`), otherwise a healthy
+   player looks dead.

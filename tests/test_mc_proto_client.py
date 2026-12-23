@@ -171,6 +171,26 @@ class McProtoClientTests(unittest.TestCase):
         self.assertEqual(mc_proto_client.nbt_strings(b"\x08\x00\x02hi"), ["hi"])
         self.assertEqual(mc_proto_client.nbt_strings(b"\x0a\x08"), [])
 
+    def test_component_reads_like_the_sentence(self) -> None:
+        def text(key: bytes, value: bytes) -> bytes:
+            return b"\x08" + len(key).to_bytes(2, "big") + key + len(value).to_bytes(2, "big") + value
+        hover = b"\x0a\x00\x0bhover_event" + text(b"text", b"hidden") + b"\0"
+        extra = b"\x09\x00\x05extra\x08" + (1).to_bytes(4, "big") + b"\x00\x03won"
+        self.assertEqual(mc_proto_client.nbt_strings(b"\x0a" + extra + hover + text(b"text", b"Prize") + b"\0"), ["Prize", "won"])
+        self.assertEqual(mc_proto_client.nbt_strings(b"\x0a" + text(b"text", b"Prize") + b"\x08"), ["Prize"])
+
+    def test_packets_arrive_in_pieces(self) -> None:
+        for limit in (-1, 16):
+            reader, got = mc_proto_client.PacketReader(), []
+            reader.compression = limit
+            stream = b"".join(mc_proto_client.frame_packet(k, bytes([k]) * k * 100, compression_threshold=limit) for k in (0, 1, 3))
+            for k in range(0, len(stream), 7):
+                reader.feed(stream[k:k + 7])
+                while packet := reader.next(): got.append(packet)
+            self.assertEqual(got, [(k, bytes([k]) * k * 100) for k in (0, 1, 3)])
+        reader.feed(b"\xff" * 5)
+        with self.assertRaises(ValueError): reader.next()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,13 +35,13 @@ Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã ngu�
 | `mc-map` | Spawn, sảnh, đấu trường, đảo, schematic, chiều không gian | [Bốn spawn theo mùa](https://salyys1.github.io/minecraftkit/vi/map.html) |
 | `mc-shader` | Core shader, hiệu ứng màn hình, pack Iris | [Shader Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/shader.html) |
 | `mc-model` | Model và animation Blockbench | [Năm model có animation](https://salyys1.github.io/minecraftkit/vi/model.html) |
-| `mc-pack` | Texture, model vật phẩm, font, công thức, loot | [Gói tài nguyên Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/pack.html) |
+| `mc-pack` | Texture, model vật phẩm, font, công thức, loot | [Resource pack Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/pack.html) |
 | `mc-rpg` | Class, chiến đấu, nhiệm vụ, boss | [SeasonBlades và SeasonQuests](https://salyys1.github.io/minecraftkit/vi/rpg.html) |
-| `mc-mythic` | Cấu hình MythicMobs, ModelEngine, MMOItems, Crucible, Nexo: viết mới, kiểm lỗi, sửa | [Hướng dẫn cho bộ Mythic](https://github.com/SalyyS1/minecraftkit/blob/main/references/mythic-suite.md) |
-| `mc-dialog` | Menu và biểu mẫu có sẵn trong game, không cần mod | [Hộp thoại Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/dialog.html) |
+| `mc-mythic` | Cấu hình MythicMobs, ModelEngine, MMOItems, Crucible, Nexo: viết mới, kiểm lỗi, sửa | [Năm boss cho MythicMobs và ModelEngine](https://salyys1.github.io/minecraftkit/vi/mythic.html) |
+| `mc-dialog` | Menu và biểu mẫu có sẵn trong game, không cần mod | [Dialog Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/dialog.html) |
 | `mc-build` | Dự án plugin build được, có test, phát hành được | [Mẫu dự án plugin Paper](https://salyys1.github.io/minecraftkit/vi/build.html) |
 | `mc-core` | Nền tảng, phiên bản, loader | [SeasonCore: một tính năng, ba nền tảng](https://salyys1.github.io/minecraftkit/vi/core.html) |
-| `mc-core` với Minestom | Máy chủ viết riêng cho một trò chơi | [Petal Rush](https://salyys1.github.io/minecraftkit/vi/minestom.html) |
+| `mc-core` với Minestom | Server viết riêng cho một trò chơi, không cần Paper | [Petal Rush](https://salyys1.github.io/minecraftkit/vi/minestom.html) |
 | `mc-client` | Thứ riêng một người chơi thấy: block giả, hologram, camera | [SeasonLens: mỗi người chơi một mùa](https://salyys1.github.io/minecraftkit/vi/client.html) |
 | `mc-protocol` | Packet và codec | [PacketScope: xem packet của chính bạn](https://salyys1.github.io/minecraftkit/vi/protocol.html) |
 | `mc-nms` | Mã nội bộ của server, tách sau lớp adapter an toàn | [NmsBridge: dùng NMS mà không để lan ra ngoài](https://salyys1.github.io/minecraftkit/vi/nms.html) |
@@ -51,6 +51,17 @@ Skill nào cũng có một sản phẩm mẫu tải về được, kèm mã ngu�
 | `mc-suite` | Bảy công cụ dòng lệnh đi kèm trong một lần chạy | [Dây chuyền Bốn Mùa](https://salyys1.github.io/minecraftkit/vi/suite.html) |
 
 Trong Claude Code có sẵn lệnh tương ứng, ví dụ `/mc:map`.
+
+## Những thứ khác làm bằng kit
+
+- [Năm trận boss và Vua Nhầy](https://salyys1.github.io/minecraftkit/vi/bosses.html), kèm plugin điều khiển trận đấu
+- [Chín bầu trời](https://salyys1.github.io/minecraftkit/vi/sky.html), gõ một lệnh là đổi, không cần mod hay shader
+- [Vũ khí chuyển động ngay trên tay và chiếc rương nổ tung](https://salyys1.github.io/minecraftkit/vi/hands.html)
+- [Sáu kill effect](https://salyys1.github.io/minecraftkit/vi/kills.html), trong đó có một con mèo khổng lồ
+- [Cutscene](https://salyys1.github.io/minecraftkit/vi/cutscene.html): bay một vòng quanh spawn, và cảnh boss ra mắt
+- [Công trình hoang dã](https://salyys1.github.io/minecraftkit/vi/wild.html) tự mọc ở vùng đất mới
+- [Minimap, waypoint và tủ đồ](https://salyys1.github.io/minecraftkit/vi/hud.html) cho người chơi không cài mod
+- [Giao diện pixel](https://salyys1.github.io/minecraftkit/vi/interface.html) cho màn hình ESC, menu, HUD, và [Mộc](https://salyys1.github.io/minecraftkit/vi/font.html), font chữ riêng của kit
 
 ## Công cụ MCP
 

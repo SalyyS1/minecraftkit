@@ -96,7 +96,7 @@
       "No server process was left over after the runs."
     ],
     "vi": [
-      "Plugin mẫu sạch thì đạt, plugin lỗi thì trượt trên Paper 1.21.11 bản dựng 133.",
+      "Plugin mẫu sạch thì đạt, plugin lỗi thì trượt trên Paper 1.21.11 build 133.",
       "Cả ba lỗi cài sẵn đều được chỉ ra đúng hàm, đúng dòng: lệnh sleep, listener rò rỉ (9, 15, 21, 27) và 24 lần exception.",
       "Plugin SeasonBlades trong phần RPG cũng đã đạt.",
       "Lúc máy đang bận, plugin sạch gặp một tick 629 ms nhưng vẫn đạt, vì một lần bắt gặp ngẫu nhiên chưa đủ để kết tội.",

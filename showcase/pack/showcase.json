@@ -3,11 +3,11 @@
   "skill": "mc-pack",
   "title": {
     "en": "Four Seasons Pack",
-    "vi": "Gói tài nguyên Bốn Mùa"
+    "vi": "Resource pack Bốn Mùa"
   },
   "tagline": {
     "en": "Weapons with effects, 3D helmets and wings, drawn menus and a full HUD on a server without plugins or mods.",
-    "vi": "Vũ khí có hiệu ứng, mũ 3D và cánh, menu vẽ riêng, HUD đầy đủ trên máy chủ không plugin, không mod."
+    "vi": "Vũ khí có hiệu ứng, mũ 3D và cánh, menu vẽ riêng, HUD đầy đủ trên server không plugin, không mod."
   },
   "what": {
     "en": "A resource pack and a datapack for Minecraft 1.21.11. Sixteen flat and four 3D weapons each play their own effect when they hit or when you charge them. Four armour sets come with a 3D helmet, wings on the back and a line of light that runs over the metal. There are 19 items that move or react, seven drawn menus beside the almanac, and a HUD with bars, compass, quest line, companions and a region map. All pixels are drawn by code; the same tool makes any other theme. The second download, a desert pirate pack, is one JSON file.",
@@ -15,7 +15,7 @@
   },
   "prompt": {
     "en": "Make an RPG resource pack and datapack for my four-season server on 1.21.11: 2D weapons with slash effects, armour with 3D helmets and wings, animated items, shop, skill tree, quest and bank menus, and a full HUD. No plugins.",
-    "vi": "Làm resource pack và datapack RPG cho máy chủ bốn mùa của tôi, bản 1.21.11: vũ khí 2D có hiệu ứng chém, giáp với mũ 3D và cánh, vật phẩm động, menu cửa hàng, cây kỹ năng, nhiệm vụ, ngân hàng và HUD đầy đủ. Không dùng plugin."
+    "vi": "Làm resource pack và datapack RPG cho server bốn mùa của tôi, bản 1.21.11: vũ khí 2D có hiệu ứng chém, giáp với mũ 3D và cánh, vật phẩm động, menu cửa hàng, cây kỹ năng, nhiệm vụ, ngân hàng và HUD đầy đủ. Không dùng plugin."
   },
   "files": [
     {
@@ -130,6 +130,7 @@
     },
     {
       "file": "clip.mp4",
+      "poster": "harvest-moon.webp",
       "alt": {
         "en": "Weapon effects on all four islands: arcs, rings, a water spout, a ground impact and a star beam",
         "vi": "Hiệu ứng vũ khí trên cả bốn đảo: nhát chém, vòng quét, cột nước, cú nện đất và chùm sao"
@@ -145,7 +146,7 @@
     ],
     "vi": [
       "Giải nén four-seasons-pack.zip, giữ nguyên hai file zip bên trong.",
-      "Chép four-seasons-data.zip vào thư mục datapacks của thế giới rồi khởi động lại thế giới hoặc máy chủ.",
+      "Chép four-seasons-data.zip vào thư mục datapacks của thế giới rồi khởi động lại thế giới hoặc server.",
       "Chép four-seasons-resources.zip vào .minecraft/resourcepacks và bật lên, hoặc đưa file lên web rồi điền resource-pack trong server.properties.",
       "Gõ /function seasons:gallery/build ở chỗ đất trống để xem tất cả, /function seasons:kit/arsenal để nhận vũ khí, /function seasons:demo/effects để xem mọi hiệu ứng và /function seasons:demo/status để bật HUD."
     ]
@@ -159,7 +160,7 @@
       "The whole collection is a description of names and colours for scripts/pack_kit.py; change the colours and build your own."
     ],
     "vi": [
-      "Mỗi hiệu ứng là một item display lần lượt hiện từng khung hình, mỗi tick một khung. Máy chủ chỉ gửi một con số, và khi không có hiệu ứng nào thì không lệnh nào chạy.",
+      "Mỗi hiệu ứng là một item display lần lượt hiện từng khung hình, mỗi tick một khung. Server chỉ gửi một con số, và khi không có hiệu ứng nào thì không lệnh nào chạy.",
       "Mũ giáp là mô hình vật phẩm đặt trên đầu. Cánh là lớp wings trong file equipment nên đung đưa theo thân người. Vệt sáng là sprite động của armour trim.",
       "Mỗi menu là một ký tự font khổ lớn nằm trong tên rương. Người chơi không cài gói vẫn đọc được tiêu đề bằng chữ thường.",
       "Các phần của HUD là ký tự trên action bar và trong tên của một boss bar vô hình. Những phần nằm ở góc màn hình dùng core shader.",
@@ -203,7 +204,7 @@
     ],
     "vi": [
       "Chỉ làm cho 1.21.11; chưa thử trên phiên bản khác.",
-      "Người chơi phải nhận gói tài nguyên. Nếu không, vật phẩm sẽ thành khối tím đen dù tên vẫn đọc được.",
+      "Người chơi phải nhận resource pack. Nếu không, vật phẩm sẽ thành khối tím đen dù tên vẫn đọc được.",
       "Menu là hình nền của rương thật nên người chơi vẫn lấy được đồ. Muốn khóa ô và có nút bấm hoạt động thì cần plugin; dialog là lựa chọn thuần vanilla.",
       "Hiệu ứng chỉ là hình ảnh, không gây thêm sát thương. Vung vũ khí vào không khí sẽ không có gì xảy ra vì datapack không nhận biết được.",
       "Chỉ phần đầu và lưng là 3D. Vanilla không gắn được hình 3D vào tay và chân.",

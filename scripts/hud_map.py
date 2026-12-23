@@ -801,6 +801,8 @@ def data_pack(kit, spec) -> dict[str, str]:
        f'data merge storage {ns}:v {{k0:"",k1:"",k2:"",n0:"",n1:"",n2:"",pins:[],way:[],area:{{text:""}},plain:{{text:""}}}}',
        "# The view is read from a marker at 0 0, so that chunk stays loaded. Only what this pack loaded itself is given back by remove.",
        f"execute in minecraft:overworld unless score #loaded {ns} matches 1 store success score #loaded {ns} run forceload add 0 0",
+       *([score("#old", 0), f"execute unless data storage {ns}:bars list run scoreboard players operation #old {ns} = #last {ns}.id", f"execute unless data storage {ns}:bars list run data modify storage {ns}:bars list set value []",
+          f"function {ns}:bar/adopt"] if bars else []),
        f"schedule function {ns}:ready 2t replace")
     fn("ready", "# A marker turns the view of a player into a number without reading the whole player.",
        f"execute in minecraft:overworld unless entity {marker} positioned 0 0 0 run summon marker ~ ~ ~ {{UUID:{_uuid(marker)},Tags:[\"{ns}.view\"]}}")
@@ -810,11 +812,22 @@ def data_pack(kit, spec) -> dict[str, str]:
        f"scoreboard players enable @s {ns}.do", f"execute unless score @s {ns}.id matches 1.. run function {ns}:number", *([my_bar, f"function {ns}:bar/show with storage {ns}:v bar"] if bars else []))
     if bars:
         fn("bar/show", "# Every player has a bar of his own, because the name of a bar is the same for all who see it. Yellow is the colour whose bar the resource pack makes invisible.",
-           f'$bossbar add {bar} ""', f"$bossbar set {bar} color yellow", f"$bossbar set {bar} players @s", f"$bossbar set {bar} visible true")
+           f'$execute store success score #new {ns} run bossbar add {bar} ""', f"$execute if score #new {ns} matches 1 run data modify storage {ns}:bars list append value $(id)", f"$bossbar set {bar} color yellow", f"$bossbar set {bar} players @s", f"$bossbar set {bar} visible true")
         fn("bar/hide", f"$bossbar set {bar} visible false")
         fn("bar/remove", f"$bossbar remove {bar}")
-        fn("bar/remove_all", f"execute if score #last {ns}.id matches ..0 run return 0", f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get #last {ns}.id",
-           f"function {ns}:bar/remove with storage {ns}:v bar", f"scoreboard players remove #last {ns}.id 1", f"function {ns}:bar/remove_all")
+        first = (f"data modify storage {ns}:v bar.id set from storage {ns}:bars list[0]", f"data remove storage {ns}:bars list[0]")
+        fn("bar/remove_all", f"execute unless data storage {ns}:bars list[0] run return 0", *first, f"function {ns}:bar/remove with storage {ns}:v bar", f"function {ns}:bar/remove_all")
+        fn("bar/sweep", "# Once a second: more bars than players with a map? Then some belong to players who left. They go; whoever returns gets a new one within a second.",
+           f"execute store result score #bars {ns} run data get storage {ns}:bars list", f"execute store result score #on {ns} if entity @a[tag={ns}.on]", score("#steps", 20),
+           f"execute if score #bars {ns} > #on {ns} run function {ns}:bar/next")
+        fn("bar/next", "# The first bar of the list: to the end if its player is here, else away. At most 20 a second.", *first,
+           f"execute store result score #bar {ns} run data get storage {ns}:v bar.id", score("#found", 0), f"execute as @a[tag={ns}.on] if score @s {ns}.id = #bar {ns} run scoreboard players set #found {ns} 1",
+           f"execute if score #found {ns} matches 1 run data modify storage {ns}:bars list append from storage {ns}:v bar.id",
+           f"execute if score #found {ns} matches 0 run function {ns}:bar/remove with storage {ns}:v bar", f"execute if score #found {ns} matches 0 run scoreboard players remove #bars {ns} 1",
+           f"scoreboard players remove #steps {ns} 1", f"execute if score #steps {ns} matches 1.. if score #bars {ns} > #on {ns} run function {ns}:bar/next")
+        fn("bar/adopt", "# A world from before there was a list: enter the bars that exist.", f"execute if score #old {ns} matches ..0 run return 0", f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get #old {ns}",
+           f"function {ns}:bar/enter with storage {ns}:v bar", f"scoreboard players remove #old {ns} 1", f"function {ns}:bar/adopt")
+        fn("bar/enter", score("#new", 0), f"$execute store success score #new {ns} run bossbar get {bar} max", f"$execute if score #new {ns} matches 1 run data modify storage {ns}:bars list append value $(id)")
     fn("number", f"scoreboard players add #last {ns}.id 1", op("@s", "=", "#last").replace("@s =", f"@s {ns}.id =") + f" {ns}.id")
     fn("hide", f"tag @s remove {ns}.on", *([my_bar, f"function {ns}:bar/hide with storage {ns}:v bar"] if bars else ['title @s actionbar ""']))
     fn("tick", f"execute store result score #now {ns} run time query gametime", op(f"#stamp {ns}", "=", f"#now {ns}"), op(f"#stamp {ns}", "%=", f"#8 {ns}"),
@@ -822,7 +835,8 @@ def data_pack(kit, spec) -> dict[str, str]:
        f"execute as @a[scores={{{ns}.do=1..}}] at @s run function {ns}:do",
        f"execute as @a[tag={ns}.on] at @s run function {ns}:player",
        f"execute as @a[scores={{{ns}.way=1..}}] at @s run function {ns}:way/follow",
-       f"execute if score #beat {ns} matches 5 as @e[type=text_display,tag={ns}.way] at @s run function {ns}:way/check")
+       f"execute if score #beat {ns} matches 5 as @e[type=text_display,tag={ns}.way] at @s run function {ns}:way/check",
+       *([f"execute if score #beat {ns} matches 15 run function {ns}:bar/sweep"] if bars else []))
     dims = [f"execute if dimension {m.get('dimension', 'minecraft:overworld')} run scoreboard players set #map {ns} {i + 1}" for i, m in enumerate(maps)]
     fn("player", "# Runs as every player with the map, every tick. Nothing is sent while the player looks in the same direction.",
        score("#map", 0), *dims, f"execute if score #map {ns} matches 0 run return 0",
@@ -938,7 +952,7 @@ def data_pack(kit, spec) -> dict[str, str]:
            *(row for i, (dim, x, z) in enumerate(chunks) for row in (f"execute in {dim} if score #chunk{i} {ns} matches 1 run forceload remove {x * 16} {z * 16}", score(f"#chunk{i}", 0))))
     fn("remove", f"tag @a remove {ns}.on", f"kill @e[type=text_display,tag={ns}.way]", f"kill {marker}", *([f"function {ns}:locator/off"] if spec["locator"] else []),
        *([f"function {ns}:bar/remove_all"] if bars else []), f"execute in minecraft:overworld if score #loaded {ns} matches 1 run forceload remove 0 0",
-       *(f"scoreboard objectives remove {ns}{o}" for o in ("", ".yaw", ".turn", ".zoom", ".spin", ".world", ".way", ".mark", ".id", ".area", ".do")), f"data remove storage {ns}:t h", f"data remove storage {ns}:v args")
+       *(f"scoreboard objectives remove {ns}{o}" for o in ("", ".yaw", ".turn", ".zoom", ".spin", ".world", ".way", ".mark", ".id", ".area", ".do")), f"data remove storage {ns}:t h", f"data remove storage {ns}:v args", *([f"data remove storage {ns}:bars list"] if bars else []))
     out["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{ns}:load"]}) + "\n"
     out["data/minecraft/tags/function/tick.json"] = json.dumps({"values": [f"{ns}:tick"]}) + "\n"
     fmt = csk.VERSIONS["1.21.11"]["data_pack"]

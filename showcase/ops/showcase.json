@@ -53,7 +53,7 @@
     ],
     "vi": [
       "Cài Docker kèm Compose và Python 3.10 trở lên.",
-      "Chép thư mục lên máy chủ, chỉnh dung lượng heap và người dùng trong seasons.conf.",
+      "Chép thư mục lên server, chỉnh dung lượng heap và người dùng trong seasons.conf.",
       "Chạy ./seasons.py init để tải Paper và kiểm tra mã băm.",
       "Chấp nhận EULA trong seasons.conf rồi chạy ./seasons.py start.",
       "Thêm mình vào whitelist bằng ./seasons.py console \"whitelist add TenCuaBan\"."
@@ -84,7 +84,7 @@
       "14 automatic tests cover damaged backups, failed saves, rotation and failed restores."
     ],
     "vi": [
-      "Chạy với Docker 29 và Paper 1.21.11 bản dựng 133: trạng thái khỏe, người dùng thường, hệ thống chỉ đọc, không có quyền đặc biệt, hai cổng chỉ mở ở 127.0.0.1.",
+      "Chạy với Docker 29 và Paper 1.21.11 build 133: trạng thái khỏe, người dùng thường, hệ thống chỉ đọc, không có quyền đặc biệt, hai cổng chỉ mở ở 127.0.0.1.",
       "Xóa một khối kim cương sau khi sao lưu, khôi phục xong thì nó trở lại. Khôi phục kèm khởi động lại mất 10 giây với thế giới nhỏ.",
       "Bản cập nhật plugin hỏng được hoàn tác trong 21 giây, bản cũ chạy lại bình thường.",
       "Mọi thiết lập đã chỉnh vẫn còn nguyên sau khi Paper ghi lại file cấu hình.",

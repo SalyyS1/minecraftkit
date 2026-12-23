@@ -72,6 +72,7 @@
     },
     {
       "file": "clip.mp4",
+      "poster": "four.webp",
       "alt": {
         "en": "The parade in fast motion, filmed by a real client",
         "vi": "Màn diễu hành tua nhanh, quay bằng client thật"
@@ -117,7 +118,7 @@
       "Wrong files, a closed port, a wrong RCON password and a remote address each stop with one clear sentence."
     ],
     "vi": [
-      "Cả 37 bước đều đạt với 20 bot trên Paper 1.21.11 bản dựng 133, mineflayer 4.39.0 và Node 22, có client 1.21.11 thật quay lại.",
+      "Cả 37 bước đều đạt với 20 bot trên Paper 1.21.11 build 133, mineflayer 4.39.0 và Node 22, có client 1.21.11 thật quay lại.",
       "Ở mọi đội hình, bot đứng lệch tối đa 0.42 block theo góc nhìn của người chơi khác.",
       "20 bot chạy chung một tiến trình, tốn tổng cộng 264 MB RAM.",
       "Server xác nhận đủ 20 cánh hoa, 20 lần trả lời trigger và một chiếc bánh quy lấy từ thùng.",

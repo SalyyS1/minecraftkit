@@ -25,7 +25,7 @@
     "en": "Three complete interfaces: timber, bone, hull",
     "vi": "Ba bộ giao diện hoàn chỉnh: gỗ, xương, vỏ tàu"
    },
-   "size": "845 KB"
+   "size": "842 KB"
   }
  ],
  "media": [
@@ -40,7 +40,7 @@
    "file": "media/pack/interface-hud-orbs.webp",
    "alt": {
     "en": "HUD with two glass globes beside the hotbar and a boss bar between two skulls",
-    "vi": "HUD có hai quả cầu thủy tinh cạnh hotbar, thanh máu trùm nằm giữa hai đầu lâu"
+    "vi": "HUD có hai quả cầu thủy tinh cạnh hotbar, thanh máu boss nằm giữa hai đầu lâu"
    }
   },
   {
@@ -95,12 +95,12 @@
  ],
  "install": {
   "en": [
-   "Choose one edition in the zip: `timber`, `bone` or `hull`.",
+   "Choose one edition in the zip: `harvest` (timber), `crypt` (bone) or `station` (hull).",
    "Add its resource pack to the client or to `server.properties`, and its data pack to `world/datapacks`.",
    "Follow the README: one function opens every screen to look at."
   ],
   "vi": [
-   "Chọn một bộ trong file zip: `timber` (gỗ), `bone` (xương) hoặc `hull` (vỏ tàu).",
+   "Chọn một bộ trong file zip: `harvest` (gỗ), `crypt` (xương) hoặc `station` (vỏ tàu).",
    "Thêm resource pack vào game hoặc khai báo trong `server.properties`, chép datapack vào `world/datapacks`.",
    "Làm theo README: có sẵn một function mở từng màn hình để xem."
   ]
@@ -121,11 +121,11 @@
  },
  "tested": {
   "en": [
-   "Real Minecraft 1.21.11 client: the three editions at GUI scale 3, the bone edition also at scale 2.",
+   "Real Minecraft 1.21.11 client: the three editions at GUI scale 3, the timber edition also at scale 2. Seen: pause menu, the three HUDs, shop, skill tree, profile, quest log and crate.",
    "All 25 settings of the kit built and checked with Vietnamese texts."
   ],
   "vi": [
-   "Chạy thật trên Minecraft 1.21.11: cả ba bộ ở GUI scale 3, riêng bộ xương thêm scale 2.",
+   "Chạy thật trên Minecraft 1.21.11: cả ba bộ ở GUI scale 3, riêng bộ gỗ thêm scale 2. Đã xem: menu ESC, ba kiểu HUD, cửa hàng, cây kỹ năng, hồ sơ, sổ nhiệm vụ và rương quay.",
    "Cả 25 chủ đề của kit đều đã dựng và kiểm với chữ tiếng Việt."
   ]
  },

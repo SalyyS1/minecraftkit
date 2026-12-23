@@ -84,7 +84,7 @@
      "lift": 0.1,
      "effect": "none",
      "particle": "minecraft:electric_spark",
-     "sound": "minecraft:entity.lightning_bolt.thunder"
+     "sound": "minecraft:item.trident.thunder"
     },
     {
      "at": 1.8,
@@ -205,7 +205,7 @@
      "lift": 0.8,
      "effect": "slow",
      "particle": "minecraft:electric_spark",
-     "sound": "minecraft:entity.lightning_bolt.thunder"
+     "sound": "minecraft:item.trident.thunder"
     },
     {
      "at": 2.85,
@@ -246,7 +246,7 @@
      "lift": 0.0,
      "effect": "slow",
      "particle": "minecraft:electric_spark",
-     "sound": "minecraft:entity.lightning_bolt.thunder"
+     "sound": "minecraft:entity.lightning_bolt.impact"
     },
     {
      "at": 1.97,
@@ -258,7 +258,7 @@
      "lift": 0.0,
      "effect": "slow",
      "particle": "minecraft:electric_spark",
-     "sound": "minecraft:entity.lightning_bolt.thunder"
+     "sound": "minecraft:entity.lightning_bolt.impact"
     },
     {
      "at": 2.52,
@@ -269,7 +269,7 @@
      "lift": 0.6,
      "effect": "none",
      "particle": "minecraft:electric_spark",
-     "sound": "minecraft:entity.lightning_bolt.thunder"
+     "sound": "minecraft:item.trident.thunder"
     }
    ]
   }

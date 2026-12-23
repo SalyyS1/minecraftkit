@@ -2,7 +2,7 @@
  "id": "cutscene",
  "skill": "mc-client",
  "source": "showcase/cutscene",
- "title": {"en": "Cutscenes from one sentence", "vi": "Cảnh phim cắt cảnh từ một câu nói"},
+ "title": {"en": "Cutscenes from one sentence", "vi": "Cutscene từ một câu nói"},
  "tagline": {
   "en": "A camera that flies, actors who walk and talk, a boss who enters like in a film. Plain Minecraft, to watch alone or together.",
   "vi": "Máy quay bay lượn, nhân vật bước đi và nói chuyện, boss xuất hiện như trong phim. Minecraft gốc, xem một mình hoặc cùng nhau."

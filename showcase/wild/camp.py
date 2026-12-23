@@ -221,20 +221,20 @@ def merchant(lang, kind):
     """Three wagons with three trades. The trader stands behind the counter, the wagon is his bedroom as well."""
     m = Map(23, G + 14, 19, seed=80 + len(kind), module=True)
     _ground(m, 8.4, 6.6, len(kind), EARTH, high=9)
-    names = {"cloth": ({"en": "Mai, cloth and dyes", "vi": "Mai, vải và thuốc nhuộm"}, "red"), "herbs": ({"en": "Old Bách, herbs", "vi": "Bác Bách, thuốc lá"}, "green"), "maps": ({"en": "Tư, maps and odd things", "vi": "Tư, bản đồ và đồ lạ"}, "ochre")}
+    names = {"cloth": ({"en": "Mai, cloth and dyes", "vi": "Mai, vải và thuốc nhuộm"}, "red"), "herbs": ({"en": "Old Bách, herbs", "vi": "Bác Bách, lá thuốc"}, "green"), "maps": ({"en": "Tư, maps and odd things", "vi": "Tư, bản đồ và đồ lạ"}, "ochre")}
     name, cloth = names[kind]
     y = wagon(m, 1, cloth)
     if kind == "cloth":
         goods = (("loom[facing=east]", -3, 0), ("red_wool", -3, 1), ("yellow_wool", -3, 2))
-        trader(m, 0, y, 1, 180, name[lang], (1, "white_wool", 8), (1, "red_dye", 6), (1, "blue_dye", 6), (3, "leather_boots", 1), (5, "saddle", 1), (2, "lead", 2))
+        trader(m, 0, y, 0, 180, name[lang], (1, "white_wool", 8), (1, "red_dye", 6), (1, "blue_dye", 6), (3, "leather_boots", 1), (5, "saddle", 1), (2, "lead", 2))
         shelf, counter = ("string", "red_dye", "white_dye"), ("potted_red_tulip", "red_carpet", "white_candle[candles=2,lit=true]")
     elif kind == "herbs":
         goods = (("brewing_stand[has_bottle_0=true]", -3, 0), ("water_cauldron[level=2]", -3, 1), ("composter[level=8]", -3, 2))
-        trader(m, 0, y, 1, 180, name[lang], (1, "sweet_berries", 8), (1, "brown_mushroom", 6), (2, "honey_bottle", 3), (3, "golden_carrot", 3), (4, "glow_berries", 12), (12, "golden_apple", 1))
+        trader(m, 0, y, 0, 180, name[lang], (1, "sweet_berries", 8), (1, "brown_mushroom", 6), (2, "honey_bottle", 3), (3, "golden_carrot", 3), (4, "glow_berries", 12), (12, "golden_apple", 1))
         shelf, counter = ("honey_bottle", "sugar", "glass_bottle"), ("potted_fern", "potted_blue_orchid", "green_candle[candles=3,lit=true]")
     else:
         goods = (("cartography_table", -3, 0), ("chiseled_bookshelf[facing=east,slot_0_occupied=true,slot_1_occupied=true,slot_4_occupied=true]", -3, 1), ("bookshelf", -3, 2))
-        trader(m, 0, y, 1, 180, name[lang], (2, "compass", 1), (1, "paper", 12), (4, "spyglass", 1), (3, "clock", 1), (6, "name_tag", 1), (8, "ender_pearl", 2))
+        trader(m, 0, y, 0, 180, name[lang], (2, "compass", 1), (1, "paper", 12), (4, "spyglass", 1), (3, "clock", 1), (6, "name_tag", 1), (8, "ender_pearl", 2))
         shelf, counter = ("compass", "paper", "spyglass"), ("decorated_pot", "potted_dead_bush", "candle[candles=2,lit=true]")
         sk.chest(m, 4, G, -4, "camp_maps", "north")
         m.set(3, G, -4, "spruce_sign[rotation=8]", data=sign(lang, ("The shrine in the", "river. Take one.", "I will not go", "there again."), ("Bản đồ tới đền", "dưới sông.", "Cứ lấy. Tôi không", "quay lại đó đâu.")))
@@ -247,9 +247,8 @@ def merchant(lang, kind):
         if x:                                                                 # the middle stays free for the trader
             m.set(x, y, -1, "spruce_slab[type=double]")
             m.set(x, y + 1, -1, b)
-    for x in (-2, 2):                                                         # keeps the trader at his counter: he can jump over anything lower
-        for z in (0, 1, 2):
-            m.set(x, y, z, "spruce_fence_gate[facing=east]")
+    for x, z, look in ((-1, 0, "east"), (1, 0, "east"), (0, 1, "south")):      # one step to stand on: he stays within reach of the customer, and he can jump over anything lower
+        m.set(x, y, z, f"spruce_fence_gate[facing={look}]")
     for x, z, b in ((-6, 0, "hay_block"), (-6, 1, "hay_block[axis=x]"), (-6, -1, "barrel[facing=up]"), (-5, -3, "barrel[facing=up]"), (6, -2, "decorated_pot")):
         if m.get(x, G - 1, z) != "air":
             m.set(x, G, z, b)

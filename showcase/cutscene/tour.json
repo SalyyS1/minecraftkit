@@ -21,10 +21,10 @@
     {"at": "4+1", "who": "Mira", "text": {"en": "The gate is right in front of you. Come in!", "vi": "Cổng ngay trước mặt bạn đó. Vào chơi đi!"}}
    ],
    "sounds": [
-    {"at": 0.4, "sound": "minecraft:block.amethyst_block.resonate", "volume": 0.8, "pitch": 0.8},
-    {"at": 1.4, "sound": "minecraft:block.note_block.chime", "volume": 0.7, "pitch": 1.2},
-    {"at": "2+0", "sound": "minecraft:block.azalea_leaves.step", "volume": 0.8, "pitch": 1, "pos": "mira"},
-    {"at": "3+0", "sound": "minecraft:block.bell.resonate", "volume": 0.5, "pitch": 1.1}
+    {"at": 0.4, "sound": "minecraft:block.amethyst_block.resonate", "volume": 1, "pitch": 0.8},
+    {"at": 1.4, "sound": "minecraft:block.note_block.chime", "volume": 0.5, "pitch": 1.2},
+    {"at": "2+0", "sound": "minecraft:block.cherry_leaves.step", "volume": 0.7, "pitch": 1},
+    {"at": "3-1.7", "sound": "minecraft:block.bell.resonate", "volume": 0.35, "pitch": 1.1}
    ],
    "particles": [
     {"at": 0.5, "for": 6, "every": 0.2, "particle": "minecraft:cherry_leaves", "pos": [2, 74, 40], "spread": [10, 3, 8], "count": 3},

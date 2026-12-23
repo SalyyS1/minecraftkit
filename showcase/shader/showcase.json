@@ -15,14 +15,14 @@
  },
  "prompt": {
   "en": "Make a resource pack for my 1.21.11 server: health and mana bars in the corners, a freeze effect on the screen, telegraph circles for boss attacks and a red arena sky. Players must not need a mod, and I want the commands and a Paper example.",
-  "vi": "Làm cho mình resource pack cho máy chủ 1.21.11: thanh máu và mana ở góc màn hình, hiệu ứng đóng băng, vòng báo đòn cho boss và bầu trời đỏ trong đấu trường. Người chơi không phải cài mod, kèm sẵn lệnh và ví dụ plugin Paper."
+  "vi": "Làm cho mình resource pack cho server 1.21.11: thanh máu và mana ở góc màn hình, hiệu ứng đóng băng, vòng báo đòn cho boss và bầu trời đỏ trong đấu trường. Người chơi không phải cài mod, kèm sẵn lệnh và ví dụ plugin Paper."
  },
  "files": [
   {
    "file": "server-effects.zip",
    "label": {
     "en": "Server Effects: resource pack, demo data pack, Paper example, README",
-    "vi": "Hiệu ứng máy chủ: resource pack, datapack chạy thử, ví dụ Paper và hướng dẫn"
+    "vi": "Hiệu ứng server: resource pack, datapack chạy thử, ví dụ Paper và hướng dẫn"
    },
    "size": 313558
   },
@@ -137,10 +137,10 @@
    "For your own server, choose features and art in one JSON file and run core_shader_kit.py build. For Paper, start from ServerEffects.java."
   ],
   "vi": [
-   "Giải nén server-effects.zip. Chép server-effects-demo.zip vào thư mục datapacks của một thế giới thử nghiệm rồi khởi động lại máy chủ.",
-   "Bật server-effects-pack.zip trong Tùy chọn, Gói tài nguyên, hoặc đặt làm resource pack của máy chủ.",
+   "Giải nén server-effects.zip. Chép server-effects-demo.zip vào thư mục datapacks của một thế giới thử nghiệm rồi khởi động lại server.",
+   "Bật server-effects-pack.zip trong Tùy chọn, Gói tài nguyên, hoặc đặt làm resource pack của server.",
    "Dùng quyền operator chạy /function seasons:fx/menu rồi bấm vào hiệu ứng muốn xem. /function seasons:fx/hud/on để bật HUD.",
-   "Với máy chủ của bạn, chọn tính năng và hình ảnh trong một file JSON rồi chạy core_shader_kit.py build. Nếu dùng Paper, bắt đầu từ ServerEffects.java."
+   "Với server của bạn, chọn tính năng và hình ảnh trong một file JSON rồi chạy core_shader_kit.py build. Nếu dùng Paper, bắt đầu từ ServerEffects.java."
   ]
  },
  "how": {
@@ -172,11 +172,11 @@
    "Sodium 0.8.15, and Iris 1.10.8 with Sodium 0.8.14 and no shader pack: the self-test looks like the plain client (the short slash effect was not caught on a screenshot). Season Shaders lose their terrain part there, the sky stays."
   ],
   "vi": [
-   "Paper 1.21.11 (build 133) với client 1.21.11 gốc, kết xuất bằng phần mềm: đã chạy mọi hàm trong bản demo, log không có lỗi shader.",
+   "Paper 1.21.11 (build 133) với client 1.21.11 gốc, vẽ bằng CPU vì máy thử không có card đồ họa: đã chạy mọi hàm trong bản demo, log không có lỗi shader.",
    "HUD ở GUI scale 2 với cửa sổ 1000 x 760, scale 3 với 1280 x 720 và scale 4 với 1600 x 960: mọi thành phần nằm đúng góc.",
    "Khi tắt pack: HUD thành một dòng chữ, hiệu ứng màn hình thành title ngắn, vùng báo đòn và tường năng lượng thành khung ký tự thường. Chỉ vật phẩm trong bản demo hiện thành khối tím đen.",
    "Shader bốn mùa bản riêng và bản gộp với mọi hiệu ứng đều nạp không lỗi.",
-   "ServerEffects.java được biên dịch với Paper API 1.21.11 và chạy trên chính máy chủ đó: bầu không khí boss, HUD, đòn giáng đất và vòng cung chỉ hướng bị đánh từ bốn phía.",
+   "ServerEffects.java được biên dịch với Paper API 1.21.11 và chạy trên chính server đó: bầu không khí boss, HUD, đòn giáng đất và vòng cung chỉ hướng bị đánh từ bốn phía.",
    "Từng tính năng riêng lẻ và mọi tổ hợp của các tính năng chữ đều được unit test kiểm tra hàm thiếu và hàm trùng.",
    "Sodium 0.8.15, và Iris 1.10.8 cùng Sodium 0.8.14 khi không bật shader pack: phần tự kiểm tra trông giống client gốc (riêng nhát chém quá ngắn nên chưa chụp được). Riêng Shader bốn mùa mất phần địa hình, bầu trời vẫn hoạt động."
   ]
@@ -210,7 +210,7 @@
      "We asked an AI assistant that had only this kit, and had never seen our examples, for a space station. These screenshots are from its first try."
     ],
     "vi": [
-     "Chúng tôi nhờ một trợ lý AI chỉ có bộ kit này, chưa từng xem ví dụ nào, làm một trạm vũ trụ. Đây là ảnh chụp trong game từ lần làm đầu tiên."
+     "Tụi mình nhờ một trợ lý AI chỉ có bộ kit này, chưa từng xem ví dụ nào, làm một trạm vũ trụ. Đây là ảnh chụp trong game từ lần làm đầu tiên."
     ]
    },
    "media": [

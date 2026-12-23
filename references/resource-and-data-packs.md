@@ -19,6 +19,7 @@ file and run `scripts/pack_kit.py`; see [Menus, HUD and effects](gui-hud-and-vfx
 | Buttons, text fields | a dialog, see [Dialogs](dialogs-and-client-actions.md) | a chest menu without a plugin: players can take the items |
 | A HUD | glyphs in the action bar and boss bar name; for screen corners `core_shader_kit.py` | a scoreboard full of spaces |
 | Slash and impact effects | item displays that show one picture per tick, `pack_kit.py` effects | an animated texture: it has one clock for the whole world and cannot start on a hit |
+| Weapons that move in first person, a crate opening as a scene | [weapons in the hand and crates](weapons-in-hand-and-crates.md) | a mod |
 | A decorative block | `item_display` + barrier + `interaction` | see the table in section 8 |
 | A lock that takes a custom item | vault block with `config.key_item` | functions that poll the inventory |
 | An action when a player does something | hidden advancement with `rewards.function` | a tick function that checks everyone |

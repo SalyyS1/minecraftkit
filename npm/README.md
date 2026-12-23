@@ -1,24 +1,27 @@
-# MCKit CLI
+# MCKit
 
-`minecraftkit` is the small npm CLI for **MCKit** by **SalyVn / Salyyy**. It keeps installation and MCP server startup convenient while delegating all mutations to the Kit's bundled, checksum-verified GitHub-release installer.
+Teaches Claude Code and Codex to make Minecraft maps, packs, shaders, dialogs, models and plugins, and to test them in the game. By **SalyVn / Salyyy**. [Website](https://salyys1.github.io/minecraftkit/) · [Examples](https://salyys1.github.io/minecraftkit/showcase.html) · [Tiếng Việt](https://salyys1.github.io/minecraftkit/vi/)
 
 ## Install
 
 ```bash
-npx minecraftkit install --target both
+npx minecraftkit
+```
 
-# or add it to a project and invoke it with npx
-npm install minecraftkit
-npx minecraftkit doctor
+It finds your assistant, installs the kit and gets what your computer is missing. Then say what you want, for example: "Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pictures first." [How it works](https://salyys1.github.io/minecraftkit/start.html)
 
-# or keep the command globally
-npm install -g minecraftkit
-minecraftkit install --target codex
+To install without questions:
+
+```bash
+npx minecraftkit install --target both     # or claude, or codex
 ```
 
 ## Commands
 
+Your assistant runs these for you.
+
 ```text
+minecraftkit new | build | look | check | try | undo | ship     # one project; every command has --help
 minecraftkit install [codex|claude|both] [--dry-run] [--version x.y.z]
 minecraftkit update [codex|claude|both]
 minecraftkit mcp [--print-config] [--root <dir>]

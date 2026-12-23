@@ -30,17 +30,17 @@
  ],
  "media": [
   {
-   "file": "media/eyes/report.webp",
-   "alt": {
-    "en": "The picture sheet of one test: form filled in, chest opened, view from a free camera, a filmed walk",
-    "vi": "Bảng ảnh của một bài thử: điền form, mở rương, nhìn từ camera tự do, quay cảnh đi bộ"
-   }
-  },
-  {
    "file": "media/eyes/dialog.webp",
    "alt": {
     "en": "The assistant typed the name and ticked the box by command",
     "vi": "Trợ lý tự gõ tên và tick ô bằng lệnh"
+   }
+  },
+  {
+   "file": "media/eyes/report.webp",
+   "alt": {
+    "en": "The picture sheet of one test: form filled in, chest opened, view from a free camera, a filmed walk",
+    "vi": "Bảng ảnh của một bài thử: điền form, mở rương, nhìn từ camera tự do, quay cảnh đi bộ"
    }
   },
   {
@@ -59,6 +59,7 @@
   },
   {
    "file": "media/eyes/walk.mp4",
+   "poster": "media/eyes/outside.webp",
    "alt": {
     "en": "Filmed by the client itself, picture by picture",
     "vi": "Do chính client quay, từng khung hình một"

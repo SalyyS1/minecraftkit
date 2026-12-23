@@ -125,8 +125,8 @@
   }
  ],
  "more": {
-  "en": "All sixteen examples",
-  "vi": "Xem đủ mười sáu ví dụ"
+  "en": "See all {count} examples",
+  "vi": "Xem đủ {count} ví dụ"
  },
  "proof": {
   "image": "media/shader/orbit-nebula.webp",
@@ -242,21 +242,30 @@
    }
   },
   {
-   "id": "shader",
-   "clip": "media/shader/clip.mp4",
-   "color": "#e2611c",
+   "id": "sky",
+   "clip": "media/sky/clip.mp4",
+   "color": "#2b2f7a",
    "title": {
-    "en": "The boss hits your screen",
-    "vi": "Boss đánh thẳng vào màn hình"
+    "en": "One command, a new sky",
+    "vi": "Một lệnh, cả server đổi trời"
    }
   },
   {
-   "id": "rpg",
-   "clip": "media/rpg/clip-seasonquests.mp4",
-   "color": "#2340c8",
+   "id": "hands",
+   "clip": "media/hands/clip.mp4",
+   "color": "#1d6657",
    "title": {
-    "en": "Beat the boss, bring the flowers back",
-    "vi": "Hạ trùm xong, hoa mọc lại"
+    "en": "Weapons that come alive in your hand",
+    "vi": "Vũ khí sống động ngay trên tay"
+   }
+  },
+  {
+   "id": "kills",
+   "clip": "media/kills/clip.mp4",
+   "color": "#b4500f",
+   "title": {
+    "en": "Lose a fight, meet the cat",
+    "vi": "Thua trận, bị mèo ngồi đè"
    }
   },
   {
@@ -273,21 +282,21 @@
    }
   },
   {
-   "id": "dialog",
-   "clip": "media/dialog/clip.mp4",
+   "id": "cutscene",
+   "clip": "media/cutscene/clip.mp4",
    "color": "#8a2f6b",
    "title": {
-    "en": "Characters that talk back",
-    "vi": "Nhân vật biết trả lời"
+    "en": "Your spawn, filmed like a movie",
+    "vi": "Spawn của bạn lên phim"
    }
   },
   {
-   "id": "pack",
-   "clip": "media/pack/clip.mp4",
-   "color": "#0d8a84",
+   "id": "shader",
+   "clip": "media/shader/clip.mp4",
+   "color": "#a32a1c",
    "title": {
-    "en": "Weapons, armour, menus: one style",
-    "vi": "Vũ khí, giáp, menu cùng một nét"
+    "en": "The boss hits your screen",
+    "vi": "Boss đánh thẳng vào màn hình"
    }
   }
  ],

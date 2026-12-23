@@ -119,6 +119,16 @@ def say_inline(text: str) -> str:
     return inline(text, link)
 
 
+# The pixel letters are wide, so phone headings break often. These pairs are one word to a Vietnamese reader.
+PAIRS = re.compile(r"\b(bầu trời|bị mèo|bố cục|cả server|căn phòng|cắt cảnh|chiếc rương|chính bạn|con rồng|công trình|của bạn|dân làng|Giáng Sinh|giao diện|không cần|kiểm thử|kill effect|máy chủ|người chơi|nhân vật|phong cách|"
+                   r"sống động|sơ đồ|tài nguyên|thành trì|theo mùa|thế giới|tiếng Việt|tính năng|trò chơi|tủ đồ|vận hành|vũ khí)\b", re.I)
+
+
+def head(text: str) -> str:
+    """A heading: escaped, and never broken inside a Vietnamese word of two syllables."""
+    return PAIRS.sub(lambda m: m[0].replace(" ", "\u00a0"), E(text))
+
+
 def size_of(name: str) -> str:
     path = SITE / name
     if not path.is_file():
@@ -241,9 +251,9 @@ class Page:
         def facts(key):
             return "<ul>" + "".join(f"<li>{say_inline(s)}</li>" for s in self.items(d.get(key, []))) + "</ul>"
         steps = "".join(f"<li>{say_inline(s)}</li>" for s in self.items(d.get("install", [])))
-        extra = "".join(f'<section><h2>{E(self.say(x["title"]))}</h2>{"".join(f"<p>{say_inline(p)}</p>" for p in self.items(x["text"]))}{"<div class=shots>" + "".join(self.media(m) for m in x["media"]) + "</div>" if x.get("media") else ""}</section>' for x in d.get("extra", []))
+        extra = "".join(f'<section><h2>{head(self.say(x["title"]))}</h2>{"".join(f"<p>{say_inline(p)}</p>" for p in self.items(x["text"]))}{"<div class=shots>" + "".join(self.media(m) for m in x["media"]) + "</div>" if x.get("media") else ""}</section>' for x in d.get("extra", []))
         for x in d.get("code", []):                                            # excerpts: {"title", "file" under site/, "lang"}
-            extra += f'<section><h2>{E(self.say(x["title"]))}</h2>{code((SITE / x["file"].removeprefix("site/")).read_text(encoding="utf-8").strip(), x.get("lang", ""))}</section>'
+            extra += f'<section><h2>{head(self.say(x["title"]))}</h2>{code((SITE / x["file"].removeprefix("site/")).read_text(encoding="utf-8").strip(), x.get("lang", ""))}</section>'
         order = [s for s in SKILLS if s[0] in data]
         k = [s[0] for s in order].index(sid)
 
@@ -252,7 +262,7 @@ class Page:
         pager = f'<nav class="pager">{step(order[k - 1], "prev") if k else "<span></span>"}{step(order[k + 1], "next") if k + 1 < len(order) else ""}</nav>'
         guide = f"""<section><h2>{t['guide']}</h2>{f"<p>{E(t['guide_note'])}</p>" if t['guide_note'] else ''}<div>{self.guides(guides)}</div></section>""" if guides else ""
         body = f"""<div class="doc">{self.aside(sid, data)}<main id="main">
-<div class="title"><p class="skill-id">{E(d.get('skill', 'mc-' + sid))}</p><h1>{E(self.say(d['title']))}</h1><p class="tagline">{say_inline(self.say(d['tagline']))}</p></div>
+<div class="title"><p class="skill-id">{E(d.get('skill', 'mc-' + sid))}</p><h1>{head(self.say(d['title']))}</h1><p class="tagline">{say_inline(self.say(d['tagline']))}</p></div>
 {lead}
 <div class="split"><section><h2>{t['what']}</h2><p>{say_inline(self.say(d['what']))}</p></section><section><h2>{t['prompt']}</h2><blockquote class="ask">{E(self.say(d['prompt']))}</blockquote></section></div>
 <section><h2>{t['download']}</h2>{self.files(d)}<p><a href="{REPO}/tree/main/{d.get('source', 'showcase/' + sid)}">{t['source']}</a></p></section>
@@ -269,10 +279,10 @@ class Page:
     def gallery(self, data) -> str:
         t, out = self.t, []
         for name, group in GROUPS:
-            cards = "".join(f'<article><a class="pic" href="{sid}.html" tabindex="-1" aria-hidden="true">{self.cover(data[sid])}</a><div><p class="skill-id">{E(data[sid].get("skill", ""))}</p><h3><a href="{sid}.html">{E(self.say(data[sid]["title"]))}</a></h3><p>{say_inline(self.say(data[sid]["tagline"]))}</p>{self.files(data[sid], 1)}</div></article>' for sid, *_ in group if sid in data)
+            cards = "".join(f'<article><a class="pic" href="{sid}.html" tabindex="-1" aria-hidden="true">{self.cover(data[sid])}</a><div><p class="skill-id">{E(data[sid].get("skill", ""))}</p><h3><a href="{sid}.html">{head(self.say(data[sid]["title"]))}</a></h3><p>{say_inline(self.say(data[sid]["tagline"]))}</p>{self.files(data[sid], 1)}</div></article>' for sid, *_ in group if sid in data)
             if cards:
                 out.append(f'<section class="group"><h2>{E(name[self.l])}</h2><div class="cards">{cards}</div></section>')
-        lead = {"en": "One imaginary server, Four Seasons, built skill by skill.", "vi": "Một server tưởng tượng tên Four Seasons, dựng lần lượt bằng từng skill."}[self.l]
+        lead = {"en": "Everything here was made with the kit, much of it for one imaginary server called Four Seasons.", "vi": "Tất cả đều làm bằng kit, phần lớn cho một server tưởng tượng tên Four Seasons."}[self.l]
         return self.shell("showcase.html", "Showcase | MCKit", lead, f'<main id="main" class="page"><h1>Showcase</h1><p class="tagline">{lead} {E(t["all"])}</p>{"".join(out)}</main>', active="showcase")
 
     def simple(self, active, data) -> str:
@@ -301,7 +311,8 @@ class Page:
         c = json.loads((SITE / "pages" / "home.json").read_text(encoding="utf-8"))
 
         def s(node, key):
-            return E(self.say(node[key]))
+            return (head if key == "title" else E)(self.say(node[key]))
+
         def wide(word):
             return f"{pixel_font.width(word, 'heavy') / 32 * 1.6 * 1.12:.2f}"         # the letters of site/fonts, enlarged by size-adjust
         seasons = {k: {"name": self.say(x["name"]), "wide": wide(self.say(x["name"])), "say": self.say(x["say"]), "paper": x["paper"], "color": x["color"]} for k, x in c["seasons"].items()}
@@ -325,7 +336,7 @@ class Page:
         body = f"""<main id="main"><section class="tour"><div class="stick"><div aria-hidden="true">{words}</div><img class="still" src="{self.up}{c['still']}" alt="" loading="lazy"><div class="stage3d" data-maps="{self.up}{c['maps']}" data-film="{self.up}{c['film']}" aria-hidden="true"></div><div class="finder"></div><div class="hud" aria-hidden="true"><i></i><b></b></div><button class="motion" type="button" data-on="{s(c, 'motion_on')}" data-off="{s(c, 'motion_off')}">{s(c, 'motion_off')}</button></div><ol class="scenes">{scenes}</ol></section>
 <script type="application/json" id="seasons">{json.dumps(seasons, ensure_ascii=False)}</script>
 <section class="reel"><div class="screen">{reel}</div></section>
-<p class="more"><a href="showcase.html">{s(c, 'more')}</a></p>
+<p class="more"><a href="showcase.html">{s(c, 'more').replace("{count}", str(len(data)))}</a></p>
 <section class="proof"><img src="{self.up}{proof['image']}" alt="" loading="lazy"><div><h2>{s(proof, 'title')}</h2><p>{s(proof, 'text')}</p><p><a href="{proof['href']}">{s(proof, 'link')}</a></p></div></section>
 <section class="end"><h2>{s(c, 'end')}</h2><p class="chat"><span class="typed" aria-hidden="true" data-ideas="{E(ideas)}">{s(c["ideas"][0], "text")}</span><span class="sr">{s(c["ideas"][0], "text")}</span></p>{code('npx minecraftkit')}<p>{s(c, 'end_text')} <a href="start.html">{s(c, 'end_link')}</a></p></section></main>
 <script type="module" src="{self.up}landing.js"></script>"""
@@ -348,6 +359,8 @@ def showcases() -> dict:
         extra = [m for x in data.get("extra", []) for m in x.get("media", [])]
         for kind, folder in (("files", "downloads/"), ("media", f"media/{MEDIA.get(sid, sid)}/")):
             for f in data.get(kind, []) + (extra if kind == "media" else []):
+                if kind == "media" and f["file"].endswith(".mp4") and not f.get("poster"):
+                    f["poster"] = next((m["file"] for m in data["media"] if not m["file"].endswith(".mp4")), "")     # phones show no first frame by themselves
                 for key in ("file", "poster"):
                     if f.get(key):
                         f[key] = f[key].removeprefix("site/").lstrip("/")
@@ -370,10 +383,11 @@ def problems(out: Path) -> list[str]:
 
 
 def add_license(archive: Path) -> None:
-    """Every download says how it may be used, also when somebody passes it on."""
-    with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as z:
+    """Every download says how it may be used, also when somebody passes it on. mckit_finished.py writes it: a file changed here would no longer have
+    the SHA-1 that the kit knows."""
+    with zipfile.ZipFile(archive) as z:
         if "LICENSE.txt" not in z.namelist():
-            z.writestr(zipfile.ZipInfo("LICENSE.txt", (2026, 1, 1, 0, 0, 0)), LICENSE_NOTE)
+            raise SystemExit(f"{archive.name} has no LICENSE.txt: run python3 scripts/mckit_finished.py, then build the site again.")
 
 
 def build(out: Path) -> list[str]:

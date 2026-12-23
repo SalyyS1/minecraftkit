@@ -443,8 +443,8 @@
   {
    "file": "downloads/BossStage-1.0.1.jar",
    "label": {
-    "en": "BossStage: the plugin with all five bosses and five villagers inside",
-    "vi": "BossStage: plugin có sẵn cả năm boss và năm dân làng"
+    "en": "BossStage: the plugin with all five bosses, the slime king and five villagers inside",
+    "vi": "BossStage: plugin có sẵn đủ năm boss, Vua Nhầy và năm dân làng"
    },
    "size": "4.3 MB"
   },
@@ -508,6 +508,7 @@
  "media": [
   {
    "file": "media/bosses/clip.mp4",
+   "poster": "media/bosses/game-overheat.webp",
    "alt": {
     "en": "Fights with the bosses, filmed in the game",
     "vi": "Các trận đánh boss, quay trong game"

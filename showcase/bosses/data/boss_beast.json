@@ -68,7 +68,7 @@
      "lift": 0.5,
      "effect": "slow",
      "particle": "minecraft:splash",
-     "sound": "minecraft:entity.generic.splash"
+     "sound": "minecraft:entity.player.splash.high_speed"
     }
    ]
   },
@@ -134,7 +134,7 @@
      "lift": 0.3,
      "effect": "slow",
      "particle": "minecraft:sonic_boom",
-     "sound": "minecraft:entity.warden.roar"
+     "sound": "minecraft:entity.warden.sonic_boom"
     }
    ]
   },
@@ -163,7 +163,7 @@
      "lift": 0.55,
      "effect": "slow",
      "particle": "minecraft:splash",
-     "sound": "minecraft:item.hoe.till"
+     "sound": "minecraft:entity.player.splash.high_speed"
     }
    ]
   },
@@ -215,7 +215,7 @@
      "lift": 0.5,
      "effect": "blind",
      "particle": "minecraft:splash",
-     "sound": "minecraft:block.bell.resonate"
+     "sound": "minecraft:item.mace.smash_ground_heavy"
     }
    ]
   },

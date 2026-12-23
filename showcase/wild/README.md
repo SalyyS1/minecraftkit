@@ -29,8 +29,8 @@ The first visit shows the name on the screen. The advancement page "Wild Places"
 
 ## The shrine
 
-- The four levers stand under one, two, three and four candles. The log room beside the hall tells which ones to pull, in its book and with four lamps. There are three codes; a hall always comes with its own log room.
-- Lành, the last keeper: 90 health. When the bell tolls four times, leave the basin; on the rim you are safe. When he is beaten, every player in the fight receives a Sluice Seal. It opens the vault once for each player.
+- The four levers stand under one, two, three and four candles. The log room beside the hall tells which ones to pull, in its book and with four lamps. There are three codes; a hall always comes with its own log room. The door opens by itself as soon as the levers are right and stays open; a wrong set does nothing.
+- Lành, the last keeper: 90 health, attack value 14 (6 of his own, 8 from the trident in his hand). A test script beat him with an iron sword, iron armour and a shield in 49 seconds and died once, so try the fight yourself before you open it to players. The numbers stand in `shrine.py` at `kit.fight("keeper"`. When the bell tolls four times, leave the basin; on the rim you are safe. When he is beaten, every player in the fight receives a Sluice Seal. It opens the vault once for each player.
 - The fight starts again after 30 minutes. It does not start in peaceful difficulty.
 
 ## Change it

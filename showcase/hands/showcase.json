@@ -16,7 +16,7 @@
  },
  "prompt": {
   "en": "Make me a flintlock pistol with a reload animation and a 3D crate where it can drop.",
-  "vi": "Làm cho tôi khẩu súng kíp có hoạt ảnh nạp đạn, với một cái rương 3D mở ra có thể trúng khẩu đó."
+  "vi": "Làm cho tôi khẩu súng kíp có animation nạp đạn, với một cái rương 3D mở ra có thể trúng khẩu đó."
  },
  "viewer": {
   "type": "model",
@@ -268,7 +268,7 @@
     "en": "Flintlock Pistol, Blockbench model",
     "vi": "Súng Kíp, model Blockbench"
    },
-   "size": "131 KB"
+   "size": "137 KB"
   },
   {
    "file": "models/hands_crossbow.bbmodel",
@@ -284,7 +284,7 @@
     "en": "Lance, Blockbench model",
     "vi": "Thương Kỵ, model Blockbench"
    },
-   "size": "114 KB"
+   "size": "115 KB"
   },
   {
    "file": "models/hands_halberd.bbmodel",
@@ -308,64 +308,64 @@
     "en": "River Crate, Blockbench model",
     "vi": "Rương Bến Sông, model Blockbench"
    },
-   "size": "220 KB"
+   "size": "249 KB"
   }
  ],
  "media": [
   {
    "file": "media/hands/clip.mp4",
    "alt": {
-    "en": "Pistol, crossbow, halberd, daggers, lance and crate, filmed in the game",
-    "vi": "Súng kíp, nỏ, kích, song đao, thương và rương, quay ngay trong game"
+    "en": "Pistol, crossbow, halberd, daggers, lance on horseback and the crate, filmed in the game",
+    "vi": "Súng kíp, nỏ, kích, song đao, thương trên lưng ngựa và rương, quay ngay trong game"
    }
   },
   {
    "file": "media/hands/pistol.webp",
    "alt": {
-    "en": "The left hand pushes the ramrod into the barrel",
-    "vi": "Tay trái đẩy que thông vào nòng súng"
+    "en": "The flintlock pistol held sideways to look at it",
+    "vi": "Súng kíp cầm ngang để ngắm"
    }
   },
   {
    "file": "media/hands/crossbow.webp",
    "alt": {
-    "en": "The repeating crossbow, the left hand on the slide",
-    "vi": "Nỏ liên châu, tay trái đặt trên thanh kéo"
+    "en": "The repeating crossbow in both hands, the bolt box on top",
+    "vi": "Nỏ liên châu cầm hai tay, hộp tên nằm phía trên"
    }
   },
   {
    "file": "media/hands/halberd.webp",
    "alt": {
-    "en": "The halberd raised for the heavy blow",
-    "vi": "Kích giơ cao, sắp bổ xuống"
+    "en": "The halberd raised for the heavy blow, two husks in front",
+    "vi": "Kích giơ cao sắp bổ xuống, trước mặt là hai con husk"
    }
   },
   {
    "file": "media/hands/daggers.webp",
    "alt": {
-    "en": "Both daggers in the hands",
-    "vi": "Song đao trên hai tay"
+    "en": "Both daggers crossed",
+    "vi": "Song đao bắt chéo"
    }
   },
   {
    "file": "media/hands/lance.webp",
    "alt": {
-    "en": "The lance lowered on horseback",
-    "vi": "Thương hạ xuống khi đang cưỡi ngựa"
+    "en": "On horseback, the lance has just hit a husk",
+    "vi": "Trên lưng ngựa, mũi thương vừa đâm trúng một con husk"
    }
   },
   {
    "file": "media/hands/crate.webp",
    "alt": {
-    "en": "The crate has burst, the prizes circle",
-    "vi": "Rương đã bật nắp, phần thưởng bay vòng"
+    "en": "The crate bursts: light shoots up, lock and boards fly away",
+    "vi": "Rương bật nắp: ánh sáng vọt lên, ổ khóa và mảnh gỗ văng ra"
    }
   },
   {
    "file": "media/hands/prize.webp",
    "alt": {
-    "en": "The legendary prize has landed: a halberd",
-    "vi": "Phần thưởng huyền thoại đáp xuống: một cây kích"
+    "en": "The legendary prize floats over the open crate, rays of light behind it: a halberd",
+    "vi": "Phần thưởng huyền thoại lơ lửng trên rương mở, tia sáng tỏa phía sau: một cây kích"
    }
   }
  ],
@@ -399,35 +399,47 @@
  },
  "tested": {
   "en": [
-   "Paper 1.21.11 with a real 1.21.11 client: all five weapons drawn and used, pistol and crossbow reloaded; the film shows it. The scenes for inspecting a weapon were not filmed.",
-   "Damage on husks: pistol, crossbow, both halberd attacks and the three dagger blows took health away, the third dagger blow leaps.",
-   "Crates: full show, skipping with sneak, `/reload` in the middle, a player who left before the prize landed and got it on his return. Every key gave exactly one prize.",
-   "Two crates of two players at the same time.",
-   "The server needed about 3 ms a tick in all of this, with one or two players."
+   "Paper 1.21.11 with a real 1.21.11 client. The film and all pictures come from one session with exactly the two packs in the download.",
+   "In the film, each weapon from drawing to a close look: pistol fired and reloaded; crossbow fired and reloaded; halberd with cut, thrust and the wound-up blow to the ground; daggers with three blows; lance thrust on foot, then ridden at two husks.",
+   "Damage in that session: pistol 12 to dead, crossbow 30 to 12, halberd 60 to 23 and daggers 60 to 48 after all their blows, a thrust of the lance on foot 4.",
+   "The lance at a gallop took 14 health from the first husk. The second was hit twice, 15 and 9 health, and thrown back about four blocks; the first of these blows moved it while the rider was still more than five blocks away.",
+   "Crates, same session: the full show, skipping with sneak, `/reload` in the middle, a player who left before the prize landed and came back, and two crates of two players at the same time (the second player was a test bot). Every key gave exactly one prize.",
+   "Seen in earlier sessions with earlier builds, not repeated since: leaving in the moment between landing and payment (one prize, on return); the crate station with both buttons and its removal; two players shooting crossbows side by side, the bot's shots started by command.",
+   "Also from earlier sessions: a bolt at point blank, into a wall two blocks ahead and 6000 blocks from the centre of the world; a reload broken off by changing the slot; the settings `spread`, `lore`, `color`, `recolour` and `feed`.",
+   "The server needed 3 to 10 ms a tick on average, with one or two players on a busy test machine. Single ticks were much longer: up to 103 ms during the filming, once 0.8 seconds in the first minute."
   ],
   "vi": [
-   "Paper 1.21.11 với client 1.21.11 thật: đã rút và dùng đủ năm món, nạp đạn cho súng và nỏ, xem trong phim. Cảnh ngắm nghía vũ khí thì chưa quay.",
-   "Đánh thử lên husk: súng kíp, nỏ, hai đòn của kích và ba nhát song đao đều làm mất máu, nhát thứ ba lao người tới.",
-   "Rương: xem hết cảnh, ngồi để bỏ qua, `/reload` giữa chừng, và người chơi thoát trước khi phần thưởng đáp xuống rồi vào lại vẫn nhận đủ. Mỗi chìa đúng một phần thưởng.",
-   "Hai người mở hai rương cùng lúc.",
-   "Server tốn khoảng 3 ms mỗi tick trong suốt buổi thử, với một đến hai người chơi."
+   "Paper 1.21.11 với client 1.21.11 thật. Phim và toàn bộ ảnh đều quay trong một lần chơi, dùng đúng hai pack trong file tải về.",
+   "Trong phim, món nào cũng có từ lúc rút ra đến lúc đưa lên ngắm: súng kíp bắn rồi nạp đạn; nỏ bắn rồi nạp tên; kích chém, đâm, lấy đà bổ xuống đất; song đao đánh ba nhát; thương đâm khi đi bộ, rồi cưỡi ngựa lao vào hai con husk.",
+   "Sát thương trong lần quay đó: súng kíp 12 máu là chết, nỏ từ 30 còn 12, kích từ 60 còn 23 và song đao từ 60 còn 48 sau tất cả các đòn, thương đâm bộ mỗi nhát 4 máu.",
+   "Phi ngựa cầm thương: con husk đầu mất 14 máu. Con thứ hai trúng hai lần, mất 15 rồi 9 máu, văng lùi khoảng bốn block; cú đầu đẩy nó đi khi người cưỡi còn cách hơn năm block.",
+   "Rương, cũng trong lần đó: xem hết cảnh, ngồi để bỏ qua, `/reload` giữa chừng, người chơi thoát trước khi phần thưởng đáp xuống rồi vào lại, và hai người mở hai rương cùng lúc (người thứ hai là bot thử). Mỗi chìa đúng một phần thưởng.",
+   "Đã thấy ở các lần chạy trước với bản cũ hơn, chưa thử lại: thoát đúng lúc phần thưởng đã đáp mà chưa trả (vào lại nhận đúng một phần); trạm rương với cả hai nút chuột và cách gỡ; hai người đứng cạnh nhau bắn nỏ, phát bắn của bot do lệnh kích hoạt.",
+   "Cũng từ các lần trước: tên nỏ bắn sát mặt, bắn vào tường cách hai block và bắn khi đứng cách tâm map 6000 block; đang nạp đạn thì đổi ô; các tùy chỉnh `spread`, `lore`, `color`, `recolour` và `feed`.",
+   "Server tốn trung bình 3 đến 10 ms mỗi tick, với một đến hai người chơi trên máy thử đang bận. Có tick lẻ lâu hơn nhiều: tới 103 ms trong lúc quay, một lần 0,8 giây trong phút đầu."
   ]
  },
  "limits": {
   "en": [
-   "The lance was ridden with, but in the test it passed over the target. Its damage from speed follows the rules read from the server code and has not been seen yet.",
-   "Right and left click on a placed crate station have not been clicked in the game yet; the crate with a key in the hand has.",
+   "The legendary prize in the film was set by hand for the recording. Its real chance is 2 %.",
+   "The film was recorded at a quarter of the speed and plays at normal speed. Waiting times between the scenes are cut, and a third of a second of the ride in which a husk filled the picture.",
+   "The look at a weapon starts with a left click. If somebody stands in reach, that click also hits him.",
+   "In one early session the server stood still for more than ten seconds several times. The recorder, a separate program, hung as well, so the overloaded test machine is the likely cause; three later sessions had no such halt. A load test with many players was not made.",
+   "Not tried on the plain Mojang server, nor with two real people fighting each other.",
    "Nobody has listened to the sounds yet; they are sounds of the game chosen by name. Change them in `weapons.json`.",
-   "A blow or shot starts after one trip to the server and back. Over about 150 ms of ping it will feel late; only the wind-up of the halberd starts at once.",
+   "A blow or shot starts after one trip to the server and back. Over about 150 ms of ping it will feel late; only the wind-up of the halberd and the lowering of the lance start at once.",
    "Others see one dagger, not two, and the lance does not move for them when it thrusts.",
    "Everybody near a crate sees it. A data pack cannot show it to one player only.",
    "Not tried with other plugins that change held items every tick, nor with Bedrock players through Geyser."
   ],
   "vi": [
-   "Đã cưỡi ngựa cầm thương chạy thử, nhưng mũi thương lướt qua trên đầu mục tiêu. Sát thương theo tốc độ viết đúng luật đọc từ code server, chưa được thấy tận mắt.",
-   "Chưa bấm thử chuột phải, chuột trái lên trạm rương đặt sẵn trong game; rương mở bằng chìa trên tay thì đã thử.",
+   "Phần thưởng huyền thoại trong phim được chọn sẵn để quay. Tỉ lệ thật của nó là 2 %.",
+   "Phim quay ở tốc độ một phần tư rồi phát lại ở tốc độ thật. Các đoạn chờ giữa cảnh được cắt bỏ, cùng khoảng một phần ba giây lúc cưỡi ngựa khi con husk che kín màn hình.",
+   "Động tác ngắm vũ khí bắt đầu bằng chuột trái. Nếu có ai đứng trong tầm, cú bấm đó cũng đánh trúng họ.",
+   "Trong một lần chạy đầu, server đứng hình hơn mười giây vài lần. Chương trình quay phim chạy riêng cũng treo theo, nên nhiều khả năng do máy thử quá tải; ba lần chạy sau không gặp lại. Chưa thử tải với nhiều người chơi.",
+   "Chưa thử trên server gốc của Mojang, cũng chưa thử hai người thật đánh nhau.",
    "Chưa ai nghe thử âm thanh, mới chọn âm có sẵn của game theo tên. Muốn đổi thì sửa trong `weapons.json`.",
-   "Đòn đánh và phát bắn phải chờ server trả lời một lượt. Ping trên khoảng 150 ms sẽ thấy trễ; riêng động tác lấy đà của kích thì chạy ngay.",
+   "Đòn đánh và phát bắn phải chờ server trả lời một lượt. Ping trên khoảng 150 ms sẽ thấy trễ; riêng động tác lấy đà của kích và hạ thương thì chạy ngay.",
    "Người khác chỉ thấy một thanh đao thay vì hai, và không thấy thương chuyển động khi bạn đâm.",
    "Ai đứng gần rương cũng nhìn thấy cảnh mở. Datapack không thể chỉ hiện cho riêng một người.",
    "Chưa thử chung với plugin liên tục thay đổi vật phẩm trên tay, cũng chưa thử với người chơi Bedrock qua Geyser."

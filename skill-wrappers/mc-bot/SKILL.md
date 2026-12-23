@@ -9,7 +9,8 @@ description: "Run headless Minecraft Java players against your own test server: 
 You run every command yourself. The user hears results in plain words, in their language, and sees pictures.
 
 Bots prove what the server does with real connections. They do not see graphics. For looks, clicks and pictures use the real client of
-`KIT/references/ai-test-client.md` (`scripts/ai_client.py`).
+`KIT/references/ai-test-client.md` (`scripts/ai_client.py`). For one more player who joins, stays, dies and respawns without an installation:
+`python KIT/scripts/test_player.py stay NAME --server localhost --respawn 6`.
 
 ## Workflow
 

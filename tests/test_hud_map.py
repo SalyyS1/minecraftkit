@@ -205,6 +205,18 @@ class DataTest(unittest.TestCase):
         self.assertNotIn("hide_hud", hud_map.features({**self.spec, "channel": "actionbar"}))
 
 
+    def test_bars_of_players_who_left_are_removed(self):
+        self.assertIn("run function hudmap:bar/sweep", self.fn("tick"))
+        self.assertIn("if score #bars hudmap > #on hudmap run function hudmap:bar/next", self.fn("bar/sweep"))   # nothing to do while everybody is here
+        self.assertIn("#steps hudmap 20", self.fn("bar/sweep"))
+        self.assertIn("matches 0 run function hudmap:bar/remove with storage hudmap:v bar", self.fn("bar/next"))
+        self.assertIn("bars list append value $(id)", self.fn("bar/show"))
+        self.assertIn("function hudmap:bar/adopt", self.fn("load"))
+        self.assertIn("data remove storage hudmap:bars list", self.fn("remove"))
+        old = hud_map.data_pack(self.kit, {**self.spec, "channel": "actionbar"})
+        self.assertFalse([k for k, v in old.items() if "hudmap:bar" in v])
+
+
 class SharedFolderTest(unittest.TestCase):
     """The minimap and the wardrobe with the lines of the guide, one after the other into the same folders."""
 

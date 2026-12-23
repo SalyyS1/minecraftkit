@@ -329,13 +329,13 @@
  "limits": {
   "en": [
    "Own skins were not tested: the test server was offline and only showed the default ones.",
-   "The sounds are chosen by name; nobody has listened to them yet. They are easy to change in `effects.json`.",
+   "Nobody has listened to the sounds yet: their timing and loudness were measured from the sound files of the game. They are easy to change in `effects.json`.",
    "The pack brings an item shader. If your pack has one too, use the build without it, see the README.",
    "At night the body is darker than the glowing effect."
   ],
   "vi": [
    "Chưa thử với skin riêng: server thử nghiệm chạy offline nên chỉ thấy skin mặc định.",
-   "Âm thanh mới chọn theo tên, chưa ai nghe thử. Muốn đổi thì sửa trong `effects.json`.",
+   "Chưa ai nghe thử âm thanh: thời điểm và độ to mới chỉ được đo từ file âm thanh của game. Muốn đổi thì sửa trong `effects.json`.",
    "Gói có kèm một item shader. Nếu pack của bạn cũng có thì dùng bản không kèm, xem README.",
    "Ban đêm nhân vật tối hơn phần hiệu ứng phát sáng."
   ]

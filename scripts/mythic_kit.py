@@ -449,7 +449,7 @@ def boss_skill(prefix, model, skill, clips, marks: Marks, warn=1.0, pause=1.6, h
     length, lead = ticks(skill["length"]), ticks(warn)
     clip = skill["clip"]
     start = ["gcd{ticks=%d}" % (length + ticks(pause)),
-             "look{headonly=false;immediately=true} @target",
+             "look{headonly=false;force=true;immediately=true} @target",        # walking, it faces its path; without force a part of that can stay, and the aura holds it
              f"aura{{auraName={prefix}_Cast;duration={ticks(hold) if hold else length};components=[ - stun{{facing=false;noknockback=true}} ]}} @self"]
     play = f"state{{mid={model};s=%s;li=2;lo=4;priority={PRIORITY_SKILL}}} @self"
     if not model or not clip:
@@ -562,7 +562,7 @@ def boss(data, model, lang="en", pack="MCKitBosses", marks=None, warn=1.0, healt
     item = f"{prefix}_Core"
     files = {
         f"{base}/Mobs/{mid}.yml": f"# {words(data['name'], 'en')}: /mm mobs spawn {prefix}\n{note}" + "\n".join(dump({prefix: mob})) + "\n",
-        f"{base}/Skills/{mid}.yml": "# Order of a cast: lock, turn, clip, mark on the ground, one second later the hit.\n" + "\n".join(dump(skills)) + "\n",
+        f"{base}/Skills/{mid}.yml": "# Order of a cast: turn, lock, clip, mark on the ground, one second later the hit.\n" + "\n".join(dump(skills)) + "\n",
         f"{base}/DropTables/{mid}.yml": "\n".join(dump({f"{prefix}_Loot": {"Drops": [
             f"exp {int(health / 2)} 1", f"{item} 1 1", "DIAMOND 2to5 1", "GOLDEN_APPLE 1to2 0.6", "NETHERITE_SCRAP 1 0.25"]}})) + "\n",
         f"{base}/Items/{mid}.yml": "\n".join(dump({item: {

@@ -13,7 +13,7 @@ other players can watch other scenes at the same time.
 3. Add titles, captions, sounds, actors. Keep the shots few: three to five, each with one idea.
 4. `cutscene_kit.py preview look.jpg scene.json --map place.schem` and **look at the picture**. It shows the film with
    blocks, models, bars and texts, the path from above and a timeline. Fix what is hidden, cut off or empty. Without a map
-   grey boxes of the given size stand for the targets. `--gui 3` or `2` shows it for players with a smaller interface.
+   grey boxes of the given size stand for the targets, except where an actor stands. `--gui 3` or `2` shows it for players with a smaller interface.
 5. `cutscene_kit.py pack OUT scene.json`. The data pack goes into `world/datapacks`, the resource pack to the players.
 6. In the game: `/function NS:check/ID` near the place names the seconds in which the camera is inside a block.
 
@@ -52,7 +52,7 @@ when a shot gets longer. **Texts** are a string, `{"en": ..., "vi": ...}` or a t
 | `bars`, `fade`, `fade_color` | true, 0.4, black | black bars; seconds of the fades, or `[0.4, 0]`: dark at the start, a hard cut back to the player; both need the resource pack |
 | `leave_at` | where he was | `[x, y, z, yaw, pitch]` for everybody afterwards |
 | `doubles` | false | a figure with skin and armour of every viewer stays where he stood, except within 3 blocks of the camera path or in the way of an actor |
-| `finish` | | commands that run once at the end, also when all skip or leave: summon the real boss here |
+| `finish` | | commands that run once at the end, also when all skip or leave: bring the real boss here, see below |
 | `share` | false | let scenes with actors overlap on the same spot |
 
 | Shot | Meaning |
@@ -82,6 +82,33 @@ a texture id or a player name), `slim`, `pose`, `hold`, `offhand`, `wear`, or `m
 with `walk`, `speed`, `face`, `pose`, `hold` or `clip`. A step without `at` begins when the one before is over. A clip that
 ends goes over into `idle`. `"stay": true` leaves him standing at his last place when the scene is over, until the next showing
 or `NS:stop_all` (a model also until `/reload` or a restart). For a fight summon the real mob with `finish` instead.
+
+## The film ends and the fight begins
+
+Commands of plugins work in `finish` and in `commands`. The server reads functions before it starts the plugins, and one unknown command
+makes it drop the whole file; only the log says so. So the kit writes such a line as `function NS:plugin {run:"..."}`, a macro that is
+read only when it runs. `check` and `pack` name every command that is not vanilla: ask the user whether that plugin is installed.
+
+An entrance for a boss of BossStage (`boss-craft.md` names the plugin, the bosses and their models). `boss_slime.bbmodel` lies next to it:
+
+```json
+{"namespace": "bossintro", "scenes": {"entrance": {
+  "place": "here", "fade": [0.4, 0],
+  "shots": [
+    {"seconds": 3, "from": [0, 3, -5], "to": [0, 2.2, -1], "look": "boss", "ease": "out"},
+    {"seconds": 3.5, "move": "orbit", "target": [0, 1.2, 8], "size": 5, "side": "north", "turn": 80},
+    {"seconds": 3, "from": [1.5, 1.2, 2], "to": [0.9, 1.4, 3], "look": "boss", "look_height": 0.6, "ease": "out"}],
+  "titles": [{"at": "3+0.3", "text": {"en": "King Glup", "vi": "Vua Glup"}, "for": 2.4}],
+  "actors": {"boss": {"model": "boss_slime.bbmodel", "at": [0, 0, 8], "face": 180}},
+  "finish": ["execute positioned ^ ^ ^8 rotated ~180 ~ run boss spawn boss_slime"]}}}
+```
+
+- `/execute positioned X Y Z rotated 0 0 run function bossintro:near/entrance` starts it. The boss comes 8 blocks ahead of that place.
+- `^ ^ ^8` in `finish` is the same place as `[0, 0, 8]` of the actor. A bare `boss spawn boss_slime` puts him on top of the players.
+  With `"place": "world"` write coordinates: `execute positioned 0.5 64 40.5 run boss spawn boss_slime`.
+- The actor vanishes when the scene is over and the real boss takes his place, so leave out `"stay"`.
+- The server gives the command, also with `"as": "viewer"`. A plugin command that only a player may type needs its console form.
+- `op`, `kick`, `whitelist`, `stop` and the like need `function-permission-level` 3 or 4 in `server.properties`. Do not raise it for a film.
 
 ## What makes it look directed
 
@@ -133,7 +160,8 @@ and when somebody who left or a server that stopped comes back. Everything else 
 - A plugin that gives flight in survival has to give it again. Riding ends at the start.
 - F1 hides fades, bars, titles and captions. F5 shows the camera from outside. Chat lines lie over the picture.
 - Tried on Paper 1.21.11 with one real client and three bots: first join, waiting together, `/trigger`, three scenes in two worlds at
-  once, `/reload` and a restart in the middle, a group, skipping, leaving and coming back, far cuts, `finish`, `doubles`.
+  once, `/reload` and a restart in the middle, a group, skipping, leaving and coming back, far cuts, `finish`,
+  also with commands of BossStage and spark, `doubles`.
   **Not tried in a game**, only in the tests and the command parser: `stay`, the hard cut back to the player, no double near the
   camera path, starts with `near`. **Not tried at all**: the plain Mojang server, a slow connection. Try these on the user's
   server before you promise them.
@@ -150,6 +178,7 @@ and when somebody who left or a server that stopped comes back. Everything else 
 | A tower stood alone in milky sky | `check --map` says so; go higher, look down, choose the side with the town behind |
 | The recorded film stuttered although the game did not | record at `tick rate 5` and speed it up four times; fades, titles and models slow down with it. Turn the chat off first, its lines stay four times longer too |
 | An effect of the clip flew through the camera | look at the preview at the moment of the hit and step back two blocks |
+| The film ended and no boss came; the log said `Failed to load function` | a plugin command stood in a function of your own: give it to `finish`, which writes the macro line |
 | `tp` to a whole number lands in the middle of the block | relative numbers: `positioned 0.0 0.0 0.0 run tp @s ~12 ~64 ~5` |
 | `[Server: Running function ...]` stood in the film | `gamerule send_command_feedback false` and `log_admin_commands false`, on Paper in every dimension: `execute in ID run gamerule ...` |
 | A player who had left the queue was pulled into the next scene | `return run execute as @a[...] run function` calls the function for the first player only. Write two lines: the `execute as`, then `return` |

@@ -90,6 +90,14 @@ class ModelCraftCheckTests(unittest.TestCase):
         data["outliner"] = [{"uuid": "body", "children": ["a", {"uuid": "head", "children": ["b"]}]}]
         self.assertEqual(craft.measure(data), craft.measure(model()))
 
+    def test_rich_models_are_not_called_too_many_cubes(self) -> None:
+        metrics = craft.measure(model())
+        def told(kind: str, count: int) -> bool:
+            return any(f["metric"] == "cubes" for f in craft.review({**metrics, "cubes": count}, kind, PRIORS, (1, 21, 11)))
+        self.assertEqual([told("vfx", n) for n in (2, 50, 765, 900)], [True, False, False, True])
+        self.assertEqual([told("npc", n) for n in (2, 50, 306, 400)], [True, False, False, True])
+        self.assertTrue(told("pet", 150))                          # no finished pet with more: the downloads decide
+
     def test_priors_are_ordered_and_cover_every_kind(self) -> None:
         self.assertEqual(set(PRIORS["kinds"]), set(craft.KINDS))
         for bands in PRIORS["kinds"].values():

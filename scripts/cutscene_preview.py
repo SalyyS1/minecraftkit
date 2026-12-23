@@ -1,7 +1,7 @@
 """Pictures of a cutscene without Minecraft: a film strip with actors, bars and texts, a timeline and the path from above.
 
 Used by cutscene_kit.py preview. With a .schem of the place the strip shows the real blocks (map_render), without one a plain
-floor and a grey box for every target of a named move. Models and skins are drawn with their own textures, so size, place and timing can be judged. Light is only a guess.
+floor and a grey box for every target of a named move, unless an actor stands there. Models and skins are drawn with their own textures, so size, place and timing can be judged. Light is only a guess.
 """
 from __future__ import annotations
 
@@ -176,8 +176,19 @@ def dummy(wide, high):
     return art
 
 
-def draw_target(view, shot):
-    """A plain box as large as the thing the shot is about; for a dolly the two sides of the street."""
+def taken(x, t, mid, wide, high):
+    """Whether an actor stands inside a box, so that it would hide him. Somebody small only counts while he is in it; an actor
+    of about that size is the target himself, and then no box belongs there in the whole scene."""
+    for a in x.actors.values():
+        room, d = wide / 2 + a.height * .3, a.pos - mid
+        inside = (np.abs(d[:, [0, 2]]) < room).all(1) & (d[:, 1] < high / 2) & (d[:, 1] + a.height > -high / 2)
+        inside[:a.start] = inside[a.stop:] = False
+        if inside[t] or (a.height * 3 >= high and inside.any()): return True
+    return False
+
+
+def draw_target(view, shot, x, t):
+    """A plain box as large as the thing the shot is about; for a dolly the two sides of the street. None where an actor stands."""
     middle, size, kind = shot.goal
     boxes = [(middle, size * .62, size)]
     if kind == "dolly":
@@ -185,6 +196,7 @@ def draw_target(view, shot):
         f /= max(1e-6, np.linalg.norm(f))
         boxes = [(middle + f * k * 9 + np.array([-f[2], 0, f[0]]) * side + [0, 3.5, 0], 6, 7) for k in range(-int(size // 14), int(size // 14) + 1) for side in (-7.5, 7.5)]
     for mid, wide, high in boxes:
+        if taken(x, t, mid, wide, high): continue
         half = np.array([wide, high, wide]) / 2
         wall = dummy(wide, high)
         view.box(-half, half, np.eye(3), mid, {f: wall if f not in ("up", "down") else dummy(wide, wide) for f in FACES})
@@ -206,7 +218,7 @@ def frame(x, t, size, renderer=None, folder=Path("."), sky=(190, 212, 232), gui=
         view.floor(min(feet) if feet else min(0 if x.here else 1e9, x.pos[:, 1].min() - 2))
         now = next(s.goal for s in x.shots if s.start <= t < s.start + s.n)
         for s in goals:
-            if (s.goal[2] == "dolly") == bool(now and now[2] == "dolly"): draw_target(view, s)   # houses only in the shot along the street
+            if (s.goal[2] == "dolly") == bool(now and now[2] == "dolly"): draw_target(view, s, x, t)   # houses only in the shot along the street
     for a in x.actors.values():
         if not a.start <= t < a.stop: continue
         if a.kind == "model": draw_model(view, a, t)

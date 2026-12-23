@@ -208,6 +208,7 @@ KINDS = {
     "lance": {"base": {"damage": 4, "attack_speed": .9, "reach": [2, 5], "ready": 1.0, "speed_damage": 1.1, "delay": 2, "hold_seconds": 8, "min_speed": 6.0, "dismount_speed": 9.0},
               "sounds": {"draw": [[1, "item.armor.equip_chain", .5, .9]], "strike": [[0, "item.spear.attack", .8, .9]]}}}
 COMMON = {"id", "kind", "name", "model", "lore", "sounds", "scale", "give", "recolour", "feed", "hud", "reload_at", "smash", "in_hand", "color"}
+AWAY = -1.0                          # frame number of a weapon that nobody holds
 NAME = "#E5BC5C"                     # light brass, as on the weapons. Without an own colour the game paints every enchanted item aqua
 SMASH = {"at": 2, "distance": 2.6, "radius": 2.7, "damage": 10, "cooldown": 60}
 HELP = {"gun": ("Right click: fire. Left click: reload.", "Chuột phải: bắn. Chuột trái: nạp đạn."), "bow": ("Hold right click: fire. Left click: reload.", "Giữ chuột phải: bắn liên tục. Chuột trái: nạp tên."),
@@ -370,6 +371,7 @@ def resources_of(w, ns):
         k = max(1.0, math.ceil(reach(elements) / 23.5 * 1000) / 1000)
         used = sorted({f["texture"][1:] for e in elements for f in e["faces"].values()}) or ["0"]
         body = {"textures": {**{u: tex[u] for u in used}, "particle": tex["0"]}, "elements": boxed(elements, k), "display": display(k)}
+        if name in ("still", "slot"): body["gui_light"] = "front"      # lit like a block, the side a slot shows lies in the shade
         key = json.dumps(body, sort_keys=True)
         if key not in seen:                                        # a pose that is held needs one model only
             seen[key] = name
@@ -393,7 +395,10 @@ def resources_of(w, ns):
     for n in sc.names:
         poses = rig.poses(rig.clips[n])
         for t in range(0, sc.length[n], sc.step[n]): add(sc.first[n] + t, poses, t)
-    own = {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0, "entries": entries, "fallback": entries[0]["model"]}
+    # Below 0 = put away: the first picture of the draw scene. The client changes the slot at once and hears of the scene a moment later;
+    # with the resting pose there the weapon popped up, vanished and was drawn after that.
+    away = next(e["model"] for e in reversed(entries) if e["threshold"] <= sc.first["draw"])
+    own = {"type": "minecraft:range_dispatch", "property": "minecraft:custom_model_data", "index": 0, "entries": entries, "fallback": away}
     if w.get("charge"):                                            # the client counts by itself how long the button is held: no delay at all
         at = lambda t: next(e["model"] for e in reversed(entries) if e["threshold"] <= sc.first["charge"] + t)
         wind = {"type": "minecraft:range_dispatch", "property": "minecraft:use_duration", "entries": [{"threshold": t, "model": at(t)} for t in range(sc.length["charge"])], "fallback": at(0)}
@@ -480,7 +485,7 @@ def item_text(w, ns, sc):
     lines = [t(f"lore.{w['id']}.{k}", x["en"], color="#B9C4BE") for k, x in enumerate(w["lore"])] + [t(f"help.{'charge' if w.get('charge') else kind}", HELP["charge" if w.get("charge") else kind][0], color="gray"), t("help.look", HELP["look"][0], color="dark_gray")]
     shooter = kind in ("gun", "bow")
     c = {"item_model": f"{ns}:{w['id']}", "item_name": t(f"item.{w['id']}", w["name"].get("en", w["id"]), color=w["color"]), "lore": lines, "max_stack_size": 1, "rarity": "uncommon",
-         "custom_data": {ns: {"id": w["id"]}}, "custom_model_data": {"floats": [0.0, float(w["magazine"]) if shooter else 1.0]},
+         "custom_data": {ns: {"id": w["id"]}}, "custom_model_data": {"floats": [AWAY, float(w["magazine"]) if shooter else 1.0]},
          "enchantments": {f"{ns}:click": 1, **({f"{ns}:leap": 1} if w.get("leap") else {})}, "enchantment_glint_override": False,
          "tooltip_display": {"hidden_components": ["minecraft:enchantments", "minecraft:attribute_modifiers", "minecraft:damage", "minecraft:unbreakable"]},
          # every left click runs one stab of the game: exact, checked by the server, and the enchantment calls a function even when nothing was hit
@@ -529,10 +534,10 @@ def data_of(weapons, scenes, ns, marker=True):
     fn["held"] = ["# As a player with a weapon in the main hand."] + [f"execute if score @s {ns}.w matches {k} if {held(f'id:\"{w['id']}\",out:1b')} run return run function {ns}:{w['id']}/run" for k, w in enumerate(weapons, 1)] + \
                  [f"function {ns}:stow"] + [f"execute if {held(f'id:\"{w['id']}\"')} run return run function {ns}:{w['id']}/draw" for w in weapons]
     fn["away"] = [f"scoreboard players set @s {ns}.w 0", f"scoreboard players set @s {ns}.s 0", f"scoreboard players set @s {ns}.h 0", f"scoreboard players set @s {ns}.c 0", f"function {ns}:stow"]
-    fn["stow"] = ["# A weapon that was put away in the middle of a scene goes back to its resting frame."] + [f"execute if items entity @s {x} *[custom_data~{{{ns}:{{out:1b}}}}] run item modify entity @s {x} {ns}:rest" for x in slots]
+    fn["stow"] = ["# A weapon that was put away in the middle of a scene is ready to be drawn again."] + [f"execute if items entity @s {x} *[custom_data~{{{ns}:{{out:1b}}}}] run item modify entity @s {x} {ns}:rest" for x in slots]
     tag = lambda v: {"function": "minecraft:set_custom_data", "tag": f"{{{ns}:{{out:{v}b}}}}"}
     floats = lambda values, offset: {"function": "minecraft:set_custom_model_data", "floats": {"values": values, "mode": "replace_section", "offset": offset}}
-    files[f"data/{ns}/item_modifier/rest.json"] = [floats([0.0], 0), tag(0)]
+    files[f"data/{ns}/item_modifier/rest.json"] = [floats([AWAY], 0), tag(0)]
     files[f"data/{ns}/item_modifier/out.json"] = [floats([0.0], 0), tag(1)]
     files[f"data/{ns}/item_modifier/frame.json"] = floats([score(ns, "f")], 0)
     files[f"data/{ns}/item_modifier/ready.json"] = floats([1.0], 1)

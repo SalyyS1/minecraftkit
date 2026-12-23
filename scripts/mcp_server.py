@@ -74,6 +74,7 @@ import query_sources  # noqa: E402
 import rcon_client  # noqa: E402
 import release_notes_generator  # noqa: E402
 import server_fingerprint  # noqa: E402
+import server_setup  # noqa: E402
 import shader_pack_auditor  # noqa: E402
 import skript_auditor  # noqa: E402
 import spark_heap_auditor  # noqa: E402
@@ -136,6 +137,7 @@ DOMAIN_SYNONYM_HINTS: dict[str, tuple[str, ...]] = {
         "pack_format", "glyph", "negative space", "unicode", "blockstate", "sounds.json",
         "lang", "custom_model_data", "item_model", "datapack", "resourcepack", "predicate",
         "tooltip_display", "equippable", "consumable", "blocks_attacks",
+        "music", "sound", "nhạc", "âm thanh",
     ),
     "protocol": (
         "netty", "bytebuf", "friendlybytebuf", "registryfriendlybytebuf", "streamcodec",
@@ -641,9 +643,9 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
         "name": "mc_diagnose_server_log",
         "title": "Explain a server log",
         "description": (
-            "Read a Paper, Folia, Purpur or Velocity log excerpt and explain known problems such as wrong-thread "
-            "access, wrong Java version, class loading conflicts and stalled ticks. Returns each diagnosis with "
-            "suspect plugins and fixes."
+            "Read a Paper, Folia, Purpur or Velocity log and explain its errors: missing plugins, plugins that fail at "
+            "start or on an event, Mythic configs, wrong Java, wrong-thread access, stalled ticks. Returns each problem "
+            "with the plugin it belongs to and what to do."
         ),
         "inputSchema": {
             "type": "object",
@@ -4013,6 +4015,22 @@ def _format_pack_tuple(fmt: tuple[int, int | None]) -> str:
     return f"{major}" if minor is None else f"{major}.{minor}"
 
 
+# Names of the problems that server_setup.read_log finds, where they differ from the title of its row.
+LOG_CATEGORIES = {
+    "UnsupportedClassVersionError": "java_bytecode_mismatch",
+    "Thread failed main thread check": "folia_region_violation",
+    "NoSuchMethodError, NoClassDefFoundError": "classloader_or_shading_conflict",
+    "Unknown/missing dependency plugins: [X]": "missing_dependency",
+    "Error occurred while enabling X": "plugin_start_error",
+    "Could not pass event E to X": "plugin_event_error",
+    "Error in a command or task of X": "plugin_task_error",
+    "Can't keep up!": "tick_stall_or_blocking_io",
+    "The server has stopped responding (watchdog)": "watchdog_stall",
+    "Mythic": "mythic_config_error",
+    "Unknown error": "unclassified_log",
+}
+
+
 class MinecraftKitMcpServer:
     """Pure-Python MCP server exposing MCKit's offline catalogs over JSON-RPC 2.0."""
 
@@ -4890,6 +4908,8 @@ class MinecraftKitMcpServer:
             "secondary_routes": secondary,
             "recommended_references": references,
         }
+        if re.search(r"\b(music|sounds?|nhạc|âm thanh)\b", normalized):
+            payload["ready_made"] = "Music and sounds that play at a place need no own work: in a project run `mckit.py add scene`, then change scene.json (references/project-workflow.md)."
         if include_checklist:
             route_steps = self.store.extract_route_workflow(primary["skill_directory"])
             payload["contract_checklist"] = [
@@ -5003,62 +5023,32 @@ class MinecraftKitMcpServer:
         lower = log_text.casefold()
         diagnoses: list[dict[str, Any]] = []
 
-        # Extract non-core plugin stack frames
-        frames = re.findall(
-            r"at\s+(?:[a-zA-Z0-9_.-]+//+|[a-zA-Z0-9_.-]+/)?([a-zA-Z0-9_.$]+)\.([a-zA-Z0-9_$<>]+)\(([^)]+)\)",
-            log_text,
-        )
-        plugin_frames = [
-            f"{cls}.{meth}({src})"
-            for cls, meth, src in frames
-            if not cls.startswith((
-                "java.", "javax.", "jdk.", "sun.", "kotlin.",
-                "net.minecraft.", "org.bukkit.", "org.spigotmc.",
-                "io.papermc.", "ca.spottedleaf.", "com.mojang.", "io.netty.",
-            ))
-        ][:5]
+        entries = [entry for _level, entry in server_setup.log_entries(server_setup.clean_log(log_text))]
 
-        if "thread failed main thread check" in lower or "ensuretickthread" in lower or "unsupportedoperationexception" in lower and "folia" in lower:
+        def frames_with(*signs: str) -> list[str]:
+            """Plugin code only from the stack traces that show one of these signs, not from anywhere in the log."""
+            lines = [line for entry in entries if any(sign in "\n".join(entry).casefold() for sign in signs) for line in entry]
+            return [place for _plugin, place in server_setup.frames(lines)][:5]
+
+        # The same reader as `server_setup.py check`, so both always say the same.
+        for found in server_setup.read_log(log_text):
+            category = LOG_CATEGORIES.get(found.kind) or re.sub(r"[^a-z0-9]+", "_", found.kind.casefold()).strip("_")
+            diagnoses.append({
+                "category": category,
+                "severity": "info" if found.level == "NOTE" else "medium" if found.level == "RISK" else "critical" if category in ("java_bytecode_mismatch", "missing_dependency", "folia_region_violation") else "high",
+                "summary": found.title,
+                "explanation": found.what,
+                "suspect_plugin_frames": found.suspects,
+                "remediation": found.todo,
+            })
+
+        if ("ensuretickthread" in lower or "unsupportedoperationexception" in lower and "folia" in lower) and not any(d["category"] == "folia_region_violation" for d in diagnoses):
             diagnoses.append({
                 "category": "folia_region_violation",
                 "severity": "critical",
                 "summary": "Off-region or legacy main-thread access violated Folia's TickThread region ownership guard.",
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("ensuretickthread", "unsupportedoperationexception"),
                 "remediation": "Dispatch entity mutations onto entity.getScheduler(), block/chunk mutations onto Bukkit.getRegionScheduler(), and audit the plugin JAR with https://github.com/SalyyS1/foliascan.",
-            })
-
-        ver_match = re.search(r"class file version (\d+)\.\d+", log_text)
-        if "unsupportedclassversionerror" in lower or ver_match:
-            major = int(ver_match.group(1)) if ver_match else None
-            java_ver = (major - 44) if major and major >= 52 else None
-            diagnoses.append({
-                "category": "java_bytecode_mismatch",
-                "severity": "critical",
-                "summary": (
-                    f"Plugin JAR was compiled for class file major {major} (Java {java_ver}), which is newer than the server JVM."
-                    if java_ver
-                    else "Plugin bytecode major version exceeds the running JVM runtime."
-                ),
-                "suspect_plugin_frames": plugin_frames,
-                "remediation": f"Upgrade the server container/host JVM to Java {java_ver or 21}+ or set Gradle java.toolchain.languageVersion properly.",
-            })
-
-        if any(tok in lower for tok in ("classnotfoundexception", "noclassdeffounderror", "linkageerror", "loader constraint violation")):
-            diagnoses.append({
-                "category": "classloader_or_shading_conflict",
-                "severity": "high",
-                "summary": "Missing dependency or isolated classloader / un-relocated shaded library collision.",
-                "suspect_plugin_frames": plugin_frames,
-                "remediation": "Verify paper-plugin.yml dependencies declare join-classpath: true when accessing another plugin's classes, relocate shaded libraries in Gradle shadowJar, and inspect the JAR with https://github.com/SalyyS1/pluginscope.",
-            })
-
-        if any(tok in lower for tok in ("do not report this to paper", "server thread dump", "can't keep up!", "hikaripool", "sync chunk load")):
-            diagnoses.append({
-                "category": "tick_stall_or_blocking_io",
-                "severity": "high",
-                "summary": "Synchronous I/O, JDBC pool exhaustion, or main-thread chunk loading stalled server tick execution.",
-                "suspect_plugin_frames": plugin_frames,
-                "remediation": "Move JDBC/HTTP calls to AsyncScheduler / CompletableFuture, switch sync chunk loads to getChunkAtAsync, and inspect full server logs with https://github.com/SalyyS1/serverdoctor.",
             })
 
         if "not marked as supporting folia" in lower:
@@ -5066,7 +5056,7 @@ class MinecraftKitMcpServer:
                 "category": "missing_folia_descriptor",
                 "severity": "high",
                 "summary": "Plugin descriptor omits 'folia-supported: true', causing Folia to reject loading it.",
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("not marked as supporting folia"),
                 "remediation": "Add 'folia-supported: true' to plugin.yml or paper-plugin.yml only after verifying scheduler safety with FoliaScan.",
             })
 
@@ -5075,7 +5065,7 @@ class MinecraftKitMcpServer:
                 "category": "paper_26x_unobfuscated_nms_mismatch",
                 "severity": "high",
                 "summary": "Legacy versioned CraftBukkit package (org.bukkit.craftbukkit.v1_*) or Spigot remapping fails on unobfuscated Paper 26.x.",
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("org.bukkit.craftbukkit.v1_", "spigot remapping"),
                 "remediation": "Target Paper 26.3 unobfuscated Mojang mappings (Java 25 LTS, remove reobfJar and versioned CraftBukkit reflection, prefer native Paper Dialog API / minecraft:mannequin / PlayerInputEvent).",
             })
 
@@ -5186,7 +5176,7 @@ class MinecraftKitMcpServer:
                 "severity": severity,
                 "summary": summary,
                 "details": dc_details,
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("datacomponenttypes"),
                 "remediation": remediation,
             })
 
@@ -5237,7 +5227,7 @@ class MinecraftKitMcpServer:
                     else f"Paper 26.3 WorldFolderMigration detected{f' for world {world_name!r}' if world_name else ''} (enforces a 30-second backup countdown and rewrites dimension directories)."
                 ),
                 "details": mig_details,
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("worldfoldermigration", "failed to migrate"),
                 "remediation": (
                     "Restore pre-migration world backup, ensure the world directory sits on a single POSIX mount supporting atomicMove and hardLinks (avoid cross-mount overlayfs/NFS), and verify filesystem permissions before retrying."
                     if has_mig_failure
@@ -5273,7 +5263,7 @@ class MinecraftKitMcpServer:
                     else "Paper 26.3 VanillaWorldMigration imported legacy Bukkit/Spigot world layout into unified Vanilla dimension folders."
                 ),
                 "details": v_details,
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("vanillaworldmigration", "worldmigrationsupport"),
                 "remediation": "Update backup globs, SFTP deploy pipelines, and per-world config sync tools to reference <world>/dimensions/minecraft/<dimension>/paper-world.yml instead of legacy <world>/paper-world.yml.",
             })
 
@@ -5293,7 +5283,7 @@ class MinecraftKitMcpServer:
                     else "server.properties omits resource-pack-id; Paper 26.3 falls back to a URL-derived UUID."
                 ),
                 "details": {"fallback_uuid": fallback_uuid} if fallback_uuid else {},
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("resource-pack-id missing"),
                 "remediation": (
                     f"Pin resource-pack-id={fallback_uuid} in server.properties so 1.20.3+/26.3 clients replace packs cleanly across CDN URL changes and startup warnings stop."
                     if fallback_uuid
@@ -5322,7 +5312,7 @@ class MinecraftKitMcpServer:
                     else "Java 25 JEP 472 emitted restricted native-access warnings (for sqlite-jdbc, Netty epoll, or Velocity libdeflate/OpenSSL natives)."
                 ),
                 "details": native_details,
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("illegal native access from", "--enable-native-access="),
                 "remediation": "Add '--enable-native-access=ALL-UNNAMED' to the JVM startup command before '-jar server.jar' on Java 25 LTS (Paper 26.3).",
             })
 
@@ -5341,7 +5331,7 @@ class MinecraftKitMcpServer:
                     else "Player was disconnected by Paper's vanilla flight check ('Flying is not enabled on this server')."
                 ),
                 "details": flight_details,
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("was kicked for floating too long!"),
                 "remediation": "Set 'allow-flight=true' in server.properties when running Display/ArmorStand SET_CAMERA cutscenes or ADVENTURE-mode flight isolation, and delegate survival anti-fly checks to an anti-cheat plugin with cinematic exemptions.",
             })
 
@@ -5376,7 +5366,7 @@ class MinecraftKitMcpServer:
                     "warning_count": len(validation_warn_lines),
                     "sample_warnings": validation_warn_lines[:5],
                 },
-                "suspect_plugin_frames": plugin_frames,
+                "suspect_plugin_frames": frames_with("validation failed", "failed to validate", "does not exist"),
                 "remediation": (
                     f"Inspect and fix the invalid YAML/graph references reported by {plugin_label} "
                     "(for example missing archetype or node IDs in progression/class configs), then reload or restart and verify zero validation warnings."
@@ -5387,14 +5377,14 @@ class MinecraftKitMcpServer:
             diagnoses.append({
                 "category": "unclassified_log",
                 "severity": "info",
-                "summary": "No fatal Folia, bytecode version, classloader, or watchdog stall signature matched.",
-                "suspect_plugin_frames": plugin_frames,
-                "remediation": "Include the full Caused by stack trace or inspect server configuration with SalyyS1/serverdoctor.",
+                "summary": "No known problem stands in this log.",
+                "suspect_plugin_frames": [],
+                "remediation": "Send the whole latest.log, or the lines around the first red one with everything below them. For a server folder: server_setup.py check FOLDER.",
             })
 
         return ToolOutcome(_pretty_json({
             "diagnosis_count": len(diagnoses),
-            "suspect_plugin_frames": plugin_frames,
+            "suspect_plugin_frames": list(dict.fromkeys(frame for d in diagnoses for frame in d["suspect_plugin_frames"]))[:5],
             "diagnoses": diagnoses,
         }))
 
