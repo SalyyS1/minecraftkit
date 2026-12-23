@@ -378,13 +378,14 @@ def build_map(project: Project, out: Path) -> dict:
     more = "".join(f"execute positioned {x} {y} {z} run function {name}\n" for name in after_setup(m, module))
     lines = [f"# Once, in the world made of the map files: arrival point, rules, figures.", f"setworldspawn {x} {y} {z} {float(getattr(module, 'SPAWN_YAW', 180)):g} 0", "gamerule respawn_radius 0", *(["gamerule advance_time false", f"time set {hour}"] if hour is not None else []), f"forceload add {box}", f"schedule function {project.ns}:map/setup_figures 5s"]
     (data / "setup.mcfunction").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    (data / "setup_figures.mcfunction").write_text(f"# Waits until the ground is there, then places the figures and lets the area sleep again.\nexecute unless loaded {x} {y} {z} run return run schedule function {project.ns}:map/setup_figures 2s\nexecute positioned {x} {y} {z} run function {project.ns}:map/figures\n{more}forceload remove {box}\n", encoding="utf-8", newline="\n")
-    # The game puts new and respawned players on the HIGHEST block of the column: on a dome or a cave roof. For the first ticks
-    # after a join or a death (statistic time_since_death) everybody who stands above the arrival point is set down on it.
+    (data / "setup_figures.mcfunction").write_text(f"# Waits until the ground is there, then places the figures and lets the area sleep again.\nexecute unless loaded {x} {y} {z} run return run schedule function {project.ns}:map/setup_figures 2s\nexecute positioned {x} {y} {z} run function {project.ns}:map/figures\n{more}forceload remove {box}\n# Only this one chunk stays awake: without it the game puts new and respawned players in adventure mode at the bottom of the world.\nforceload add {x} {z}\n", encoding="utf-8", newline="\n")
+    # The game puts new and respawned players on the HIGHEST block of the column: on a dome or a cave roof. In adventure mode, while
+    # the arrival point is not loaded (nobody near for eleven seconds), it puts them at the very bottom, below the map. For the first
+    # ticks after a join or a death (statistic time_since_death) everybody above or below the arrival point is set down on it.
     yaw = float(getattr(module, "SPAWN_YAW", 180))
     column = (m.gx == at[0]) & (m.gz == at[2])
     roof = np.nonzero(m.a[:, column][:, 0])[0].max() + 1 + dy
-    (data / "arrive.mcfunction").write_text(f"# Moves whoever runs it from the roof above the arrival point down to it. Beds and other places are left alone.\nexecute if entity @s[x={x},y={y + 2},z={z},dx=0,dy=400,dz=0] run tp @s {x}.5 {y} {z}.5 {yaw:g} 0\n", encoding="utf-8", newline="\n")
+    (data / "arrive.mcfunction").write_text(f"# Moves whoever runs it to the arrival point, from the roof above it or from the bottom of the world below it. Beds and other places are left alone.\nexecute if entity @s[x={x},y={y + 2},z={z},dx=0,dy=400,dz=0] run tp @s {x}.5 {y} {z}.5 {yaw:g} 0\nexecute if entity @s[x={x},y=-128,z={z},dx=0,dy={y + 126},dz=0] run tp @s {x}.5 {y} {z}.5 {yaw:g} 0\n", encoding="utf-8", newline="\n")
     (data / "arrive_watch.mcfunction").write_text(f"execute as @a[scores={{{project.ns}.arrived=1..5}}] at @s run function {project.ns}:map/arrive\n", encoding="utf-8", newline="\n")
     (data / "arrive_load.mcfunction").write_text(f"scoreboard objectives add {project.ns}.arrived minecraft.custom:minecraft.time_since_death\n", encoding="utf-8", newline="\n")
     tags = out / "datapack" / "data" / "minecraft" / "tags" / "function"

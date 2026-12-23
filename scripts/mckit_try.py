@@ -378,7 +378,13 @@ def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: 
             down = "passed" in rcon.run(f"execute positioned {x}.5 {y} {z}.5 if entity @e[type=marker,tag={ns}_probe,distance=..1]").lower()
             rcon.run(f"kill @e[type=marker,tag={ns}_probe]")
             out.append((down and "unknown" not in rcon.run(f"scoreboard players get #nobody {ns}.arrived").lower(), "players arrive below the roof, at the arrival point"))
+        rcon.run(f'summon marker {x}.5 -63 {z}.5 {{Tags:["{ns}_probe"]}}')   # adventure mode puts players there while the arrival point is not loaded
+        rcon.run(f"execute as @e[type=marker,tag={ns}_probe] at @s run function {ns}:map/arrive")
+        up = "passed" in rcon.run(f"execute positioned {x}.5 {y} {z}.5 if entity @e[type=marker,tag={ns}_probe,distance=..1]").lower()
+        rcon.run(f"kill @e[type=marker,tag={ns}_probe]")
         rcon.run(f"forceload remove {area}")
+        rcon.run(f"forceload add {x} {z}")                               # as map/setup leaves it
+        out.append((up, "nobody falls out of the world on arrival"))
     for name in plugin_names(project.root / project.results / "plugins"):
         out.append((any(f"Enabling {name}" in line for line in log_lines), f"the plugin {name} is enabled"))
     bad = troubles(log_lines)
@@ -447,8 +453,11 @@ def run(project: Project, a) -> int:
         hour = state["parts"].get("map", {}).get("result", {}).get("time")
         for line in () if mckit_land.wanted(project) else ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}"):
             rcon.run(line)
-        if new and "map" in state["parts"]:
-            rcon.run(f"function {project.ns}:map/setup")
+        if "map" in state["parts"]:                                       # not only in a new world: a first start that broke off leaves one without an arrival point
+            rcon.run(f"scoreboard objectives add {project.ns}.world dummy")
+            if new or "passed" not in rcon.run(f"execute if score #ready {project.ns}.world matches 1").lower():
+                rcon.run(f"function {project.ns}:map/setup")
+                rcon.run(f"scoreboard players set #ready {project.ns}.world 1")
         started = time.time() - began
         models = model_packs(project, folder) if not getattr(a, "restarted", False) else []
         if models:

@@ -4,6 +4,7 @@
     python pack_check.py mypack.zip                          # folder or zip, kind is detected
     python pack_check.py resources.zip --with data.zip       # also check what one half names in the other
     python pack_check.py mypack --vanilla client.jar         # also check references to vanilla files
+    python pack_check.py mypack --mc 26.3                    # also say what a newer Minecraft refuses
     python pack_check.py mypack --json
 
 Standard library only; Pillow, when installed, adds pixel checks. Exit code 1 means at least one error.
@@ -82,8 +83,8 @@ class Files:
 
 
 class Checker:
-    def __init__(self, source, other=None, vanilla=None):
-        self.files = Files(Path(source))
+    def __init__(self, source, other=None, vanilla=None, mc: str = ""):
+        self.files, self.mc = Files(Path(source)), mc
         self.names = self.files.names
         self.other = Files(Path(other)) if other else None
         self.vanilla = Files(Path(vanilla)).names if vanilla else None
@@ -120,6 +121,7 @@ class Checker:
             self.datapack(root)
         self.unused()
         self.cross()
+        self.fonts_and_shaders()
         levels = [f["level"] for f in self.found]
         return {"pack": str(self.files.source), "kind": self.kind, "files": len(self.names), "errors": levels.count("ERROR"), "warnings": levels.count("WARN"), "unverified_vanilla_references": self.unverified, "findings": self.found}
 
@@ -583,14 +585,23 @@ class Checker:
             if not ok:
                 self.add("ERROR", "cross", name, f"no sprite {space}:{base}_<material> in assets/minecraft/atlases/armor_trims.json; the worn trim shows the missing texture")
 
+    def fonts_and_shaders(self) -> None:
+        """Two things a look at the pack does not show: font files, and shaders that a newer game refuses together with the whole pack."""
+        for name in sorted(n for n in self.names if n.lower().endswith((".ttf", ".otf", ".ttc"))):
+            self.add("WARN", "font-file", name, "a font file. In November 2026 a prepared one could run a program on a player's computer; Mojang repaired 26.1 to 26.4.1, not 1.21.11. Take it only from somebody you trust, or use pictures of letters")
+        if self.mc and tuple(int(n) for n in re.findall(r"\d+", self.mc)[:2]) >= (26, 3):
+            old = [n for n in sorted(self.names) if "/shaders/" in n and n.endswith((".vsh", ".fsh", ".glsl")) and b"#moj_import" in self.files.read(n)]
+            if old:
+                self.add("ERROR", "old-shader", old[0], f"{len(old)} shader files were written for Minecraft before 26.3. The game of {self.mc} cannot read them and then switches off ALL resource packs of the player")
+
     def other_side(self, files: Files, where: str, key: str, ref: str, pattern: str) -> None:
         space, path = split(ref)
         if space != "minecraft" and f"assets/{space}/{pattern.format(path)}" not in files.names:
             self.add("ERROR", "cross", where, f"{key} {ref} has no assets/{space}/{pattern.format(path)} in the resource pack")
 
 
-def check(source, other=None, vanilla=None) -> dict:
-    return Checker(source, other, vanilla).run()
+def check(source, other=None, vanilla=None, mc: str = "") -> dict:
+    return Checker(source, other, vanilla, mc).run()
 
 
 def main(argv=None) -> int:
@@ -598,10 +609,11 @@ def main(argv=None) -> int:
     parser.add_argument("pack")
     parser.add_argument("--with", dest="other", help="the matching data pack or resource pack")
     parser.add_argument("--vanilla", help="client.jar of the target version, or a folder with its assets/ and data/")
+    parser.add_argument("--mc", default="", help="the Minecraft version of the players, for example 26.3")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report = check(args.pack, args.other, args.vanilla)
+        report = check(args.pack, args.other, args.vanilla, args.mc)
     except (OSError, zipfile.BadZipFile) as problem:
         print(f"cannot read {args.pack}: {problem}", file=sys.stderr)
         return 2

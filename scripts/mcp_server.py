@@ -4744,8 +4744,8 @@ class MinecraftKitMcpServer:
                 "java_major": 25,
                 "obfuscated": False,
                 "runtime_mappings": "mojang-unobfuscated",
-                "resource_pack": {"major": 93, "minor": 0},
-                "data_pack": {"major": 113, "minor": 0, "min_format": 93},
+                "resource_pack": {"major": 97, "minor": 1},
+                "data_pack": {"major": 121, "minor": 0, "min_format": 121},
                 "paper_features": [
                     "unobfuscated_mojang_26x_runtime",
                     "native_paper_dialog_api",
@@ -4755,7 +4755,7 @@ class MinecraftKitMcpServer:
                 ],
                 "notes": (
                     "Minecraft/Paper 26.3 runs on Java 25 LTS with unobfuscated Mojang 26.x classes, "
-                    "protocol 777, resource pack_format 93, data pack_format 93+, native Paper Dialog API, "
+                    "protocol 777, resource pack_format 97.1, data pack_format 121.0, native Paper Dialog API, "
                     "native minecraft:mannequin entity, and native PlayerInputEvent."
                 ),
             }

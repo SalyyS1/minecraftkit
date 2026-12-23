@@ -33,8 +33,8 @@ PROTOCOL_TABLE: list[dict[str, Any]] = [
     {
         "mc": "26.3",
         "protocol": 777,
-        "rp_format": 93,
-        "dp_format": 113,
+        "rp_format": 97,
+        "dp_format": 121,
         "java": 25,
         "obfuscated": False,
         "features": [
@@ -44,8 +44,10 @@ PROTOCOL_TABLE: list[dict[str, Any]] = [
             "native_player_input_event",
             "java_25_lts",
         ],
-        "notes": "Paper/Folia 26.3 (protocol 777, resource pack_format 93, Java 25 LTS, unobfuscated Mojang 26.x runtime, native Paper Dialog API, native minecraft:mannequin entity, native PlayerInputEvent).",
+        "notes": "Paper/Folia 26.3 (protocol 777, resource pack_format 97, Java 25 LTS, unobfuscated Mojang 26.x runtime, native Paper Dialog API, native minecraft:mannequin entity, native PlayerInputEvent).",
     },
+    {"mc": "26.4", "protocol": 778, "rp_format": 104, "dp_format": 129, "java": 25, "obfuscated": False, "notes": "Vulkan is the default renderer, new login steps. Cannot join 26.4.1, which has another protocol number."},
+    {"mc": "26.4.1", "protocol": 779, "rp_format": 104, "dp_format": 129, "java": 25, "obfuscated": False, "notes": "Newest release (17 December 2026). Paper calls its builds alpha."},
 ]
 
 BY_MC = {row["mc"]: row for row in PROTOCOL_TABLE}

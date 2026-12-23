@@ -253,7 +253,8 @@ shift `-(8+px)`, glyph with `ascent = 13 + py`, shift `8 + px - (width + 1)`. Ne
 it the fallback. A second language uses `"%2$s"`.
 
 Items are different *(seen)*: an unknown `item_model` is a magenta cube and an unknown `tooltip_style` a magenta box behind readable text. Names and
-titles stay, looks do not. If players may refuse the pack, set `require-resource-pack=true`, or let a plugin add both components only for players who accepted.
+titles stay, looks do not. So make everything readable without the pack first. `require-resource-pack=true` locks out everybody who refuses, and since the font hole of
+November 2026 (see `pack_check.py`) more players do; a plugin can add both components only for players who accepted.
 
 ## 8. HUD
 

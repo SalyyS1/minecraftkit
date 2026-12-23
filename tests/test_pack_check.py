@@ -93,6 +93,19 @@ class PackCheckTests(unittest.TestCase):
         wide = meta((46, 0), 75, pack_format=46, supported_formats=[46, 75])
         self.assertEqual(self.codes(resource(files={"pack.mcmeta": wide}), "ERROR"), set())
 
+    def test_font_files_are_named(self) -> None:
+        found = self.codes(resource(files={"assets/demo/font/Title.ttf": b"\0\1\0\0", "assets/demo/font/title.json": {"providers": [{"type": "ttf", "file": "demo:title.ttf"}]}}))
+        self.assertIn("font-file", found)
+        self.assertNotIn("font-file", self.codes(resource()))
+
+    def test_old_shaders_are_refused_for_a_new_game(self) -> None:
+        path = self.write(resource(files={"assets/minecraft/shaders/core/rendertype_text.vsh": "#version 330\n#moj_import <minecraft:fog.glsl>\nvoid main() {}\n"}))
+        said = lambda mc: [f for f in pack_check.check(path, mc=mc)["findings"] if f["code"] == "old-shader"]
+        self.assertEqual((said(""), said("1.21.11"), said("26.2")), ([], [], []))
+        for mc in ("26.3", "26.4.1", "27.1"):
+            self.assertEqual([f["level"] for f in said(mc)], ["ERROR"])
+        self.assertIn("ALL resource packs", said("26.3")[0]["message"])
+
     def test_pack_zipped_with_its_folder(self) -> None:
         nested = {f"mypack/{k}": v for k, v in resource().items()}
         self.assertIn("mcmeta-missing", self.codes(nested, "ERROR"))

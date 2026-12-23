@@ -23,10 +23,12 @@ PACK_FORMAT_BY_MC: dict[str, int] = {
     "1.21.11": 75,
     "26.1": 84,
     "26.2": 88,
-    "26.3": 93,
+    "26.3": 97,
+    "26.4": 104,
+    "26.4.1": 104,
 }
 
-# Releases where snapshot/pre-release and live Paper builds use distinct major pack formats.
+# 93 was the number of a snapshot; version.json of the release says 97.1. Packs that name only the old number are still read.
 ACCEPTED_PACK_FORMATS_BY_MC: dict[str, tuple[int, ...]] = {
     "26.3": (93, 97),
 }
@@ -68,6 +70,7 @@ def audit_resource_pack_bundle(
       - PACK-003 (high): 1.21.4+ assets/<ns>/items/*.json missing 'model' wrapper or valid 'type'
       - PACK-004 (high): Bitmap font glyph ascent > height or duplicate Unicode codepoint collisions
       - PACK-005 (warning): Legacy models/item/*.json 'overrides' on target >= 1.21.4
+      - PACK-006 (warning): A font file (.ttf, .otf): on clients before the repair of November 2026 a prepared one could run a program
     """
     if not isinstance(files, dict) or not files:
         raise ValueError("'files' must be a non-empty mapping of relative resource-pack paths to JSON content.")
@@ -159,6 +162,14 @@ def audit_resource_pack_bundle(
         norm = rel_path.replace("\\", "/").lstrip("/")
         if norm == "pack.mcmeta":
             continue
+        if norm.lower().endswith((".ttf", ".otf", ".ttc")):
+            findings.append({
+                "rule_id": "PACK-006",
+                "severity": "warning",
+                "file": norm,
+                "message": f"'{norm}' is a font file. A prepared one could run a program on a player's computer; Mojang repaired 26.1 to 26.4.1 in November 2026, not 1.21.11.",
+                "remediation": "Take font files only from somebody you trust, or use a bitmap font (pictures of letters).",
+            })
         if not VALID_RESOURCE_PATH_RE.fullmatch(norm):
             findings.append({
                 "rule_id": "PACK-002",

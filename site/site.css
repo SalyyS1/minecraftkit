@@ -111,6 +111,7 @@ figcaption{padding-top:8px}
 .lead video,.lead img{width:100%;border-radius:14px;aspect-ratio:16/9;object-fit:cover;background:var(--panel)}
 .doc .shots,.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px}
 .shots img,.shots video{border-radius:10px;width:100%}
+.note{border-left:3px solid var(--go);padding:2px 0 2px 14px;margin-bottom:14px;color:var(--soft)}
 .files{list-style:none;padding:0;display:grid;gap:12px}
 .files li{display:flex;gap:14px;align-items:center;max-width:none}
 .files .btn{flex:none}

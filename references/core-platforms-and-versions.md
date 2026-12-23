@@ -15,7 +15,7 @@ The complete example is `showcase/core` in the source repository (SeasonCore): o
 | Server-side change for vanilla clients with mod-level access | **Fabric** server mod | no Bukkit API, no Bukkit plugins |
 | Lobby, queue, server switching | **Velocity** | has no world; use modern forwarding and firewall the backends |
 | A game that is not vanilla Minecraft at all: rounds, own combat, one world per match | **Minestom** ([guide](minestom.md)) | a library, your program is the server; no plugins, no data pack functions, no vanilla mechanics; Java 25 also for 1.21.11 |
-| Only recipes, loot, structures, dimensions, dialogs | **data pack** | no code, runs on all of the above except Velocity |
+| Only recipes, loot, structures, dimensions, dialogs | **data pack** | no code, runs on Paper, Purpur, Fabric, NeoForge and the vanilla server; not on Velocity or Minestom, and on Folia only partly: it switches off `function`, `scoreboard`, `tag`, `trigger`, `schedule`, `team`, `data` and `bossbar`, so what MCKit makes does not run there ([Folia FAQ](https://docs.papermc.io/folia/faq)) |
 
 Forge and NeoForge are different platforms since 1.20.2: mods for one do not load on the other. Sponge exists for its own API and
 plugins. Do not choose a platform because it is popular; choose it because the feature needs its API.

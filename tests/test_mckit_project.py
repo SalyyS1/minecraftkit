@@ -250,6 +250,14 @@ class Quests(Case):
         self.assertIn("minecraft.custom:minecraft.time_since_death", self.function("map/arrive_load"))
         self.assertIn("atlantis:map/arrive_watch", self.data["data/minecraft/tags/function/tick.json"])
 
+    def test_nobody_falls_out_of_the_world_on_arrival(self) -> None:
+        """In adventure mode the game puts players at the bottom of the world while the arrival point is not loaded."""
+        x, y, z = self.state["parts"]["map"]["result"]["spawn"]
+        lift = next(line for line in self.function("map/arrive").splitlines() if f"y=-128,z={z}," in line)
+        self.assertIn(f"@s[x={x},y=-128,z={z},dx=0,dy={y + 126},dz=0] run tp @s {x}.5 {y} {z}.5", lift)     # up to two blocks below the arrival point
+        setup = [line for line in self.function("map/setup_figures").splitlines() if "forceload" in line]
+        self.assertEqual(setup[-1], f"forceload add {x} {z}")                                                  # after the area went to sleep again
+
     def test_one_place_for_a_name(self) -> None:
         self.assertEqual((self.folder / "dialog/menu.json").read_text(encoding="utf-8").count("Ngọc Biển"), 0)
         self.assertIn("Ngọc Biển", self.function("quest/found_find_1") + json.dumps(self.state["parts"]["quests"], ensure_ascii=False))

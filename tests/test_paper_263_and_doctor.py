@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for Paper 26.3 (protocol 777) support, pack_format 93, and ecosystem_doctor."""
+"""Unit tests for Paper 26.3 (protocol 777) support, pack formats 97.1 and 121.0 (version.json of the release), and ecosystem_doctor."""
 
 from __future__ import annotations
 
@@ -91,8 +91,8 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertEqual(caps["protocol"], 777)
         self.assertEqual(caps["java_major"], 25)
         self.assertFalse(caps["obfuscated"])
-        self.assertEqual(caps["resource_pack"]["major"], 93)
-        self.assertGreaterEqual(caps["data_pack"]["major"], 93)
+        self.assertEqual(caps["resource_pack"], {"major": 97, "minor": 1})
+        self.assertEqual(caps["data_pack"]["major"], 121)
         for feat in (
             "native_paper_dialog_api",
             "native_minecraft_mannequin_entity",
@@ -110,8 +110,8 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertTrue(mat["ok"])
         self.assertEqual(mat["recommended_bot_protocol"], 777)
         self.assertEqual(mat["server"]["protocol"], 777)
-        self.assertEqual(mat["server"]["rp_format"], 93)
-        self.assertGreaterEqual(mat["server"]["dp_format"], 93)
+        self.assertEqual(mat["server"]["rp_format"], 97)
+        self.assertEqual(mat["server"]["dp_format"], 121)
         self.assertEqual(mat["server"]["java"], 25)
         by_mc = {row["client_mc"]: row for row in mat["client_matrix"]}
         self.assertEqual(by_mc["26.3"]["protocol"], 777)
@@ -119,21 +119,21 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertEqual(by_mc["26.3"]["via_required"], "native")
         self.assertTrue(by_mc["1.21.11"]["compatible"])
 
-    def test_pack_auditor_accepts_pack_format_93_and_263_min_max_formats(self) -> None:
+    def test_pack_auditor_accepts_pack_format_97_and_263_min_max_formats(self) -> None:
         base_item = {
             "assets/omnisamp/items/sky_blade.json": {
                 "model": {"type": "minecraft:model", "model": "omnisamp:item/sky_blade"}
             }
         }
         variants = [
-            {"pack": {"pack_format": 93, "description": "Paper 26.3 Pack"}},
-            {"pack": {"min_format": 93, "max_format": 93, "description": "Paper 26.3 Int Range"}},
-            {"pack": {"min_format": [93, 0], "max_format": [93, 0], "description": "Paper 26.3 Pair Range"}},
-            {"pack": {"pack_format": 88, "supported_formats": [88, 93], "description": "Multi 26.2-26.3"}},
+            {"pack": {"pack_format": 97, "description": "Paper 26.3 Pack"}},
+            {"pack": {"min_format": 97, "max_format": 97, "description": "Paper 26.3 Int Range"}},
+            {"pack": {"min_format": [97, 0], "max_format": [97, 1], "description": "Paper 26.3 Pair Range"}},
+            {"pack": {"pack_format": 88, "supported_formats": [88, 97], "description": "Multi 26.2-26.3"}},
             {
                 "pack": {
                     "pack_format": 88,
-                    "supported_formats": {"min_inclusive": 88, "max_inclusive": 93},
+                    "supported_formats": {"min_inclusive": 88, "max_inclusive": 97},
                     "description": "Object Range 26.2-26.3",
                 }
             },
@@ -143,7 +143,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             res = pack_auditor.audit_resource_pack_bundle(files, target_mc_version="26.3")
             self.assertTrue(res["ok"], f"Failed for {mcmeta}: {res}")
             self.assertEqual(res["grade"], "A", res)
-            self.assertEqual(res["expected_pack_format"], 93)
+            self.assertEqual(res["expected_pack_format"], 97)
             self.assertEqual(res["finding_count"], 0, res)
 
     def test_datapack_auditor_accepts_263_pack_format_93_and_min_format(self) -> None:
@@ -779,7 +779,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertIn("Nexo <= 1.28", res["remediation_steps"][0])
         self.assertIn("v26_R3", res["remediation_steps"][0])
         self.assertIn("DataComponentTypes.ITEM_MODEL", res["remediation_steps"][1])
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.2.0")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.2.1")
 
         generic_dc_crash = "\n".join([
             "---- Minecraft Crash Report ----",

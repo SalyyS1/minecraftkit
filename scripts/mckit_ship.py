@@ -84,7 +84,7 @@ def guide(project: Project, state: dict, vi: bool) -> str:
     if land:
         ways = mckit_land.ways(project, T, begin, pack, join)
     gates = [gate_text(g, T) for g in state["facts"].get("gates", [])]
-    lines = [f"# {project.name}: " + T("installation", "hướng dẫn cài đặt"), "", T(f"For Minecraft Java {MINECRAFT}. Resource pack SHA-1: `{sha}`", f"Dành cho Minecraft Java {MINECRAFT}. SHA-1 của gói tài nguyên: `{sha}`"), "",
+    lines = [f"# {project.name}: " + T("installation", "hướng dẫn cài đặt"), "", T(f"For Minecraft Java {MINECRAFT} only. A server of 26.3 or later may refuse to start with these files, and the resource pack may switch off all others. Resource pack SHA-1: `{sha}`", f"Chỉ dành cho Minecraft Java {MINECRAFT}. Máy chủ 26.3 trở lên có thể không khởi động được với các tệp này, và gói tài nguyên có thể làm tắt mọi gói khác. SHA-1 của gói tài nguyên: `{sha}`"), "",
              *ways, "",
              "## " + T("Commands", "Lệnh"), ""]
     if "dialog" in parts:
