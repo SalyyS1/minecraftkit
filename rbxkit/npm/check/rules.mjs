@@ -34,8 +34,8 @@ function contents(kit) {
   for (const file of need) if (!kit.holds(file)) found.push({ file, say: "This file is missing in the package." });
   for (const [folder, what] of [["skills", "short skills"], ["references", "guides"], ["core/ReplicatedStorage/Kit", "modules for both sides"], ["core/ServerScriptService/Kit", "server modules"], ["world", "the world kit"]]) if (!kit.holds(folder)) found.push({ file: folder, say: `The folder with the ${what} is missing or empty.` });
   if (!kit.paths.some((path) => /^games\/[\w-]+\/game\.json$/.test(path))) found.push({ file: "games", say: "There is no starter game yet.", look: true });
-  for (const path of kit.paths) {
-    if (/^(tests|site|showcase|npm\/(work|check))\/|(^|\/)(node_modules|\.git|\.rbxkit|out|gen|release)\//.test(path) || /(^|\/)(\.env[^/]*|\.npmrc|id_rsa[^/]*|[^/]*\.(pem|key|p12|rbxl|rbxlx|log|tmp))$/i.test(path)) found.push({ file: path, say: "This does not belong into the package." });
+  for (const path of kit.paths) { // tests/luau/lab holds the stand-ins that rbx play uses where the engine is missing
+    if (/^(tests(?!\/luau\/lab\/)|site|showcase|npm\/(work|check))\/|(^|\/)(node_modules|\.git|\.rbxkit|out|gen|release)\//.test(path) || /(^|\/)(\.env[^/]*|\.npmrc|id_rsa[^/]*|[^/]*\.(pem|key|p12|rbxl|rbxlx|log|tmp))$/i.test(path)) found.push({ file: path, say: "This does not belong into the package." });
     if (/(^|\/)\.gitignore$/.test(path)) found.push({ file: path, say: 'npm leaves files called ".gitignore" out. Call it "gitignore" and give it its name when it is copied.' });
   }
   const sizes = kit.paths.map((path) => [path, kit.data(path)?.length ?? 0]), packed = gzipSync(Buffer.concat(kit.paths.map((path) => kit.data(path) ?? Buffer.alloc(0)))).length;

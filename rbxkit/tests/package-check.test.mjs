@@ -86,6 +86,7 @@ test("rules that do not depend on parts that are still being written hold today"
 test("the list of the package leaves out what is only for the makers", () => {
   const files = packageFiles();
   for (const path of ["kit.json", "npm/bin/rbxkit.mjs", "scripts/rbx.mjs", "scripts/commands/mcp.mjs", "template/gitignore", "LICENSE", "README.vi.md"]) assert.ok(files.includes(path), path);
-  assert.deepEqual(files.filter((path) => /^(tests|site|showcase|npm\/(work|check))\/|^(scripts\/check-kit\.mjs|server\.json)$/.test(path)), []);
+  assert.ok(files.includes("tests/luau/lab/init.luau"), "rbx play needs the stand-ins where the engine is missing");
+  assert.deepEqual(files.filter((path) => /^(tests(?!\/luau\/lab\/)|site|showcase|npm\/(work|check))\/|^(scripts\/check-kit\.mjs|server\.json)$/.test(path)), []);
   // npm/work/pack.mjs compares this list with the one npm makes. It runs in the workflows, because npm is slow.
 });

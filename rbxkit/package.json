@@ -23,6 +23,7 @@
     "data",
     "npm/bin",
     "npm/lib",
+    "tests/luau/lab",
     "README.md",
     "README.vi.md",
     "LICENSE",
