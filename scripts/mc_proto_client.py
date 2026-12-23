@@ -78,6 +78,10 @@ def play_packet_ids(protocol: int) -> tuple[int, int, int, int]:
     return PLAY_PACKET_IDS[max((p for p in PLAY_PACKET_IDS if p <= protocol), default=min(PLAY_PACKET_IDS))]
 
 
+COMPONENT_ORDER = ("", "text", "translate", "fallback", "with", "extra")
+MOUSE_ONLY = ("hover_event", "click_event", "hoverEvent", "clickEvent")   # not part of the sentence
+
+
 def nbt_strings(data: bytes) -> list[str]:
     """The texts inside a chat component as it travels since 1.20.3: names of fields are left out, broken input gives what was read."""
     found: list[str] = []
@@ -105,10 +109,21 @@ def nbt_strings(data: bytes) -> list[str]:
                 at = walk(inner, at, name, depth + 1)
             return at
         if kind == 10:
-            while data[at]:
-                inner = data[at]
-                key, at = text(at + 1)
-                at = walk(inner, at, key, depth + 1)
+            parts: dict[str, list[str]] = {}
+            try:
+                while data[at]:
+                    inner = data[at]
+                    key, at = text(at + 1)
+                    before = len(found)
+                    try:
+                        at = walk(inner, at, key, depth + 1)
+                    finally:
+                        parts[key] = found[before:]
+                        del found[before:]
+            finally:                                           # servers send the fields in any order; people read the text before its extras
+                for key in sorted(parts, key=lambda k: COMPONENT_ORDER.index(k) if k in COMPONENT_ORDER else 9):
+                    if key not in MOUSE_ONLY:
+                        found.extend(parts[key])
             return at + 1
         raise ValueError("not a component")
     try:
@@ -190,6 +205,37 @@ def read_packet(sock: socket.socket, *, compression_threshold: int = -1) -> tupl
         return packet_id, body[body_pos:]
     packet_id, body_pos = decode_varint(raw, 0)
     return packet_id, raw[body_pos:]
+
+
+class PacketReader:
+    """Cuts a stream of bytes into packets. Unlike `read_packet` it never waits, so half a packet is kept until the rest arrives."""
+
+    def __init__(self) -> None:
+        self.compression = -1
+        self._buffer = bytearray()
+
+    def feed(self, data: bytes) -> None:
+        self._buffer += data
+
+    def next(self) -> tuple[int, bytes] | None:
+        """The next whole packet as (id, payload), or None until more bytes come."""
+        head = bytes(self._buffer[:5])
+        if not any(byte < 0x80 for byte in head):
+            if len(head) == 5:
+                raise ValueError("Broken stream: no packet length.")
+            return None
+        length, start = decode_varint(head)
+        if length <= 0 or length > 2_097_152:
+            raise ValueError(f"Suspicious Minecraft packet length: {length}")
+        if len(self._buffer) < start + length:
+            return None
+        body = bytes(self._buffer[start:start + length])
+        del self._buffer[:start + length]
+        if self.compression >= 0:
+            size, at = decode_varint(body)
+            body = zlib.decompress(body[at:]) if size else body[at:]
+        packet_id, at = decode_varint(body)
+        return packet_id, body[at:]
 
 
 @dataclass
@@ -473,8 +519,8 @@ def run_offline_play_probe(
             in_play = False
             for _ in range(256):
                 pid, payload = read_packet(sock, compression_threshold=compression)
-                if pid == 0x02:  # Config Disconnect
-                    reason, _ = decode_mc_string(payload, 0)
+                if pid == 0x02:  # Config Disconnect: a component in NBT, only the login phase sends a JSON string
+                    reason = " ".join(nbt_strings(payload))
                     return {
                         "ok": False,
                         "phase_reached": phase,
