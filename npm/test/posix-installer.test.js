@@ -12,7 +12,10 @@ import {
   expandSafeArchive,
   installFromSourceRoot,
   readStrictChecksum,
-  runPosixBootstrap
+  runPosixBootstrap,
+  mayGoWithoutQuestion,
+  releaseByAddress,
+  selectReleaseAssets
 } from "../lib/posix-installer.js";
 
 const REPO_ROOT = resolve(PACKAGE_DIRECTORY, "..");
@@ -221,4 +224,21 @@ test("newestRelease ignores the second kit, drafts and older versions", () => {
   const list = [release("rbxkit-v9.0.0"), release("v14.2.0"), release("v9.9.9"), release("v14.10.1"), release("v99.0.0", { draft: true }), release("v98.0.0", { prerelease: true })];
   assert.equal(newestRelease(list).tag_name, "v14.10.1");
   assert.throws(() => newestRelease([release("rbxkit-v1.0.0")]), /No published MCKit release/);
+});
+
+test("a refused question about releases does not stop the installation", async () => {
+  for (const status of [401, 403, 429, 500, 503]) assert.equal(mayGoWithoutQuestion(Object.assign(new Error("x"), { status })), true, String(status));
+  for (const status of [404, 200, 422]) assert.equal(mayGoWithoutQuestion(Object.assign(new Error("x"), { status })), false, String(status));
+  assert.equal(mayGoWithoutQuestion(Object.assign(new Error("getaddrinfo ENOTFOUND api.github.com"), { code: "ENOTFOUND" })), true);
+  assert.equal(mayGoWithoutQuestion(new Error("Latest installation refuses draft releases")), false);
+
+  const asked = [];
+  const release = await releaseByAddress("SalyyS1/minecraftkit", "14.2.1", async (address, name) => { asked.push(address); return name.endsWith(".sha256") ? 90 : 4_775_013; });
+  assert.deepEqual(asked, [
+    "https://github.com/SalyyS1/minecraftkit/releases/download/v14.2.1/minecraftkit-14.2.1.zip",
+    "https://github.com/SalyyS1/minecraftkit/releases/download/v14.2.1/minecraftkit-14.2.1.zip.sha256"
+  ]);
+  const selection = selectReleaseAssets(release, null);
+  assert.deepEqual([selection.version, selection.archiveBytes, selection.checksumBytes], ["14.2.1", 4_775_013, 90]);
+  await assert.rejects(async () => selectReleaseAssets(await releaseByAddress("SalyyS1/minecraftkit", "14.2.1", async () => NaN), null), /invalid size/);
 });

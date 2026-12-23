@@ -13,8 +13,9 @@ test("install forwards the selected target to the verified bootstrap", () => {
 
   assert.equal(code, 0);
   assert.deepEqual(received, {
-    command: "install", target: "claude", dryRun: true, json: false, releaseVersion: "2.2.1"
+    command: "install", target: "claude", dryRun: true, json: false, releaseVersion: "2.2.1", kitVersion: received.kitVersion
   });
+  assert.match(received.kitVersion, /^\d+\.\d+\.\d+$/);                 // what the installer takes when GitHub answers no questions
   assert.match(output[0], /Planning MCKit/);
 });
 

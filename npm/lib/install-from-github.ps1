@@ -6,6 +6,8 @@ param(
     [string]$Repository = 'SalyyS1/minecraftkit',
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')]
     [string]$Version,
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')]
+    [string]$KitVersion,
     [string]$CodexSkillsRoot = (Join-Path $HOME '.agents\skills'),
     [string]$ClaudeSkillsRoot = (Join-Path $HOME '.claude\skills'),
     [string]$ClaudeCommandsRoot = (Join-Path $HOME '.claude\commands'),
@@ -175,6 +177,64 @@ function Read-ReleaseMetadata {
         return [IO.File]::ReadAllText($metadataPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
     }
     return Invoke-RestMethod -Uri $ApiUri.AbsoluteUri -Headers $Headers -Method Get
+}
+
+function Get-RemoteAssetSize {
+    # The size GitHub names for a file, without loading it.
+    param(
+        [Parameter(Mandatory)][string]$Address,
+        [Parameter(Mandatory)][hashtable]$PublicHeaders
+    )
+    $currentUri = Assert-GitHubHttpsUri -Value $Address -Hosts @('github.com') -Label 'Release asset'
+    for ($redirectCount = 0; $redirectCount -le $MaximumRedirects; $redirectCount++) {
+        $request = [Net.HttpWebRequest]::Create($currentUri)
+        $request.Method = 'GET'
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = 30000
+        $request.UserAgent = [string]$PublicHeaders['User-Agent']
+        $request.Accept = [string]$PublicHeaders.Accept
+        $response = $null
+        try {
+            try {
+                $response = [Net.HttpWebResponse]$request.GetResponse()
+            }
+            catch [Net.WebException] {
+                if ($null -eq $_.Exception.Response) { throw }
+                $response = [Net.HttpWebResponse]$_.Exception.Response
+            }
+            $statusCode = [int]$response.StatusCode
+            if ($statusCode -eq 200) { return [long]$response.ContentLength }
+            $location = [string]$response.Headers['Location']
+            if ($statusCode -lt 300 -or $statusCode -ge 400 -or [string]::IsNullOrWhiteSpace($location)) {
+                throw "Release asset request failed with HTTP $statusCode for $Address."
+            }
+            $currentUri = Assert-GitHubHttpsUri -Value ([Uri]::new($currentUri, $location)).AbsoluteUri -Hosts $AssetDownloadHosts -Label 'Release asset redirect'
+        }
+        finally {
+            $request.Abort()
+            if ($null -ne $response) { $response.Dispose() }
+        }
+    }
+    throw "Release asset exceeded the $MaximumRedirects redirect limit: $Address"
+}
+
+function Get-ReleaseByAddress {
+    # GitHub answers only 60 questions an hour for one network address, and whole streets share one. The files have no such
+    # limit and their address follows from the version, so a refused question is no reason to stop. The checksum is compared as always.
+    param(
+        [Parameter(Mandatory)][string]$RepositoryName,
+        [Parameter(Mandatory)][string]$KnownVersion,
+        [Parameter(Mandatory)][hashtable]$PublicHeaders
+    )
+    $assets = foreach ($name in @("minecraftkit-$KnownVersion.zip", "minecraftkit-$KnownVersion.zip.sha256")) {
+        $address = "https://github.com/$RepositoryName/releases/download/v$KnownVersion/$name"
+        [pscustomobject]@{
+            name = $name
+            size = (Get-RemoteAssetSize -Address $address -PublicHeaders $PublicHeaders)
+            browser_download_url = $address
+        }
+    }
+    return [pscustomobject]@{ tag_name = "v$KnownVersion"; draft = $false; prerelease = $false; assets = @($assets) }
 }
 
 function Select-NewestRelease {
@@ -608,7 +668,17 @@ if ($AllowTestSource) {
     [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $headers = Get-GitHubHeaders
 $assetHeaders = Get-PublicAssetHeaders -ApiHeaders $headers
-$release = Read-ReleaseMetadata -ApiUri $apiUri -Headers $headers -FixtureRoot $fixtureRoot
+try {
+    $release = Read-ReleaseMetadata -ApiUri $apiUri -Headers $headers -FixtureRoot $fixtureRoot
+}
+catch {
+    $answer = $_.Exception.PSObject.Properties['Response']
+    $status = if ($null -ne $answer -and $null -ne $answer.Value) { [int]$answer.Value.StatusCode } else { 0 }
+    $knownVersion = if ($Version) { $Version } else { $KitVersion }
+    if ($fixtureRoot -or -not $knownVersion -or ($status -notin @(0, 401, 403, 429) -and $status -lt 500)) { throw }
+    Write-Host "GitHub does not say which release is the newest right now (HTTP $status). Taking MCKit $knownVersion by its address."
+    $release = Get-ReleaseByAddress -RepositoryName $Repository -KnownVersion $knownVersion -PublicHeaders $assetHeaders
+}
 if (-not $Version -and $release -is [array]) {
     $release = Select-NewestRelease -Releases $release
 }

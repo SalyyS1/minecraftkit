@@ -111,7 +111,7 @@ export function runCli(
   }
 
   output(`${options.dryRun ? "Planning" : "Installing"} MCKit ${metadata.version} for ${options.target} via the bundled verified bootstrap.`);
-  const result = runInstaller(options);
+  const result = runInstaller({ ...options, kitVersion: metadata.version });
   if (result.error) error(result.error);
   return result.code;
 }

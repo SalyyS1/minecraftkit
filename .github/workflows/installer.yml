@@ -1,0 +1,34 @@
+name: Installer
+
+# The way of a real user: the bundled installer loads the newest release, once with GitHub's interface and once without it.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]                                                    # not for tags: those belong to the release workflows
+    paths: ["npm/lib/**", "npm/bin/**", "scripts/install-from-github.ps1", ".github/workflows/installer.yml"]
+permissions:
+  contents: read
+jobs:
+  load:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ask GitHub which release is the newest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node npm/bin/minecraftkit.js install claude --dry-run
+      - name: GitHub refuses to answer, the installer goes by the address of the version
+        env:
+          GITHUB_TOKEN: this-is-no-token
+        run: node npm/bin/minecraftkit.js install claude --dry-run --version 14.2.1

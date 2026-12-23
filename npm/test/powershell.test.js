@@ -11,6 +11,13 @@ test("Windows invocation uses the local bundled bootstrap and forwards safe opti
   assert.deepEqual(invocation.args, ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", BUNDLED_BOOTSTRAP_PATH, "-Target", "codex", "-Version", "2.1.1", "-PlanOnly"]);
 });
 
+test("the version of this program goes along, for the hour in which GitHub answers no questions", () => {
+  const windows = buildBootstrapInvocation({ target: "claude", kitVersion: "14.3.0", platform: "win32", executable: "powershell.exe" });
+  assert.deepEqual(windows.args.slice(-4), ["-Target", "claude", "-KitVersion", "14.3.0"]);
+  const posix = buildPosixBootstrapInvocation({ target: "claude", kitVersion: "14.3.0", nodeExecutable: "/usr/bin/node" });
+  assert.deepEqual(posix.args.slice(-4), ["-Target", "claude", "-KitVersion", "14.3.0"]);
+});
+
 test("POSIX fallback invocation uses Node and the bundled posix-installer when pwsh is absent", () => {
   const invocation = buildPosixBootstrapInvocation({
     target: "both",

@@ -14,18 +14,20 @@ export function resolvePowerShell({ platform = process.platform, spawn = spawnSy
   return null;
 }
 
-export function buildBootstrapInvocation({ target, releaseVersion, dryRun, platform = process.platform, executable }) {
+export function buildBootstrapInvocation({ target, releaseVersion, kitVersion, dryRun, platform = process.platform, executable }) {
   const args = ["-NoLogo", "-NoProfile"];
   if (platform === "win32") args.push("-ExecutionPolicy", "Bypass");
   args.push("-File", BUNDLED_BOOTSTRAP_PATH, "-Target", target);
   if (releaseVersion) args.push("-Version", releaseVersion);
+  if (kitVersion) args.push("-KitVersion", kitVersion);
   if (dryRun) args.push("-PlanOnly");
   return { executable, args };
 }
 
-export function buildPosixBootstrapInvocation({ target, releaseVersion, dryRun, nodeExecutable = process.execPath }) {
+export function buildPosixBootstrapInvocation({ target, releaseVersion, kitVersion, dryRun, nodeExecutable = process.execPath }) {
   const args = [POSIX_INSTALLER_PATH, "-Target", target];
   if (releaseVersion) args.push("-Version", releaseVersion);
+  if (kitVersion) args.push("-KitVersion", kitVersion);
   if (dryRun) args.push("-PlanOnly");
   return { executable: nodeExecutable, args };
 }

@@ -324,7 +324,7 @@ async function fetchBoundedHttpsBytes(initialUrl, headers, allowedHosts, maxByte
     }
     if (status !== 200) {
       res.resume();
-      throw new Error(`${label} failed with HTTP ${status}.`);
+      throw Object.assign(new Error(`${label} failed with HTTP ${status}.`), { status });
     }
     const rawLen = res.headers["content-length"];
     if (rawLen !== undefined) {
@@ -353,6 +353,38 @@ async function fetchBoundedHttpsBytes(initialUrl, headers, allowedHosts, maxByte
     return body;
   }
   throw new Error(`${label} exceeded redirect limit.`);
+}
+
+/** The size GitHub names for a file, without loading it. */
+async function sizeOnServer(address, headers, label) {
+  let current = assertGitHubHttpsUrl(address, new Set(["github.com"]), label);
+  for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
+    const res = await httpsGetOnce(current, headers);
+    const status = res.statusCode || 0;
+    const { location, "content-length": length } = res.headers;
+    res.destroy();
+    if (status === 200) return Number(length);
+    if (status < 300 || status >= 400 || !location) throw Object.assign(new Error(`${label} failed with HTTP ${status}.`), { status });
+    current = assertGitHubHttpsUrl(new URL(location, current).href, ASSET_DOWNLOAD_HOSTS, `${label} redirect`);
+  }
+  throw new Error(`${label} exceeded redirect limit.`);
+}
+
+/** GitHub answers only 60 questions an hour for one network address, and whole streets share one. The files have no such limit and their
+ *  address follows from the version, so a refused question is no reason to stop. The checksum is compared as always. */
+export function mayGoWithoutQuestion(error) {
+  const status = error?.status;
+  return status === undefined ? /HTTPS request timed out|ENOTFOUND|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT/.test(`${error?.code || ""} ${error?.message || ""}`)
+    : [401, 403, 429].includes(status) || status >= 500;
+}
+
+export async function releaseByAddress(repository, version, sizeOf) {
+  const assets = [];
+  for (const name of [`minecraftkit-${version}.zip`, `minecraftkit-${version}.zip.sha256`]) {
+    const address = `https://github.com/${repository}/releases/download/v${version}/${name}`;
+    assets.push({ name, size: await sizeOf(address, name), browser_download_url: address });
+  }
+  return { tag_name: `v${version}`, draft: false, prerelease: false, assets };
 }
 
 function parseZipEntries(buffer) {
@@ -974,6 +1006,7 @@ export async function runPosixBootstrap({
   target = "both",
   repository = "SalyyS1/minecraftkit",
   version = null,
+  kitVersion = null,                                                  // the version this program was published with
   codexSkillsRoot = join(homedir(), ".agents", "skills"),
   claudeSkillsRoot = join(homedir(), ".claude", "skills"),
   claudeCommandsRoot = join(homedir(), ".claude", "commands"),
@@ -990,6 +1023,7 @@ export async function runPosixBootstrap({
   if (!allowTestSource && testReleaseDirectory) {
     throw new Error("-TestReleaseDirectory is disabled unless -AllowTestSource is explicitly supplied.");
   }
+  if (kitVersion && !/^\d+\.\d+\.\d+$/.test(kitVersion)) throw new Error("-KitVersion must use x.y.z.");
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
     throw new Error(`Unsafe GitHub repository name: ${repository}`);
   }
@@ -1021,15 +1055,22 @@ export async function runPosixBootstrap({
     }
     release = JSON.parse(readFileSync(metadataPath, "utf8"));
   } else {
-    const rawRelease = await fetchBoundedHttpsBytes(
-      apiUrl,
-      apiHeaders,
-      new Set(["api.github.com"]),
-      4 * 1024 * 1024,
-      null,
-      "GitHub release metadata"
-    );
-    release = JSON.parse(rawRelease.toString("utf8"));
+    try {
+      const rawRelease = await fetchBoundedHttpsBytes(
+        apiUrl,
+        apiHeaders,
+        new Set(["api.github.com"]),
+        4 * 1024 * 1024,
+        null,
+        "GitHub release metadata"
+      );
+      release = JSON.parse(rawRelease.toString("utf8"));
+    } catch (error) {
+      const known = version || kitVersion;
+      if (!known || !mayGoWithoutQuestion(error)) throw error;
+      output(`GitHub does not say which release is the newest right now (${error.message.replace(/\.$/, "")}). Taking MCKit ${known} by its address.`);
+      release = await releaseByAddress(repository, known, (address, name) => sizeOnServer(address, publicHeaders, `Release asset ${name}`));
+    }
   }
 
   if (!version && Array.isArray(release)) release = newestRelease(release);
@@ -1114,6 +1155,7 @@ function parseBootstrapCliArgs(argv) {
     const token = argv[i];
     if (token === "-Target") opts.target = argv[++i];
     else if (token === "-Version") opts.version = argv[++i];
+    else if (token === "-KitVersion") opts.kitVersion = argv[++i];
     else if (token === "-Repository") opts.repository = argv[++i];
     else if (token === "-CodexSkillsRoot") opts.codexSkillsRoot = argv[++i];
     else if (token === "-ClaudeSkillsRoot") opts.claudeSkillsRoot = argv[++i];
