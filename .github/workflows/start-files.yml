@@ -1,0 +1,33 @@
+# Starts the finished server folders like a double click does, on the systems people have at home. A small Java class
+# stands in for the server, so no Minecraft file is loaded.
+name: Start files
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/mckit_ship.py", "scripts/server_setup.py", "tests/start_files_e2e.py", ".github/workflows/start-files.yml"]
+permissions:
+  contents: read
+jobs:
+  start:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - run: python -m pip install numpy pillow
+      - if: runner.os == 'Windows'
+        run: python -m pip install pywinpty
+      - run: python -B tests/start_files_e2e.py -v

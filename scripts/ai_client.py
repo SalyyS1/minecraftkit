@@ -32,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mckit_project import KIT, Stop, cache, say  # noqa: E402
+from plain_java import plain_java  # noqa: E402
 
 GAME = "1.21.11"
 GAME_JSON = ("https://piston-meta.mojang.com/v1/packages/4d5135cf09ae5cffc9af649d7a5ab24934ebca7b/1.21.11.json", "4d5135cf09ae5cffc9af649d7a5ab24934ebca7b")
@@ -188,7 +189,7 @@ def find_java() -> str | None:
     for folder, pattern in (("/usr/lib/jvm", f"*21*/bin/{exe}"), ("/Library/Java/JavaVirtualMachines", f"*21*/Contents/Home/bin/{exe}"), ("C:/Program Files/Eclipse Adoptium", f"*21*/bin/{exe}"), ("C:/Program Files/Java", f"*21*/bin/{exe}")):
         places += [str(p) for p in sorted(Path(folder).glob(pattern))]
     places += [str(p) for p in (root() / "java" / "bin" / exe, root() / "java" / "jre.bundle" / "Contents" / "Home" / "bin" / exe)]
-    for path in dict.fromkeys(p for p in places if p and Path(p).is_file()):
+    for path in dict.fromkeys(plain_java(p) for p in places if p and Path(p).is_file()):
         try:
             answer = subprocess.run([path, "-version"], capture_output=True, text=True, timeout=60).stderr
         except (OSError, subprocess.TimeoutExpired):

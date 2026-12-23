@@ -11,6 +11,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from plain_java import plain_java
+
 KIT = Path(__file__).resolve().parents[1]
 MINECRAFT = "1.21.11"
 PARTS = ("pack", "dialog", "quests", "shader", "map", "plugin")
@@ -254,6 +256,7 @@ def java_tool(name: str) -> tuple[str | None, int]:
     places += [shutil.which(name) or ""] + [str(p) for p in sorted((cache() / "java").glob(f"*/**/bin/{exe}"))[:1]]
     best = (None, 0)
     for path in dict.fromkeys(p for p in places if p and Path(p).is_file()):
+        path = plain_java(path)
         r = subprocess.run([path, "-version"], capture_output=True, text=True)
         found = re.search(r"(\d+)(?:\.(\d+))?", r.stderr + r.stdout)
         version = int(found[2] if found[1] == "1" and found[2] else found[1]) if r.returncode == 0 and found else 0

@@ -515,6 +515,48 @@
    "url": "https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar",
    "hash": "sha512:34f17aedf998bde81145bcb8698b1fb5ba0a25b3e0909962376c29883fe3ed1c185671c2ae5f6944f2aa43f1916e7445a0a8a2b3cf1ba1d8704e292082d82ce9"
   },
+  "bettermodel": {
+   "name": "BetterModel",
+   "plugin": "BetterModel",
+   "job": "animated models",
+   "source": "modrinth:bettermodel",
+   "page": "https://modrinth.com/plugin/bettermodel",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "shows animated Blockbench models: bosses, figures, pets",
+    "vi": "hiện model Blockbench có chuyển động: boss, nhân vật, thú cưng"
+   },
+   "pin": "2.2.0",
+   "note": "2.2.0 is the last version for Java 21; from 3.0.0 on it needs Java 25 and Minecraft 26. At the first start it writes plugins/BetterModel/build.zip: players need this resource pack to see the models.",
+   "version": "2.2.0",
+   "file": "BetterModel-2.2.0-paper.jar",
+   "size": 2086790,
+   "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/5KpBpSYO/BetterModel-2.2.0-paper.jar",
+   "hash": "sha512:68ce35b3b9ff486004c8e3d1ef9debb34edf76470fed11add39c0f61f4dcd90668b8e6949ca05396e7d4506c4e4d3d6b01b4e2b51e9f88f64672cf07fac75f1f"
+  },
+  "bossstage": {
+   "name": "BossStage",
+   "plugin": "BossStage",
+   "job": "boss fights",
+   "source": "mckit:BossStage-1.0.1.jar",
+   "page": "https://salyys1.github.io/minecraftkit/",
+   "licence": "PolyForm Noncommercial 1.0.0 with the additional permission in the LICENSE of MCKit",
+   "price": "free",
+   "why": {
+    "en": "six finished bosses with skills and phases: /boss list, /boss spawn NAME",
+    "vi": "sáu con boss làm sẵn, có kỹ năng và nhiều giai đoạn: /boss list, /boss spawn TÊN"
+   },
+   "needs": [
+    "bettermodel"
+   ],
+   "note": "Java 21 or newer. Only operators may use /boss. Players need the resource pack of BetterModel, or the boss is invisible.",
+   "version": "1.0.1",
+   "file": "BossStage-1.0.1.jar",
+   "size": 4394269,
+   "url": "https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar",
+   "hash": "sha256:32f47aecc69c1054ff9055bd583d14edf51762025cc27a850c46fab85f3429a7"
+  },
   "auraskills": {
    "name": "AuraSkills",
    "plugin": "AuraSkills",

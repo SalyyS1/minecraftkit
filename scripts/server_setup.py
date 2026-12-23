@@ -39,6 +39,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from plain_java import plain_java
+
 TABLE = Path(__file__).resolve().parent.parent / "data" / "server-setup.json"
 AGENT = {"User-Agent": "server-setup-tool/1.0"}
 MARK = "server-setup.json"                                              # in the server folder: what this tool made there
@@ -194,9 +196,9 @@ def newest(p: dict, minecraft: str) -> dict:
     if where == "modrinth":
         query = urllib.parse.urlencode({"game_versions": json.dumps([minecraft]), "loaders": '["paper","spigot","bukkit"]'})
         found = ask(f"https://api.modrinth.com/v2/project/{name}/version?{query}")
-        found = [v for v in found if v["version_type"] == "release"] or found
+        found = [v for v in found if v["version_number"] == p["pin"]] if p.get("pin") else [v for v in found if v["version_type"] == "release"] or found
         if not found:
-            raise Stop(f"{p['name']} has no version for {minecraft} on Modrinth.")
+            raise Stop(f"{p['name']} has no version{' ' + p['pin'] if p.get('pin') else ''} for {minecraft} on Modrinth.")
         f = next((f for f in found[0]["files"] if f["primary"]), found[0]["files"][0])
         return {"version": found[0]["version_number"], "file": f["filename"].replace(" ", "-"), "size": f["size"], "url": f["url"], "hash": "sha512:" + f["hashes"]["sha512"]}
     if where == "github":
@@ -211,6 +213,9 @@ def newest(p: dict, minecraft: str) -> dict:
         with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=60) as r:
             size = int(r.headers.get("Content-Length") or 0)
         return {"version": f"{b['version']}-b{b['build']}", "file": f["name"], "size": size, "url": url, "hash": "sha256:" + f["sha256"]}
+    if where == "mckit":                                                # the kit's own download, which lies in the repository
+        body = (TABLE.parents[1] / "site" / "downloads" / name).read_bytes()
+        return {"version": p["version"], "file": name, "size": len(body), "url": p["url"], "hash": "sha256:" + hashlib.sha256(body).hexdigest()}
     raise Stop(f"Unknown source {p['source']}")
 
 
@@ -783,35 +788,114 @@ FLAGS = ["-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions", "-XX:MaxGCPauseMill
          "-XX:G1HeapWastePercent=5", "-XX:G1MixedGCCountTarget=4", "-XX:InitiatingHeapOccupancyPercent=15", "-XX:G1MixedGCLiveThresholdPercent=90", "-XX:G1RSetUpdatingPauseTimePercent=5", "-XX:SurvivorRatio=32", "-XX:+PerfDisableSharedMem", "-XX:MaxTenuringThreshold=1"]
 
 
-def start_scripts(plan: dict, java: int) -> dict[str, str]:
-    memory = f"-Xms{plan['heap_mb']}M -Xmx{plan['heap_mb']}M"
-    line = f"{memory} {' '.join(FLAGS)} -Dfile.encoding=UTF-8 -jar paper.jar --nogui"
-    sh = f"""#!/bin/sh
+START_SH = """#!/bin/sh
 # Starts the server. Type  stop  in this window to end it; never just close the window, the world may be damaged.
 # Memory: change both numbers of -Xms and -Xmx. Leave at least 1.5 GB for the system.
 cd "$(dirname "$0")" || exit 1
-JAVA=java
-[ -x ./java/bin/java ] && JAVA=./java/bin/java
-FOUND=$("$JAVA" -version 2>&1 | sed -n 's/.*version "\\([0-9]*\\).*/\\1/p')
-if [ "${{FOUND:-0}}" -lt {java} ]; then
-  echo "This server needs Java {java} (found: ${{FOUND:-none}}). Get it from https://adoptium.net and start again."
+JAVA=
+FOUND=
+for j in ./java/bin/java "${JAVA_HOME:-/none}/bin/java" "$(command -v java)"; do
+  if [ -z "$JAVA" ] && [ -x "$j" ]; then
+    v=$("$j" -version 2>&1 | sed -n 's/.*version "\\([0-9]*\\).*/\\1/p' | head -n 1)
+    if [ "${v:-0}" -ge @JAVA@ ]; then JAVA=$j; elif [ -n "$v" ]; then FOUND="$FOUND $v"; fi
+  fi
+done
+if [ -z "$JAVA" ]; then
+  echo "This server needs Java @JAVA@ (found:${FOUND:- none}). Get it here, install it and start again:  @PAGE@"
+  echo "May chu can Java @JAVA@. Tai va cai o dia chi tren, roi chay lai."
   exit 1
 fi
-exec "$JAVA" {line}
+exec "$JAVA" @LINE@
 """
-    bat = f"""@echo off
+
+START_COMMAND = """#!/bin/sh
+# For macOS: double-click. The window stays open at the end, so that an error can be read.
+sh "$(dirname "$0")/start.sh"
+[ -t 0 ] && { printf 'The server has ended. Press Enter. / May chu da tat, bam Enter. '; read -r _; }
+exit 0
+"""
+
+# Letters: chcp 65001 comes first, because Windows reads the paths that `where` answers in the code page of the window.
+# ^" around the question to Java: cmd takes the outer pair away, and what is left is a quoted path that may hold ( and spaces.
+# :plain: java.exe finds its own files only in a path that the language setting of Windows can write. Its short name, a junction or subst do not help Java 25 (tried on Windows), a copy does.
+# Java 25 tells its version from such a folder and fails later, so it has to do a little work (--list-modules) before it counts.
+START_BAT = """@echo off
 rem Starts the server. Type  stop  in this window to end it; never just close the window, the world may be damaged.
 rem Memory: change both numbers of -Xms and -Xmx. Leave at least 1.5 GB for Windows.
+setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-set JAVA=java
-if exist java\\bin\\java.exe set JAVA=java\\bin\\java.exe
-"%JAVA%" {line}
-echo.
-echo The server has ended. If it ended at once: this server needs Java {java} from https://adoptium.net
+set "JAVA="
+set "FOUND="
+set "MUTE="
+call :test "%CD%\\java\\bin\\java.exe"
+if exist java\\bin\\java.exe if not defined JAVA if not defined FOUND set "MUTE=yes"
+if defined JAVA_HOME call :test "%JAVA_HOME%\\bin\\java.exe"
+for /f "delims=" %%J in ('where java 2^>nul') do call :test "%%J"
+if defined JAVA goto run
+if not defined FOUND set "FOUND= none"
+echo This server needs Java @JAVA@ (found:%FOUND%). Get it here, install it and start again:  @PAGE@
+echo May chu can Java @JAVA@. Tai va cai o dia chi tren, roi chay lai.
+if not defined MUTE goto wait
+echo The Java in this folder does not answer. Move the whole folder to a path without accents, for example C:\\server
+echo Java trong thu muc nay khong chay. Hay chuyen ca thu muc sang duong dan khong dau, vi du C:\\server
+:wait
 pause
+exit /b 1
+
+:run
+"%JAVA%" @LINE@
+echo.
+echo The server has ended. / May chu da tat.
+pause
+exit /b 0
+
+:test
+if defined JAVA exit /b 0
+if not exist "%~1" exit /b 0
+set "TOLD="
+call :ask "%~1"
+if defined TOLD exit /b 0
+rem Java cannot run from a folder with accents. It is copied once to a folder without them.
+rem Only a whole Java is copied, never the folder of a stray java.exe such as C:\\Windows.
+if exist "%~dp1..\\lib\\modules" for %%H in ("%~dp1..") do call :plain "%%~fH"
+exit /b 0
+
+:plain
+if exist "%ProgramData%\\mckit\\java-@JAVA@\\bin\\java.exe" call :ask "%ProgramData%\\mckit\\java-@JAVA@\\bin\\java.exe"
+if defined JAVA exit /b 0
+echo Java gets a place without accents, only this time ... / Dang chuan bi Java, chi mot lan nay ...
+robocopy "%~1" "%ProgramData%\\mckit\\java-@JAVA@" /MIR /NFL /NDL /NJH /NJS /NP >nul
+call :ask "%ProgramData%\\mckit\\java-@JAVA@\\bin\\java.exe"
+exit /b 0
+
+:ask
+for /f "tokens=2,3" %%A in ('^""%~1" -version 2^>^&1^"') do if "%%A"=="version" for /f "delims=." %%M in ("%%~B") do call :found %%M "%~1"
+exit /b 0
+
+:found
+if %1 LSS @JAVA@ goto old
+"%~2" --list-modules >nul 2>nul
+if errorlevel 1 exit /b 0
+set "TOLD=yes"
+set "JAVA=%~2"
+exit /b 0
+
+:old
+set "TOLD=yes"
+if not defined SEEN%1 set "FOUND=%FOUND% %1"
+set "SEEN%1=yes"
+exit /b 0
 """
-    return {"start.sh": sh, "start.command": "#!/bin/sh\n# For macOS: double-click.\nexec \"$(dirname \"$0\")/start.sh\"\n", "start.bat": bat.replace("\n", "\r\n")}
+
+
+def start_scripts(plan: dict, java: int) -> dict[str, str]:
+    """All plain ASCII: a window shows them before it knows about other letters. They look for Java in the same order as java_for()."""
+    line = f"-Xms{plan['heap_mb']}M -Xmx{plan['heap_mb']}M {' '.join(FLAGS)} -Dfile.encoding=UTF-8 -jar paper.jar --nogui"
+
+    def fill(text: str) -> str:
+        return text.replace("@LINE@", line).replace("@JAVA@", str(java)).replace("@PAGE@", f"https://adoptium.net/temurin/releases/?version={java}")
+    return {"start.sh": fill(START_SH), "start.command": START_COMMAND, "start.bat": fill(START_BAT).replace("\n", "\r\n")}
 
 
 def guide(data: dict, plan: dict, kept: dict) -> str:
@@ -934,7 +1018,7 @@ def add(data: dict, folder: Path, name: str, store: Path | None, language: str |
         mark["kept"].update(kept)
         write(folder / MARK, json.dumps(mark, ensure_ascii=False, indent=1) + "\n")
     for i in new:
-        say(f"Added {data['plugins'][i]['name']} {data['plugins'][i]['version']}: {data['plugins'][i]['why'][plan['language']]}")
+        say(f"Added {data['plugins'][i]['name']} {data['plugins'][i]['version']}: {data['plugins'][i]['why'][plan['language']]}" + (f"\n    {data['plugins'][i]['note']}" if data["plugins"][i].get("note") else ""))
     if "authme" in new or "geyser" in new:
         say("Now run check: server.properties must fit to this plugin.")
     say("Restart the server; never use /reload. New rights for the ranks are not set by add.")
@@ -953,13 +1037,12 @@ def split_log(line: str) -> tuple[str, str] | None:
     return ((m[1] or m[3]), (m[2] if m[1] else m[4])) if m else None
 
 
-def java_for(folder: Path) -> str:
-    own = folder / "java" / "bin" / ("java.exe" if os.name == "nt" else "java")
-    if own.is_file():
-        return str(own)
-    if os.environ.get("JAVA_HOME") and (Path(os.environ["JAVA_HOME"]) / "bin" / "java").is_file():
-        return str(Path(os.environ["JAVA_HOME"]) / "bin" / "java")
-    return shutil.which("java") or ""
+def java_for(folder: Path, wanted: int = 0) -> str:
+    """The Java of the server folder, of JAVA_HOME or of the PATH: the first that is new enough, else the first there is."""
+    exe, home = "java.exe" if os.name == "nt" else "java", os.environ.get("JAVA_HOME")
+    places = [str(folder / "java" / "bin" / exe), str(Path(home) / "bin" / exe) if home else "", shutil.which("java") or ""]
+    there = [plain_java(p) for p in places if p and Path(p).is_file()]
+    return next((p for p in there if java_version(p) >= wanted), there[0]) if there else ""
 
 
 def java_version(java: str) -> int:
@@ -1117,7 +1200,7 @@ def start(data: dict, folder: Path, a) -> int:
         write(eula, "# Accepted by the user: https://aka.ms/MinecraftEULA\neula=true\n")
     if not eula.is_file() or "eula=true" not in eula.read_text():
         raise Stop("A Minecraft server may only start when its owner accepts the Minecraft EULA (https://aka.ms/MinecraftEULA).", "Ask the user. After a yes: start FOLDER --accept-eula")
-    java = java_for(folder)
+    java = java_for(folder, data["java"])
     version = java_version(java)
     if version < data["java"]:
         raise Stop(f"Java {data['java']} is needed, found {version or 'none'}.", "Get it into the server folder, no administrator rights needed: server_setup.py java FOLDER")
@@ -1145,7 +1228,8 @@ def start(data: dict, folder: Path, a) -> int:
     finally:
         clean = server.stop()
         signal.signal(signal.SIGTERM, old or signal.SIG_DFL)
-    log = [x for x in (split_log(line) for line in server.lines) if x]
+    lines, reports = split_reports(server.lines)
+    log = [x for x in (split_log(line) for line in lines) if x]
     end = next((i for i, (_, t) in enumerate(log) if t.startswith(("Stopping server", "Stopping the server"))), len(log))
     if not ready:
         if server.process.returncode in (-9, 137) and time.time() - began < a.seconds:
@@ -1157,6 +1241,9 @@ def start(data: dict, folder: Path, a) -> int:
     log = [x for i, x in enumerate(log) if i < end or not re.search(r"TickThread|Error executing task on Server", x[1])]      # Paper itself, when it stops while a village is being made
     bad = list(dict.fromkeys(f"{level}: {t[:220]}" for level, t in log if level != "INFO" and t.strip() and not t.startswith(("\tat ", "at ")) and not HARMLESS.search(t)))
     checks.append((not any(b.startswith(("ERROR", "FATAL")) for b in bad), f"{sum(b.startswith(('ERROR', 'FATAL')) for b in bad)} errors, {sum(b.startswith('WARN') for b in bad)} warnings to read"))
+    if reports:
+        died, names = any("stopped responding" in r[0] or "single server tick" in r[0] for r in reports), plugins_in([f for r in reports for f in frames(server_thread(r))])
+        checks.append((not died, "this computer was too busy: the server stood still for a while. " + ("Close other programs and run the same command again" if died else "It went on by itself") + (f"; if that happens again, look at {', '.join(names)}, which stood in the report" if names else "")))
     lost = not_kept(folder, mark["kept"])
     count = sum(len(v) for v in mark["kept"].values())
     checks.append((not lost, f"{count - len(lost)} of {count} settings were kept by the plugins"))
@@ -1172,19 +1259,75 @@ def start(data: dict, folder: Path, a) -> int:
 
 # ---------------------------------------------------------------- check
 class Finding:
-    def __init__(self, level: str, title: str, what: str, todo: str):
+    def __init__(self, level: str, title: str, what: str, todo: str, kind: str = "", suspects: list[str] | None = None):
         self.level, self.title, self.what, self.todo = level, title, what, todo
+        self.kind, self.suspects = kind, suspects or []                 # the row of the table; lines of plugin code from the report of this finding
 
 
-# (what the log says, meaning, what to do). The same table stands in references/server-from-zero.md.
+STALL = re.compile(r"The server has stopped responding!|The server has not responded for \d+ seconds|A single server tick took")
+# What the watchdog writes around and into its report. Every line of it stands in the log as an ERROR of its own.
+REPORT = re.compile(r"\s+(?!at |\.\.\. )|-{10,}|--- DO NOT REPORT|Current Thread:|Entire Thread Dump|Server thread dump|If you (see|are unsure)|Be sure to include|Paper version:|During the run of the server")
+
+
+def split_reports(lines: list[str]) -> tuple[list[str], list[list[str]]]:
+    """The log without the reports of the watchdog, and those reports. Other lines may stand between the lines of a report."""
+    rest: list[str] = []
+    reports: list[list[str]] = []
+    for line in lines:
+        found = split_log(line)
+        level, body = found or ("ERROR", line)
+        if level != "INFO" and STALL.search(body):
+            while rest and re.fullmatch(r"-{10,}|--- DO NOT REPORT.*", (split_log(rest[-1]) or ("", rest[-1]))[1]):
+                rest.pop()
+            reports.append([body])
+        elif reports and level in ("ERROR", "FATAL") and REPORT.match(body):
+            reports[-1].append(body)
+        else:
+            rest.append(line)
+    return rest, reports
+
+
+def server_thread(report: list[str]) -> list[str]:
+    """Only what the server itself was doing. The other threads of a report are waiting, and plugins stand there without any fault."""
+    start = next((i for i, x in enumerate(report) if x.startswith("Server thread dump")), 0)
+    end = next((i for i, x in enumerate(report) if x.startswith("Entire Thread Dump")), len(report))
+    return report[start:end]
+
+
+FRAME = re.compile(r"^\s*(?:at )?(?:(?P<jar>[^\s/()]+\.jar)/{1,2}|[\w.@-]*/{1,2})?(?P<cls>[\w$]+(?:\.[\w$]+)+)\.(?P<call>[\w$<>]+)\((?P<src>[^)]*)\)(?:\s+~?\[(?P<from>[^\]:]+\.jar))?")
+SERVER_CODE = ("java.", "javax.", "jdk.", "sun.", "com.sun.", "kotlin.", "net.minecraft.", "org.bukkit.", "org.spigotmc.", "io.papermc.", "com.destroystokyo.", "org.purpurmc.",
+               "ca.spottedleaf.", "com.mojang.", "io.netty.", "co.aikar.", "org.apache.logging.", "org.apache.maven.", "org.yaml.", "org.joml.", "it.unimi.", "com.google.", "net.kyori.")
+
+
+def frames(lines: list[str]) -> list[tuple[str, str]]:
+    """(plugin or "", place in its code) for the lines of a stack trace that are not the server's own code."""
+    out = []
+    for line in lines:
+        m = FRAME.match(line)
+        if m and (m["jar"] or not m["cls"].startswith(SERVER_CODE)):
+            jar = m["jar"] or m["from"] or ""
+            if not re.match(r"(paper|purpur|folia|spigot|server)[-.\d]", jar, re.I):
+                out.append((re.sub(r"[-_ ]v?\d.*$", "", jar.removesuffix(".jar")), f"{m['cls']}.{m['call']}({m['src']})"))
+    return list(dict.fromkeys(out))
+
+
+def plugins_in(found: list[tuple[str, str]]) -> list[str]:
+    return list(dict.fromkeys(name or place.rsplit(".", 2)[0] for name, place in found))
+
+
+# (what the log says, meaning, what to do); X is the name from the log. The same table stands in references/server-from-zero.md.
 ERRORS = (
     ("UnsupportedClassVersionError", r"UnsupportedClassVersionError|compiled by a more recent version of the Java", "The plugin needs a newer Java (class file 65 = Java 21, 69 = Java 25).", "Install that Java and start with it."),
-    ("Unknown/missing dependency plugins: [X]", r"Unknown/missing dependency plugins: \[([^\]]+)\]|UnknownDependencyException", "The plugin needs another plugin that is not there or did not load.", "Install X. If it is there, look for its own error further up."),
+    ("Unknown/missing dependency plugins: [X]", r"Unknown/missing dependency plugins: \[([^\]]+)\]|UnknownDependencyException(?!: Unknown/)(?:: ([\w-]+))?", "A plugin needs X, and X is not there or did not load.", "Install X. If it is there, look for its own error further up."),
     ("Ambiguous plugin name", r"Ambiguous plugin name", "The same plugin is in the folder twice.", "Delete the older file."),
     ("Unsupported API version", r"Unsupported API version", "The plugin was made for a newer Minecraft.", "Take the version of the plugin for 1.21.11."),
     ("Jar does not contain plugin.yml", r"does not contain plugin\.yml", "The file is no server plugin: a mod, a source archive or a broken download.", "Download the plugin again from its own page."),
-    ("Error occurred while enabling X", r"Error occurred while enabling ([^\s(]+)", "The plugin gave up while starting. The reason stands in the lines with Caused by.", "Read Caused by. Often a wrong version or a broken settings file."),
-    ("NoSuchMethodError, NoClassDefFoundError", r"NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError", "Plugin and server, or two plugins, do not fit together.", "Update the plugin named in the lines below the error."),
+    ("Error occurred while enabling X", r"Error occurred while enabling ([^\s(]+)", "X gave up while starting. The reason stands in the lines with Caused by.", "Read Caused by. Often a wrong version of X or a broken settings file in plugins/X."),
+    ("Could not pass event E to X", r"Could not pass event (?P<event>\S+) to ([^\s(]+)", "X makes an error every time this event happens, so what X should do then does not happen.", "Compare the settings of X with a fresh copy, update X, or send its author the lines."),
+    ("Error in a command or task of X", r"Unhandled exception executing command .* in plugin ([^\s(]+)|Task #\d+ for (\S+) .*generated an exception", "X makes an error while it works.", "Update X, or send its author the lines."),
+    ("Failed to load function X", r"Failed to load function (\S+)", "The game skips the whole function X, because one of its lines is wrong. Commands of plugins do not exist yet when functions load.", "Correct the line named below the error. Write a plugin command as a macro line ($...)."),
+    ("Thread failed main thread check", r"Thread failed main thread check|Asynchronous [\w ]+!", "A plugin touches the world from the wrong thread. On Folia that means: it was not made for Folia.", "Update the plugin named in the lines below the error; on Folia take one that says it supports Folia."),
+    ("NoSuchMethodError, NoClassDefFoundError", r"NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError|ClassNotFoundException|LinkageError|loader constraint violation", "Plugin and server, or two plugins, do not fit together.", "Update the plugin named in the lines below the error."),
     ("ScannerException, ParserException, InvalidConfigurationException", r"ScannerException|ParserException|InvalidConfigurationException", "A settings file has a typing mistake. The log names line and column.", "Correct that line: spaces instead of tabs, text in quotes."),
     ("You need to agree to the EULA", r"You need to agree to the EULA", "The owner has not accepted Minecraft's rules yet.", "Read aka.ms/MinecraftEULA, then eula=true in eula.txt."),
     ("FAILED TO BIND TO PORT", r"FAILED TO BIND TO PORT|Address already in use|Cannot assign requested address", "The port is taken, usually by the same server still running. Or server-ip holds an address this computer does not have.", "End the other server; leave server-ip empty."),
@@ -1192,8 +1335,9 @@ ERRORS = (
     ("OutOfMemoryError", r"OutOfMemoryError", "Java's memory is full: too many players, chunks or a plugin that keeps too much.", "Look at a spark heap report; then more -Xmx or fewer plugins."),
     ("Could not reserve enough space, insufficient memory", r"Could not reserve enough space|insufficient memory for the Java", "The start script asks for more memory than the computer has free.", "Smaller -Xms and -Xmx, or close other programs."),
     ("Unable to access jarfile, Invalid or corrupt jarfile", r"Unable to access jarfile|Invalid or corrupt jarfile", "paper.jar is missing, has another name or is damaged.", "Download it again and keep the name."),
-    ("Can't keep up!", r"Can't keep up!", "The server needs more than 50 ms per step. Once after the start is normal, often means lag.", "Make a spark profile while it lags; lower view-distance."),
-    ("A single server tick took 60 seconds", r"A single server tick took", "The server stood still and was ended by its watchdog.", "The plugin in the first lines of the report is the suspect."),
+    ("Can't keep up!", r"Can't keep up!", "The server needed more than 50 ms per step. Now and then is normal, above all after the start; many times means lag.", "Nothing for a single line. When it keeps coming: make a spark profile while it lags; lower view-distance."),
+    ("The server has stopped responding (watchdog)", STALL.pattern, "The server stood still and its watchdog wrote down what it was doing. Without a plugin in that report this computer was too busy.", "Close other programs and try again. A plugin in the part Server thread dump is the suspect."),
+    ("The database does not answer", r"HikariPool\S* - Connection is not available|Communications link failure|Access denied for user", "A plugin cannot reach its database, or name and password are wrong. While it waits the whole server may stand still.", "Is the database running? Compare address, name and password in the settings of the plugin."),
     ("Failed to verify username, invalid session", r"Failed to verify username|tried to join with an invalid session", "The player's login at Minecraft is not valid: launcher too long open, or no bought account.", "Restart game and launcher. Do not switch online-mode off for this."),
     ("not whitelisted", r"not white-?listed on this server|not_whitelisted", "The whitelist is on and the name is not on it.", "/whitelist add NAME"),
     ("IP forwarding / Unable to verify player details", r"wish to use IP forwarding|Unable to verify player details", "Proxy (Velocity, BungeeCord) and server disagree about forwarding.", "Same forwarding mode and secret on both sides; players join through the proxy only."),
@@ -1203,16 +1347,114 @@ ERRORS = (
 )
 
 
-def read_log(text: str) -> list[Finding]:
-    out = []
-    for title, pattern, meaning, todo in ERRORS:
-        hits = [line for line in text.splitlines() if re.search(pattern, line)]
-        if not hits:
+ANY_ERROR = re.compile("|".join(f"(?:{re.sub(r'[(][?]P<[a-z]+>', '(', pattern)})" for _, pattern, _, _ in ERRORS))
+ONCE = ("Can't keep up!", "moved too quickly!")                         # no fault as long as it is rare
+OFTEN = 5
+TRACE = re.compile(r"\s+at |\s*\.\.\. \d+ |Caused by:|\s+Suppressed:")
+THROWN = re.compile(r"(?:Caused by: )?(?:[\w$]+\.)+[\w$]*(?:Exception|Error|Throwable)\b")
+CHAT = re.compile(r"(\[Not Secure\] )?<[^>]+> |\S+ issued server command")
+
+
+def clean_log(text: str) -> list[str]:
+    """Without colours, and without the line numbers that a search program puts in front."""
+    return [re.sub(r"^\d+[-:](?=[\[\sA-Za-z])", "", line) for line in COLOUR.sub("", text).splitlines()]
+
+
+def log_entries(lines: list[str]) -> list[tuple[str, list[str]]]:
+    """[(level, [message, lines below it ...])]: a stack trace belongs to the message above it."""
+    out: list[tuple[str, list[str]]] = []
+    for line in lines:
+        found = split_log(line)
+        if found:
+            out.append((found[0], [found[1]]))
             continue
-        m = re.search(pattern, hits[0])
-        name = next((g for g in m.groups() if g), "") if m.groups() else ""
-        level = "NOTE" if title.startswith(("moved", "Can't")) else "BREAKS"
-        out.append(Finding(level, f"{title}{f' ({name})' if name else ''}, {len(hits)}x", f"{meaning} First: {COLOUR.sub('', hits[0]).strip()[:200]}", todo))
+        level, below = out[-1] if out else ("", [])
+        fresh = THROWN.match(line) and not line.startswith("Caused by") and any(TRACE.match(x) for x in below)       # the next error, printed without a message
+        if below and not fresh and (TRACE.match(line) or level in ("WARN", "ERROR", "FATAL")):
+            below.append(line)
+        else:
+            out.append(("", [line]))
+    return out
+
+
+def install_hint(name: str, data: dict) -> str:
+    known = next(((i, p) for i, p in data["plugins"].items() if p["plugin"].lower() == name.lower()), None)
+    paid = next((p for p in data["paid"] if key_of(p["name"]) == key_of(name)), None)
+    if known:
+        return f"Install {known[1]['name']}" + ("" if known[1]["name"] == name else f", which reports itself as {name}") + f": add {known[0]} --folder FOLDER."
+    return f"{name} is a paid plugin ({paid['price']}, {paid['page']})." if paid else f"Install {name} from its own page, for {data['minecraft']}."
+
+
+def why_of(lines: list[str]) -> str:
+    """The error itself: the last Caused by, else the first line that names an error."""
+    thrown = [x.strip() for x in lines if THROWN.match(x)]
+    return next((x for x in reversed(thrown) if x.startswith("Caused by")), thrown[0] if thrown else "").removeprefix("Caused by: ")
+
+
+def read_log(text: str) -> list[Finding]:
+    """What is wrong according to a log. `check`, the first start and the MCP tool mc_diagnose_server_log all use this one reader."""
+    import mythic_kit
+    data = table()
+    lines, reports = split_reports(clean_log(text))
+    entries = [("ERROR", server_thread(r) if len(r) > 1 else r, r[0]) for r in reports] + [(level, e, "") for level, e in log_entries(lines)]
+    rows: dict[tuple, list] = {}                                        # (number in the table, X, event): [(line, entry), ...]
+    unknown: dict[str, list[str]] = {}
+    for level, entry, stall in entries:
+        if level == "INFO" and CHAT.match(entry[0]):
+            continue                                                    # somebody only talks about an error
+        mythic, known = re.match(rf"\[({'|'.join(mythic_kit.FAMILY)})\]|Nexo \|", entry[0]), False
+        for line in [stall] if stall else entry:
+            if TRACE.match(line) and not line.startswith("Caused by") or not ANY_ERROR.search(line):
+                continue
+            for i, (_, pattern, _, _) in enumerate(ERRORS):
+                m = re.search(pattern, line)
+                if not m or mythic and "MythicConfig file" in entry[0]:
+                    continue                                            # the Mythic reader names file and line
+                known, event = True, m.groupdict().get("event", "")
+                names = next((g for g in m.groups() if g and g != event), "")
+                for name in names.split(", ") if "dependency" in pattern else [names]:
+                    hits = rows.setdefault((i, name, event), [])
+                    if not hits or hits[-1][1] is not entry:
+                        hits.append((line, entry))
+        if not known and not mythic and level in ("ERROR", "FATAL") and re.search(r"[A-Za-z]{3}", entry[0]) and not HARMLESS.search(entry[0]):
+            unknown.setdefault(re.sub(r"\d+", "0", entry[0]), entry)
+    out = []
+    for (i, name, event), hits in sorted(rows.items(), key=lambda r: r[0][0]):
+        title, _, meaning, todo = ERRORS[i]
+        line, entry = hits[0]
+        found = frames([x for _, e in hits for x in e])
+        level = ("RISK" if len(hits) >= OFTEN and title.startswith("Can't") else "NOTE") if title in ONCE else "RISK" if "has not responded" in line else "BREAKS"
+        kind, why = title, why_of(entry)
+        if "dependency" in title and name:
+            todo = todo.replace("Install X.", install_hint(name, data))
+        if "watchdog" in title and found:
+            meaning, todo = f"The server stood still while {', '.join(plugins_in(found)[:3])} was working.", "That plugin is the suspect: update it or take it out. If other programs kept this computer busy, try again first."
+        elif "watchdog" in title:
+            meaning, todo = "The server stood still and its watchdog wrote down what it was doing. No plugin stands in that report: this computer was too busy.", "Close other programs and try again. When it happens every time, the computer is too slow or has too little memory."
+        if title == "UnsupportedClassVersionError" and (built := re.search(r"class file version (\d+)", line)):
+            meaning = f"The plugin needs Java {int(built[1]) - 44} or newer."
+            todo = f"Install that Java and start with it; Java {data['java']} for one server folder: server_setup.py java FOLDER."
+        if event and re.search(r"Configuration|config", why):
+            todo = f"Something is missing in the settings of X ({why.split(': ', 1)[-1][:160]}). " + todo
+        fill = lambda s: re.sub(r"\bE\b", event, re.sub(r"\bX\b", lambda _: name or "another plugin", s))      # noqa: E731, B023
+        what = f"{fill(meaning)} First: {line.strip()[:200]}"
+        what += f" In: {entry[0].strip()[:160]}" if line is not entry[0] and "watchdog" not in title else ""
+        what += f" Reason: {why[:200]}" if why and why not in line else ""
+        what += f" Place: {found[0][1]}" + (f" of {found[0][0]}" if found[0][0] else "") if found else ""
+        out.append(Finding(level, f"{fill(title)}, {len(hits)}x", what, fill(todo), kind, [place for _, place in found][:5]))
+    for entry in mythic_kit.read_log("\n".join(lines)):
+        problem = entry["problem"]
+        if re.search(r"does not start: |:$", problem):
+            continue                                                    # stands above, with the plugin that is missing or the Java version; or only a headline
+        harmless, sure = re.search(r"nothing is broken|normal on the first start", problem), entry["file"] or problem not in entry["line"]
+        where = ", ".join(x for x in (entry["file"], entry["place"]) if x)
+        level = "NOTE" if harmless or not sure and not re.search(r"error|exception", problem, re.I) else "BREAKS" if sure and "Warning" not in entry["line"] else "RISK"
+        out.append(Finding(level, f"{entry['plugin']}: {problem}", (f"In {where}. " if where else "") + f"First: {entry['line'][:200]}", "" if harmless else "Correct that place, then restart." if sure else "Read the lines around it in the log.", "Mythic"))
+    for entry in list(unknown.values())[:OFTEN]:
+        found, why = frames(entry), why_of(entry[1:])
+        out.append(Finding("RISK", f"Error: {entry[0].strip()[:140]}", (f"Reason: {why[:200]} " if why else "") + (f"Place: {found[0][1]}" if found else ""), f"Look at {', '.join(plugins_in(found)[:2])} first." if found else "Not in the table of this tool. Read the lines around it in the log.", "Unknown error", [place for _, place in found][:5]))
+    if len(unknown) > OFTEN:
+        out.append(Finding("RISK", f"{len(unknown) - OFTEN} more different errors", "Repair the first ones; the rest is often a consequence.", "", "Unknown error"))
     return out
 
 
@@ -1392,7 +1634,7 @@ def read_properties(folder: Path) -> dict:
 
 
 def heap_of(folder: Path) -> int:
-    for name in ("start.sh", "start.bat", "run.sh", "run.bat"):
+    for name in ("start.bat", "run.bat", "start.sh", "run.sh") if os.name == "nt" else ("start.sh", "start.bat", "run.sh", "run.bat"):   # first the one that is used here
         if (folder / name).is_file() and (m := re.search(r"-Xmx(\d+)([MmGg])", (folder / name).read_text(encoding="utf-8", errors="replace"))):
             return int(m[1]) * (1024 if m[2] in "Gg" else 1)
     return 0
@@ -1413,7 +1655,7 @@ def check(data: dict, target: Path, java: int | None = None) -> list[Finding]:
         raise Stop(f"There is nothing at {target}.", "Name the server folder or a log file.")
     names = {n for p in installed(target) for n in p["names"]}
     mark = json.loads((target / MARK).read_text(encoding="utf-8")) if (target / MARK).is_file() else None
-    out = [*check_plugins(target, data, java_version(java_for(target)) if java is None else java), *check_rights(target, mark), *check_settings(target, names)]
+    out = [*check_plugins(target, data, java_version(java_for(target, data["java"])) if java is None else java), *check_rights(target, mark), *check_settings(target, names)]
     log = target / "logs" / "latest.log"
     if log.is_file():
         out += read_log(log.read_text(encoding="utf-8", errors="replace"))
@@ -1610,6 +1852,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("java", help="put Java into the server folder")
     p.add_argument("folder")
     sub.add_parser("refresh", help="for maintainers: newest versions into the table")
+    if sys.stdout is sys.__stdout__:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # a pipe on Windows has no Vietnamese letters otherwise
     a = top.parse_args(argv)
     try:
         data = table()

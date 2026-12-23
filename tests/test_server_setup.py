@@ -56,6 +56,32 @@ def jar(path: Path, info: str | None, java: int = 21, **files: str) -> Path:
     return path
 
 
+THREE_FAULTS = """[19:02:12 ERROR]: [ModernPluginLoadingStrategy] Could not load 'plugins/ShopGUIPlus-1.106.1.jar' in folder 'plugins'
+org.bukkit.plugin.UnknownDependencyException: Unknown/missing dependency plugins: [Vault]. Please download and install these plugins to run 'ShopGUIPlus'.
+\tat io.papermc.paper.plugin.storage.SimpleProviderStorage.enter(SimpleProviderStorage.java:39) ~[paper-1.21.11.jar:1.21.11-133]
+[19:02:23 WARN]: [MythicMobs] \u2717 Configuration Error in Mechanic CustomMechanic:NULL
+[19:02:23 WARN]: [MythicMobs] --| Skill: Slam | File: /home/container/plugins/MythicMobs/packs/Hell/Skills/lord.yml
+[19:02:23 WARN]: [MythicMobs] --| Error Message: Failed to load custom mechanic DAMGE
+[19:02:23 WARN]: [MythicMobs] --| Mechanic Line: damge{a=12} @PIR{r=6}
+[19:02:31 INFO]: Done (18.402s)! For help, type "help"
+[19:05:45 ERROR]: Could not pass event PlayerJoinEvent to JoinTitle v1.4.2
+java.lang.NullPointerException: Cannot invoke "org.bukkit.configuration.ConfigurationSection.getString(String)" because "section" is null
+\tat JoinTitle.jar/com.example.jointitle.JoinListener.onJoin(JoinListener.java:41) ~[JoinTitle.jar:?]
+\tat com.destroystokyo.paper.event.executor.MethodHandleEventExecutor.execute(MethodHandleEventExecutor.java:48) ~[paper-api-1.21.11-R0.1-SNAPSHOT.jar:?]
+[19:07:02 WARN]: Can't keep up! Is the server overloaded? Running 5210ms or 104 ticks behind
+"""
+
+
+def watchdog(frame: str = "") -> str:
+    """What Paper writes when the server stood still: every line is an ERROR, and other lines stand in between."""
+    report = ["-" * 30, "The server has stopped responding! This is (probably) not a Paper bug.", "\t *Especially* if it looks like HTTP or MySQL operations are occurring", "Paper version: 1.21.11-133-55000b1 (MC: 1.21.11)",
+              "-" * 30, "Server thread dump (Look for plugins here before reporting to Paper!):", "-" * 30, "Current Thread: Server thread", "\tPID: 61 | Suspended: false | Native: false | State: RUNNABLE", "\tStack:",
+              *([frame] if frame else []), "\t\tnet.minecraft.server.MinecraftServer.runServer(MinecraftServer.java:1371)", "-" * 30, "Entire Thread Dump:", "-" * 30, "Current Thread: Thread-9", "\tStack:",
+              "\t\tCoreProtect-CE-25.0.jar//net.coreprotect.consumer.Consumer.run(Consumer.java:596)", "-" * 30]
+    lines = [f"[10:00:00] [Paper Watchdog Thread/ERROR]: {x}" for x in report]
+    return "\n".join([*lines[:8], "[10:00:00] [Server thread/INFO]: Stopping server", *lines[8:]])
+
+
 def titles(findings) -> str:
     return "\n".join(f"{f.level} {f.title} {f.what}" for f in findings)
 
@@ -106,6 +132,23 @@ class Table(unittest.TestCase):
             self.assertGreater(p["size"], 1000, ident)
             self.assertNotIn("/", p["file"], ident)
             self.assertLessEqual(set(p.get("needs", [])), set(DATA["plugins"]), ident)
+
+    def test_the_boss_plugins_are_there(self):
+        self.assertEqual(s.with_needs(DATA, [s.find_plugin(DATA, "BossStage")]), ["bettermodel", "bossstage"])
+        self.assertEqual(DATA["plugins"]["bettermodel"]["version"], DATA["plugins"]["bettermodel"]["pin"], "newer ones need Java 25")
+        for ident in ("bettermodel", "bossstage"):
+            self.assertIn("Java 21", DATA["plugins"][ident]["note"])
+        own = DATA["plugins"]["bossstage"]
+        file = ROOT / "site" / "downloads" / own["file"]
+        if file.is_file():                                              # only in the repository; after a new build: server_setup.py refresh
+            self.assertEqual("sha256:" + hashlib.sha256(file.read_bytes()).hexdigest(), own["hash"])
+            self.assertEqual(s.newest(own, DATA["minecraft"])["size"], own["size"])
+
+    def test_refresh_keeps_a_pinned_version(self):
+        version = lambda n: {"version_number": n, "version_type": "release", "files": [{"primary": True, "filename": f"a-{n}.jar", "size": 1, "url": "https://x/a", "hashes": {"sha512": "0"}}]}      # noqa: E731
+        with mock.patch.object(s, "ask", return_value=[version("3.0.0"), version("2.2.0")]):
+            self.assertEqual(s.newest(DATA["plugins"]["bettermodel"], "1.21.11")["version"], "2.2.0")
+            self.assertEqual(s.newest({"name": "A", "source": "modrinth:a"}, "1.21.11")["version"], "3.0.0")
 
     def test_kinds_have_one_plugin_per_job(self):
         for kind, k in DATA["kinds"].items():
@@ -224,6 +267,34 @@ class Files(unittest.TestCase):
         self.assertNotIn("--accept", "".join(scripts.values()))
         if os.name != "nt":
             self.assertEqual(subprocess.run(["sh", "-n"], input=scripts["start.sh"], text=True, capture_output=True).returncode, 0)
+        for name, text in scripts.items():
+            text.encode("ascii")                                        # a window shows it before it knows about other letters
+            self.assertNotRegex(text, r"@[A-Z]+@", name)
+        self.assertEqual(scripts["start.bat"].count("\n"), scripts["start.bat"].count("\r\n"))
+        self.assertNotIn("\r", scripts["start.sh"] + scripts["start.command"])
+        self.assertRegex(scripts["start.bat"], r"if %1 LSS 25 goto old\r\n.*--list-modules")                   # Windows refuses an old Java too, before the plugins break
+        self.assertIn('\r\nif exist "%~dp1..\\lib\\modules" for %%H in', scripts["start.bat"], "a stray java.exe in C:/Windows must not be copied with its folder")
+        self.assertIn("-ge 25 ", scripts["start.sh"])
+
+    @unittest.skipIf(os.name == "nt", "small shell scripts stand in for Java")
+    def test_the_java_that_is_new_enough_is_taken(self):
+        with tempfile.TemporaryDirectory() as t:
+            def java(place: str, version: str) -> str:
+                file = Path(t, place, "bin", "java")
+                file.parent.mkdir(parents=True)
+                file.write_text(f"#!/bin/sh\necho 'openjdk version \"{version}\"' >&2\n")
+                file.chmod(0o755)
+                return str(file)
+            old, new = java("home", "21.0.5"), java("path", "25.0.1")
+            with mock.patch.dict(os.environ, {"JAVA_HOME": str(Path(t, "home")), "PATH": str(Path(new).parent) + ":" + os.environ["PATH"]}):
+                self.assertEqual(s.java_for(Path(t), 25), new)
+                self.assertEqual(s.java_for(Path(t), 26), old, "nothing fits: the first one, so that its version can be told")
+                self.assertEqual(s.java_for(Path(t, "path").parent / "nothing"), old)
+
+    def test_vietnamese_words_in_a_pipe_of_windows(self):
+        run = subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "server_setup.py"), "plan", "sinh tồn cho 20 người"], capture_output=True, env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("người", run.stdout.decode("utf-8"))
 
     def test_make_refuses_a_foreign_folder(self):
         with tempfile.TemporaryDirectory() as t:
@@ -329,9 +400,81 @@ class Check(unittest.TestCase):
         log.write_text("[10:00:00 ERROR]: Unknown/missing dependency plugins: [Vault]. Please\n**** FAILED TO BIND TO PORT!\n[10:00:01 WARN]: Bob moved too quickly! 1,2,3\n")
         code, text = run("check", str(log))
         self.assertEqual(code, 1)
-        self.assertIn("(Vault)", text)
+        self.assertIn("[Vault]", text)
         self.assertIn("server-ip", text)
         self.assertIn("NOTE: moved too quickly", text)
+
+    def test_log_names_every_fault(self):
+        found = {f.kind: f for f in s.read_log(THREE_FAULTS)}
+        self.assertEqual({k: f.level for k, f in found.items()}, {
+            "Unknown/missing dependency plugins: [X]": "BREAKS", "Could not pass event E to X": "BREAKS", "Mythic": "BREAKS", "Can't keep up!": "NOTE"})
+        vault = found["Unknown/missing dependency plugins: [X]"]
+        self.assertIn("add vault", vault.todo)
+        self.assertIn("VaultUnlocked", vault.todo)
+        self.assertIn("ShopGUIPlus", vault.what)
+        self.assertEqual(vault.suspects, [], "the trace of another error is no evidence")
+        event = found["Could not pass event E to X"]
+        self.assertIn("PlayerJoinEvent to JoinTitle", event.title)
+        self.assertIn("settings of JoinTitle", event.todo)
+        self.assertEqual(event.suspects, ["com.example.jointitle.JoinListener.onJoin(JoinListener.java:41)"])
+        self.assertIn("damage", found["Mythic"].title)
+        self.assertIn("lord.yml", found["Mythic"].what)
+        self.assertEqual(found["Can't keep up!"].suspects, [])
+        for f in found.values():
+            self.assertNotRegex(f.title + f.what + f.todo, r"\b[XE]\b", "the real name stands there")
+
+    def test_log_start_error_chat_and_unknown_error(self):
+        text = "\n".join((
+            "[10:00:00 ERROR]: Error occurred while enabling Homes v2.1 (Is it up to date?)",
+            "java.lang.NoClassDefFoundError: com/x/Api", "\tat Homes-2.1.jar//me.a.homes.Homes.onEnable(Homes.java:20) ~[?:?]", "Caused by: java.lang.ClassNotFoundException: com.x.Api",
+            "[10:00:01 INFO]: <Bob> it says OutOfMemoryError, what now",
+            "[10:00:02 ERROR]: Something nobody knows", "java.lang.IllegalStateException: odd", "\tat Odd.jar//me.b.odd.Odd.run(Odd.java:7) ~[?:?]"))
+        found = {f.kind: f for f in s.read_log(text)}
+        self.assertIn("enabling Homes", found["Error occurred while enabling X"].title)
+        self.assertEqual(found["NoSuchMethodError, NoClassDefFoundError"].suspects, ["me.a.homes.Homes.onEnable(Homes.java:20)"])
+        self.assertNotIn("OutOfMemoryError", found)
+        self.assertEqual((found["Unknown error"].level, found["Unknown error"].suspects), ("RISK", ["me.b.odd.Odd.run(Odd.java:7)"]))
+        self.assertEqual(s.read_log("[10:00:00 INFO]: Done (3.1s)! For help, type \"help\""), [])
+
+    def test_log_names_the_java_a_plugin_needs(self):
+        found = s.read_log("[10:00:00 ERROR]: Could not load 'plugins/New.jar' in folder 'plugins'\njava.lang.UnsupportedClassVersionError: a/B has been compiled by a more recent version of the Java Runtime (class file version 69.0), this version only recognizes class file versions up to 65.0")
+        self.assertEqual(len(found), 1)
+        self.assertIn("needs Java 25", found[0].what)
+        self.assertIn("New.jar", found[0].what)
+
+    def test_lag_line_is_a_note_until_it_comes_often(self):
+        line = "[10:00:00 WARN]: Can't keep up! Is the server overloaded? Running 2500ms or 50 ticks behind\n"
+        self.assertEqual([f.level for f in s.read_log(line)], ["NOTE"])
+        self.assertEqual([f.level for f in s.read_log(line * s.OFTEN)], ["RISK"])
+
+    def test_first_start_on_a_busy_computer(self):
+        """The report of the watchdog is not counted line by line; a real error next to it still is."""
+        class Pretend:
+            process, lines = mock.Mock(returncode=0), []
+            wait, stop, type = (lambda *_: True), (lambda *_: True), (lambda *_: None)
+        s.write(self.folder / s.MARK, json.dumps({"plan": {"plugins": [], "heap_mb": 900}, "kept": {}, "first_start": True}))
+        s.write(self.folder / "eula.txt", "eula=true\n")
+        for more, errors in (("", "0 errors"), ("\n[10:00:03 ERROR]: Could not pass event A to B v1", "1 errors")):
+            Pretend.lines = ["[10:00:00 INFO]: Done (3.1s)!", *(watchdog() + more).splitlines()]
+            with mock.patch.object(s, "Server", lambda *_: Pretend()), mock.patch.object(s, "java_version", return_value=99), mock.patch.object(s, "java_for", return_value="java"), mock.patch.object(s.time, "sleep"):
+                code, text = run("start", str(self.folder), "--port", "1")
+            self.assertEqual(code, 1)
+            self.assertIn(errors, text)
+            self.assertIn("BAD this computer was too busy", text)
+            self.assertIn("run the same command again", text)
+            self.assertNotIn("PID", text)
+
+    def test_watchdog_report_is_one_finding(self):
+        busy = s.read_log(watchdog())
+        self.assertEqual(len(busy), 1, titles(busy))
+        self.assertIn("too busy", busy[0].what)
+        self.assertIn("try again", busy[0].todo)
+        self.assertEqual(busy[0].suspects, [], "CoreProtect only waits in its own thread")
+        guilty = s.read_log(watchdog("\t\tWarps-1.2.jar//me.c.warps.Db.load(Db.java:9)"))
+        self.assertEqual(guilty[0].suspects, ["me.c.warps.Db.load(Db.java:9)"])
+        self.assertIn("Warps", guilty[0].what)
+        rest, reports = s.split_reports((watchdog() + "\n[10:00:03 ERROR]: Could not pass event A to B v1").splitlines())
+        self.assertEqual((len(rest), len(reports)), (2, 1), "a real error after the report is still seen")
 
     def test_add_refuses_a_second_plugin_for_a_job(self):
         jar(self.plugins / "a.jar", "name: Lands\nversion: 2\nmain: a.Main\n")
