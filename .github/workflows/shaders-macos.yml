@@ -3,6 +3,7 @@ name: Shaders on macOS
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]                                                    # not for tags: those belong to the release workflows
     paths: ["data/core-shader-kit/**", "scripts/core_shader_*.py", ".github/workflows/shaders-macos.yml"]
 permissions:
   contents: read

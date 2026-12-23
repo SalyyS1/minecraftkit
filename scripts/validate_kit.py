@@ -277,6 +277,7 @@ ALLOWED_DIRECTORY_EXTENSIONS = {
 # scripts/install-global.ps1 keep the same list; tests/test_install_payload.py compares them.
 EXCLUDED_DIRECTORY_NAMES = {
     "dist", "npm", "bot", "bridge-plugin", "client-mod", "docker", "site", "showcase", "tests", "maintainers", "source-inventory.json",
+    "rbxkit",                                                           # the second kit of this repository: own folder, own package, own checks
     "node_modules", "__pycache__", ".pytest_cache",
     ".git", ".github", ".gitignore", ".gitattributes",
     "Dockerfile", "glama.json", "smithery.yaml", "server.json",

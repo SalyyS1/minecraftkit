@@ -4,6 +4,7 @@ name: Start files
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]                                                    # not for tags: those belong to the release workflows
     paths: ["scripts/mckit_ship.py", "scripts/server_setup.py", "tests/start_files_e2e.py", ".github/workflows/start-files.yml"]
 permissions:
   contents: read

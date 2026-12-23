@@ -17,7 +17,7 @@ import validate_kit  # noqa: E402
 
 MAX_INSTALLED_BYTES = 40_000_000
 MAX_INSTALLED_FILES = 500
-REPOSITORY_ONLY = {"tests", "site", "showcase", "maintainers", "web", "npm", "bot"}
+REPOSITORY_ONLY = {"tests", "site", "showcase", "maintainers", "web", "npm", "bot", "rbxkit"}
 
 
 def between(text: str, start: str, end: str) -> str:

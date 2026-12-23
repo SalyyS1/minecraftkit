@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { PACKAGE_DIRECTORY } from "../lib/constants.js";
 import {
+  newestRelease,
   computeCrc32,
   expandSafeArchive,
   installFromSourceRoot,
@@ -213,4 +214,11 @@ test("installFromSourceRoot performs verified transactional install and preserve
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+test("newestRelease ignores the second kit, drafts and older versions", () => {
+  const release = (tag_name, more = {}) => ({ tag_name, draft: false, prerelease: false, assets: [], ...more });
+  const list = [release("rbxkit-v9.0.0"), release("v14.2.0"), release("v9.9.9"), release("v14.10.1"), release("v99.0.0", { draft: true }), release("v98.0.0", { prerelease: true })];
+  assert.equal(newestRelease(list).tag_name, "v14.10.1");
+  assert.throws(() => newestRelease([release("rbxkit-v1.0.0")]), /No published MCKit release/);
 });

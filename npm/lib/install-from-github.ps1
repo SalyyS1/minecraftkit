@@ -177,6 +177,21 @@ function Read-ReleaseMetadata {
     return Invoke-RestMethod -Uri $ApiUri.AbsoluteUri -Headers $Headers -Method Get
 }
 
+function Select-NewestRelease {
+    # The repository also publishes a second kit, with tags like rbxkit-v1.0.0. Only vX.Y.Z is MCKit; the newest of those wins.
+    param([Parameter(Mandatory)]$Releases)
+    $mine = @(
+        $Releases | Where-Object {
+            $null -ne $_ -and -not [bool]$_.draft -and -not [bool]$_.prerelease -and
+            ([string]$_.tag_name) -cmatch '^v[0-9]+\.[0-9]+\.[0-9]+$'
+        }
+    )
+    if ($mine.Count -eq 0) {
+        throw 'No published MCKit release was found.'
+    }
+    return $mine | Sort-Object { [Version]([string]$_.tag_name).Substring(1) } -Descending | Select-Object -First 1
+}
+
 function Select-ReleaseAssets {
     param(
         [Parameter(Mandatory)]$Release,
@@ -579,7 +594,7 @@ $apiUrl = if ($Version) {
     "https://api.github.com/repos/$escapedOwner/$escapedRepository/releases/tags/v$Version"
 }
 else {
-    "https://api.github.com/repos/$escapedOwner/$escapedRepository/releases/latest"
+    "https://api.github.com/repos/$escapedOwner/$escapedRepository/releases?per_page=100"
 }
 $apiUri = Assert-GitHubHttpsUri -Value $apiUrl -Hosts @('api.github.com') -Label 'GitHub release API'
 $fixtureRoot = $null
@@ -594,6 +609,9 @@ if ($AllowTestSource) {
 $headers = Get-GitHubHeaders
 $assetHeaders = Get-PublicAssetHeaders -ApiHeaders $headers
 $release = Read-ReleaseMetadata -ApiUri $apiUri -Headers $headers -FixtureRoot $fixtureRoot
+if (-not $Version -and $release -is [array]) {
+    $release = Select-NewestRelease -Releases $release
+}
 $selection = Select-ReleaseAssets -Release $release -RequestedVersion $Version
 
 $temporaryParent = Get-FullPath ([IO.Path]::GetTempPath())

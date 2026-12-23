@@ -60,6 +60,7 @@ class GitHubBootstrapInstallerTests(unittest.TestCase):
         checksum: str | None = None,
         draft: bool = False,
         prerelease: bool = False,
+        others: list[dict] | None = None,
     ) -> Path:
         fixture = base / "release-fixture"
         fixture.mkdir()
@@ -93,7 +94,8 @@ class GitHubBootstrapInstallerTests(unittest.TestCase):
                 {"name": "minecraftkit-not-a-version.zip"},
             ],
         }
-        (fixture / "release.json").write_text(json.dumps(metadata), encoding="utf-8")
+        listed = metadata if others is None else [*others, metadata]         # GitHub answers with a list when no version is named
+        (fixture / "release.json").write_text(json.dumps(listed), encoding="utf-8")
         return fixture
 
     def run_installer(
@@ -182,10 +184,24 @@ class GitHubBootstrapInstallerTests(unittest.TestCase):
             self.assertEqual(marker.read_text(encoding="utf-8-sig"), "codex")
             self.assert_temp_clean(temp_root)
 
+    def test_a_release_of_the_second_kit_on_top_changes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            others = [
+                {"tag_name": "rbxkit-v9.0.0", "draft": False, "prerelease": False, "assets": [{"name": "rbxkit-9.0.0.zip", "size": 5}]},
+                {"tag_name": "v0.0.1", "draft": False, "prerelease": False, "assets": []},
+                {"tag_name": "v99.0.0", "draft": True, "prerelease": False, "assets": []},
+            ]
+            result, marker, temp_root = self.run_installer(base, self.make_fixture(base, others=others), target="codex")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(marker.read_text(encoding="utf-8-sig"), "codex")
+            self.assert_temp_clean(temp_root)
+
     def test_defaults_use_expected_repository_and_latest_release_api(self) -> None:
         script = INSTALLER.read_text(encoding="utf-8")
         self.assertIn("[string]$Repository = 'SalyyS1/minecraftkit'", script)
-        self.assertIn('releases/latest"', script)
+        self.assertIn('releases?per_page=100"', script)
+        self.assertNotIn("releases/latest", script)                          # "latest" may be a release of the second kit
         self.assertIn("[ValidateSet('codex', 'claude', 'both')]", script)
         self.assertIn("$MaximumArchiveBytes = 64MB", script)
         self.assertIn("$MaximumChecksumBytes = 64KB", script)

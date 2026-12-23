@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["rbxkit/**"]
   pull_request:
+    paths-ignore: ["rbxkit/**"]
   # Reused by release.yml so a release runs exactly the checks CI runs, against the release tag.
   workflow_call:
     inputs:

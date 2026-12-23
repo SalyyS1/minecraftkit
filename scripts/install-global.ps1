@@ -20,7 +20,7 @@ $LegacySkillName = 'minecraft-rpg-kit'
 # Never installed, at any depth. The same list is in scripts/validate_kit.py and npm/lib/posix-installer.js.
 $ExcludedNames = @(
     'dist', 'npm', 'bot', 'bridge-plugin', 'client-mod', 'docker', 'site', 'showcase', 'tests', 'maintainers',
-    'source-inventory.json', 'node_modules', '__pycache__', '.pytest_cache', '.git', '.github', '.gitignore',
+    'source-inventory.json', 'rbxkit', 'node_modules', '__pycache__', '.pytest_cache', '.git', '.github', '.gitignore',
     '.gitattributes', 'Dockerfile', 'glama.json', 'smithery.yaml', 'server.json'
 )
 $InstallCodex = $Target -eq 'codex' -or $Target -eq 'both'

@@ -34,6 +34,8 @@ concurrency:
 jobs:
   resolve:
     name: Resolve tag and verify versions
+    # The second kit of this repository has its own workflow and tags such as rbxkit-v1.0.0.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.tag.outputs.tag }}

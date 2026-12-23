@@ -48,6 +48,7 @@ const EXCLUDED_NAMES = new Set([
   "tests",
   "maintainers",
   "source-inventory.json",
+  "rbxkit",
   "node_modules",
   "__pycache__",
   ".pytest_cache",
@@ -206,6 +207,18 @@ function getBoundedAssetSize(asset, name, maxBytes) {
     throw new Error(`Release asset metadata exceeds the ${maxBytes} byte limit for ${name}.`);
   }
   return size;
+}
+
+/** The repository also publishes a second kit, with tags like rbxkit-v1.0.0. Only vX.Y.Z is MCKit; the newest of those wins. */
+export function newestRelease(releases) {
+  const parts = (item) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(item?.tag_name || ""))?.slice(1).map(Number);
+  const mine = releases.filter((item) => parts(item) && !item.draft && !item.prerelease);
+  if (mine.length === 0) throw new Error("No published MCKit release was found.");
+  return mine.reduce((best, item) => {
+    const [a, b] = [parts(item), parts(best)];
+    const at = a.findIndex((value, index) => value !== b[index]);
+    return at >= 0 && a[at] > b[at] ? item : best;
+  });
 }
 
 export function selectReleaseAssets(release, requestedVersion = null) {
@@ -986,7 +999,7 @@ export async function runPosixBootstrap({
   }
   const apiUrl = version
     ? `https://api.github.com/repos/${encodeURIComponent(repoParts[0])}/${encodeURIComponent(repoParts[1])}/releases/tags/v${version}`
-    : `https://api.github.com/repos/${encodeURIComponent(repoParts[0])}/${encodeURIComponent(repoParts[1])}/releases/latest`;
+    : `https://api.github.com/repos/${encodeURIComponent(repoParts[0])}/${encodeURIComponent(repoParts[1])}/releases?per_page=100`;
   assertGitHubHttpsUrl(apiUrl, new Set(["api.github.com"]), "GitHub release API");
 
   let fixtureRoot = null;
@@ -1019,6 +1032,7 @@ export async function runPosixBootstrap({
     release = JSON.parse(rawRelease.toString("utf8"));
   }
 
+  if (!version && Array.isArray(release)) release = newestRelease(release);
   const selection = selectReleaseAssets(release, version);
 
   async function obtainAsset(asset, name, expectedBytes, maxBytes, destination) {
