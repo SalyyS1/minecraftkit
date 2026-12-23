@@ -685,7 +685,7 @@ function Stage.new(plan: Plan?)
 			end
 			local words = mine.words
 			if words then
-				entry.text = { words = words.text, px = words.px, w = words.w, h = words.h, x = words.x, y = words.y, lines = words.lines, rgb = rgb(get(object, if words.hint then "PlaceholderColor3" else "TextColor3")), alpha = 1 - get(object, "TextTransparency"), room = words.room, scaled = get(object, "TextScaled"), wrapped = get(object, "TextWrapped"), cut = words.split and get(object, "TextScaled"), font = string.match(get(object, "FontFace").Family, "([^/]+)%.json$"), cap = words.cap }
+				entry.text = { words = words.text, px = words.px, w = words.w, h = words.h, x = words.x, y = words.y, lines = words.lines, rgb = rgb(get(object, if words.hint then "PlaceholderColor3" else "TextColor3")), alpha = 1 - get(object, "TextTransparency"), room = words.room, scaled = get(object, "TextScaled"), wrapped = get(object, "TextWrapped"), cut = words.split and get(object, "TextScaled"), font = string.match(get(object, "FontFace").Family, "([^/]+)%.json$"), cap = words.cap, dots = words.dots }
 			end
 			table.insert(list, entry)
 			for _, kid in mine.kids do

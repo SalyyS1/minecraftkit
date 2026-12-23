@@ -14,7 +14,9 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Basic = require("./Basic")
+local Drawn = require("./Drawn")
 local Core = require("./Core")
+local Icons = require("../Icons")
 local Skins = require("./Skin")
 
 local make, move = Core.make, Core.move
@@ -25,9 +27,11 @@ export type Window = {
 	name: string,
 	title: string,
 	icon: string?,
-	width: number?, -- units, 600; on small screens it takes what is there
-	height: number?, -- 330
-	grow: boolean?, -- for lists: up to half as high again where the screen has room, so that more of it is seen
+	width: number?, -- units, 817; on small screens it takes what is there. A small window (a question, a few settings) has 492
+	height: number?, -- 328
+	grow: boolean?, -- for lists: up to a third higher where the screen has room, so that more of it is seen
+	money: { key: string?, icon: string, value: number? }?, -- what the player owns, in the head beside the cross
+	head: ((any) -> { GuiObject })?, -- other things for that place: a clock, "12 of 40"; it gets { text, ground }, the colours there
 	body: (Frame) -> (), -- fills the window, called once, when it opens for the first time
 	opened: (() -> ())?,
 	closed: (() -> ())?,
@@ -39,6 +43,7 @@ export type Window = {
 
 type Entry = { plan: Window, frame: Frame?, body: Frame?, units: Vector2? }
 
+local WIDE, HIGH = 817, 328
 local QUIET = 300 -- seconds after joining in which nothing opens by itself
 local windows: { [string]: Entry } = {}
 local open: { string } = {} -- the last one is seen
@@ -46,6 +51,8 @@ local joined, asked = os.clock(), -100
 local waiting: (string) -> () = function() end
 
 function Windows.reset()
+	Core.busy("window", false)
+	Core.busy("question", false)
 	table.clear(windows)
 	table.clear(open)
 	joined, asked = os.clock(), -100
@@ -78,7 +85,7 @@ local function veil(): TextButton
 end
 
 local function fit(entry: Entry)
-	local frame, plan, units = entry.frame, entry.plan, Core.device.units
+	local frame, plan, units = entry.frame, entry.plan, Core.device.room
 	if frame and plan.bare then
 		frame.Size, frame.Position = UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5)
 		if entry.body and entry.units ~= units then
@@ -87,13 +94,33 @@ local function fit(entry: Entry)
 			plan.body(entry.body)
 		end
 	elseif frame then
-		local high = plan.height or 330
+		local high = plan.height or HIGH
 		if plan.grow then
-			high = math.clamp(units.Y * 0.74, high, high * 1.5)
+			high = math.clamp(units.Y * 0.7, high, high * 1.32)
 		end
-		frame.Size = UDim2.fromOffset(math.min(plan.width or 600, units.X - 32), math.min(high, units.Y - 28))
-		frame.Position = UDim2.new(0.5, 0, 0.5, if Core.device.small then 5 else 0)
+		high = math.min(high, units.Y - 14)
+		frame.Size = UDim2.fromOffset(math.min(plan.width or WIDE, units.X - 30), high)
+		-- a large window on a phone hangs from the top, so that the lower rim keeps the most air
+		frame.Position = if Core.device.small and high > 290 then UDim2.new(0.5, 0, 0, math.min(8, (units.Y - high) / 2) + high / 2) else UDim2.fromScale(0.5, 0.5)
 	end
+end
+
+-- The order that every window of every style shares: the title at the upper left, what one owns and the cross at the upper right, the
+-- content below with the same margin on all sides. The skin only says of what the window is made.
+function Windows.furnish(frame: Frame, title: string, icon: string?, close: (() -> ())?, more: ((any) -> { GuiObject })?): Frame
+	local look = Skins.now().window(frame, title, icon)
+	local body = Core.box(nil, nil, { Name = "Content", Position = UDim2.fromOffset(Core.IN, Core.HEAD + 12), Size = UDim2.new(1, -2 * Core.IN, 1, -Core.HEAD - 12 - Core.IN), ZIndex = 3, Parent = frame })
+	local list = if more then more(look.head) else {}
+	if #list > 0 then
+		Core.box(nil, Core.HEAD, { Name = "Head", ZIndex = 6, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if close then -55 else -16, 0, -2), Size = UDim2.new(0, 300, 0, Core.HEAD), Parent = frame }, { Core.list("across", 12, "center", "end"), list })
+	end
+	if close then
+		local cross = Basic.iconButton({ icon = "cross", kind = "plain", size = 40, reach = true, name = "Close", sound = "", press = close })
+		cross.AnchorPoint, cross.Position, cross.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -26, 0, 26), 7
+		cross.SelectionOrder = 100 -- the controller starts at the content, not at the cross
+		cross.Parent = frame
+	end
+	return body
 end
 
 local function construct(entry: Entry): Frame
@@ -114,19 +141,18 @@ local function construct(entry: Entry): Frame
 	end
 	-- clicks beside the buttons of a window must not reach the veil behind it
 	make("TextButton", { Name = "Blocker", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Selectable = false, ZIndex = 0, Parent = frame })
-	local look = Skins.now().window(frame, plan.title, plan.icon)
-	look.body.ZIndex = 3
-	entry.body = look.body
-	if not plan.fixed then
-		local close = Basic.iconButton({ icon = "cross", kind = look.close.kind, size = 44, reach = true, name = "Close", sound = "", press = function()
-			Windows.close(plan.name)
-		end })
-		local anchor, more = look.close.anchor, (close.Size.X.Offset - 44) / 2 -- the button reaches further than its picture
-		close.AnchorPoint, close.Position, close.ZIndex = anchor, look.close.at + UDim2.fromOffset(more * (2 * anchor.X - 1), more * (2 * anchor.Y - 1)), 7
-		close.SelectionOrder = 100 -- the controller starts at the content, not at the cross
-		close.Parent = frame
-	end
-	plan.body(look.body)
+	local body = Windows.furnish(frame, plan.title, plan.icon, if plan.fixed then nil else function()
+		Windows.close(plan.name)
+	end, function(ground)
+		local list = if plan.head then plan.head(ground) else {}
+		local money = plan.money
+		if money then
+			table.insert(list, Basic.counter({ icon = money.icon, key = money.key, value = money.value, name = "Money", size = 32, plain = ground.text, on = ground.ground }))
+		end
+		return list
+	end)
+	entry.body = body
+	plan.body(body)
 	return frame
 end
 
@@ -140,6 +166,7 @@ local function show(name: string, fresh: boolean)
 	move(shade, { BackgroundTransparency = Core.style.shape.veil or 0.45 }, "soft")
 	Core.layer("Hud").Enabled = not Core.device.small
 	Core.layer("Bar").Enabled = not Core.device.small
+	Core.busy("window", true)
 	if fresh then
 		local enter = Core.scaleOf(frame)
 		local rest = frame.Position
@@ -237,6 +264,7 @@ function Windows.close(name: string?)
 		shade.Visible, shade.BackgroundTransparency = false, 1
 		Core.layer("Hud").Enabled = true
 		Core.layer("Bar").Enabled = true
+		Core.busy("window", false)
 		GuiService.SelectedObject = nil
 	end
 end
@@ -253,11 +281,14 @@ end
 
 export type Ask = {
 	title: string,
+	first: string?, -- one line in large letters above the text: what the answer means
 	text: string,
 	yes: string?, -- the verb: "Sell it", not "Yes"
 	no: string?,
-	icon: string?,
+	icon: string?, -- what it is about; or `thing`: { picture, model, icon }, the thing itself
+	thing: any?,
 	danger: boolean?, -- the yes takes something away: it turns red and must be held
+	only: boolean?, -- there is no other way (no connection): one button, no cross
 	done: ((boolean) -> ())?,
 }
 
@@ -273,15 +304,19 @@ function Windows.ask(o: Ask)
 	end
 	local before = GuiService.SelectedObject
 	local shade = make("TextButton", { Name = "Overlay", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 400, 1, 400), BackgroundColor3 = "veil", BackgroundTransparency = 0.4, Selectable = false, Parent = layer })
-	local width = math.min(390, Core.device.units.X - 40)
-	local frame = make("Frame", { Name = "Dialog", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 8), Size = UDim2.fromOffset(width, 214), BackgroundTransparency = 1, SelectionGroup = true, Parent = layer }, { make("UIScale", {}) })
-	local look = Skins.now().window(frame, o.title, o.icon)
-	look.body.ZIndex = 3
+	local width = math.min(492, Core.device.room.X - 40)
+	local side = 92
+	-- how many lines the words will take is only known roughly, so the window is a little too high rather than too low
+	local lines = math.clamp(math.ceil((utf8.len(o.text) or 0) * 8.6 / (width - 3 * Core.IN - side - 8)), 1, 5)
+	local high = Core.HEAD + 12 + math.max(side + 8, (if o.first then 28 else 0) + lines * 21 + 8) + Core.GAP + 57 + Core.IN
+	local frame = make("Frame", { Name = "Dialog", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(width, high), BackgroundTransparency = 1, SelectionGroup = true, Parent = layer }, { make("UIScale", {}) })
+	make("TextButton", { Name = "Blocker", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Selectable = false, ZIndex = 0, Parent = frame })
 	local answered = false
 	local function answer(is: boolean)
 		if not answered then
 			answered = true
 			pending = function() end
+			Core.busy("question", false)
 			shade:Destroy()
 			frame:Destroy()
 			GuiService.SelectedObject = before
@@ -291,15 +326,28 @@ function Windows.ask(o: Ask)
 		end
 	end
 	pending = answer
-	local yes = if o.danger
-		then Basic.hold({ text = o.yes or "Yes", done = function() answer(true) end, width = width / 2 - 26 })
-		else Basic.button({ text = o.yes or "Yes", kind = "good", width = width / 2 - 26, press = function() answer(true) end, name = "Yes" })
-	yes.LayoutOrder = 2
-	local no = Basic.button({ text = o.no or "No", kind = "plain", width = width / 2 - 26, press = function() answer(false) end, name = "No", order = 1 })
-	Basic.text(o.text, { size = "lead", wrap = true, align = "center" }).Parent = Core.box(nil, nil, { Size = UDim2.new(1, 0, 1, -56), Parent = look.body }, { Core.list("down", 0, "center", "center") })
-	Core.box(nil, Core.least() + 4, { Name = "Buttons", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Parent = look.body }, { Core.list("across", 14, "center", "center"), no, yes })
-	shade.Activated:Connect(function()
+	local body = Windows.furnish(frame, o.title, o.icon, if o.only then nil else function()
 		answer(false)
+	end)
+	local seat = Core.box(side, side, { Name = "Picture", Position = UDim2.fromOffset(2, 2), BackgroundColor3 = "portrait", BackgroundTransparency = 0, Parent = body })
+	Skins.now().face(seat)
+	Drawn.thing(seat, o.thing or { icon = o.icon or "question" }, 0, 0, side, { share = 0.66 })
+	local words = Core.box(nil, nil, { Name = "Words", Position = UDim2.fromOffset(side + 16, 0), Size = UDim2.new(1, -side - 16, 1, -57 - Core.GAP), Parent = body }, {
+		Core.list("down", 4, "start", "center"), if o.first then Basic.text(o.first, { name = "First", size = "lead", strong = true, wrap = true }) else nil, Basic.text(o.text, { name = "Text", size = "text", wrap = true }),
+	})
+	words.LayoutOrder = 1
+	local wide = math.min(212, (width - 2 * Core.IN - Core.GAP) * 0.6)
+	local yes = if o.danger
+		then Basic.hold({ text = o.yes or "Yes", done = function() answer(true) end, width = wide, height = 57 })
+		else Basic.button({ text = o.yes or "Yes", kind = "good", width = wide, height = 57, press = function() answer(true) end, name = "Yes" })
+	yes.LayoutOrder = 2
+	local no = if o.only then nil else Basic.button({ text = o.no or "No", kind = "plain", width = math.min(140, width - 2 * Core.IN - Core.GAP - wide), height = 57, press = function() answer(false) end, name = "No", order = 1 })
+	Core.box(nil, 57, { Name = "Buttons", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Parent = body }, { Core.list("across", Core.GAP, "center", "end"), no, yes })
+	Core.busy("question", true)
+	shade.Activated:Connect(function()
+		if not o.only then
+			answer(false)
+		end
 	end)
 	local enter = Core.scaleOf(frame)
 	if not Core.device.calm then
@@ -329,15 +377,11 @@ end
 
 --------------------------------------------------------------------------------------------------- short messages
 
+-- the colour lies on the sign alone; what the message says stands in its words
 local TOAST = {
-	info = { "second", "info" }, good = { "good", "check" }, bad = { "bad", "alert" }, gain = { "gold", "star" },
+	info = { "soft", "info" }, good = { "good", "check" }, bad = { "bad", "alert" }, gain = { "gold", "star" },
 } :: { [string]: { string } }
 local shown: { { frame: Frame, words: string } } = {}
-
--- A ground on which words without an outline can be read.
-local function sure(ground: Color3): Color3
-	return if Core.style.icons.line or Core.contrast(ground, Core.on(ground)) >= 4.6 then ground else Core.deepen(ground)
-end
 
 local function toastColumn(): Frame
 	local layer = Core.layer("Notes")
@@ -347,7 +391,7 @@ end
 
 -- One line, at most three at a time (two on a phone), gone after three seconds. kind: "info", "good", "bad", "gain" or the name of an icon.
 function Windows.toast(words: string, kind: string?)
-	local plan = TOAST[kind or "info"] or { "second", kind :: string }
+	local plan = TOAST[kind or "info"] or { "", kind :: string }
 	for _, old in shown do
 		if old.words == words then
 			Core.pop(old.frame, 0.08) -- the same message again only nods
@@ -360,12 +404,15 @@ function Windows.toast(words: string, kind: string?)
 			oldest.frame:Destroy()
 		end
 	end
-	local ground = sure(Core.color(plan[1]))
 	local frame: Frame = make("Frame", { Name = "Notification", Size = UDim2.fromOffset(0, 40), AutomaticSize = Enum.AutomaticSize.X })
-	local look = Skins.now().banner(frame, ground)
-	local label = Basic.text(words, { name = "Label", size = "lead", strong = true, color = look.text, outline = look.outline })
+	local look = Skins.now().banner(frame, Core.color("card"))
+	local room = math.min(440, Core.device.units.X - 80)
+	local label = Basic.text(words, { name = "Label", size = "text", strong = true, color = look.text, outline = look.outline })
+	label.AutomaticSize, label.Size = Enum.AutomaticSize.X, UDim2.fromOffset(0, 38)
+	Core.squeeze(label, room, Core.textSize("small"))
+	local sign = if plan[1] ~= "" then Core.legible(plan[1], look.ground, 3.2) else nil
 	make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 3, Parent = frame }, {
-		Core.list("across", 9), Core.pad(0, 18, 0, 13), Basic.icon(plan[2], 24, look.sign or look.text, (look.sign or look.text):Lerp(look.ground or ground, 0.5)), label,
+		Core.list("across", 9), Core.pad(0, 16, 0, 12), if sign then Icons.draw(plan[2], 22, sign, look.ground) else Basic.icon(plan[2], 24), label,
 	})
 	local column = toastColumn()
 	local banner = Core.layer("Notes"):FindFirstChild("Banner") :: Frame?
@@ -392,16 +439,15 @@ function Windows.banner(o: Banner)
 	if old then
 		old:Destroy()
 	end
-	local ground = sure(Core.color(if o.kind == "good" then "good" elseif o.kind == "bad" then "bad" elseif o.kind == "gold" then "gold" else "main"))
-	local frame = make("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, math.floor(Core.device.units.Y * 0.27)), Size = UDim2.fromOffset(0, if o.text then 92 else 68), AutomaticSize = Enum.AutomaticSize.X, Parent = layer })
+	local frame = make("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, math.floor(Core.device.units.Y * 0.27)), Size = UDim2.fromOffset(0, if o.text then 94 else 64), AutomaticSize = Enum.AutomaticSize.X, Parent = layer })
 	local toasts = layer:FindFirstChild("List") :: Frame?
 	if toasts then
 		toasts.Position = UDim2.new(0.5, 0, 0, frame.Position.Y.Offset + frame.Size.Y.Offset / 2 + 10)
 	end
-	local look = Skins.now().banner(frame, ground)
+	local look = Skins.now().banner(frame, Core.color("main"), true)
 	make("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 3, Parent = frame }, {
-		Core.list("down", 0, "center", "center"), Core.pad(4, 44), make("UISizeConstraint", { MinSize = Vector2.new(260, 0) }),
-		Basic.text(o.title, { voice = "title", size = "big", color = look.text, outline = look.outline, align = "center" }),
+		Core.list("down", 0, "center", "center"), Core.pad(2, 40), make("UISizeConstraint", { MinSize = Vector2.new(260, 0) }),
+		Basic.text(o.title, { voice = "title", size = "big", strong = true, color = look.text, outline = look.outline, align = "center" }),
 		if o.text then Basic.text(o.text, { size = "lead", strong = true, color = look.text, outline = look.outline, align = "center" }) else nil,
 	})
 	Core.pop(frame, 0.5)
@@ -413,7 +459,7 @@ end
 -- 3, 2, 1, go. ends is server time, so all players see the same number.
 function Windows.countdown(ends: number, words: string?, done: (() -> ())?)
 	local layer = Core.layer("Notes")
-	local label = Basic.text("", { name = "Countdown", voice = "number", size = 96, color = "light", outline = "ink", align = "center", raw = true })
+	local label = Basic.text("", { name = "Countdown", voice = "number", size = 84, color = "light", outline = "ink", align = "center", raw = true })
 	label.AnchorPoint, label.Position, label.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.36), layer
 	task.spawn(function()
 		local last = -1
@@ -457,12 +503,12 @@ function Windows.start()
 			GuiService:Select(windows[open[#open]].frame :: Frame)
 		end
 	end)
-	-- the frame that shows where the controller stands, in the look of the style
+	-- the frame that shows where the controller stands: light inside dark, so it is seen on every ground
 	local players = game:GetService("Players")
 	local gui = players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if gui then
 		gui.SelectionImageObject = make("Frame", { Name = "SelectionImage", Size = UDim2.new(1, 8, 1, 8), Position = UDim2.fromOffset(-4, -4), BackgroundTransparency = 1 }, {
-			Core.corner(Core.style.shape.corner), Core.stroke("gold", 4), Core.stroke("ink", 1.5, "Inner"),
+			Core.corner(Core.style.shape.corner), Core.stroke("ink", 6), Core.stroke("light", 3.5), Core.stroke("ink", 1.5, "Inner"),
 		})
 	end
 end

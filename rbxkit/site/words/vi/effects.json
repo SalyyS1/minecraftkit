@@ -1,0 +1,1354 @@
+{
+ "danger-zone name": [
+  "fd8b8dae",
+  "Vùng nguy hiểm"
+ ],
+ "danger-zone see": [
+  "87d06ecf",
+  "vạch đỏ nằm đúng mép vùng trúng đòn, hình tròn bên trong đầy dần; đầy là đòn giáng xuống"
+ ],
+ "danger-zone use": [
+  "bc3b11c2",
+  "trước mỗi cú đánh, quả bom hay cú giậm có thể gây sát thương"
+ ],
+ "explosion name": [
+  "ca6482a4",
+  "Vụ nổ"
+ ],
+ "explosion see": [
+  "118c995a",
+  "chớp trắng, quả cầu lửa nguội dần thành đỏ sẫm, vòng sóng lan tới đúng mép vùng nổ, tia lửa, khói, vết cháy còn lại trên đất"
+ ],
+ "explosion use": [
+  "0429b876",
+  "bom, thùng nổ, tên lửa, mìn"
+ ],
+ "slash name": [
+  "8008378f",
+  "Chém kiếm"
+ ],
+ "slash see": [
+  "76ef720c",
+  "một vệt lưỡi liềm dày, sau nó là vệt tối cùng hình, năm tia lửa ở chỗ lưỡi kiếm dừng"
+ ],
+ "slash use": [
+  "da447c02",
+  "mỗi cú vung kiếm, móng vuốt, rìu"
+ ],
+ "hit name": [
+  "8a043f55",
+  "Trúng đòn"
+ ],
+ "hit see": [
+  "890e8ed8",
+  "người lóe trắng, một vòng nhỏ, mười tia lửa văng ra theo hướng đòn đánh"
+ ],
+ "hit use": [
+  "d1e7a4a2",
+  "kiếm, nắm đấm hoặc mũi tên trúng người"
+ ],
+ "slam name": [
+  "c37117b1",
+  "Nện đất"
+ ],
+ "slam see": [
+  "7bdefcf1",
+  "đất nứt ngay và vết nứt còn lại, đá nảy lên, vòng bụi chạy ra ngoài"
+ ],
+ "slam use": [
+  "e0f5cd8e",
+  "boss đáp mạnh xuống đất, búa nện, giậm chân"
+ ],
+ "lightning name": [
+  "191d8184",
+  "Sét đánh"
+ ],
+ "lightning see": [
+  "c18e811c",
+  "tia sét từ trên cao, tối đi trong chớp mắt, tia thứ hai, một vòng sóng, vết cháy"
+ ],
+ "lightning use": [
+  "f60ce2f7",
+  "phép sấm sét, bẫy, thời tiết"
+ ],
+ "ice-burst name": [
+  "54de9251",
+  "Băng trồi"
+ ],
+ "ice-burst see": [
+  "edbe20fc",
+  "tinh thể băng đâm lên từ đất, đứng yên rồi vỡ thành mảnh nhọn"
+ ],
+ "ice-burst use": [
+  "61769ce9",
+  "phép băng, bẫy băng"
+ ],
+ "freeze name": [
+  "8fdac69c",
+  "Đóng băng"
+ ],
+ "freeze see": [
+  "46ae581a",
+  "người chuyển xanh băng trong khối băng trong suốt, hơi lạnh chìm xuống, cuối cùng khối băng vỡ tung"
+ ],
+ "freeze use": [
+  "8ddfd644",
+  "người không cử động được: mũi tên băng, trụ băng, trò đuổi bắt đóng băng"
+ ],
+ "burn name": [
+  "16b56720",
+  "Bốc cháy"
+ ],
+ "burn see": [
+  "75b88e0e",
+  "lửa leo lên người, tàn lửa bay lên, ánh sáng ấm hắt xuống đất"
+ ],
+ "burn use": [
+  "2cda8530",
+  "người, thùng gỗ hoặc một phần ngôi nhà đang cháy"
+ ],
+ "poison name": [
+  "6dc21afe",
+  "Trúng độc"
+ ],
+ "poison see": [
+  "96d393f4",
+  "bong bóng xanh lá nổi lên từ người rồi vỡ, làn khói xanh mờ quanh đầu"
+ ],
+ "poison use": [
+  "948d02e0",
+  "người đang mất máu từng chút một"
+ ],
+ "poison-cloud name": [
+  "303b8f0e",
+  "Mây độc"
+ ],
+ "poison-cloud see": [
+  "912c0b0c",
+  "vạch sáng nằm đúng mép vùng độc, khói xanh lá cuộn chậm, bong bóng; kéo dài vài giây và cho thấy chỗ không nên đứng"
+ ],
+ "poison-cloud use": [
+  "e84ab7d2",
+  "bẫy khí độc, bình thuốc phù thủy, boss đầm lầy"
+ ],
+ "heal name": [
+  "421acf13",
+  "Hồi máu"
+ ],
+ "heal see": [
+  "6e1acd14",
+  "dấu cộng xanh lá bay lên quanh người, vòng sáng dịu dưới chân"
+ ],
+ "heal use": [
+  "afdbc302",
+  "bình máu, người hồi máu, chỗ nghỉ"
+ ],
+ "revive name": [
+  "c1030b23",
+  "Hồi sinh"
+ ],
+ "revive see": [
+  "caa9463f",
+  "cột sáng từ trên xuống, một vòng sáng, các ký hiệu bay lên, người hiện dần ra từ màu trắng"
+ ],
+ "revive use": [
+  "a5848d54",
+  "người chơi đứng dậy lần nữa, cơ hội thứ hai do mua hoặc được tặng"
+ ],
+ "shield name": [
+  "480d4be7",
+  "Khiên"
+ ],
+ "shield see": [
+  "59360258",
+  "quả cầu bật ra bao quanh người và giữ nguyên; khi hết thì vỡ thành từng mảnh"
+ ],
+ "shield use": [
+  "1c1351b6",
+  "bảo vệ trong một khoảng thời gian: đồ tăng sức mạnh, mấy giây an toàn sau khi spawn"
+ ],
+ "shield-hit name": [
+  "198079d5",
+  "Khiên trúng đòn"
+ ],
+ "shield-hit see": [
+  "0d364ddf",
+  "mặt khiên gợn sóng ở chỗ trúng đòn, sáu tia lửa"
+ ],
+ "shield-hit use": [
+  "1211a8d3",
+  "đòn không gây sát thương, đỡ được, gạt được"
+ ],
+ "charge name": [
+  "ff4c7d66",
+  "Tụ lực"
+ ],
+ "charge see": [
+  "c23f2026",
+  "các vòng sáng thu về chân, càng lúc càng nhanh, hạt sáng hút vào người, một ngôi sao lóe lên báo đã sẵn sàng"
+ ],
+ "charge use": [
+  "cf2dcff8",
+  "đang chuẩn bị đòn mạnh, giữ nút"
+ ],
+ "blink name": [
+  "a37430e2",
+  "Tốc biến"
+ ],
+ "blink see": [
+  "0fd7b72c",
+  "người hóa thành ánh sáng và co lại thành một đường, một sợi sáng chỉ hướng đi, rồi người hiện ra ở chỗ mới"
+ ],
+ "blink use": [
+  "9e0d6dd4",
+  "dịch chuyển một đoạn ngắn, né đòn, ninja"
+ ],
+ "teleport name": [
+  "e68b3b94",
+  "Dịch chuyển"
+ ],
+ "teleport see": [
+  "4db145ed",
+  "các vòng sáng dâng lên quanh người, cột sáng mở ra, người trắng xóa rồi biến mất"
+ ],
+ "teleport use": [
+  "ea09ea22",
+  "rời đi và tới nơi: từ sảnh vào trận, checkpoint, nút về nhà; bật ở cả hai nơi"
+ ],
+ "laser name": [
+  "94117223",
+  "Tia laser"
+ ],
+ "laser see": [
+  "c43cf6dd",
+  "một đường mảnh, mở rộng ra, sóng chạy dọc theo tia, tia lửa và khói ở đầu tia, rồi khép lại"
+ ],
+ "laser use": [
+  "70d401ec",
+  "tia của boss, cổng laser, vũ khí viễn tưởng đốt trong một giây"
+ ],
+ "shot name": [
+  "068ce7be",
+  "Phát bắn"
+ ],
+ "shot see": [
+  "7345daf8",
+  "ngôi sao ở nòng súng trong ba khung hình, một đường mảnh, mảnh vụn và bụi văng từ tường, vết đen còn lại một lúc"
+ ],
+ "shot use": [
+  "cae5f849",
+  "súng lục, súng trường, súng năng lượng; từ nòng súng đến điểm trúng"
+ ],
+ "tower-shot name": [
+  "5f0f3bf0",
+  "Trụ bắn"
+ ],
+ "tower-shot see": [
+  "b86ad6db",
+  "khói ở nòng, viên đạn bay vòng cung kéo theo vệt mảnh, nổ nhỏ ở chỗ rơi"
+ ],
+ "tower-shot use": [
+  "1596ad87",
+  "game thủ thành: đại bác, súng cối, máy bắn đá; từ trụ đến kẻ địch"
+ ],
+ "fire-ball name": [
+  "cc173df6",
+  "Cầu lửa"
+ ],
+ "fire-ball see": [
+  "13ca53c7",
+  "quả cầu rực sáng kéo đuôi lửa bay đi, nổ nhỏ, khói, vết cháy"
+ ],
+ "fire-ball use": [
+  "7b3e87f0",
+  "phép lửa, rồng, trụ lửa; từ bàn tay đến mục tiêu"
+ ],
+ "puff name": [
+  "c653003b",
+  "Bụp khói"
+ ],
+ "puff see": [
+  "a375cbc6",
+  "cụm khói mềm cùng màu với vật, vài mảnh vụn, một giây là tan"
+ ],
+ "puff use": [
+  "811a967b",
+  "có gì đó xuất hiện hoặc biến mất: hạ kẻ địch, đặt đồ, gọi pet"
+ ],
+ "coin name": [
+  "ae901d1d",
+  "Nhặt xu"
+ ],
+ "coin see": [
+  "b76f983b",
+  "một cụm sáng ấm, sáu ngôi sao vàng bay lên và nháy một lần trước khi tắt"
+ ],
+ "coin use": [
+  "3a40586a",
+  "xu, đá quý, đồ ăn, sao"
+ ],
+ "coin-magnet name": [
+  "ddd09341",
+  "Hút xu"
+ ],
+ "coin-magnet see": [
+  "37bfd10f",
+  "mảnh vàng từ khắp nơi bay vào người, một vòng sáng khép lại và một ngôi sao nháy lên"
+ ],
+ "coin-magnet use": [
+  "d5447fb6",
+  "nhặt tất cả, nam châm, bán cả túi đầy"
+ ],
+ "buy name": [
+  "c67941a4",
+  "Đã mua"
+ ],
+ "buy see": [
+  "0a6b5090",
+  "một vòng sáng, xu cùng giấy vụn xanh lá và vàng bật lên từ món đồ"
+ ],
+ "buy use": [
+  "f34a4d98",
+  "shop, nâng cấp, mở khóa, bán"
+ ],
+ "level-up name": [
+  "46538b55",
+  "Lên cấp"
+ ],
+ "level-up see": [
+  "6766e179",
+  "cột sáng ở chỗ người chơi, hai vòng sáng trên đất, sao bay lên"
+ ],
+ "level-up use": [
+  "bbfbc326",
+  "lên cấp, hạng mới, rebirth, tiến hóa"
+ ],
+ "reveal name": [
+  "f6192a3e",
+  "Ra đồ hiếm"
+ ],
+ "reveal see": [
+  "51e3f271",
+  "tia sáng xoay sau món đồ, chớp trắng, vòng sáng, pháo giấy, sao rơi chậm"
+ ],
+ "reveal use": [
+  "6a9b4aff",
+  "chính món đồ hiếm: pet huyền thoại, con cá xịn nhất, món đầu tiên của loại đó; chỉ dùng khi tỉ lệ dưới một phần trăm"
+ ],
+ "egg name": [
+  "dc2cc63a",
+  "Trứng nở"
+ ],
+ "egg see": [
+  "31675535",
+  "vỏ vỡ thành những mảnh cong, ánh sáng lọt ra, bụp khói, vài ngôi sao"
+ ],
+ "egg use": [
+  "41f6bb40",
+  "ấp trứng, viên nang, khối bí ẩn; lắc món đồ trước bằng Feel.wobble"
+ ],
+ "chest name": [
+  "b3847c81",
+  "Mở rương"
+ ],
+ "chest see": [
+  "8647a43b",
+  "ánh sáng ấm hắt lên từ nắp rương mở, mảnh vàng nhảy ra, bụi ở bản lề"
+ ],
+ "chest use": [
+  "0120e9eb",
+  "kho báu, quà hằng ngày, thùng có đồ"
+ ],
+ "win name": [
+  "b980a145",
+  "Thắng"
+ ],
+ "win see": [
+  "816be75c",
+  "giấy ba màu bắn lên ở hai bên rồi rơi chậm, sao nổ tung, kim tuyến vàng"
+ ],
+ "win use": [
+  "b988c771",
+  "thắng ván, xong màn cuối, hạng nhất; bật ở chỗ người chơi hoặc bục nhận giải"
+ ],
+ "lose name": [
+  "bd4d69ec",
+  "Thua"
+ ],
+ "lose see": [
+  "226831e8",
+  "vòng xám thu vào, mảnh tối rơi xuống, đám khói thấp dưới chân"
+ ],
+ "lose use": [
+  "a1d0fd72",
+  "thua ván, bị loại, hết mạng; cố ý làm nhẹ nhàng"
+ ],
+ "round-start name": [
+  "68989aa7",
+  "Bắt đầu ván"
+ ],
+ "round-start see": [
+  "de3d5e46",
+  "vòng rộng lướt nhanh trên mặt đất, các vệt sáng ngắn bật lên dọc theo vòng, một lần chớp trắng"
+ ],
+ "round-start use": [
+  "330446d6",
+  "xuất phát: cuộc đua bắt đầu, cửa mở, một đợt quái tới"
+ ],
+ "checkpoint name": [
+  "ee325afd",
+  "Checkpoint"
+ ],
+ "checkpoint see": [
+  "7b332c08",
+  "làn sóng xanh lá tỏa ra từ lá cờ, sao nhỏ bay lên xung quanh"
+ ],
+ "checkpoint use": [
+  "809de0fe",
+  "đã lưu màn, tới cờ, xong một bước nhiệm vụ"
+ ],
+ "glint name": [
+  "c846ccfa",
+  "Lấp lánh"
+ ],
+ "glint see": [
+  "c4ca7bf8",
+  "từng ngôi sao nhỏ lần lượt nháy lên quanh món đồ"
+ ],
+ "glint use": [
+  "0bbaf739",
+  "bật liên tục trên xu, đồ nhiệm vụ, chìa khóa, mọi thứ có thể nhặt"
+ ],
+ "here name": [
+  "a1e22e8d",
+  "Lối này"
+ ],
+ "here see": [
+  "e5a9045f",
+  "vòng sáng dịu phập phồng trên đất, cột sáng nhạt giúp thấy chỗ đó từ xa"
+ ],
+ "here use": [
+  "1f5dad40",
+  "bật liên tục trên mục tiêu tiếp theo: cây chín chờ hái, nhiệm vụ mới, cửa đang mở"
+ ],
+ "jump name": [
+  "e8086234",
+  "Nhảy đôi"
+ ],
+ "jump see": [
+  "075716f3",
+  "vòng trắng dưới chân và năm cụm bụi nhỏ"
+ ],
+ "jump use": [
+  "c9de0a5d",
+  "nhảy đôi, đệm nảy, bật lên"
+ ],
+ "land name": [
+  "68362264",
+  "Đáp mạnh"
+ ],
+ "land see": [
+  "f2555299",
+  "các cụm bụi bật ra quanh chân"
+ ],
+ "land use": [
+  "ea1ca287",
+  "rơi từ trên cao, bước chân nặng, thùng rơi"
+ ],
+ "dash name": [
+  "8c3ea2ea",
+  "Lướt"
+ ],
+ "dash see": [
+  "ce916702",
+  "vệt trắng mảnh lướt qua người trong một phần ba giây, một cụm khói ở lại phía sau"
+ ],
+ "dash use": [
+  "f0bb811b",
+  "lướt, lăn, bắt đầu chạy nhanh, ô tăng tốc"
+ ],
+ "step name": [
+  "0ed8b622",
+  "Bước chân"
+ ],
+ "step see": [
+  "ad97ba96",
+  "cụm bụi nhỏ sau gót chân, hai hạt văng ra"
+ ],
+ "step use": [
+  "6e8a61b1",
+  "khi chạy; màu theo mặt đất (Footsteps tự làm việc này): cát, tuyết, đất, cỏ, nước"
+ ],
+ "bump name": [
+  "9db2cebc",
+  "Va phải"
+ ],
+ "bump see": [
+  "0e67a6ba",
+  "cụm khói vàng đỏ, các ngôi sao văng ngược lại rồi xoay một vòng"
+ ],
+ "bump use": [
+  "a80442f9",
+  "đâm vào tường, va chạm, choáng"
+ ],
+ "splash name": [
+  "c3fa854c",
+  "Bắn nước"
+ ],
+ "splash see": [
+  "8c688b6d",
+  "giọt nước tóe lên thành hình vương miện rồi rơi xuống, hai vòng phẳng lan ra, chút hơi nước trắng"
+ ],
+ "splash use": [
+  "b018099e",
+  "nhảy xuống nước, ném đá, cá rơi xuống nước"
+ ],
+ "bite name": [
+  "8ba63b67",
+  "Cá cắn câu"
+ ],
+ "bite see": [
+  "ba206911",
+  "phao chìm xuống, vòng nước lan nhanh, ba tia nước nhỏ"
+ ],
+ "bite use": [
+  "f9fc864c",
+  "câu cá: kéo ngay. Có gì đó đang động đậy dưới nước"
+ ],
+ "pour name": [
+  "2ee11146",
+  "Tưới nước"
+ ],
+ "pour see": [
+  "d9d5199c",
+  "giọt nước rơi như mưa nhỏ, vòng nước li ti ở chỗ rơi"
+ ],
+ "pour use": [
+  "22e9167f",
+  "bình tưới, chỗ rò nước, đài phun nhỏ giọt; chạy suốt lúc đang bật"
+ ],
+ "grow name": [
+  "d3496a52",
+  "Cây lớn"
+ ],
+ "grow see": [
+  "a7b52286",
+  "lá cuộn lên quanh cây, một vòng xanh lá, vụn đất, lóe sáng hai lần khi cây đứng vững"
+ ],
+ "grow use": [
+  "86287629",
+  "hạt nảy mầm, cây to lên, nâng cấp cây; bật ở mỗi bước lớn"
+ ],
+ "harvest name": [
+  "c91ab8b6",
+  "Thu hoạch"
+ ],
+ "harvest see": [
+  "9a9869a5",
+  "lá và mảnh vụn màu nước quả bật ra, một cụm khói mềm, hai ngôi sao"
+ ],
+ "harvest use": [
+  "b717092c",
+  "hái quả chín, cây trồng, nấm, hoa"
+ ],
+ "dig name": [
+  "02f700ef",
+  "Đào"
+ ],
+ "dig see": [
+  "f4c4581a",
+  "cục đất văng sang một bên, bụi, vụn đất"
+ ],
+ "dig use": [
+  "529fc640",
+  "cuốc, xẻng, gieo hạt, tìm đồ trong cát"
+ ],
+ "chop name": [
+  "4fa141af",
+  "Chặt gỗ"
+ ],
+ "chop see": [
+  "889c0380",
+  "dăm gỗ nhạt màu bay sang bên, vài chiếc lá rơi, chớp trắng ngắn ở vết chặt"
+ ],
+ "chop use": [
+  "fb07879b",
+  "rìu bổ vào cây, thùng hoặc cửa"
+ ],
+ "rock-hit name": [
+  "828168d0",
+  "Đập đá"
+ ],
+ "rock-hit see": [
+  "574992ca",
+  "bốn mảnh vụn, ngôi sao nhỏ ở đầu cuốc, bụi xám"
+ ],
+ "rock-hit use": [
+  "4af76972",
+  "cuốc chim đập quặng, đục đá, đạn trúng đá; trước cú đập cuối"
+ ],
+ "rock-break name": [
+  "e6aa2591",
+  "Đá vỡ"
+ ],
+ "rock-break see": [
+  "3db9d35b",
+  "đá vỡ thành chính các mảnh của nó, bụi, tia lấp lánh cùng màu với thứ bên trong"
+ ],
+ "rock-break use": [
+  "3b1720e3",
+  "quặng, thùng, tường, tượng: cú đập cuối"
+ ],
+ "build name": [
+  "cfbe4964",
+  "Xây xong"
+ ],
+ "build see": [
+  "2e285c79",
+  "bụi phụt ra dưới các cạnh, ván nhỏ và chấm tròn nảy lên, một lần chớp trắng dọc theo tường"
+ ],
+ "build use": [
+  "dd172358",
+  "đặt hoặc nâng cấp nhà, tường, trụ hoặc máy tycoon"
+ ],
+ "torch name": [
+  "c141faa8",
+  "Lửa"
+ ],
+ "torch see": [
+  "53cd1cab",
+  "ngọn lửa liếm lên, chân lửa trắng rực, tàn lửa, ánh sáng ấm chập chờn"
+ ],
+ "torch use": [
+  "0095868f",
+  "đuốc, lửa trại, chậu lửa; bán kính 1.2 cho đuốc, 2.6 cho lửa trại"
+ ],
+ "chimney name": [
+  "26a0c80b",
+  "Cột khói"
+ ],
+ "chimney see": [
+  "09e5e926",
+  "khói nhạt bay lên, to dần và ngả theo gió"
+ ],
+ "chimney use": [
+  "34be8245",
+  "ống khói, lửa trại ở xa, nhà cháy, nhà máy"
+ ],
+ "engine-smoke name": [
+  "bf968d9c",
+  "Khói động cơ"
+ ],
+ "engine-smoke see": [
+  "15f3c986",
+  "từng cụm khói xám ngắn phụt ra từ ống, nhanh hơn khi máy chạy nặng"
+ ],
+ "engine-smoke use": [
+  "ad4650c2",
+  "khói xả của xe, thuyền, máy tycoon; chạy theo phía sau xe"
+ ],
+ "nitro name": [
+  "f3d01aad",
+  "Lửa tăng tốc"
+ ],
+ "nitro see": [
+  "0205bbf8",
+  "lõi trắng xanh với luồng lửa tím, ngắn và mạnh"
+ ],
+ "nitro use": [
+  "49319b74",
+  "xe tăng tốc, tên lửa, giày phản lực, động cơ tàu vũ trụ"
+ ],
+ "lava name": [
+  "c4c8c4bf",
+  "Mặt dung nham"
+ ],
+ "lava see": [
+  "685ffca5",
+  "các mảng sáng phồng lên chậm trên lớp vỏ, lâu lâu có giọt bắn lên"
+ ],
+ "lava use": [
+  "b881c875",
+  "sàn dung nham, núi lửa; đặt lên trên một part phát sáng, bán kính = nửa cạnh"
+ ],
+ "swamp name": [
+  "3096782e",
+  "Vũng sủi bọt"
+ ],
+ "swamp see": [
+  "3763876d",
+  "các mảng xanh lá chuyển động chậm, bong bóng nổi lên, phồng ra rồi vỡ"
+ ],
+ "swamp use": [
+  "63efa918",
+  "axit, đầm lầy, chất nhờn, vạc phù thủy; đặt lên trên một part phẳng"
+ ],
+ "portal name": [
+  "b65ffe0c",
+  "Cổng dịch chuyển"
+ ],
+ "portal see": [
+  "0d288d42",
+  "viền sáng phập phồng, hạt sáng bị hút vào, ánh sáng màu trên sàn"
+ ],
+ "portal use": [
+  "11b1e4ab",
+  "sang thế giới tiếp theo, cửa dungeon, cổng sảnh; dựng trong một cái khung có phần giữa tối"
+ ],
+ "aura name": [
+  "224ea01e",
+  "Hào quang"
+ ],
+ "aura see": [
+  "7c220907",
+  "vòng sáng trên đất, làn khói mảnh leo dọc theo người"
+ ],
+ "aura use": [
+  "481bf889",
+  "pet hiếm, người chơi đang được tăng sức mạnh, người dẫn đầu ván; đi theo người"
+ ],
+ "guide name": [
+  "0499c38b",
+  "Đường dẫn"
+ ],
+ "guide see": [
+  "d5932f25",
+  "dải vàng có các mũi tên sáng chạy về phía mục tiêu"
+ ],
+ "guide use": [
+  "fe4dbb92",
+  "từ người chơi đến mục tiêu tiếp theo: những phút đầu, nhiệm vụ"
+ ],
+ "mist name": [
+  "f76de5da",
+  "Sương mặt đất"
+ ],
+ "mist see": [
+  "4d64a023",
+  "mây nhạt sát đất phồng lên rồi tan"
+ ],
+ "mist use": [
+  "82a2731e",
+  "rừng lúc bình minh, đầm lầy, nghĩa địa; cứ 40 stud đặt một cái"
+ ],
+ "motes name": [
+  "a30712e6",
+  "Bụi trong nắng"
+ ],
+ "motes see": [
+  "42538303",
+  "hạt li ti màu ấm trôi và nháy sáng"
+ ],
+ "motes use": [
+  "0291a4cb",
+  "nhà cũ, gác mái, dưới tán rừng; đi theo camera trong khối vuông 30 stud"
+ ],
+ "fireflies name": [
+  "b553e429",
+  "Đom đóm"
+ ],
+ "fireflies see": [
+  "ab32e604",
+  "đốm sáng vàng xanh sáng lên rồi tắt, bay lang thang chậm rãi"
+ ],
+ "fireflies use": [
+  "50ca449d",
+  "vườn ban đêm, rừng, gần nước; cứ 40 stud đặt một cái"
+ ],
+ "rain name": [
+  "a6d20aa6",
+  "Mưa"
+ ],
+ "rain see": [
+  "18e9194b",
+  "vệt mưa mảnh, nhạt, rơi xiên, vòng nước nhỏ trên đất"
+ ],
+ "rain use": [
+  "1e638196",
+  "thời tiết; đi theo camera (Ambient.weather)"
+ ],
+ "snow name": [
+  "4f946da9",
+  "Tuyết"
+ ],
+ "snow see": [
+  "b88c7d8f",
+  "bông tuyết mềm có ba cỡ rơi xuống và đung đưa"
+ ],
+ "snow use": [
+  "c5272539",
+  "thời tiết, sự kiện mùa đông; đi theo camera (Ambient.weather)"
+ ],
+ "hover name": [
+  "baff0a24",
+  "Bục lơ lửng"
+ ],
+ "hover see": [
+  "f3430063",
+  "các vòng sáng nhạt chìm xuống từ mặt dưới rồi mờ đi"
+ ],
+ "hover use": [
+  "8f3cd359",
+  "bục di chuyển, thang máy, drone, đảo bay"
+ ],
+ "breath name": [
+  "13c71c70",
+  "Hơi thở lạnh"
+ ],
+ "breath see": [
+  "36b6def1",
+  "làn hơi mềm bay ra từ miệng rồi loãng dần"
+ ],
+ "breath use": [
+  "6c3bea99",
+  "khu mùa đông, chạy nhanh, rồng đang ngủ; mỗi nhịp thở một làn hơi"
+ ],
+ "sound click": [
+  "26175744",
+  "nút nhỏ, phong cách neon và kỹ thuật"
+ ],
+ "sound press": [
+  "5d226087",
+  "nút chính của game vui tươi, thân thiện"
+ ],
+ "sound hover": [
+  "531ba473",
+  "đưa chuột lên nút; chỉ có trên máy tính, rất nhỏ"
+ ],
+ "sound toggle": [
+  "a8b10018",
+  "công tắc trong phần cài đặt, chuyển tab"
+ ],
+ "sound switch": [
+  "761e61e1",
+  "công tắc nặng, phong cách cổ, bật tắt đèn"
+ ],
+ "sound open": [
+  "1e1bdfab",
+  "mở cửa sổ"
+ ],
+ "sound close": [
+  "fc7ac529",
+  "đóng cửa sổ"
+ ],
+ "sound wood": [
+  "a446da96",
+  "nút bằng gỗ: đảo, làng"
+ ],
+ "sound paper": [
+  "4f3a7f99",
+  "nút hoặc trang bằng giấy: bản đồ, sách, thư"
+ ],
+ "sound cloth": [
+  "148051bf",
+  "túi, cờ dài, rèm"
+ ],
+ "sound whoosh": [
+  "b14b28bb",
+  "bảng lớn trượt vào, chuyển màn hình"
+ ],
+ "sound air": [
+  "74e1efb8",
+  "cửa sổ kiểu trạm vũ trụ, khoang khóa khí"
+ ],
+ "sound blip": [
+  "34d3b6ea",
+  "nút kiểu trạm vũ trụ hoặc máy tính"
+ ],
+ "sound tick": [
+  "bee8cc6e",
+  "số đang đếm lên, vòng quay may mắn, sắp hết giờ"
+ ],
+ "sound type": [
+  "d75db9d8",
+  "chữ hội thoại hiện ra, cứ hai chữ cái kêu một lần"
+ ],
+ "sound pop": [
+  "5c34dbb9",
+  "thứ nhỏ hiện ra: badge, con số, bong bóng"
+ ],
+ "sound deny": [
+  "ac12af41",
+  "không được: thiếu tiền, đang khóa, đã đầy"
+ ],
+ "sound notice": [
+  "d7b1bf82",
+  "tin nhắn, lời mời, nhiệm vụ mới"
+ ],
+ "sound beep": [
+  "100856bf",
+  "3, 2, 1: mỗi giây một lần"
+ ],
+ "sound go": [
+  "d7bb37e9",
+  "ván bắt đầu, ngay sau tiếng bíp cuối"
+ ],
+ "sound coin": [
+  "ee7e229d",
+  "nhặt xu, đá quý, đồ ăn; nhặt liên tiếp thì tiếng cao dần"
+ ],
+ "sound coins": [
+  "52fda81e",
+  "nhiều xu cùng lúc, bán cả túi"
+ ],
+ "sound buy": [
+  "45e1e91a",
+  "đã mua, mở khóa, nâng cấp"
+ ],
+ "sound reward": [
+  "b631d264",
+  "quà hằng ngày, xong nhiệm vụ, nhập code thành công"
+ ],
+ "sound level-up": [
+  "60f861e1",
+  "lên cấp, lên hạng, rebirth"
+ ],
+ "sound rare": [
+  "fdf9a855",
+  "món đồ trăm lần mới ra một"
+ ],
+ "sound chest": [
+  "62a826a6",
+  "mở rương, thùng, kho báu"
+ ],
+ "sound crack": [
+  "0ece38ba",
+  "trứng, viên nang, pha lê nứt ra"
+ ],
+ "sound win": [
+  "3cfe2879",
+  "thắng ván, xong màn cuối"
+ ],
+ "sound lose": [
+  "c7505a9d",
+  "thua ván; ngắn và nhẹ nhàng"
+ ],
+ "sound checkpoint": [
+  "3473456f",
+  "đã lưu màn, tới cờ"
+ ],
+ "sound star": [
+  "ac35ff48",
+  "sao, combo, điểm thưởng"
+ ],
+ "sound jump": [
+  "10f19651",
+  "nhảy đôi, đệm nảy; cú nhảy đầu đã tự có tiếng"
+ ],
+ "sound land": [
+  "3638a925",
+  "đáp đất sau khi rơi từ cao"
+ ],
+ "sound dash": [
+  "fa5b919a",
+  "lướt, lăn, ô tăng tốc"
+ ],
+ "sound bump": [
+  "18c6a29e",
+  "đâm phải thứ gì đó, choáng"
+ ],
+ "sound bounce": [
+  "1c1f8c4a",
+  "bạt nhún, thạch, lò xo"
+ ],
+ "sound splash": [
+  "746443b3",
+  "có gì đó rơi xuống nước"
+ ],
+ "sound step-plain": [
+  "70a6a889",
+  "bước chân trên nhựa và trên mọi thứ chưa có tiếng riêng"
+ ],
+ "sound step-stone": [
+  "641712c0",
+  "bước chân trên đá, gạch, bê tông, gạch lát"
+ ],
+ "sound step-wood": [
+  "6bd4b3ee",
+  "bước chân trên gỗ"
+ ],
+ "sound step-grass": [
+  "85243aae",
+  "bước chân trên cỏ và lá"
+ ],
+ "sound step-sand": [
+  "ae96ec4d",
+  "bước chân trên cát và đất"
+ ],
+ "sound step-snow": [
+  "059cf91f",
+  "bước chân trên tuyết và băng"
+ ],
+ "sound step-metal": [
+  "340e515c",
+  "bước chân trên kim loại"
+ ],
+ "sound step-water": [
+  "7fee7def",
+  "bước chân trong nước nông"
+ ],
+ "sound swing": [
+  "c3c7ee05",
+  "mỗi cú vung vũ khí"
+ ],
+ "sound hit": [
+  "da08eaaa",
+  "đòn đánh trúng người"
+ ],
+ "sound hurt": [
+  "88ce9fd6",
+  "chính mình bị trúng đòn"
+ ],
+ "sound crit": [
+  "e634b75a",
+  "đòn chí mạng, cú đánh cuối"
+ ],
+ "sound block": [
+  "f9159f9f",
+  "đỡ đòn, gạt đòn, khiên trúng đòn"
+ ],
+ "sound slam": [
+  "bf2e0fa4",
+  "boss giậm chân, búa nện, đáp mạnh"
+ ],
+ "sound explosion": [
+  "4d398859",
+  "bom, thùng nổ, tên lửa"
+ ],
+ "sound cannon": [
+  "9f31fcdf",
+  "đại bác, súng cối, trụ"
+ ],
+ "sound shot": [
+  "a69206e0",
+  "súng lục, súng năng lượng"
+ ],
+ "sound laser": [
+  "92403650",
+  "tia laser đang đốt"
+ ],
+ "sound zap": [
+  "07757260",
+  "sét, bẫy điện"
+ ],
+ "sound ice": [
+  "b2e057d8",
+  "băng vỡ, người đóng băng"
+ ],
+ "sound fire-cast": [
+  "9fc92e57",
+  "phóng lửa"
+ ],
+ "sound fire-hit": [
+  "a581e664",
+  "cầu lửa nổ"
+ ],
+ "sound heal": [
+  "1fc8c4a3",
+  "được hồi máu, nghỉ xong"
+ ],
+ "sound revive": [
+  "938b96d3",
+  "đứng dậy lần nữa"
+ ],
+ "sound shield": [
+  "7d2436a4",
+  "bật khiên"
+ ],
+ "sound charge": [
+  "26cb085e",
+  "đang chuẩn bị đòn mạnh; dài bằng hiệu ứng"
+ ],
+ "sound blink": [
+  "6159f9a3",
+  "dịch chuyển một đoạn ngắn"
+ ],
+ "sound teleport": [
+  "35e0b90e",
+  "sang một nơi khác"
+ ],
+ "sound poof": [
+  "76ab5af9",
+  "có gì đó xuất hiện hoặc biến mất"
+ ],
+ "sound warn": [
+  "658bd849",
+  "chỗ này sắp nguy hiểm: dùng cùng danger-zone"
+ ],
+ "sound bubble": [
+  "d8dee5c2",
+  "chất độc, đầm lầy, bình thuốc"
+ ],
+ "sound boom": [
+  "864ac7b5",
+  "sấm ở xa, cửa lớn, boss tới"
+ ],
+ "sound bite": [
+  "4e48894b",
+  "cá cắn câu, kéo ngay"
+ ],
+ "sound reel": [
+  "6fa2b713",
+  "đang quay dây câu; chạy suốt lúc giữ nút"
+ ],
+ "sound pour": [
+  "09ce38a7",
+  "bình tưới, vòi nước; chạy suốt lúc đang bật"
+ ],
+ "sound grow": [
+  "15fe178d",
+  "cây lớn thêm một bước"
+ ],
+ "sound harvest": [
+  "8531decb",
+  "hái quả, cây trồng, hoa"
+ ],
+ "sound dig": [
+  "11f1bbcd",
+  "cuốc, xẻng"
+ ],
+ "sound chop": [
+  "5e475233",
+  "rìu bổ vào gỗ"
+ ],
+ "sound mine": [
+  "36004e56",
+  "cuốc chim đập vào đá"
+ ],
+ "sound break": [
+  "05c5d6a9",
+  "đá, thùng, tường vỡ vụn"
+ ],
+ "sound build": [
+  "627cfed3",
+  "đặt nhà, tường, máy"
+ ],
+ "sound door": [
+  "936f63f0",
+  "cửa, ngăn kéo, cổng"
+ ],
+ "sound fire": [
+  "4ea1c8ea",
+  "đuốc, lửa trại, nhà cháy"
+ ],
+ "sound lava": [
+  "c9b18761",
+  "dung nham, hắc ín"
+ ],
+ "sound portal": [
+  "4ed7c388",
+  "cổng sang thế giới tiếp theo"
+ ],
+ "sound hum": [
+  "8b3e6829",
+  "máy móc, thang máy, bục lơ lửng"
+ ],
+ "sound engine": [
+  "0b186b70",
+  "xe, thuyền; tiếng cao thấp theo tốc độ"
+ ],
+ "sound boost": [
+  "9b0ef48c",
+  "tên lửa, nitro; chạy suốt lúc còn cháy"
+ ],
+ "sound rain": [
+  "aee64874",
+  "mưa quanh người chơi"
+ ],
+ "sound wind": [
+  "b44d7580",
+  "núi, tháp cao, bão"
+ ],
+ "sound place-sunny": [
+  "9a781ae9",
+  "thế giới đồ chơi, công viên: gió nhẹ, tiếng chim"
+ ],
+ "sound place-island": [
+  "dc60dc23",
+  "bãi biển: sóng vỗ chậm"
+ ],
+ "sound place-hearth": [
+  "05111103",
+  "làng ban ngày: tiếng chim, gió, tiếng búa ở xa"
+ ],
+ "sound place-lantern": [
+  "9c09d04e",
+  "rừng tối: tiếng dế, gió, một con cú"
+ ],
+ "sound place-neon": [
+  "18bc6d8c",
+  "thành phố về đêm: tiếng đường phố ở xa, nước nhỏ giọt"
+ ],
+ "sound place-orbit": [
+  "79aee741",
+  "trạm vũ trụ: tiếng ù trầm, luồng khí, lâu lâu có tín hiệu"
+ ],
+ "sound music-day": [
+  "bcbf7ffb",
+  "nhạc êm cho xây dựng, làm nông, shop; tạo bằng code: 44 s, Đô trưởng"
+ ],
+ "sound music-evening": [
+  "656dfe02",
+  "nhạc êm cho sảnh, ban đêm, menu; tạo bằng code: 55 s, La thứ"
+ ],
+ "sound music-sunny": [
+  "fafbc070",
+  "thế giới đồ chơi: ukulele và marimba"
+ ],
+ "sound music-island": [
+  "22d245ae",
+  "bãi biển, câu cá: guitar, ukulele, marimba"
+ ],
+ "sound music-hearth": [
+  "fb5d88ac",
+  "làng: dàn nhạc nhẹ nhàng"
+ ],
+ "sound music-lantern": [
+  "e30b78b8",
+  "rừng tối: guitar khẽ, hơi buồn"
+ ],
+ "sound music-neon": [
+  "33f2a810",
+  "thành phố về đêm: nhịp điện tử nhẹ"
+ ],
+ "sound music-orbit": [
+  "6a7946b5",
+  "vũ trụ: âm kéo dài chậm, không có nhịp"
+ ],
+ "motion idle": [
+  "ca80d3e3",
+  "đứng yên: thở và hơi đổi trọng tâm từ chân này sang chân kia"
+ ],
+ "motion look-around": [
+  "c3ffcc93",
+  "đang chán, đợi người chơi, lính gác"
+ ],
+ "motion walk": [
+  "6f870b29",
+  "đi bộ; nhịp chân theo tốc độ di chuyển của người"
+ ],
+ "motion run": [
+  "76624fab",
+  "chạy nhanh; từ khoảng 15 stud một giây"
+ ],
+ "motion jump": [
+  "d3141efe",
+  "bật lên và bay lên"
+ ],
+ "motion fall": [
+  "e81a3ab0",
+  "đang rơi xuống trong không trung"
+ ],
+ "motion sit": [
+  "2eb4af10",
+  "ngồi trên ghế dài, ghế, xe kéo; đặt chân nhân vật xuống đất phía trước ghế"
+ ],
+ "motion wave": [
+  "a7e0effe",
+  "vẫy chào: lần đầu người chơi tới gần"
+ ],
+ "motion point": [
+  "243f3334",
+  "chỉ đường: xoay nhân vật về phía mục tiêu trước"
+ ],
+ "motion nod": [
+  "50c872ad",
+  "gật đầu: ừ, hiểu rồi, cảm ơn"
+ ],
+ "motion no": [
+  "ace369b5",
+  "lắc đầu: không, không được, thiếu tiền"
+ ],
+ "motion talk": [
+  "79d64e5c",
+  "trong lúc chữ hiện ra"
+ ],
+ "motion cheer": [
+  "ac43f0be",
+  "thắng, tới đích, khách hài lòng"
+ ],
+ "motion clap": [
+  "ad73c28f",
+  "vỗ tay, khán giả, làm tốt lắm"
+ ],
+ "motion sad": [
+  "a5c32b6a",
+  "thua, bị loại, không có khách"
+ ],
+ "motion carry": [
+  "42cdf7ec",
+  "ôm thùng, bí ngô, cá bằng hai tay; chân vẫn đi bình thường"
+ ],
+ "motion lift": [
+  "adb60ca2",
+  "nắm quai nhấc đồ nặng lên lưng; đồ lên tới lưng lúc 0.34 s"
+ ],
+ "motion haul": [
+  "ade09ad5",
+  "khom người đi, lưng vác đồ to, hai tay nắm quai; chân vẫn đi bình thường"
+ ],
+ "motion slam": [
+  "96200d80",
+  "kéo vật nặng qua đầu rồi nện xuống bằng hai tay; chạm đất lúc 0.35 s"
+ ],
+ "motion hold": [
+  "95f4373c",
+  "cầm đuốc, kiếm, bình tưới ở tay phải"
+ ],
+ "motion swing": [
+  "dc239ea5",
+  "một cú đánh bằng kiếm, gậy, vợt; trúng lúc 0.16 s"
+ ],
+ "motion chop": [
+  "1dbd13b0",
+  "rìu, cuốc chim, búa cầm hai tay; trúng lúc 0.42 s"
+ ],
+ "motion dig": [
+  "a0dd8ce3",
+  "cuốc, xẻng, trồng cây; trúng lúc 0.3 s"
+ ],
+ "motion cast": [
+  "52a0e26c",
+  "quăng dây câu; dây bay ra lúc 0.55 s"
+ ],
+ "motion reel": [
+  "f56250db",
+  "cá đã mắc câu, đang kéo"
+ ],
+ "motion give": [
+  "afaecc16",
+  "đưa đồ, trả tiền, nhận vé"
+ ],
+ "motion drink": [
+  "34bab1cf",
+  "bình thuốc, đồ ăn, cốc nước"
+ ],
+ "motion hurt": [
+  "32bf1999",
+  "bị trúng đòn"
+ ],
+ "motion kneel": [
+  "abf6aaa5",
+  "đỡ người khác dậy, mở rương, gieo hạt"
+ ],
+ "motion dance": [
+  "0576aab3",
+  "tiệc, người thắng trên bục, có nhạc"
+ ],
+ "motion float": [
+  "b0d4a72b",
+  "ma, tiên, drone, sứa"
+ ],
+ "motion hop": [
+  "baeee061",
+  "pet, slime, chim đang di chuyển; mỗi vòng lặp nhảy một cái"
+ ],
+ "motion breathe": [
+  "b4c7fe5f",
+  "pet, slime, con vật đứng yên"
+ ],
+ "motion peck": [
+  "be613334",
+  "gà, vịt, cừu đang ăn"
+ ]
+}

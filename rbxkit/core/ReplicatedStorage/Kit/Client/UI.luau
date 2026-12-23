@@ -5,7 +5,9 @@
 --   local UI = require("@game/ReplicatedStorage/Kit/Client/UI")
 --   UI.start(require("@game/ReplicatedStorage/Shared/Config/Style"))      -- rbx make writes this table from styles/<id>/ui.json
 --   UI.hud{ money = { { key = "coins", icon = "coin" } }, buttons = { { name = "Shop", icon = "shop" } } }
--- An own window:
+-- An own window in which one chooses something (a shop, pets, levels): list, detail, one main button and all its other days.
+--   UI.choice{ name = "Shelter", title = "Pet Shelter", things = fn, detail = fn }      references/screens.md has the whole file
+-- Any other window:
 --   UI.window{ name = "Hello", title = "Hello", body = function(body)
 --       UI.button{ text = "Wave", kind = "good", press = function() UI.toast("You waved") end }.Parent = body
 --   end }
@@ -15,8 +17,10 @@
 -- Quests, Daily, Codes …) are modules in Kit/Client/Screens and are started one by one. references/screens.md explains it.
 
 local Basic = require("./Interface/Basic")
+local Choice = require("./Interface/Choice")
 local Core = require("./Interface/Core")
 local Hud = require("./Screens/Hud")
+local Layout = require("./Interface/Layout")
 local Lists = require("./Interface/Lists")
 local Pictures = require("./Pictures")
 local Windows = require("./Interface/Windows")
@@ -91,6 +95,15 @@ local UI = {
 	dot = Hud.dot,
 	money = Hud.money,
 	meter = Hud.meter,
+	friends = Hud.friends,
+	fly = Hud.fly,
+	-- whole windows and their parts
+	choice = Choice.window, -- list, detail, main button, money and all other days
+	offer = Choice.offer, -- what a thing says that is dear, locked, owned or on its way
+	split = Layout.split,
+	detail = Layout.detail,
+	table = Layout.table,
+	setting = Layout.setting,
 }
 
 function UI.start(style: Core.Style)

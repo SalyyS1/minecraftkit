@@ -95,7 +95,7 @@ local LIST: { { name: string, show: () -> () } } = {
 	{ name = "shop", show = function()
 		hud()
 		Shop.start({
-			title = "Fish Stall", money = { key = "coins", icon = "coin" }, goods = GOODS,
+			title = "Fish Stall", money = { key = "coins", icon = "coin" }, goods = GOODS, keeper = { id = "marta", name = "Marta", icon = "person" },
 			owned = function(id: string) return id == "basket" end, buy = function() end,
 		})
 		Windows.asked()
@@ -110,22 +110,18 @@ local LIST: { { name: string, show: () -> () } } = {
 	end },
 	{ name = "ask", show = function()
 		hud()
-		UI.ask({ title = "Sell all fish?", text = "12 fish for 340 coins. The golden carp stays in your basket.", yes = "Sell 12", no = "Keep them", icon = "fish" })
+		UI.ask({ title = "Sell all fish?", first = "12 fish for 340 coins", text = "The golden carp stays in your basket.", yes = "Sell 12", no = "Keep them", icon = "fish" })
 	end },
 	{ name = "bag", show = function()
 		hud()
 		Bag.start({
 			title = "Your basket", items = function() return basket(500) end, room = 600,
 			tabs = { { name = "all", text = "All" }, { name = "fish", text = "Fish" }, { name = "rest", text = "Finds" } },
-			actions = { { text = "Sell for 40", icon = "coin", kind = "good", press = function() end }, { text = "Give away", press = function() end } },
+			actions = { { text = "Sell", price = { icon = "coin", text = "40" }, kind = "good", press = function() end }, { text = "Give away", press = function() end } },
 		})
 		Windows.asked()
 		UI.open("Bag")
-		-- as if somebody had tapped the second thing
-		local cell = UI.layer("Windows"):FindFirstChild("carp2", true)
-		if cell then
-			Bag.choose("carp2")
-		end
+		Bag.choose("carp2") -- as if somebody had tapped the second thing
 	end },
 	{ name = "settings", show = function()
 		Settings.start()
@@ -136,9 +132,9 @@ local LIST: { { name: string, show: () -> () } } = {
 		hud()
 		Quests.start({ claim = function() end, quests = function()
 			return {
-				{ id = "a", text = "Catch three perch for Marta", icon = "fish", now = 3, of = 3, reward = { icon = "coin", amount = 120 } },
-				{ id = "b", text = "Find the wreck behind the reeds", icon = "map", now = 0, of = 1, reward = { icon = "gem", amount = 5 } },
-				{ id = "c", text = "Sail 2,000 studs", icon = "boat", now = 1420, of = 2000, reward = { icon = "coin", amount = 300 } },
+				{ id = "a", text = "Catch three perch for Marta", icon = "fish", now = 3, of = 3, reward = { icon = "coin", amount = 120, name = "coins" } },
+				{ id = "b", text = "Find the wreck behind the reeds", icon = "map", now = 0, of = 1, reward = { icon = "gem", amount = 5, name = "gems" } },
+				{ id = "c", text = "Sail 2,000 studs", icon = "boat", now = 1420, of = 2000, reward = { icon = "coin", amount = 300, name = "coins" } },
 				{ id = "d", text = "Play with a friend", icon = "friend", now = 1, of = 1, claimed = true },
 				{ id = "e", text = "Bring five eggs back to the heron", icon = "egg", now = 2, of = 5, reward = { icon = "luck", amount = 1 } },
 			}
@@ -150,7 +146,7 @@ local LIST: { { name: string, show: () -> () } } = {
 		hud()
 		Daily.start({
 			take = function() end, state = function() return { day = 3, taken = false } end,
-			days = { { icon = "coin", amount = 50 }, { icon = "coin", amount = 80 }, { icon = "gem", amount = 2 }, { icon = "coin", amount = 150 }, { icon = "luck", text = "Luck, 1 h" }, { icon = "gem", amount = 5 }, { icon = "chest", text = "Tide chest" } },
+			days = { { icon = "coin", amount = 50, name = "coins" }, { icon = "coin", amount = 80, name = "coins" }, { icon = "gem", amount = 2, name = "gems" }, { icon = "coin", amount = 150, name = "coins" }, { icon = "luck", text = "Luck, 1 h" }, { icon = "gem", amount = 5, name = "gems" }, { icon = "chest", text = "Tide chest" } },
 		})
 		Windows.asked()
 		UI.open("Gift")
@@ -206,12 +202,17 @@ local LIST: { { name: string, show: () -> () } } = {
 	{ name = "podium", show = function()
 		Podium.show({
 			ends = workspace:GetServerTimeNow() + 21, unit = "fish", places = { { name = "Jonna_04", value = 32 }, { name = "Kai", value = 27 }, { name = "PercyThePike", value = 11 } },
-			me = { place = 5, value = 8, gained = { icon = "coin", amount = 40 } },
+			me = { place = 5, value = 8, best = 6, gained = { icon = "coin", amount = 40 } },
 		})
 	end },
 	{ name = "talk", show = function()
 		hud()
 		Talk.say({ name = "Marta", icon = "fish", words = "The perch are back! Will you bring me three before the storm?", answers = { { text = "I will" }, { text = "What storm?" }, { text = "Not today" } } })
+		Talk.skip()
+	end },
+	{ name = "together", show = function() -- the HUD with friends and the line of the moment
+		UI.hud({ money = { { key = "coins", icon = "coin", word = "coins" } }, buttons = { { name = "Shop", icon = "shop", key = "B" }, { name = "Bag", icon = "bag", key = "G" } }, goal = { text = "Carry the tower to the road", icon = "flag" } })
+		UI.friends({ { name = "Mia", icon = "house", text = "Soup Tower" }, { name = "TidewalkerTom", icon = "hammer" }, { name = "Kai" }, { name = "Lotte", icon = "bag" }, { name = "Ines", icon = "axe" } })
 	end },
 	{ name = "fight", show = function()
 		UI.hud({
@@ -273,11 +274,11 @@ local LIST: { { name: string, show: () -> () } } = {
 			UI.box(nil, 58, { Name = name, Position = UDim2.fromOffset(0, y), Parent = ground }, { UI.row("across", 12), children })
 		end
 		row("Buttons", 0, {
-			UI.button({ text = "Play", icon = "play", width = 130 }), UI.button({ text = "Buy", kind = "good", icon = "coin", width = 120 }), UI.button({ text = "Leave", kind = "bad", width = 110 }),
-			UI.button({ text = "Later", kind = "plain", width = 110 }), UI.button({ text = "Claim", kind = "gold", icon = "gift", width = 130 }), UI.button({ text = "Full", enabled = false, width = 100 }),
+			UI.button({ text = "Buy", price = { icon = "coin", text = "120" }, width = 170 }), UI.button({ text = "Later", kind = "plain", width = 110 }), UI.button({ text = "316 more", enabled = false, width = 130 }),
+			UI.button({ text = "Delete", kind = "bad", width = 110 }), UI.button({ text = `{utf8.char(0xE002)} 149`, kind = "robux", width = 120 }),
 		})
 		row("Small", 62, {
-			UI.iconButton({ icon = "shop", text = "Shop" }), UI.iconButton({ icon = "bag", kind = "second" }), UI.iconButton({ icon = "cross", kind = "bad", size = 44 }),
+			UI.iconButton({ icon = "shop", text = "Shop" }), UI.iconButton({ icon = "bag", text = "Bag" }), UI.iconButton({ icon = "cross", kind = "plain", size = 44 }),
 			UI.switch({ on = true }), UI.switch({ on = false }), UI.slider({ value = 0.6, width = 170 }), UI.ring({ value = 0.7, text = "7s" }), UI.counter({ icon = "coin", value = 12850 }), UI.timer({ seconds = 75 }),
 		})
 		row("Bars", 124, {

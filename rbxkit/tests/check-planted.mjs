@@ -367,4 +367,4 @@ export const PLANTED = {
 };
 
 // Rules that only the programs of others can raise; check-programs.test.mjs plants mistakes for them.
-export const BY_PROGRAMS = ["own-test", "type", "lint", "engine-name", "engine-use", "engine-old", "engine-hint"];
+export const BY_PROGRAMS = ["window-fault", "window-question", "own-test", "type", "lint", "engine-name", "engine-use", "engine-old", "engine-hint"];

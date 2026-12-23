@@ -38,15 +38,28 @@ Ui.suite("screens", function(check, open, part)
 			title = "Stall", money = { key = "coins", icon = "coin" }, goods = GOODS, owned = function(id) return id == "bag" end, buy = function(id) table.insert(bought, id) end,
 		})
 		show("Shop")
-		check("a thing the player can pay for is bought by its id", pressIn("rod", "Buy") and bought[1] == "rod")
-		pressIn("boat", "Buy")
-		check("what is too dear is not bought, and the player learns how much is missing", #bought == 1 and one.reads("2,300 more to go"))
-		pressIn("map", "Buy")
-		check("a locked thing says why", #bought == 1 and one.reads("Level 8"))
-		check("what is owned has no button", one.reads("Yours") and not pressIn("bag", "Buy"))
+		-- a tap on a card chooses it, the one button at the side buys it
+		local function buy(id: string)
+			stage.press(one.find(id))
+			stage.wait(0.25)
+			return one.press("Buy")
+		end
+		check("the first thing the player can pay for is chosen already", one.reads("Willow Rod") and one.press("Buy") and bought[1] == "rod")
+		check("a tap on a card alone buys nothing", stage.press(one.find("boat")) and #bought == 1)
+		stage.wait(0.25)
+		check("the button says how much is missing before anybody presses it", one.reads("2,300 more coins"))
+		stage.press(one.find("boat"))
+		stage.wait(0.25)
+		check("a second tap on the chosen card says why not yet", #bought == 1 and one.reads("2,300 more to go"))
+		buy("boat")
+		check("what is too dear is not bought", #bought == 1 and one.reads("2,300 more to go"))
+		buy("map")
+		check("a locked thing says how to get it", #bought == 1 and one.reads("Level 8") and one.reads("Comes with Level 8."))
+		buy("bag")
+		check("what is owned cannot be bought again", one.reads("Yours") and #bought == 1)
 		one.change("coins", 5000)
 		stage.wait(0.1)
-		check("with more money the boat can be bought at once", pressIn("boat", "Buy") and bought[2] == "boat")
+		check("with more money the boat can be bought at once", buy("boat") and bought[2] == "boat")
 		one.go(UI.close)
 	end)
 
@@ -77,7 +90,10 @@ Ui.suite("screens", function(check, open, part)
 		check("a quest that is ready puts its number on the button", one.find("Badge") ~= nil and one.reads("1"))
 		show("Quests")
 		check("the ready one stands first, the old one last", one.find("b").AbsolutePosition.Y < one.find("a").AbsolutePosition.Y and one.find("a").AbsolutePosition.Y < one.find("c").AbsolutePosition.Y)
-		check("and can be claimed", pressIn("b", "Claim") and claimed == "b")
+		check("and can be claimed", one.press("Claim") and claimed == "b")
+		stage.press(one.find("a"))
+		stage.wait(0.25)
+		check("what is not done says how much is left", one.reads("8 to go"))
 		one.go(UI.close)
 	end)
 
@@ -131,7 +147,19 @@ Ui.suite("screens", function(check, open, part)
 		stage.press(one.find("f2"))
 		check("a tap gives a thing", sold == "f2")
 		one.press("Ready")
+		check("nobody can be ready for nothing", ready == nil)
+		state = table.clone(state)
+		state.mine = { fish[2] }
+		one.go(Trade.show, state)
+		stage.wait(0.25)
+		one.press("Ready")
 		check("ready is told to the server", ready == true)
+		state = table.clone(state)
+		state.iReady = true
+		one.go(Trade.show, state)
+		stage.wait(0.25)
+		one.press("NotReady")
+		check("and can be taken back", ready == false)
 		one.press("Close")
 		check("closing leaves the trade", left == 1)
 		one.go(Trade.show, state)
@@ -151,11 +179,11 @@ Ui.suite("screens", function(check, open, part)
 		stage.wait(0.5)
 		check("the price comes from Roblox", one.reads(utf8.char(0xE002) .. " 149"))
 		check("without an answer the button still works", one.reads("See price"))
-		pressIn("Net", "Buy")
+		one.press("Buy")
 		check("Roblox asks the player, not we", #stage.asked == 1 and stage.asked[1][1] == "pass" and stage.asked[1][2] == 11)
-		pressIn("Chest", "Buy")
-		check("before luck is sold its chances are shown", #stage.asked == 1 and UI.current() == "Chances" and one.reads("1.00 %") or one.reads("1 %"))
-		one.go(UI.close)
+		stage.press(one.find("13"))
+		stage.wait(0.25)
+		check("before luck is sold its chances are shown", #stage.asked == 1 and (one.reads("1.00 %") or one.reads("1 %")) and one.reads("Crown"))
 		one.go(UI.close)
 		local strict = open({ size = { 844, 390 }, calm = true })
 		strict.stage.policy.ArePaidRandomItemsRestricted = true
@@ -163,7 +191,7 @@ Ui.suite("screens", function(check, open, part)
 		strict.kit("Interface/Windows").asked()
 		strict.go(strict.UI.open, "Offers")
 		strict.stage.wait(0.3)
-		check("where the law forbids it, luck is not offered", strict.find("Chest") == nil and strict.reads("Nothing is offered here"))
+		check("where the law forbids it, luck is not offered", strict.find("13") == nil and strict.reads("Nothing is offered here"))
 	end)
 
 	part("round", function()
@@ -270,14 +298,16 @@ Ui.suite("screens", function(check, open, part)
 		check("then the way is free", done and first.find("Title") == nil and not free)
 	end)
 end, {
-	{ "too dear things can be bought", "Shop", "not good.locked and short <= 0", "not good.locked", "shop" },
+	{ "a second tap on the chosen card is dead", "Choice", "Basic.hint(one)", "local _ = one", "shop" },
+	{ "too dear things can be bought", "Choice", "elseif missing > 0 then", "elseif false then", "shop" },
+	{ "a trade for nothing can be confirmed", "Trade", "enabled = not nothing", "enabled = true", "trade" },
 	{ "the shop does not see new money", "Shop", "have = now or 0", "local _ = now", "shop" },
-	{ "a taken gift can be taken again", "Daily", "enabled = not now.taken", "enabled = true", "gift" },
-	{ "a code is sent twice", "Codes", "if typed == \"\" or waiting then", "if typed == \"\" then", "codes" },
+	{ "a taken gift can be taken again", "Daily", "enabled = not state.taken", "enabled = true", "gift" },
+	{ "a code is sent twice", "Codes", "				rest(true)\n", "", "codes" },
 	{ "a silent server blocks the field for ever", "Codes", "task.delay(6,", "task.delay(600,", "codes" },
 	{ "wrong chances are sold", "Offers", "if math.abs(sum - 100) > 0.01 then", "if false then", "offers" },
 	{ "luck is sold where it is forbidden", "Offers", "if not offer.chances or lucky then", "if true then", "offers" },
-	{ "luck is sold without its chances", "Offers", "				if offer.chances then\n					Offers.look", "				if false then\n					Offers.look", "offers" },
+	{ "luck is sold without its chances", "Offers", "	if offer.chances then\n		d.inside", "	if false then\n		d.inside", "offers" },
 	{ "a trade that ended is left once more", "Trade", "			if not silent then", "			if true then", "trade" },
 	{ "any step counts", "Guide", "if not p or not step or step.id ~= id then", "if not p or not step then", "guide" },
 	{ "old players see the start again", "Guide", "		if step.id == done then", "		if false then", "guide" },

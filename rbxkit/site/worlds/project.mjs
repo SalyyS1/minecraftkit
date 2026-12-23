@@ -16,7 +16,7 @@ export function rbx(folder, ...args) {
   return done.stdout;
 }
 
-export function ownProject({ folder, name, title = name, style, seed = 7, mood, make, plan }) {
+export function ownProject({ folder, name, title = name, style, seed = 7, mood, make, plan, before }) {
   rmSync(folder, { recursive: true, force: true }); mkdirSync(dirname(folder), { recursive: true });
   rbx(dirname(folder), "new", title, "--style", style, "--seed", String(seed), "--folder", folder, ...(mood ? ["--mood", mood] : []));
   const list = join(folder, "world", "kit", "meshes.json"), kit = json(list), { forms, files } = ownForms(kit.forms, packMesh);
@@ -26,6 +26,7 @@ export function ownProject({ folder, name, title = name, style, seed = 7, mood, 
   const shapes = join(folder, "gen", "meshes"); mkdirSync(shapes, { recursive: true }); for (const [id, bytes] of files) writeFileSync(join(shapes, `${id}.bin`), bytes);
   if (make) writeFileSync(join(folder, "world", "make.luau"), make);
   if (plan) writeFileSync(join(folder, "world", "plan.luau"), plan);
+  before?.(folder);
   const said = rbx(folder, "make"); if (!existsSync(join(folder, "gen", "World.rbxm"))) throw new Error(said);
   return { folder, said };
 }

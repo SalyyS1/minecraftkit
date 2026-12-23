@@ -3,9 +3,9 @@
 --
 -- A skin draws the body of windows, buttons and plates. It never decides what a part does or where it stands.
 -- Every skin has the same functions; Skins.luau says what each of them must return.
+-- The rule of this look: what one can press or has chosen stands out like a building brick, everything else lies flat.
 
 local Core = require("../Core")
-local Icons = require("../../Icons")
 local make = Core.make
 
 local Toy = {}
@@ -21,50 +21,40 @@ local function studs(parent: Instance, width: number, height: number, color: any
 	for row = 1, rows do
 		for column = 1, math.min(14, math.floor(width / step)) do
 			make("Frame", {
-				Position = UDim2.fromOffset((column - 0.5) * step - 5, (row - 0.5) * (height / rows) - 5),
+				Name = "Stud", Position = UDim2.fromOffset((column - 0.5) * step - 5, (row - 0.5) * (height / rows) - 5),
 				Size = UDim2.fromOffset(10, 10), BackgroundColor3 = color, BackgroundTransparency = transparency, Parent = parent,
 			}, { Core.corner(0.5) })
 		end
 	end
 end
 
--- Seven layers: outline, dark edge, face with a fade, a light line inside, two slanted shines, icon, words with an outline.
+-- The solid edge below a brick: the same shape in a darker step, no blur.
+local function brick(frame: GuiObject, color: Color3, deep: number, line: number): UIShadow
+	return make("UIShadow", { Color = color:Lerp(Core.color("ink"), 0.75), Offset = UDim2.fromOffset(0, deep), Spread = UDim2.fromOffset(line, line), Parent = frame })
+end
+
 function Toy.button(base: GuiButton, color: Color3, height: number): any
-	local edge, radius = shape().edge, math.min(shape().corner, height * 0.34)
-	local under = make("Frame", { Size = UDim2.fromScale(1, 1), Parent = base }, {
-		Core.corner(radius), Core.stroke("ink", shape().stroke),
-	})
-	local face = make("Frame", { Size = UDim2.new(1, 0, 1, -edge), BackgroundColor3 = "light", ClipsDescendants = true, Parent = base }, {
-		Core.corner(radius),
-	})
+	local edge, radius, wide = shape().edge, math.min(shape().corner, height * 0.32), shape().stroke
+	local loud = Core.light(color) < 0.75
+	local line = Core.stroke("ink", wide)
 	local fade = Core.fade("light", "light")
-	fade.Parent = face
-	local shine = {}
-	for i, spot in { { 0.1, 9 }, { 0.19, 4 } } do
-		shine[i] = make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(spot[1], 6, 0.5, 0), Size = UDim2.new(0, spot[2], 2, 0),
-			Rotation = 24, BackgroundColor3 = "#FFFFFF", BackgroundTransparency = 0.78, Parent = face,
-		})
-	end
-	local line = make("Frame", { Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -edge - 6), BackgroundTransparency = 1, Parent = base }, {
-		Core.corner(math.max(4, radius - 3)), Core.stroke("#FFFFFF", 1.5, "Inner", 0.55),
-	})
-	local content = Core.box(nil, nil, { Name = "Content", Size = UDim2.new(1, 0, 1, -edge), ZIndex = 3, Parent = base })
+	local face = make("Frame", { Name = "Plate", Position = UDim2.fromOffset(wide, wide), Size = UDim2.new(1, -2 * wide, 1, -2 * wide - edge), BackgroundColor3 = "light", Parent = base }, { Core.corner(radius), line, fade })
+	local under = brick(face, Core.color("ink"), edge, wide)
+	-- one light along the upper edge
+	local shine = make("Frame", { Name = "Shine", Position = UDim2.new(0, radius * 0.7, 0, 4), Size = UDim2.new(1, -radius * 1.4, 0, 3), BackgroundColor3 = "#FFFFFF", BackgroundTransparency = 0.45, Parent = face }, { Core.corner(0.5) })
+	local content = Core.box(nil, nil, { Name = "Content", Position = UDim2.fromOffset(wide, wide), Size = UDim2.new(1, -2 * wide, 1, -2 * wide - edge), ZIndex = 3, Parent = base })
 	local function paint(now: Color3, off: boolean?)
-		under.BackgroundColor3 = now:Lerp(Core.color("ink"), if off then 0.25 else 0.42)
-		fade.Color = ColorSequence.new(if off then now else now:Lerp(Color3.new(1, 1, 1), 0.2), now)
-		for _, part in shine do
-			part.Visible = not off
-		end
+		fade.Color = ColorSequence.new(if off then now else now:Lerp(Color3.new(1, 1, 1), 0.14), now)
+		line.Color, line.Thickness = Core.color(if off then "edge" else "ink"), if off then 2 else wide
+		under.Enabled, shine.Visible = not off, not off and Core.light(now) < 0.75
 	end
 	paint(color)
 	return {
-		content = content, text = Core.color("light"), outline = Core.color("ink"), paint = paint,
+		content = content, text = Core.color(if loud then "light" else "text"), outline = if loud then Core.color("ink") else nil, offText = Core.color("text"), paint = paint,
 		down = function(is: boolean)
-			local y = if is then edge - 1 else 0
-			for _, part in { face, content, line } do
-				local rest = if part == line then 3 else 0
-				Core.move(part, { Position = UDim2.fromOffset(rest, rest + y) }, "quick")
+			under.Offset = UDim2.fromOffset(0, if is then 0 else edge)
+			for _, part in { face, content } do
+				Core.move(part, { Position = UDim2.fromOffset(wide, if is then wide + edge else wide) }, "quick")
 			end
 		end,
 		over = function(is: boolean)
@@ -74,104 +64,142 @@ function Toy.button(base: GuiButton, color: Color3, height: number): any
 end
 
 function Toy.round(base: GuiButton, color: Color3, size: number): any
-	return Toy.button(base, color, size)
+	local look = Toy.button(base, color, size)
+	look.whole = true
+	return look
 end
 
-function Toy.window(frame: Frame, title: string, icon: string?): any
+function Toy.window(frame: Frame, title: string, _icon: string?): any
 	local s = shape()
-	make("Frame", { Name = "Background", Size = UDim2.fromScale(1, 1), BackgroundColor3 = "paper", Parent = frame }, {
-		Core.corner(s.corner + 4),
-		Core.stroke("ink", s.stroke + 1),
-		make("UIShadow", { Color = "ink", Offset = UDim2.fromOffset(0, 6), Spread = UDim2.fromOffset(s.stroke + 1, s.stroke + 1) }),
-		make("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 }, {
-			Core.corner(s.corner), Core.stroke("#FFFFFF", 2.5, "Inner"),
-		}),
+	make("Frame", { Name = "Background", Size = UDim2.fromScale(1, 1), BackgroundColor3 = "paper", ZIndex = 2, Parent = frame }, {
+		Core.corner(s.corner + 2), Core.stroke("ink", s.stroke + 1),
+		make("UIShadow", { Color = "ink", Offset = UDim2.fromOffset(0, 5), Spread = UDim2.fromOffset(s.stroke + 1, s.stroke + 1) }),
 	})
-	local tab = make("Frame", {
-		Name = "TitleBar", Position = UDim2.fromOffset(-8, -14), Size = UDim2.fromOffset(160, 46), BackgroundColor3 = "main", Rotation = -1.5, ZIndex = 5, Parent = frame,
-	}, {
-		Core.corner(s.corner - 2), Core.stroke("ink", s.stroke + 0.5),
-		make("UIShadow", { Color = "main-45", Offset = UDim2.fromOffset(0, 5), Spread = UDim2.fromOffset(s.stroke, s.stroke) }),
+	local tab = make("Frame", { Name = "TitleBar", Position = UDim2.fromOffset(-7, -3), Size = UDim2.fromOffset(160, 47), BackgroundColor3 = "main", Rotation = -1.5, ZIndex = 5, Parent = frame }, {
+		Core.corner(s.corner - 2), Core.stroke("ink", s.stroke),
+		make("UIShadow", { Color = "ink", Offset = UDim2.fromOffset(0, 4), Spread = UDim2.fromOffset(s.stroke, s.stroke) }),
 	})
-	local pattern = Core.box(nil, nil, { ClipsDescendants = true, Parent = tab })
-	local row = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 46), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = tab }, {
-		Core.list("across", 8), Core.pad(0, 20, 0, 14),
-		if icon then Icons.draw(icon, 30, Core.color("second"), Core.color("gold"), Core.color("ink"), 1.5) else nil,
-		make("TextLabel", {
-			Name = "Title", Text = title, FontFace = Core.font("title"), TextSize = Core.textSize("title", "title"), TextColor3 = "light",
-			Size = UDim2.fromOffset(0, 44), AutomaticSize = Enum.AutomaticSize.X,
-		}, { Core.outline("ink", 2.5), make("UIShadow", { Mode = Enum.ApplyShadowMode.Text, Color = "ink", Offset = UDim2.fromOffset(0, 3) }) }),
-	})
-	Core.hug(tab, row, function(width)
+	local pattern = Core.box(nil, nil, { Name = "Studs", ClipsDescendants = true, Parent = tab })
+	Core.heading(tab, title, { x = 20, y = -1, room = frame.Size.X.Offset - 250, color = "light", outline = "ink", hug = function(width)
 		pattern:ClearAllChildren()
-		studs(pattern, width, 46, "#FFFFFF", 0.86)
-	end)
-	return {
-		body = Core.box(nil, nil, { Name = "Content", Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 1, -56), Parent = frame }),
-		close = { at = UDim2.new(1, 10, 0, -14), anchor = Vector2.new(1, 0), kind = "bad" },
-	}
+		studs(pattern, width, 47, "#FFFFFF", 0.86)
+	end })
+	return { head = { text = Core.color("text"), ground = Core.color("paper") } }
+end
+
+function Toy.part(line: Frame)
+	line.BackgroundColor3 = Core.color("ink")
+end
+
+-- Flat as long as it lies there, a brick as soon as it is chosen.
+function Toy.place(under: GuiObject, o: any): any
+	local radius = shape().corner - 2
+	under.BackgroundTransparency = 1
+	local tile = make("Frame", { Name = if o.chosen then "Chosen" else "Tile", Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -7), BackgroundColor3 = if o.chosen then "card" else "paper-6", Parent = under }, { Core.corner(radius) })
+	if o.chosen then
+		Core.stroke("ink", shape().stroke).Parent = tile
+		brick(tile, Core.color("ink"), 4, shape().stroke)
+	end
+	if o.bay then
+		local ground = o.color or Core.color("portrait")
+		local color = if o.locked then Core.color("line") else ground
+		local top = make("Frame", { Name = "Bay", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, o.bay - 6), BackgroundColor3 = color, ClipsDescendants = true, Parent = tile }, { Core.corner(radius - 4) })
+		studs(top, 160, o.bay - 6, "#FFFFFF", 0.8)
+	end
+	return { text = Core.color("text"), soft = Core.color("soft") }
 end
 
 function Toy.card(frame: GuiObject, color: Color3?, bay: number?)
-	local high = bay or 58
 	Core.corner(shape().corner - 2).Parent = frame
 	frame.BackgroundColor3 = Core.color("card")
-	Core.stroke("ink", shape().stroke - 0.5).Parent = frame
-	if color then -- the rarity as a coloured upper part with studs and a light behind the thing
-		local radius = UDim.new(0, shape().corner - 2)
-		local top = make("Frame", { Size = UDim2.new(1, 0, 0, high), BackgroundColor3 = "#FFFFFF", ClipsDescendants = true, ZIndex = 0, Parent = frame }, {
-			make("UICorner", { TopLeftRadius = radius, TopRightRadius = radius, BottomLeftRadius = UDim.new(), BottomRightRadius = UDim.new() }),
-			make("UIGradient", { Type = Enum.GradientType.Radial, Scale = 0.9, Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.45), color) }),
-		})
-		studs(top, 180, high, "#FFFFFF", 0.84)
+	Core.stroke("ink", shape().stroke, "Inner").Parent = frame
+	if color then
+		local top = make("Frame", { Name = "Bay", Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 0, (bay or 58) - 7), BackgroundColor3 = color, ClipsDescendants = true, ZIndex = 0, Parent = frame }, { Core.corner(shape().corner - 8) })
+		studs(top, 180, (bay or 58) - 7, "#FFFFFF", 0.8)
 	end
-	return nil
 end
 
--- A plate over the world: money, goal, time. Words on it are light with an outline.
+-- A plate over the world: money, goal, time.
 function Toy.plate(frame: GuiObject): any
-	frame.BackgroundColor3 = Core.color("dark")
-	frame.BackgroundTransparency = 0.12
+	frame.BackgroundTransparency = 0
+	frame.BackgroundColor3 = Core.color("card")
 	Core.corner(0.5).Parent = frame
-	Core.stroke("ink", shape().stroke - 0.5).Parent = frame
-	return { text = Core.color("light"), outline = Core.color("ink"), ground = Core.color("dark") }
+	Core.stroke("ink", shape().stroke).Parent = frame
+	brick(frame, Core.color("ink"), 3, shape().stroke)
+	return { text = Core.color("text"), ground = Core.color("card") }
 end
 
 -- The empty track of a bar. Returns the frame whose width is the value.
 function Toy.track(frame: GuiObject, color: Color3): any
-	frame.BackgroundColor3 = Core.color("ink")
+	frame.BackgroundColor3 = Core.color("line")
 	Core.corner(0.5).Parent = frame
-	Core.stroke("ink", 2.5).Parent = frame
-	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = "#FFFFFF", Parent = frame }, {
-		Core.corner(0.5), Core.fade(color:Lerp(Color3.new(1, 1, 1), 0.25), color),
-		make("Frame", { Position = UDim2.new(0, 5, 0.18, 0), Size = UDim2.new(1, -10, 0.2, 0), BackgroundColor3 = "#FFFFFF", BackgroundTransparency = 0.45 }, { Core.corner(0.5) }),
-	})
+	Core.stroke("ink", 2).Parent = frame
+	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, Parent = frame }, { Core.corner(0.5) })
 	return { fill = fill, text = Core.color("light"), outline = Core.color("ink") }
 end
 
--- A short message, a banner in the middle of the screen.
-function Toy.banner(frame: GuiObject, color: Color3): any
-	frame.BackgroundColor3 = Core.color("#FFFFFF")
-	Core.fade(color:Lerp(Color3.new(1, 1, 1), 0.16), color).Parent = frame
-	Core.corner(shape().corner).Parent = frame
+function Toy.knob(frame: Frame)
+	frame.BackgroundColor3 = Core.color("card")
+	Core.corner(0.5).Parent = frame
 	Core.stroke("ink", shape().stroke).Parent = frame
-	make("UIShadow", { Color = "ink", Offset = UDim2.fromOffset(0, 5), Spread = UDim2.fromOffset(shape().stroke, shape().stroke), Parent = frame })
-	return { text = Core.color("light"), outline = Core.color("ink") }
+	brick(frame, Core.color("ink"), 2, shape().stroke)
 end
 
--- Search boxes, tracks of sliders and switches.
+-- A short message; large: the big word in the middle of the screen.
+function Toy.banner(frame: GuiObject, _color: Color3, large: boolean?): any
+	frame.BackgroundColor3 = Core.color(if large then "main" else "card")
+	Core.corner(shape().corner).Parent = frame
+	Core.stroke("ink", shape().stroke).Parent = frame
+	brick(frame, Core.color("ink"), 4, shape().stroke)
+	return if large then { text = Core.color("light"), outline = Core.color("ink"), ground = Core.color("main") } else { text = Core.color("text"), ground = Core.color("card") }
+end
+
+-- Search boxes and fields.
 function Toy.field(frame: GuiObject)
 	frame.BackgroundColor3 = Core.color("card")
 	Core.corner(shape().small).Parent = frame
-	Core.stroke("ink", 2).Parent = frame
+	Core.stroke("ink", 2, "Inner").Parent = frame
 end
 
 function Toy.tab(base: GuiButton, chosen: boolean): any
-	base.BackgroundColor3 = Core.color(if chosen then "main" else "card")
-	base.BackgroundTransparency = 0
+	base.BackgroundColor3, base.BackgroundTransparency = Core.color(if chosen then "card" else "paper-6"), 0
 	Core.corner(shape().small + 2).Parent = base
-	Core.stroke("ink", shape().stroke - 0.5).Parent = base
-	return { text = Core.color(if chosen then "light" else "text"), outline = if chosen then Core.color("ink") else nil }
+	if chosen then
+		Core.stroke("ink", shape().stroke, "Inner").Parent = base
+	end
+	return { text = Core.color(if chosen then "text" else "soft") }
+end
+
+function Toy.best(frame: Frame): Color3
+	frame.BackgroundColor3, frame.BackgroundTransparency = Core.color("ink"), 0
+	Core.corner(0.5).Parent = frame
+	return Core.color("light")
+end
+
+function Toy.tag(frame: Frame): Color3
+	frame.BackgroundColor3 = Core.color("new")
+	Core.corner(0.5).Parent = frame
+	Core.stroke("ink", 2, "Inner").Parent = frame
+	return Core.color("ink")
+end
+
+function Toy.face(frame: GuiObject)
+	Core.corner(shape().corner - 4).Parent = frame
+	Core.stroke("ink", shape().stroke).Parent = frame
+end
+
+function Toy.panel(frame: GuiObject)
+	frame.BackgroundColor3 = Core.color("card")
+	Core.corner(shape().corner + 2).Parent = frame
+	Core.stroke("ink", shape().stroke + 1).Parent = frame
+	brick(frame, Core.color("ink"), 5, shape().stroke + 1)
+end
+
+function Toy.name(frame: Frame): any
+	frame.BackgroundColor3, frame.Rotation = Core.color("main"), -1.5
+	Core.corner(shape().small).Parent = frame
+	Core.stroke("ink", shape().stroke).Parent = frame
+	return { text = Core.color("light"), outline = Core.color("ink") }
 end
 
 return Toy

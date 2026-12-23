@@ -529,7 +529,7 @@
       "day": 27,
       "station": "show",
       "title": "The page of the game",
-      "assistant": "Name, icon, ten or more pictures from the game itself, a short true video, description, genre.",
+      "assistant": "Name, icon, five to ten pictures from the game itself, a short true video, description, genre.",
       "person": "Picks, and answers the questions about content and age honestly.",
       "gate": "The pictures say what the name says.",
       "proof": [

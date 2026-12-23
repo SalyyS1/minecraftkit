@@ -8,7 +8,7 @@ export const CHECKS = [
   ["types", "code"], ["names", "code"], ["habits", "code"], ["wiring", "code"], ["tests", "code"], ["dates", "code"],
   ["messages", "safety"], ["secrets", "safety"], ["foreign", "safety"],
   ["file", "place"], ["settings", "place"], ["parts", "place"], ["scripts", "place"], ["assets", "place"],
-  ["light", "looks"], ["world", "looks"], ["screens", "looks"],
+  ["light", "looks"], ["world", "looks"], ["screens", "looks"], ["windows", "looks"],
   ["phone", "phone"],
   ["brands", "rules"], ["money", "rules"], ["chat", "rules"], ["age", "rules"],
   ["english", "english"],
@@ -154,6 +154,8 @@ export const RULES = {
   "violet-and-emoji": rule("screens", "look", "Violet gradients and emoji are the mark of generated pages.", "Take the colours from the world of the game and real icons."),
   "small-text": rule("screens", "look", "Nobody can read it on a phone.", "At least 14 pixels; TextScaled with a UITextSizeConstraint of 12 to 40."),
   "small-button": rule("screens", "look", "A thumb does not hit it.", "At least 44 pixels in both directions."),
+  "window-fault": rule("windows", "bad", "A player cannot read, press or understand something in this window.", "rbx screens NAME shows the picture; then repair the place that is named."),
+  "window-question": rule("windows", "look", "Numbers cannot decide it, eyes can.", "rbx screens NAME, and look at the place that is named."),
   "common-title": rule("screens", "look", "Players have seen a thousand titles with [UPD] and Simulator.", "Two to four words that say what one does."),
 
   // phone

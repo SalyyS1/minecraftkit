@@ -1,0 +1,350 @@
+{
+ "list_roblox_studios": [
+  "1b98a697",
+  "Liệt kê mọi cửa sổ Studio đang mở, kèm id, tên, chế độ, place id, universe id hoặc file. Phiên làm việc nào cũng gọi lệnh này đầu tiên."
+ ],
+ "get_studio_state": [
+  "54ceeda9",
+  "Cho biết Studio đang chỉnh sửa hay đang chơi, hiện có những data model nào, và Team Test nào đang chạy."
+ ],
+ "list_place": [
+  "b27261ab",
+  "Liệt kê các place mở được: mới mở gần đây, file trên máy, game của mình, game của group, game được chia sẻ, mẫu có sẵn, mọi place của một game."
+ ],
+ "open_place": [
+  "4e05af48",
+  "Mở một place trên Roblox, một file .rbxl hoặc .rbxlx trên máy, hoặc một place mới từ mẫu, và báo lại khi đã sẵn sàng."
+ ],
+ "save_place": [
+  "e57906b8",
+  "Lưu như khi bấm Ctrl+S: thành phiên bản mới trên Roblox hoặc ghi lại vào file trên máy. Không bao giờ phát hành."
+ ],
+ "close_place": [
+  "2daef589",
+  "Đóng place và quay về trang bắt đầu."
+ ],
+ "search_game_tree": [
+  "405bace1",
+  "Hiện cây đối tượng thành danh sách phẳng, lọc theo đường dẫn, class hoặc chữ trong tên."
+ ],
+ "inspect_instance": [
+  "8295fe68",
+  "Mọi thuộc tính đọc được, attribute và đối tượng con của một đối tượng."
+ ],
+ "script_search": [
+  "c5ffb34d",
+  "Tìm script theo một phần tên."
+ ],
+ "script_grep": [
+  "04f8d196",
+  "Tìm một đoạn chữ hoặc một mẫu Luau trong tất cả script."
+ ],
+ "script_read": [
+  "334aa3e9",
+  "Đọc một script, cả file hoặc một đoạn dòng."
+ ],
+ "multi_edit": [
+  "1a1ed3c6",
+  "Thay chữ trong một script, nhiều chỗ cùng lúc, được hết hoặc không gì cả. Nếu đường dẫn chưa có thì tạo script mới."
+ ],
+ "execute_luau": [
+  "1200cfce",
+  "Chạy Luau trong place (Edit) hoặc trong lượt chơi thử đang chạy (Server, Client) và trả về giá trị hoặc lỗi."
+ ],
+ "start_stop_play": [
+  "4af7c5bb",
+  "Bắt đầu hoặc dừng một lượt chơi thử; cũng bắt đầu, dừng, liệt kê và tham gia Team Test."
+ ],
+ "get_console_output": [
+  "c421ba72",
+  "Trả về nhật ký Output của Studio."
+ ],
+ "screen_capture": [
+  "bf5d905b",
+  "Chụp lại khung nhìn: màn hình chỉnh sửa (Edit) hoặc những gì người chơi thấy (Client)."
+ ],
+ "video_capture": [
+  "5eac9319",
+  "Quay lại lượt chơi thử và trả về đường dẫn của file mp4, file manifest và thời điểm của từng khung hình."
+ ],
+ "character_navigation": [
+  "0b1b0cd3",
+  "Cho nhân vật của người chơi đi tới một điểm hoặc một đối tượng."
+ ],
+ "user_keyboard_input": [
+  "8cca6135",
+  "Nhấn, giữ, thả phím và gõ chữ, theo đúng thứ tự."
+ ],
+ "user_mouse_input": [
+  "87379851",
+  "Di chuyển, bấm, giữ và cuộn chuột, theo tọa độ hoặc theo đường dẫn của đối tượng."
+ ],
+ "subagent": [
+  "e0ca12f5",
+  "Giao việc cho một trợ lý phụ chạy bằng mô hình AI của Roblox: explore (đọc place) hoặc playtest (chơi thử)."
+ ],
+ "list_roblox_skills": [
+  "9fe61b23",
+  "Liệt kê các bản hướng dẫn do Roblox và do người dùng viết trong Studio này."
+ ],
+ "get_roblox_skill": [
+  "bccb0635",
+  "Tải một trong các bản hướng dẫn đó."
+ ],
+ "get_best_practices": [
+  "498166f5",
+  "Cho biết hiện nay Roblox khuyên dùng gì và nó thay cho cái gì, kèm hướng dẫn ngắn."
+ ],
+ "http_get": [
+  "78dfac23",
+  "Đọc các trang trong tài liệu của Roblox."
+ ],
+ "search_asset": [
+  "77f2b374",
+  "Tìm trong Creator Store và trong kho đồ của người dùng, group hoặc game."
+ ],
+ "insert_asset": [
+  "4637605b",
+  "Đưa một asset vào place theo số của nó."
+ ],
+ "store_image": [
+  "9706fed0",
+  "Đọc một hình trên máy và trả về địa chỉ cho các công cụ khác trong phiên này dùng. Không tải gì lên tài khoản."
+ ],
+ "upload_image": [
+  "c2aedc20",
+  "Tải hình từ địa chỉ web lên và trả về số asset."
+ ],
+ "generate_mesh": [
+  "625dff30",
+  "Tạo model 3D có texture từ lời mô tả hoặc hình ảnh, liền một khối hoặc chia thành các phần có tên."
+ ],
+ "generate_procedural_model": [
+  "dc1ffd62",
+  "Dùng script dựng một vật từ các khối đơn giản, có attribute để chỉnh lại sau."
+ ],
+ "generate_scene": [
+  "1f1d6f5c",
+  "Tạo cả một khung cảnh gồm model, texture và địa hình từ lời mô tả hoặc hình ảnh."
+ ],
+ "generate_material": [
+  "69f0b973",
+  "Tạo vật liệu cho bề mặt và trả về vật liệu gốc cùng tên."
+ ],
+ "generate_texture": [
+  "fe1165ee",
+  "Vẽ texture mới lên một mesh hoặc model đã có."
+ ],
+ "segment_mesh": [
+  "8bce6461",
+  "Cắt một mesh thành các phần có tên và đặt kết quả bên cạnh."
+ ],
+ "generate_avatar": [
+  "2ec74e6c",
+  "Tạo nhân vật có khung xương từ lời mô tả hoặc hình ảnh, tải lên và đặt trước camera."
+ ],
+ "auto_setup_avatar": [
+  "4a53ef7b",
+  "Gắn xương cho một model người đứng yên và biến nó thành nhân vật R15."
+ ],
+ "generate_animation": [
+  "486a246e",
+  "Tạo chuyển động cho nhân vật dáng người từ lời mô tả, hoặc đổi một đoạn R6 cũ sang R15."
+ ],
+ "generate_animation_from_video": [
+  "634f3cf4",
+  "Biến một đoạn phim ngắn quay người thành animation."
+ ],
+ "wait_job_finished": [
+  "139c6cd1",
+  "Chờ một việc đã khởi chạy với async làm xong."
+ ],
+ "get_permissions": [
+  "f7f5ba98",
+  "Cho xem trợ lý AI có những quyền gì trong một game: phạm vi quyền, tên miền web, thư mục tải lên."
+ ],
+ "request_permission_change": [
+  "edc6a9e8",
+  "Hỏi người dùng ngay trong Studio để xin một hoặc nhiều quyền."
+ ],
+ "open_cloud_invoke": [
+  "89729a67",
+  "Gọi các API web của Roblox bằng quyền của người dùng: pass, sản phẩm, badge, cài đặt, số liệu thống kê, tải lên, cấm người chơi."
+ ],
+ "submit_feedback": [
+  "12a415e7",
+  "Gửi cho Roblox một báo cáo về công cụ của Studio."
+ ],
+ "create_skill": [
+  "41262afe",
+  "Lưu một bản hướng dẫn vào tài khoản của người dùng; Studio Assistant và mọi ứng dụng đã kết nối đều dùng được."
+ ],
+ "edit_skill": [
+  "f71d9a0d",
+  "Sửa một bản hướng dẫn của người dùng."
+ ],
+ "list_plugin_guis": [
+  "a6f131de",
+  "Liệt kê các cửa sổ plugin đang mở."
+ ],
+ "capture_plugin_gui": [
+  "6259076e",
+  "Chụp lại một cửa sổ plugin."
+ ],
+ "list_plugin_actions": [
+  "24a42dbe",
+  "Liệt kê các nút bật tắt của những công cụ có sẵn trong Studio."
+ ],
+ "open_plugin": [
+  "d34eb3b0",
+  "Mở hoặc đóng một cửa sổ có sẵn của Studio."
+ ],
+ "tool lune": [
+  "8824ebee",
+  "dựng thế giới từ các script của nó và chạy các bài kiểm tra"
+ ],
+ "tool rojo": [
+  "197da51d",
+  "ghép code, thế giới và ánh sáng thành một file place"
+ ],
+ "tool luau-lsp": [
+  "6f8fd7c7",
+  "tìm tên sai và kiểu giá trị sai trong code"
+ ],
+ "tool lute": [
+  "03bdd887",
+  "chạy bộ quy tắc của Roblox để bắt những tên đã cũ và tên bịa ra"
+ ],
+ "tool selene": [
+  "e2ef10ec",
+  "tìm các lỗi hay gặp trong code, khi Lute không có bản cho máy đó"
+ ],
+ "tool r-engine": [
+  "cebff9ad",
+  "chơi game mà không cần Roblox Studio"
+ ],
+ "tool r-object": [
+  "5e9265ea",
+  "chụp hình đồ vật và cửa sổ mà không cần Roblox Studio"
+ ],
+ "tool r-interface": [
+  "5cba58b6",
+  "vẽ các cửa sổ của game cho r-object"
+ ],
+ "free official-templates title": [
+  "2cdde389",
+  "Mẫu có sẵn của Studio: Baseplate, Platformer, Racing, Combat, Laser Tag, Village và nhiều mẫu khác"
+ ],
+ "free official-templates note": [
+  "7890789b",
+  "Hãy sửa lại trước khi phát hành: place gần giống của người khác sẽ ít được đề xuất hơn."
+ ],
+ "free roblox-resources title": [
+  "9f7c4dd7",
+  "Các dự án mẫu của Roblox dưới dạng file mở, trong đó có cả một game RPG đánh theo lượt"
+ ],
+ "free roblox-resources note": [
+  "8762b654",
+  "Muốn xem code tốt thì đọc cái này là hay nhất."
+ ],
+ "free weapons-kit title": [
+  "284fa9c2",
+  "Bộ vũ khí: nỏ, railgun, súng phóng tên lửa, shotgun và nhiều loại khác, có phần server và hiệu ứng"
+ ],
+ "free weapons-kit note": [
+  "2ec0425b",
+  "Có vài chỗ server tin lời client. rbx check chỉ ra những chỗ đó."
+ ],
+ "free npc-kit title": [
+  "1de5c539",
+  "Bộ NPC: lính, robot và một con zombie biết đi lang thang và tấn công"
+ ],
+ "free feature-packages title": [
+  "42b84f1b",
+  "Các gói tính năng: gói bán chung, season pass, nhiệm vụ, phần thưởng cho người chơi đều"
+ ],
+ "free feature-packages note": [
+  "e33ee622",
+  "RBXKit có module riêng cho những việc này (rbx parts). Chọn một trong hai, đừng dùng cả hai."
+ ],
+ "free battle-royale title": [
+  "f250762f",
+  "Bộ Battle Royale: cả một game chia theo từng giai đoạn, mỗi giai đoạn có hướng dẫn"
+ ],
+ "free battle-royale note": [
+  "5cf10a67",
+  "Code cũ hơn. Đọc để biết một game như vậy được ghép lại thế nào thì tốt."
+ ],
+ "free mystery-of-duvall title": [
+  "11bef787",
+  "The Mystery of Duvall Drive: một ngôi nhà ma rộng lớn, kèm các bài viết kể cách làm ra nó"
+ ],
+ "free mystery-of-duvall note": [
+  "a41b8953",
+  "Hãy xem cách họ làm ánh sáng và các căn phòng."
+ ],
+ "free beyond-the-dark title": [
+  "db6fa1f3",
+  "Beyond the Dark: một trạm vũ trụ có nhân vật cử động, được phép sao chép"
+ ],
+ "free plant title": [
+  "b03ccb66",
+  "Plant: game làm vườn của Roblox, có shop, lưu dữ liệu và màn hình cho điện thoại"
+ ],
+ "free plant note": [
+  "4fd641a7",
+  "Ví dụ rõ ràng nhất về một game nhỏ trọn vẹn."
+ ],
+ "free forest-pack title": [
+  "479ae62b",
+  "Gói rừng: cây, bụi, đá, cỏ (số 6432306802)"
+ ],
+ "free forest-pack note": [
+  "dc4ab70f",
+  "Nặng: chỉ lấy từng cây, đừng bao giờ lấy cả gói."
+ ],
+ "free store-sounds title": [
+  "dc3ede30",
+  "Âm thanh của Creator Store: hơn 100 nghìn hiệu ứng và bản nhạc cho game trên Roblox"
+ ],
+ "free store-sounds note": [
+  "7ee8fb8f",
+  "Bộ kit có danh sách riêng gồm những âm thanh đã thử: data/sounds.json."
+ ],
+ "free kenney title": [
+  "b3ac165a",
+  "Kenney: hàng nghìn model, icon và âm thanh đơn giản theo cùng một phong cách gọn gàng"
+ ],
+ "free kenney note": [
+  "a9630ae7",
+  "Đổi màu xong thì hợp với các phong cách sunny, hearth và orbit."
+ ],
+ "free quaternius title": [
+  "50a32783",
+  "Quaternius: model low poly, động vật, người, thiên nhiên, có animation"
+ ],
+ "free quaternius note": [
+  "c4e9df2f",
+  "Hãy đọc giấy phép trên trang của từng gói, các gói mới hơn có thể khác."
+ ],
+ "free poly-haven title": [
+  "cb275193",
+  "Poly Haven: bề mặt, bầu trời và model giống thật"
+ ],
+ "free poly-haven note": [
+  "7532c0b1",
+  "Bề mặt giống thật không hợp với phong cách nào trong sáu phong cách nếu không chỉnh cẩn thận."
+ ],
+ "free ambientcg title": [
+  "49dd65d6",
+  "ambientCG: bề mặt giống thật"
+ ],
+ "free own-voice title": [
+  "85fa9929",
+  "Tự thu âm: tiếng cửa, bước chân, giọng nói, cái chảo trong bếp"
+ ],
+ "free own-voice note": [
+  "22b792ae",
+  "Không ai khác có, và không phải lo gì về giấy phép."
+ ]
+}

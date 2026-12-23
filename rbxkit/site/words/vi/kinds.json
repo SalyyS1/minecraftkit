@@ -1,0 +1,490 @@
+{
+ "obby title": [
+  "51ad7bf1",
+  "Obby"
+ ],
+ "obby loop": [
+  "8c0b2202",
+  "Nhảy, rơi, chơi lại từ checkpoint gần nhất, qua thêm một màn."
+ ],
+ "tycoon title": [
+  "1b5c5d7f",
+  "Tycoon"
+ ],
+ "tycoon loop": [
+  "73143cbf",
+  "Máy làm ra hàng, hàng đổi ra tiền, tiền mua máy tiếp theo, làm lại từ đầu thì được cộng thưởng vĩnh viễn."
+ ],
+ "collector title": [
+  "36058fbd",
+  "Game sưu tầm"
+ ],
+ "collector loop": [
+  "674786ba",
+  "Nhặt đồ, túi đầy, đem bán, mua túi to hơn và giày tốt hơn, mở khu tiếp theo."
+ ],
+ "clicker title": [
+  "befc9052",
+  "Clicker"
+ ],
+ "clicker loop": [
+  "695de27b",
+  "Bấm, số tăng, mua thứ bấm hộ bạn, làm lại từ đầu kèm điểm thưởng."
+ ],
+ "rng title": [
+  "90463bae",
+  "Quay cầu may"
+ ],
+ "rng loop": [
+  "59f95c6a",
+  "Quay, lâu lâu ra đồ hiếm, đem khoe, mua thêm may mắn, quay nhanh hơn."
+ ],
+ "garden title": [
+  "7768eaaf",
+  "Làm vườn và nông trại"
+ ],
+ "garden loop": [
+  "25ba09b1",
+  "Mua hạt giống, trồng, chờ, thu hoạch, bán, trồng cây hiếm hơn. Bạn thoát game cây vẫn lớn."
+ ],
+ "fishing title": [
+  "f36721ad",
+  "Game câu cá"
+ ],
+ "fishing loop": [
+  "4dcd6d44",
+  "Quăng cần, chờ cá cắn, kéo đúng lúc, bán cá, mua cần tốt hơn, ra vùng nước sâu hơn."
+ ],
+ "mining title": [
+  "c81bdda8",
+  "Game đào"
+ ],
+ "mining loop": [
+  "9d44c713",
+  "Đào, tìm được đồ, mang lên, bán, mua dụng cụ tốt hơn, đào sâu hơn."
+ ],
+ "pets title": [
+  "35e486e2",
+  "Nuôi pet"
+ ],
+ "pets loop": [
+  "7bebb6a9",
+  "Kiếm trứng, ấp nở, cho ăn và chơi cùng, pet lớn lên và học thêm, đem trao đổi hoặc khoe."
+ ],
+ "steal title": [
+  "a0e6db13",
+  "Trộm và giữ đồ"
+ ],
+ "steal loop": [
+  "5d8b5a7c",
+  "Gom những thứ đẻ ra tiền, đặt ở nhà, bị người khác trộm, canh giữ và trộm lại."
+ ],
+ "tower-defence title": [
+  "787ec06c",
+  "Thủ thành"
+ ],
+ "tower-defence loop": [
+  "07cb544c",
+  "Đặt trụ lúc nghỉ, một đợt quái tới, mỗi con cho tiền, nâng cấp, gặp boss."
+ ],
+ "dungeon title": [
+  "73054bd6",
+  "Dungeon"
+ ],
+ "dungeon loop": [
+  "c2301c8c",
+  "Đi vào, đánh qua từng phòng, nhặt đồ xịn hơn, hạ boss, xuống sâu hơn."
+ ],
+ "rpg title": [
+  "dd0a0758",
+  "Game nhập vai"
+ ],
+ "rpg loop": [
+  "829b6d9c",
+  "Nhận nhiệm vụ, lên đường, đánh hoặc giải đố, trở về mạnh hơn, thế giới đã đổi khác một chút."
+ ],
+ "cultivation title": [
+  "5b10e79a",
+  "Tu tiên"
+ ],
+ "cultivation loop": [
+  "a0baca9a",
+  "Tọa thiền tụ khí, đột phá cảnh giới giữa sấm sét, đánh yêu thú, thăng bậc trong tông môn."
+ ],
+ "training title": [
+  "f44656e2",
+  "Luyện cho mạnh lên"
+ ],
+ "training loop": [
+  "7385fed3",
+  "Tập luyện, sức mạnh tăng, thắng kẻ địch mạnh hơn, mở khu tiếp theo, tập nặng hơn."
+ ],
+ "fighting title": [
+  "33a7cdf9",
+  "Game đối kháng"
+ ],
+ "fighting loop": [
+  "e0539125",
+  "Gặp nhau, đánh, đỡ, ra combo, thắng, chọn võ sĩ khác."
+ ],
+ "shooter title": [
+  "78cbec50",
+  "Bắn súng"
+ ],
+ "shooter loop": [
+  "167c851d",
+  "Ngắm, bắn trúng, nấp, nạp đạn, thắng ván, chọn món mới."
+ ],
+ "battle-royale title": [
+  "c1c48c07",
+  "Battle royale"
+ ],
+ "battle-royale loop": [
+  "09f62f57",
+  "Đáp xuống, lục đồ, đánh nhau, bo thu nhỏ dần, người cuối cùng thắng."
+ ],
+ "survival title": [
+  "8302496d",
+  "Sinh tồn"
+ ],
+ "survival loop": [
+  "c66edc45",
+  "Ngày đi gom đồ, đêm phòng thủ, mỗi sáng đi xa thêm một chút."
+ ],
+ "journey title": [
+  "5337954f",
+  "Đi đường xa cùng nhau"
+ ],
+ "journey loop": [
+  "fc63d4b1",
+  "Chạy tiếp, dừng lại, lục đồ, bảo vệ chiếc xe chở mình, chạy tiếp."
+ ],
+ "horror title": [
+  "271a22f7",
+  "Kinh dị"
+ ],
+ "horror loop": [
+  "e8e94560",
+  "Tìm kiếm, lắng nghe, trốn, chạy, cùng nhau thoát ra."
+ ],
+ "hidden-roles title": [
+  "524c91a8",
+  "Ẩn vai"
+ ],
+ "hidden-roles loop": [
+  "49086077",
+  "Ai cũng làm nhiệm vụ, có một người nói dối, bàn bạc, nghi ngờ, chọn ra một người."
+ ],
+ "hide-and-seek title": [
+  "0a3ce0c4",
+  "Trốn tìm"
+ ],
+ "hide-and-seek loop": [
+  "99e7f97e",
+  "Trốn hoặc biến thành đồ vật, một người đi tìm, ai bị tìm ra thì đi tìm cùng."
+ ],
+ "party title": [
+  "13a82fa7",
+  "Party nhiều minigame"
+ ],
+ "party loop": [
+  "d002993a",
+  "Chờ một lát, bỏ phiếu, chơi một ván, thắng được đồ để mặc, chơi tiếp."
+ ],
+ "racing title": [
+  "64b7521f",
+  "Đua"
+ ],
+ "racing loop": [
+  "cf39ef45",
+  "Đua, về đích, nhận xu, đổi ngoại hình hoặc xe xịn hơn, sang đường đua tiếp theo."
+ ],
+ "sports title": [
+  "9a085dd8",
+  "Thể thao"
+ ],
+ "sports loop": [
+  "cc37f278",
+  "Gặp nhau, đấu một trận ngắn, ghi một bàn ai cũng thấy, đấu tiếp."
+ ],
+ "restaurant title": [
+  "c8ca921b",
+  "Nhà hàng và cửa hàng"
+ ],
+ "restaurant loop": [
+  "f1ed692a",
+  "Khách tới, gọi món, làm cho kịp giờ, nhận tiền, mua bếp xịn hơn."
+ ],
+ "town title": [
+  "163d8207",
+  "Thành phố và đóng vai"
+ ],
+ "town loop": [
+  "31be8cd1",
+  "Nhận việc, lãnh lương, mua nhà, mời bạn bè, khoe nhà."
+ ],
+ "fashion title": [
+  "ab44d962",
+  "Phối đồ"
+ ],
+ "fashion loop": [
+  "570cafd9",
+  "Ra chủ đề, chọn và phối đồ cho kịp giờ, lên sàn diễn, chấm điểm, thắng món đồ mới."
+ ],
+ "building title": [
+  "87c5912f",
+  "Xây dựng"
+ ],
+ "building loop": [
+  "af105b72",
+  "Kiếm khối, xây, thử, đem khoe, kiếm khối hiếm hơn."
+ ],
+ "story title": [
+  "2a233976",
+  "Game cốt truyện"
+ ],
+ "story loop": [
+  "50706268",
+  "Đi, nói chuyện, quyết định, giải một vấn đề, truyện đi tiếp."
+ ],
+ "puzzle title": [
+  "4a40c90a",
+  "Giải đố và thoát phòng"
+ ],
+ "puzzle loop": [
+  "36f23aaa",
+  "Quan sát, ghép manh mối, một cánh cửa mở, sang phòng khó hơn."
+ ],
+ "quiz title": [
+  "d22f5fef",
+  "Đố vui và chữ"
+ ],
+ "quiz loop": [
+  "cf462564",
+  "Một câu hỏi, trả lời nhanh, đúng thì đi tiếp, sai thì bị loại, nhanh dần."
+ ],
+ "physics title": [
+  "42df2e64",
+  "Nghịch cho vui"
+ ],
+ "physics loop": [
+  "2b65012b",
+  "Bày trò ngớ ngẩn, mọi thứ bay tung, cười, làm lại to hơn."
+ ],
+ "strategy title": [
+  "6b27710d",
+  "Chiến thuật"
+ ],
+ "strategy loop": [
+  "22e651ba",
+  "Gom tài nguyên, luyện quân, chọn nơi đưa quân tới, chiếm đất, lớn mạnh."
+ ],
+ "board title": [
+  "9b1dae6e",
+  "Cờ và bài"
+ ],
+ "board loop": [
+  "623a0b2e",
+  "Ngồi xuống, đi theo lượt, suy nghĩ, thắng, thêm ván nữa."
+ ],
+ "grow title": [
+  "97ccbd47",
+  "Ăn để lớn"
+ ],
+ "grow loop": [
+  "e15f87ae",
+  "Ăn những gì nhỏ hơn, to dần lên, chạy khỏi thứ còn to hơn mình."
+ ],
+ "hangout title": [
+  "145595a8",
+  "Chỗ tụ tập"
+ ],
+ "hangout loop": [
+  "01037595",
+  "Vào game, diện đồ đẹp, cùng nhau làm gì đó nho nhỏ, rồi quay lại."
+ ],
+ "rhythm title": [
+  "b3404235",
+  "Game âm nhạc"
+ ],
+ "rhythm loop": [
+  "6d7518cb",
+  "Nghe, bấm đúng nhịp, chuỗi dài hơn, bài khó hơn."
+ ],
+ "creature postcat title": [
+  "df42fccc",
+  "Mèo bưu kiện"
+ ],
+ "creature postcat": [
+  "8fec2b6f",
+  "ngủ cuộn như một gói hàng có dán địa chỉ; tỉnh dậy là nhảy vọt lên"
+ ],
+ "creature gull title": [
+  "5d4e20b2",
+  "Hải âu tha tất"
+ ],
+ "creature gull": [
+  "f307e46f",
+  "mắt lờ đờ, mỏ ngậm chiếc tất ăn trộm"
+ ],
+ "creature teapot title": [
+  "56d103d3",
+  "Ẩn sĩ trong ấm trà"
+ ],
+ "creature teapot": [
+  "9ae6fc26",
+  "con cua sống trong ấm trà, đội nắp lên để nhìn"
+ ],
+ "creature wader title": [
+  "8b2da428",
+  "Kẻ Lội Nước"
+ ],
+ "creature wader": [
+  "94d848ca",
+  "bước ra từ sương mù, đầu là chiếc đèn tàu bị nứt"
+ ],
+ "creature snuff title": [
+  "72232098",
+  "Snuff"
+ ],
+ "creature snuff": [
+  "c8a40664",
+  "cục bồ hóng nấp dưới cái chụp tắt nến"
+ ],
+ "creature potling title": [
+  "db79165f",
+  "Potling"
+ ],
+ "creature potling": [
+  "10b70e18",
+  "quái nhỏ đội nồi nấu ăn làm mũ sắt"
+ ],
+ "creature doorram title": [
+  "fc479013",
+  "Cừu Húc Cửa"
+ ],
+ "creature doorram": [
+  "07834559",
+  "con cừu mang cánh cửa lâu đài trên sừng"
+ ],
+ "creature plim title": [
+  "bf78c3d4",
+  "Plim"
+ ],
+ "creature plim": [
+  "3fb09045",
+  "vị khách trong suốt, bữa trưa trôi lơ lửng trong bụng"
+ ],
+ "creature grumbolt title": [
+  "c515fe9f",
+  "Grumbolt"
+ ],
+ "creature grumbolt": [
+  "0423b842",
+  "vị khách bằng đá đeo khăn ăn"
+ ],
+ "creature tray title": [
+  "832eedb0",
+  "Tray, chân phụ việc"
+ ],
+ "creature tray": [
+  "14b68e6b",
+  "bồi bàn chạy một bánh, luôn giữ khay thăng bằng"
+ ],
+ "creature dora title": [
+  "8f65b49b",
+  "Dora, hoa hướng dương"
+ ],
+ "creature dora": [
+  "3cf2fdb3",
+  "hoa hướng dương che lá thì thầm"
+ ],
+ "creature sulk title": [
+  "afbf94ea",
+  "Ông Gai, cây xương rồng"
+ ],
+ "creature sulk": [
+  "e6c17d98",
+  "cây xương rồng khoanh tay"
+ ],
+ "creature fish title": [
+  "3f3f8baa",
+  "Cá"
+ ],
+ "creature fish": [
+  "089045d3",
+  "đồ cầm tay: con cá"
+ ],
+ "creature loaf title": [
+  "0d107f49",
+  "Thớt bánh mì"
+ ],
+ "creature loaf": [
+  "0f3018e9",
+  "đồ cầm tay: cái thớt có bánh mì"
+ ],
+ "creature lantern title": [
+  "ee4b4532",
+  "Đèn lồng"
+ ],
+ "creature lantern": [
+  "d2a65b8e",
+  "đồ cầm tay: đèn lồng phát sáng"
+ ],
+ "creature spyglass title": [
+  "da9188c9",
+  "Ống nhòm"
+ ],
+ "creature spyglass": [
+  "0d4dbcb8",
+  "đồ cầm tay: ống nhòm một mắt"
+ ],
+ "creature hammer title": [
+  "c157cbf6",
+  "Búa"
+ ],
+ "creature hammer": [
+  "3f4bb04d",
+  "đồ cầm tay: cây búa"
+ ],
+ "creature carrots title": [
+  "171aa9f3",
+  "Bó cà rốt"
+ ],
+ "creature carrots": [
+  "30b632e3",
+  "đồ cầm tay: bó cà rốt"
+ ],
+ "creature scissors title": [
+  "dd437d9b",
+  "Kéo thợ may"
+ ],
+ "creature scissors": [
+  "866b0769",
+  "đồ cầm tay: cây kéo của thợ may"
+ ],
+ "creature glass title": [
+  "ea23d3eb",
+  "Kính lúp"
+ ],
+ "creature glass": [
+  "5dc13192",
+  "đồ cầm tay: kính lúp"
+ ],
+ "creature chart title": [
+  "96043be8",
+  "Bản đồ"
+ ],
+ "creature chart": [
+  "5a9bbb82",
+  "đồ cầm tay: tấm bản đồ mở một nửa"
+ ],
+ "creature bell title": [
+  "d0e7d7e5",
+  "Chuông tay"
+ ],
+ "creature bell": [
+  "8e2e39bd",
+  "đồ cầm tay: cái chuông nhỏ"
+ ]
+}

@@ -1,0 +1,1838 @@
+{
+ "read": "2026-12-23",
+ "works": [
+  {
+   "name": "2.5D Demo",
+   "link": "https://github.com/Roblox/resources/tree/main/experimental/2.5d-demo",
+   "kind": "RPG with turn based battles, co-op 4",
+   "licence": "MIT",
+   "changed": "2026-12-18",
+   "learn": "two project files (code only / whole place), areas in files, assets.json, pure battle rules; written by an AI agent under a developer; built here in one second: 24,569 things, 190 scripts",
+   "reuse": "yes: copy with the licence text and the name of the author; the listed asset ids are Open Use, sounds keep the terms of their makers"
+  },
+  {
+   "name": "Glass Lake",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/glass-lake",
+   "kind": "social place, skating",
+   "licence": "MIT",
+   "changed": "2026-12-08",
+   "learn": "rojo build alone gives a playable place; readme explains each system with its numbers; client reports a wrap, server checks it",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Plant",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/plant",
+   "kind": "farming simulator with market and first-time guide",
+   "licence": "MIT",
+   "changed": "2026-09-18",
+   "learn": "session lock, private values, purchase path that waits for the saved copy, UI layers with a stack of menus, prices as attributes of models",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Boneheads",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/boneheads",
+   "kind": "co-op physics puzzles",
+   "licence": "MIT",
+   "changed": "2026-11-05",
+   "learn": "Systems and Libraries, ManagedContent and Content, mechanisms by tag + attribute + input links, Server Authority",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Laser Tag Part 1",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/laser-tag-1A-tutorial",
+   "kind": "shooter with rounds (tutorial)",
+   "licence": "MIT",
+   "changed": "2026-09-18",
+   "learn": "checks on the server in small files with named tolerances; FAULT: the checked copy is made but the raw table is used for damage",
+   "reuse": "yes: copy with the licence text and the name of the author; repair the fault first"
+  },
+  {
+   "name": "Classic Obby template",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/templates/obby",
+   "kind": "obby",
+   "licence": "MIT",
+   "changed": "2026-09-18",
+   "learn": "behaviour by tags (Checkpoint, TrapPart, Conveyor, BouncePad) and attributes; no order of checkpoints, nothing saved",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Gold Rush",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/gold-rush",
+   "kind": "collecting, saved score (tutorial)",
+   "licence": "MIT",
+   "changed": "2026-09-18",
+   "learn": "FAULT: after a failed load the next autosave overwrites the stored gold",
+   "reuse": "yes: copy with the licence text and the name of the author; not as a base for saving"
+  },
+  {
+   "name": "High Fidelity Motion Obstacle Course",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/high-fidelity-motion-obstacle-course",
+   "kind": "obby with moving obstacles",
+   "licence": "MIT",
+   "changed": "2026-12-09",
+   "learn": "every obstacle moves by the shared server clock on each client, nothing is sent; thousands of left-over helper attributes in the place",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "NPC State Machine",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/npc-state-machine",
+   "kind": "guards that patrol and attack (sample)",
+   "licence": "MIT",
+   "changed": "2026-09-03",
+   "learn": "states as files, conditions put together with AND, OR, NOT",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Dialog System",
+   "link": "https://github.com/Roblox/resources/tree/main/experiences/dialog-system",
+   "kind": "story, talking to characters (sample)",
+   "licence": "MIT",
+   "changed": "2026-09-03",
+   "learn": "talk as data files per character, tagged characters",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Hollowmere (Studio2D)",
+   "link": "https://github.com/Roblox/resources/tree/main/experimental/studio2d/example/hollowmere",
+   "kind": "2D action RPG",
+   "licence": "MIT",
+   "changed": "2026-12-18",
+   "learn": "one file per kind of value: Config, Constants, Types, DialogueLines, Messages; nothing is saved",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Old Open Source Levels",
+   "link": "https://github.com/Roblox/Old-Open-Source-Levels",
+   "kind": "30 classic places: Crossroads, Base Wars, Haunted Mansion ...",
+   "licence": "MIT",
+   "changed": "2020-06-11",
+   "learn": "history: small places with one clear idea; scripts are out of date",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Place CI/CD demo",
+   "link": "https://github.com/Roblox/place-ci-cd-demo",
+   "kind": "tooling example",
+   "licence": "MIT",
+   "changed": "2024-09-17",
+   "learn": "official way from commit to tested place",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Throw Treats, Tame Pets!",
+   "link": "https://github.com/Ar7ti/throw-treats-tame-pets",
+   "kind": "simulator: throw, collect pets, idle income",
+   "licence": "MIT",
+   "changed": "2026-12-08",
+   "learn": "one Config file per system, pure Logic, map contract by names and attributes, numbered migrations, purchases confirmed only after the saved copy holds the receipt, a simulated player keeps promises about pace",
+   "reuse": "code yes, with licence text and author; name, pictures, models and sounds no"
+  },
+  {
+   "name": "Hotshot",
+   "link": "https://github.com/TheSalzu/Hotshot-OpenSource",
+   "kind": "round based shooter, last one standing, 12 players",
+   "licence": "MIT",
+   "changed": "2026-11-17",
+   "learn": "round machine whose error state is clean-up, shots checked by looking back up to 0.5 s, migrations as numbered list, CREDITS file per third-party file; FAULT: purchases are granted without a receipt id and without waiting for the save",
+   "reuse": "own files yes with notice (see CREDITS.md of the repository); several modules of other people have no stated licence: leave them; name and pictures no"
+  },
+  {
+   "name": "Lantai Runtuh",
+   "link": "https://github.com/lukaririnki26/lantai-runtuh",
+   "kind": "round based party game",
+   "licence": "MIT",
+   "changed": "2026-11-20",
+   "learn": "the cleanest small structure: rules as a state machine without Roblox, thin service, saving with store, clock and waiting handed in, test that opens the built place, publishing without Studio",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Slime Factory Tycoon",
+   "link": "https://github.com/DLinacre/slime-factory-tycoon",
+   "kind": "idle tycoon template",
+   "licence": "MIT",
+   "changed": "2026-10-01",
+   "learn": "remotes in one table with checks and pace limits; FAULT: a failed save is not noticed and the purchase is confirmed; version number without migration",
+   "reuse": "yes: copy with the licence text and the name of the author; repair saving and purchases first"
+  },
+  {
+   "name": "Miner's Haven",
+   "link": "https://github.com/berezaa/minershaven",
+   "kind": "factory tycoon with rebirths",
+   "licence": "Apache-2.0",
+   "changed": "2019-09-18",
+   "learn": "576 items as models with value objects, real price ladder up to 4e28, rebirth formula; old saving style (a new key per save)",
+   "reuse": "yes under Apache-2.0 with notice; the name and brand not commercially"
+  },
+  {
+   "name": "Vesteria",
+   "link": "https://github.com/berezaa/vesteria",
+   "kind": "MMORPG",
+   "licence": "Apache-2.0",
+   "changed": "2020-10-29",
+   "learn": "one file per item and monster, level and gold formulas, loot chances; the makers call it a salvage; FAULT: start order by priority does nothing",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Zombie Strike",
+   "link": "https://github.com/Kampfkarren/zombie-strike",
+   "kind": "co-op shooter with loot, lobby and mission places",
+   "licence": "MPL-2.0",
+   "changed": "2020-08-05",
+   "learn": "content tables checked at start, mission and loot numbers, pity timer; FAULT: purchases without receipt id",
+   "reuse": "yes, but every file taken from it stays under MPL-2.0 and must be published with its changes"
+  },
+  {
+   "name": "SkyRally",
+   "link": "https://github.com/retrospec13/skyrally-public",
+   "kind": "racing: karts and planes, bosses",
+   "licence": "MIT",
+   "changed": "2026-11-14",
+   "learn": "rules files next to services, map plan compiled to code, save refuses data of a newer version, honest messages for each save error; comments full of plan numbers nobody else has",
+   "reuse": "code MIT, art CC BY 4.0 (credit Waku Worldwide); check named exceptions"
+  },
+  {
+   "name": "Aura Forge",
+   "link": "https://github.com/404priyanshu/aura-forge",
+   "kind": "RNG game (roll for auras)",
+   "licence": "MIT",
+   "changed": "2026-10-27",
+   "learn": "odds as 1 in X with own luck strength per tier; correct purchase path with receipt id in the same write and a ledger",
+   "reuse": "yes: copy with the licence text and the name of the author; ProfileService inside is Apache-2.0"
+  },
+  {
+   "name": "Card Factory Tycoon",
+   "link": "https://github.com/B0LLEX/card-factory-tycoon",
+   "kind": "tycoon with card packs",
+   "licence": "MIT",
+   "changed": "2026-06-12",
+   "learn": "Claude alone through the Studio connection, no Rojo; generated creatures with a block list of known names; list of steps only a person can do",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Forth Tower Defense",
+   "link": "https://github.com/jackdoe/roblox-forth-tower-defense",
+   "kind": "tower defence",
+   "licence": "MIT",
+   "changed": "2025-12-18",
+   "learn": "eight waves as a table, build phase 30 s; same key twice in the config; one client file of 1,769 lines",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Luau Tower Defense",
+   "link": "https://github.com/yami-qr/td-system",
+   "kind": "tower defence (small)",
+   "licence": "MIT",
+   "changed": "2026-08-22",
+   "learn": "towers, enemies and waves as three tables; placement checked on the server",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Sounder",
+   "link": "https://github.com/MaxQiisagayassrigger/sounder",
+   "kind": "co-op horror in a maze",
+   "licence": "MIT",
+   "changed": "2026-12-13",
+   "learn": "one table with the reason behind each number, seven-line milestones with \"done when\", state as attributes and an absolute end time",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Grand Hotel Heist",
+   "link": "https://github.com/Alexey-Stp/roblox-food-thief",
+   "kind": "co-op heist, story and quests, two languages",
+   "licence": "MIT",
+   "changed": "2026-12-07",
+   "learn": "texts per language in files; every merge goes straight to players; 38 foreign scripts came along inside shop models",
+   "reuse": "code yes; models of known restaurants and other foreign models no"
+  },
+  {
+   "name": "SurvivorCore",
+   "link": "https://github.com/TemujinCalidius/SurvivorCore",
+   "kind": "survival engine",
+   "licence": "MIT",
+   "changed": "2026-08-01",
+   "learn": "content comes from registries or tags, own changes kept apart from the engine; progress is not saved yet",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "rpg-framework and roblox-rpg",
+   "link": "https://github.com/dobachi/rpg-framework",
+   "kind": "role playing game with commands, story",
+   "licence": "MIT",
+   "changed": "2026-12-20",
+   "learn": "story as data in the style of RPG Maker: events, pages, conditions, commands; tests that play scenes",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Traitor!",
+   "link": "https://github.com/Skekdog/Traitor",
+   "kind": "round based, hidden roles, 16 players",
+   "licence": "MPL-2.0",
+   "changed": "2026-12-02",
+   "learn": "remotes in folders by direction, game modes and items as files, public interface for map makers; FAULT: whole numbers are refused when saving karma",
+   "reuse": "yes, but every file taken from it stays under MPL-2.0 and must be published with its changes"
+  },
+  {
+   "name": "Imperium",
+   "link": "https://github.com/Skekdog/Imperium",
+   "kind": "board game for 8, with computer players",
+   "licence": "MPL-2.0",
+   "changed": "2026-10-24",
+   "learn": "lobby and match place, settings of a match kept on the server side and not in the teleport data",
+   "reuse": "yes, but every file taken from it stays under MPL-2.0 and must be published with its changes; the board game itself belongs to others"
+  },
+  {
+   "name": "Slither",
+   "link": "https://github.com/littensy/slither",
+   "kind": "casual arena, 25 players (TypeScript)",
+   "licence": "MIT",
+   "changed": "2026-03-01",
+   "learn": "test place first, then the real one; passes, badges and texts of the game page as a file; its tool needs the account cookie; purchases without receipt id",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Deliver a Parcel",
+   "link": "https://github.com/KoolDudeGameDev/food-delivery-roblox",
+   "kind": "town, delivery work, homes",
+   "licence": "MIT",
+   "changed": "2026-11-09",
+   "learn": "pay as pure formulas with hand-worked tests; browser prototype first; night jobs with contraband need a check against the content rules",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Roblox Warzone",
+   "link": "https://github.com/ytetemir-stack/roblox-warzone",
+   "kind": "battle royale",
+   "licence": "MIT",
+   "changed": "2026-12-22",
+   "learn": "five zone phases as a table, weapon numbers",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Tiny Royale",
+   "link": "https://github.com/nabilah-nugroho/tiny-royale",
+   "kind": "small battle royale, 12 characters",
+   "licence": "MIT",
+   "changed": "2026-12-19",
+   "learn": "the readme lists exactly which models a stranger must add: a repository without its world is not a game",
+   "reuse": "code yes, with licence text and author; name, pictures, models and sounds no"
+  },
+  {
+   "name": "CombatKit",
+   "link": "https://github.com/imranamioya-maker/CombatKit",
+   "kind": "fighting: combos, guard, projectiles",
+   "licence": "MIT",
+   "changed": "2026-12-21",
+   "learn": "attack = wind-up, recovery, stun, knockback in one table with limits; decided on the server",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Red vs Blue Dodgeball",
+   "link": "https://github.com/aarondavidcode/roblox-dodgeball",
+   "kind": "sports: dodgeball",
+   "licence": "MIT",
+   "changed": "2026-11-28",
+   "learn": "ball, throw, dash and match numbers; two-player test advice",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Paddock",
+   "link": "https://github.com/Provokke/paddock",
+   "kind": "building on a plot",
+   "licence": "MIT",
+   "changed": "2026-11-25",
+   "learn": "the same layout rules on both sides, colour of the ghost is only a hint, undo, saved relative to the plot",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Muster",
+   "link": "https://github.com/Provokke/muster",
+   "kind": "rounds, map vote, teams",
+   "licence": "MIT",
+   "changed": "2026-11-25",
+   "learn": "six states with one function that changes them; a round ends with a reason when the map fails",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Ratas",
+   "link": "https://github.com/imarturm/ratas",
+   "kind": "social place with small games",
+   "licence": "MIT",
+   "changed": "2026-09-25",
+   "learn": "currency from every small game goes through one service; world built by scripts in Studio and saved in the place",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Roblox Obby Tutorial",
+   "link": "https://github.com/rumantic/roblox-obby-tutorial",
+   "kind": "obby, six worlds, saved",
+   "licence": "MIT",
+   "changed": "2026-12-22",
+   "learn": "checkpoints only in order, saving only after a good load, a place without Studio or Rojo",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Cookie Clicker (Roblox)",
+   "link": "https://github.com/OrkGabb/cookie-clicker-roblox",
+   "kind": "idle clicker",
+   "licence": "MIT",
+   "changed": "2026-11-01",
+   "learn": "five real faults with cause and repair, for example: take the claim away before paying",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Mapleford and Rivergate",
+   "link": "https://github.com/oh-ashen-one/mapleford-rivergate",
+   "kind": "town and fantasy village to walk through",
+   "licence": "MIT",
+   "changed": "2026-11-04",
+   "learn": "free art packs may not be passed on: the repository explains where to get them",
+   "reuse": "code yes, with licence text and author; name, pictures, models and sounds no"
+  },
+  {
+   "name": "RDC 2018 demo",
+   "link": "https://github.com/LPGhatguy/rdc-project",
+   "kind": "small survival sample",
+   "licence": "CC0-1.0",
+   "changed": "2018-07-14",
+   "learn": "history: first widely read sample of state plus UI kept apart",
+   "reuse": "yes, public domain (CC0)"
+  },
+  {
+   "name": "Super Nostalgia Zone",
+   "link": "https://github.com/MaximumADHD/Super-Nostalgia-Zone",
+   "kind": "classic style hub",
+   "licence": "MPL-2.0",
+   "changed": "2025-07-22",
+   "learn": "the maker asks for credit and open changes",
+   "reuse": "yes, but every file taken from it stays under MPL-2.0 and must be published with its changes"
+  },
+  {
+   "name": "Frazer's boilerplate",
+   "link": "https://github.com/frrazer/roblox-game-boilerplate",
+   "kind": "empty game for assistants",
+   "licence": "Unlicense",
+   "changed": "2026-12-22",
+   "learn": "explicit list of systems, start that stops on the first error, data of unknown version is refused and not reset, editor-only things removed from the live world",
+   "reuse": "yes, public domain (Unlicense); packages inside keep their own licence"
+  },
+  {
+   "name": "roblox-hub",
+   "link": "https://github.com/rodrigo-guerraa/roblox-hub",
+   "kind": "toolkit: template, 20 systems, lessons",
+   "licence": "MIT",
+   "changed": "2026-12-16",
+   "learn": "systems are copied into a game, not linked, with a note of the version; read-me per system with a list of checks in Studio",
+   "reuse": "yes: copy with the licence text and the name of the author; vendored skills keep their own licence"
+  },
+  {
+   "name": "Anomaly Grove",
+   "link": "https://github.com/AntonyPerez0/anomaly-grove",
+   "kind": "grow and steal tycoon",
+   "licence": "none",
+   "changed": "2026-10-25",
+   "learn": "builders that can run again, simulation of 1,200 hours, erase tool for data requests",
+   "reuse": "no licence given: learn only, copy nothing"
+  },
+  {
+   "name": "Don't Wave Back",
+   "link": "https://github.com/Samizdat-Publications/roblox-horror-game",
+   "kind": "co-op horror in a rowing boat",
+   "licence": "none",
+   "changed": "2026-11-28",
+   "learn": "simulation plays thousands of nights with computer players and reports scares per night; personal folder names left in the public readme",
+   "reuse": "no licence given: learn only, copy nothing"
+  },
+  {
+   "name": "Build a Tower",
+   "link": "https://github.com/TheRobberPanda/build-a-tower",
+   "kind": "round based building of obby towers",
+   "licence": "none",
+   "changed": "2026-10-07",
+   "learn": "a tower counts only after its builder has climbed it",
+   "reuse": "no licence given: learn only, copy nothing"
+  },
+  {
+   "name": "Pit Lane Tycoon",
+   "link": "https://github.com/Leo-Y-Zhang/PitLaneTycoon",
+   "kind": "tycoon and racing",
+   "licence": "proprietary",
+   "changed": "2026-12-23",
+   "learn": "two halves that feed each other; 24 purchases in about an hour, +50% per season",
+   "reuse": "no: 'All rights reserved'; learn only"
+  },
+  {
+   "name": "QBCore RP",
+   "link": "https://github.com/qbcore-roblox/qbcore-rp",
+   "kind": "role play town framework",
+   "licence": "GPL-3.0",
+   "changed": "2026-08-24",
+   "learn": "jobs, garage, phone, bank as services; Studio is the source of truth, files follow by Script Sync",
+   "reuse": "no for our kit (GPL: the whole result would have to be GPL); learn only"
+  },
+  {
+   "name": "Studio templates",
+   "link": "https://create.roblox.com/docs/en-us/resources/templates",
+   "kind": "platformer, racing, laser tag, FPS, capture the flag, team arena, combat, line runner, simulator, concert, village, suburban, castle, pirate island, modern city, shop for avatar items",
+   "licence": "not named on the page",
+   "changed": "2026-12-18 (page)",
+   "learn": "fastest first playable place for a person with Studio; read before changing, most are older than today's interfaces",
+   "reuse": "inside a game on Roblox yes, Roblox keeps all rights (Creator Terms 2.a.iv); never in our repository"
+  },
+  {
+   "name": "Roblox Battle Royale kit",
+   "link": "https://create.roblox.com/docs/en-us/resources/battle-royale",
+   "kind": "battle royale, six places",
+   "licence": "Roblox Limited Use License",
+   "changed": "2026-12-18 (page)",
+   "learn": "one configuration with lists of stages per place role (Lobby, Queue, Gameplay)",
+   "reuse": "only inside a game on Roblox (Limited Use License, revocable); must not be passed on in our repository"
+  },
+  {
+   "name": "The Mystery of Duvall Drive",
+   "link": "https://create.roblox.com/docs/en-us/resources/the-mystery-of-duvall-drive",
+   "kind": "story, horror house",
+   "licence": "not named on the page",
+   "changed": "2026-12-18 (page)",
+   "learn": "how a story house was planned, streamed and lit",
+   "reuse": "inside a game on Roblox yes, Roblox keeps all rights (Creator Terms 2.a.iv); never in our repository"
+  },
+  {
+   "name": "Beyond the Dark",
+   "link": "https://create.roblox.com/docs/en-us/resources/beyond-the-dark",
+   "kind": "story showcase, space station",
+   "licence": "not named on the page",
+   "changed": "2026-12-18 (page)",
+   "learn": "modular building, sound",
+   "reuse": "inside a game on Roblox yes, Roblox keeps all rights (Creator Terms 2.a.iv); never in our repository"
+  },
+  {
+   "name": "37 places of asimo3089",
+   "link": "https://devforum.roblox.com/t/4908296",
+   "kind": "obby, coasters, showcases 2009-2017",
+   "licence": "none written",
+   "changed": "2026-10-07",
+   "learn": "a well-known maker (Jailbreak) opened his early places on 1 Oct 2026",
+   "reuse": "inside a game on Roblox yes, as far as it is the work of the owner (Creator Terms 2.b.ii); never in our repository; foreign brands, characters and models no"
+  },
+  {
+   "name": "35 games of GamerKreep",
+   "link": "https://devforum.roblox.com/t/2880269",
+   "kind": "casino, battles, tower defence, robbery, role play",
+   "licence": "none written",
+   "changed": "2026-01-20",
+   "learn": "the owner warns himself: old scripts broken, sounds must be uploaded again, some old places may hold viruses",
+   "reuse": "owner: \"for whatever purpose\"; foreign parts inside are not his to give: learn, build own"
+  },
+  {
+   "name": "Crossovers",
+   "link": "https://devforum.roblox.com/t/4180609",
+   "kind": "fighting with characters of other games",
+   "licence": "none written",
+   "changed": "2025-12-24",
+   "learn": "maker: 8.4 million visits; the characters belong to other games",
+   "reuse": "inside a game on Roblox yes, as far as it is the work of the owner (Creator Terms 2.b.ii); never in our repository; foreign brands, characters and models no; characters no"
+  },
+  {
+   "name": "OpenKart",
+   "link": "https://devforum.roblox.com/t/2024016",
+   "kind": "kart racing with story, time trial, free roam",
+   "licence": "none written",
+   "changed": "2022-11-07",
+   "learn": "whole racing game from 2016-2022",
+   "reuse": "owner: \"take OpenKart for themselves and make a new racing game\"; no licence text, foreign parts unclear"
+  },
+  {
+   "name": "Spray Paint Deluxe Simulator",
+   "link": "https://devforum.roblox.com/t/3029221",
+   "kind": "social drawing",
+   "licence": "CC-BY-4.0",
+   "changed": "2025-06-08",
+   "learn": "brush, layers, colours",
+   "reuse": "yes, CC BY 4.0: name HooferBevelops and ShuriDev"
+  },
+  {
+   "name": "Speed Towers",
+   "link": "https://devforum.roblox.com/t/2766680",
+   "kind": "obby towers against the clock",
+   "licence": "none written",
+   "changed": "2023-12-27",
+   "learn": "about 30 towers",
+   "reuse": "owner: \"Do whatever you want with any of the assets\""
+  },
+  {
+   "name": "Egg Hatching Simulator",
+   "link": "https://github.com/FasceTobias/egg-simulator",
+   "kind": "simulator, eggs and pets",
+   "licence": "MIT",
+   "changed": "2026-12-21",
+   "learn": "every screen is drawn as a picture, approved, then built; map, models and screens from code",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Grow a Brainrot",
+   "link": "https://github.com/Holmes-99/GrowABrainrot",
+   "kind": "grow and battle creatures",
+   "licence": "MIT",
+   "changed": "2026-11-04",
+   "learn": "complete place in the repository; theme taken from a passing joke",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Asura Hunt",
+   "link": "https://github.com/kathishah/asura-hunt",
+   "kind": "action RPG",
+   "licence": "MIT",
+   "changed": "2026-11-01",
+   "learn": "small start of a game with a clear setup text for assistants",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "RENTED",
+   "link": "https://github.com/ReRand/RENTED_old_rbx",
+   "kind": "horror, one player",
+   "licence": "Apache-2.0",
+   "changed": "2024-11-19",
+   "learn": "unfinished; the owner explains Rojo to beginners",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Slime Defense",
+   "link": "https://github.com/dig1t/slime-defense",
+   "kind": "tower defence",
+   "licence": "Apache-2.0",
+   "changed": "2024-03-07",
+   "learn": "older sample from 2024",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Roblox minigames",
+   "link": "https://github.com/anojganesh/Roblox-minigames",
+   "kind": "football and other small games",
+   "licence": "MIT",
+   "changed": "2023-11-07",
+   "learn": "scripts for a few small games, among them a simple football",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Survival Island",
+   "link": "https://github.com/GustavobritoTDS/SURVIVAL-ISLAND-ROBLOX",
+   "kind": "survival, co-op",
+   "licence": "MIT",
+   "changed": "2026-11-23",
+   "learn": "the most complete modern open game with a clean licence: one request event with 18 allowed names, base stored relative to a totem, a robot player that also sends forged requests, a list of the faults the maker found himself; three holes in the purchase path",
+   "reuse": "yes: copy with the licence text and the name of the author; all models are made from plain parts"
+  },
+  {
+   "name": "Block Party",
+   "link": "https://github.com/imarturm/block-party",
+   "kind": "block puzzle with plots, idle boards and duels",
+   "licence": "MIT",
+   "changed": "2026-09-25",
+   "learn": "one build command gives the full place (14,217 things); screens drawn by hand and filled by code; same shop on every server from the clock; FAULT: purchases without receipt number",
+   "reuse": "code yes, with licence text and author; name, pictures, models and sounds no"
+  },
+  {
+   "name": "Last Bus Home",
+   "link": "https://github.com/MaxQiisagayassrigger/last-bus-home",
+   "kind": "co-op night drive, light horror, 1 to 6 players",
+   "licence": "MIT",
+   "changed": "2026-12-13",
+   "learn": "empty jobs are taken by computer colleagues, so one player can play a team game; three rules per night that change the journey instead of ending it",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Rooftop Rush",
+   "link": "https://github.com/hellozuochao/rooftop-rush",
+   "kind": "racing on foot over roofs, 12 sections",
+   "licence": "MIT",
+   "changed": "2026-10-18",
+   "learn": "works without Rojo: a list of scripts and a small Python builder; one place decides which window is open; test scripts must be gone before publishing",
+   "reuse": "yes: copy with the licence text and the name of the author; see its notes about foreign assets"
+  },
+  {
+   "name": "Cryptlings",
+   "link": "https://github.com/hpagni/cryptlings",
+   "kind": "co-op horror with trading",
+   "licence": "MIT",
+   "changed": "2026-09-08",
+   "learn": "confirm-twice trade, odds tested with 200,000 rolls, random paid items refused for restricted players; FAULT: purchase confirmed before the save",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Trash",
+   "link": "https://github.com/tobalaka/trash",
+   "kind": "action RPG about waste, factions",
+   "licence": "MIT",
+   "changed": "2026-11-25",
+   "learn": "one shared condition (pollution) that every player changes makes strangers matter to each other",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Avalanche Relay",
+   "link": "https://github.com/Kausarkhanx/avalanche-relay",
+   "kind": "co-op parkour race for 1 to 4",
+   "licence": "MIT",
+   "changed": "2026-11-29",
+   "learn": "a new course every day from the date, the same for everybody: fresh content without work",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Super Coin World",
+   "link": "https://github.com/thegamerbay/super-coin-world",
+   "kind": "platformer on small round planets",
+   "licence": "MIT",
+   "changed": "2026-06-22",
+   "learn": "own gravity towards the nearest planet: one unusual movement idea carries a whole game",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Game Studio Tycoon",
+   "link": "https://github.com/ButherWoW/game-studio-tycoon",
+   "kind": "tycoon: run a game studio",
+   "licence": "MIT",
+   "changed": "2026-11-13",
+   "learn": "long list of daily and weekly events; not opened further because of its size (574 MB)",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Power Punch Simulator",
+   "link": "https://github.com/LILRINO71/power-punch-simulator",
+   "kind": "simulator: punch, gear, zones, rebirth",
+   "licence": "MIT",
+   "changed": "2026-07-06",
+   "learn": "small complete loop: 4 zones, 6 gear steps, rebirth, 4 passes, 3 products",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Paint or Hide",
+   "link": "https://github.com/0xS4cha/paint-or-hide",
+   "kind": "hide and seek with paint",
+   "licence": "MIT",
+   "changed": "2026-07-01",
+   "learn": "not read further",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Bagel Arena",
+   "link": "https://github.com/TheBoogle/Bagel-Arena",
+   "kind": "fast arena shooter",
+   "licence": "GPL-3.0",
+   "changed": "2021-02-09",
+   "learn": "older sample from 2021",
+   "reuse": "no for our kit (GPL: the whole result would have to be GPL); learn only"
+  },
+  {
+   "name": "Extract",
+   "link": "https://github.com/voximity/extract",
+   "kind": "team shooter",
+   "licence": "MIT",
+   "changed": "2019-08-28",
+   "learn": "older sample from 2019",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Hikayat Pemuda",
+   "link": "https://github.com/iqbaleff214/roblox-hikayat-pemuda",
+   "kind": "story RPG in Indonesian cities",
+   "licence": "MIT",
+   "changed": "2026-05-06",
+   "learn": "uses the framework Knit, which is no longer maintained",
+   "reuse": "yes: copy with the licence text and the name of the author"
+  },
+  {
+   "name": "Dodgeball Zero",
+   "link": "https://github.com/heylogscript/dodgeball-zero",
+   "kind": "sports: throwing at targets, alone",
+   "licence": "MIT",
+   "changed": "2026-06-21",
+   "learn": "three FAULTS worth a test each: any player can raise his own score by a request; zeros are saved after a failed load; donations are counted only in memory",
+   "reuse": "yes: copy with the licence text and the name of the author; not as a base"
+  },
+  {
+   "name": "Cubular",
+   "link": "https://devforum.roblox.com/t/1463808",
+   "kind": "puzzles with cubes",
+   "licence": "none written",
+   "changed": "2021-09-12",
+   "learn": "small game made to show object oriented code",
+   "reuse": "inside a game on Roblox yes, as far as it is the work of the owner (Creator Terms 2.b.ii); never in our repository; foreign brands, characters and models no"
+  },
+  {
+   "name": "Island Tycoon",
+   "link": "https://devforum.roblox.com/t/468290",
+   "kind": "tycoon",
+   "licence": "none written",
+   "changed": "2020-02-26",
+   "learn": "old but complete, by its maker",
+   "reuse": "inside a game on Roblox yes, as far as it is the work of the owner (Creator Terms 2.b.ii); never in our repository; foreign brands, characters and models no"
+  },
+  {
+   "name": "World map with fishing, shop and admin panel",
+   "link": "https://devforum.roblox.com/t/4747777",
+   "kind": "social place, fishing",
+   "licence": "none written",
+   "changed": "2026-07-20",
+   "learn": "fishing, levels, daily shop, profile cards; the maker gives it away after a dispute with a client, so the ownership is not clear",
+   "reuse": "look only: the owner reports a dispute about who owns it"
+  },
+  {
+   "name": "Time Slow Shooter and grapple test",
+   "link": "https://devforum.roblox.com/t/4915196",
+   "kind": "shooter, movement",
+   "licence": "none written",
+   "changed": "2026-10-04",
+   "learn": "slow motion that works for several players; one place borrows a known series",
+   "reuse": "inside a game on Roblox yes, as far as it is the work of the owner (Creator Terms 2.b.ii); never in our repository; foreign brands, characters and models no"
+  }
+ ],
+ "helpers": [
+  {
+   "name": "Script Sync (built into Studio)",
+   "link": "https://create.roblox.com/docs/en-us/scripting/sync",
+   "need": "code between disk and Studio",
+   "licence": "part of Studio",
+   "verdict": "first choice with Studio",
+   "reason": "Official, nothing to install, both directions, works with Team Create, remembers the folder. Scripts and folders only, so all other objects must be made by code or in Studio."
+  },
+  {
+   "name": "Rojo",
+   "link": "https://github.com/rojo-rbx/rojo",
+   "need": "code between disk and Studio",
+   "licence": "MPL-2.0",
+   "verdict": "first choice without Studio",
+   "reason": "Builds a place or model file from the same folder in 0.03 s on any system; live sync as an extra. The standard of the whole field."
+  },
+  {
+   "name": "Azul",
+   "link": "https://github.com/Ransomwave/azul",
+   "need": "code between disk and Studio",
+   "licence": "GPL-3.0",
+   "verdict": "second choice",
+   "reason": "Mirrors the whole place to disk with Studio as the truth. Needs Node; GPL-3.0; one year old."
+  },
+  {
+   "name": "Argon",
+   "link": "https://github.com/argon-rbx/argon",
+   "need": "code between disk and Studio",
+   "licence": "Apache-2.0",
+   "verdict": "not needed",
+   "reason": "Works, but named in 14 public rokit.toml files against 1402 for Rojo; nothing the kit lacks."
+  },
+  {
+   "name": "Rokit",
+   "link": "https://github.com/rojo-rbx/rokit",
+   "need": "tools in fixed versions",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Official documentation recommends it for teams. Asks to trust each tool, hits the 60 calls per hour limit of GitHub without a login."
+  },
+  {
+   "name": "Aftman",
+   "link": "https://github.com/LPGhatguy/aftman",
+   "need": "tools in fixed versions",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Archived July 2025; Rokit replaced it."
+  },
+  {
+   "name": "Foreman",
+   "link": "https://github.com/Roblox/foreman",
+   "need": "tools in fixed versions",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Made for Roblox itself; alive."
+  },
+  {
+   "name": "Wally",
+   "link": "https://github.com/UpliftGames/wally",
+   "need": "packages",
+   "licence": "MPL-2.0",
+   "verdict": "second choice",
+   "reason": "6,417 packages, 40 percent with a release in 2026. Last stable version is from 2023, 0.4.0 is in alpha. Its folder layout needs Rojo."
+  },
+  {
+   "name": "pesde",
+   "link": "https://github.com/pesde-pkg/pesde",
+   "need": "packages",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "701 packages, active, adds binaries and other runtimes."
+  },
+  {
+   "name": "Loom (Studio plugin)",
+   "link": "https://github.com/J4KEWasNotHere/Loom",
+   "need": "packages",
+   "licence": "MPL-2.0",
+   "verdict": "watch",
+   "reason": "Brings Wally packages into Studio without files; young, 3 stars."
+  },
+  {
+   "name": "roblox-api-lints",
+   "link": "https://github.com/Roblox/roblox-api-lints",
+   "need": "checks for invented and old engine names",
+   "licence": "MIT",
+   "verdict": "first choice",
+   "reason": "Official rules, know every class, member and enum of a Studio release, name the right spelling and link the page. Needs Lute from Aug 2026 or newer. Tried here."
+  },
+  {
+   "name": "selene",
+   "link": "https://github.com/Kampfkarren/selene",
+   "need": "checks for invented and old engine names",
+   "licence": "MPL-2.0",
+   "verdict": "second choice",
+   "reason": "Fast general linter; finds less about the engine. Useful on Intel Macs, where Lute has no build."
+  },
+  {
+   "name": "luau-lsp (analyze)",
+   "link": "https://github.com/JohnnyMorganz/luau-lsp",
+   "need": "type check",
+   "licence": "MIT",
+   "verdict": "first choice",
+   "reason": "The only checker that knows the types of the engine outside Studio. Files need --!strict at the top."
+  },
+  {
+   "name": "Lute",
+   "link": "https://github.com/luau-lang/lute",
+   "need": "running Luau outside Roblox",
+   "licence": "MIT",
+   "verdict": "first choice for checks and tests",
+   "reason": "By the makers of Luau; lint, test, check, transform in one file of 10 MB. No build for Intel Macs and Windows on ARM."
+  },
+  {
+   "name": "Lune",
+   "link": "https://github.com/lune-org/lune",
+   "need": "running Luau outside Roblox",
+   "licence": "MPL-2.0",
+   "verdict": "first choice for place and model files",
+   "reason": "Reads and writes .rbxl and .rbxm without Studio (@lune/roblox); web requests; all systems."
+  },
+  {
+   "name": "Zune",
+   "link": "https://github.com/Scythe-Technology/zune",
+   "need": "running Luau outside Roblox",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Good, small circle."
+  },
+  {
+   "name": "seal",
+   "link": "https://github.com/seal-runtime/seal",
+   "need": "running Luau outside Roblox",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Good, small circle."
+  },
+  {
+   "name": "StyLua",
+   "link": "https://github.com/JohnnyMorganz/StyLua",
+   "need": "formatting",
+   "licence": "MPL-2.0",
+   "verdict": "first choice",
+   "reason": "The standard; official pages name it. lute format is still marked experimental."
+  },
+  {
+   "name": "darklua",
+   "link": "https://github.com/seaofvoices/darklua",
+   "need": "changing or bundling code",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "Only for special cases such as one-file bundles."
+  },
+  {
+   "name": "wax",
+   "link": "https://github.com/latte-soft/wax",
+   "need": "changing or bundling code",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Archived."
+  },
+  {
+   "name": "Asphalt",
+   "link": "https://github.com/jackTabsCode/asphalt",
+   "need": "uploading pictures, sounds and models",
+   "licence": "MIT",
+   "verdict": "first choice for many files",
+   "reason": "Uploads a folder, remembers what is already there, writes a module with the ids. Needs an API key with asset:read and asset:write. Meshes: better through Studio."
+  },
+  {
+   "name": "Tarmac",
+   "link": "https://github.com/Roblox/tarmac",
+   "need": "uploading pictures, sounds and models",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Pictures only, last release Jan 2025; still named in the official pages."
+  },
+  {
+   "name": "rojo upload",
+   "link": "https://github.com/rojo-rbx/rojo",
+   "need": "publishing and running in the cloud",
+   "licence": "MPL-2.0",
+   "verdict": "first choice",
+   "reason": "In the tool anyway; new permission names since 7.8.0: universe:publish on a key of a user, universe-places:write for saving only."
+  },
+  {
+   "name": "rocale-cli",
+   "link": "https://github.com/Roblox/rocale-cli",
+   "need": "publishing and running in the cloud",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Official: builds, uploads and runs a script in a real place from the command line. For tests that need the real engine."
+  },
+  {
+   "name": "rbxcloud",
+   "link": "https://github.com/Sleitnick/rbxcloud",
+   "need": "publishing and running in the cloud",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "No release since March 2025."
+  },
+  {
+   "name": "Mantle",
+   "link": "https://github.com/blake-mealey/mantle",
+   "need": "publishing and running in the cloud",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "No release since March 2025, 47 open issues."
+  },
+  {
+   "name": "rbx-merge",
+   "link": "https://github.com/kennethloeffler/rbx-merge",
+   "need": "merging place files",
+   "licence": "no licence file found",
+   "verdict": "only when asked",
+   "reason": "For teams with Git; named in the official pages; no licence file, so never pass it on."
+  },
+  {
+   "name": "moonwave",
+   "link": "https://github.com/evaera/moonwave",
+   "need": "documentation from code",
+   "licence": "MPL-2.0",
+   "verdict": "not needed",
+   "reason": "For makers of libraries."
+  },
+  {
+   "name": "roblox-ts",
+   "link": "https://github.com/roblox-ts/roblox-ts",
+   "need": "TypeScript",
+   "licence": "MIT",
+   "verdict": "do not use in the kit",
+   "reason": "A second language and a compile step between the person and the game."
+  },
+  {
+   "name": "ProfileStore",
+   "link": "https://github.com/MadStudioRoblox/ProfileStore",
+   "need": "saving player data",
+   "licence": "Apache-2.0",
+   "verdict": "first choice (inside the own module PlayerData)",
+   "reason": "2,242 lines in one file, no dependencies, session lock with messages between servers. In 818 public Luau files. Measured here: normal change of server 0.1 s, crashed server 45.5 s. No change since July 2025."
+  },
+  {
+   "name": "player-data-example in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "second choice, after repair",
+   "reason": "Official, about 1,900 lines, good comments. Three faults proved here: success is always false for the client, fields added later stay nil, waitForDataLoadAsync hangs when data is there. Who returns right after a server crash waits 40 s and then plays the whole visit with empty data that is never saved (tried)."
+  },
+  {
+   "name": "dataServiceTyped with networker",
+   "link": "https://github.com/leifstout/dataServiceTyped",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "907 and 475 lines, pleasant to write. No upgrades, no receipts, real saves in Studio unless told otherwise."
+  },
+  {
+   "name": "Scribe",
+   "link": "https://github.com/ericplane/Scribe",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "Does everything, but 43,265 lines by one person since July 2026."
+  },
+  {
+   "name": "Lyra",
+   "link": "https://github.com/paradoxum-games/lyra",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "Only one with transactions for trades; the author warns against games where lost data would be a catastrophe."
+  },
+  {
+   "name": "Lapis",
+   "link": "https://github.com/nezuo/lapis",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Readme: \"I no longer use or maintain Lapis.\""
+  },
+  {
+   "name": "Accord",
+   "link": "https://github.com/frrazer/accord",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "Beta, a few weeks old, transactions over several players."
+  },
+  {
+   "name": "DocumentService",
+   "link": "https://github.com/anthony0br/DocumentService",
+   "need": "saving player data",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "Second version in beta since March 2026."
+  },
+  {
+   "name": "ProfileService",
+   "link": "https://github.com/MadStudioRoblox/ProfileService",
+   "need": "saving player data",
+   "licence": "Apache-2.0",
+   "verdict": "do not use for new games",
+   "reason": "Replaced by ProfileStore of the same author; old games may keep it."
+  },
+  {
+   "name": "DataStore2",
+   "link": "https://github.com/Kampfkarren/Roblox",
+   "need": "saving player data",
+   "licence": "not checked",
+   "verdict": "do not use",
+   "reason": "No session lock; from 2021."
+  },
+  {
+   "name": "drop",
+   "link": "https://github.com/jackhexed/drop",
+   "need": "saving player data",
+   "licence": "none",
+   "verdict": "do not use",
+   "reason": "No licence."
+  },
+  {
+   "name": "Replica",
+   "link": "https://github.com/MadStudioRoblox/Replica",
+   "need": "showing server data to players",
+   "licence": "Apache-2.0",
+   "verdict": "second choice",
+   "reason": "Server to client state by the maker of ProfileStore; not on Wally; 2,643 lines."
+  },
+  {
+   "name": "ReplicaService",
+   "link": "https://github.com/MadStudioRoblox/ReplicaService",
+   "need": "showing server data to players",
+   "licence": "Apache-2.0",
+   "verdict": "do not use",
+   "reason": "Replaced by Replica."
+  },
+  {
+   "name": "Zap",
+   "link": "https://github.com/red-blox/zap",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "For games that send positions many times per second. Schema file and generated code: three messages make 620 lines nobody should edit. Tried here."
+  },
+  {
+   "name": "Blink",
+   "link": "https://github.com/1Axen/blink",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "equal to Zap",
+   "reason": "More projects use it (88 rokit.toml files against 38), version 1.0 still a pre-release."
+  },
+  {
+   "name": "Packet (Suphi)",
+   "link": "https://devforum.roblox.com/t/3573907",
+   "need": "messages between server and players",
+   "licence": "free use, copy, change and pass on (text in the post)",
+   "verdict": "watch",
+   "reason": "No build step, free licence, 786 likes; only on the Creator Store and the forum."
+  },
+  {
+   "name": "ByteNet",
+   "link": "https://github.com/ffrostfall/ByteNet",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "No change since Aug 2025; buffers of players who left are never removed."
+  },
+  {
+   "name": "BridgeNet2",
+   "link": "https://github.com/ffrostfall/BridgeNet2",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "No change since Feb 2025."
+  },
+  {
+   "name": "Red",
+   "link": "https://github.com/red-blox/Red",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Archived."
+  },
+  {
+   "name": "networker",
+   "link": "https://github.com/leifstout/networker",
+   "need": "messages between server and players",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "Remote methods by name; no checks of arguments, no limits."
+  },
+  {
+   "name": "Vide",
+   "link": "https://github.com/centau/vide",
+   "need": "building the interface",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "2,096 lines, one package; for screens that change all the time. One maintainer, version 0.4."
+  },
+  {
+   "name": "React for Luau (official)",
+   "link": "https://github.com/Roblox/react-luau",
+   "need": "building the interface",
+   "licence": "MIT",
+   "verdict": "only when the project has it",
+   "reason": "Official again since June 2026 under roblox/react. 19 packages, 50,016 lines."
+  },
+  {
+   "name": "react-lua (jsdotlua)",
+   "link": "https://github.com/jsdotlua/react-lua",
+   "need": "building the interface",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Stopped in Dec 2024; roblox/react is the successor."
+  },
+  {
+   "name": "Fusion",
+   "link": "https://github.com/dphfox/Fusion",
+   "need": "building the interface",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Beta since Aug 2024, one small change in 2026. Well liked, 200 public projects."
+  },
+  {
+   "name": "Roact",
+   "link": "https://github.com/Roblox/roact",
+   "need": "building the interface",
+   "licence": "Apache-2.0",
+   "verdict": "do not use",
+   "reason": "Archived."
+  },
+  {
+   "name": "UI Labs",
+   "link": "https://github.com/PepeElToro41/ui-labs",
+   "need": "looking at single screens",
+   "licence": "GPL-3.0",
+   "verdict": "only with Vide or React",
+   "reason": "Plugin; GPL is no problem for a tool one only runs."
+  },
+  {
+   "name": "flipbook",
+   "link": "https://github.com/flipbook-labs/flipbook",
+   "need": "looking at single screens",
+   "licence": "MIT",
+   "verdict": "only with Vide or React",
+   "reason": "Plugin; alive."
+  },
+  {
+   "name": "Stud UI Clean Roblox",
+   "link": "https://github.com/TemporaryLooker22/Stud-UI-Clean-Roblox",
+   "need": "ready interface parts",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "896 lines of plain objects in the look of simulators, made for assistants."
+  },
+  {
+   "name": "OnyxUI",
+   "link": "https://github.com/loneka/onyx-ui",
+   "need": "ready interface parts",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Bound to Fusion."
+  },
+  {
+   "name": "TopbarPlus",
+   "link": "https://github.com/1ForeverHD/TopbarPlus",
+   "need": "buttons in the top bar",
+   "licence": "MPL-2.0 plus a credit rule (keep the attribute or name TopbarPlus in the game description)",
+   "verdict": "second choice",
+   "reason": "5,869 lines, alive. The licence asks for a credit."
+  },
+  {
+   "name": "Iris",
+   "link": "https://github.com/SirMallard/Iris",
+   "need": "panels for testing",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "Quick windows for developers, not for players."
+  },
+  {
+   "name": "Charm",
+   "link": "https://github.com/littensy/charm",
+   "need": "state",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Small and liked; next version in alpha."
+  },
+  {
+   "name": "signals (official)",
+   "link": "https://github.com/Roblox/signals",
+   "need": "state",
+   "licence": "MIT",
+   "verdict": "watch",
+   "reason": "Official successor of Rodux, version 0.9."
+  },
+  {
+   "name": "Rodux",
+   "link": "https://github.com/Roblox/rodux",
+   "need": "state",
+   "licence": "Apache-2.0",
+   "verdict": "do not start with it",
+   "reason": "The makers call Signals the modern alternative."
+  },
+  {
+   "name": "Reflex",
+   "link": "https://github.com/littensy/reflex",
+   "need": "state",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Same author moved on to Charm."
+  },
+  {
+   "name": "jecs",
+   "link": "https://github.com/Ukendio/jecs",
+   "need": "entity systems",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Fast, one file of 8,277 lines, version 1.0, alive. Only for hundreds of units with mixed abilities."
+  },
+  {
+   "name": "Matter",
+   "link": "https://github.com/matter-ecs/matter",
+   "need": "entity systems",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "No release since Dec 2024."
+  },
+  {
+   "name": "Trove",
+   "link": "https://github.com/Sleitnick/RbxUtil",
+   "need": "cleaning up",
+   "licence": "MIT",
+   "verdict": "first choice (copied file)",
+   "reason": "316 public projects; assistants know it by heart; MIT; alive."
+  },
+  {
+   "name": "Janitor",
+   "link": "https://github.com/howmanysmall/Janitor",
+   "need": "cleaning up",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "198 public projects."
+  },
+  {
+   "name": "Signal",
+   "link": "https://github.com/Sleitnick/RbxUtil",
+   "need": "own events",
+   "licence": "MIT",
+   "verdict": "first choice (copied file)",
+   "reason": "The most used package of all: 495 public projects, 104 authors build on it in 2026."
+  },
+  {
+   "name": "GoodSignal",
+   "link": "https://github.com/stravant/goodsignal",
+   "need": "own events",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "The original."
+  },
+  {
+   "name": "TableUtil",
+   "link": "https://github.com/Sleitnick/RbxUtil",
+   "need": "tables",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "First: the functions of Luau itself (table.clone, table.find, table.move)."
+  },
+  {
+   "name": "Sift",
+   "link": "https://github.com/cxmeel/sift",
+   "need": "tables",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "For people who never change a table in place."
+  },
+  {
+   "name": "Llama",
+   "link": "https://github.com/freddylist/llama",
+   "need": "tables",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Archived."
+  },
+  {
+   "name": "Promise",
+   "link": "https://github.com/evaera/roblox-lua-promise",
+   "need": "waiting and promises",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Only when a chosen library needs it. Official copy: roblox/promise 3.5.2."
+  },
+  {
+   "name": "t",
+   "link": "https://github.com/osyrisrblx/t",
+   "need": "checking values at run time",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "First: the checks inside Net.luau."
+  },
+  {
+   "name": "GreenTea",
+   "link": "https://github.com/Corecii/GreenTea",
+   "need": "checking values at run time",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "No change since Jan 2025."
+  },
+  {
+   "name": "Knit",
+   "link": "https://github.com/Sleitnick/Knit",
+   "need": "framework",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Archived; breaks type checking. 164 public projects still name it."
+  },
+  {
+   "name": "Flamework",
+   "link": "https://github.com/rbxts-flamework/core",
+   "need": "framework",
+   "licence": "MIT",
+   "verdict": "do not use in the kit",
+   "reason": "TypeScript only."
+  },
+  {
+   "name": "Nevermore",
+   "link": "https://github.com/Quenty/NevermoreEngine",
+   "need": "framework",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Huge collection, alive, own loader; good for reading."
+  },
+  {
+   "name": "Cmdr",
+   "link": "https://github.com/evaera/Cmdr",
+   "need": "commands for the owner",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Console for developers, 7,258 lines, alive."
+  },
+  {
+   "name": "Kohl's Admin",
+   "link": "https://github.com/kohls-admin/kohls-admin",
+   "need": "commands for the owner",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "200 commands ready. MIT. Shows a shop of its own for VIP and items."
+  },
+  {
+   "name": "Adonis",
+   "link": "https://github.com/Epix-Incorporated/Adonis",
+   "need": "commands for the owner",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "The normal loader fetches its code from asset 7510592873 at each start, so it can change without the owner."
+  },
+  {
+   "name": "HD Admin",
+   "link": "https://github.com/nanoblox/hd-admin",
+   "need": "commands for the owner",
+   "licence": "HD Admin Source-Available License 1.0 (Aug 2026), not open source",
+   "verdict": "do not use",
+   "reason": "Since August 2026 under a licence that is not open source."
+  },
+  {
+   "name": "Shake from RbxUtil",
+   "link": "https://github.com/Sleitnick/RbxUtil",
+   "need": "camera",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "532 lines."
+  },
+  {
+   "name": "RbxCameraShaker",
+   "link": "https://github.com/Sleitnick/RbxCameraShaker",
+   "need": "camera",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "From 2019."
+  },
+  {
+   "name": "spr",
+   "link": "https://github.com/fraktality/spr",
+   "need": "springs and motion",
+   "licence": "MIT",
+   "verdict": "first choice (copied file)",
+   "reason": "One line moves anything with a spring; 838 lines; MIT. For simple follow movements TweenService:SmoothDamp is built in."
+  },
+  {
+   "name": "ripple",
+   "link": "https://github.com/littensy/ripple",
+   "need": "springs and motion",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "For React and Vide."
+  },
+  {
+   "name": "VFX Forge emit module",
+   "link": "https://github.com/vfx-forge/module",
+   "need": "effects",
+   "licence": "VFX-DL 2.0, not open source: use inside games allowed",
+   "verdict": "only when asked",
+   "reason": "Best player for effects of that plugin; its licence forbids treating it like open source."
+  },
+  {
+   "name": "ShapecastHitbox",
+   "link": "https://github.com/TeamSwordphin/ShapecastHitbox",
+   "need": "melee hits",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "For blades that must hit exactly; successor of RaycastHitbox by the same people."
+  },
+  {
+   "name": "RaycastHitbox",
+   "link": "https://github.com/Swordphin/raycastHitboxRbxl",
+   "need": "melee hits",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Version of 2021; draws red lines that players see unless Visualizer is turned off."
+  },
+  {
+   "name": "FastCast2",
+   "link": "https://github.com/weenachuangkud/FastCast2",
+   "need": "projectiles",
+   "licence": "MIT for code, CC BY-NC-ND 4.0 for art",
+   "verdict": "second choice",
+   "reason": "Continues FastCast; for very many bullets."
+  },
+  {
+   "name": "SwiftCast",
+   "link": "https://github.com/Brawldude2/SwiftCast",
+   "need": "projectiles",
+   "licence": "LGPL-3.0",
+   "verdict": "do not use",
+   "reason": "LGPL-3.0 has duties that a game with hidden scripts can hardly fulfil."
+  },
+  {
+   "name": "Server authority (built in)",
+   "link": "https://create.roblox.com/docs/en-us/projects/server-authority",
+   "need": "fair shooting with delay",
+   "licence": "part of the engine",
+   "verdict": "first choice for competitive games",
+   "reason": "Official: the server decides, the device predicts."
+  },
+  {
+   "name": "RollbackHitbox",
+   "link": "https://github.com/michaelvqq/RollbackHitbox",
+   "need": "fair shooting with delay",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Small and honest about its limits; few users."
+  },
+  {
+   "name": "RagdollService",
+   "link": "https://github.com/Brawldude2/RagdollService",
+   "need": "ragdolls",
+   "licence": "MIT",
+   "verdict": "first choice when needed (copied)",
+   "reason": "1,033 lines, R6, R15, NPCs; handles the new joints that come for all R15 games on 18 Feb 2027."
+  },
+  {
+   "name": "A-Chassis",
+   "link": "https://github.com/lisphm/A-Chassis",
+   "need": "vehicles",
+   "licence": "MPL-2.0",
+   "verdict": "second choice",
+   "reason": "Realistic cars, 6,131 lines, MPL-2.0, alive."
+  },
+  {
+   "name": "Hotbar of Roblox",
+   "link": "https://create.roblox.com/docs/en-us/players/tools",
+   "need": "tools and backpack",
+   "licence": "part of the engine",
+   "verdict": "first choice",
+   "reason": "Works on all devices without code."
+  },
+  {
+   "name": "Purse",
+   "link": "https://github.com/ryanlua/purse",
+   "need": "tools and backpack",
+   "licence": "Apache-2.0",
+   "verdict": "second choice",
+   "reason": "The hotbar as own code, to restyle it."
+  },
+  {
+   "name": "Satchel",
+   "link": "https://github.com/ryanlua/satchel",
+   "need": "tools and backpack",
+   "licence": "MPL-2.0",
+   "verdict": "do not start with it",
+   "reason": "Readme: version 1 is unmaintained, see Purse."
+  },
+  {
+   "name": "placement-kit",
+   "link": "https://github.com/studio-kits/placement-kit",
+   "need": "placing and building",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "210 lines, clear, MIT; one week old, no users yet."
+  },
+  {
+   "name": "LibreGrid",
+   "link": "https://github.com/completelyhazel/LibreGrid",
+   "need": "placing and building",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "No change since March 2025."
+  },
+  {
+   "name": "SimplePath",
+   "link": "https://github.com/ahmicy/simplepath",
+   "need": "NPC walking",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "349 lines; its Stopped event passes nil and Destroy forgets the events."
+  },
+  {
+   "name": "Lightweight NPCs",
+   "link": "https://devforum.roblox.com/t/4224897",
+   "need": "NPC walking",
+   "licence": "not stated",
+   "verdict": "only when asked",
+   "reason": "For hundreds of NPCs; open place, licence not stated."
+  },
+  {
+   "name": "npc-state-machine in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "NPC behaviour",
+   "licence": "MIT",
+   "verdict": "first choice (base)",
+   "reason": "Official, small, MIT."
+  },
+  {
+   "name": "dialog-system in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "dialogue",
+   "licence": "MIT",
+   "verdict": "first choice (base)",
+   "reason": "Official: tagged NPCs, typewriter, portraits, branches, MIT."
+  },
+  {
+   "name": "DialogueMaker",
+   "link": "https://github.com/DialogueMaker/plugin",
+   "need": "dialogue",
+   "licence": "MPL-2.0",
+   "verdict": "not needed",
+   "reason": "Release candidate since June 2025."
+  },
+  {
+   "name": "Official feature packages (Missions, Season Passes, Engagement Rewards, Bundles)",
+   "link": "https://create.roblox.com/docs/en-us/resources/feature-packages",
+   "need": "quests, daily rewards, season pass",
+   "licence": "Creator Store",
+   "verdict": "second choice",
+   "reason": "Complete with windows and statistics; only through the Creator Store in Studio; marked as beta."
+  },
+  {
+   "name": "round-keeper",
+   "link": "https://github.com/studio-kits/round-keeper",
+   "need": "rounds",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "273 clear lines, MIT; one week old."
+  },
+  {
+   "name": "QuickZone",
+   "link": "https://github.com/LDGerrits/QuickZone",
+   "need": "zones",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "For thousands of zones; tested, alive; 8,375 lines."
+  },
+  {
+   "name": "ZonePlus",
+   "link": "https://github.com/1ForeverHD/ZonePlus",
+   "need": "zones",
+   "licence": "MIT",
+   "verdict": "do not use",
+   "reason": "Release of 2021, last change Feb 2024."
+  },
+  {
+   "name": "Matchmaking of the platform",
+   "link": "https://create.roblox.com/docs/en-us/matchmaking",
+   "need": "matchmaking",
+   "licence": "part of the platform",
+   "verdict": "first choice",
+   "reason": "Most games need no queue at all."
+  },
+  {
+   "name": "queue-based-matchmaking (official)",
+   "link": "https://github.com/Roblox/queue-based-matchmaking",
+   "need": "matchmaking",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "For ranked games and parties: 3,898 lines, with tests and documentation; beta 0.1.0 of 9 Dec 2026."
+  },
+  {
+   "name": "Match",
+   "link": "https://github.com/g0ofycat/Match",
+   "need": "matchmaking",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Community module; the official one exists now."
+  },
+  {
+   "name": "ReceiptProcessor in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "purchases",
+   "licence": "MIT",
+   "verdict": "learn from",
+   "reason": "179 lines, explains the four classic mistakes."
+  },
+  {
+   "name": "AnalyticsService (built in)",
+   "link": "https://create.roblox.com/docs/en-us/production/analytics",
+   "need": "statistics",
+   "licence": "part of the platform",
+   "verdict": "first choice",
+   "reason": "Funnels, economy, progression, custom events in the Creator Dashboard."
+  },
+  {
+   "name": "GameAnalytics",
+   "link": "https://github.com/GameAnalytics/GA-SDK-ROBLOX",
+   "need": "statistics",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "Outside service with an account."
+  },
+  {
+   "name": "Automatic translation and LocalizationService",
+   "link": "https://create.roblox.com/docs/en-us/production/localization",
+   "need": "languages",
+   "licence": "part of the platform",
+   "verdict": "first choice",
+   "reason": "Built in; no library needed."
+  },
+  {
+   "name": "lute test for modules without engine",
+   "link": "https://github.com/luau-lang/lute",
+   "need": "testing",
+   "licence": "MIT",
+   "verdict": "first choice",
+   "reason": "Two tests ran in 0.17 s here. Needs modules that load others by relative text path."
+  },
+  {
+   "name": "Jest for Luau (official)",
+   "link": "https://github.com/Roblox/jest-roblox",
+   "need": "testing",
+   "licence": "MIT",
+   "verdict": "second choice",
+   "reason": "Runs in the cloud or in Studio; 51 packages, 53,171 lines. For large projects."
+  },
+  {
+   "name": "jest-lua (jsdotlua)",
+   "link": "https://github.com/jsdotlua/jest-lua",
+   "need": "testing",
+   "licence": "MIT",
+   "verdict": "do not start with it",
+   "reason": "Stopped in Dec 2024."
+  },
+  {
+   "name": "TestEZ",
+   "link": "https://github.com/Roblox/testez",
+   "need": "testing",
+   "licence": "Apache-2.0",
+   "verdict": "do not use",
+   "reason": "Archived."
+  },
+  {
+   "name": "rbx-headless",
+   "link": "https://github.com/Intelfy-Co/rbx-headless",
+   "need": "testing",
+   "licence": "MIT",
+   "verdict": "watch (see area lab)",
+   "reason": "Plays places without Studio; repository made on 14 Dec 2026."
+  },
+  {
+   "name": "Animator (built in)",
+   "link": "https://create.roblox.com/docs/en-us/animation",
+   "need": "animating characters",
+   "licence": "part of the engine",
+   "verdict": "first choice",
+   "reason": "Plays uploaded animations; the joints of 2027 are handled by the engine."
+  },
+  {
+   "name": "crunchyroll",
+   "link": "https://github.com/ffrostfall/crunchyroll",
+   "need": "animating characters",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Own calculation of poses without Animator, made for old joints; no change since Dec 2025."
+  },
+  {
+   "name": "Stoway",
+   "link": "https://github.com/Zyn-ic/Stoway",
+   "need": "inventory window",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "Hotbar and inventory, alive, 13 stars."
+  },
+  {
+   "name": "Players:BanAsync (built in)",
+   "link": "https://create.roblox.com/docs/en-us/reference/engine/classes/Players",
+   "need": "bans",
+   "licence": "part of the engine",
+   "verdict": "first choice",
+   "reason": "Works over all servers without a data store of our own."
+  },
+  {
+   "name": "moderation-system in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "bans",
+   "licence": "MIT",
+   "verdict": "not needed",
+   "reason": "829 lines with its own data store; does the same by hand."
+  },
+  {
+   "name": "loading-screen in Roblox/resources",
+   "link": "https://github.com/Roblox/resources",
+   "need": "loading screen",
+   "licence": "MIT",
+   "verdict": "first choice (base)",
+   "reason": "87 lines, MIT, runs from ReplicatedFirst."
+  },
+  {
+   "name": "Chrono",
+   "link": "https://github.com/Parihsz/Chrono",
+   "need": "very special needs",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "Own replication of characters."
+  },
+  {
+   "name": "CullThrottle",
+   "link": "https://github.com/boatbomber/CullThrottle",
+   "need": "very special needs",
+   "licence": "MPL-2.0",
+   "verdict": "only when asked",
+   "reason": "Tens of thousands of moving decorations."
+  },
+  {
+   "name": "SmartBone 2",
+   "link": "https://github.com/smartbone-org/SmartBone-2",
+   "need": "very special needs",
+   "licence": "MIT",
+   "verdict": "only when asked",
+   "reason": "Hair, tails and cloth that swing."
+  }
+ ]
+}

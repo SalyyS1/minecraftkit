@@ -57,7 +57,7 @@ function World.boss(plan: Boss): Frame
 	if old then
 		old:Destroy()
 	end
-	local width = math.min(400, Core.device.units.X - 384) -- the bars of the player stand to the left of it
+	local width = math.min(400, Core.device.units.X - 400) -- the bars of the player stand to the left of it
 	local frame: Frame = make("Frame", { Name = "BossBar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(width, 50), Parent = layer })
 	Core.box(nil, 24, { Parent = frame }, {
 		Core.list("across", 7, "center", "center"), Basic.icon("skull", 22, "light", "bad"), Basic.text(plan.name, { voice = "button", size = "lead", color = "light", outline = "ink" }),
@@ -87,7 +87,7 @@ function World.price(on: BasePart, plan: { icon: string, price: number, up: numb
 	local frame = make("Frame", { Name = "NameTag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(80, 34), Parent = gui })
 	local look = Skins.now().plate(frame)
 	Core.hug(frame, make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Parent = frame }, {
-		Core.list("across", 6), Core.pad(0, 13, 0, 7), Basic.icon(plan.icon, 24), Basic.text(Core.short(plan.price), { voice = "number", size = "lead", color = look.text, outline = look.outline, raw = true }),
+		Core.list("across", 6), Core.pad(0, 13, 0, 9), Basic.icon(plan.icon, 24, look.a, look.b), Basic.text(Core.short(plan.price), { voice = "number", size = "lead", color = look.text, outline = look.outline, raw = true }),
 	}))
 	gui.Parent = on
 	return gui

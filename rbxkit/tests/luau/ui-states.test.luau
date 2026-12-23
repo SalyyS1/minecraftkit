@@ -114,11 +114,11 @@ Ui.suite("states", function(check, open, part)
 			end, room = 2, full = "Marta buys them." })
 		end)
 		one.show("Bag")
-		check("a full bag says it and what to do", one.reads("2/2  Full") and one.reads("Marta buys them."))
+		check("a full bag says it and what to do", one.reads("Full: 2 of 2") and one.reads("Marta buys them."))
 		one.go(one.kit("Screens/Bag").choose, "b")
 		one.stage.wait(0.2)
 		local pike = one.find("b")
-		check("the chosen thing is marked", pike ~= nil and pike:FindFirstChild("Selected") ~= nil)
+		check("the chosen thing is marked", pike ~= nil and pike:GetAttribute("Chosen") == true and one.find("a"):GetAttribute("Chosen") == nil)
 	end)
 
 	part("board", function()
@@ -139,7 +139,7 @@ Ui.suite("states", function(check, open, part)
 		one.press("Go")
 		one.stage.wait(0.6)
 		check("trying again helps", one.reads("Kai") and not one.reads("The list did not come"))
-		check("the own row says what is missing", one.reads("7 to Kai"))
+		check("the own row says what is missing", one.reads("7 more to pass Kai"))
 	end)
 
 	part("vote", function()
@@ -180,19 +180,19 @@ Ui.suite("states", function(check, open, part)
 	part("sizes", function()
 		local one = open({ size = { 844, 390 }, calm = true, bare = true })
 		local style = table.clone(Ui.style("sunny"))
-		style.sizes = { shop = { picture = 99, pictur = 1 } }
+		style.sizes = { quests = { row = 70, rwo = 1 } }
 		one.go(function() one.UI.start(style) end)
 		local Sizes = one.kit("Interface/Sizes")
-		local shop
-		one.go(function() shop = Sizes.of("shop") end)
-		check("a style changes one number and keeps the others", shop.picture == 99 and shop.cell == 146)
-		check("a number that does not exist is named", one.warned("sizes.shop.pictur"))
+		local quests
+		one.go(function() quests = Sizes.of("quests") end)
+		check("a style changes one number and keeps the others", quests.row == 70 and quests.sign == 34)
+		check("a number that does not exist is named", one.warned("sizes.quests.rwo"))
 	end)
 end, {
 	{ "a wish is sent twice", "States", "	if waiting[key] then\n		return\n	end", "", "twice" },
 	{ "a silent server blocks the button for ever", "States", "task.delay(PATIENCE,", "task.delay(9999,", "wish" },
 	{ "the reason of a no is lost", "States", "if type(why) == \"string\" then why else nil", "nil", "wish" },
-	{ "a save on its way looks like an empty bag", "Bag", "if not grid or not States.saved(cover, draw) then", "if not grid then", "save" },
+	{ "a save on its way looks like an empty bag", "Choice", "or (plan.saved ~= false and not States.saved(cover, control.draw)) then", "then", "save" },
 	{ "a broken list looks empty", "Board", "if not ok or type(rows) ~= \"table\" then", "if false then", "board" },
 	{ "a vote never ends", "Vote", "		if shown == plan then", "		if false then", "vote" },
 })

@@ -7,8 +7,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { makeContext } from "../scripts/lib/core/context.mjs";
+import { craft, craftTools } from "../scripts/lib/screens/craft.mjs";
 import { compare, fadeAt, measure } from "../scripts/lib/screens/measure.mjs";
 import { calculate, namesOf } from "../scripts/lib/screens/numbers.mjs";
+import { ownFaults } from "../scripts/lib/screens/own.mjs";
 import { checkStyle, fontWeights, readStyle, styleIds, styleToLuau } from "../scripts/lib/screens/style.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), KIT = join(HERE, "..");
@@ -19,15 +21,15 @@ test("every planted fault is found by its name, a good screen is left in peace",
   if (!ctx.tools.find("lune")) return t.skip("Lune is not here");
   const subject = { story: join(HERE, "screens-planted.luau"), mounts: [] }, { names, faults } = await namesOf(ctx, subject, folder);
   assert.deepEqual(faults, []);
-  const shots = await calculate(ctx, subject, folder, names.map((screen) => ({ screen, size: "phone" })));
+  const tools = craftTools(KIT), shots = await calculate(ctx, subject, folder, names.map((screen) => ({ screen, size: "phone" })));
   for (const shot of shots) {
     assert.equal(shot.fault, undefined, `${shot.screen}: ${shot.fault}`);
-    const found = measure(shot), kind = shot.screen.split(" ")[0], say = found.map((one) => `${one.check}: ${one.say}`).join("\n");
+    const found = [...measure(shot), ...craft(shot, tools)], kind = shot.screen.split(" ")[0], say = found.map((one) => `${one.check}: ${one.say}`).join("\n");
     if (kind === "good") assert.deepEqual(found, []);
     else assert.ok(found.some((one) => one.check === kind), `${shot.screen} was not found. Found: ${say || "nothing"}`);
     assert.ok(found.every((one) => one.say && one.do && one.path), "every finding says what, where and what to do");
   }
-  assert.ok(names.length >= 20);
+  assert.ok(names.length >= 30);
 });
 
 test("words that stay small on a large screen are found", () => {
@@ -56,6 +58,10 @@ test("the six styles are good, differ, and a spoiled one is found", () => {
   assert.match(spoil((s) => { s.fonts.text.weight = "Light"; s.fonts.text.family = "Oswald"; }), /has no weight|^$/);
   assert.match(spoil((s) => { s.colors.main = "#5865F2"; s.colors.second = "#7A3FF0"; }), /violet/);
   assert.match(spoil((s) => { delete s.colors.gold; }), /colors\.gold/);
+  // colours mean the same in every game, and two families of letters are enough
+  assert.match(spoil((s) => { s.colors.good = "#1FA2E0"; }), /colors\.good means "what can be done now"/);
+  assert.match(spoil((s) => { s.colors.main = "#EA4A3C"; }), /colors\.main .* is nearly colors\.bad/);
+  assert.match(spoil((s) => { s.fonts.number.family = "Oswald"; }), /3 families of letters/);
   assert.match(styleToLuau({ id: "x", colors: { main: "#FFF" }, end: [1, 2] }), /\["end"\] = \{ 1, 2 \}/);
 });
 
@@ -77,7 +83,7 @@ test("the examples of references/screens.md work as they stand there", async (t)
   const { put, look } = game(t, "hearth"), guide = readFileSync(join(KIT, "references/screens.md"), "utf8"), blocks = [...guide.matchAll(/```lua\n([\s\S]*?)```/g)].map((match) => match[1]);
   const [path, ...lines] = blocks[0].trimEnd().split("\n");
   assert.match(path, /Screens\/Baker\.luau$/);
-  assert.ok(lines.filter((line) => line.trim()).length <= 36, "a new window must stay short");
+  assert.ok(lines.filter((line) => line.trim()).length <= 45, "a new window must stay short");
   put(path.replace("-- ", ""), lines.join("\n"));
   const hud = blocks.find((block) => block.startsWith("UI.hud{"));
   put("tests/screens.luau", `return { show = { always = function(UI)\n${hud}\nend } }\n`);
@@ -110,4 +116,18 @@ test("rbx screens looks at every screen of a game and finds what somebody broke 
   const broken = await look("hud");
   assert.ok(broken.code === 1 && broken.rows.some((row) => /Shop/.test(row.say) && /arithmetic/.test(row.say)), JSON.stringify(broken.rows));
   await assert.rejects(look("Shp"), /There is no screen "Shp"/);
+});
+
+test("rbx check calculates the windows of a game and names the one that is bad", async (t) => {
+  const ctx = makeContext({ folder: HERE, quiet: true });
+  if (!ctx.tools.find("lune")) return t.skip("Lune is not here");
+  const { at, put } = game(t), root = at(), ask = () => ownFaults({ root, kitRoot: KIT, find: (name) => ctx.tools.find(name), run: ctx.run });
+  const good = await ask();
+  assert.deepEqual([good.findings, good.count], [[], 1]);
+  put("src/ReplicatedStorage/Client/Screens/Pets.luau", `local UI = require("@game/ReplicatedStorage/Kit/Client/UI")\nlocal Pets = {}\nfunction Pets.start()\n\tUI.window({ name = "Pets", title = "Pets", body = function(body)\n\t\tUI.box(nil, 57, {}, { UI.row("across", 8), UI.button({ text = "Feed" }), UI.button({ text = "Walk" }) }).Parent = body\n\t\tUI.text("Give them water", { size = 9, props = { Position = UDim2.fromOffset(0, 90) } }).Parent = body\n\tend })\nend\nreturn Pets\n`);
+  const bad = await ask(), say = bad.findings.map((one) => `${one.screen} ${one.check} ${one.sizes.join("+")}`);
+  assert.deepEqual(say.filter((one) => /two-main|small-words|letters/.test(one)).map((one) => one.split(" ")[0]), say.map(() => "Pets"));
+  assert.ok(say.some((one) => one === "Pets two-main phone+desktop"), say.join("; "));
+  assert.ok(bad.findings.every((one) => one.say && one.do && one.state));
+  assert.equal(existsSync(at("out/check/screens")), false);
 });

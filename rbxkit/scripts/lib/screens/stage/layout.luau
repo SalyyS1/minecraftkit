@@ -383,11 +383,23 @@ function Layout.open(world, letters)
 				mine.words = nil
 			else
 				local laid, px = lay(object, p, text, iw * own, ih * own, own)
+				local dots = false
+				if get(object, "TextTruncate").Name ~= "None" and not get(object, "TextScaled") then -- what does not fit ends in dots
+					local tall = laid.h / #laid.lines
+					local room = math.max(1, math.floor(ih * own / tall + 0.08))
+					if #laid.lines > room or laid.w > iw * own + 0.6 then
+						dots = true
+						while #laid.lines > room do
+							table.remove(laid.lines)
+						end
+						laid.h, laid.w, laid.split = tall * #laid.lines, math.min(laid.w, iw * own), false
+					end
+				end
 				local wide, high = math.ceil(laid.w - 0.001), math.ceil(laid.h - 0.001)
 				local sideways, updown = get(object, "TextXAlignment").Name, get(object, "TextYAlignment").Name
 				local tx = bx + pl * own + (if sideways == "Center" then (iw * own - wide) / 2 elseif sideways == "Right" then iw * own - wide else 0)
 				local ty = by + pt * own + (if updown == "Center" then (ih * own - high) / 2 elseif updown == "Bottom" then ih * own - high else 0)
-				mine.words = { text = text, hint = hint, px = px, w = wide, h = high, x = tx, y = ty, lines = #laid.lines, split = laid.split, room = { iw * own, ih * own }, rise = laid.rise, cap = laid.cap }
+				mine.words = { text = text, hint = hint, px = px, w = wide, h = high, x = tx, y = ty, lines = #laid.lines, split = laid.split, dots = dots, room = { iw * own, ih * own }, rise = laid.rise, cap = laid.cap }
 			end
 			if (was == nil) ~= (mine.words == nil) or (was and (was.w ~= mine.words.w or was.h ~= mine.words.h)) then
 				table.insert(self.told, { object, "TextBounds" })

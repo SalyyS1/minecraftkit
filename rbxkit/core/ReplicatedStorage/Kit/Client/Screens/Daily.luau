@@ -1,8 +1,8 @@
 --!strict
--- @part screens/daily | a gift for each day in a row, seven days, the best on the last | needs ui, mydata
+-- @part screens/daily | a gift for each day in a row, seven days, the best on the last | needs ui, layout, mydata
 --
 --   Daily.start{
---       days = { { icon = "coin", amount = 50 }, { icon = "coin", amount = 80 }, … seven of them },
+--       days = { { icon = "coin", amount = 50, name = "coins" }, { icon = "chest", text = "Tide chest" }, … seven of them },
 --       state = function(saved) return { day = 3, taken = false, next = serverTime } end, key = "daily",
 --       take = function() Messages.takeDaily:send() end,
 --   }
@@ -12,16 +12,15 @@
 
 local Workspace = game:GetService("Workspace")
 
-local Basic = require("../Interface/Basic")
 local Core = require("../Interface/Core")
-local Sizes = require("../Interface/Sizes")
-local States = require("../Interface/States")
 local Hud = require("./Hud")
+local Layout = require("../Interface/Layout")
+local States = require("../Interface/States")
 local Windows = require("../Interface/Windows")
 
 local Daily = {}
 
-export type Gift = { icon: string, amount: number?, text: string?, a: any?, b: any? }
+export type Gift = { name: string?, icon: string?, picture: string?, model: any?, amount: number?, text: string?, a: any?, b: any? }
 export type State = { day: number, taken: boolean, next: number? }
 export type Plan = { title: string?, days: { Gift }, state: (any) -> State, take: () -> ...any, key: string?, door: string? }
 
@@ -29,9 +28,45 @@ local redraw = function() end
 
 function Daily.start(plan: Plan)
 	local saved: any = nil
-	local ground: Frame? = nil
-	local size = Sizes.of("daily")
+	local door = plan.door or "Gift"
+	local left: Frame?, right: Frame? = nil, nil
+	local show: ((Layout.Detail?) -> ())? = nil
 	local cover: (States.Cover?) -> () = function() end
+	local ends: number? = nil
+
+	-- Four in the upper row, the rest below; the last day is as wide as what is left, because it is the best.
+	local function places(ground: Frame, state: State)
+		ground:ClearAllChildren()
+		local unit = ground.AbsoluteSize.X / math.max(1, ground.AbsoluteSize.Y)
+		local count, across = #plan.days, 4
+		local rows = math.ceil(count / across)
+		local width, height = Core.device.room.X, 250
+		local frame = ground:FindFirstAncestor(door)
+		if frame and frame:IsA("Frame") then
+			height = frame.Size.Y.Offset - Core.HEAD - 12 - Core.IN
+		end
+		width = height * unit
+		local gap = Core.GAP
+		local wide, high = (width - gap * (across - 1)) / across, (height - gap * (rows - 1)) / rows
+		local shelf = Layout.shelfRoom()
+		local bay = math.min(high - 5 - 17 - 19 - 6 - shelf, wide)
+		for row = 1, rows do
+			Layout.shelf(ground, (row - 1) * (high + gap) + bay, width)
+		end
+		for i, gift in plan.days do
+			local column, row = (i - 1) % across, (i - 1) // across
+			local past, now = i < state.day or (i == state.day and state.taken), i == state.day and not state.taken
+			local own = if i == count then width - column * (wide + gap) else wide
+			local thing: any = {
+				id = `Day{i}`, name = if gift.text then gift.text else Core.short(gift.amount or 1), icon = gift.icon, picture = gift.picture, model = gift.model, a = gift.a, b = gift.b, locked = past, raw = gift.text == nil,
+				state = if past then { icon = "check", text = "Taken" } elseif now then { text = "Today" } else { text = `Day {i}` },
+			}
+			local base, under = Layout.card(thing, { bay = bay, wide = own, few = false, lines = 1, size = "small", shelf = shelf }, now, nil)
+			for k, one in { base :: any, under :: any } do
+				one.Position, one.Size, one.ZIndex, one.Parent = UDim2.fromOffset(column * (wide + gap), row * (high + gap)), UDim2.fromOffset(own, high), if k == 1 then 2 else 0, ground
+			end
+		end
+	end
 
 	local function draw()
 		if plan.key and not States.saved(cover, function() redraw() end) then
@@ -39,75 +74,51 @@ function Daily.start(plan: Plan)
 		end
 		cover(nil)
 		local state = plan.state(saved)
-		Hud.dot(plan.door or "Gift", if state.taken then false else true)
-		if not ground then
+		Hud.dot(door, if state.taken then false else true)
+		ends = state.next
+		if not left or not show then
 			return
 		end
-		ground:ClearAllChildren()
-		local count = #plan.days
-		for i, gift in plan.days do
-			local past, now = i < state.day or (i == state.day and state.taken), i == state.day and not state.taken
-			local last = i == count
-			local picture = Basic.icon(gift.icon, if last then size.last else size.picture, gift.a, gift.b)
-			picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -6)
-			local day = Basic.text(if now then "Today" else `Day {i}`, { name = "Day", size = "small", strong = true, color = if now then "text" else "soft", align = "center", height = 18 })
-			day.Position = UDim2.fromOffset(0, 6)
-			local amount = Basic.text(gift.text or Core.short(gift.amount or 1), { name = "Amount", voice = if gift.text then "text" else "number", strong = true, size = if gift.text then "text" elseif last then "head" else "lead", align = "center", height = if gift.text then 34 else 24 })
-			amount.AnchorPoint, amount.Position, amount.Size = Vector2.new(0, 1), UDim2.new(0, 6, 1, if gift.text then -4 else -8), UDim2.new(1, -12, 0, if gift.text then 34 else 24)
-			local card = Basic.card({ name = `Day{i}`, children = { picture, day, amount } })
-			card.Size = UDim2.new(1 / 7, if last then -2 else -7, 1, 0)
-			card.Position = UDim2.new((i - 1) / 7, 2, 0, 0)
-			if past then
-				for _, part in { picture, day, amount } do
-					part:Destroy()
-				end
-				local done = Basic.icon("check", 34, "good", "good")
-				done.AnchorPoint, done.Position, done.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), card
-				Basic.text(`Day {i}`, { size = "small", color = "soft", align = "center", height = 18, props = { Position = UDim2.fromOffset(0, 6) } }).Parent = card
-			elseif now then
-				Core.stroke("gold", 4, "Inner").Parent = card
-			end
-			card.Parent = ground
-		end
+		places(left, state)
+		local waits, at = States.waits("daily"), if state.taken then state.day % #plan.days + 1 else state.day
+		local gift = plan.days[math.clamp(at, 1, #plan.days)]
+		local left_ = if state.next then state.next - Workspace:GetServerTimeNow() else 0
+		show({
+			name = if state.taken then "Tomorrow" else `Day {state.day}`, line = gift.text or `{Core.short(gift.amount or 1)} {gift.name or ""}`, thing = { id = "gift", name = "", icon = gift.icon, picture = gift.picture, model = gift.model, a = gift.a, b = gift.b },
+			main = {
+				name = "Take it", text = if waits then "One moment" elseif not state.taken then "Take it" elseif left_ > 0 then `In {Core.clock(left_)}` else "Taken", enabled = not state.taken and not waits,
+				why = if waits then "It is on its way" else "The next one comes tomorrow", sound = "reward",
+				press = function()
+					States.wish("daily", plan.take, function() redraw() end)
+				end,
+			},
+		})
 	end
 	redraw = draw
 
 	Windows.window({
-		name = plan.door or "Gift", title = plan.title or "Gift of the day", icon = "gift", width = size.width, height = size.height, opened = function() redraw() end,
+		name = door, title = plan.title or "Gift of the day", icon = "gift", opened = function() redraw() end,
 		body = function(host)
-			local body = Core.box(nil, nil, { Parent = host })
+			local body = Core.box(nil, nil, { Name = "Days", Parent = host })
+			left, right = Layout.split(body)
+			show = Layout.detail(right :: Frame)
 			cover = States.cover(host)
-			ground = Core.box(nil, nil, { Name = "Days", Size = UDim2.new(1, 0, 1, -58), Parent = body })
-			local foot = Core.box(nil, 50, { Name = "Footer", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Parent = body }, { Core.list("across", 10, "center", "center") })
-			local button = Basic.button({ text = "Take it", icon = "gift", kind = "good", width = 170, sound = "reward", why = "The next one comes tomorrow", press = function()
-				States.wish("daily", plan.take, function() redraw() end)
-			end })
-			button.Parent = foot
-			local wait = Core.box(200, 40, { Name = "NextGift", Visible = false, Parent = foot }, { Core.list("across", 6), Basic.text("Next gift in", { size = "text", color = "soft" }) })
-			local clock: GuiObject? = nil
-			local ends: number? = nil
-			local before = draw
-			redraw = function()
-				before()
-				if plan.key and not States.saved(function() end, function() end) then
-					return
+			redraw();
+			(left :: Frame):GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				if left and Windows.current() == door then
+					places(left, plan.state(saved))
 				end
-				local now, waits = plan.state(saved), States.waits("daily")
-				Core.set(button, { enabled = not now.taken and not waits, text = if now.taken then "Taken" elseif waits then "One moment" else "Take it", why = if waits then "It is on its way" else "The next one comes tomorrow" })
-				if now.next ~= ends then
-					ends = now.next
-					if clock then
-						clock:Destroy()
-					end
-					clock = if ends then Basic.timer({ ends = ends, plain = true, size = "text", color = "soft", icon = false, warn = 0 }) else nil
-					if clock then
-						clock.LayoutOrder = 9
-						clock.Parent = wait
+			end)
+			task.spawn(function() -- the time until the next one goes on in the button
+				while (right :: Frame).Parent do
+					task.wait(1)
+					local button = (right :: Frame):FindFirstChild("Take it")
+					local rest = if ends then ends - Workspace:GetServerTimeNow() else 0
+					if button and Windows.current() == door and plan.state(saved).taken then
+						Core.set(button, { text = if rest > 0 then `In {Core.clock(rest)}` else "Taken" })
 					end
 				end
-				wait.Visible = now.taken and now.next ~= nil and now.next > Workspace:GetServerTimeNow()
-			end
-			redraw()
+			end)
 		end,
 	})
 	if plan.key then

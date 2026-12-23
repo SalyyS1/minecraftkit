@@ -19,7 +19,7 @@ If each new thing needs an excuse of its own, change the rule, not the things. "
 | Station | You do | To go on |
 |---|---|---|
 | picture | heart, then three pictures with one sentence each (`rbx look --mood`) | the person picks one |
-| action | only the one action on grey ground, with what it needs to be felt: for horror darkness, one lamp and three sounds, for a race wind and speed (`rbx games KIND`) | the person says "again", and the rule is needed |
+| action | first alone, without looks: the one action with what it needs to be felt, for horror darkness, one lamp and three sounds, for a race wind and speed (`rbx games KIND`), until the test players show that the rule is needed. Then the first playable version, see below | the person says "again" |
 | first set | the cards of the first set: action, answer **and reward** | `rbx cards` has nothing to repair |
 | corner | one of each kind in final quality; the rest stays grey | the person says: this is my game |
 | sets | one set after the other, then the weakest thing goes | `rbx cards close SET` |
@@ -29,6 +29,17 @@ If each new thing needs an excuse of its own, change the rule, not the things. "
 The person meets **three moments**: which picture, play it, is this your game. The rest is your work and is not announced; the list is there when he asks (`rbx cards list`). Write what he said under Shown in `PROGRESS.md`: `- action: Lan played nine times and said "again"`.
 
 Nobody says "again"? Back to the rule. No figures and no second set before that.
+
+## What the first playable version must have
+
+A person plays it as a player and not as a tester. "It is only a trial" excuses nothing. All four, or it is not shown:
+
+1. **Others.** Something to do with another player that one enjoys, helpers when one is alone, and a way to try it with a friend at once.
+2. **Money.** One kind, with a picture everybody knows. The first coin within 15 seconds, the first purchase within 90, and what is bought is seen by the others.
+3. **Seen.** Real light, real colours, figures that stand out from the ground on a phone. No grey boxes, no fog that hides the way.
+4. **Understood.** One line says what to do now, in at most six words. Show the first picture to somebody who knows nothing: what do I do, what do I get, who is with me? If he guesses wrong, repair the picture and not the text.
+
+Small is fine: one place, one round, three things to buy.
 
 ## Is the rule needed?
 

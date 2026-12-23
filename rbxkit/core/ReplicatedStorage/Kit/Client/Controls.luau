@@ -7,7 +7,7 @@
 --	Controls.cooldown("dash", 4)                      -- the touch button counts down and does nothing meanwhile
 --	Controls.fill("slam", 0.6)                        -- how far the button is filled while he holds it, 0 to 1
 --	{ hidden = true } in the button: it begins hidden, Controls.show brings it. Two actions that never show together may share a key.
---	Controls.pause(true)                              -- while a window is open or the camera flies
+--	Controls.pause(true)                              -- while the camera flies; under windows, questions and talks of UI it rests by itself
 --	Controls.change("dash", function(key) ... end)    -- the next key the player presses; Controls.saved() for his data
 --
 -- keys: names of Enum.KeyCode, at most one for the keyboard or mouse and one for the gamepad. It uses the Input Action System
@@ -46,6 +46,10 @@ local order: { string } = {}
 local layer: ScreenGui?
 local hints: { { label: TextLabel, image: ImageLabel, name: string } } = {}
 local paused = 0
+local open = false -- a window, a question or a talk of the interface is open: the attribute "WindowOpen" of the PlayerGui says so
+local function resting(): boolean
+	return paused > 0 or open
+end
 local waiting: { name: string, link: RBXScriptConnection, done: ((string?, string?) -> ())? }? = nil
 
 local function keyCode(name: string | Enum.KeyCode): Enum.KeyCode
@@ -103,7 +107,7 @@ local function lay()
 	local place = 0
 	for _, a in list do
 		local gui = a.gui :: GuiButton
-		gui.Visible = touch and a.shown and paused == 0
+		gui.Visible = touch and a.shown and not resting()
 		if gui.Visible then
 			place = math.min(place + 1, #RING)
 			local ring = RING[place]
@@ -263,6 +267,17 @@ local function prepareOnce()
 		lay()
 		drawHints()
 	end)
+	-- nobody slams a tower by pressing "Buy": under an open window every action rests by itself
+	task.spawn(function()
+		local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local function see()
+			open = gui:GetAttribute("WindowOpen") == true
+			context.Enabled = not resting()
+			lay()
+		end
+		gui:GetAttributeChangedSignal("WindowOpen"):Connect(see)
+		see()
+	end)
 end
 
 local function squeeze(gui: GuiButton, down: boolean)
@@ -377,7 +392,7 @@ end
 -- Is the key or the button held now?
 function Controls.down(name: string): boolean
 	local a = actions[name]
-	return a ~= nil and paused == 0 and a.action:GetState() == true
+	return a ~= nil and not resting() and a.action:GetState() == true
 end
 
 -- Shows or hides the touch button and switches the action with it: "Reel" only while a fish is on the hook.
@@ -408,7 +423,7 @@ end
 function Controls.pause(on: boolean)
 	prepareOnce()
 	paused = math.max(0, paused + (if on then 1 else -1))
-	context.Enabled = paused == 0
+	context.Enabled = not resting()
 	lay()
 end
 

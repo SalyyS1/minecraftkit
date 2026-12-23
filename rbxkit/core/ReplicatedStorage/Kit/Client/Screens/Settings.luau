@@ -1,8 +1,9 @@
 --!strict
--- @part screens/settings | sound, camera shake, effects of others, one row each, kept with the player | needs ui, mydata
+-- @part screens/settings | sound, camera shake, effects of others, one row each, a way back to the usual values, kept with the player | needs ui, layout, mydata
 --
 --   Settings.start{ save = function(id, value) Messages.setting:send(id, value) end }     -- the usual rows
 --   Settings.start{ rows = { { id = "music", text = "Music", kind = "slider", value = 0.6 } } }
+--   Settings.start{ leave = { text = "Leave the round", press = fn } }        -- one more button in the head
 --   Settings.get("shake")      Settings.watch("music", function(value) … end)     -- runs at once and after each change
 --
 -- Answers: how do I make it quieter, calmer or clearer for me?
@@ -11,7 +12,9 @@
 
 local Basic = require("../Interface/Basic")
 local Core = require("../Interface/Core")
+local Layout = require("../Interface/Layout")
 local Lists = require("../Interface/Lists")
+local Sizes = require("../Interface/Sizes")
 local Windows = require("../Interface/Windows")
 
 local Settings = {}
@@ -25,12 +28,12 @@ export type Row = {
 	list: { { text: string, value: any } }?, -- for "choice"
 	about: string?,
 }
-export type Plan = { title: string?, rows: { Row }?, save: ((string, any) -> ())?, key: string? }
+export type Plan = { title: string?, rows: { Row }?, save: ((string, any) -> ())?, key: string?, leave: { text: string, press: () -> () }? }
 
 local USUAL: { Row } = {
 	{ id = "music", text = "Music", icon = "music", kind = "slider", value = 0.6 },
 	{ id = "effects", text = "Sounds", icon = "sound", kind = "slider", value = 0.8 },
-	{ id = "shake", text = "Camera shake", icon = "camera", kind = "choice", value = 1, list = { { text = "Full", value = 1 }, { text = "Half", value = 0.5 }, { text = "Off", value = 0 } } },
+	{ id = "shake", text = "Screen shake", icon = "camera", kind = "choice", value = 1, list = { { text = "Full", value = 1 }, { text = "Half", value = 0.5 }, { text = "Off", value = 0 } } },
 	{ id = "others", text = "Effects of others", icon = "people", kind = "switch", value = true, about = "Off helps an old phone" },
 	{ id = "numbers", text = "Hit numbers", icon = "target", kind = "switch", value = true },
 }
@@ -68,28 +71,76 @@ function Settings.start(plan: Plan?)
 	for _, row in rows do
 		put(row.id, row.value)
 	end
+	local shown: { [string]: TextLabel } = {}
+	local back: Instance? = nil
+	local function percent(value: number): string
+		return tostring(math.floor(value * 100 + 0.5))
+	end
+	-- "Reset" is only worth pressing when something is not as usual
+	local function see()
+		local other = false
+		for _, row in rows do
+			other = other or values[row.id] ~= row.value
+			if shown[row.id] then
+				shown[row.id].Text = if row.kind == "slider" then percent(values[row.id]) elseif values[row.id] then "on" else "off"
+			end
+		end
+		if back then
+			(back :: TextButton).Visible = other
+		end
+	end
 	local function change(id: string, value: any)
 		put(id, value)
+		see()
 		if p.save then
 			p.save(id, value)
 		end
 	end
+	local function show(row: Row, value: any)
+		local part = parts[row.id]
+		if part and row.kind == "choice" then
+			for place, choice in row.list or {} do
+				if choice.value == value then
+					Core.set(part, tostring(place))
+				end
+			end
+		elseif part then
+			Core.set(part, value)
+		end
+	end
+	local high = Core.HEAD + 12 + Core.IN + #rows * (Core.least() + 1) + 9
 	Windows.window({
-		name = "Settings", title = p.title or "Settings", icon = "gear", key = p.key, width = 500, height = 344,
+		name = "Settings", title = p.title or "Settings", icon = "gear", key = p.key, width = Sizes.of("settings").width, height = high,
+		head = function()
+			local reset = Basic.button({ text = "Reset", name = "Reset", kind = "plain", width = 92, slim = true, size = "text", press = function()
+				for _, row in rows do
+					if values[row.id] ~= row.value then
+						change(row.id, row.value)
+						show(row, row.value)
+					end
+				end
+			end })
+			back = reset
+			local leave = p.leave
+			local out = if leave then Basic.button({ text = leave.text, name = "Leave", kind = "plain", width = 160, slim = true, size = "text", press = leave.press }) else nil
+			return { reset, out :: any }
+		end,
 		body = function(body)
 			local list = {}
 			for i, row in rows do
-				local part
+				local part, value = nil, nil
 				if row.kind == "slider" then
-					part = Basic.slider({ name = row.id, value = values[row.id], width = 190, change = function(value)
-						change(row.id, value)
+					value = percent(values[row.id])
+					part = Basic.slider({ name = row.id, value = values[row.id], usual = row.value, width = 206, change = function(now)
+						change(row.id, now)
 					end })
 				elseif row.kind == "switch" then
-					part = Basic.switch({ name = row.id, on = values[row.id], change = function(value)
-						change(row.id, value)
+					value = if values[row.id] then "on" else "off"
+					part = Basic.switch({ name = row.id, on = values[row.id], change = function(now)
+						change(row.id, now)
 					end })
 				else
-					local tabs, now, wide = {}, "1", math.max(60, Core.finger())
+					local tabs, now, wide = {}, "1", math.max(66, Core.finger())
 					for place, choice in row.list or {} do
 						table.insert(tabs, { name = tostring(place), text = choice.text })
 						if choice.value == values[row.id] then
@@ -99,21 +150,17 @@ function Settings.start(plan: Plan?)
 					part = Basic.tabs({ name = row.id, list = tabs, chosen = now, width = wide, change = function(place)
 						change(row.id, (row.list :: any)[tonumber(place) :: number].value)
 					end })
-					part.Size = UDim2.fromOffset(#tabs * (wide + 6) - 6, Core.least())
+					part.Size = UDim2.fromOffset(#tabs * (wide + Core.GAP) - Core.GAP, Core.least())
 				end
 				parts[row.id] = part
-				part.AnchorPoint, part.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
-				local words = Core.box(nil, nil, { Name = "Info", Position = UDim2.fromOffset(if row.icon then 44 else 12, 0), Size = UDim2.new(1, -250, 1, 0) }, {
-					Core.list("down", 0, "start", "center"), Basic.text(row.text, { size = "lead", strong = true }),
-					if row.about then Basic.text(row.about, { size = "tiny", color = "soft" }) else nil,
-				})
-				local icon = if row.icon then Basic.icon(row.icon, 26) else nil
-				if icon then
-					icon.AnchorPoint, icon.Position = Vector2.new(0, 0.5), UDim2.new(0, 11, 0.5, 0)
-				end
-				table.insert(list, Basic.card({ name = row.id, height = Core.least() + 8, order = i, children = { icon :: any, words, part } }))
+				local line, label = Layout.setting(row.text, part, value, row.about)
+				shown[row.id] = label :: any
+				line.LayoutOrder = i
+				table.insert(list, line)
 			end
-			Lists.scroll(list, 7, "Rows").Parent = body
+
+			Lists.scroll(list, 0, "Rows").Parent = body
+			see()
 		end,
 	})
 	Core.follow("settings", function(saved)
@@ -124,18 +171,10 @@ function Settings.start(plan: Plan?)
 			local value = saved[row.id]
 			if value ~= nil and value ~= values[row.id] then
 				put(row.id, value)
-				local part = parts[row.id]
-				if part and row.kind == "choice" then
-					for place, choice in row.list or {} do
-						if choice.value == value then
-							Core.set(part, tostring(place))
-						end
-					end
-				elseif part then
-					Core.set(part, value)
-				end
+				show(row, value)
 			end
 		end
+		see()
 	end)
 end
 

@@ -3,6 +3,7 @@
 //   writeFileSync("src/ReplicatedStorage/Shared/Config/Style.luau", styleToLuau(readStyle(kitRoot, "island")))
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { meanings } from "./craft.mjs";
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const KEYWORDS = new Set("and break do else elseif end false for function if in local nil not or repeat return then true until while continue type export".split(" "));
@@ -59,7 +60,7 @@ export function contrast(a, b) {
 
 // --- check ----------------------------------------------------------------------------------------------------------
 const COLORS = "ink paper card line text soft light dark veil main second plain off good bad gold".split(" ");
-const SKINS = ["toy", "wood", "banner", "note", "slant", "panel"];
+const SKINS = ["toy", "wood", "beam", "note", "slant", "panel"];
 const SOUNDS = "press open close buy deny gain reward tick toggle".split(" ");
 
 // Faults of a style file as plain sentences; an empty list is a good style.
@@ -93,6 +94,7 @@ export function checkStyle(style, fonts) {
     const h = max === r ? ((g - b) / (max - min) + 6) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
     return h * 60 > 232 && h * 60 < 290;
   };
+  for (const fault of meanings(style)) say(fault);
   if (violet(style.colors.main) && violet(style.colors.second)) say("main and second are both violet-blue: the look of every generated page. Take one colour from the world of the game.");
   return bad;
 }

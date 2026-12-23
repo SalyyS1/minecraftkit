@@ -66,10 +66,11 @@ local GROUND: { [string]: (Frame, (string) -> Color3) -> (Color3, Color3) } = {
 		new("UIStroke", { Color = color("wood"), Thickness = 14, BorderStrokePosition = Enum.BorderStrokePosition.Inner }, ground)
 		return color("light"), color("dark")
 	end,
-	banner = function(ground, color)
-		ground.BackgroundColor3 = color("dark")
-		for side = 0, 1 do
-			new("Frame", { Position = UDim2.new(0, 0, side, if side == 0 then 22 else -26), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = color("gold"), BorderSizePixel = 0 }, ground)
+	beam = function(ground, color)
+		ground.BackgroundColor3 = color("wood")
+		for side = 0, 1 do -- the lower edge of one beam, the upper edge of the next
+			new("Frame", { Position = UDim2.new(0, 0, side, if side == 0 then 26 else -32), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = color("ink"), BackgroundTransparency = 0.3, BorderSizePixel = 0 }, ground)
+			new("Frame", { Position = UDim2.new(0, 0, side, if side == 0 then 32 else -26), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = color("light"), BackgroundTransparency = 0.8, BorderSizePixel = 0 }, ground)
 		end
 		return color("light"), color("ink")
 	end,
@@ -116,7 +117,7 @@ function Loading.show(style: any, plan: Plan): Screen
 		new("UITextSizeConstraint", { MaxTextSize = math.floor(size * scale * (font.grow or 1)) }, label) -- counted in pixels, not in units
 		return label
 	end
-	local title = words("title", plan.title, 76, -46, 92)
+	local title = words("title", plan.title, 60, -46, 96)
 	title.Name = "Title"
 	if not plain and style.icons.line then
 		new("UIStroke", { Color = back, Thickness = 5 }, title)
@@ -129,15 +130,15 @@ function Loading.show(style: any, plan: Plan): Screen
 		return label
 	end
 	if plan.line then
-		edge(words("text", plan.line, 21, 22, 28)).Name = "Subtitle"
+		edge(words("text", plan.line, 19, 24, 30)).Name = "Subtitle"
 	end
 	local track: Frame = new("Frame", { Name = "ProgressBar", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 76), Size = UDim2.new(0.44, 0, 0, 14), BackgroundColor3 = if plain then color("line") elseif style.shape.skin == "toy" or style.shape.skin == "wood" then back else ground.BackgroundColor3:Lerp(front, 0.2), BorderSizePixel = 0 }, ground)
-	local fill: Frame = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = color(if style.shape.skin == "wood" or style.shape.skin == "banner" then "gold" else "main"), BorderSizePixel = 0 }, track)
+	local fill: Frame = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = color(if style.shape.skin == "wood" or style.shape.skin == "beam" then "gold" else "main"), BorderSizePixel = 0 }, track)
 	if style.shape.small > 3 then
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, track)
 		new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, fill)
 	end
-	local now = edge(words("text", "", 17, 104, 22))
+	local now = edge(words("text", "", 15.5, 106, 26))
 	now.Name = "Status"
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local shown = 0

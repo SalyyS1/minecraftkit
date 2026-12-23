@@ -7,7 +7,8 @@
 -- A function as value listens: Activated = function() … end.
 --
 -- Units: the design is drawn for a phone lying on its side (about 400 units high). One UIScale per layer makes it larger on
--- tablets, monitors and televisions, so 44 units are never less than 41 pixels and grow with the screen.
+-- tablets, monitors and televisions, so 44 units are never less than 41 pixels and grow with the screen. Windows and questions grow
+-- a little more than the HUD (device.glass): on a monitor a window may use the room, the HUD must not.
 -- It does not know any single window or screen of a game.
 
 local GuiService = game:GetService("GuiService")
@@ -35,6 +36,8 @@ export type Device = {
 	view: Vector2, -- pixels of the whole screen
 	units: Vector2, -- the safe area below the top bar, in design units
 	scale: number, -- pixels per unit
+	glass: number, -- how much larger than the HUD windows are drawn, 1 on a phone
+	room: Vector2, -- units for windows: units / glass
 	small: boolean, -- a phone, or a window as low as one
 	input: "touch" | "gamepad" | "mouse",
 	calm: boolean, -- the player asked for less motion
@@ -43,9 +46,17 @@ export type Props = { [string]: any }
 
 local Core = {}
 
+Core.HEAD = 53 -- the head of a window in every style: the title at the left, the own money and the cross at the right
+Core.IN = 13 -- the margin inside a window
+Core.GAP = 8 -- between equal things
+
 Core.style = nil :: any
-Core.device = { view = Vector2.new(844, 390), units = Vector2.new(888, 349), scale = 0.95, small = true, input = "mouse", calm = false } :: Device
-Core.sizes = { tiny = 12, small = 13, text = 15, lead = 18, head = 22, title = 28, big = 40, huge = 58 } :: { [string]: number }
+Core.device = { view = Vector2.new(844, 390), units = Vector2.new(888, 349), scale = 0.95, glass = 1, room = Vector2.new(888, 349), small = true, input = "mouse", calm = false } :: Device
+
+-- Four sizes of letters and no fifth: a title, a name or a button, a sentence, a note. Two more for the one number of a result and for the
+-- name of the game. They are the size of the letters (the em); TextSize of Roblox is the height of the line, and `grow` of the
+-- style leads from one to the other. small is 11.8 points on a phone: nothing on the screen is smaller.
+Core.sizes = { small = 12.5, text = 15.5, lead = 19, title = 25, big = 38, huge = 60, tiny = 12.5, head = 19 } :: { [string]: number }
 
 --------------------------------------------------------------------------------------------------- colour
 
@@ -54,6 +65,10 @@ local COLOR_KEYS = {
 	PlaceholderColor3 = true, GroupColor3 = true, TextStrokeColor3 = true, FillColor = true, OutlineColor = true,
 }
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+
+-- Colours with a fixed meaning that an older style may not know yet. good: can be done now. off, edge: not now. bad: something is lost.
+-- gold: the money of the game. robux: real money. new: only behind the word "New".
+local ELSE = { edge = "line", new = "gold", robux = "#754481", wood = "dark", portrait = "line" } :: { [string]: string }
 
 local function channel(value: number): number
 	return if value <= 0.03928 then value / 12.92 else ((value + 0.055) / 1.055) ^ 2.4
@@ -81,6 +96,10 @@ function Core.color(value: any): Color3
 	end
 	local name, step = text:match("^([%w_]+)([%+%-]%d+)$")
 	local hex = Core.style and Core.style.colors[name or text]
+	if not hex and Core.style then
+		local other = ELSE[name or text]
+		hex = if other and other:sub(1, 1) == "#" then other elseif other then Core.style.colors[other] else nil
+	end
 	if not hex then
 		error(`The style has no colour "{name or text}". It knows: {Core.colorNames()}`, 3)
 	end
@@ -155,13 +174,13 @@ function Core.font(voice: string, strong: boolean?): Font
 	return fonts[key]
 end
 
--- Letters of one size look different in height from font to font; grow evens that out.
+-- grow: height of a line of this font for letters of size 1, times what makes a small or wide font look as large as the others.
 function Core.textSize(size: any, voice: string?): number
 	local units = if type(size) == "number" then size else Core.sizes[size or "text"]
 	if not units then
-		error(`Text sizes are tiny, small, text, lead, head, title, big, huge or a number, not "{tostring(size)}"`, 3)
+		error(`Text sizes are small, text, lead, title, big, huge or a number, not "{tostring(size)}"`, 3)
 	end
-	return math.floor(units * (Core.style.fonts[voice or "text"].grow or 1) + 0.5)
+	return math.floor(units * (Core.style.fonts[voice or "text"].grow or 1.26) + 0.5)
 end
 
 -- 950 -> "950", 1250 -> "1,250", 12500 -> "12.5K", 3400000 -> "3.4M"
@@ -323,6 +342,15 @@ local function watch(object: GuiObject, see: (Vector2) -> ())
 	look()
 end
 
+-- A dashed line as long as its parent: long is one dash and the gap behind it.
+function Core.dashes(frame: GuiObject, long: number, share: number?)
+	local gradient = make("UIGradient", { TileMode = Enum.GradientTileMode.Repeat, Transparency = steps({ { 0, 0 }, { (share or 0.58) - 0.01, 0 }, { (share or 0.58) + 0.01, 1 }, { 1, 1 } }), Parent = frame })
+	watch(frame, function(size)
+		local down = size.Y > size.X
+		gradient.Rotation, gradient.Scale = if down then 90 else 0, math.clamp(long * Core.device.scale / math.max(size.X, size.Y), 0.004, 1)
+	end)
+end
+
 -- Diagonal stripes over the whole parent. wide is the length of one light and one dark stripe together.
 function Core.stripes(parent: GuiObject, color: any, transparency: number, wide: number, turn: number?): Frame
 	local angle = turn or 45
@@ -405,22 +433,47 @@ function Core.list(how: string, gap: number?, align: string?, spread: string?): 
 	return layout
 end
 
--- Keeps a line of words inside `room` units by making the letters smaller, never below 10. The label has a fixed height.
-function Core.squeeze(label: TextLabel, room: number)
-	local wish, height = label.TextSize, label.Size.Y.Offset
+-- Keeps a line of words inside `room` units by making the letters smaller, never below `least`; what is still too long ends in dots.
+-- The label has a fixed height.
+-- room: a number, or a function that finds it. Core.tight(label) looks again when the room has changed.
+local tighten: { [Instance]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+function Core.tight(label: Instance)
+	local see = tighten[label]
+	if see then
+		see()
+	end
+end
+function Core.squeeze(label: TextLabel, space: number | (() -> number), least: number?)
+	local wish, height, low = label.TextSize, label.Size.Y.Offset, least or 10
+	local cut = false
 	local function see()
 		local unit = label.AbsoluteSize.Y / height
 		if unit <= 0 or label.Text == "" then
 			return
 		end
+		local room = if type(space) == "function" then space() else space
+		if room < 12 then
+			return -- not laid out yet
+		end
 		local have = label.TextBounds.X / unit
-		local should = math.clamp(math.floor(wish * room / (have * wish / label.TextSize)), 10, wish)
+		local should = math.clamp(math.floor(wish * room / (have * wish / label.TextSize)), math.min(low, wish), wish)
 		if have > room + 0.5 or should > label.TextSize + 1 then
 			label.TextSize = should
 		end
+		if should <= low and have > room + 0.5 and label.AutomaticSize ~= Enum.AutomaticSize.None then
+			label.AutomaticSize, label.TextTruncate, label.Size = Enum.AutomaticSize.None, Enum.TextTruncate.AtEnd, UDim2.fromOffset(room, height)
+			cut = true
+		end
 	end
+	label:GetPropertyChangedSignal("Text"):Connect(function()
+		if cut then -- other words: begin anew
+			cut = false
+			label.AutomaticSize, label.TextTruncate, label.Size, label.TextSize = Enum.AutomaticSize.X, Enum.TextTruncate.None, UDim2.fromOffset(0, height), wish
+		end
+	end)
 	label:GetPropertyChangedSignal("TextBounds"):Connect(see)
 	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(see)
+	tighten[label] = see
 	see()
 end
 
@@ -444,20 +497,48 @@ function Core.hug(frame: GuiObject, row: GuiObject, wide: ((number) -> ())?)
 	see()
 end
 
+-- The title of a window on the plate that a skin made for it. hug: the plate becomes as wide as the words (a function hears the width).
+-- A title that is wider than `room` gets smaller letters, down to those of a name, then dots.
+function Core.heading(plate: GuiObject, words: string, o: { x: number, y: number?, room: number, color: any, outline: any?, bold: number?, hug: any? }): TextLabel
+	local high, plan = plate.Size.Y.Offset, Core.style.fonts.title
+	local row = make("Frame", { Name = "Row", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, o.y or 0), Size = UDim2.fromOffset(0, high), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = plate }, { Core.pad(0, o.x, 0, o.x) })
+	local label = make("TextLabel", {
+		Name = "Title", Text = if plan.upper then words:upper() else words, FontFace = Core.font("title", true), TextSize = Core.textSize("title", "title"), TextColor3 = o.color, TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.fromOffset(0, high), AutomaticSize = Enum.AutomaticSize.X, Parent = row,
+	})
+	if o.outline or o.bold then
+		Core.outline(o.outline or o.color, o.bold or 2.5).Parent = label
+	end
+	Core.squeeze(label, o.room, Core.textSize("lead", "title"))
+	if o.hug then
+		Core.hug(plate, row, if type(o.hug) == "function" then o.hug else nil)
+	end
+	return label
+end
+
 -- Words that shrink to fit: TextScaled with a largest and a smallest size. Roblox counts these two in pixels and not in
 -- units (UIScale does not touch them), so they are written anew when the scale changes. Without that every fitted text
 -- stays as small on a monitor as on a phone.
 local fitted: { [UITextSizeConstraint]: { number } } = setmetatable({}, { __mode = "k" }) :: any
 local function fitTo(limit: UITextSizeConstraint, scale: number)
 	local size = fitted[limit]
-	local all = scale * size[3]
-	limit.MaxTextSize, limit.MinTextSize = math.max(1, math.floor(size[2] * all + 0.5)), math.max(1, math.floor(size[1] * all))
+	local at: Instance? = limit.Parent
+	while at do -- a board of its own (Drawn.board) and the layer of the windows have a scale more
+		local own = at:GetAttribute("Board")
+		scale *= if type(own) == "number" then own else 1
+		at = if at:IsA("LayerCollector") then nil else at.Parent
+	end
+	limit.MaxTextSize, limit.MinTextSize = math.max(1, math.floor(size[2] * scale + 0.5)), math.max(1, math.floor(size[1] * scale))
 end
--- more: a scale between the layer and the words, for screens that are drawn on a board of their own.
-function Core.fitted(least: number, most: number, more: number?): UITextSizeConstraint
+function Core.fitted(least: number, most: number): UITextSizeConstraint
 	local limit = Instance.new("UITextSizeConstraint")
-	fitted[limit] = { math.min(least, most), most, more or 1 }
+	fitted[limit] = { math.min(least, most), most }
 	fitTo(limit, Core.device.scale)
+	limit.AncestryChanged:Connect(function()
+		if fitted[limit] and limit.Parent then
+			fitTo(limit, Core.device.scale)
+		end
+	end)
 	return limit
 end
 
@@ -581,6 +662,13 @@ end
 
 --------------------------------------------------------------------------------------------------- layers and the screen
 
+-- What is drawn larger than the HUD on large glass.
+local LARGE = { Windows = true, Ask = true }
+local WIDE, MOST = 817, 1.2 -- the width of a large window, and how much more than the HUD it may grow
+local function glassFor(units: Vector2, small: boolean): number
+	return if small then 1 else math.clamp(math.min(units.X * 0.8 / WIDE, units.Y * 0.62 / 328), 1, MOST)
+end
+
 -- Order from back to front. "Top" may reach into the top bar and keeps clear of Roblox's own buttons by itself.
 local LAYERS = { Hud = 10, Bar = 11, Windows = 20, Notes = 30, Ask = 40, Cover = 90 }
 local NAMES = { Hud = "HUD", Bar = "TopBar", Notes = "Notifications", Ask = "Dialogs" } -- as they stand in the Explorer
@@ -598,7 +686,8 @@ function Core.layer(name: string): ScreenGui
 			ScreenInsets = if name == "Bar" then Enum.ScreenInsets.DeviceSafeInsets
 				elseif name == "Cover" then Enum.ScreenInsets.None
 				else Enum.ScreenInsets.CoreUISafeInsets,
-		}, { make("UIScale", { Scale = Core.device.scale }) })
+		}, { make("UIScale", { Scale = Core.device.scale * (if LARGE[name] then Core.device.glass else 1) }) })
+		layer:SetAttribute("Board", if LARGE[name] then Core.device.glass else 1)
 		layer.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 		layers[name] = layer
 	end
@@ -649,22 +738,39 @@ local function read()
 	-- a layer that is always there knows what is left beside the notch, the rounded corners and the top bar
 	local notes = layers.Notes
 	local safe = if notes and notes.AbsoluteSize.X > 0 then notes.AbsoluteSize else view - GuiService:GetGuiInset()
+	local small = view.Y < 600
+	local glass = glassFor(safe / scale, small)
 	Core.device = {
 		view = view,
 		units = safe / scale,
 		scale = scale,
-		small = view.Y < 600,
+		glass = glass,
+		room = safe / scale / glass,
+		small = small,
 		input = INPUT[UserInputService.PreferredInput] or "mouse",
 		calm = GuiService.ReducedMotionEnabled,
 	}
-	for _, layer in layers do
-		Core.scaleOf(layer).Scale = scale
+	for name, layer in layers do
+		local own = if LARGE[name] then glass else 1
+		Core.scaleOf(layer).Scale = scale * own
+		layer:SetAttribute("Board", own)
 	end
 	for limit in fitted do
 		fitTo(limit, scale)
 	end
 	for _, see in listeners do
 		task.spawn(see, Core.device)
+	end
+end
+
+-- Somebody stands before a window, a question or a talk: nobody plays now. The touch buttons and the keys of Controls rest as long as
+-- the attribute "WindowOpen" stands on the PlayerGui; other parts may look at it, too.
+local reasons: { [string]: boolean } = {}
+function Core.busy(why: string, is: boolean)
+	reasons[why] = if is then true else nil
+	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if gui then
+		gui:SetAttribute("WindowOpen", if next(reasons) then true else nil)
 	end
 end
 

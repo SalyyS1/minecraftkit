@@ -1,5 +1,5 @@
 --!strict
--- @part screens/codes | a field for gift codes and the answer of the server | needs ui
+-- @part screens/codes | a field for gift codes and the answer of the server | needs ui, drawn
 --
 --   Codes.start{ where = "New codes stand on our group page.", send = function(code) Messages.redeem:send(code) end }
 --   Messages.redeemed:listen(function(ok, words) Codes.answer(ok, words) end)
@@ -9,7 +9,9 @@
 
 local Basic = require("../Interface/Basic")
 local Core = require("../Interface/Core")
+local Drawn = require("../Interface/Drawn")
 local Sizes = require("../Interface/Sizes")
+local Skins = require("../Interface/Skin")
 local Windows = require("../Interface/Windows")
 
 local Codes = {}
@@ -19,28 +21,48 @@ export type Plan = { title: string?, where: string?, send: (string) -> (), door:
 local reply: ((boolean, string) -> ())? = nil
 
 function Codes.start(plan: Plan)
+	local width = Sizes.of("codes").width
 	Windows.window({
-		name = plan.door or "Codes", title = plan.title or "Codes", icon = "ticket", width = Sizes.of("codes").width, height = Sizes.of("codes").height,
+		name = plan.door or "Codes", title = plan.title or "Codes", icon = "ticket", width = width, height = Core.HEAD + 12 + 100 + Core.GAP + 57 + Core.IN,
 		body = function(body)
+			local side = 92
 			local typed, waiting = "", false
-			local field = Basic.search({ hint = "Type a code", icon = "ticket", limit = 20, change = function(now)
+			local seat = Core.box(side, side, { Name = "Picture", Position = UDim2.fromOffset(2, 2), BackgroundColor3 = "portrait", BackgroundTransparency = 0, Parent = body })
+			Skins.now().face(seat)
+			Drawn.thing(seat, { icon = "ticket" }, 0, 0, side, { share = 0.66 })
+			local x = side + 16
+			local field = Basic.search({ hint = "Type a code", icon = "pencil", limit = 20, change = function(now)
 				typed = now:gsub("%s", ""):upper()
 			end })
-			field.Size = UDim2.new(1, -140, 0, math.max(46, Core.least()))
-			local line = Basic.text(plan.where or "Every code works once.", { name = "Message", size = "text", color = "soft", align = "center", height = 40 })
+			field.Position, field.Size, field.Parent = UDim2.fromOffset(x, 0), UDim2.new(1, -x, 0, Core.least()), body
+			-- what the server says stands below the field, with a sign before it; the colour lies on the sign
+			local answer = Core.box(nil, 46, { Name = "Answer", Position = UDim2.fromOffset(x, Core.least() + 8), Size = UDim2.new(1, -x, 0, 46), Parent = body }, { Core.list("across", 8, "start") })
+			local function tell(words: string, icon: string?, color: string?)
+				answer:ClearAllChildren()
+				Core.list("across", 8, "start").Parent = answer
+				if icon then
+					local sign = Basic.icon(icon, 20, Core.legible(color or "soft", "paper", 3), "paper")
+					sign.Parent = answer
+				end
+				local line = Basic.text(words, { name = "Message", size = "text", wrap = true, lines = 2 })
+				line.Size, line.Parent = UDim2.new(1, if icon then -28 else 0, 0, 0), answer
+			end
+			tell(plan.where or "Every code works once.")
 			local button
+			local function rest(is: boolean)
+				waiting = is
+				Core.set(button, { text = if is then "One moment" else "Use it", enabled = not is, why = "It is on its way" })
+			end
 			local function send()
 				if typed == "" then
-					Core.set(line, "Type the letters of your code first.")
+					tell("Type the letters of your code first.", "alert", "bad")
 				end
 				if typed == "" or waiting then
 					Basic.shake(field)
 					Core.sound("deny")
 					return
 				end
-				waiting = true
-				Core.set(line, "One moment")
-				line.TextColor3 = Core.color("soft")
+				rest(true)
 				plan.send(typed)
 				task.delay(6, function()
 					if waiting and reply then
@@ -48,7 +70,8 @@ function Codes.start(plan: Plan)
 					end
 				end)
 			end
-			button = Basic.button({ text = "Use it", kind = "good", width = 128, press = send, sound = "" })
+			button = Basic.button({ text = "Use it", name = "Use it", kind = "good", width = 206, height = 57, press = send, sound = "" })
+			button.AnchorPoint, button.Position, button.Parent = Vector2.new(1, 1), UDim2.fromScale(1, 1), body
 			local box = field:FindFirstChild("Input") :: TextBox
 			box.FocusLost:Connect(function(enter)
 				if enter then
@@ -56,21 +79,16 @@ function Codes.start(plan: Plan)
 				end
 			end)
 			reply = function(ok: boolean, words: string)
-				waiting = false
-				Core.set(line, words)
-				line.TextColor3 = Core.legible(if ok then "good" else "bad", "paper", 6)
+				rest(false)
+				tell(words, if ok then "check" else "alert", if ok then "good" else "bad")
 				Core.sound(if ok then "reward" else "deny")
 				if ok then
 					box.Text = ""
-					Core.pop(line, 0.2)
+					Core.pop(answer, 0.1)
 				else
 					Basic.shake(field)
 				end
 			end
-			Core.box(nil, nil, { Parent = body }, {
-				Core.list("down", 16, "center", "center"),
-				Core.box(nil, 50, {}, { Core.list("across", 10, "center", "center"), field, button }), line,
-			})
 		end,
 	})
 end

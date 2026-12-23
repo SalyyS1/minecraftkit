@@ -31,6 +31,12 @@ Ui.suite("core", function(check, open, part)
 		local ok, problem = pcall(Core.color, "mian")
 		check("a wrong colour name is answered with the names there are", not ok and string.find(problem, "main", 1, true) ~= nil)
 		check("steps go to dark and light", Core.light(Core.color("main-30")) < Core.light(Core.color("main")) and Core.light(Core.color("main+30")) > Core.light(Core.color("main")))
+		local old = table.clone(Ui.style("sunny"))
+		old.colors = table.clone(old.colors)
+		old.colors.portrait, old.colors.new, old.colors.edge = nil, nil, nil
+		Core.style = old
+		check("a style from before knows the newer colours all the same", (pcall(Core.color, "portrait")) and (pcall(Core.color, "edge-10")) and (pcall(Core.color, "new")))
+		Core.style = Ui.style("sunny")
 		check("black on white is 21", math.abs(Core.contrast(Core.color("#000000"), Core.color("#FFFFFF")) - 21) < 0.01)
 		local hard = {}
 		for _, id in Ui.styles do
@@ -83,7 +89,7 @@ Ui.suite("core", function(check, open, part)
 			there.go(function()
 				there.UI.text("Willow Rod", { name = "Fit", size = "text", width = 200, height = 24 }).Parent = there.UI.box(200, 40, { Parent = there.UI.layer("Windows") })
 			end)
-			tall[i] = there.find("Fit").TextBounds.Y / there.Core.device.scale
+			tall[i] = there.find("Fit").TextBounds.Y / there.Core.device.scale / there.Core.device.glass -- windows grow a little more than the HUD
 			if i == 2 then
 				there.stage.resize(844, 390)
 				check("and follow when the window changes", math.abs(there.find("Fit").TextBounds.Y - tall[1]) < 2.5)
@@ -181,6 +187,7 @@ end, {
 	{ "numbers are rounded up", "Core", "local cut = math.floor(part * 10 ^ digits) / 10 ^ digits", "local cut = math.floor(part * 10 ^ digits + 0.5) / 10 ^ digits", "numbers" },
 	{ "buttons shrink with the screen", "Core", "math.max(44, math.ceil(44 / Core.device.scale)) else 44", "44 else 44", "sizes" },
 	{ "legible gives up", "Core", "if Core.contrast(now, below) >= (least or 5) then", "if true then", "colours" },
-	{ "fitted words stay small on a monitor", "Core", "fitTo(limit, Core.device.scale)\n\treturn limit", "fitTo(limit, 1)\n\treturn limit", "words" },
+	{ "an old style without a new colour stops the screen", "Core", "local other = ELSE[name or text]", "local other = nil :: string?", "colours" },
+	{ "fitted words stay small on a monitor", "Core", "math.floor(size[2] * scale + 0.5)", "math.floor(size[2] + 0.5)", "words" },
 	{ "a jump in size never ends", "Core", "Core.move(s, { Scale = 1 }, \"lively\")", "local _ = s", "rest" },
 })

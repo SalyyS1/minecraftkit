@@ -36,8 +36,13 @@ end
 -- the jetty beside the dock, the stall that opens on it, the lanterns, a fire on the beach
 w:put("dock", { from = { 9.6, 47 }, to = { 31, 49 }, wide = 15, lamps = false, high = deck - (w.ground.water or 0) - 0.06, name = "Jetty" })
 w:put("food-stand", { x = 24, z = 47, y = deck - 0.06, turn = 70, text = "NOODLES", name = "SayNoodles" })
-w:put("sky-lanterns", { x = -40, z = 20, n = 30, r = 80, low = 16, high = 90, name = "SayLanterns" })
+w:put("sky-lanterns", { x = 6, z = -62, n = 30, r = 74, low = 22, high = 92, name = "SayLanterns" })
 w:put("campfire", { x = -48, z = 3 })
+
+-- the meadow beside the lighthouse: one of these stands there at a time, whoever visits the page chooses it
+for _, one in { { "windmill", "TryWindmill" }, { "cabin", "TryCabin" }, { "old-tree", "TryOldTree" }, { "giant-gumball", "TryGumball" }, { "shuttle", "TryShuttle" }, { "stone-knight", "TryKnight" } } do
+	w:put(one[1], { x = -132, z = -16, face = { -118, 60 }, name = one[2] })
+end
 
 -- what the game needs: ten coins, and the goal around the foot of the landmark
 for _, coin in Plan.coins do

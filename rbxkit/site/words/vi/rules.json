@@ -1,0 +1,910 @@
+{
+ "account.age-days": [
+  "2997ceef",
+  "Tài khoản phải tạo được ít nhất 2 ngày thì mới phát hành game được."
+ ],
+ "account.age-check": [
+  "7797134d",
+  "Lần phát hành nào cũng cần xác minh tuổi: quay một đoạn video ngắn khuôn mặt, hoặc dùng giấy tờ tùy thân."
+ ],
+ "account.id-age": [
+  "f225ef3e",
+  "Xác minh bằng giấy tờ tùy thân mở cho người từ 13 tuổi."
+ ],
+ "account.id-where": [
+  "f7d0cb3d",
+  "Mục xác minh bằng giấy tờ nằm trong Settings, Account Info, bên dưới ngày sinh: Continue with ID."
+ ],
+ "account.adult-needs-id": [
+  "2adaa6c6",
+  "Người làm game từ 18 tuổi trở lên muốn đón người chơi mọi lứa tuổi thì phải xác minh bằng giấy tờ tùy thân. Chỉ người dưới 18 tuổi mới được xác minh bằng khuôn mặt là đủ."
+ ],
+ "account.two-step": [
+  "56c61548",
+  "Game mở cho mọi lứa tuổi thì bắt buộc phải bật đăng nhập hai bước."
+ ],
+ "account.eligibility-page": [
+  "847ecb4f",
+  "Trang Publishing permissions cho biết tài khoản này được làm những gì. Bạn mở trang đó và đọc lại những gì ghi trên đó."
+ ],
+ "account.studio-free": [
+  "fa602ee7",
+  "Roblox Studio miễn phí, chạy trên Windows và Mac."
+ ],
+ "account.studio-memory": [
+  "5c08f0b0",
+  "Studio cần ít nhất 3 GB RAM; nên có 8 GB."
+ ],
+ "account.data-sharing": [
+  "78beede6",
+  "Game mới mặc định chia sẻ dữ liệu với Roblox để huấn luyện AI. Bạn có thể tắt việc này cho từng game."
+ ],
+ "group.price": [
+  "f0458bb7",
+  "Tạo một group tốn 100 Robux."
+ ],
+ "group.owner-conditions": [
+  "b94d3252",
+  "Khi game thuộc về một group, chủ group phải đáp ứng các điều kiện để phát hành game."
+ ],
+ "group.no-help-in-conflict": [
+  "07f30c23",
+  "Khi các thành viên hợp tác trong group cãi nhau, Roblox không đứng ra giúp."
+ ],
+ "group.transfer-wait": [
+  "fa0f08c1",
+  "Sau khi chuyển game sang chủ khác, phải qua 30 ngày mới chuyển được lần nữa."
+ ],
+ "group.transfer-closes": [
+  "cfb47813",
+  "Khi chuyển sang chủ khác, game đóng lại với công chúng cho đến khi được phát hành lại."
+ ],
+ "key.unused-days": [
+  "a5c7f1bd",
+  "API key không được dùng và cũng không được sửa trong 60 ngày sẽ tự hết hạn."
+ ],
+ "key.is-password": [
+  "efd8ba1e",
+  "API key cũng quan trọng như mật khẩu. Không bao giờ để nó trong khung chat, trong dự án hay trong script."
+ ],
+ "key.own-account-only": [
+  "d4a492c0",
+  "Không ai được dùng đường dẫn soạn sẵn để xin API key của người khác."
+ ],
+ "key.user-not-group": [
+  "074c3555",
+  "API key phải thuộc về một người. API key của group không phát hành được."
+ ],
+ "key.link-scopes": [
+  "938c37a7",
+  "Một đường dẫn soạn sẵn chứa từ 1 đến 100 quyền."
+ ],
+ "key.link-bytes": [
+  "bb71584e",
+  "Một đường dẫn soạn sẵn dài tối đa 4.096 byte."
+ ],
+ "cloud.save-is-private": [
+  "eb750713",
+  "File gửi lên mà không kèm chữ published thì chỉ được lưu lại. Người chơi không thấy nó."
+ ],
+ "cloud.not-updated": [
+  "3d6acf59",
+  "Việc tải lên không cập nhật năm loại đối tượng, trong đó có union và SurfaceAppearance. Sau khi sửa một trong các loại đó, hãy phát hành một lần từ Studio."
+ ],
+ "cloud.place-mb": [
+  "44c5f325",
+  "Một place nặng tối đa 100 MB."
+ ],
+ "cloud.save-per-minute": [
+  "55f57da0",
+  "Tối đa 120 lượt tải lên hoặc cập nhật mỗi phút, tính gộp mọi API key của một người."
+ ],
+ "cloud.old-save-per-minute": [
+  "3d2bfbec",
+  "Lệnh gọi cũ dành cho place cho phép 30 lượt tải lên mỗi phút."
+ ],
+ "cloud.run-per-minute": [
+  "97a2f93c",
+  "Tối đa 5 script mới mỗi phút trên đám mây."
+ ],
+ "cloud.run-unfinished": [
+  "c6d0f0e4",
+  "Tối đa 10 script chưa chạy xong cho một place."
+ ],
+ "cloud.run-minutes": [
+  "f1c7a457",
+  "Một script trên đám mây được chạy trong 5 phút."
+ ],
+ "cloud.run-no-physics": [
+  "6b1fb3b6",
+  "Trên đám mây không có gì rơi xuống và không script nào của game tự chạy. Nó kiểm tra code, không kiểm tra được cảm giác khi chơi."
+ ],
+ "cloud.wait": [
+  "1b74822c",
+  "Khi Roblox báo quá nhiều yêu cầu, hãy chờ đúng thời gian ghi trong câu trả lời; nếu không ghi thì mỗi lần chờ lâu gấp đôi lần trước."
+ ],
+ "cloud.test-server-idle": [
+  "dde6af19",
+  "Server thử trên đám mây sẽ dừng sau ba phút không có việc."
+ ],
+ "cloud.test-servers": [
+  "277d9228",
+  "Mỗi place có tối đa năm server thử cùng một lúc."
+ ],
+ "cloud.test-server-start": [
+  "4b678f68",
+  "Mỗi phút được mở tối đa 12 server thử."
+ ],
+ "cloud.numbers-history": [
+  "c196fb89",
+  "Số liệu người chơi xem lại được bốn năm, tốc độ và lỗi văng game xem lại được 28 ngày."
+ ],
+ "cloud.new-game": [
+  "6fedf042",
+  "Có thể tạo một game riêng tư mới từ mẫu chính thức Baseplate. Lệnh gọi này được ghi là thử nghiệm."
+ ],
+ "upload.mb": [
+  "9b18a782",
+  "Mỗi hình ảnh, âm thanh hoặc model nặng tối đa 20 MB."
+ ],
+ "upload.picture-pixels": [
+  "554270c6",
+  "Hình ảnh phải nhỏ hơn 8000 x 8000 pixel."
+ ],
+ "upload.sound-minutes": [
+  "e9ef3682",
+  "Một âm thanh được phép dài 7 phút."
+ ],
+ "upload.sounds-verified": [
+  "7feac4e2",
+  "Một trang ghi: 2.000 âm thanh trong 30 ngày nếu đã xác minh danh tính, 100 nếu chưa."
+ ],
+ "upload.sounds-cloud": [
+  "5b142885",
+  "Một trang khác ghi: 100 âm thanh mỗi tháng nếu đã xác minh danh tính, 10 nếu chưa."
+ ],
+ "upload.video-robux": [
+  "85ffad6b",
+  "Video chiếu bên trong game tốn 2.000 Robux cho mỗi lần tải lên."
+ ],
+ "upload.permanent": [
+  "865d6fbd",
+  "Thứ gì đã tải lên thì thuộc về tài khoản mãi mãi. Chỉ có thể gỡ nó trong Creator Dashboard."
+ ],
+ "upload.model-is-package": [
+  "e6dfa5dc",
+  "Model sau khi tải lên sẽ thành một package."
+ ],
+ "upload.outside-rbxm": [
+  "dd2927a7",
+  "File model được tạo bên ngoài Studio có thể bị từ chối hoặc không dùng được."
+ ],
+ "store.uploads-verified": [
+  "adf86fe2",
+  "Trên Creator Store, trong 30 ngày, tài khoản đã xác minh được đăng 200 model, 200 hình ảnh và 100 âm thanh, tài khoản chưa xác minh được đăng mỗi loại 10."
+ ],
+ "studio.switch": [
+  "5d7143ab",
+  "Một công tắc trong Studio cho trợ lý AI vào: Assistant, dấu ba chấm, Manage MCP Servers, Enable Studio as MCP server."
+ ],
+ "studio.quick-connect": [
+  "567ca6b7",
+  "Bên cạnh công tắc đó, Studio có Quick connect cho bảy trợ lý AI."
+ ],
+ "studio.first-save": [
+  "8ef204a9",
+  "Lần đầu lưu một place mới lên Roblox là do bạn tự làm."
+ ],
+ "studio.no-save-while-playing": [
+  "929b4002",
+  "Trợ lý AI không lưu được trong lúc đang chạy một lượt chơi thử."
+ ],
+ "studio.no-publish-in-team-create": [
+  "6fe92375",
+  "Trợ lý AI không phát hành được từ một phiên Team Create."
+ ],
+ "studio.not-minimized": [
+  "75da38c7",
+  "Studio phải đang mở và không bị thu nhỏ. Nó không cần là cửa sổ nằm trên cùng."
+ ],
+ "studio.save-never-publishes": [
+  "20110238",
+  "Lưu qua trợ lý AI không bao giờ phát hành game."
+ ],
+ "studio.live-data": [
+  "855acd0b",
+  "Studio làm việc với dữ liệu đã lưu thật của người chơi. Hãy thử trong một game thứ hai."
+ ],
+ "studio.rights-default": [
+  "3dbe8ecc",
+  "Quyền của trợ lý AI ban đầu ở mức Balanced."
+ ],
+ "studio.feedback": [
+  "6cdf83a7",
+  "Server trong Studio có thể gửi báo cáo về chính nó cho Roblox mà không hỏi trước. Bộ kit không dùng công cụ đó."
+ ],
+ "studio.headless": [
+  "f8c173f5",
+  "Studio chạy không cửa sổ là bản xem trước sớm cho Windows và Mac. Linux không được hỗ trợ."
+ ],
+ "studio.command-line": [
+  "584b85f6",
+  "Studio có thể chạy một script trong một place rồi tự đóng lại."
+ ],
+ "release.private-first": [
+  "b120e51d",
+  "Game mới chỉ có người làm ra nó, người có quyền chỉnh sửa và thành viên group có quyền đó chơi được."
+ ],
+ "release.first-audience": [
+  "24cd2acd",
+  "Lần phát hành đầu tiên chỉ đến được với người chơi từ 16 tuổi trở lên đã xác minh tuổi, và bạn bè tin cậy."
+ ],
+ "release.first-is-free": [
+  "24b6df92",
+  "Phát hành cho người chơi từ 16 tuổi trở lên không tốn gì."
+ ],
+ "release.one-question": [
+  "4bb163d1",
+  "Với người chơi từ 16 tuổi trở lên, chỉ cần trả lời một câu hỏi: game có nội dung giới hạn độ tuổi không? Trả lời No thì game nhận nhãn Content May Vary."
+ ],
+ "release.not-every-region": [
+  "157242bf",
+  "Chỉ trả lời một câu hỏi đó thì game đến được hầu hết các khu vực, không phải tất cả. Các khu vực còn lại cần bảng câu hỏi đầy đủ."
+ ],
+ "release.early-testers": [
+  "b77a5b61",
+  "Trước khi phát hành, có thể mời tối đa 10 người bạn gần tuổi vào chơi thử."
+ ],
+ "release.new-per-day": [
+  "46e67bcf",
+  "Mỗi ngày phát hành được tối đa 5 game chưa từng phát hành."
+ ],
+ "release.checked-always": [
+  "4cc09b62",
+  "Các điều kiện được kiểm tra ở mỗi thao tác phát hành, kể cả với từng phiên bản mới của game đã phát hành."
+ ],
+ "release.audience-page": [
+  "bb5da922",
+  "Ai được chơi thì đặt trong Creator Hub: Publish settings, Manage Audience."
+ ],
+ "release.quiet": [
+  "d1241d16",
+  "Game công khai vẫn có thể được giữ không cho xuất hiện trong phần đề xuất của trang chủ."
+ ],
+ "release.all-ages-fee": [
+  "7607abc1",
+  "Mở cho người chơi mọi lứa tuổi: trả 1.000 Robux một lần cho mỗi game, có thể được hoàn lại, hoặc dùng gói đăng ký."
+ ],
+ "release.all-ages-months": [
+  "d9174d21",
+  "Thay cho khoản phí: có Roblox Plus hoặc Premium 2 tháng liên tiếp."
+ ],
+ "release.all-ages-players": [
+  "719ef845",
+  "Người chơi dưới 16 tuổi chỉ vào được sau khi game có 100 người chơi khác nhau rất tích cực (highly engaged), đã xác minh tuổi và từ 16 tuổi trở lên, trong vòng 60 ngày."
+ ],
+ "release.engaged-player": [
+  "63f86ab1",
+  "Người chơi rất tích cực là người có tài khoản lâu hơn, có thời gian chơi game này và đã mua gì đó ở bất cứ đâu trên Roblox trong 60 ngày gần nhất. Không cần phải mua gì trong game."
+ ],
+ "release.bar-lowered": [
+  "abdd85de",
+  "Mức này được hạ từ 250 xuống 100 vào ngày 19/11/2026. Các video và bài hướng dẫn cũ hơn ghi 500 hoặc 250."
+ ],
+ "release.fast-fee": [
+  "48a30a24",
+  "Duyệt nhanh hơn để mở cho mọi lứa tuổi tốn 50.000 Robux, có thể được hoàn lại. Bộ kit không bao giờ gợi ý cách này."
+ ],
+ "release.fee-refund-a": [
+  "03242a4b",
+  "Một trang ghi: phí được hoàn lại khi có 25 người chơi rất tích cực ở lại trong 60 ngày."
+ ],
+ "release.fee-refund-b": [
+  "b68f1822",
+  "Trang kia ghi: phí tự động được hoàn lại sau 90 ngày."
+ ],
+ "release.notes-needed": [
+  "b7bb02a4",
+  "Khi phát hành game, Studio hỏi tên phiên bản."
+ ],
+ "release.restore-is-not-live": [
+  "d95e1fd6",
+  "Quay về phiên bản cũ sẽ tạo ra một phiên bản mới. Người chơi chưa nhận được phiên bản này cho đến khi nó được phát hành."
+ ],
+ "release.old-servers": [
+  "2a7ef4fd",
+  "Sau khi update, các server cũ vẫn chạy phiên bản cũ cho đến khi hết người hoặc được khởi động lại."
+ ],
+ "release.restart-delay": [
+  "d7e00ba0",
+  "Có thể hẹn việc khởi động lại chậm từ 1 đến 60 phút."
+ ],
+ "rating.minutes": [
+  "8a36ff0f",
+  "Trả lời hết bảng câu hỏi đầy đủ mất từ 15 phút đến một giờ."
+ ],
+ "rating.worst-case": [
+  "a1e7186b",
+  "Hãy trả lời theo thứ nặng nhất mà người chơi có thể gặp, không phải theo thứ thường gặp."
+ ],
+ "rating.again": [
+  "2301441e",
+  "Khi một bản update làm thay đổi câu trả lời, phải gửi lại bảng câu hỏi."
+ ],
+ "rating.camera": [
+  "fa7664ad",
+  "Nếu dùng camera bình thường của Roblox, hãy chọn hai câu trả lời: thường xuyên và ở xa, cùng với hiếm khi và ở gần."
+ ],
+ "rating.hangout": [
+  "7798c212",
+  "Nơi có mục đích chính là gặp gỡ và trò chuyện thì dành cho người từ 16 tuổi trở lên."
+ ],
+ "rating.hangout-word": [
+  "6589abd8",
+  "Chỉ cần có chữ hangout trong tên hoặc phần mô tả là đủ để game bị xếp vào loại đó."
+ ],
+ "rating.drawing": [
+  "0b069f3a",
+  "Cho vẽ tự do mà người khác nhìn thấy được thì game thành loại từ 16 tuổi trở lên."
+ ],
+ "rating.sharing": [
+  "9db50356",
+  "Cho chia sẻ hình ảnh hoặc video từ game với người khác thì game thành loại từ 16 tuổi trở lên."
+ ],
+ "rating.gambling-shown": [
+  "b0139c2c",
+  "Đồ vật kiểu sòng bạc mà không ai chơi được khiến game thành loại từ 13 tuổi trở lên. Cờ bạc chơi được bị cấm ở mọi lứa tuổi."
+ ],
+ "rating.gambling-played": [
+  "51d7f58a",
+  "Cá cược và đặt cược bị cấm, kể cả bằng tiền trong game."
+ ],
+ "rating.ai-talk": [
+  "8438d2f5",
+  "Trò chuyện không giới hạn với một nhân vật AI, hoặc với nhân vật AI nhớ được những lượt chơi trước, là dành cho người từ 18 tuổi trở lên."
+ ],
+ "rating.ai-tools-not-asked": [
+  "8177a0e2",
+  "Câu hỏi về AI không nhắm đến các công cụ dùng để làm ra game."
+ ],
+ "rating.kids-australia": [
+  "c47a8597",
+  "Từ ngày 2/2/2027, game Kids và Select không có xếp hạng IARC có thể rời khỏi danh mục đó tại Úc."
+ ],
+ "page.icon": [
+  "1b9a60cd",
+  "Icon hình vuông, 512 x 512 pixel."
+ ],
+ "page.icon-small": [
+  "73edc7bf",
+  "Icon còn hiện ở cỡ 150 x 150 pixel và ở cỡ đó vẫn phải nhìn rõ."
+ ],
+ "page.icon-square": [
+  "aa2d6cfa",
+  "Hình không vuông sẽ bị từ chối khi dùng làm icon."
+ ],
+ "page.picture": [
+  "955c42a0",
+  "Ảnh bìa có tỉ lệ 16:9, tốt nhất là 1920 x 1080 pixel."
+ ],
+ "page.picture-mb": [
+  "103afb47",
+  "Hình cho trang chủ phải dưới 3 MB."
+ ],
+ "page.pictures-most": [
+  "aff72a8e",
+  "Trang giới thiệu game có tối đa 10 hình hoặc video."
+ ],
+ "page.pictures-active": [
+  "928bbc54",
+  "Trên trang chủ, 2 đến 5 hình có thể thay nhau hiện. Hãy giữ vài hình, đừng chọn một hình thắng duy nhất."
+ ],
+ "page.pictures-gain": [
+  "8b03472e",
+  "Trong các thử nghiệm của Roblox, dùng nhiều hình mang lại trung bình thêm 8,5% lượt chơi thật."
+ ],
+ "page.picture-needed": [
+  "7978c5e8",
+  "Game không có ảnh bìa riêng thì trang chủ hoàn toàn không đề xuất."
+ ],
+ "page.picture-needed-since": [
+  "fc1e8eb3",
+  "Quy định này có từ ngày 19/10/2026."
+ ],
+ "page.bottom-covered": [
+  "69759a78",
+  "Mép dưới của hình có thể bị số người chơi che mất. Đừng đặt gì quan trọng ở đó."
+ ],
+ "page.never-shown": [
+  "44f13d90",
+  "Icon và hình phải phù hợp với tất cả mọi người: không có vũ khí chĩa vào ai, không tâm ngắm, không máu me nhiều, không bồn cầu, không cờ bạc, không vũ khí trong trường học."
+ ],
+ "page.true": [
+  "cdca3e7a",
+  "Tên, mô tả và hình phải cho thấy đúng game thật."
+ ],
+ "page.video-month": [
+  "397cfa86",
+  "Video cho trang giới thiệu không tốn gì, mỗi tháng tải lên được ba lần."
+ ],
+ "page.video-no-voice": [
+  "f07647ee",
+  "Video quay cảnh chơi thật. Không giọng nói, không bài hát có lời."
+ ],
+ "page.video-no-claims": [
+  "be40b604",
+  "Không có lời quảng cáo trong video, ví dụ giảm giá 50%."
+ ],
+ "page.genre-days": [
+  "49d4a35d",
+  "Thể loại đổi được một lần trong 30 ngày."
+ ],
+ "page.text-characters": [
+  "17f4cd75",
+  "Phần mô tả chứa được 1.000 ký tự."
+ ],
+ "page.text-first": [
+  "70fb97ea",
+  "160 ký tự đầu quan trọng nhất: kết quả tìm kiếm và điện thoại chỉ hiện phần đó."
+ ],
+ "page.name-steady": [
+  "7733f133",
+  "Đổi tên game thường làm game khó tìm hơn."
+ ],
+ "page.name-no-repeat": [
+  "f03a11b5",
+  "Lặp từ trong tên có thể làm game bị tụt hạng."
+ ],
+ "page.no-gifts": [
+  "644fa965",
+  "Tên game hứa tặng Robux hoặc quà thì đến được với ít người hơn."
+ ],
+ "page.no-copies": [
+  "bb1a6b09",
+  "Game trông giống một game đã có về tên, hình hoặc file thì ít được đề xuất hơn. Game mẫu để bắt đầu phải được thay đổi trước khi phát hành."
+ ],
+ "page.languages": [
+  "81327db2",
+  "Roblox tự dịch chữ trong game giữa 18 ngôn ngữ, trong đó có tiếng Việt."
+ ],
+ "badge.free": [
+  "6f1a111e",
+  "Mỗi game được tạo miễn phí năm badge một ngày. Mỗi badge thêm tốn 100 Robux."
+ ],
+ "badge.icon": [
+  "e3cc2f19",
+  "Hình badge cỡ 512 x 512 pixel và được cắt thành hình tròn."
+ ],
+ "found.leave-soon": [
+  "e81f3066",
+  "Người chơi thoát trong vòng 60 giây là điểm trừ cho game."
+ ],
+ "found.leave-early": [
+  "a627c933",
+  "Người chơi thoát trong khoảng từ 61 đến 180 giây cũng là điểm trừ cho game."
+ ],
+ "found.minutes-counted": [
+  "024918f5",
+  "Chỉ tính 60 phút đầu của mỗi người, mỗi game, mỗi ngày."
+ ],
+ "found.average": [
+  "11833fee",
+  "Mọi tín hiệu đều là trung bình trên mỗi người. Game nhỏ không bị thiệt."
+ ],
+ "found.ads-do-not-rank": [
+  "b6023ced",
+  "Người chơi đến từ quảng cáo, bạn bè hay video không giúp game lên hạng trên trang chủ."
+ ],
+ "found.fun-minutes": [
+  "c198a4d7",
+  "Người chơi mới nên thấy vui trong năm phút đầu."
+ ],
+ "numbers.dashboard-from": [
+  "1ea39c89",
+  "Mọi biểu đồ trong Creator Hub mở ra khi game có trên 10 người chơi và 10 giờ chơi mỗi ngày trong 7 ngày liên tiếp."
+ ],
+ "numbers.table-file": [
+  "b35e449d",
+  "Biểu đồ nào cũng lưu được thành file .csv có thời gian và giá trị."
+ ],
+ "numbers.compare": [
+  "6a041cf2",
+  "Roblox cho biết mức ở giữa và mức của một phần mười dẫn đầu trong các game tương tự. Lệnh gọi này đang thử nghiệm."
+ ],
+ "numbers.good-sample": [
+  "0aa7e08f",
+  "Số liệu so sánh công khai lấy từ hơn 500 game có ít nhất một triệu người chơi mỗi tháng. Đó là những game thành công, không phải game trung bình."
+ ],
+ "numbers.next-day": [
+  "a0e6b893",
+  "Trong số người chơi mới, 10,3% quay lại vào ngày hôm sau ở game mức giữa, 15,9% ở nhóm một phần mười dẫn đầu."
+ ],
+ "numbers.next-week": [
+  "38212d80",
+  "Sau một tuần, 1,6% quay lại ở game mức giữa."
+ ],
+ "numbers.next-month": [
+  "1ff65997",
+  "Sau một tháng, 0,5% quay lại ở game mức giữa."
+ ],
+ "numbers.session": [
+  "d6af74a6",
+  "Một lượt chơi kéo dài 9,8 phút ở game mức giữa, 14,7 phút ở nhóm một phần mười dẫn đầu."
+ ],
+ "numbers.visits-a-day": [
+  "85af5a23",
+  "Ở game mức giữa, một người chơi vào 1,56 lần mỗi ngày."
+ ],
+ "numbers.payers": [
+  "80da7781",
+  "Trong một năm, 3,8% tổng số người chơi có trả tiền cho thứ gì đó, ở bất kỳ game nào."
+ ],
+ "data.key-characters": [
+  "2b3e191e",
+  "Tên của data store và của key trong đó dài được 50 ký tự."
+ ],
+ "data.value-characters": [
+  "475ba39d",
+  "Một key chứa được 4.194.304 ký tự."
+ ],
+ "data.read-per-minute": [
+  "906699d1",
+  "Số lần cả game được đọc mỗi phút: 300 + 40 x số người chơi."
+ ],
+ "data.write-per-minute": [
+  "74752ffa",
+  "Số lần cả game được ghi mỗi phút: 300 + 20 x số người chơi."
+ ],
+ "data.server-per-minute": [
+  "664260b3",
+  "Số lần một server được đọc và ghi mỗi phút: 60 + 40 x số người chơi."
+ ],
+ "data.queue": [
+  "182b8ef4",
+  "Ba mươi yêu cầu được xếp hàng chờ, quá số đó thì lệnh gọi bị lỗi."
+ ],
+ "data.storage": [
+  "161b0a10",
+  "Một game được lưu 500 MB cộng thêm 1 MB cho mỗi người chơi từng vào game."
+ ],
+ "data.key-write-mb": [
+  "30171215",
+  "Một key nhận được 4 MB dữ liệu ghi mỗi phút."
+ ],
+ "memory.size": [
+  "44f05fe4",
+  "Bộ nhớ chung tốc độ cao chứa được 64 KB cộng thêm 1,2 KB cho mỗi người chơi."
+ ],
+ "memory.days": [
+  "5349f28d",
+  "Dữ liệu trong bộ nhớ chung tốc độ cao tồn tại tối đa 45 ngày."
+ ],
+ "net.remotes-per-second": [
+  "575ae8a8",
+  "Một người chơi được gửi khoảng 500 tin mỗi giây, quá mức đó thì tin bị giữ lại."
+ ],
+ "net.unreliable-bytes": [
+  "94e8974b",
+  "Một tin nhanh không bảo đảm đến nơi được chứa 1.000 byte. Tin lớn hơn sẽ bị mất."
+ ],
+ "net.attributes": [
+  "32e53044",
+  "Khi dùng server authority, chỉ 64 attribute đầu tiên của một đối tượng đến được người chơi."
+ ],
+ "net.attribute-characters": [
+  "b39b104b",
+  "Khi dùng server authority, tên và chữ trong attribute dài được 50 ký tự."
+ ],
+ "net.messages-size": [
+  "9d52c6a6",
+  "Một tin gửi giữa các server chứa được 1 kB."
+ ],
+ "net.web-per-minute": [
+  "b68a7268",
+  "Một server được gọi đến các trang web khác 500 lần mỗi phút."
+ ],
+ "net.secrets": [
+  "f5c9f6e7",
+  "Một game giữ được tối đa 500 secret."
+ ],
+ "services.more-countries": [
+  "e9985c32",
+  "Chỉ các nước có trong danh sách mới mua thêm được dung lượng lưu trữ ngoài mức miễn phí. Việt Nam không có trong danh sách."
+ ],
+ "speed.android": [
+  "80d293b0",
+  "Khoảng 65% người chơi của một game bình thường dùng điện thoại Android."
+ ],
+ "speed.android-memory": [
+  "54335e2f",
+  "60% trong số đó chỉ có 2 đến 4 GB RAM."
+ ],
+ "speed.draw-calls": [
+  "184e93b3",
+  "Ví dụ của trang chính thức cho điện thoại yếu: dưới 1.000 draw call và 1.000.000 tam giác."
+ ],
+ "speed.server-memory": [
+  "0fda4533",
+  "Một server có 6,25 GiB bộ nhớ cộng thêm 100 MiB cho mỗi người chơi. Hãy giữ dưới một nửa."
+ ],
+ "speed.crashes": [
+  "e286635b",
+  "Hãy tìm nguyên nhân khi hơn 2 đến 3% lượt chơi bị văng game."
+ ],
+ "speed.mesh-triangles": [
+  "42a23ef7",
+  "Một mesh được phép có 20.000 tam giác."
+ ],
+ "speed.particles": [
+  "7463a96b",
+  "Một emitter phát ra 400 hạt mỗi giây, trên điện thoại là 100."
+ ],
+ "speed.highlights": [
+  "54921521",
+  "Tối đa 255 highlight hiện cùng một lúc."
+ ],
+ "text.signs": [
+  "0b93cbce",
+  "Chữ do người chơi viết trên bảng hoặc tên được đổi mỗi phút một lần, và được lọc trên server."
+ ],
+ "text.chat-only": [
+  "bb52afb5",
+  "Mọi cách để người chơi viết cho nhau đều phải đi qua chat của Roblox."
+ ],
+ "text.limit-hours": [
+  "2821bbae",
+  "Khi quy định đó bị vi phạm, Roblox hạn chế toàn bộ chữ trong game ít nhất 24 giờ và cho đến khi có bản update."
+ ],
+ "text.quick-words": [
+  "1552ab0c",
+  "Các câu soạn sẵn của riêng game trở thành Quick Words: bốn nhóm, mỗi nhóm từ ba đến mười hai câu."
+ ],
+ "chance.percent": [
+  "38db2e60",
+  "Thứ gì mua được mà có yếu tố may rủi thì phải cho xem mọi kết quả kèm tỉ lệ phần trăm trước khi mua, cộng lại đủ 100%."
+ ],
+ "chance.ask": [
+  "4b8dad5e",
+  "Một số người chơi không được phép mua thứ có yếu tố may rủi. Game phải hỏi điều này cho từng người chơi."
+ ],
+ "shop.honest": [
+  "f30ea012",
+  "Không giảm giá giả, không ghi sắp hết hàng khi không đúng, không đếm ngược xong lại chạy lại từ đầu."
+ ],
+ "shop.calm-words": [
+  "a4f91c94",
+  "Roblox đưa sẵn cách viết: không viết LAST CHANCE mà viết See Price."
+ ],
+ "store.free-assets": [
+  "97367905",
+  "Đồ trên Creator Store được dùng trong game Roblox. Dùng bên ngoài Roblox lại là chuyện khác."
+ ],
+ "store.no-hidden-load": [
+  "b188274d",
+  "Đồ trên store không được tải thứ khác về bằng số ID và không được giấu code của mình."
+ ],
+ "store.official-licence": [
+  "77aeaa31",
+  "Các bộ kit vũ khí, NPC và Battle Royale của Roblox chỉ được dùng bên trong game Roblox."
+ ],
+ "money.share": [
+  "75eb654d",
+  "Người làm game nhận 70% tiền bán một sản phẩm hoặc pass."
+ ],
+ "money.product-price": [
+  "81afde59",
+  "Một sản phẩm có giá ít nhất 1 Robux."
+ ],
+ "money.price-by-asking": [
+  "86229d2a",
+  "Giá khác nhau tùy từng người chơi. Game tự hỏi lấy giá và không bao giờ viết sẵn giá vào chữ."
+ ],
+ "money.private-server-price": [
+  "c6dc5f13",
+  "Đặt giá mới cho server riêng sẽ làm tất cả server riêng đang chạy dừng lại."
+ ],
+ "money.paid-entry": [
+  "257c4386",
+  "Vé vào game có giá từ 25 đến 1.000 Robux và không dùng được trên Xbox."
+ ],
+ "money.ads-visitors": [
+  "db96a81b",
+  "Đặt quảng cáo trong game cần có 2.000 người chơi khác nhau ghé vào mỗi tháng, đã xác minh danh tính và bật đăng nhập hai bước."
+ ],
+ "money.payout-least": [
+  "eabfaf4b",
+  "Lần rút tiền nhỏ nhất là 30.000 Robux kiếm được."
+ ],
+ "money.payout-rate": [
+  "79d280b1",
+  "Một Robux kiếm được đổi ra 0,0038 đô la, vậy lần rút nhỏ nhất là 114 đô la."
+ ],
+ "money.payout-rate-us": [
+  "f340090b",
+  "Một số giao dịch bán cho người lớn đã xác minh tuổi ở Mỹ được tính 0,0054 đô la."
+ ],
+ "money.payout-age": [
+  "d4f16aaa",
+  "Từ 13 tuổi mới được rút tiền."
+ ],
+ "money.payout-month": [
+  "39693183",
+  "Mỗi tháng rút tiền một lần."
+ ],
+ "money.payout-days": [
+  "56ef5bac",
+  "Lần rút đầu mất khoảng 10 ngày làm việc, các lần sau khoảng 5 ngày, cộng thêm thời gian chuyển đến ngân hàng."
+ ],
+ "money.payout-real-name": [
+  "03483512",
+  "Đơn rút tiền chỉ nhận tên thật theo giấy tờ. Ghi sai tên là mất khoản rút đó."
+ ],
+ "money.payout-tax": [
+  "1640e3db",
+  "Người làm game ở ngoài nước Mỹ bị trừ thuế từ 0 đến 30% trên phần kiếm được từ người chơi ở Mỹ."
+ ],
+ "money.payout-form": [
+  "e74cdbe3",
+  "Cá nhân ở ngoài nước Mỹ điền mẫu W-8BEN trong Creator Hub: Finances, Taxes."
+ ],
+ "date.archives": [
+  "b39e2419",
+  "Từ giữa tháng 1/2027, place được lưu trên đám mây dưới dạng gói .rbx. Công cụ nào đọc place tải về phải hiểu được định dạng này."
+ ],
+ "date.product-id": [
+  "404a6f2d",
+  "Từ ngày 21/1/2027, GetProductInfoAsync trả về 0 ở ProductId cho asset và pass. Hãy dùng chính con số mà bạn đã đưa vào khi hỏi."
+ ],
+ "date.film-before-start": [
+  "d6502037",
+  "Từ ngày 15/2/2027, trên điện thoại có thể có một video quảng cáo ngắn chạy trước mỗi game miễn phí. Ván chơi và các mối nguy hiểm chờ Player.Presence rồi mới bắt đầu."
+ ],
+ "date.joints": [
+  "be330617",
+  "Từ ngày 18/2/2027, nhân vật có 15 bộ phận sẽ dùng khớp nối mới. Code dùng Motor6D hoặc C0 trên nhân vật người chơi sẽ hỏng."
+ ],
+ "date.chat": [
+  "40be34ab",
+  "Chậm nhất tháng 5/2027, toàn bộ chat đi qua Roblox. Script không còn đọc được những gì người chơi viết."
+ ],
+ "vietnam.maker-terms": [
+  "62edd9b1",
+  "Điều khoản của Roblox ghi: người làm game ở Việt Nam được dùng Roblox Studio; người chơi ở Việt Nam phải dùng ứng dụng Roblox VNG."
+ ],
+ "vietnam.vng-may-refuse": [
+  "3f6cdd22",
+  "VNG không bắt buộc phải cho một game xuất hiện ở Việt Nam, và cơ quan chức năng có thể yêu cầu gỡ game xuống tại đây."
+ ],
+ "vietnam.age-check": [
+  "d6eb316f",
+  "Nhân viên Roblox viết vào mùa xuân 2026: người dùng Roblox VNG gặp trục trặc khi xác minh tuổi, một cách giải quyết cho người làm game ở Việt Nam đang được bàn, chưa có ngày."
+ ],
+ "vietnam.support": [
+  "0488a995",
+  "Nhân viên Roblox viết vào mùa xuân 2026: cách tốt nhất cho người làm game ở Việt Nam là liên hệ bộ phận hỗ trợ của Roblox, để có người thật xem xét tài khoản."
+ ],
+ "vietnam.sign-up-page": [
+  "208f3ff5",
+  "Nơi chính thức để tạo tài khoản mới là trang www.roblox.com/CreateAccount."
+ ],
+ "vietnam.vpn-ban": [
+  "6b74f2fb",
+  "Một người làm game ở Việt Nam kể rằng tài khoản của mình bị khóa vì những người khác có tài khoản đã bị khóa từng dùng chung VPN đó. Mất ba tháng mới lấy lại được."
+ ],
+ "vietnam.no-spoofing": [
+  "ab2ad5b0",
+  "Nhân viên Roblox khuyên không nên giả vờ đang ở nước khác."
+ ],
+ "vietnam.no-vpn-rule": [
+  "a10f65f6",
+  "Community Standards cấm dùng VPN che giấu vị trí để vào một tài khoản hoặc chức năng mà mình không được phép dùng."
+ ],
+ "vietnam.games-hidden": [
+  "7d1c6da1",
+  "Nhiều game bị ẩn ở Việt Nam vì yêu cầu của địa phương. Người làm game không làm gì được; không có ngày nào được nêu."
+ ],
+ "vietnam.elsewhere-unchanged": [
+  "308034af",
+  "Khi một game bị ẩn ở một nước, ở các nước khác không có gì thay đổi."
+ ],
+ "vietnam.no-plus": [
+  "c0fa9ad3",
+  "Roblox Plus không được bán cho người dùng ứng dụng Roblox VNG."
+ ],
+ "vietnam.no-local-money": [
+  "f46480ad",
+  "Người chơi ở Việt Nam không mua được vé vào game bằng tiền trong nước."
+ ],
+ "vietnam.no-web-play": [
+  "d8ab59b2",
+  "Ở các nước có đối tác phát hành thì không chơi được trên trình duyệt; nhân viên Roblox có nêu tên Việt Nam."
+ ],
+ "vietnam.pages-tried": [
+  "dbbca300",
+  "Ngày 23/12/2026, thử từ một đường mạng ở Việt Nam, các trang dành cho người làm game vào được. Trang www.roblox.com, nơi tạo tài khoản và mở game, thì không."
+ ],
+ "vietnam.app-moves-account": [
+  "8fa5366d",
+  "Người dùng kể: tài khoản nào đăng nhập vào ứng dụng Roblox VNG thì từ đó bị tính là tài khoản Việt Nam, và rất khó chuyển ngược lại."
+ ],
+ "vietnam.old-check-stays": [
+  "42625ecc",
+  "Một người làm game kể rằng lần xác minh danh tính của mình từ trước thời VNG vẫn còn hiệu lực."
+ ],
+ "vietnam.tax-treaty": [
+  "923f65d8",
+  "Danh sách hiệp định thuế của Mỹ không có tên Việt Nam. Hãy tính trước mức trừ tối đa 30% trên phần kiếm được ở Mỹ, và hỏi người tư vấn thuế."
+ ],
+ "vietnam.payout-ways": [
+  "5118a196",
+  "Công ty chi trả Tipalti ghi cho Việt Nam hai cách: chuyển tiền quốc tế (wire transfer) và chuyển khoản ngân hàng trong nước, không có PayPal. Roblox có trả tiền về Việt Nam hay không thì được quyết định theo từng yêu cầu."
+ ],
+ "vietnam.youth-hours": [
+  "1a821367",
+  "Người chơi dưới 18 tuổi ở Việt Nam mỗi ngày được chơi 60 phút trong một game và 180 phút trong tất cả game của một nhà phát hành."
+ ],
+ "ai.maker-answers": [
+  "830fa158",
+  "Người làm game chịu trách nhiệm về mọi thứ mình tải lên, kể cả khi do AI làm ra."
+ ],
+ "ai.official-doors": [
+  "fbab2bb5",
+  "Robot không được đọc trang web của Roblox để phục vụ AI. Bộ kit chỉ đi qua những cửa mà Roblox mở cho trợ lý AI: Studio, Open Cloud, tài liệu hướng dẫn."
+ ],
+ "ai.no-robots-that-play": [
+  "cd4569e3",
+  "Không chương trình nào được chơi, vote, bấm thích hay vào game thay người dùng."
+ ],
+ "ai.name": [
+  "d0371962",
+  "Không được đưa tên Roblox vào tên sản phẩm nếu không có giấy phép."
+ ],
+ "sure official": [
+  "78295b3c",
+  "Có nguyên văn trên một trang của tài liệu chính thức (create.roblox.com/docs). Câu trích đã được máy đối chiếu."
+ ],
+ "sure announced": [
+  "b1d5d8a9",
+  "Do nhân viên Roblox viết trên diễn đàn nhà phát triển. Câu trích đã được máy đối chiếu."
+ ],
+ "sure compare": [
+  "66787df1",
+  "Dựa trên một trang trợ giúp của Roblox không cho máy đọc tự động. Hãy mở đường dẫn trong trình duyệt và đối chiếu trước khi tin vào nó."
+ ],
+ "sure data": [
+  "9d92ae6a",
+  "Số liệu của một bên độc lập, đọc trên trang của họ."
+ ],
+ "sure tried": [
+  "024bdd14",
+  "Chúng tôi đã tự thử vào ngày được ghi, trên một máy tính."
+ ],
+ "sure reported": [
+  "c786ddc0",
+  "Do người chơi, người làm game hoặc báo chí nói. Đừng bao giờ nhắc lại như một sự thật."
+ ],
+ "open 1": [
+  "91186183",
+  "Không có trang chính thức nào sau tháng 5/2026 nói việc xác minh tuổi có dùng được cho tài khoản Roblox VNG ở Việt Nam hay không. Hãy xem lại trước khi nói về chuyện này."
+ ],
+ "open 2": [
+  "67909d89",
+  "Không có trang chính thức nào nêu độ dài tối đa của tên game. Ô nhập trong Creator Hub là nơi quyết định."
+ ],
+ "open 3": [
+  "6bd08836",
+  "Hai trang chính thức nói khác nhau về lúc nào 1.000 Robux được hoàn lại (release.fee-refund-a và release.fee-refund-b). Chỉ nên nói: có thể được hoàn lại, trừ khi game bị gỡ."
+ ],
+ "open 4": [
+  "50cf9500",
+  "Hai trang chính thức nói khác nhau về số âm thanh được tải lên mỗi tháng (upload.sounds-verified và upload.sounds-cloud). Hãy hỏi thẳng tài khoản: rbx assets quota."
+ ],
+ "open 5": [
+  "5227c6dc",
+  "Không có trang chính thức nào nói script của game và vật lý có chạy trên server Team Test khi không có người chơi hay không."
+ ],
+ "open 6": [
+  "b9c0c0a8",
+  "Chưa có gì trong file này được thử với tài khoản thật, API key thật hay Studio thật."
+ ]
+}

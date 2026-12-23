@@ -27,7 +27,7 @@ export function nodesOf(scene) {
     while (root.parent !== undefined && byId.has(root.parent)) { root = byId.get(root.parent); if (root.visible === false || root.enabled === false) shown = false; }
     if (ROBLOX.test(root.name)) continue;
     const [x, y, w, h] = node.rect ?? [0, 0, 0, 0];
-    const text = node.text, words = node.props?.text ?? "", lines = Object.values(text?.lines ?? {});
+    const text = node.text, words = node.props?.text ?? "", lines = Object.values(text?.lines ?? {}), glyph = Object.values(lines[0]?.glyphs ?? {})[0], drawn = glyph ? Object.values(scene.fonts ?? {})[glyph[0]]?.family : null;
     const strokes = Object.values(node.strokes ?? {}).map((line) => ({ rgb: line.color, wide: line.thickness, alpha: 1 - line.transparency, words: line.mode === "Contextual" && Boolean(text), at: line.position }));
     nodes.push({
       id: node.id, parent: node.parent, name: node.name, class: node.class, path: node.path.replace(/^Players\.[^.]+\.PlayerGui\./, ""), gui: root.name, layer: place.get(root.id) ?? 0, x, y, w, h,
@@ -35,9 +35,9 @@ export function nodesOf(scene) {
       ground: node.bg ? { rgb: node.bg.color, alpha: 1 - node.bg.transparency } : null, gradient: fade(node.gradient), corner: node.corner ?? 0, strokes,
       text: text && words !== "" ? {
         words, px: text.size / dpi, w: text.width / dpi, h: text.height / dpi, lines: lines.length, rgb: text.color, alpha: 1 - text.transparency, room: [text.content[2] / dpi, text.content[3] / dpi],
-        scaled: Boolean(node.props?.textScaled), wrapped: Boolean(node.props?.textWrapped), cut: Boolean(node.props?.linesDropped), font: node.props?.font ?? null, x: Math.min(...lines.map((line) => line.x / dpi)), y: Math.min(...lines.map((line) => line.top / dpi)),
+        scaled: Boolean(node.props?.textScaled), wrapped: Boolean(node.props?.textWrapped), cut: false, dots: Boolean(node.props?.linesDropped) || Boolean(text.truncated), font: node.props?.font ?? (drawn ? drawn.split("/").at(-1).replace(".json", "") : null), x: Math.min(...lines.map((line) => line.x / dpi)), y: Math.min(...lines.map((line) => line.top / dpi)),
       } : null,
-      image: node.image ? true : false, scroll: node.scroll ? node.scroll.canvas : null, border: node.border && !(node.bg?.transparency >= 1) ? node.border.size : 0,
+      image: node.image ? true : false, scroll: node.scroll ? node.scroll.canvas : node.class === "ScrollingFrame" ? [w, h] : null, border: node.border && !(node.bg?.transparency >= 1) ? node.border.size : 0,
     });
   }
   return nodes;

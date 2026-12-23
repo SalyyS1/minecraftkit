@@ -228,6 +228,9 @@ function CameraMoves.fly(o: Flight): (whole: boolean) -> ()
 		if t >= 1 then
 			return nil, nil
 		end
+		local _, human = body()
+		local walks = human ~= nil and human.MoveDirection.Magnitude > 0.1
+		wasStill = wasStill or not walks -- who still holds a key from before the flight does not skip it by accident
 		-- after a second: walking off, a click on Skip or a tap ends the flight
 		if o.skip ~= false and Clock.real - began > 1 then
 			if stage.skip and not stage.skip.Visible then
@@ -236,13 +239,8 @@ function CameraMoves.fly(o: Flight): (whole: boolean) -> ()
 					stop(false)
 				end
 			end
-			local _, human = body()
-			if human and human.MoveDirection.Magnitude > 0.1 then
-				if wasStill then
-					stop(false)
-				end
-			else
-				wasStill = true -- who still holds a key from before the flight does not skip it by accident
+			if walks and wasStill then
+				stop(false)
 			end
 		end
 		local inside = math.clamp(math.min(t * time / 0.5, (1 - t) * time / 0.5), 0, 1)

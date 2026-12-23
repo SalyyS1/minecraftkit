@@ -48,7 +48,7 @@ function States.cover(parent: GuiObject): (Cover?) -> ()
 			return
 		end
 		local size = Sizes.of("cover")
-		local sign = Basic.icon(what.icon or (if what.busy then "hourglass" else "info"), size.sign, if what.busy then "soft" elseif what.icon == "alert" then "gold" else nil, if what.icon == "alert" then "ink" else nil)
+		local sign = Basic.icon(what.icon or (if what.busy then "hourglass" else "info"), size.sign, if what.busy then "soft" elseif what.icon == "alert" then "bad" else nil, if what.icon == "alert" then "paper" else nil)
 		local column = Core.box(nil, nil, { Name = "Cover", ZIndex = 5 }, {
 			Core.list("down", size.gap, "center", "center"), sign,
 			Basic.text(what.text, { name = "Message", size = "lead", strong = true, align = "center", wrap = true, width = size.text }),
@@ -57,7 +57,7 @@ function States.cover(parent: GuiObject): (Cover?) -> ()
 		local button = what.button
 		if button then
 			Core.box(10, 4, { Parent = column, LayoutOrder = 8 })
-			local go = Basic.button({ text = button.text, icon = button.icon, kind = "main", width = 190, press = button.press, name = "Go", order = 9 })
+			local go = Basic.button({ text = button.text, icon = button.icon, kind = "good", width = 212, height = 57, press = button.press, name = "Go", order = 9 })
 			go.Parent = column
 		end
 		column.Parent = parent
@@ -103,8 +103,9 @@ function States.waits(key: string): boolean
 	return waiting[key] == true
 end
 
--- see() runs when the waiting begins and when it is over. done(ok, why) runs once at the end, when somebody wants to know.
-function States.wish(key: string, call: () -> ...any, see: (() -> ())?, done: ((boolean, string?) -> ())?)
+-- see() runs when the waiting begins and when it is over. done(ok, why) runs once at the end, when somebody wants to know; it returns true
+-- when it has shown the reason itself, else a short message says it.
+function States.wish(key: string, call: () -> ...any, see: (() -> ())?, done: ((boolean, string?) -> boolean?)?)
 	if waiting[key] then
 		return
 	end
@@ -115,15 +116,15 @@ function States.wish(key: string, call: () -> ...any, see: (() -> ())?, done: ((
 			return
 		end
 		over, waiting[key] = true, nil
+		local told = if done then done(ok, why) else nil
 		if not ok then
 			Core.sound("deny")
-			Basic.tell(why or "That did not work. Please try again.", "bad")
+			if told ~= true then
+				Basic.tell(why or "That did not work. Please try again.", "bad")
+			end
 		end
 		if see then
 			see()
-		end
-		if done then
-			done(ok, why)
 		end
 	end
 	local thread = task.spawn(function()

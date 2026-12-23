@@ -39,7 +39,7 @@ No `rbxkit.json` and the person speaks of "my game": ask where it is, in Studio 
 
 ## 3. The road
 
-**A new game goes by seven stations**: picture, action, first set, corner, sets, numbers, show. [From a wish to a finished game](references/factory.md) says what each one needs. The rule of the game comes before its place, the action is played before anything else is made, and a test player who ignores the rule must fail. The person meets three moments: which picture, play it, is this your game. The rest is your work and is not announced. `rbx cards` holds what each thing is for.
+**A new game goes by seven stations**: picture, action, first set, corner, sets, numbers, show. [From a wish to a finished game](references/factory.md) says what each one needs. The rule of the game comes before its place, the action is played before anything else is made, and a test player who ignores the rule must fail. The person meets three moments: which picture, play it, is this your game. What he plays has other players, money to earn and spend, real looks, and one line that says what to do: never a grey trial. The rest is your work and is not announced. `rbx cards` holds what each thing is for.
 
 Inside every station the same small steps:
 

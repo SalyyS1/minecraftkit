@@ -52,7 +52,7 @@ const solidFade = (n) => !n.gradient || !n.gradient.clear?.some((point) => point
 export function measure(shot) {
   const { view } = shot, out = [], W = view.w, H = view.h, touch = view.device === "touch", phone = touch && H < 600, mm = view.mm / H;
   const notch = shot.notch ?? [0, 0, 0, 0], glass = [notch[0], notch[1], W - notch[2], H - notch[3]];
-  const nodes = shot.nodes.filter((n) => n.shown && n.w > 0.5 && n.h > 0.5 && n.gui !== "Backdrop"), byId = new Map(nodes.map((n) => [n.id, n]));
+  const nodes = shot.nodes.filter((n) => n.shown && n.w > 0.5 && n.h > 0.5 && n.gui !== "Backdrop"), byId = new Map(shot.nodes.map((n) => [n.id, n])); // also the hidden ones: a word belongs to its list even when the plate between them is not drawn
   const kids = new Map();
   for (const n of nodes) kids.set(n.parent, [...(kids.get(n.parent) ?? []), n]);
   const above = (n) => { const list = []; for (let at = byId.get(n.parent); at; at = byId.get(at.parent)) list.push(at); return list; };
@@ -114,9 +114,9 @@ export function measure(shot) {
     const top = nodes.filter((o) => o.button && has(meet(box(o), clipOf(o)), x, y)).sort((a, b) => b.order - a.order)[0];
     if (top && top !== n && !inside(top, n) && !inside(n, top)) add("covered", "bad", n, `A finger on the middle of ${n.name} hits ${top.path} instead.`, "Give it a higher ZIndex, or move one of the two.");
   }
-  for (let i = 0; i < words.length; i++) for (let k = i + 1; k < words.length; k++) {
+  for (let i = 0; i < words.length; i++) for (let k = i + 1; k < words.length; k++) { // the empty rim of a tall font may touch, the letters may not
     const a = words[i], b = words[k], one = meet(wordsBox(a), clipOf(a)), two = meet(wordsBox(b), clipOf(b)), both = meet(one, two);
-    if (both[2] - both[0] < 3 || both[3] - both[1] < 4 || area(both) < 0.15 * Math.min(area(one), area(two))) continue;
+    if (both[2] - both[0] < 3 || both[3] - both[1] < Math.max(4, 0.24 * Math.min(a.text.px, b.text.px)) || area(both) < 0.15 * Math.min(area(one), area(two))) continue;
     const x = (both[0] + both[2]) / 2, y = (both[1] + both[3]) / 2;
     const [low, high] = a.order < b.order ? [a, b] : [b, a];
     if (solid.some((o) => o.order > low.order && o.order < high.order && hides(o, x, y))) continue; // a plate lies between them
@@ -134,7 +134,8 @@ export function measure(shot) {
       break;
     }
   }
-  if (phone && !veil) {
+  const talk = nodes.some((n) => n.name === "Dialogue"); // nobody walks while somebody speaks: the panel may lie where the thumbs rest
+  if (phone && !veil && !talk) {
     const [left, , right, bottom] = notch, stick = [0, H * 0.6, left + (W - left - right) / 3, H], jump = [W - right - 95, H - bottom - 90, W - right - 25, H - bottom - 20], zones = [[stick, "the left thumb", "above it, or into the middle"], [jump, "the jump button", "left of it"]];
     for (const [zone, who, where] of zones) for (const n of nodes) {
       const shows = n.button ? !shield(n) : (n.text && n.text.alpha > 0.15) || (n.ground && n.ground.alpha > 0.4 && !n.gradient);
@@ -188,7 +189,7 @@ export function measure(shot) {
   }
 
   // --- how much is on it at once
-  if (!veil) {
+  if (!veil && !talk) {
     const seen = nodes.filter((n) => (n.text || n.button || n.image) && n.gui !== "Notifications" && !shield(n) && n.w < W * 0.9 && area(visibleBox(n)) > 0), group = seen.map((_, i) => i), find = (i) => (group[i] === i ? i : (group[i] = find(group[i]))), near = Math.max(14, H / 40);
     for (let i = 0; i < seen.length; i++) for (let k = i + 1; k < seen.length; k++) {
       const a = box(seen[i]), b = box(seen[k]);

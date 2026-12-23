@@ -1,12 +1,12 @@
 {
 	"id": "neon",
 	"title": "Neon",
-	"say": "Asphalt, cut corners, one acid colour in flat blocks, huge narrow capitals. For fights, races and party games.",
+	"say": "Asphalt and road paint: cut corners, one yellow in flat blocks, warning stripes, huge narrow capitals. For fights, races and party games.",
 	"fonts": {
-		"title": { "family": "Oswald", "weight": "Bold", "strong": "Bold", "grow": 1.14, "upper": true },
-		"button": { "family": "Oswald", "weight": "Bold", "grow": 1.08, "upper": true },
-		"number": { "family": "Oswald", "weight": "Bold", "grow": 1.08 },
-		"text": { "family": "TitilliumWeb", "weight": "Regular", "strong": "Bold", "grow": 1.16 }
+		"title": { "family": "Oswald", "weight": "Bold", "strong": "Bold", "grow": 1.42, "upper": true },
+		"button": { "family": "Oswald", "weight": "Bold", "grow": 1.46, "upper": true },
+		"number": { "family": "Oswald", "weight": "Bold", "grow": 1.46 },
+		"text": { "family": "TitilliumWeb", "weight": "Regular", "strong": "Bold", "grow": 1.52 }
 	},
 	"colors": {
 		"ink": "#0B0D10",
@@ -18,18 +18,22 @@
 		"light": "#FFFFFF",
 		"dark": "#0F1216",
 		"veil": "#04060A",
-		"main": "#D3FF33",
-		"second": "#FF4D88",
-		"plain": "#36404B",
-		"off": "#343D47",
-		"good": "#35E3A5",
+		"main": "#FFE500",
+		"second": "#8FA0B0",
+		"plain": "#3A444F",
+		"off": "#2A3139",
+		"good": "#38E07B",
 		"bad": "#FF5148",
-		"gold": "#FFC93F"
+		"gold": "#FFC93F",
+		"edge": "#4C5763",
+		"new": "#FFE500",
+		"robux": "#D292E1",
+		"portrait": "#46525E"
 	},
-	"rarity": ["#8894A0", "#35E3A5", "#3CC8FF", "#FF4D88", "#FFC93F"],
-	"shape": { "skin": "slant", "corner": 0, "small": 0, "stroke": 2, "edge": 4, "pad": 16, "veil": 0.35 },
+	"rarity": ["#8894A0", "#4CC38A", "#3CB4F0", "#D57BE0", "#FFB52E"],
+	"shape": { "skin": "slant", "corner": 0, "small": 0, "stroke": 2, "edge": 4, "pad": 13, "veil": 0.35 },
 	"pattern": { "kind": "stripes", "strength": 0.28, "size": 26 },
-	"hud": { "buttons": ["main", "main", "main", "main"] },
+	"hud": { "button": "plain" },
 	"motion": { "damping": 0.8, "speed": 5.5, "enter": "slide", "press": 3 },
 	"icons": { "a": "light", "b": "main" },
 	"sounds": { "press": "click", "open": "whoosh", "close": "whoosh", "buy": "buy", "deny": "deny", "gain": "coin", "reward": "reward", "tick": "tick", "toggle": "click" }

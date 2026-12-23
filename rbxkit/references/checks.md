@@ -164,6 +164,8 @@ These rows count signs that players know from cheap games. The limits come from 
 | `small-text` | Nobody can read it on a phone | `TextSize` 14 or more; `TextScaled` with a `UITextSizeConstraint` of 12 to 40 |
 | `small-button` | A thumb misses it | 44 pixels or more in both directions |
 | `common-title` | `[UPD]`, Simulator, Tycoon | Two to four words that say what one does |
+| `window-fault` | In a window of the game something is cut off, too small, hidden, uneven, or two things are green | `rbx screens NAME` shows it. The row names window, size of the glass and place |
+| `window-question` | Numbers cannot decide it: a note ends in dots, a word stands off its middle | Look at the picture, then decide |
 
 ## Phone
 

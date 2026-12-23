@@ -34,7 +34,7 @@ test("every guide is reached from the router or from a skill, a rare one through
   const all = [router, ...skills.map(({ text }) => text)].join("\n"), files = readdirSync(join(KIT, "references")), first = files.filter((file) => all.includes(`references/${file}`));
   const more = first.map((file) => read(`references/${file}`)).join("\n");
   assert.deepEqual(files.filter((file) => !first.includes(file) && !more.includes(`references/${file}`)), []);
-  assert.deepEqual(files.filter((file) => !first.includes(file)), ["figma.md"], "only what most people never need may stand a step further away");
+  assert.deepEqual(files.filter((file) => !first.includes(file)), [], "none stands a step further away");
 });
 
 test("functions of the kit that skills and guides name exist", () => {

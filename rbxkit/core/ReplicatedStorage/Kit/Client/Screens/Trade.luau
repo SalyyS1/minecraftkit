@@ -1,5 +1,5 @@
 --!strict
--- @part screens/trade | two players swap things: both sides in view, every change takes the yes away, a clock before it is final | needs ui
+-- @part screens/trade | two players swap things: both sides in view with names, every change takes the yes away, a clock before it is final | needs ui, layout
 --
 --   Trade.start{ give = function(id) … end, take = function(id) … end, ready = function(is) … end, leave = function() … end }
 --   Trade.show{ partner = "Mia", mine = { items }, theirs = { items }, have = { items I could add }, iReady = false, theyReady = true, ends = nil }
@@ -7,18 +7,21 @@
 --
 -- Answers: what do I give, what do I get, and did the other one change something?
 -- The server owns the trade (service Trade). It sends the whole state after each change; this window only draws it and
--- sends wishes. What protects children here: both sides stay in view, a change is marked, and the last three seconds count down.
+-- sends wishes. What protects children here: both sides stay in view, everything has its name and its rarity in words, a change is said in
+-- words, and the last three seconds count down.
 
 local Workspace = game:GetService("Workspace")
 
 local Basic = require("../Interface/Basic")
 local Core = require("../Interface/Core")
+local Layout = require("../Interface/Layout")
 local Lists = require("../Interface/Lists")
+local Skins = require("../Interface/Skin")
 local Windows = require("../Interface/Windows")
 
 local Trade = {}
 
-export type Item = { id: string, name: string, icon: string, rarity: any?, count: number?, a: any?, b: any? }
+export type Item = { id: string, name: string, icon: string?, picture: string?, model: any?, rarity: any?, count: number?, a: any?, b: any? }
 export type State = { partner: string, mine: { Item }, theirs: { Item }, have: { Item }, iReady: boolean, theyReady: boolean, ends: number? }
 export type Plan = { give: (string) -> (), take: (string) -> (), ready: (boolean) -> (), leave: () -> () }
 
@@ -26,9 +29,38 @@ local draw: ((State) -> ())? = nil
 local last: State? = nil
 local silent = false
 
+-- One thing on the table: picture, name, how rare, how many. As high as its two lines, and never lower than a finger.
+local function rowHeight(): number
+	return math.max(Core.least(), Core.textSize("text") + Core.textSize("small") + 5)
+end
+local function row(item: Item, press: (() -> ())?): GuiObject
+	local base = Core.make(if press then "TextButton" else "Frame", { Name = item.id, BackgroundTransparency = 1 })
+	Layout.picture(base, item :: any, 2, 4, 38)
+	local word = Layout.rarity(item.rarity)
+	local many = if (item.count or 1) > 1 then `x{Core.short(item.count :: number)}` else nil
+	-- the name gets the whole width: what somebody gets must be read to its end
+	local column = Core.box(nil, nil, { Name = "Info", Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -48, 1, 0), Parent = base }, { Core.list("down", 0, "start", "center") })
+	local name = Basic.text(item.name, { name = "ItemName", size = "text", strong = true })
+	name.AutomaticSize, name.TextTruncate, name.Size, name.Parent = Enum.AutomaticSize.None, Enum.TextTruncate.AtEnd, UDim2.new(1, 0, 0, Core.textSize("text")), column
+	if word or many then
+		local line = Core.box(nil, Core.textSize("small"), { Name = "Below", Parent = column }, { Core.list("across", 8) })
+		if many then
+			Basic.text(many, { name = "Amount", voice = "number", size = "small", strong = true, raw = true }).Parent = line
+		end
+		if word then
+			Basic.text(word, { name = "Rarity", size = "small", color = "soft" }).Parent = line
+		end
+	end
+	Layout.hair(base, rowHeight() - 1)
+	if press then
+		(base :: TextButton).Activated:Connect(press)
+	end
+	return base
+end
+
 function Trade.start(plan: Plan)
 	Windows.window({
-		name = "Trade", title = "Trade", icon = "swap", width = 640, height = 344,
+		name = "Trade", title = "Trade", icon = "swap", grow = true,
 		closed = function()
 			if not silent then
 				plan.leave()
@@ -36,104 +68,90 @@ function Trade.start(plan: Plan)
 			silent = false
 		end,
 		body = function(body)
-			local cell = if Core.device.small and Core.device.input == "touch" then Core.finger() else 52
-			local function side(x: number, name: string): (Frame, TextLabel, Frame, Frame)
-				local box = Core.box(nil, nil, { Name = name, Position = UDim2.new(x, if x > 0 then 5 else 0, 0, 0), Size = UDim2.new(0.33, -7, 1, 0), Parent = body })
-				local title = Basic.text("", { name = "Title", size = "text", strong = true, align = "center", height = 22, raw = x > 0 })
-				title.Parent = box
-				local card = Basic.card({ name = "Offer" })
-				card.Position, card.Size = UDim2.fromOffset(0, 26), UDim2.new(1, 0, 1, -76)
-				card.Parent = box
-				local grid = Core.box(nil, nil, { Name = "Items", Parent = card }, { Core.pad(8), Core.make("UIGridLayout", { CellSize = UDim2.fromOffset(cell, cell), CellPadding = UDim2.fromOffset(6, 6) }) })
-				local foot = Core.box(nil, Core.least(), { Name = "Footer", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Parent = box }, { Core.list("across", 6, "center", "center") })
-				return grid, title, foot, card :: any
+			local wide = math.min(817, Core.device.room.X - 30) - 2 * Core.IN
+			local side = math.floor(wide * 0.6)
+			local left, right = Layout.split(body, side)
+			local foot = Layout.MAIN + Core.GAP
+			local function title(parent: Instance, words: string, raw: boolean?): TextLabel
+				local label = Basic.text(words, { name = "Title", size = "text", strong = true, raw = raw })
+				label.AutomaticSize, label.TextTruncate, label.Position, label.Size, label.Parent = Enum.AutomaticSize.None, Enum.TextTruncate.AtEnd, UDim2.fromOffset(0, -5), UDim2.new(1, 0, 0, 22), parent
+				return label
 			end
-			local mine, myTitle, myFoot, myCard = side(0.34, "YourOffer")
-			local theirs, theirTitle, theirFoot, theirCard = side(0.67, "TheirOffer")
-			Core.set(myTitle, "You give")
+			title(left, "Your things")
+			local have = Layout.things({ items = {}, name = "Inventory", empty = "You have nothing to trade.", props = { Position = UDim2.fromOffset(0, 21), Size = UDim2.new(1, 0, 1, -21) }, choose = function(thing)
+				plan.give(thing.id)
+			end })
+			have.Parent = left
+			local tray = math.floor((side - 34) / 2)
+			local function table_(name: string, x: number, words: string, nothing: string, press: ((string) -> ())?): (TextLabel, ScrollingFrame)
+				local frame = Core.box(tray, nil, { Name = name, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, tray, 1, -foot), Parent = right })
+				local label = title(frame, words, press == nil)
+				local ground = Core.make("Frame", { Name = "Tray", ClipsDescendants = true, Position = UDim2.fromOffset(0, 21), Size = UDim2.new(1, 0, 1, -21), Parent = frame })
+				Skins.now().field(ground)
+				local new = Lists.list({ items = {}, height = rowHeight(), gap = 0, name = "Items", empty = nothing, props = { Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -16, 1, -10) }, draw = function(item: Item)
+					return row(item, if press then function() (press :: any)(item.id) end else nil)
+				end })
+				new.Parent = ground
+				return label, new
+			end
+			local _, mine = table_("YourOffer", 0, "You give", "Tap a thing at the left to give it.", plan.take)
+			local theirTitle, theirs = table_("TheirOffer", side - tray, "", "Nothing yet.", nil)
+			local arrow = Basic.icon("swap", 24, "soft", "soft")
+			arrow.AnchorPoint, arrow.Position, arrow.Parent = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -foot / 2 + 10), right
 
-			local function thing(item: Item, press: (() -> ())?): GuiObject
-				local slot = Core.make(if press then "TextButton" else "Frame", { Name = item.id, Size = UDim2.fromOffset(cell, cell), BackgroundColor3 = "paper" }, { Core.corner(Core.style.shape.small), Core.stroke(Core.rarity(item.rarity), 2.5, "Inner") })
-				local icon = Basic.icon(item.icon, 34, item.a, item.b)
-				icon.AnchorPoint, icon.Position, icon.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), slot
-				if (item.count or 1) > 1 then
-					local count = Basic.text(`x{item.count}`, { voice = "number", size = "tiny", color = "light", outline = "ink", raw = true })
-					count.AnchorPoint, count.Position, count.Parent = Vector2.new(1, 1), UDim2.new(1, -3, 1, -1), slot
-				end
-				if press then
-					(slot :: TextButton).Activated:Connect(function()
-						press()
-					end)
-				end
-				Basic.tip(slot, item.name)
-				return slot
-			end
-			Basic.text("Your things", { size = "text", strong = true, align = "center", height = 22, props = { Size = UDim2.new(0.33, -7, 0, 22) } }).Parent = body
-			local have = Lists.grid({
-				items = {}, cell = Vector2.new(cell, cell), gap = 6, name = "Inventory", empty = "Nothing to trade.",
-				props = { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(0.33, -7, 1, -26) },
-				draw = function(item: Item)
-					return thing(item, function()
-						Core.sound("press")
-						plan.give(item.id)
-					end)
-				end,
-			})
-			have.Parent = body
-			local yes = Basic.button({ text = "Ready", icon = "check", kind = "good", width = 150, height = 44, press = function()
+			-- below: what the other one does, and the own yes at the place of every main button
+			local press = 224
+			local sign = Core.box(nil, Layout.MAIN, { Name = "Partner", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, -press - Core.GAP, 0, Layout.MAIN), Parent = right }, { Core.list("across", 7) })
+			local yes = Basic.button({ text = "Ready", kind = "good", name = "Ready", width = math.min(press, side * 0.5), height = Layout.MAIN, press = function()
 				if last then
 					plan.ready(not last.iReady)
 				end
 			end })
-			yes.Parent = myFoot
-			local sign = Basic.text("", { name = "Status", size = "text", strong = true, align = "center" })
-			sign.Parent = theirFoot
-			local clock: GuiObject? = nil
+			yes.AnchorPoint, yes.Position, yes.Parent = Vector2.new(1, 1), UDim2.fromScale(1, 1), right
+			local quiet: GuiObject? = nil
 
-			local function fill(grid: Frame, items: { Item }, press: ((string) -> ())?)
-				for _, old in grid:GetChildren() do
-					if old:IsA("GuiObject") then
-						old:Destroy()
-					end
-				end
-				for i, item in items do
-					local slot = thing(item, if press then function()
-						(press :: any)(item.id)
-					end else nil)
-					slot.LayoutOrder = i
-					slot.Parent = grid
-				end
-			end
-			local function mark(card: GuiObject, color: any)
-				local old = card:FindFirstChild("Selected")
-				if old then
-					old:Destroy()
-				end
-				if color then
-					local stroke = Core.stroke(color, 3.5, "Inner")
-					stroke.Name = "Selected"
-					stroke.Parent = card
-				end
-			end
 			draw = function(state: State)
 				local changed = last and #last.theirs ~= #state.theirs and last.iReady
 				Core.set(theirTitle, `{state.partner} gives`)
-				Core.set(have, state.have)
-				fill(mine, state.mine, plan.take)
-				fill(theirs, state.theirs)
-				mark(myCard :: any, if state.iReady then "good" else nil)
-				mark(theirCard :: any, if state.theyReady then "good" elseif changed then "bad" else nil)
-				Core.set(yes, { text = if state.iReady then "Wait" else "Ready", kind = if state.iReady then "plain" else "good", icon = if state.iReady then "pause" else "check" })
-				Core.set(sign, if state.theyReady then "Ready" elseif changed then "Changed it" else "Still choosing")
-				sign.TextColor3 = Core.legible(if state.theyReady then "good" elseif changed then "bad" else "soft", "paper", 6)
-				if clock then
-					clock:Destroy()
-					clock = nil
+				local list = {}
+				for _, item in state.have do
+					local thing = table.clone(item) :: any
+					local word = Layout.rarity(item.rarity)
+					thing.state = if word then { text = word, rarity = true } else nil
+					table.insert(list, thing)
 				end
+				Core.set(have, { items = list })
+				Core.set(mine, state.mine)
+				Core.set(theirs, state.theirs)
+				sign:ClearAllChildren()
+				Core.list("across", 7).Parent = sign
 				if state.ends then
-					local new = Basic.timer({ ends = state.ends, warn = 5, size = "head", name = "Countdown" })
-					new.AnchorPoint, new.Position, new.ZIndex, new.Parent = Vector2.new(0.5, 0.5), UDim2.new(0.67, 0, 0.5, 0), 9, body
-					clock = new
+					Basic.text("Swaps in", { size = "text" }).Parent = sign
+					Basic.timer({ ends = state.ends, warn = 5, size = "lead", name = "Countdown", plain = true, icon = false }).Parent = sign
+				else
+					if state.theyReady then
+						Basic.icon("check", 18, "text", "text").Parent = sign
+					elseif changed then
+						Basic.icon("alert", 20, "bad", "paper").Parent = sign
+					end
+					local words = Basic.text(if state.theyReady then `{state.partner} is ready` elseif changed then "They changed it. Look again!" else `{state.partner} is choosing`, { name = "Status", size = "text", strong = changed == true, wrap = true, lines = 2 })
+					words.Size, words.Parent = UDim2.new(1, -30, 0, 0), sign
+				end
+				-- green only when something lies on the table and the own yes is still missing
+				local nothing = #state.mine == 0 and #state.theirs == 0
+				if quiet then
+					quiet:Destroy()
+					quiet = nil
+				end
+				yes.Visible = not state.iReady
+				if state.iReady then
+					local stop = Basic.button({ text = if state.ends then "Stop" else "Take it back", kind = "plain", name = "NotReady", width = math.min(press, side * 0.5), height = Layout.MAIN, press = function()
+						plan.ready(false)
+					end })
+					stop.AnchorPoint, stop.Position, stop.Parent = Vector2.new(1, 1), UDim2.fromScale(1, 1), right
+					quiet = stop
+				else
+					Core.set(yes, { text = if nothing then "Nothing yet" else "Ready", enabled = not nothing, why = "Put something on the table first" })
 				end
 				last = state
 			end

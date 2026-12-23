@@ -33,23 +33,11 @@ local Drawn = {}
 
 ----------------------------------------------------------------------------------------------- places
 
-local function factor(parent: Instance?): number
-	local at = parent
-	while at and not at:IsA("LayerCollector") do
-		local scale = at:GetAttribute("Board")
-		if type(scale) == "number" then
-			return scale
-		end
-		at = at.Parent
-	end
-	return 1
-end
-
 -- A canvas in the middle that keeps its units: smaller where there is no room, larger on tablets and monitors.
 -- over: how far it may reach into the free strip beside Roblox's own buttons. shift: to the right, in units of the screen.
 function Drawn.board(body: GuiObject, width: number, height: number, o: { over: number?, shift: number?, most: number?, side: number?, low: boolean? }?): Frame
 	local how = o or {} :: any
-	local units = Core.device.units
+	local units = Core.device.room
 	local over = if Core.device.small then how.over or 0 else 0
 	local k = math.min((units.X - 2 * (how.side or 8)) / width, (units.Y + over - 6) / height, if Core.device.small then 1 else how.most or 1.3)
 	local board = make("Frame", {
@@ -141,7 +129,7 @@ function Drawn.words(parent: Instance, words: string, x: number, y: number, widt
 		FontFace = if look.font then Drawn.font(look.font, look.weight) else Core.font(look.voice or "text", look.strong),
 		TextXAlignment = if look.align == "center" then Enum.TextXAlignment.Center elseif look.align == "right" then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
 		TextYAlignment = if look.top then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center,
-	}, { Core.fitted(look.least or 11, size, factor(parent)) })
+	}, { Core.fitted(look.least or 11, size) })
 	place(label, x, y, width, height, { turn = look.turn, z = look.z })
 	if look.line then
 		Core.outline(look.line, look.wide or math.clamp(size * 0.13, 2.2, 4.6)).Parent = label

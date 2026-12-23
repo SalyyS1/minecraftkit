@@ -29,6 +29,7 @@ Ui.suite("windows", function(check, open)
 	one.go(UI.open, "Bag")
 	check("the second window hides the first", stage.seen(one.find("In Bag")) and not stage.seen(shop))
 	check("on a phone the HUD makes room", one.find("Coins") == nil)
+	check("while a window is open the touch buttons rest", stage.gui:GetAttribute("WindowOpen") == true)
 	check("the cross closes the upper one, the lower one is there again", one.press("Close") and UI.current() == "Shop" and stage.seen(shop))
 	local veil = one.find("Overlay")
 	check("a tap beside the window closes it", (function()
@@ -37,7 +38,7 @@ Ui.suite("windows", function(check, open)
 		return fine and UI.current() == nil
 	end)())
 	check("closed tells the game each time", closed == 4)
-	check("the HUD is back", one.find("Coins") ~= nil)
+	check("the HUD is back", one.find("Coins") ~= nil and stage.gui:GetAttribute("WindowOpen") == nil)
 	one.go(UI.open, "Shop")
 	stage.key("ButtonB")
 	check("B on a controller goes back", UI.current() == nil)
@@ -191,6 +192,7 @@ Ui.suite("windows", function(check, open)
 end, {
 	{ "a window opens by itself at once", "Windows", "if not by and os.clock() - asked > 1.5", "if false and os.clock() - asked > 1.5" },
 	{ "the window below stays visible", "Windows", "(windows[before].frame :: Frame).Visible = false", "local _ = windows[before]" },
+	{ "one plays on under an open window", "Windows", "Core.busy(\"window\", true)", "local _ = true" },
 	{ "a fixed window can be left", "Windows", "if entry and not entry.plan.fixed then\n\t\tWindows.close()", "if entry then\n\t\tWindows.close()" },
 	{ "a pushed question never answers", "Windows", "pending(false)", "local _ = false" },
 	{ "one tap deletes", "Windows", "yes = if o.danger", "yes = if false" },

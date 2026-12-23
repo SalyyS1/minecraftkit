@@ -25,6 +25,7 @@ import { accepted, collect, filesBelow, fromPlace } from "./project.mjs";
 import { CHECKS, FAST, GROUPS, finding } from "./rules.mjs";
 import { collectTexts } from "./texts.mjs";
 import { saves } from "./saves.mjs";
+import { ownFaults } from "../screens/own.mjs";
 import { dates, deafMarks, wiring } from "./wiring.mjs";
 
 const json = (path, otherwise) => { try { return JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")); } catch { return otherwise; } };
@@ -88,6 +89,15 @@ export async function runCheck(options) {
   if (on("names")) jobs.push(folders.length ? names({ root, folders, run, lute: find("lute"), selene: find("selene"), kitRoot, home, api, units }).then((end) => ["names", end]) : ["names", { skipped: "there is no folder src" }]);
   const tests = root && on("tests") ? filesBelow(root, "tests", /\.test\.luau?$/) : [];
   if (tests.length) jobs.push(ownTests({ root, files: tests, run, lune: find("lune") }).then((end) => ["tests", end]));
+
+  let windows = 0; // how many windows were calculated
+  if (root && on("windows") && !makers) {
+    jobs.push(ownFaults({ root, kitRoot, find, run }).then(({ findings, count: many, skipped: why }) => {
+      windows = many;
+      if (why) return ["windows", { skipped: why }];
+      return ["windows", { findings: findings.map((one) => finding(one.state === "bad" ? "window-fault" : "window-question", { say: `${one.screen}: ${one.say}${one.sizes.length === 1 ? ` (${one.sizes[0]})` : ""}`, path: one.path || undefined, do: one.do })) }];
+    }));
+  }
 
   // 3. The finished place
   let place = null, scene = null;
@@ -198,12 +208,13 @@ export async function runCheck(options) {
     messages: "Every message from players is checked before it is used.", secrets: "No key, webhook or login stands in a file.", foreign: "No foreign or hidden code.",
     file: "The engine knows every class and property.", settings: "Streaming, light, chat and materials are set as in a new place of today.", parts: !scene ? "" : model ? `${count(scene.parts.length, "part")}, none of them strange.` : `${count(scene.parts.length, "part")} ${scene.parts.length === 1 ? "stands" : "stand"} fast, a spawn is there.`, scripts: "Every script stands where it runs.",
     assets: uploads.length ? `${count(uploads.length, "upload")}, and the maker of each is known.` : "Nothing has to be uploaded.", light: "The light is not that of an empty place.", world: "None of the cheap signs that can be counted.", screens: "None of the cheap signs that can be counted.",
+    windows: `${count(windows, "window")} calculated on a phone and a monitor: nothing cut off, too small, hidden or uneven. Whether they are beautiful, the pictures of rbx screens must say.`,
     phone: cost?.say ?? "", brands: "No name of others found.", money: "Nothing against the rules for Robux found.", chat: "No talk between players past the chat of Roblox.", age: "Nothing found that raises the age.", english: `${count(texts.length, "text")} read, no mistake found.`,
     cards: cards ? `${count(cards.cards.length, "card")}, and each of them has its purpose. It counts; whether a reason is good, eyes must say.` : "",
   };
   const rows = [];
   for (const { name, group } of CHECKS) {
-    if (!wanted.includes(name) || leave.has(name) || (name === "tests" && !tests.length) || (name === "cards" && !cards)) continue;
+    if (!wanted.includes(name) || leave.has(name) || (name === "tests" && !tests.length) || (name === "cards" && !cards) || (name === "windows" && !windows && !skipped.has(name) && !left.some((one) => one.check === name))) continue;
     const mine = left.filter((one) => one.check === name).sort((a, b) => (a.state === b.state ? 0 : a.state === "bad" ? -1 : 1));
     if (skipped.has(name)) rows.push({ name, group, state: "skipped", say: `Not checked: ${skipped.get(name)}.`, do: /not installed|installed$/.test(skipped.get(name)) ? "rbx doctor --fix" : undefined });
     else if (!mine.length) rows.push({ name, group, state: "ok", say: say[name] });

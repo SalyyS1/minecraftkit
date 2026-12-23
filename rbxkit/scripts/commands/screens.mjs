@@ -1,15 +1,16 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { nearest, plural } from "../lib/core/words.mjs";
+import { craft, craftTools } from "../lib/screens/craft.mjs";
 import { SIZES, drawAll } from "../lib/screens/draw.mjs";
-import { compare, measure } from "../lib/screens/measure.mjs";
+import { compare, measure, tidy } from "../lib/screens/measure.mjs";
 import { calculate, kitSubject, namesOf, projectSubject } from "../lib/screens/numbers.mjs";
 import { localPictures } from "../lib/screens/pictures.mjs";
 import { sheet } from "../lib/screens/sheet.mjs";
 import { checkStyle, fontWeights, readStyle, styleIds } from "../lib/screens/style.mjs";
 
 const SHEETS = ["icons", "parts", "signs", "portraits"]; // of the kit: collections to look at, not screens of a game
-const MOST = 24; // findings that are printed; out/report.json holds all of them
+const MOST = Number(process.env.RBX_MOST ?? 24); // findings that are printed; out/report.json holds all of them
 
 export default {
   name: "screens",
@@ -54,7 +55,7 @@ Values that a game wants to show stand in tests/screens.luau: return { data = { 
       writeFileSync(file, text);
       for (const subject of subjects) subject.mounts.push(["ReplicatedStorage/Kit/Client/Lists/Pictures", file]);
     }
-    const known = await namesOf(ctx, subjects[0], work), rows = [];
+    const tools = craftTools(ctx.kit.root), known = await namesOf(ctx, subjects[0], work), rows = [];
     for (const fault of known.faults) rows.push({ name: "screens", state: "bad", say: fault.split("\n")[0], do: "This screen did not start. Repair the line that is named." });
     const names = given.rest.length === 0 ? known.names.filter((name) => ofKit ? !SHEETS.includes(name) && name.includes("-") === Boolean(given.states) : true) : given.rest.map((word) => {
       const name = known.names.find((one) => one.toLowerCase() === word.toLowerCase());
@@ -71,7 +72,7 @@ Values that a game wants to show stand in tests/screens.luau: return { data = { 
       if (tool) drawn = await drawAll(ctx, tool, sizes.map((size) => ({ subject, screens: names, size, long, folder: join(work, `${subject.id ?? "own"}-${size}`) })));
       for (const one of plain) {
         const picture = drawn.find((shot) => shot.screen === one.screen && shot.size === one.size), shot = picture?.nodes.length ? { ...picture, fault: picture.fault ?? one.fault } : { ...one, picture: picture?.picture ?? null, drawFault: picture?.fault };
-        shots.push({ ...shot, style: subject.id, found: shot.fault || (ofKit && SHEETS.includes(one.screen)) ? [] : measure(shot) });
+        shots.push({ ...shot, style: subject.id, found: shot.fault || (ofKit && SHEETS.includes(one.screen)) ? [] : tidy([...measure(shot), ...craft(shot, tools)]) });
       }
       for (const fault of subject.faults) rows.push({ name: `style ${subject.id}`, state: "bad", say: fault, file: project && subject.id === project.config.style ? "world/ui.json" : `styles/${subject.id}/ui.json`, do: "rbx styles puts the colours and fonts back." });
     }

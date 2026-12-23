@@ -1,28 +1,29 @@
 --!strict
 -- @part interface-sizes | every measure of the ready windows in one place; a style changes single numbers in its ui.json | needs interface-core
 --
---	local size = Sizes.of("shop")            -- size.picture, size.cell ...
--- In styles/<id>/ui.json (or world/ui.json of a game):  "sizes": { "shop": { "picture": 96, "cell": 156 } }
+--	local size = Sizes.of("quests")          -- size.row ...
+-- In styles/<id>/ui.json (or world/ui.json of a game):  "sizes": { "quests": { "row": 70 } }
 --
--- All numbers are units of the kit (see interface-core). Windows hold no measures of their own that a style may want to change.
+-- All numbers are units of the kit (see interface-core). What all windows share (head, margins, height of the main button, how large things
+-- are shown) is no number of a single window: it stands in Core and Layout.
 local Core = require("./Core")
 
 export type Numbers = { [string]: any }
 
 local BASE: { [string]: Numbers } = {
-	-- bay: height of the coloured part of a card, behind the picture of the thing
-	card = { bay = 58 },
 	-- a window without content: loading, empty, failed
-	cover = { sign = 54, text = 340, gap = 8 },
-	shop = { width = 640, height = 344, cell = 146, high = 148, picture = 88, bay = 92, name = 94, letters = 21, about = 112, tabs = 106 },
-	bag = { width = 640, height = 344, side = 174, cell = 92, high = 108, picture = 64, bay = 72, name = 79, gap = 7 },
-	offers = { width = 600, height = 344, cell = 170, high = 244, picture = 64, bay = 72, name = 76, words = 99 },
-	quests = { width = 560, height = 344, row = 60, sign = 34, letters = 44 },
-	board = { width = 560, height = 344, row = 46 },
-	daily = { width = 600, height = 262, picture = 46, last = 58 },
-	codes = { width = 430, height = 236 },
-	vote = { card = 200, height = 292, picture = 68 },
-	podium = { width = 520, height = 332, first = 112, second = 84, third = 62 },
+	cover = { sign = 60, text = 380, gap = 6 },
+	-- the part at the right of a window with a list; 0 is as wide as the window needs
+	shop = { side = 0 },
+	bag = { side = 0 },
+	offers = { side = 0 },
+	quests = { side = 0, row = 57, sign = 34 },
+	board = { width = 640, height = 328, row = 44 },
+	codes = { width = 492 },
+	settings = { width = 492 },
+	vote = { width = 700, height = 316 },
+	podium = { step = 40 },
+	talk = { height = 236, face = 156, answers = 316 },
 }
 
 local Sizes = {}

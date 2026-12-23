@@ -1,0 +1,1290 @@
+{
+ "syntax means": [
+  "8ec9a9b0",
+  "Roblox không đọc được file, nên không có gì trong đó chạy"
+ ],
+ "syntax repair": [
+  "3720e565",
+  "Xem dòng đó và dòng ngay trước: thiếu `end`, `)`, `,` hoặc dấu nháy. `pcall(...) :: (boolean, any)` không phải Luau: ghi kiểu ngay sau từng tên. \"BOM\" hoặc \"UTF-16\": file do Windows PowerShell ghi ra; lưu lại thành UTF-8 không có BOM"
+ ],
+ "type means": [
+  "90683195",
+  "Giá trị không đúng kiểu mà dòng này cần. \"Can be missing here\" (chỗ này có thể thiếu) nghĩa là nil"
+ ],
+ "type repair": [
+  "63c95acc",
+  "`local root = character:FindFirstChild(\"HumanoidRootPart\")` rồi `if root then ... end`. Đừng bao giờ che lỗi bằng `:: any`"
+ ],
+ "strict means": [
+  "42fd4292",
+  "File không được kiểm tra chặt, nên phần lớn lỗi cứ im lặng"
+ ],
+ "strict repair": [
+  "7c6a562b",
+  "`{ \"languageMode\": \"strict\" }` trong `.luaurc`; xóa `--!nocheck` và `--!nonstrict`"
+ ],
+ "lint means": [
+  "a0688379",
+  "Đúng cú pháp nhưng gần như luôn là viết nhầm: code nằm sau `return`, một điều kiện ghi hai lần"
+ ],
+ "lint repair": [
+  "8460e53c",
+  "Đọc lại dòng đó và viết cho đúng ý muốn làm"
+ ],
+ "engine-name means": [
+  "ae370d84",
+  "Engine không có class, thuộc tính, hàm, sự kiện hay mục enum nào tên như vậy"
+ ],
+ "engine-name repair": [
+  "20b70318",
+  "Lấy từ đứng sau \"is meant\"; không có thì chạy `rbx check --about ClassName`. Đừng bao giờ đoán"
+ ],
+ "engine-use means": [
+  "bf508be9",
+  "Engine từ chối lệnh gọi này hoặc cho kết quả vô nghĩa: `Color3.new(255, 0, 0)`, `UDim2.new(0.5, 0.5)`, `part.Destroy()`"
+ ],
+ "engine-use repair": [
+  "05991b99",
+  "`Color3.fromRGB(255, 0, 0)`, `UDim2.fromScale(0.5, 0.5)`, `part:Destroy()`"
+ ],
+ "engine-old means": [
+  "422c5b41",
+  "Roblox đã đánh dấu đây là đồ cũ"
+ ],
+ "engine-old repair": [
+  "3627f51b",
+  "Dùng tên mới ghi trong thông báo, ví dụ `LoadCharacterAsync`"
+ ],
+ "engine-hint means": [
+  "dd5d8ddd",
+  "Vẫn chạy, nhưng Roblox khuyên làm cách khác, ví dụ khi kết nối sự kiện được tạo bên trong vòng lặp"
+ ],
+ "engine-hint repair": [
+  "635967bd",
+  "Khi nào có dịp sửa dòng đó thì làm theo luôn"
+ ],
+ "tween-name means": [
+  "6bc51078",
+  "Tween gọi tên một thuộc tính mà vật đó không có, hoặc không thể cho chuyển động. Khi game chạy, nó dừng và báo lỗi"
+ ],
+ "tween-name repair": [
+  "5c5867ab",
+  "Sửa lại tên. Không tween được Model: hãy tween một `CFrameValue` và gọi `model:PivotTo(value.Value)` mỗi khi nó đổi"
+ ],
+ "property-name means": [
+  "857971b4",
+  "`UI.make(\"Frame\", { BackgroundColour3 = ... })`: engine từ chối tên này lúc tạo vật"
+ ],
+ "property-name repair": [
+  "488f9475",
+  "Sửa lại tên"
+ ],
+ "degrees means": [
+  "fbc98f2b",
+  "`CFrame.Angles`, `math.sin` và các hàm tương tự tính bằng radian. 90 là mười bốn vòng"
+ ],
+ "degrees repair": [
+  "3cc44bb1",
+  "`CFrame.Angles(0, math.rad(90), 0)`"
+ ],
+ "radians means": [
+  "a776f5c3",
+  "`Orientation`, `Rotation`, `FieldOfView` và các thuộc tính tương tự tính bằng độ"
+ ],
+ "radians repair": [
+  "620e1927",
+  "`part.Orientation = Vector3.new(0, 90, 0)`"
+ ],
+ "saved-position means": [
+  "683d4a3b",
+  "Một script dựng map ghi `Position` hoặc `Orientation` vào file. Engine không bao giờ đọc chúng ở đó: part sẽ nằm ở 0, 0, 0"
+ ],
+ "saved-position repair": [
+  "3ee440cc",
+  "`part.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(turn), 0)`"
+ ],
+ "old-wait means": [
+  "ba084f83",
+  "`wait`, `spawn`, `delay` đã cũ, chạy trễ và nuốt mất lỗi"
+ ],
+ "old-wait repair": [
+  "1ad18fcb",
+  "`task.wait`, `task.spawn`, `task.delay`"
+ ],
+ "place-only means": [
+  "97f358f9",
+  "Script không được phép ghi thuộc tính này, dòng đó sẽ dừng và báo lỗi"
+ ],
+ "place-only repair": [
+  "04e5cd2d",
+  "Đặt nó trong `default.project.json`, rồi `rbx make`"
+ ],
+ "old-input means": [
+  "cce2b60c",
+  "`ContextActionService` đang được thay thế"
+ ],
+ "old-input repair": [
+  "ec095563",
+  "`Controls.bind(name, keys, button, handler)` của bộ kit, hoặc một `InputAction` với một `InputBinding` cho mỗi loại: bàn phím, tay cầm và cảm ứng"
+ ],
+ "touch-guess means": [
+  "97d455f8",
+  "`TouchEnabled` và các thuộc tính cùng nhóm cho biết máy có gì, không cho biết người chơi đang dùng gì"
+ ],
+ "touch-guess repair": [
+  "249c760f",
+  "`UserInputService.PreferredInput == Enum.PreferredInput.Touch`, và theo dõi khi nó thay đổi"
+ ],
+ "avatar-joint means": [
+  "75e2901f",
+  "Từ ngày 18 tháng 2 năm 2027, avatar không còn `Motor6D` nữa"
+ ],
+ "avatar-joint repair": [
+  "902de825",
+  "Tạo tư thế bằng `AnimationConstraint.Transform`, nhìn và chỉ tay bằng `IKControl`. Rig tự làm vẫn có thể giữ `Motor6D`"
+ ],
+ "old-mover means": [
+  "ea3702d7",
+  "`BodyVelocity` và những thứ cùng họ đã cũ"
+ ],
+ "old-mover repair": [
+  "8413384e",
+  "`LinearVelocity`, `AlignPosition`, `AlignOrientation`, `VectorForce`, `AngularVelocity`, mỗi cái đi kèm một `Attachment`"
+ ],
+ "old-sound means": [
+  "cdc098d2",
+  "`Sound` không còn được khuyên dùng cho game mới"
+ ],
+ "old-sound repair": [
+  "849b9382",
+  "`Sounds.play(name, where)` của bộ kit, hoặc `AudioPlayer`, `Wire`, `AudioEmitter`"
+ ],
+ "wrong-place means": [
+  "eb070034",
+  "Script nằm ở chỗ nó không bao giờ chạy, hoặc ở chỗ người chơi đọc được"
+ ],
+ "wrong-place repair": [
+  "74aadfd4",
+  "Server: `src/ServerScriptService`. Phía người chơi: `src/ReplicatedStorage/Client`, tên có đuôi `.client.luau`"
+ ],
+ "runs-twice means": [
+  "7c95f587",
+  "Client script đặt trong StarterPlayer, StarterGui hoặc StarterPack sẽ chạy cả ở thư mục gốc lẫn ở bản sao"
+ ],
+ "runs-twice repair": [
+  "068f6268",
+  "Một `Main.client.luau` duy nhất trong `ReplicatedStorage/Client`; mọi thứ khác là module có `start()`"
+ ],
+ "server-tween means": [
+  "3550c92b",
+  "Mỗi bước của một tween trên server đều bị gửi tới từng người chơi"
+ ],
+ "server-tween repair": [
+  "78c9abda",
+  "Đặt một attribute hoặc gửi một tin; phía người chơi tự tween. Thang máy chở người chơi thì có thể giữ: ghi rõ điều đó trong dòng"
+ ],
+ "freeze means": [
+  "304fc2fa",
+  "`while true do` mà không có lệnh chờ nào sẽ làm đứng cả game"
+ ],
+ "freeze repair": [
+  "97d92315",
+  "`task.wait(1)` trong vòng lặp, hoặc dùng một sự kiện"
+ ],
+ "endless-wait means": [
+  "4ac76fe3",
+  "`repeat task.wait() until player.Character` sẽ chờ mãi mãi nếu người chơi thoát"
+ ],
+ "endless-wait repair": [
+  "c94b3340",
+  "`until player.Character or not player.Parent`, hoặc đếm số giây"
+ ],
+ "always-same means": [
+  "fbacd0e2",
+  "`a and false or b` lúc nào cũng ra `b`"
+ ],
+ "always-same repair": [
+  "53279b3c",
+  "`if a then false else b`"
+ ],
+ "double-key means": [
+  "bb4db185",
+  "Một tên khóa xuất hiện hai lần trong cùng một bảng, cái sau được tính"
+ ],
+ "double-key repair": [
+  "e178b99a",
+  "Giữ lại một cái"
+ ],
+ "late-players means": [
+  "7cd644d5",
+  "Người chơi vào trước khi dòng này chạy sẽ không bao giờ được chào"
+ ],
+ "late-players repair": [
+  "fb55e2ce",
+  "`for _, player in Players:GetPlayers() do greet(player) end` đặt sau dòng kết nối sự kiện"
+ ],
+ "no-pcall means": [
+  "06d3f997",
+  "Lệnh gọi tới server của Roblox thỉnh thoảng bị lỗi và kéo cả hàm dừng theo"
+ ],
+ "no-pcall repair": [
+  "d69624be",
+  "`local ok, answer = pcall(function() return store:GetAsync(key) end)`; để lưu dữ liệu thì dùng `PlayerData`"
+ ],
+ "save-by-name means": [
+  "f54e0714",
+  "Tên có thể đổi: dữ liệu đã lưu sẽ mất hoặc rơi vào tay người khác"
+ ],
+ "save-by-name repair": [
+  "e809b5e3",
+  "`\"User_\" .. player.UserId`"
+ ],
+ "failed-load means": [
+  "3d7bc456",
+  "Lúc người chơi vào, Roblox không trả lời, script lấy luôn số 0, và khi người chơi thoát, số 0 này bị lưu đè lên con số thật. Đây là lý do thường gặp của câu \"mình bị mất hết xu\""
+ ],
+ "failed-load repair": [
+  "c5b38550",
+  "Nhớ xem ai đã tải được dữ liệu và chỉ lưu cho những người đó: `if ok then loaded[player] = true end`, về sau `if loaded[player] then ... end`. `PlayerData` làm sẵn việc này. Xem thêm: `saving.md`"
+ ],
+ "no-last-save means": [
+  "2f584a36",
+  "Script tự lo việc lưu, nhưng chỉ lưu khi người chơi thoát. Khi server đóng thì không còn thời gian cho việc đó"
+ ],
+ "no-last-save repair": [
+  "775ed5ae",
+  "`game:BindToClose(function() ... end)` để lưu cho tất cả những ai còn ở lại. `PlayerData` làm sẵn việc này"
+ ],
+ "kit-changed means": [
+  "c4ab2122",
+  "Một file chép từ bộ kit đã bị sửa tay và sẽ bị thay thế"
+ ],
+ "kit-changed repair": [
+  "ea938672",
+  "Chuyển phần sửa sang một file của riêng bạn; bộ kit thiếu gì thì viết thêm một lớp bọc bên ngoài"
+ ],
+ "message-unknown means": [
+  "00004b7a",
+  "Danh sách tin không có tên này"
+ ],
+ "message-unknown repair": [
+  "41c6d343",
+  "Thêm vào `Shared/Messages.luau`, hoặc sửa lại tên"
+ ],
+ "message-direction means": [
+  "d235dd3e",
+  "`from = \"client\"` là người chơi gửi, server nghe; `from = \"server\"` thì ngược lại"
+ ],
+ "message-direction repair": [
+  "112123c4",
+  "Đổi chiều lại, hoặc tạo thêm một tin thứ hai"
+ ],
+ "message-count means": [
+  "19dc5e20",
+  "Nhiều hoặc ít giá trị hơn mức `args` cho phép: tin bị bỏ đi mà người chơi không được báo gì"
+ ],
+ "message-count repair": [
+  "24443129",
+  "Sửa cho `args` và dòng gửi khớp nhau"
+ ],
+ "message-deaf means": [
+  "f71eeed7",
+  "Có gửi nhưng không ai nghe"
+ ],
+ "message-deaf repair": [
+  "b71986a1",
+  "`Messages.name:listen(...)` ở phía bên kia"
+ ],
+ "message-idle means": [
+  "9fe3c04f",
+  "Có trong danh sách nhưng không bao giờ được dùng"
+ ],
+ "message-idle repair": [
+  "8c189c99",
+  "Xóa đi"
+ ],
+ "name-nowhere means": [
+  "4bc83474",
+  "`WaitForChild(\"Buton\")` sẽ chờ mãi mãi: trong place không có gì và cũng không script nào tạo ra thứ tên như vậy"
+ ],
+ "name-nowhere repair": [
+  "a810e965",
+  "Sửa lại tên, hoặc tạo ra thứ đó. Nếu nó có thể vắng mặt: `WaitForChild(name, 5)` rồi xem kết quả trả về"
+ ],
+ "feel-name means": [
+  "bafc9980",
+  "Bộ kit không có hiệu ứng, âm thanh, nhân vật hay chuyển động nào tên này"
+ ],
+ "feel-name repair": [
+  "f51252a6",
+  "Lấy từ đứng sau \"Did you mean\"; xem mọi tên: `rbx effects`, `rbx sounds`"
+ ],
+ "tag-nowhere means": [
+  "fe38899b",
+  "Script tìm những thứ có một tag mà không thứ gì mang tag đó"
+ ],
+ "tag-nowhere repair": [
+  "6fc41616",
+  "`w:mark(\"Coin\", { ... })` trong script dựng map, hoặc sửa lại tag"
+ ],
+ "mark-deaf means": [
+  "81037c89",
+  "Trong thế giới có xu, checkpoint, bẫy, bệ nảy, băng chuyền, đích hoặc quầy hàng, mà không có gì đang chạy nghe tag của nó"
+ ],
+ "mark-deaf repair": [
+  "4c559a44",
+  "Khởi động module của nó (`Touch.on`, `Touch.traps`, `Checkpoints.start`, `Movers.start`), hoặc bỏ điểm đánh dấu đó khỏi thế giới. Các cụm dựng sẵn có mang theo những điểm như vậy"
+ ],
+ "attribute-nowhere means": [
+  "5a535b08",
+  "Script chờ một attribute mà không ai ghi; chữ hoa và chữ thường được tính là khác nhau"
+ ],
+ "attribute-nowhere repair": [
+  "c5810af7",
+  "Sửa lại tên ở một trong hai phía"
+ ],
+ "own-test means": [
+  "4413c815",
+  "Một bài kiểm tra của game không đạt: luật cho ra kết quả khác với điều người viết đã ghi"
+ ],
+ "own-test repair": [
+  "0a2c8da9",
+  "Sửa luật. Chỉ sửa bài kiểm tra khi luật được đổi có chủ ý, và nói rõ điều đó"
+ ],
+ "ending means": [
+  "f7aac70f",
+  "Roblox đã báo ngày ngừng hỗ trợ thứ này"
+ ],
+ "ending repair": [
+  "42a019cb",
+  "Sửa trước ngày đó; thông báo có ghi cách làm mới, `out/report.json` có đường link"
+ ],
+ "ended means": [
+  "050337cf",
+  "Ngày đó đã qua"
+ ],
+ "ended repair": [
+  "db8d6f8e",
+  "Sửa ngay bây giờ"
+ ],
+ "raw-remote means": [
+  "a47beefd",
+  "`RemoteEvent` tự tạo thì không có kiểm tra và không có giới hạn"
+ ],
+ "raw-remote repair": [
+  "f3d6af4d",
+  "Thêm một dòng trong `Shared/Messages.luau`, rồi `Messages.name:listen(function(player, ...) ... end)`"
+ ],
+ "sender-ignored means": [
+  "3cd39119",
+  "Hàm không hề xem `player` là ai: một người chơi có thể làm thay cho tất cả"
+ ],
+ "sender-ignored repair": [
+  "8306d32a",
+  "Dùng giá trị đầu tiên; kiểm tra món đồ có thuộc về người chơi đó không và người đó có đứng gần không"
+ ],
+ "player-says-price means": [
+  "1da5155b",
+  "Giá, phần thưởng hoặc sát thương lại do người chơi gửi lên"
+ ],
+ "player-says-price repair": [
+  "0fa80ef7",
+  "Người chơi chỉ gửi id; server tự tra con số: `local price = Goods[id].price`"
+ ],
+ "player-picks-code means": [
+  "867b94dd",
+  "`local act = Actions[name]` rồi `act(player)`: người chơi được chọn hàm nào sẽ chạy"
+ ],
+ "player-picks-code repair": [
+  "a482dd2c",
+  "`Net.oneOf(\"jump\", \"wave\")` trong danh sách, hoặc `if name == \"jump\" then ... end`"
+ ],
+ "player-loads-code means": [
+  "e45b20ce",
+  "Một giá trị do người chơi gửi được đưa vào `require`"
+ ],
+ "player-loads-code repair": [
+  "7a0cf421",
+  "Không bao giờ làm vậy. Hãy chọn từ một bảng module trên server"
+ ],
+ "passed-on means": [
+  "6bc4fe02",
+  "Một người chơi gửi gì thì mọi người khác nhận y nguyên như vậy"
+ ],
+ "passed-on repair": [
+  "0f280854",
+  "Gửi một id rồi tra chữ hoặc món đồ đó trên server"
+ ],
+ "unchecked-number means": [
+  "e46e84bf",
+  "Con số có thể là số thập phân, số âm, vô cực hoặc NaN"
+ ],
+ "unchecked-number repair": [
+  "b7af2145",
+  "`Net.whole(1, 99)`; không dùng Net thì: `typeof(n) == \"number\" and n % 1 == 0 and n >= 1 and n <= 99`"
+ ],
+ "no-rate means": [
+  "98570b04",
+  "Mỗi người chơi được gửi hơn 60 tin một giây"
+ ],
+ "no-rate repair": [
+  "2e72bdfe",
+  "`rate = 4` cho nút bấm, 20 cho việc ngắm bắn"
+ ],
+ "no-args means": [
+  "da8d759e",
+  "`Net.any()` cho người chơi gửi bất cứ thứ gì"
+ ],
+ "no-args repair": [
+  "41b288f2",
+  "Ghi rõ loại: `Net.id(24)`, `Net.whole(1, 99)`, `Net.object(\"Part\")`"
+ ],
+ "client-invoke means": [
+  "0a7fbcd8",
+  "Server chờ một câu trả lời mà kẻ gian lận sẽ không bao giờ gửi"
+ ],
+ "client-invoke repair": [
+  "5487cee9",
+  "Gửi một tin, cứ chạy tiếp, để người chơi gửi lại một tin khác"
+ ],
+ "wide-search means": [
+  "acbc6a99",
+  "Tên do người chơi gửi được đem đi tìm trong cả game"
+ ],
+ "wide-search repair": [
+  "fc4df8de",
+  "Chỉ tìm trong đúng thư mục chứa những thứ được phép"
+ ],
+ "secret means": [
+  "dcee063c",
+  "Có API key nằm trong file. Coi như đã bị lộ"
+ ],
+ "secret repair": [
+  "bb28de2d",
+  "Xóa nó, tạo key mới trên trang của dịch vụ, cất trong Creator Hub, mục Secrets, và đọc bằng `HttpService:GetSecret(name)`"
+ ],
+ "webhook means": [
+  "a391a90d",
+  "Ai đọc được địa chỉ này đều viết được vào kênh; dữ liệu của người chơi không được phép rời khỏi Roblox"
+ ],
+ "webhook repair": [
+  "00d146fe",
+  "Xóa webhook ở bên đó, tạo cái mới, cất trong mục Secrets"
+ ],
+ "login-cookie means": [
+  "daa99b79",
+  "Đây là thông tin đăng nhập của một tài khoản Roblox"
+ ],
+ "login-cookie repair": [
+  "5835197c",
+  "Xóa nó, đăng xuất khỏi mọi phiên khác, đổi mật khẩu. Bộ kit không bao giờ cần đến nó"
+ ],
+ "load-by-number means": [
+  "9c12e0ab",
+  "`require` kèm một con số sẽ chạy code mà chủ của nó có thể đổi ngay tối nay"
+ ],
+ "load-by-number repair": [
+  "f8d6ea84",
+  "Đọc module đó rồi chép phần bạn cần vào file của mình, hoặc bỏ hẳn"
+ ],
+ "hidden-code means": [
+  "f590924d",
+  "Chữ viết bằng mã số, viết ngược hoặc có tên không đọc nổi: cửa sau (backdoor) hay ngụy trang như vậy"
+ ],
+ "hidden-code repair": [
+  "e23b1a2a",
+  "Đừng chạy nó. Xóa script, lấy model khác"
+ ],
+ "code-from-text means": [
+  "a3bfcf3f",
+  "`loadstring` và `getfenv` chạy hoặc thay đổi code ở chỗ không ai thấy"
+ ],
+ "code-from-text repair": [
+  "c68505a9",
+  "Viết thành một module"
+ ],
+ "odd-letters means": [
+  "fd23923d",
+  "Ký tự không nhìn thấy được hoặc làm đảo chiều dòng chữ"
+ ],
+ "odd-letters repair": [
+  "a905bf6b",
+  "Tự gõ lại dòng đó"
+ ],
+ "far-code means": [
+  "f6584759",
+  "Code nằm sau 150 dấu cách hoặc 60 dòng trống, chỗ không ai nhìn tới"
+ ],
+ "far-code repair": [
+  "872e31a8",
+  "Đọc nó. Không phải của bạn thì xóa"
+ ],
+ "foreign-address means": [
+  "c01da1cc",
+  "Game liên lạc với một máy tính bên ngoài Roblox"
+ ],
+ "foreign-address repair": [
+  "9fc7072b",
+  "Ghi chủ của máy đó và lý do ngay trong dòng, hoặc xóa đi"
+ ],
+ "plugin-code means": [
+  "6e165f38",
+  "Code dành cho Studio lại nằm trong game. Virus lọt vào bằng cách này"
+ ],
+ "plugin-code repair": [
+  "2fac7d57",
+  "Xóa đi"
+ ],
+ "script-in-model means": [
+  "051d3afc",
+  "Một script đi kèm theo model và không có trong file nào của bạn"
+ ],
+ "script-in-model repair": [
+  "a30013b8",
+  "Đọc nó. Nếu không có nó model vẫn hoạt động thì xóa, không thì viết lại thành file của mình"
+ ],
+ "extra-admin means": [
+  "a5edf76c",
+  "Module admin của người khác gửi tin tới mọi người chơi và hay tải code bằng số"
+ ],
+ "extra-admin repair": [
+  "e558f768",
+  "`Commands` của bộ kit, chỉ dành cho chủ game"
+ ],
+ "unknown-class means": [
+  "bb1bdade",
+  "Studio bỏ class này cùng mọi thứ bên trong"
+ ],
+ "unknown-class repair": [
+  "7b3ac902",
+  "Sửa `$className` hoặc script dựng map"
+ ],
+ "unknown-property means": [
+  "921d0e87",
+  "Cài đặt này bị bỏ qua"
+ ],
+ "unknown-property repair": [
+  "d308ee9b",
+  "Sửa lại tên, `rbx check --about Class`"
+ ],
+ "never-read means": [
+  "f3586461",
+  "Trong file có `Position` hoặc `Orientation` mà không có `CFrame`: part sẽ nằm ở 0, 0, 0"
+ ],
+ "never-read repair": [
+  "bdbbaa3a",
+  "Ghi `CFrame`. Trong file project, đó là một danh sách 12 con số"
+ ],
+ "wrong-item means": [
+  "d4192ebf",
+  "Con số này không ứng với mục nào của enum"
+ ],
+ "wrong-item repair": [
+  "637bb01f",
+  "Ghi tên của mục đó"
+ ],
+ "stale-place means": [
+  "bba0b3d8",
+  "Có file đã đổi sau lần `rbx make` gần nhất: bạn đang xem một bản game cũ"
+ ],
+ "stale-place repair": [
+  "b4a4173e",
+  "`rbx make`"
+ ],
+ "broken-place means": [
+  "4c188417",
+  "Không đọc được file"
+ ],
+ "broken-place repair": [
+  "ad2eb403",
+  "`rbx make`, rồi xem nó báo gì"
+ ],
+ "too-large means": [
+  "eaf99b33",
+  "Trên 100 MB thì Roblox không nhận place"
+ ],
+ "too-large repair": [
+  "9cb44216",
+  "Bỏ bớt dữ liệu đã tải lên, mesh lớn và union ra khỏi đó"
+ ],
+ "setting means": [
+  "40d48032",
+  "File thiếu cài đặt này sẽ nhận giá trị mặc định cũ nhất của engine"
+ ],
+ "setting repair": [
+  "b827ac4f",
+  "Chép đoạn JSON trong thông báo vào `default.project.json`; mẫu của bộ kit có đủ tất cả"
+ ],
+ "setting-advice means": [
+  "1f97ae4a",
+  "Place mới tạo trong Studio đều có cài đặt này"
+ ],
+ "setting-advice repair": [
+  "d68b4d5a",
+  "Làm như trên, hoặc nói rõ vì sao không"
+ ],
+ "loose-part means": [
+  "e961f939",
+  "Không được neo cũng không được gắn vào đâu: game bắt đầu là nó rơi"
+ ],
+ "loose-part repair": [
+  "dbd898c7",
+  "`Anchored = true`, hoặc một `WeldConstraint`. Nếu cố ý cho nó lăn: đặt attribute `Loose = true` trên part"
+ ],
+ "huge-part means": [
+  "4943c5ce",
+  "Dài hơn 2048 stud: Roblox sẽ cắt bớt"
+ ],
+ "huge-part repair": [
+  "6b339300",
+  "Chia thành nhiều part, hoặc dùng địa hình"
+ ],
+ "no-frame means": [
+  "ca94b7a5",
+  "Trong file, part này không có vị trí"
+ ],
+ "no-frame repair": [
+  "08f80fc2",
+  "Cho nó một `CFrame`"
+ ],
+ "same-place means": [
+  "bfd5bbd7",
+  "Hai part giống hệt nhau ở cùng một chỗ sẽ bị nhấp nháy"
+ ],
+ "same-place repair": [
+  "1d98e96c",
+  "Xóa một cái"
+ ],
+ "same-plane means": [
+  "cce718c9",
+  "Hai mặt trông khác nhau nằm trên cùng một mặt phẳng nên bị nhấp nháy"
+ ],
+ "same-plane repair": [
+  "358b6d49",
+  "Dời một cái đi 0.05 stud, hoặc làm một cái nhỏ hơn một chút"
+ ],
+ "below-floor means": [
+  "e59dea39",
+  "Rơi xuống dưới `FallenPartsDestroyHeight` (-500) là người chơi chết"
+ ],
+ "below-floor repair": [
+  "3e569512",
+  "Đưa nó lên cao hơn, hoặc hạ mức đó xuống"
+ ],
+ "no-spawn means": [
+  "91e0d013",
+  "Không có `SpawnLocation`"
+ ],
+ "no-spawn repair": [
+  "7a1029be",
+  "`w:spawn{ x = 3, z = 92, turn = 180 }`"
+ ],
+ "blocked-spawn means": [
+  "65602829",
+  "Có một part chắn ngay chỗ người chơi xuất hiện"
+ ],
+ "blocked-spawn repair": [
+  "5108df52",
+  "Để trống 6 stud phía trên điểm spawn"
+ ],
+ "never-runs means": [
+  "44cdda6b",
+  "LocalScript nằm ngoài các thư mục của người chơi, hoặc script server nằm ngoài ServerScriptService"
+ ],
+ "never-runs repair": [
+  "52a33952",
+  "Chuyển nó tới chỗ thông báo chỉ"
+ ],
+ "public-server-code means": [
+  "02b15d8b",
+  "Module dùng data store lại nằm ở chỗ người chơi đọc được"
+ ],
+ "public-server-code repair": [
+  "c36f4054",
+  "Chuyển nó vào `ServerScriptService`"
+ ],
+ "script-on-part means": [
+  "9d74744a",
+  "Script gắn trên part sẽ chạy một lần cho mỗi bản sao, và sau này không ai tìm ra chúng nữa"
+ ],
+ "script-on-part repair": [
+  "c7cbf6e4",
+  "Gắn một tag lên part, và một service lo cho tag đó"
+ ],
+ "empty-script means": [
+  "fa8ff0f5",
+  "Trống hoặc đã bị tắt"
+ ],
+ "empty-script repair": [
+  "8c189c99",
+  "Xóa đi"
+ ],
+ "asset-uncredited means": [
+  "773986d9",
+  "Một thứ đã tải lên mà không có trong `CREDITS.md` lẫn `assets.json`. Nó chỉ hiện trong game của chủ nó, hoặc khi chủ đã mở cho mọi người dùng"
+ ],
+ "asset-uncredited repair": [
+  "2f33337f",
+  "Ghi số, người làm, giấy phép, ngày; hoặc dùng `rbxasset://`, vật liệu và phông chữ có sẵn"
+ ],
+ "mesh-nowhere means": [
+  "34ceb28c",
+  "Một file mà không bản Roblox nào có (`rbxasset://rbxkit/...`): khối vẫn ở đó nhưng không ai thấy"
+ ],
+ "mesh-nowhere repair": [
+  "049288c3",
+  "Lấy một khối có số, hoặc để bộ kit lo: khi đó nó được ghép từ các part"
+ ],
+ "silent-sound means": [
+  "3e87ff86",
+  "Âm thanh của bộ kit mới chỉ có công thức, chưa nghe được cho tới khi có người tải chúng lên"
+ ],
+ "silent-sound repair": [
+  "884269a8",
+  "`rbx sounds --files`, tải lên bằng tài khoản sở hữu game, ghi các số vào chỗ thông báo chỉ"
+ ],
+ "unheard-sound means": [
+  "c48ef8bd",
+  "Âm thanh miễn phí của Creator Store được chọn theo tên và độ dài; chưa ai nghe chúng trong game này"
+ ],
+ "unheard-sound repair": [
+  "0c4352f8",
+  "Nhờ người dùng chơi một lần trong Studio, có bật tiếng. Nếu hợp: `\"accepted\": { \"unheard-sound\": \"heard on ...\" }`"
+ ],
+ "asset-list means": [
+  "76338eef",
+  "Một mục trong `assets.json` sẽ không chạy hoặc không được phép dùng: chưa có số, không có chủ, không có giấy phép, giấy phép cấm dùng cho game kiếm tiền, tác giả không được ghi tên"
+ ],
+ "asset-list repair": [
+  "7a0b3701",
+  "Làm như thông báo ghi. Tải lên bằng tài khoản sở hữu game; đồ tự làm thì ghi \"own\""
+ ],
+ "default-light means": [
+  "252d1057",
+  "Ánh trưa xám xịt của một place trống mới tạo"
+ ],
+ "default-light repair": [
+  "2c4e25e8",
+  "`w:mood(\"golden\")`, rồi đổi OutdoorAmbient, ColorShift_Top và bầu trời"
+ ],
+ "brown-air means": [
+  "2424e13e",
+  "Như có tấm kính bẩn chắn trước thế giới"
+ ],
+ "brown-air repair": [
+  "f18fdd7f",
+  "`Atmosphere` với `Color` và `Decay` tự chọn, gần với màu trời"
+ ],
+ "no-air means": [
+  "131745e0",
+  "Thế giới rộng mà trông như món đồ chơi nhỏ"
+ ],
+ "no-air repair": [
+  "0b523890",
+  "`Atmosphere` với `Density` từ 0.3 đến 0.4"
+ ],
+ "world-check means": [
+  "d269a678",
+  "Những gì phần dựng map của bộ kit thấy khi đi quanh từng khối: đồ lơ lửng hoặc bị lún, tường trơ trụi, bề mặt nhấp nháy"
+ ],
+ "world-check repair": [
+  "7658d39c",
+  "Thông báo có sẵn dòng cần thêm vào script dựng map; tất cả nằm trong file world-check.json ở `gen`"
+ ],
+ "npc-nobody means": [
+  "8095bd47",
+  "Một điểm đánh dấu có tag `Npc` mà Id không nằm trong danh sách nào: chỗ đó cứ trống mà không báo gì"
+ ],
+ "npc-nobody repair": [
+  "1ace5899",
+  "Lấy một Id từ `People.names()`, hoặc đưa nhân vật mới vào `People.start`"
+ ],
+ "baseplate means": [
+  "142cb0f7",
+  "Tấm nền xám"
+ ],
+ "baseplate repair": [
+  "83c41428",
+  "Bỏ nó đi; cho thế giới kết thúc bằng nước, đồi hoặc tường"
+ ],
+ "too-much-glow means": [
+  "104811f6",
+  "Neon ở khắp nơi, nên chẳng còn gì nổi bật"
+ ],
+ "too-much-glow repair": [
+  "483d77dd",
+  "Chỉ cho đèn, chỗ nguy hiểm và đích phát sáng"
+ ],
+ "grey-left means": [
+  "59a070d5",
+  "Nhựa xám, màu của những part chưa ai động tới"
+ ],
+ "grey-left repair": [
+  "94bbc7f0",
+  "Mỗi part một màu thuộc phong cách và một vật liệu"
+ ],
+ "too-many-colours means": [
+  "2f17518e",
+  "Từ sáu nhóm màu trở lên"
+ ],
+ "too-many-colours repair": [
+  "ce9973c4",
+  "Một màu chính, một màu phụ, một màu mạnh cho những thứ người chơi dùng tới"
+ ],
+ "invented-names means": [
+  "aeb9305f",
+  "Tấm ván nào cũng có tên riêng, tên kiểu `TrimNorth`, cả dãy từ `Plank_0` đến `Plank_39`, mọi thứ chung một tiền tố, từ ngữ của lập trình viên hoặc của bộ kit. Trong phần lớn game hoàn chỉnh, cứ 100 part thường thì 30 đến 100 cái chỉ tên là Part"
+ ],
+ "invented-names repair": [
+  "41a22e68",
+  "Khối nào không ai cần tìm thì cứ để tên `Part`, `Wedge`, `MeshPart`. Chỉ đặt một từ đơn giản cho thứ mà script hoặc người cần tới: `Door`, `Handle`, `Light`; model: `House`, `Old Tree`. Xem thêm trong [names.md](names.md)"
+ ],
+ "all-straight means": [
+  "69bb18db",
+  "Mọi thứ đều đặt ở góc 0 hoặc 90 độ"
+ ],
+ "all-straight repair": [
+  "1a155d99",
+  "Cây cỏ thì xoay tự do, đồ để rời thì xoay lệch 3 đến 12 độ"
+ ],
+ "same-copies means": [
+  "e2c64e63",
+  "Cùng một cái cây lặp lại bảy mươi lần"
+ ],
+ "same-copies repair": [
+  "55ceb45d",
+  "Kích thước chênh 5 đến 15 %, xoay đi, đổi sắc độ màu"
+ ],
+ "lamp-without-lamp means": [
+  "bc747357",
+  "Có ánh sáng mà không thấy nó từ đâu ra"
+ ],
+ "lamp-without-lamp repair": [
+  "5c99e177",
+  "Đặt một part Neon nhỏ, ngọn lửa hoặc cửa sổ cạnh mỗi nguồn sáng"
+ ],
+ "default-sparkles means": [
+  "3a941129",
+  "Những ngôi sao trắng của một emitter chưa chỉnh gì"
+ ],
+ "default-sparkles repair": [
+  "57e4603b",
+  "`Effects.play(...)` của bộ kit; không thì dùng hình riêng, hiện dần và mờ dần, bung ra một lần thay vì phun liên tục"
+ ],
+ "linear-motion means": [
+  "ef611343",
+  "Chuyển động đều đều, trông không có sức sống"
+ ],
+ "linear-motion repair": [
+  "09f97e4a",
+  "`TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)`; Back cho phần thưởng"
+ ],
+ "silence means": [
+  "4150efcf",
+  "Không có chút âm thanh nào"
+ ],
+ "silence repair": [
+  "44bc94b4",
+  "Có tiếng khi bấm, thắng, thua, mở cửa, và một âm thanh nền nhỏ của nơi đó"
+ ],
+ "default-interface means": [
+  "e102f9e0",
+  "Cửa sổ dùng phông chữ mặc định với viền kiểu cũ"
+ ],
+ "default-interface repair": [
+  "f46c4f4c",
+  "`UI.window`, `UI.button` của bộ kit; không thì một phông chữ, một cỡ bo góc, một bộ màu, `BorderSizePixel = 0`"
+ ],
+ "violet-and-emoji means": [
+  "2d0aef6f",
+  "Dấu hiệu của những trang do máy tạo ra"
+ ],
+ "violet-and-emoji repair": [
+  "94fa0a55",
+  "Lấy màu từ chính thế giới của game, dùng icon thật"
+ ],
+ "small-text means": [
+  "7f232a89",
+  "Trên điện thoại không ai đọc nổi"
+ ],
+ "small-text repair": [
+  "95a314f8",
+  "`TextSize` từ 14 trở lên; `TextScaled` kèm một `UITextSizeConstraint` từ 12 đến 40"
+ ],
+ "small-button means": [
+  "e3ebac02",
+  "Ngón cái sẽ bấm trượt"
+ ],
+ "small-button repair": [
+  "c683a3b3",
+  "44 pixel trở lên ở cả hai chiều"
+ ],
+ "common-title means": [
+  "119d7019",
+  "`[UPD]`, Simulator, Tycoon"
+ ],
+ "common-title repair": [
+  "879f3078",
+  "Hai đến bốn từ nói rõ người chơi làm gì"
+ ],
+ "window-fault means": [
+  "bc4649c0",
+  "Trong một cửa sổ của game có chỗ bị cắt, quá nhỏ, bị che, lệch nhau, hoặc có hai nút cùng màu xanh"
+ ],
+ "window-fault repair": [
+  "831371ee",
+  "`rbx screens NAME` cho thấy chỗ đó. Dòng báo ghi rõ cửa sổ, cỡ màn hình và vị trí"
+ ],
+ "window-question means": [
+  "271b1baa",
+  "Con số không quyết định được: một dòng chú thích bị cắt bằng dấu ba chấm, một chữ lệch khỏi giữa"
+ ],
+ "window-question repair": [
+  "39d0e2e4",
+  "Nhìn hình rồi tự quyết định"
+ ],
+ "budget means": [
+  "341c347b",
+  "Ước tính từ file: số lần vẽ (draw call) và số tam giác ở góc nhìn đông nhất, bóng đổ, luồng hạt, hình ảnh, nhân vật, dung lượng. Dòng này nêu ba chỗ tiết kiệm được nhiều nhất"
+ ],
+ "budget repair": [
+  "d845391c",
+  "[performance.md](performance.md)"
+ ],
+ "title means": [
+  "4bdea86e",
+  "Trong tên game không được có chữ Roblox hay chữ nào nghe giống vậy"
+ ],
+ "title repair": [
+  "8d9277c4",
+  "Đặt tên khác"
+ ],
+ "brand means": [
+  "2f2238dc",
+  "Tên và nhân vật của người khác thì phải được họ cho phép, kể cả trong game miễn phí"
+ ],
+ "brand repair": [
+  "868436c9",
+  "Một cái tên riêng, có một nơi chốn, một con người hoặc một thói quen trong đó"
+ ],
+ "chance means": [
+  "609dae3e",
+  "Thử vận may bằng Robux, kể cả bằng xu mua được bằng Robux: phải cho xem mọi kết quả kèm phần trăm trước khi mua, và hỏi PolicyService cho từng người chơi"
+ ],
+ "chance repair": [
+  "ea33dddd",
+  "`chance = true` trong sản phẩm, `paid = true` trong bộ đồ của `Loot`; hiện các dòng của `Loot.show(player, name)` rồi mới tới nút mua"
+ ],
+ "trade means": [
+  "4020148b",
+  "Có những người chơi không được phép trao đổi thứ đã mua bằng tiền"
+ ],
+ "trade repair": [
+  "69ec837e",
+  "`Trade.start({ paid = true, ... })`: khi đó bộ kit sẽ hỏi cho cả hai bên"
+ ],
+ "no-receipt means": [
+  "c1ba640b",
+  "Có bán một sản phẩm mà không có gì giao nó cho người mua"
+ ],
+ "no-receipt repair": [
+  "d4bb1daf",
+  "`Purchases.start({ products = ..., give = ... })`"
+ ],
+ "two-receipts means": [
+  "e596c187",
+  "Chỉ một chỗ được phép xử lý biên nhận"
+ ],
+ "two-receipts repair": [
+  "ccbeaffd",
+  "Giữ lại `Purchases` của bộ kit"
+ ],
+ "price-text means": [
+  "420857b3",
+  "Giá khác nhau theo từng nước và với thành viên Plus"
+ ],
+ "price-text repair": [
+  "90bbc292",
+  "Ghi giá mà `GetProductInfoAsync` trả về, hoặc không ghi số nào"
+ ],
+ "likes means": [
+  "f7d978b2",
+  "\"5000 like thì có code\": script không xem được số like"
+ ],
+ "likes repair": [
+  "93a5f084",
+  "Tặng code không kèm điều kiện"
+ ],
+ "gambling means": [
+  "43553c0c",
+  "Cấm mọi trò cờ bạc chơi được, kể cả chơi bằng tiền ảo"
+ ],
+ "gambling repair": [
+  "5a1e3134",
+  "Bỏ đi"
+ ],
+ "own-chat means": [
+  "55629581",
+  "Người chơi chỉ được nói chuyện với nhau qua TextChatService"
+ ],
+ "own-chat repair": [
+  "478450b6",
+  "Một `TextChannel` trong `TextChatService`: Roblox lọc và hiển thị. Với những câu gọi cố định như \"help\" thì gửi id"
+ ],
+ "unfiltered-text means": [
+  "d5d414eb",
+  "Chữ của một người chơi mà người khác thấy: phải được lọc, mỗi phút một lần"
+ ],
+ "unfiltered-text repair": [
+  "765cabaa",
+  "`local shown = TextFilter.shareAsync(player, text)` và chỉ hiện `shown`"
+ ],
+ "outside-link means": [
+  "1840d0d7",
+  "Link tới Discord, YouTube và những nơi tương tự chỉ được đặt trên trang của game"
+ ],
+ "outside-link repair": [
+  "8c189c99",
+  "Xóa đi"
+ ],
+ "age means": [
+  "7a169d76",
+  "Thứ này làm tăng độ tuổi của game, hoặc bảng câu hỏi có hỏi tới: máu, casino, rượu bia, cảnh hù dọa, chỗ tụ tập, vẽ tự do, nhân vật AI"
+ ],
+ "age repair": [
+  "1c1d6ae8",
+  "Quyết định cùng chủ game, rồi trả lời bảng câu hỏi đúng sự thật"
+ ],
+ "never-allowed means": [
+  "35d2e989",
+  "Ma túy, thuốc lá, chửi thề, thảm kịch và chính trị gia có thật, quyên góp từ thiện"
+ ],
+ "never-allowed repair": [
+  "5a1e3134",
+  "Bỏ đi"
+ ],
+ "placeholder means": [
+  "4ffbd01c",
+  "\"Button\", \"Label\", \"TODO\", lorem ipsum"
+ ],
+ "placeholder repair": [
+  "adc0be7e",
+  "Viết chữ thật vào"
+ ],
+ "typo means": [
+  "9c114249",
+  "Lỗi chính tả, hoặc `a` đứng trước nguyên âm trong tiếng Anh"
+ ],
+ "typo repair": [
+  "f5089a10",
+  "Dùng từ ghi trong thông báo"
+ ],
+ "double-word means": [
+  "7344dccc",
+  "\"the the\""
+ ],
+ "double-word repair": [
+  "1d98e96c",
+  "Xóa một từ"
+ ],
+ "mixed-language means": [
+  "b338af38",
+  "Có chữ tiếng Việt hoặc ngôn ngữ khác trong một game dùng tiếng Anh"
+ ],
+ "mixed-language repair": [
+  "b018e38a",
+  "Dịch nó. Ngôn ngữ khác thì để trong bảng dịch; nếu game thật sự có nhiều ngôn ngữ, ghi chúng trong `rbxkit.json`: `\"languages\": [\"en\", \"vi\"]`"
+ ],
+ "dash means": [
+  "15395cf5",
+  "Dấu gạch dài và dấu sao khiến người đọc nghĩ là máy viết"
+ ],
+ "dash repair": [
+  "46e053b4",
+  "Dấu phẩy, dấu chấm hoặc xuống dòng"
+ ],
+ "generic-name means": [
+  "717a6aff",
+  "\"Epic Sword\", \"Zone 2\""
+ ],
+ "generic-name repair": [
+  "da02d887",
+  "Một cái tên chỉ có thể có trong game này"
+ ],
+ "long-number means": [
+  "944a858e",
+  "1250000 viết đủ từng chữ số"
+ ],
+ "long-number repair": [
+  "abd5046c",
+  "`Format.short(coins)` cho ra 1.25M; `UI.counter` tự làm việc này"
+ ],
+ "long-text means": [
+  "8c14581e",
+  "Hơn 32 từ cùng một lúc"
+ ],
+ "long-text repair": [
+  "d0d7d432",
+  "Một động từ và một mũi tên; nhiều nhất 12 từ"
+ ],
+ "shouting means": [
+  "0598c95b",
+  "\"NEW BOATS!!!\""
+ ],
+ "shouting repair": [
+  "cba0af60",
+  "Một dấu chấm than là đủ"
+ ],
+ "card-unreadable means": [
+  "be2ae9b9",
+  "Một thẻ không phải JSON hợp lệ"
+ ],
+ "card-unreadable repair": [
+  "a3d3cb9e",
+  "Thừa hoặc thiếu một dấu phẩy hay dấu ngoặc"
+ ],
+ "heart-open means": [
+  "ce3d56d3",
+  "Luật chính chưa có câu trả lời, hoặc còn thiếu nơi chốn, chủ của nơi đó hay rắc rối"
+ ],
+ "heart-open repair": [
+  "c73d8636",
+  "Trả lời ba câu hỏi của luật trước; `rbx games KIND` giúp bạn tìm ra"
+ ],
+ "noun-nowhere means": [
+  "ff03a137",
+  "Câu mô tả game nhắc tới một thứ không có thẻ và cũng không có trong place. Khi hành động chính chưa được chơi thử, đây chỉ là một `look`"
+ ],
+ "noun-nowhere repair": [
+  "b64616aa",
+  "Làm thẻ cho nó, hoặc sửa câu mô tả cho đúng những gì thật sự có"
+ ],
+ "card-empty means": [
+  "85204fe8",
+  "Một mục chưa ai trả lời"
+ ],
+ "card-empty repair": [
+  "3b36b9fb",
+  "Trả lời nó, hoặc bỏ thứ đó đi"
+ ],
+ "card-extra means": [
+  "996e4218",
+  "Một mục không ai đọc: tiểu sử, xếp hạng, lý do đặt cạnh một con số không tồn tại"
+ ],
+ "card-extra repair": [
+  "f0ba8f4f",
+  "Bỏ đi. Con số mà script cần thì đặt trong bảng của thẻ"
+ ],
+ "card-needs means": [
+  "89b681c2",
+  "Thẻ ghi cần một thứ mà thứ đó không có thẻ, cần hơn ba thứ, hoặc hai thẻ chỉ dựa vào nhau"
+ ],
+ "card-needs repair": [
+  "9ce5c9d8",
+  "Các thứ cần chỉ đi một chiều, xuống tới luật chính. `rule` và `friend` lúc nào cũng có sẵn"
+ ],
+ "says-nothing means": [
+  "900b1b2d",
+  "\"Thiếu nó thì game kém sinh động hơn\""
+ ],
+ "says-nothing repair": [
+  "2d594aff",
+  "Người chơi mất gì: một lựa chọn, một con đường, hay một điều họ phải biết?"
+ ],
+ "same-loss means": [
+  "ba0afb19",
+  "Hai thứ cùng loại làm cùng một việc"
+ ],
+ "same-loss repair": [
+  "81351e50",
+  "Bỏ một cái, hoặc giao cho nó việc riêng"
+ ],
+ "foe-open means": [
+  "42c7cdfc",
+  "Đối thủ còn thiếu thứ mà loại của nó cần: ví dụ kẻ săn đuổi cần giác quan, tầm với, tốc độ, cái gì chặn được nó, ai bị bắt thì sẽ ra sao"
+ ],
+ "foe-open repair": [
+  "cf0f75d6",
+  "Điền mục đó; `rbx cards new foe NAME --as hunter` hiện các câu hỏi"
+ ],
+ "ability-open means": [
+  "95b12fe6",
+  "Skill không tốn gì, khi thành công hay thất bại không thấy và không nghe được gì, hoặc người chơi không kịp tránh"
+ ],
+ "ability-open repair": [
+  "ec876aef",
+  "Cái giá nhìn thấy được trong thế giới thì hay hơn thời gian chờ"
+ ],
+ "player-text means": [
+  "d9887476",
+  "Quá dài với màn hình điện thoại, có con số gõ tay, hoặc có chữ \"studs\", \"percent\", \"cooldown\""
+ ],
+ "player-text repair": [
+  "6f945889",
+  "Lấy số từ bảng: `{cost.0.seconds}`"
+ ],
+ "needs-friend means": [
+  "da188937",
+  "Mong muốn ghi là \"chơi với bạn bè\", mà một mình cũng làm được hết"
+ ],
+ "needs-friend repair": [
+  "235108f0",
+  "Thêm một thứ phải có hai người, với `friend` trong phần cần của nó"
+ ],
+ "no-reward means": [
+  "e424f0c7",
+  "Bộ thẻ đầu tiên không có hành động chính, hoặc làm xong không được gì"
+ ],
+ "no-reward repair": [
+  "dea2868b",
+  "`pays` hoặc `gives` trong bảng của một đối thủ hoặc một món đồ"
+ ],
+ "too-early means": [
+  "a2904660",
+  "Bộ thẻ thứ hai đã được viết khi chưa ai chơi hành động chính mà nói \"chơi lại\""
+ ],
+ "too-early repair": [
+  "9462c843",
+  "Hãy để người dùng chơi thử. Rồi ghi `- action: ...` dưới mục Shown trong PROGRESS.md"
+ ],
+ "rule-untried means": [
+  "8fe1b886",
+  "Chưa ai cho người chơi thử bỏ qua luật chính, hoặc số liệu đã đổi từ lần đó"
+ ],
+ "rule-untried repair": [
+  "b148be80",
+  "`rbx cards rule`"
+ ],
+ "rule-not-needed means": [
+  "6e2ae5ac",
+  "Người bỏ qua luật chính vẫn đi được hơn hai phần ba chặng đường"
+ ],
+ "rule-not-needed repair": [
+  "8f093676",
+  "Giảm bớt thứ đang khan hiếm, hoặc cho hình phạt đến sớm hơn"
+ ],
+ "card-nowhere means": [
+  "47f2e4f7",
+  "Một người, món đồ hoặc nơi được ghi là đã xong, mà trong game không có gì mang tên đó"
+ ],
+ "card-nowhere repair": [
+  "d5f3bc19",
+  "Làm ra nó với đúng tên này, hoặc ghi phần còn thiếu vào `make`"
+ ],
+ "thing-no-card means": [
+  "f73eb32a",
+  "Có người hoặc món đồ trong place dùng được mà không có thẻ"
+ ],
+ "thing-no-card repair": [
+  "0d93405f",
+  "Làm thẻ cho nó, hoặc bỏ nó đi"
+ ],
+ "stand-in means": [
+  "9db3f476",
+  "Những thẻ còn ghi gì đó trong `make`"
+ ],
+ "stand-in repair": [
+  "07f27db5",
+  "Làm cho xong. Còn thẻ này thì chưa phát hành được"
+ ]
+}

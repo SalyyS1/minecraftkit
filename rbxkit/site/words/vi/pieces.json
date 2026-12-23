@@ -1,0 +1,914 @@
+{
+ "antenna": [
+  "0416b82e",
+  "Chảo ăng-ten trên cột cao, ngửa lên trời."
+ ],
+ "arcade": [
+  "75dd5c4c",
+  "Máy chơi game thùng, màn hình phát sáng."
+ ],
+ "arch": [
+  "b40f9a68",
+  "Cổng vòm đá bắc qua lối đi, lòng rộng 12 stud, cao 13 stud."
+ ],
+ "arena-seats": [
+  "41a82781",
+  "Một đoạn khán đài đấu trường: tường quay về phía sàn đấu (+z), sau lưng là hai hàng ghế cao dần. Sơ đồ arena xếp các đoạn này thành vòng tròn."
+ ],
+ "arm-lamp": [
+  "94cac9fe",
+  "Cột gỗ cũ có tay đòn, treo đèn lồng sắt bằng dây xích."
+ ],
+ "arrow-post": [
+  "59f19997",
+  "Cột chỉ đường đội mái ngói nhỏ; mỗi nhánh là một mũi tên có chữ."
+ ],
+ "ball-lamp": [
+  "6d69eea1",
+  "Đèn đường kiểu đồ chơi: cột mập, bóng đèn tròn to phát sáng."
+ ],
+ "banner": [
+  "7a022316",
+  "Dải vải dài treo trên cột, có in biểu tượng."
+ ],
+ "barn": [
+  "9be85bde",
+  "Nhà kho đỏ ở nông trại, cửa đôi lớn, viền ván trắng, có cỏ khô."
+ ],
+ "barrel": [
+  "91c5b64e",
+  "Thùng gỗ tròn có hai đai sắt."
+ ],
+ "barrels": [
+  "fa51d67b",
+  "Hai thùng gỗ đứng, một thùng nằm phía trước."
+ ],
+ "bed": [
+  "9d1d6f0d",
+  "Giường có chăn và gối."
+ ],
+ "bench": [
+  "563dbe3a",
+  "Ghế dài có tựa lưng, rộng 8 stud."
+ ],
+ "billboard": [
+  "8a22e462",
+  "Bảng quảng cáo lớn trên hai chân, có chữ, đèn hắt từ dưới lên."
+ ],
+ "birds": [
+  "00b0df9e",
+  "Đàn chim bay thưa trên cao."
+ ],
+ "block-wall": [
+  "6327a686",
+  "Tường khối lớn, gọn gàng, có gờ trên đỉnh, xây theo các điểm bạn cho."
+ ],
+ "boat": [
+  "1978edec",
+  "Thuyền chèo nhỏ có hai băng ghế và mái chèo."
+ ],
+ "boulders": [
+  "c15b87d2",
+  "Cụm tảng đá lớn để leo trèo hoặc giấu đồ."
+ ],
+ "bounce": [
+  "4664e705",
+  "Đệm tròn hất người chơi lên cao (tag Bounce, attribute Power)."
+ ],
+ "bowl": [
+  "e5201b3d",
+  "Vòng vách đá phủ cỏ, trên có cây, phía sau có đồi: khép kín khu vực ở mọi phía. Đặt trên nền đất xung quanh."
+ ],
+ "bowl-sign": [
+  "0fd55ba8",
+  "Tô mì khổng lồ có trứng và đũa, đèn hắt từ dưới lên: biển hiệu của quán mì. Nhập y theo độ cao của mái hoặc tay đỡ bên dưới."
+ ],
+ "bread-shelf": [
+  "fc6b7ddc",
+  "Kệ có hai mươi chỗ cho hai mươi ổ bánh mì, trên cùng có tấm bảng."
+ ],
+ "bread-stall": [
+  "c94872d3",
+  "Quầy bánh mì: mái bạt kẻ sọc viền lượn sóng, mặt quầy bày các khay bánh, có đèn lồng."
+ ],
+ "bread-tub": [
+  "1652462f",
+  "Thùng cắm những ổ bánh mì dài dựng đứng."
+ ],
+ "bridge": [
+  "d8236340",
+  "Cầu vòm bằng đá hoặc gỗ nối hai bờ, từ `from` đến `to`."
+ ],
+ "bunting": [
+  "596f884d",
+  "Dây cờ nhỏ căng giữa hai điểm."
+ ],
+ "buoy": [
+  "54cfde4b",
+  "Phao nổi đỏ trắng có đèn."
+ ],
+ "bus-stop": [
+  "6a895433",
+  "Trạm xe buýt có mái kính, ghế dài và tấm áp phích sáng đèn."
+ ],
+ "bush": [
+  "e7493dee",
+  "Bụi cây gồm nhiều cụm lá mềm, đôi khi có hoa."
+ ],
+ "cabin": [
+  "1b5fd6db",
+  "Nhà gỗ súc mái dốc, ống khói đá, có hiên và cửa sổ hắt ánh đèn ấm."
+ ],
+ "cable-pole": [
+  "c8bc1849",
+  "Cột điện trên phố có xà ngang, hộp điện xám và đèn; mắc dây cáp ở độ cao 22 stud."
+ ],
+ "cables": [
+  "d2548278",
+  "Dây cáp căng giữa hai điểm, để lấp khoảng trống giữa các ngôi nhà."
+ ],
+ "campfire": [
+  "432519f0",
+  "Vòng đá, mấy khúc củi gác chéo, ngọn lửa soi sáng xung quanh và khói."
+ ],
+ "candles": [
+  "618e65bf",
+  "Ba cây nến trong vũng sáp chảy."
+ ],
+ "car": [
+  "79bb253e",
+  "Ô tô nhỏ có đèn; chỉ đậu, không chạy."
+ ],
+ "cargo": [
+  "dafb074a",
+  "Hai hoặc ba thùng hàng của trạm vũ trụ, góc thùng có màu."
+ ],
+ "cart": [
+  "b5c58b4c",
+  "Xe kéo hai bánh chở đầy đồ."
+ ],
+ "castle-gate": [
+  "c3aa89fd",
+  "Nhà cổng lâu đài, cửa vòm nằm giữa hai trụ ốp tường."
+ ],
+ "castle-wall": [
+  "c706e53c",
+  "Tường đá đi lại được bên trên, có ụ răng cưa và trụ, xây theo các điểm bạn cho."
+ ],
+ "cat": [
+  "bef26a11",
+  "Con mèo ngồi chờ vụn bánh rơi."
+ ],
+ "ceiling-lamp": [
+  "fb37d209",
+  "Đèn treo trần: nhập y là độ cao của chỗ treo."
+ ],
+ "chair": [
+  "31f82144",
+  "Ghế gỗ đơn giản, mặt ghế cao 2.2."
+ ],
+ "chapel": [
+  "45233779",
+  "Nhà nguyện nhỏ: tháp vuông có gác chuông thoáng dưới mái nhọn, gian chính thấp."
+ ],
+ "checkpoint": [
+  "f9bd634e",
+  "Đĩa tròn có lá cờ, sáng lên khi có người chạm tới (tag Checkpoint, attribute Order)."
+ ],
+ "chicken": [
+  "5e181f14",
+  "Con gà đang mổ."
+ ],
+ "city-block": [
+  "9cda654f",
+  "Nhà phố trong thành phố: tầng dưới là cửa hàng, bên trên là các tầng cửa sổ, ban công, đường ống và biển hiệu."
+ ],
+ "clock-tower": [
+  "512b2d67",
+  "Tháp vuông có bốn mặt đồng hồ, chuông và mái nhọn. Điểm mốc cho quảng trường."
+ ],
+ "clouds": [
+  "caef5894",
+  "Những đám mây khối đặc lơ lửng trên map."
+ ],
+ "coin": [
+  "53f6f08d",
+  "Đồng xu lơ lửng (tag Coin, attribute Value; game tự làm nó xoay)."
+ ],
+ "console": [
+  "a93342ea",
+  "Bàn điều khiển có màn hình nghiêng, nút bấm và ghế."
+ ],
+ "conveyor": [
+  "49f19304",
+  "Băng chuyền đưa người chơi đi theo hướng +z (tag Conveyor, attribute Speed)."
+ ],
+ "corridor": [
+  "928407d5",
+  "Hành lang chạy dọc trục z, góc trên vát chéo, có gân, một vệt đèn và cửa sổ ở một bên."
+ ],
+ "cottage": [
+  "625b634e",
+  "Nhà nhỏ tường trát vữa, hiên gỗ, cửa chớp, bồn hoa cửa sổ và mái ngói."
+ ],
+ "counter": [
+  "d2005527",
+  "Quầy bán hàng có máy tính tiền và đồ để mua."
+ ],
+ "crate": [
+  "0f6ff3fd",
+  "Thùng gỗ có khung và một thanh chéo."
+ ],
+ "crates": [
+  "bca02a11",
+  "Ba đến năm thùng gỗ to nhỏ khác nhau, một thùng chồng lên trên."
+ ],
+ "crosswalk": [
+  "8c28f1af",
+  "Vạch trắng qua đường; x và z là giữa lòng đường, turn là hướng của con đường."
+ ],
+ "crystal": [
+  "9ba527bc",
+  "Cụm pha lê phát sáng mọc ra từ đá."
+ ],
+ "curtain-wall": [
+  "2bc4698a",
+  "Đoạn tường thẳng có ụ răng cưa và chân tường rộng. Muốn tường đi qua nhiều điểm thì dùng castle-wall."
+ ],
+ "dead-tree": [
+  "bd7b2d33",
+  "Cây khô trụi lá, thân cong queo."
+ ],
+ "deck-line": [
+  "6f35a9a0",
+  "Đường kẻ mảnh chìm trong sàn, chạy dọc trục z."
+ ],
+ "dock": [
+  "72e8f376",
+  "Cầu tàu gỗ từ bờ vươn ra mặt nước, có cọc, thang và đèn; chạy từ `from` đến `to`."
+ ],
+ "dry-wall": [
+  "a486c4ea",
+  "Tường xếp bằng đá hộc đi qua các điểm; đỉnh tường là một đường êm dù mặt đất gồ ghề."
+ ],
+ "duck": [
+  "15014e42",
+  "Con vịt. Nếu thả trên nước, nhập y = độ cao mặt nước."
+ ],
+ "dumpster": [
+  "0667c1f1",
+  "Thùng rác thép lớn cho hẻm sau phố."
+ ],
+ "far-islands": [
+  "8f240769",
+  "Đảo xa ngoài khơi, chỉ là hình phẳng cùng màu với không khí, một đảo có tháp."
+ ],
+ "far-peaks": [
+  "3de3cb70",
+  "Hai dãy núi, dãy sau nhạt màu hơn dãy trước."
+ ],
+ "far-skyline": [
+  "1bc3c50e",
+  "Những tòa tháp của thành phố lớn phía sau con phố, vài cửa sổ sáng đèn và đèn đỏ trên nóc."
+ ],
+ "far-woods": [
+  "b83b0523",
+  "Nhiều hàng linh sam khép kín khu vực: hàng đầu sẫm, càng ra sau càng nhạt."
+ ],
+ "fence": [
+  "31b39c19",
+  "Hàng rào theo các điểm bạn cho: rail, picket, crooked, metal hoặc guard (kính)."
+ ],
+ "field": [
+  "34801dfe",
+  "Thửa ruộng có các luống cây, chọn một trong bốn giai đoạn lớn."
+ ],
+ "finish": [
+  "daa0a8fa",
+  "Cổng đích có dải ca rô, cờ và cửa phát sáng (tag Goal)."
+ ],
+ "fireflies": [
+  "3dc2a4ea",
+  "Những đốm sáng nhỏ bay chậm trong không khí."
+ ],
+ "fish-crates": [
+  "b4de96a7",
+  "Khay thấp đựng cá ướp đá."
+ ],
+ "flour-sack": [
+  "f536749c",
+  "Một bao bột đầy; mở miệng bao thì thấy bột."
+ ],
+ "flowers": [
+  "54d15ba8",
+  "Khóm hoa nhỏ có một hoặc hai màu."
+ ],
+ "food-stand": [
+  "36c25c92",
+  "Quầy mì nhỏ có ghế đẩu, rèm vải phía trước, hơi nóng và đèn lồng."
+ ],
+ "forest": [
+  "97cb9404",
+  "Khu rừng khép kín khu vực: cây lá rộng ở bìa rừng, sau đó là các nhóm linh sam cao bằng nhau, đây đó có khoảng trống. Mỗi cây là một mesh."
+ ],
+ "fountain": [
+  "da4b1251",
+  "Đài phun nước tròn ba tầng, nước đang chảy."
+ ],
+ "gable-house": [
+  "538886c6",
+  "Nhà quay đầu hồi ra phố: tầng dưới bằng đá, tầng trên bằng gỗ nhô ra, mái ngói võng xuống."
+ ],
+ "garden-beds": [
+  "0edb4b06",
+  "Hai luống rau đắp cao trồng bắp cải, thêm đậu leo giàn."
+ ],
+ "garden-tree": [
+  "16d10b4b",
+  "Cây tán rộng trong bồn tròn, quanh bồn có ghế ngồi: góc xanh ở giữa trạm vũ trụ."
+ ],
+ "gate": [
+  "2be6fbe6",
+  "Cổng gồm hai tháp, một vòm, cổng sập bằng gỗ và cờ dài; lòng cổng rộng 14 stud."
+ ],
+ "gem": [
+  "642bf04f",
+  "Viên đá quý đã cắt gọt, lơ lửng, dành cho đồ hiếm."
+ ],
+ "giant-gumball": [
+  "df179512",
+  "Máy bán kẹo gum cao bằng ngôi nhà: điểm mốc của thế giới đồ chơi."
+ ],
+ "glass-tree": [
+  "fac1547a",
+  "Cây nhỏ trong ống kính có vòng đèn, dành cho nơi không có nắng."
+ ],
+ "ground-lantern": [
+  "4dfb43ea",
+  "Đèn lồng đặt trên đất, trên bậc thềm hoặc trên bàn."
+ ],
+ "grow-box": [
+  "db94d538",
+  "Hộp trắng có nhiều hàng rau xanh dưới đèn."
+ ],
+ "hall": [
+  "e0a2700b",
+  "Phòng lớn của trạm vũ trụ: tấm ốp, gân, sọc, tấm đèn, lối đi và cửa sổ ở chỗ bạn chọn."
+ ],
+ "hay": [
+  "cff90d43",
+  "Hai kiện cỏ khô, kiện này gác ngang kiện kia."
+ ],
+ "hedge": [
+  "064b7b1d",
+  "Hàng rào cây cắt tỉa theo các điểm bạn cho."
+ ],
+ "holo-table": [
+  "aab7f0c3",
+  "Bàn tròn có hành tinh bằng ánh sáng xoay chậm (tag Spin)."
+ ],
+ "hook-lantern": [
+  "16c23b5a",
+  "Cột nghiêng treo đèn lồng, dành cho lối mòn trong rừng."
+ ],
+ "hydrant": [
+  "ccd3c931",
+  "Trụ nước cứu hỏa."
+ ],
+ "inn": [
+  "dee91d9a",
+  "Quán trọ rộng, có mái đầu hồi nhô ra đặt trên cột, hiên thoáng treo đèn lồng, sân ngồi ngoài trời và tên quán trên hai tấm biển."
+ ],
+ "inn-table": [
+  "7e520d46",
+  "Bàn tròn có ghế đẩu, hai cái cốc và một cây nến."
+ ],
+ "iron-lantern": [
+  "76476ed7",
+  "Cột gỗ đẽo trên chân đá, treo đèn lồng to, dành cho phố cổ."
+ ],
+ "keep": [
+  "66bb44ae",
+  "Lâu đài trên gò cao: một tháp cao, hai tháp thấp hơn, sảnh lớn ở giữa, cờ dài và cửa sổ sáng đèn. Là điểm mốc."
+ ],
+ "knight-castle": [
+  "9f6f7f96",
+  "Lâu đài cho đỉnh đồi: tường bao, bốn tháp, một cổng và hiệp sĩ đá khổng lồ đứng giữa sân."
+ ],
+ "ladder": [
+  "de1ed89e",
+  "Thang gỗ dựng nghiêng."
+ ],
+ "lantern-tree": [
+  "cbb69494",
+  "Cây rỗng khổng lồ có cửa ra vào, cửa sổ sáng đèn và đèn lồng trên cành. Điểm mốc của khu rừng tối."
+ ],
+ "lava": [
+  "7aaa389d",
+  "Vùng chạm vào là mất mạng: phát sáng, viền tối (tag Kill)."
+ ],
+ "lavender": [
+  "a0583052",
+  "Vài bông hoa tím cao, dưới gốc có cỏ."
+ ],
+ "light-bar": [
+  "a55239a1",
+  "Đèn đứng gọn gàng: chân trắng, thanh sáng cao."
+ ],
+ "light-ring": [
+  "7e0eb6ed",
+  "Vòng đèn lớn treo dưới trần. Cần nhập y."
+ ],
+ "lighthouse": [
+  "c6711c2d",
+  "Hải đăng trắng đỏ trên chân đá, có ban công vòng và đèn xoay (tag Spin trên Beam). Điểm mốc của mọi bờ biển."
+ ],
+ "lily-pads": [
+  "2bf81cc0",
+  "Lá súng có hoa, nằm trên mặt nước: cần nhập y."
+ ],
+ "loaf": [
+  "acc9f714",
+  "Một ổ bánh mì, vỏ có vết rạch."
+ ],
+ "log-seat": [
+  "9c8325e7",
+  "Khúc cây đổ để ngồi."
+ ],
+ "low-bush": [
+  "08e48114",
+  "Bụi cây thấp gồm ba cụm."
+ ],
+ "low-tree": [
+  "f13c633d",
+  "Cây lá rộng của làng, thỉnh thoảng có cây khác tông màu."
+ ],
+ "low-wall": [
+  "bff9b94b",
+  "Tường cao ngang ngực, đỉnh bo tròn, dẫn lối đi; thích thì trồng cây bên trong."
+ ],
+ "mist": [
+  "00c91c3c",
+  "Sương thấp lan trên mặt đất."
+ ],
+ "module": [
+  "4f4dc544",
+  "Phòng nhỏ của trạm vũ trụ, có cửa trượt, giường tầng, bàn và cửa sổ: tương đương một ngôi nhà trong trạm."
+ ],
+ "mover": [
+  "ea5cbd77",
+  "Bục di chuyển sang chỗ thứ hai rồi quay lại (tag Mover, attribute To và Time)."
+ ],
+ "mushrooms": [
+  "95daea8d",
+  "Nấm, cây to nhất hơi phát sáng."
+ ],
+ "neon-sign": [
+  "0eed7e33",
+  "Biển hiệu có chữ và viền phát sáng; chỉnh độ cao bằng y, tường nằm phía sau."
+ ],
+ "net-rack": [
+  "931ec643",
+  "Giàn gỗ phơi lưới đánh cá, có phao."
+ ],
+ "notice-board": [
+  "7a8ac1c7",
+  "Bảng tin có mái che, ghim đầy giấy, dùng cho nhiệm vụ và tin tức."
+ ],
+ "old-tree": [
+  "9371003f",
+  "Cây cổ thụ tán rộng: thân cong có rễ nổi, cành vươn xa, tán nhiều tầng đứng bên dưới được."
+ ],
+ "pack-tower": [
+  "b411de22",
+  "Tháp gỗ mảnh cao bằng cánh cửa, có bốn khe hẹp, đinh cong khắp nơi và hai quai đỏ để đeo trên lưng."
+ ],
+ "palisade": [
+  "2e46bd24",
+  "Hàng cọc gỗ vót nhọn dựng sát nhau theo các điểm bạn cho."
+ ],
+ "palm": [
+  "454db20d",
+  "Cây dừa nghiêng ra bãi biển."
+ ],
+ "panel-wall": [
+  "331bb353",
+  "Tường đứng riêng ghép từ tấm ốp trạm vũ trụ, theo các điểm bạn cho."
+ ],
+ "pennants": [
+  "d5edda88",
+  "Dây cờ tam giác ba màu căng giữa hai chỗ."
+ ],
+ "person": [
+  "1e5d2696",
+  "Nhân vật có quần áo, tóc và mũ riêng, đứng tạo dáng."
+ ],
+ "pillar": [
+  "307a95d4",
+  "Cột khối cao, mặt trên là chỗ đứng, dùng cho tháp và khoảng trống phải nhảy qua."
+ ],
+ "pine": [
+  "e81a8027",
+  "Cây linh sam có bốn hoặc năm tầng lá."
+ ],
+ "pipes": [
+  "b8a288bf",
+  "Đường ống có đai và van, đặt ở chân tường."
+ ],
+ "planet": [
+  "8df6b159",
+  "Hành tinh lớn có vành đai và mặt trăng nhỏ giữa khoảng không đen bên ngoài."
+ ],
+ "planter": [
+  "e10cc4dd",
+  "Bồn dài trồng bụi cây và hoa cho đường phố, quảng trường."
+ ],
+ "platform": [
+  "90d440ab",
+  "Bục để nhảy lên, thân dưới sẫm màu hơn, mặt có núm tròn."
+ ],
+ "porch-cottage": [
+  "8e768d92",
+  "Nhà thấp quay mái hiên ra phố, có một đầu hồi trên cánh cửa tròn."
+ ],
+ "post-lantern": [
+  "47a01132",
+  "Cột gỗ to có tay đòn, treo đèn lồng."
+ ],
+ "potling": [
+  "159fd7ac",
+  "Vị khách nhỏ tròn, nồi úp sụp xuống trán, đeo khăn ăn và cầm thìa gỗ."
+ ],
+ "pots": [
+  "2741ccd8",
+  "Ba chậu đất nung trồng cây."
+ ],
+ "puddle": [
+  "2418e27c",
+  "Vũng nước phản chiếu ánh đèn."
+ ],
+ "pumpkin": [
+  "a820ec17",
+  "Quả bí ngô có múi, cuống cong."
+ ],
+ "pumpkin-cart": [
+  "0b74fd19",
+  "Xe đẩy tay chất đầy bí ngô."
+ ],
+ "pumpkin-patch": [
+  "a7bb987f",
+  "Ba luống bí ngô đủ cỡ trên đất sẫm, có bù nhìn đội một quả làm đầu."
+ ],
+ "reactor": [
+  "62eb51b1",
+  "Trái tim của trạm vũ trụ: cột sáng trong ống kính, các vòng xoay, dây cáp và lan can bao quanh. Là điểm mốc; cần phòng cao 34 hoặc khoảng trống ngoài trời."
+ ],
+ "reeds": [
+  "c274ebd2",
+  "Lau sậy cho mép nước."
+ ],
+ "ring-roof": [
+  "1865b9ab",
+  "Mái dốc lên từ vòng tường tới một vòng nhỏ hơn, có gân; giữa để trống nhìn ra trời sao. Nhập y là độ cao đỉnh tường."
+ ],
+ "ring-wall": [
+  "a7ce5200",
+  "Tường tròn ghép từ các mảng vỏ trắng lớn, đỉnh có dải đèn, cửa sổ nhìn ra trời sao: khép kín sàn tàu ở mọi phía."
+ ],
+ "rock": [
+  "18006571",
+  "Tảng đá có hòn nhỏ bên cạnh, chỗ ẩm thì có rêu trên mặt."
+ ],
+ "rock-spire": [
+  "8e92991f",
+  "Cột đá nhọn cao, hơi nghiêng, hợp để đặt ở rìa khung cảnh."
+ ],
+ "round-tower": [
+  "3fc44c6e",
+  "Tháp đá tròn, đỉnh có vòng gờ đá nhô ra và mái ngói hình nón."
+ ],
+ "round-tree": [
+  "a7f63220",
+  "Cây lá rộng, tán to gồm nhiều cụm mềm trên thân mập."
+ ],
+ "rover": [
+  "10f8c0ee",
+  "Xe thám hiểm nhỏ sáu bánh, buồng lái tròn, có chảo ăng-ten."
+ ],
+ "rug": [
+  "e146b872",
+  "Tấm thảm có viền."
+ ],
+ "ruin": [
+  "9c37445e",
+  "Phần còn lại của ngôi đền nhỏ: nền nhà, cột gãy, bức tường có cửa sổ, đá rơi, rêu."
+ ],
+ "sacks": [
+  "57884bd8",
+  "Ba bao đầy tựa vào nhau."
+ ],
+ "sailboat": [
+  "8f3a2175",
+  "Thuyền đánh cá có cột buồm, cánh buồm, cabin và lưới."
+ ],
+ "scarecrow": [
+  "74d08619",
+  "Bù nhìn đội mũ rơm cho ruộng."
+ ],
+ "scooter": [
+  "ed3e19d8",
+  "Xe tay ga nhỏ dựng chân chống, sau xe có thùng."
+ ],
+ "service-bot": [
+  "e3e20756",
+  "Robot nhỏ tròn bưng khay hoặc quét sàn."
+ ],
+ "sheep": [
+  "92e4d437",
+  "Con cừu tròn đầy lông, đầu sẫm màu."
+ ],
+ "shelf": [
+  "bb3884f4",
+  "Kệ rộng 6, cao 9, xếp đầy sách, hũ và hộp."
+ ],
+ "shell-bay": [
+  "8c4cd7a7",
+  "Đoạn tường có khoảng mở rộng và căn phòng phía sau, sâu 12 stud: xưởng có xe thám hiểm, vườn, phòng khám có giường bệnh hoặc kệ đồ."
+ ],
+ "shell-corner": [
+  "d771682d",
+  "Góc trong 90 độ bo tròn mềm, mỗi bên 8 stud. Hai đầu nối với các đoạn shell-wall."
+ ],
+ "shell-door": [
+  "9546042d",
+  "Đoạn tường có cửa trượt trong khung dày bo góc, phía trên có tên."
+ ],
+ "shell-pillar": [
+  "ee3ec349",
+  "Cột tròn mọc lên từ sàn rồi xòe vào trần, có một vệt sáng."
+ ],
+ "shell-wall": [
+  "2b6097c2",
+  "Đoạn tường của trạm vũ trụ, chân cong, đầu tường nhô ra. Trên tường có bảng điện, màn hình, lỗ thông gió, tủ đồ hoặc ống dẫn."
+ ],
+ "shell-window": [
+  "ce1a0050",
+  "Đoạn tường có cửa sổ lớn bo góc."
+ ],
+ "shop": [
+  "deb27150",
+  "Cửa hàng có cửa kính rộng, mái bạt kẻ sọc, tên tiệm và bên trong đủ đồ đạc."
+ ],
+ "show-stage": [
+  "bc7cfc93",
+  "Sân khấu rộng 46, có mái giàn, đèn màu, màn hình, rèm và loa."
+ ],
+ "shuttle": [
+  "b478a492",
+  "Tàu vũ trụ nhỏ đứng trên chân đáp, cầu lên tàu đang mở."
+ ],
+ "sign": [
+  "4117effd",
+  "Tấm bảng trên hai cột, có chữ thật."
+ ],
+ "sign-tower": [
+  "dd436dc7",
+  "Tháp mảnh có biển hiệu dọc khổng lồ, các vòng đèn và màn hình: điểm mốc của thành phố về đêm."
+ ],
+ "signpost": [
+  "753744e6",
+  "Cột có các bảng mũi tên chỉ tới từng nơi; bảng tự xoay về đúng hướng."
+ ],
+ "sky-lanterns": [
+  "c3310b7e",
+  "Đèn trời bằng giấy bay lên trong đêm."
+ ],
+ "slate": [
+  "85d326b3",
+  "Bảng đen viết phấn dựng trên giá."
+ ],
+ "slide": [
+  "eb66747f",
+  "Cầu trượt đồ chơi thẳng, thang ở phía sau."
+ ],
+ "space-door": [
+  "3748300c",
+  "Cửa trượt hai cánh trong khung dày, rộng 12, cao 11; hai cánh có tag Door."
+ ],
+ "spinner": [
+  "cc306c57",
+  "Thanh xoay trên sàn tròn, quét người chơi rơi xuống (tag Spin trên Arm, Kill trên thanh khi kill = true)."
+ ],
+ "stairs": [
+  "ed49938d",
+  "Cầu thang ngoài trời có tường hai bên: đi lên theo hướng rời xa người nhìn."
+ ],
+ "stall": [
+  "25cd6dff",
+  "Sạp chợ có mái kẻ sọc, thùng đầy hàng, kệ và tên sạp."
+ ],
+ "statue": [
+  "012a33ae",
+  "Tượng đá trên bệ cao, có tấm biển để đọc."
+ ],
+ "stone-knight": [
+  "c2542ba2",
+  "Hiệp sĩ cao bằng sáu ngôi nhà, ghép từ chính những thân trụ, đá góc và mái ngói của lâu đài. Ông chống kiếm nhìn xuống, hai mắt như than hồng; thắt lưng có bốn móc trống."
+ ],
+ "stone-wall": [
+  "53e4ef19",
+  "Tường đá hộc thấp theo các điểm bạn cho, cao từ đầu gối đến ngang hông."
+ ],
+ "stove": [
+  "8110c2df",
+  "Bếp đá mở, có lửa và nồi."
+ ],
+ "street-gate": [
+  "8b7b77b8",
+  "Cổng chào bắc ngang phố: hai cột, tấm bảng viền bóng đèn nhỏ và chữ sáng. Nhập w theo bề rộng con phố."
+ ],
+ "street-lamp": [
+  "e23aa35c",
+  "Đèn đường hiện đại có cần dài; ánh sáng rọi xuống thành một vùng tròn."
+ ],
+ "street-tree": [
+  "907823d7",
+  "Cây nhỏ trong ô lưới sắt, đèn hắt từ dưới lên."
+ ],
+ "string-lights": [
+  "52192191",
+  "Dây đèn bóng tròn căng giữa hai điểm { x, y, z }."
+ ],
+ "stump": [
+  "fc8e1763",
+  "Gốc cây có cắm rìu hoặc có nấm dưới chân."
+ ],
+ "table": [
+  "20b79c85",
+  "Bàn có ghế, đĩa và một cây nến."
+ ],
+ "tall-pine": [
+  "80a14c2f",
+  "Cây linh sam cao, sẫm màu, thân to hơn người, phía dưới trụi cành, dành cho rừng sâu."
+ ],
+ "tall-sign": [
+  "c083bbcc",
+  "Biển hiệu nhô ra từ tường, chữ xếp dọc từ trên xuống; nhập y là độ cao đỉnh biển."
+ ],
+ "tent": [
+  "c5b42881",
+  "Lều vải mở phía trước, có dây căng, bên trong có túi ngủ và đèn."
+ ],
+ "tiled-well": [
+  "cda6a2de",
+  "Giếng tròn bằng đá đẽo, có mái ngói, tời quay và xô."
+ ],
+ "timber-house": [
+  "0e388db1",
+  "Nhà cao: tầng dưới bằng đá, tầng trên khung gỗ trát vữa nhô ra, mái dốc có cửa sổ mái."
+ ],
+ "torch": [
+  "67469ec6",
+  "Đuốc cháy cắm trên cọc."
+ ],
+ "tower": [
+  "ad2ea8e5",
+  "Tháp đá tám cạnh, mái nhọn hoặc đỉnh răng cưa, có khe hẹp và cửa."
+ ],
+ "tower-mill": [
+  "2230d215",
+  "Cối xay gió tròn trát vữa trên chân đá, có chóp ngói và bốn cánh quạt."
+ ],
+ "toy-bush": [
+  "958c0f95",
+  "Bụi cây đồ chơi: một cụm tròn, cụm nhỏ bên cạnh và hoa to."
+ ],
+ "toy-flowers": [
+  "fdef966c",
+  "Ba bông hoa đồ chơi to."
+ ],
+ "toy-hills": [
+  "887b05fb",
+  "Hai hàng đồi xanh tròn và mây khối đặc: đường chân trời của thế giới đồ chơi."
+ ],
+ "toy-house": [
+  "b200822f",
+  "Nhà đồ chơi có mái dốc một màu, khung dày và cửa sổ tròn ở đầu hồi."
+ ],
+ "toy-rock": [
+  "0a99019f",
+  "Tảng đá đồ chơi có hòn nhỏ bên cạnh."
+ ],
+ "toy-tree": [
+  "59488737",
+  "Cây đồ chơi: thân mập, tán như đám mây."
+ ],
+ "toy-tree-tall": [
+  "4b802b4a",
+  "Cây linh sam đồ chơi có bốn tầng lá cong."
+ ],
+ "traffic-light": [
+  "ad6c2985",
+  "Đèn giao thông trên cột."
+ ],
+ "trash": [
+  "5654bd14",
+  "Thùng rác có mấy túi rác bên cạnh."
+ ],
+ "treasure": [
+  "14c252f3",
+  "Rương mở đầy vàng lấp lánh."
+ ],
+ "tuft": [
+  "03b87277",
+  "Túm cỏ dài mọc lưa thưa."
+ ],
+ "vending": [
+  "f0fe259b",
+  "Máy bán hàng tự động, hắt sáng lên tường."
+ ],
+ "vines": [
+  "98e607c0",
+  "Dây leo bám tường: đặt ngay trước bức tường."
+ ],
+ "wall-lantern": [
+  "38af743e",
+  "Đèn lồng treo trên tay sắt gắn tường: cần nhập y, tường nằm phía sau."
+ ],
+ "water-wheel": [
+  "4992bd7c",
+  "Guồng nước gắn bên hông ngôi nhà cạnh sông (tag Spin trên Wheel)."
+ ],
+ "well": [
+  "4c5c04af",
+  "Giếng đá có mái, dây thừng và xô."
+ ],
+ "windmill": [
+  "28c8e6f2",
+  "Cối xay gió có bốn cánh quay (tag Spin trên model Sails). Điểm mốc cho nông trại."
+ ],
+ "wood-pile": [
+  "77738248",
+  "Củi chẻ xếp ngay ngắn giữa hai cọc."
+ ],
+ "workbench": [
+  "a23f664d",
+  "Bàn thợ mộc có ê tô, dụng cụ treo trên bảng gắn tường, dăm bào bên dưới."
+ ],
+ "plan arena": [
+  "57821100",
+  "Sàn đấu tròn có tường, hai hàng ghế đá, bốn cổng, cờ dài, lửa và chỗ nấp ở giữa."
+ ],
+ "plan camp": [
+  "c1044241",
+  "Khoảng trống giữa rừng có đống lửa, lều và khúc gỗ, cây cao vây quanh; đèn lồng dẫn lối vào, điểm mốc đứng sau đống lửa."
+ ],
+ "plan city-corner": [
+  "25bdbc1c",
+  "Ngã tư giữa những tòa nhà cao: cửa hàng đèn neon, quầy mì, ô tô, đèn giao thông, vũng nước và tháp biển hiệu ở cuối phố."
+ ],
+ "plan farm": [
+  "e41ad3cc",
+  "Nông trại: nhà kho, nhà ở và cối xay gió quanh sân, ruộng ở đủ giai đoạn, hàng rào nuôi cừu, ao nước."
+ ],
+ "plan harbour": [
+  "b241d28b",
+  "Bến cảng nhỏ: người chơi xuất hiện ở đầu cầu tàu dài, nhìn thấy bến với dãy nhà và hải đăng trên vách đá."
+ ],
+ "plan keep-square": [
+  "85f8dac3",
+  "Quảng trường chợ dưới chân hiệp sĩ đá khổng lồ: quán trọ, tiệm bánh, sạp có hai mươi ổ bánh mì, con đường lên lâu đài của ông. Lúc nào cũng là đúng một nơi này."
+ ],
+ "plan main-street": [
+  "8ba2b2af",
+  "Con phố có khúc cua: nhà hai bên, đèn, biển hiệu và đồ lặt vặt, cuối phố là điểm mốc."
+ ],
+ "plan night-lane": [
+  "76c39504",
+  "Quảng trường ướt trước cổng vào hẻm chợ: quán mì mở, tiệm game thùng, cửa hàng nào cũng bày đồ trong cửa kính, đèn lồng, và tháp biển hiệu nhô lên ở cuối hẻm."
+ ],
+ "plan obby-tower": [
+  "c563e480",
+  "Tháp bục nhảy vòng quanh các cột kẻ sọc: có checkpoint, thanh xoay, bục di chuyển, băng chuyền, đệm nảy, đích ở trên đỉnh."
+ ],
+ "plan orbit-garden": [
+  "269691f3",
+  "Khu tròn ở giữa trạm vũ trụ: hành lang trên cao nhìn xuống sân có cây cổ thụ dưới vòng đèn, cửa sổ lớn nhìn ra hành tinh, xung quanh là các phòng có người đang làm việc."
+ ],
+ "plan plaza": [
+  "eb04e08d",
+  "Quảng trường tròn lát gạch, điểm mốc ở giữa, nhà vây quanh, đèn, ghế dài và một lối dẫn vào."
+ ],
+ "plan stage": [
+  "f68a0b96",
+  "Sân khấu có mái giàn, đèn, màn hình và loa, khán giả ngồi trên các hàng ghế dài uốn cong."
+ ],
+ "plan station-ring": [
+  "4457f9a0",
+  "Trạm vũ trụ: khoang khóa khí, hành lang, sảnh có lò phản ứng dưới mái kính, xung quanh là nhà kính trồng cây, nhà chứa có tàu con thoi và buồng chỉ huy."
+ ],
+ "plan village": [
+  "0e0aae2f",
+  "Nhà cửa quanh bãi cỏ có giếng và cây cổ thụ; vườn, ruộng, nhà kho; điểm mốc trên gò cao phía sau."
+ ]
+}

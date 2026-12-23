@@ -78,7 +78,7 @@ end
 local function toButton(button: GuiObject)
 	local layer = Core.layer("Notes")
 	local frame: Frame = make("Frame", { Name = "Highlight", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Parent = layer }, {
-		Core.corner(Core.style.shape.corner), Core.stroke("gold", 4), Core.stroke("ink", 1.5, "Inner", 0.4),
+		Core.corner(Core.style.shape.corner), Core.stroke("ink", 6), Core.stroke("new", 4), Core.stroke("ink", 1.5, "Inner"),
 	})
 	local hand = Basic.icon("hand", 34, "light", "gold")
 	hand.AnchorPoint, hand.Parent = Vector2.new(0.5, 0), frame

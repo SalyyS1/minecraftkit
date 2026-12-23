@@ -1,0 +1,3272 @@
+{
+ "pieces": [
+  {
+   "id": "antenna",
+   "options": {
+    "s": "size of the dish (12)"
+   },
+   "say": "A dish on a mast that looks to the sky.",
+   "size": [
+    14,
+    20,
+    14
+   ]
+  },
+  {
+   "id": "arcade",
+   "options": {
+    "look": "glow or glow2",
+    "text": "name of the game"
+   },
+   "say": "An arcade machine with a glowing screen.",
+   "size": [
+    4,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "arch",
+   "options": {
+    "broken": "true: half of it has fallen",
+    "vines": "false: no leaves"
+   },
+   "say": "A stone arch over a way, 12 studs wide and 13 high inside.",
+   "size": [
+    20,
+    20,
+    5
+   ]
+  },
+  {
+   "id": "arena-seats",
+   "options": {
+    "far": "width at the back (16)",
+    "rows": "how many rows (2)",
+    "seat": "look of the seats (plank)",
+    "w": "width at the wall (14)",
+    "wall": "look of the wall (stone)"
+   },
+   "say": "One segment of an arena: a wall towards the fight (+z) and two rising rows of seats behind it. The plan arena sets them in a circle.",
+   "size": [
+    14,
+    9,
+    15
+   ]
+  },
+  {
+   "id": "arm-lamp",
+   "options": {
+    "brightness": "how bright (0.8)",
+    "light": "false: glows without a light",
+    "range": "how far it shines (20)"
+   },
+   "say": "A post of old timber with an arm and an iron lantern on a chain.",
+   "size": [
+    6,
+    12,
+    3
+   ]
+  },
+  {
+   "id": "arrow-post",
+   "options": {
+    "arms": "{ { words, turn, 1 or -1 (points right or left) } ... }",
+    "to": "{ { words, x, z } ... }: arms that point at real places"
+   },
+   "say": "A signpost with a hat of tiles; each arm is an arrow with words.",
+   "size": [
+    8,
+    11,
+    3
+   ]
+  },
+  {
+   "id": "ball-lamp",
+   "options": {
+    "high": "height of the post (8.6)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A toy street lamp: thick post, big shining ball.",
+   "size": [
+    3.4,
+    12,
+    3.4
+   ]
+  },
+  {
+   "id": "banner",
+   "options": {
+    "cloth": "look of the cloth",
+    "high": "height of the pole (13)",
+    "mark": "star, bar or none (star)"
+   },
+   "say": "A long cloth on a pole, with a sign on it.",
+   "size": [
+    4,
+    14,
+    2
+   ]
+  },
+  {
+   "id": "barn",
+   "options": {
+    "chimney": "false: none",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "roof": "look of the roof",
+    "text": "a name on a board",
+    "w": "width"
+   },
+   "say": "A red barn with a big double door, white boards and hay.",
+   "size": [
+    34,
+    31,
+    30
+   ]
+  },
+  {
+   "id": "barrel",
+   "options": {
+    "full": "a look for what is inside: fish, water, apples (accent)"
+   },
+   "say": "A barrel with two iron rings.",
+   "size": [
+    3.6,
+    4.4,
+    3.6
+   ]
+  },
+  {
+   "id": "barrels",
+   "options": {},
+   "say": "Two standing barrels and one that lies in front of them.",
+   "size": [
+    9,
+    5,
+    8
+   ]
+  },
+  {
+   "id": "bed",
+   "options": {
+    "blanket": "look of the blanket (cloth)"
+   },
+   "say": "A bed with a blanket and a pillow.",
+   "size": [
+    5,
+    3.6,
+    9
+   ]
+  },
+  {
+   "id": "bench",
+   "options": {
+    "plain": "true: without a back"
+   },
+   "say": "A bench with a back, 8 studs wide.",
+   "size": [
+    8,
+    4,
+    2.6
+   ]
+  },
+  {
+   "id": "billboard",
+   "options": {
+    "h": "height (10)",
+    "high": "underside (13)",
+    "look": "colour of the board (accent)",
+    "text": "the words",
+    "w": "width (22)"
+   },
+   "say": "A large board on two legs with words, lit from below.",
+   "size": [
+    24,
+    26,
+    6
+   ]
+  },
+  {
+   "id": "birds",
+   "options": {
+    "high": "height (70)",
+    "n": "how many (7)"
+   },
+   "say": "A loose flock of birds high up.",
+   "size": [
+    60,
+    20,
+    60
+   ]
+  },
+  {
+   "id": "block-wall",
+   "options": {
+    "cap": "look of the cap (trim)",
+    "high": "height (7)",
+    "look": "look of the blocks (base)",
+    "studs": "true: toy studs on top"
+   },
+   "say": "A clean wall of large blocks with a cap, along points.",
+   "size": [
+    20,
+    8,
+    2
+   ]
+  },
+  {
+   "id": "boat",
+   "options": {
+    "beached": "true: it lies on the sand, tilted",
+    "level": "level of the water",
+    "look": "look of the hull (cloth)"
+   },
+   "say": "A small rowing boat with two benches and oars.",
+   "size": [
+    6,
+    4,
+    13
+   ]
+  },
+  {
+   "id": "boulders",
+   "options": {
+    "s": "size of the largest (10)"
+   },
+   "say": "A group of large rocks to climb on or to hide something.",
+   "size": [
+    18,
+    10,
+    14
+   ]
+  },
+  {
+   "id": "bounce",
+   "options": {
+    "look": "look (accent2)",
+    "power": "jump speed (90)",
+    "r": "radius (4.6)"
+   },
+   "say": "A round cushion that throws players up (tag Bounce, attribute Power).",
+   "size": [
+    10,
+    2,
+    10
+   ]
+  },
+  {
+   "id": "bowl",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the cliffs (44)",
+    "hills": "false: no hills behind",
+    "lid": "look of the lid (grass)",
+    "look": "rock of the cliffs (cliff)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "to": "last angle (360)",
+    "trees": "false: none on top",
+    "y": "height of its foot"
+   },
+   "say": "A ring of cliffs with a grass lid, trees on top and hills behind: closes a place on all sides. Stands on the ground around it.",
+   "size": [
+    400,
+    80,
+    400
+   ]
+  },
+  {
+   "id": "bowl-sign",
+   "options": {
+    "light": "false: no lamp",
+    "look": "look of the bowl (accent)"
+   },
+   "say": "A giant bowl of noodles with an egg and chopsticks, lit from below: the sign of a noodle bar. Give y for the roof or arm it stands on.",
+   "size": [
+    11,
+    11,
+    9
+   ]
+  },
+  {
+   "id": "bread-shelf",
+   "options": {
+    "gone": "numbers of the empty places, { 12 }",
+    "text": "the words on the board (Fresh Bread)"
+   },
+   "say": "A shelf with twenty places for twenty loaves, and a board on top.",
+   "size": [
+    9.6,
+    10,
+    3
+   ]
+  },
+  {
+   "id": "bread-stall",
+   "options": {
+    "cloth": "two looks for the stripes { \"cloth\", \"cloth2\" }",
+    "light": "false: a lantern without light"
+   },
+   "say": "A baker's stall: a striped awning with a scalloped edge, a counter with trays of bread, a lantern.",
+   "size": [
+    13,
+    12,
+    10
+   ]
+  },
+  {
+   "id": "bread-tub",
+   "options": {},
+   "say": "A tub with long loaves that stand in it.",
+   "size": [
+    2.8,
+    4.6,
+    2.8
+   ]
+  },
+  {
+   "id": "bridge",
+   "options": {
+    "from": "{ x, z }",
+    "kind": "stone or wood (stone)",
+    "lamps": "false: none",
+    "rise": "how much higher the middle is (4)",
+    "to": "{ x, z }",
+    "wide": "width (11)"
+   },
+   "say": "An arched bridge of stone or wood between two banks, from `from` to `to`.",
+   "size": [
+    14,
+    12,
+    40
+   ]
+  },
+  {
+   "id": "bunting",
+   "options": {
+    "from": "{ x, y, z }",
+    "sag": "how deep it hangs (2)",
+    "to": "{ x, y, z }"
+   },
+   "say": "A rope with little flags between two points.",
+   "size": [
+    20,
+    2,
+    1
+   ]
+  },
+  {
+   "id": "buoy",
+   "options": {
+    "level": "level of the water"
+   },
+   "say": "A red and white buoy with a light.",
+   "size": [
+    3,
+    6,
+    3
+   ]
+  },
+  {
+   "id": "bus-stop",
+   "options": {
+    "text": "words on the poster"
+   },
+   "say": "A bus stop with a glass roof, a bench and a lit poster.",
+   "size": [
+    16,
+    11,
+    6
+   ]
+  },
+  {
+   "id": "bush",
+   "options": {
+    "flowers": "true or false"
+   },
+   "say": "A bush of soft clumps, sometimes with flowers.",
+   "size": [
+    7,
+    4,
+    7
+   ]
+  },
+  {
+   "id": "cabin",
+   "options": {
+    "chimney": "false: none",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "porch": "false: only a step",
+    "roof": "look of the roof",
+    "stairs": "",
+    "text": "a name on a board",
+    "w": "width"
+   },
+   "say": "A log cabin with a steep roof, a stone chimney, a porch and warm windows.",
+   "size": [
+    27,
+    26,
+    25
+   ]
+  },
+  {
+   "id": "cable-pole",
+   "options": {
+    "arm": "how far the lamp reaches out (5)",
+    "light": "false: the lamp is off"
+   },
+   "say": "A street pole with cross arms, a grey box and a lamp; hang cables on it at 22 studs.",
+   "size": [
+    6,
+    28,
+    6
+   ]
+  },
+  {
+   "id": "cables",
+   "options": {
+    "from": "{ x, y, z }",
+    "n": "how many (3)",
+    "sag": "how deep (3)",
+    "to": "{ x, y, z }"
+   },
+   "say": "Cables between two points, for the space between houses.",
+   "size": [
+    30,
+    4,
+    2
+   ]
+  },
+  {
+   "id": "campfire",
+   "options": {
+    "light": "brightness (2.2)",
+    "range": "reach of the light (34)",
+    "seats": "how many logs to sit on around it (0)",
+    "smoke": "false: no smoke"
+   },
+   "say": "A ring of stones, crossed logs, a flame that lights the place, and smoke.",
+   "size": [
+    6,
+    4,
+    6
+   ]
+  },
+  {
+   "id": "candles",
+   "options": {
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "Three candles in a pool of wax.",
+   "size": [
+    2,
+    1.6,
+    2
+   ]
+  },
+  {
+   "id": "car",
+   "options": {
+    "kind": "car, taxi or van (car)",
+    "lights": "true: head lamps on",
+    "look": "colour (shirt~)"
+   },
+   "say": "A small car with lights; parked, not driving.",
+   "size": [
+    7,
+    6,
+    15
+   ]
+  },
+  {
+   "id": "cargo",
+   "options": {
+    "n": "1 to 3 (3)"
+   },
+   "say": "Two or three station boxes with coloured corners.",
+   "size": [
+    7,
+    7,
+    6
+   ]
+  },
+  {
+   "id": "cart",
+   "options": {
+    "load": "hay, crates, pumpkins or none (hay)"
+   },
+   "say": "A two-wheeled cart with a load.",
+   "size": [
+    7,
+    6,
+    13
+   ]
+  },
+  {
+   "id": "castle-gate",
+   "options": {},
+   "say": "A gatehouse with an arched door between two buttresses.",
+   "size": [
+    16,
+    18,
+    9
+   ]
+  },
+  {
+   "id": "castle-wall",
+   "options": {
+    "high": "height (13)",
+    "teeth": "false: no battlements",
+    "thick": "thickness (4)"
+   },
+   "say": "A stone wall with a walk on top, battlements and pillars, along points.",
+   "size": [
+    40,
+    16,
+    5
+   ]
+  },
+  {
+   "id": "cat",
+   "options": {
+    "fur": "look of the fur (a ginger tone)",
+    "look": "turn of the head"
+   },
+   "say": "A cat that sits and waits for crumbs.",
+   "size": [
+    2,
+    3,
+    2.4
+   ]
+  },
+  {
+   "id": "ceiling-lamp",
+   "options": {
+    "cord": "length of the cord (2.4)",
+    "kind": "shade, lantern or bar (shade)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A lamp that hangs from a ceiling: give y, the height it hangs from.",
+   "size": [
+    3,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "chair",
+   "options": {},
+   "say": "A plain wooden chair, seat 2.2 high.",
+   "size": [
+    2.4,
+    4.2,
+    2.4
+   ]
+  },
+  {
+   "id": "chapel",
+   "options": {},
+   "say": "A small chapel: a square tower with an open bell room under a pointed roof, and a low nave.",
+   "size": [
+    24,
+    60,
+    39
+   ]
+  },
+  {
+   "id": "checkpoint",
+   "options": {
+    "order": "number of the checkpoint (1)",
+    "r": "radius (5.4)"
+   },
+   "say": "A round plate with a flag that shines when it is reached (tag Checkpoint, attribute Order).",
+   "size": [
+    12,
+    11,
+    12
+   ]
+  },
+  {
+   "id": "chicken",
+   "options": {},
+   "say": "A chicken that pecks.",
+   "size": [
+    1.6,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "city-block",
+   "options": {
+    "awning": "true or false",
+    "back": "true: windows on the back too",
+    "cloth": "look of the awning (cloth)",
+    "corner": "left or right: the tall sign (right)",
+    "d": "depth (24)",
+    "entry": "left or right: the door of the house beside the shop",
+    "floors": "floors above the shop (4)",
+    "kind": "what the shop sells: books, plants, games, sweets, laundry, radios or noodles (any)",
+    "look": "neon colour: glow or glow2",
+    "loud": "true: a neon sign over the shop, false: a painted board (every third)",
+    "roof": "tank, antenna, garden, sign or none (any)",
+    "shop": "false: a plain ground floor",
+    "sides": "false: no windows at the sides, when neighbours stand close",
+    "tall": "words of the tall sign at the corner",
+    "text": "name of the shop",
+    "w": "width (28)",
+    "wall": "look of the wall (wall or wall2)"
+   },
+   "say": "A house of a city street with a shop below, floors of windows, balconies, pipes and signs.",
+   "size": [
+    30,
+    70,
+    26
+   ]
+  },
+  {
+   "id": "clock-tower",
+   "options": {
+    "high": "height of the body (38)",
+    "roof": "look of the roof",
+    "text": "a name over the door",
+    "time": "hour on the clock (4)"
+   },
+   "say": "A square tower with four clock faces, a bell and a pointed roof. A landmark for squares.",
+   "size": [
+    18,
+    66,
+    18
+   ]
+  },
+  {
+   "id": "clouds",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height over the ground (170)",
+    "n": "how many (7)",
+    "r": "distance of the first row (420)",
+    "s": "size (1)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "Solid clouds that hang over the world.",
+   "size": [
+    800,
+    60,
+    800
+   ]
+  },
+  {
+   "id": "coin",
+   "options": {
+    "s": "size (2.6)",
+    "up": "height over the ground (3)",
+    "value": ""
+   },
+   "say": "A coin that hangs in the air (tag Coin, attribute Value; the game turns it).",
+   "size": [
+    2.6,
+    5,
+    1
+   ]
+  },
+  {
+   "id": "console",
+   "options": {
+    "look": "look of the screens (glow2)",
+    "seat": "false: no seat",
+    "text": "words on the main screen"
+   },
+   "say": "A desk with slanted screens, buttons and a seat.",
+   "size": [
+    9,
+    6.4,
+    8
+   ]
+  },
+  {
+   "id": "conveyor",
+   "options": {
+    "long": "length (24)",
+    "speed": "studs per second (14)",
+    "w": "width (8)"
+   },
+   "say": "A belt that carries players along +z (tag Conveyor, attribute Speed).",
+   "size": [
+    8,
+    1.4,
+    24
+   ]
+  },
+  {
+   "id": "corridor",
+   "options": {
+    "ends": "true: closed at both ends",
+    "glow": "look of the lamps (glow)",
+    "h": "height inside (13)",
+    "light": "brightness (1.3)",
+    "long": "length (32)",
+    "w": "width inside (12)",
+    "windows": "\"left\", \"right\" or \"both\""
+   },
+   "say": "A corridor along z with slanted upper corners, ribs, a light line and windows on one side.",
+   "size": [
+    14,
+    15,
+    34
+   ]
+  },
+  {
+   "id": "cottage",
+   "options": {
+    "chimney": "false: none",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "porch": "false: only steps",
+    "roof": "look of the roof",
+    "text": "a name on a board",
+    "w": "width",
+    "wall": "look of the walls (wall)"
+   },
+   "say": "A plaster cottage with a wooden porch, shutters, flower boxes and a tiled roof.",
+   "size": [
+    30,
+    24,
+    27
+   ]
+  },
+  {
+   "id": "counter",
+   "options": {
+    "w": "width (10)"
+   },
+   "say": "A shop counter with a till and things to buy.",
+   "size": [
+    10,
+    4.4,
+    3
+   ]
+  },
+  {
+   "id": "crate",
+   "options": {
+    "s": "edge length (3.6)"
+   },
+   "say": "A wooden box with a frame and one brace.",
+   "size": [
+    3.6,
+    3.6,
+    3.6
+   ]
+  },
+  {
+   "id": "crates",
+   "options": {
+    "n": "3 to 6 boxes"
+   },
+   "say": "Three to five boxes of different size, one of them on top.",
+   "size": [
+    9,
+    7,
+    7
+   ]
+  },
+  {
+   "id": "crosswalk",
+   "options": {
+    "d": "length of the bars (9)",
+    "w": "width of the road (26)"
+   },
+   "say": "White bars across a road; x and z are the middle of the road, turn is the direction of the road.",
+   "size": [
+    26,
+    0.3,
+    9
+   ]
+  },
+  {
+   "id": "crystal",
+   "options": {
+    "light": "brightness (1.4)",
+    "look": "glow2 or glow (glow2)",
+    "n": "how many (6)"
+   },
+   "say": "A group of glowing crystals that grow out of rock.",
+   "size": [
+    7,
+    9,
+    7
+   ]
+  },
+  {
+   "id": "curtain-wall",
+   "options": {
+    "high": "height of the walk (11)",
+    "long": "how long (30)"
+   },
+   "say": "A straight wall with teeth and a wide foot. For a wall through points take castle-wall.",
+   "size": [
+    30,
+    14,
+    4.2
+   ]
+  },
+  {
+   "id": "dead-tree",
+   "options": {
+    "simple": "it is simple already"
+   },
+   "say": "A bare, crooked tree.",
+   "size": [
+    12,
+    20,
+    12
+   ]
+  },
+  {
+   "id": "deck-line",
+   "options": {
+    "long": "how long (14)",
+    "look": "look (path-)",
+    "wide": "how wide (0.3)"
+   },
+   "say": "A thin line sunk into a floor, along z.",
+   "size": [
+    0.4,
+    0.1,
+    14
+   ]
+  },
+  {
+   "id": "dock",
+   "options": {
+    "from": "{ x, z } on land",
+    "head": "width of a platform at the end (0 = none)",
+    "high": "boards above the water (3.4)",
+    "lamps": "false: none",
+    "level": "level of the water",
+    "to": "{ x, z } over water",
+    "wide": "width (8.4)"
+   },
+   "say": "A wooden dock from the shore over the water, with piles, a ladder and lamps; it runs from `from` to `to`.",
+   "size": [
+    10,
+    22,
+    40
+   ]
+  },
+  {
+   "id": "dry-wall",
+   "options": {
+    "high": "height (3)",
+    "look": "look of the stones (curb)"
+   },
+   "say": "A wall of piled field stones through points; its top runs in one calm line over the bumps of the ground.",
+   "size": [
+    30,
+    3.4,
+    2
+   ]
+  },
+  {
+   "id": "duck",
+   "options": {
+    "young": "true: small and yellow"
+   },
+   "say": "A duck. On water give y = the level of the water.",
+   "size": [
+    2,
+    2,
+    2.6
+   ]
+  },
+  {
+   "id": "dumpster",
+   "options": {},
+   "say": "A large steel container for the back street.",
+   "size": [
+    9,
+    6,
+    5
+   ]
+  },
+  {
+   "id": "far-islands",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the largest (60)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "Islands far out on the sea as flat shapes in the colour of the air, one with a tower.",
+   "size": [
+    1400,
+    90,
+    1400
+   ]
+  },
+  {
+   "id": "far-peaks",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the near row (150)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "snow": "true: snow on the near ones",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "Two rows of mountains, each paler than the one before it.",
+   "size": [
+    1600,
+    300,
+    1600
+   ]
+  },
+  {
+   "id": "far-skyline",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the towers (150)",
+    "lit": "0 to 1: how many towers have lit windows (0.35)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "The towers of a big city behind the street, with a few lit windows and red lamps.",
+   "size": [
+    1200,
+    260,
+    1200
+   ]
+  },
+  {
+   "id": "far-woods",
+   "options": {
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the trees (64)",
+    "look": "look of the first row (leaf-)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "rows": "how many rows (3)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "Rows of firs that close a place: the first dark, each one behind it paler.",
+   "size": [
+    700,
+    90,
+    700
+   ]
+  },
+  {
+   "id": "fence",
+   "options": {
+    "close": "false: no last post",
+    "every": "studs between posts (7)",
+    "kind": "rail, picket, crooked, metal or guard"
+   },
+   "say": "A fence along points: rail, picket, crooked, metal or guard (glass).",
+   "size": [
+    20,
+    4,
+    1
+   ]
+  },
+  {
+   "id": "field",
+   "options": {
+    "border": "false: no boards around it",
+    "crop": "wheat, cabbage, pumpkin, corn or carrot (wheat)",
+    "d": "depth (14)",
+    "gap": "studs between plants (2)",
+    "stage": "1 to 4, 4 is ripe (4)",
+    "w": "width (18)"
+   },
+   "say": "A field with rows of crops in one of four stages.",
+   "size": [
+    18,
+    6,
+    14
+   ]
+  },
+  {
+   "id": "finish",
+   "options": {
+    "text": "the word (FINISH)",
+    "w": "width inside (16)"
+   },
+   "say": "A finish arch with a checked band, flags and a glowing gate (tag Goal).",
+   "size": [
+    24,
+    20,
+    8
+   ]
+  },
+  {
+   "id": "fireflies",
+   "options": {
+    "color": "hex colour",
+    "h": "height (9)",
+    "rate": "new lights per second (6)",
+    "w": "width of the cloud (40)"
+   },
+   "say": "Slow little lights in the air.",
+   "size": [
+    40,
+    10,
+    40
+   ]
+  },
+  {
+   "id": "fish-crates",
+   "options": {},
+   "say": "Flat boxes with fish on ice.",
+   "size": [
+    7,
+    3,
+    5
+   ]
+  },
+  {
+   "id": "flour-sack",
+   "options": {
+    "open": "true: one sees the flour"
+   },
+   "say": "One full sack; open, one sees the flour.",
+   "size": [
+    2.5,
+    2.9,
+    2.2
+   ]
+  },
+  {
+   "id": "flowers",
+   "options": {
+    "look": "look of the flowers (flower)",
+    "n": "how many (5)"
+   },
+   "say": "A small patch of flowers in one or two colours.",
+   "size": [
+    5,
+    1.6,
+    5
+   ]
+  },
+  {
+   "id": "food-stand",
+   "options": {
+    "look": "glow or glow2 (glow)",
+    "text": "the name"
+   },
+   "say": "A small noodle stand with stools, cloth in front, steam and lanterns.",
+   "size": [
+    14,
+    12,
+    9
+   ]
+  },
+  {
+   "id": "forest",
+   "options": {
+    "deep": "how far the wood goes back (120)",
+    "free": "true or false: keep pieces, ways and wanted views open (true)",
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "gap_near": "studs between two trees at the edge (12)",
+    "leaf": "share of leaf trees at the edge (0.55)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "A wood that closes a place: leaf trees at its edge, firs behind them in groups of one height, a clearing here and there. One mesh a tree.",
+   "size": [
+    500,
+    45,
+    500
+   ]
+  },
+  {
+   "id": "fountain",
+   "options": {
+    "light": "false: no light in the water",
+    "r": "radius of the basin (11)"
+   },
+   "say": "A round fountain in three steps with running water.",
+   "size": [
+    24,
+    13,
+    24
+   ]
+  },
+  {
+   "id": "gable-house",
+   "options": {
+    "box": "true: flowers at a window",
+    "chimney": "1, -1 or false",
+    "d": "its depth (26)",
+    "door": "x of the door from the middle",
+    "dormer": "1 or -1: a dormer to that side",
+    "far": "true: the cheap copy for the distance",
+    "glow": "share of lit windows (0.6)",
+    "jut": "how far that juts out (1.4)",
+    "rise": "height of the roof (15)",
+    "shutters": "true: shutters below",
+    "stone": "height of the ground floor (9.6)",
+    "text": "words on a sign over the door",
+    "upper": "height of the timber floor (9)",
+    "w": "width of the ground floor (21)",
+    "window": "x of the window beside it"
+   },
+   "say": "A house with its gable to the street: stone below, timber above that juts out, a sagging tiled roof.",
+   "size": [
+    29,
+    40,
+    34
+   ]
+  },
+  {
+   "id": "garden-beds",
+   "options": {},
+   "say": "Two raised beds with cabbages, and beans that climb on canes.",
+   "size": [
+    18.6,
+    7,
+    15
+   ]
+  },
+  {
+   "id": "garden-tree",
+   "options": {
+    "high": "height of the tree (26)",
+    "leaf": "look of the leaves (leaf)",
+    "r": "radius of the trough (9)"
+   },
+   "say": "A broad tree in a round trough with a bench around it: the green heart of a station.",
+   "size": [
+    30,
+    32,
+    30
+   ]
+  },
+  {
+   "id": "gate",
+   "options": {
+    "open": "false: the grid is down",
+    "roof": "look of the roofs",
+    "text": "a name over the arch"
+   },
+   "say": "A gate of two towers with an arch, a wooden portcullis and banners; 14 studs wide inside.",
+   "size": [
+    38,
+    34,
+    14
+   ]
+  },
+  {
+   "id": "gem",
+   "options": {
+    "look": "look (glow2)",
+    "up": "height (3.4)"
+   },
+   "say": "A cut gem that floats, for rare finds.",
+   "size": [
+    2.4,
+    6,
+    2.4
+   ]
+  },
+  {
+   "id": "giant-gumball",
+   "options": {
+    "balls": "how many balls (34)",
+    "text": "words on the front (1 WISH)"
+   },
+   "say": "A gumball machine as tall as a house: the landmark of a toy world.",
+   "size": [
+    34,
+    70,
+    34
+   ]
+  },
+  {
+   "id": "glass-tree",
+   "options": {
+    "light": "false: no light"
+   },
+   "say": "A small tree under a glass tube with a ring of light, for places without sun.",
+   "size": [
+    8,
+    13,
+    8
+   ]
+  },
+  {
+   "id": "ground-lantern",
+   "options": {
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "s": "size (1)",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A lantern that stands on the ground, a step or a table.",
+   "size": [
+    1.6,
+    2.4,
+    1.6
+   ]
+  },
+  {
+   "id": "grow-box",
+   "options": {
+    "light": "false: no light"
+   },
+   "say": "A white box with rows of green under a lamp.",
+   "size": [
+    9,
+    6.4,
+    4
+   ]
+  },
+  {
+   "id": "hall",
+   "options": {
+    "ceiling": "\"glass\": a roof of glass, false: open above",
+    "d": "depth inside (32)",
+    "doors": "sides with an opening: { \"front\", \"left\" } or { { \"front\", at = 8 } }",
+    "glow": "look of the lamps (glow; danger for an alarm)",
+    "h": "height inside (16)",
+    "light": "brightness of the lamps (1.4)",
+    "tile": "size of a floor plate (8)",
+    "w": "width inside (40)",
+    "windows": "sides with a long window to the stars"
+   },
+   "say": "A large room of a station: plates, ribs, stripes, light panels, openings and windows where you say.",
+   "size": [
+    42,
+    18,
+    34
+   ]
+  },
+  {
+   "id": "hay",
+   "options": {
+    "n": "1 or 2"
+   },
+   "say": "Two bales of hay, one across the other.",
+   "size": [
+    7,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "hedge",
+   "options": {
+    "high": "height (3.6)",
+    "wide": "width (2.4)"
+   },
+   "say": "A cut hedge along points.",
+   "size": [
+    20,
+    4,
+    2.4
+   ]
+  },
+  {
+   "id": "holo-table",
+   "options": {
+    "r": "radius (5)"
+   },
+   "say": "A round table with a slowly turning planet of light (tag Spin).",
+   "size": [
+    11,
+    9,
+    11
+   ]
+  },
+  {
+   "id": "hook-lantern",
+   "options": {
+    "high": "height (9)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A leaning post with a lantern, for paths through a wood.",
+   "size": [
+    5,
+    10,
+    2.7
+   ]
+  },
+  {
+   "id": "hydrant",
+   "options": {},
+   "say": "A fire hydrant.",
+   "size": [
+    2,
+    3.4,
+    2
+   ]
+  },
+  {
+   "id": "inn",
+   "options": {
+    "light": "false: lanterns without light",
+    "nail": "true: one giant bent nail through the roof",
+    "text": "the name on the signs"
+   },
+   "say": "A broad inn with a cross gable on posts, an open porch with lanterns, a terrace and its name on two signs.",
+   "size": [
+    41,
+    51,
+    42
+   ]
+  },
+  {
+   "id": "inn-table",
+   "options": {
+    "stools": "turns of the stools { 20, 150, 265 }"
+   },
+   "say": "A round table with stools, two mugs and a candle.",
+   "size": [
+    10,
+    4.4,
+    10
+   ]
+  },
+  {
+   "id": "iron-lantern",
+   "options": {
+    "double": "true: an arm on both sides",
+    "high": "height (10.6)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A hewn post in a stone foot with a large hanging lantern, for old towns.",
+   "size": [
+    5,
+    11,
+    2.7
+   ]
+  },
+  {
+   "id": "keep",
+   "options": {
+    "high": "height of the main tower (48)",
+    "roof": "look of the roofs"
+   },
+   "say": "A castle keep on a rise: a tall tower, two lower ones, a hall between them, banners and lit windows. A landmark.",
+   "size": [
+    50,
+    84,
+    40
+   ]
+  },
+  {
+   "id": "knight-castle",
+   "options": {
+    "bow": "how far the head is bowed (9 degrees)",
+    "eyes": "look of the eyes (flame)",
+    "knight": "false: a great tower stands in the yard instead"
+   },
+   "say": "A castle for a hill top: ring wall, four towers, a gate, and a giant stone knight who stands in the yard.",
+   "size": [
+    77,
+    102,
+    51
+   ]
+  },
+  {
+   "id": "ladder",
+   "options": {
+    "high": "length (10)",
+    "lean": "degrees (16)"
+   },
+   "say": "A wooden ladder that leans.",
+   "size": [
+    2.6,
+    10,
+    4
+   ]
+  },
+  {
+   "id": "lantern-tree",
+   "options": {
+    "door": "false: no door",
+    "high": "height of the trunk (46)",
+    "lanterns": "how many (15)",
+    "leaf": "look of the leaves (leaf)"
+   },
+   "say": "A giant hollow tree with a door, lit windows and lanterns in its branches. The landmark of a dark wood.",
+   "size": [
+    58,
+    92,
+    58
+   ]
+  },
+  {
+   "id": "lava",
+   "options": {
+    "d": "depth (12)",
+    "light": "false: no light",
+    "w": "width (12)"
+   },
+   "say": "A field that costs a life: glowing, with a dark rim (tag Kill).",
+   "size": [
+    14,
+    1,
+    14
+   ]
+  },
+  {
+   "id": "lavender",
+   "options": {
+    "look": "look of the flowers (a soft violet)",
+    "n": "how many spikes (5)"
+   },
+   "say": "A few tall flower spikes in violet with grass at their foot.",
+   "size": [
+    2,
+    3.4,
+    2
+   ]
+  },
+  {
+   "id": "light-bar",
+   "options": {
+    "high": "height (7)",
+    "light": "brightness",
+    "look": "look of the light (glow)",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A clean floor lamp: a white foot with a tall bar of light.",
+   "size": [
+    1.8,
+    8,
+    1.8
+   ]
+  },
+  {
+   "id": "light-ring",
+   "options": {
+    "lights": "how many of its pieces throw light (8)",
+    "look": "look of the light (glow)",
+    "n": "pieces (20)",
+    "r": "radius (24)",
+    "range": "how far (42)"
+   },
+   "say": "A large ring of light that hangs under a ceiling. Give y.",
+   "size": [
+    48,
+    3,
+    48
+   ]
+  },
+  {
+   "id": "lighthouse",
+   "options": {
+    "high": "height of the tower (46)",
+    "house": "false: no small house beside it",
+    "stripe": "look of the stripes (accent)"
+   },
+   "say": "A white and red lighthouse on a stone foot, with a gallery and a light that turns (tag Spin on Beam). The landmark of every coast.",
+   "size": [
+    24,
+    70,
+    24
+   ]
+  },
+  {
+   "id": "lily-pads",
+   "options": {},
+   "say": "Lily pads with a flower, to lie on water: give y.",
+   "size": [
+    8,
+    0.6,
+    8
+   ]
+  },
+  {
+   "id": "loaf",
+   "options": {
+    "kind": "round, long, stick or bun (long)"
+   },
+   "say": "One loaf of bread with cuts in its crust.",
+   "size": [
+    2.2,
+    1.1,
+    1.6
+   ]
+  },
+  {
+   "id": "log-seat",
+   "options": {},
+   "say": "A fallen log to sit on.",
+   "size": [
+    7,
+    1.8,
+    2
+   ]
+  },
+  {
+   "id": "low-bush",
+   "options": {
+    "leaf": "look (leaf)"
+   },
+   "say": "A low bush of three clumps.",
+   "size": [
+    6,
+    4,
+    6
+   ]
+  },
+  {
+   "id": "low-tree",
+   "options": {
+    "high": "whole height (21)",
+    "leaf": "leaf, leaf2 or leaf3 (leaf)"
+   },
+   "say": "The leaf tree of a village, now and then in another tone.",
+   "size": [
+    18,
+    21,
+    18
+   ]
+  },
+  {
+   "id": "low-wall",
+   "options": {
+    "look": "look (wall)",
+    "plants": "true: a trough with plants on top",
+    "stripe": "true: a line of colour",
+    "w": "width (12)"
+   },
+   "say": "A chest high wall with a round top that leads the way; with plants in it, if you like.",
+   "size": [
+    12,
+    3.6,
+    2.4
+   ]
+  },
+  {
+   "id": "mist",
+   "options": {
+    "color": "hex colour",
+    "rate": "puffs per second (5)",
+    "thick": "0 to 1, how dense (0.3)",
+    "w": "width (70)"
+   },
+   "say": "Low fog that creeps over the ground.",
+   "size": [
+    70,
+    5,
+    70
+   ]
+  },
+  {
+   "id": "module",
+   "options": {
+    "d": "depth (20)",
+    "kind": "bunks, lab or empty (bunks)",
+    "text": "name over the door",
+    "w": "width (24)"
+   },
+   "say": "A small station room with a sliding door, a bunk, a desk and a window: the house of a station.",
+   "size": [
+    28,
+    15,
+    24
+   ]
+  },
+  {
+   "id": "mover",
+   "options": {
+    "d": "depth (10)",
+    "look": "look of the top (accent)",
+    "thick": "thickness (2)",
+    "time": "seconds for one way (3)",
+    "to": "{ x, y, z } relative to its start ({ 24, 0, 0 })",
+    "w": "width (10)"
+   },
+   "say": "A platform that moves to a second place and back (tag Mover, attributes To and Time).",
+   "size": [
+    12,
+    2,
+    12
+   ]
+  },
+  {
+   "id": "mushrooms",
+   "options": {
+    "glow": "false: plain red ones",
+    "light": "true: they light the ground"
+   },
+   "say": "Mushrooms, the large one glows a little.",
+   "size": [
+    4,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "neon-sign",
+   "options": {
+    "both": "true: letters on both sides",
+    "color": "colour of the letters",
+    "font": "another font",
+    "h": "height (3.6)",
+    "light": "brightness of its light, false = none",
+    "look": "glow or glow2 (glow)",
+    "text": "the words",
+    "w": "width (12)"
+   },
+   "say": "A sign with glowing letters and a glowing edge; hang it with y, the wall is behind it.",
+   "size": [
+    12,
+    4,
+    1
+   ]
+  },
+  {
+   "id": "net-rack",
+   "options": {},
+   "say": "Nets that dry on a wooden rack, with floats.",
+   "size": [
+    11,
+    7,
+    3
+   ]
+  },
+  {
+   "id": "notice-board",
+   "options": {
+    "text": "the title (NEWS)"
+   },
+   "say": "A roofed board with pinned notes, for quests and news.",
+   "size": [
+    9,
+    9.5,
+    2.4
+   ]
+  },
+  {
+   "id": "old-tree",
+   "options": {
+    "clumps": "clumps in the crown (10)",
+    "leaf": "look of the leaves (leaf)"
+   },
+   "say": "A broad old tree: a bent trunk with roots, branches that reach out, a crown in layers one can stand under.",
+   "size": [
+    28,
+    28,
+    28
+   ]
+  },
+  {
+   "id": "pack-tower",
+   "options": {},
+   "say": "A slim timber tower as high as a door, with four slits, bent nails all over and two red straps to carry it on the back.",
+   "size": [
+    7,
+    11,
+    7
+   ]
+  },
+  {
+   "id": "palisade",
+   "options": {
+    "high": "height (9)"
+   },
+   "say": "Pointed logs side by side along points.",
+   "size": [
+    20,
+    11,
+    1.4
+   ]
+  },
+  {
+   "id": "palm",
+   "options": {
+    "high": "length of the trunk (15)",
+    "lean": "degrees at the top (28)"
+   },
+   "say": "A palm that leans over the beach.",
+   "size": [
+    16,
+    19,
+    16
+   ]
+  },
+  {
+   "id": "panel-wall",
+   "options": {
+    "glass": "true: a long window",
+    "high": "height (10)"
+   },
+   "say": "A free wall of station panels along points.",
+   "size": [
+    24,
+    10,
+    1.4
+   ]
+  },
+  {
+   "id": "pennants",
+   "options": {
+    "colours": "looks { \"cloth\", \"cloth2\", \"accent2\" }",
+    "from": "{ x, y, z }",
+    "n": "how many flags (one for 2.7 studs)",
+    "sag": "how deep it hangs (3)",
+    "to": "{ x, y, z }"
+   },
+   "say": "Pointed flags in three colours on a rope between two places.",
+   "size": [
+    21,
+    5.4,
+    2
+   ]
+  },
+  {
+   "id": "person",
+   "options": {
+    "beard": "true for a beard",
+    "body": "soft or softer (any)",
+    "face": "none: no face",
+    "hair": "short, long, bun or none (any)",
+    "hat": "none, cap, straw, wool, band or helmet (any)",
+    "item": "staff, lantern, box, rod, broom, mug, tablet or none",
+    "job": "apron, robe, vest, suit or none",
+    "pose": "stand, wave, hips, point, hold, sit, talk, work, carry or walk (stand)",
+    "shirt": "look of the shirt (shirt)",
+    "stone": ""
+   },
+   "say": "A person with own clothes, hair and hat, standing in a pose.",
+   "size": [
+    4,
+    6,
+    2
+   ]
+  },
+  {
+   "id": "pillar",
+   "options": {
+    "high": "height (24)",
+    "look": "look (accent)",
+    "stripes": "false: one colour",
+    "w": "width (8)"
+   },
+   "say": "A tall block column whose top is a platform, for towers and gaps.",
+   "size": [
+    8,
+    30,
+    8
+   ]
+  },
+  {
+   "id": "pine",
+   "options": {
+    "high": "whole height (27)",
+    "leaf": "look (leaf-)",
+    "tiers": "how many skirts (4)"
+   },
+   "say": "A fir with four or five skirts.",
+   "size": [
+    13,
+    27,
+    13
+   ]
+  },
+  {
+   "id": "pipes",
+   "options": {
+    "w": "length (12)"
+   },
+   "say": "Pipes with rings and a valve for the foot of a wall.",
+   "size": [
+    12,
+    6,
+    2
+   ]
+  },
+  {
+   "id": "planet",
+   "options": {
+    "angle": "direction in degrees, 0 = +z (200)",
+    "look": "colour (accent2)",
+    "r": "distance (820)",
+    "s": "diameter (430)",
+    "up": "height of its middle (90)"
+   },
+   "say": "A large planet with a ring and a small moon in the black outside.",
+   "size": [
+    700,
+    700,
+    700
+   ]
+  },
+  {
+   "id": "planter",
+   "options": {
+    "w": "width (8.6)"
+   },
+   "say": "A long box with bushes and flowers for streets and squares.",
+   "size": [
+    9,
+    3.6,
+    3.4
+   ]
+  },
+  {
+   "id": "platform",
+   "options": {
+    "base": "true: a cone of rock below it",
+    "d": "depth (10)",
+    "look": "look of the top (accent)",
+    "round": "true: a disc",
+    "studs": "false: smooth",
+    "thick": "thickness (2)",
+    "w": "width (10)"
+   },
+   "say": "A platform to jump on, with a darker body below and studs.",
+   "size": [
+    10,
+    2,
+    10
+   ]
+  },
+  {
+   "id": "porch-cottage",
+   "options": {
+    "chimney": "false for none",
+    "d": "depth (16)",
+    "rise": "height of the roof (12.5)",
+    "w": "width (20)"
+   },
+   "say": "A low cottage with its eaves to the street and one gable over a round door.",
+   "size": [
+    25,
+    29,
+    28
+   ]
+  },
+  {
+   "id": "post-lantern",
+   "options": {
+    "double": "true: an arm on both sides",
+    "high": "height (9.6)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A thick wooden post with an arm and a hanging lantern.",
+   "size": [
+    5,
+    10,
+    2.7
+   ]
+  },
+  {
+   "id": "potling",
+   "options": {
+    "loaf": "true: carries a loaf",
+    "look": "turn of the head",
+    "pose": "stand or run"
+   },
+   "say": "A small round guest with a pot over the brow, a napkin and a wooden spoon.",
+   "size": [
+    3,
+    4.8,
+    2.4
+   ]
+  },
+  {
+   "id": "pots",
+   "options": {},
+   "say": "Three clay pots with plants.",
+   "size": [
+    5,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "puddle",
+   "options": {
+    "s": "size (8)"
+   },
+   "say": "A wet spot that mirrors the lights.",
+   "size": [
+    9,
+    0.1,
+    6
+   ]
+  },
+  {
+   "id": "pumpkin",
+   "options": {},
+   "say": "A pumpkin with ribs and a bent stalk.",
+   "size": [
+    2,
+    1.7,
+    2
+   ]
+  },
+  {
+   "id": "pumpkin-cart",
+   "options": {
+    "load": "pumpkins or none"
+   },
+   "say": "A handcart full of pumpkins.",
+   "size": [
+    7,
+    6,
+    12
+   ]
+  },
+  {
+   "id": "pumpkin-patch",
+   "options": {},
+   "say": "Three rows of pumpkins of all sizes in dark soil, with a scarecrow that wears one as its head.",
+   "size": [
+    25,
+    7,
+    14
+   ]
+  },
+  {
+   "id": "reactor",
+   "options": {
+    "high": "height of the column (30)",
+    "look": "look of the light (flame)",
+    "rail": "false: no rail"
+   },
+   "say": "The heart of a station: a column of light in glass, rings that turn, cables and a rail around it. A landmark; needs a room 34 high or open space.",
+   "size": [
+    30,
+    36,
+    30
+   ]
+  },
+  {
+   "id": "reeds",
+   "options": {},
+   "say": "Reeds for the edge of water.",
+   "size": [
+    5,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "ring-roof",
+   "options": {
+    "glass": "false: no glass over the opening",
+    "inner": "radius of the opening (24)",
+    "look": "look (ceiling)",
+    "n": "sides (20)",
+    "r": "radius at the walls (52)",
+    "up": "how much it climbs (12)"
+   },
+   "say": "A roof that climbs from a ring of walls to a smaller ring, with ribs; the middle stays open to the stars. Give y of the wall heads.",
+   "size": [
+    108,
+    14,
+    108
+   ]
+  },
+  {
+   "id": "ring-wall",
+   "options": {
+    "from": "first angle (0)",
+    "high": "height (24)",
+    "look": "look of the shells (wall)",
+    "r": "radius (110)",
+    "to": "last angle (360)",
+    "windows": "every how many shells one is a window (3, 0 = none)"
+   },
+   "say": "A round wall of large white shells with a band of light in its head and windows to the stars: closes a deck on all sides.",
+   "size": [
+    230,
+    26,
+    230
+   ]
+  },
+  {
+   "id": "rock",
+   "options": {
+    "moss": "true: moss on top",
+    "s": "size (4)"
+   },
+   "say": "A rock with a smaller one beside it, moss on top when it is damp.",
+   "size": [
+    7,
+    4,
+    6
+   ]
+  },
+  {
+   "id": "rock-spire",
+   "options": {
+    "high": "height (32)"
+   },
+   "say": "A tall leaning rock needle, good at the edge of a view.",
+   "size": [
+    12,
+    34,
+    12
+   ]
+  },
+  {
+   "id": "round-tower",
+   "options": {
+    "cap": "height of the roof (16); false for teeth",
+    "corners": "corners (8)",
+    "flag": "true for a pennant",
+    "high": "height of the wall (24)",
+    "plain": "true: fewer parts",
+    "r": "radius (6)"
+   },
+   "say": "A round tower of stone with a crown of corbels and a cone of tiles.",
+   "size": [
+    18,
+    45,
+    18
+   ]
+  },
+  {
+   "id": "round-tree",
+   "options": {
+    "high": "whole height (24)",
+    "leaf": "look of the leaves (leaf)"
+   },
+   "say": "A leaf tree with a broad crown of soft clumps on a thick trunk.",
+   "size": [
+    21,
+    24,
+    21
+   ]
+  },
+  {
+   "id": "rover",
+   "options": {
+    "look": "look of the body (wall)"
+   },
+   "say": "A small rover with six wheels, a round cabin and a dish.",
+   "size": [
+    6.4,
+    7,
+    9
+   ]
+  },
+  {
+   "id": "rug",
+   "options": {
+    "d": "depth (7)",
+    "w": "width (10)"
+   },
+   "say": "A rug with a border.",
+   "size": [
+    10,
+    0.2,
+    7
+   ]
+  },
+  {
+   "id": "ruin",
+   "options": {
+    "columns": "how many (7)",
+    "glow": "true: a stone in the middle glows"
+   },
+   "say": "What is left of a small temple: a floor, broken pillars, a wall with a window, fallen stones, moss.",
+   "size": [
+    30,
+    16,
+    26
+   ]
+  },
+  {
+   "id": "sacks",
+   "options": {},
+   "say": "Three full sacks that lean on each other.",
+   "size": [
+    5,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "sailboat",
+   "options": {
+    "level": "level of the water",
+    "light": "false: no lamp",
+    "look": "look of the hull (accent2)",
+    "sail": "false: the sail is rolled up"
+   },
+   "say": "A fishing boat with a mast, a sail, a cabin and nets.",
+   "size": [
+    9,
+    27,
+    26
+   ]
+  },
+  {
+   "id": "scarecrow",
+   "options": {},
+   "say": "A scarecrow with a straw hat for a field.",
+   "size": [
+    7,
+    9,
+    2
+   ]
+  },
+  {
+   "id": "scooter",
+   "options": {
+    "box": "false: no box on the back",
+    "look": "colour (accent2)"
+   },
+   "say": "A small scooter on its stand, with a box on the back.",
+   "size": [
+    2.4,
+    4.6,
+    6.6
+   ]
+  },
+  {
+   "id": "service-bot",
+   "options": {
+    "look": "look of the body (wall)",
+    "tray": "true: a tray with two cups"
+   },
+   "say": "A round little robot that carries a tray or sweeps the deck.",
+   "size": [
+    2.6,
+    4,
+    2.6
+   ]
+  },
+  {
+   "id": "sheep",
+   "options": {
+    "graze": "true or false: the head in the grass (every second one)",
+    "wool": "look of the wool (white)"
+   },
+   "say": "A round woolly sheep with a dark head.",
+   "size": [
+    2.6,
+    3.7,
+    4.6
+   ]
+  },
+  {
+   "id": "shelf",
+   "options": {
+    "goods": "books, jars or tools (books)"
+   },
+   "say": "A shelf 6 wide and 9 high, full of books, jars and boxes.",
+   "size": [
+    6,
+    9,
+    2
+   ]
+  },
+  {
+   "id": "shell-bay",
+   "options": {
+    "deep": "depth of the room (12)",
+    "h": "height (14)",
+    "kind": "workshop, hydro, medical or supply (workshop)",
+    "last": "true: a rib at the right edge too",
+    "light": "true: the band throws light",
+    "look": "look of the shell (wall)",
+    "ribs": "false: no rib at its left edge",
+    "text": "the name above",
+    "w": "width (16)"
+   },
+   "say": "A wall part with a wide opening and a room behind it, 12 studs deep: a workshop with a rover, a garden, beds of a doctor, or shelves.",
+   "size": [
+    16,
+    14,
+    18
+   ]
+  },
+  {
+   "id": "shell-corner",
+   "options": {
+    "h": "height (14)",
+    "look": "look of the shell (wall)",
+    "r": "radius (8)"
+   },
+   "say": "An inner corner of 90 degrees as a soft round, 8 studs to each side. Its two ends meet shell-wall parts.",
+   "size": [
+    9,
+    14,
+    9
+   ]
+  },
+  {
+   "id": "shell-door",
+   "options": {
+    "accent": "look of the stripe (accent)",
+    "h": "height (14)",
+    "last": "true: a rib at the right edge too",
+    "light": "true: the band throws light",
+    "look": "look of the shell (wall)",
+    "open": "0 shut to 1 open (0)",
+    "ribs": "false: no rib at its left edge",
+    "text": "the name above the door",
+    "w": "width (16)"
+   },
+   "say": "A wall part with a sliding door in a thick frame with round corners, and a name above it.",
+   "size": [
+    16,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "shell-pillar",
+   "options": {
+    "h": "height (20)",
+    "light": "true: the line throws light",
+    "look": "look (wall)",
+    "r": "radius (1.6)"
+   },
+   "say": "A round pillar that grows out of the floor and opens into the ceiling, with a line of light.",
+   "size": [
+    7,
+    20,
+    7
+   ]
+  },
+  {
+   "id": "shell-wall",
+   "options": {
+    "h": "height (14)",
+    "kind": "panel, screen, vent, lockers or stripe (panel)",
+    "last": "true: a rib at the right edge too",
+    "light": "true: the band throws light",
+    "look": "look of the shell (wall)",
+    "ribs": "false: no rib at its left edge",
+    "text": "words on the screen",
+    "w": "width (16)"
+   },
+   "say": "A wall part of a station with a curved foot and an overhanging head. With a panel, a screen, a vent, a locker or a hose on it.",
+   "size": [
+    16,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "shell-window",
+   "options": {
+    "glass": "false: no pane",
+    "h": "height (14)",
+    "last": "true: a rib at the right edge too",
+    "light": "true: the band throws light",
+    "look": "look of the shell (wall)",
+    "ribs": "false: no rib at its left edge",
+    "w": "width (16)"
+   },
+   "say": "A wall part with a large window with round corners.",
+   "size": [
+    16,
+    14,
+    5
+   ]
+  },
+  {
+   "id": "shop",
+   "options": {
+    "chimney": "false: none",
+    "color": "colour of the letters",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "goods": "what stands outside: fruit, fish, potions, bread, toys",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "roof": "look of the roof",
+    "text": "a name on a board",
+    "w": "width"
+   },
+   "say": "A shop with a wide window, a striped awning, a name and a furnished inside.",
+   "size": [
+    26,
+    20,
+    22
+   ]
+  },
+  {
+   "id": "show-stage",
+   "options": {
+    "look": "first light colour (glow)",
+    "look2": "second light colour (glow2)",
+    "text": "words on the screen (TONIGHT)"
+   },
+   "say": "A stage 46 wide with a roof of beams, coloured lights, a screen, curtains and loudspeakers.",
+   "size": [
+    56,
+    34,
+    28
+   ]
+  },
+  {
+   "id": "shuttle",
+   "options": {
+    "look": "colour of the stripes (accent)"
+   },
+   "say": "A small space ship on its legs with an open ramp.",
+   "size": [
+    26,
+    13,
+    34
+   ]
+  },
+  {
+   "id": "sign",
+   "options": {
+    "board": "look of the board",
+    "both": "true: text on both sides",
+    "color": "colour of the letters",
+    "font": "another font",
+    "glow": "brightness of glowing letters",
+    "h": "height of the board (3)",
+    "high": "underside of the board (3.4)",
+    "text": "the words",
+    "w": "width of the board (8)"
+   },
+   "say": "A board with real text on two posts.",
+   "size": [
+    9,
+    7,
+    1
+   ]
+  },
+  {
+   "id": "sign-tower",
+   "options": {
+    "high": "height (118)",
+    "screen": "words on the screen",
+    "text": "the words of the sign (MOTHLIGHT)"
+   },
+   "say": "A slim tower with a giant tall sign, rings of light and a screen: the landmark of a city at night.",
+   "size": [
+    34,
+    150,
+    34
+   ]
+  },
+  {
+   "id": "signpost",
+   "options": {
+    "boards": "a list of { text, turn } instead",
+    "to": "a list of { text, x, z }: where each board points"
+   },
+   "say": "A post with arrow boards that point to places; the boards turn to the places by themselves.",
+   "size": [
+    7,
+    10,
+    7
+   ]
+  },
+  {
+   "id": "sky-lanterns",
+   "options": {
+    "high": "highest (110)",
+    "low": "lowest height (26)",
+    "n": "how many (24)",
+    "r": "radius of the cloud (90)"
+   },
+   "say": "Paper lanterns that float up into the night.",
+   "size": [
+    200,
+    120,
+    200
+   ]
+  },
+  {
+   "id": "slate",
+   "options": {
+    "text": "what stands on it"
+   },
+   "say": "A slate with chalk letters that leans on its stand.",
+   "size": [
+    3.5,
+    4.2,
+    2.6
+   ]
+  },
+  {
+   "id": "slide",
+   "options": {
+    "high": "height (15)",
+    "look": "colour of the slide (accent)"
+   },
+   "say": "A straight toy slide with a ladder at the back.",
+   "size": [
+    9,
+    18,
+    34
+   ]
+  },
+  {
+   "id": "space-door",
+   "options": {
+    "look": "colour of the halves (door)",
+    "open": "0 to 1: how far open (0.75)",
+    "outside": "true: the words only on the front",
+    "text": "words over the door"
+   },
+   "say": "A sliding door of two halves in a thick frame, 12 wide and 11 high; the halves have the tag Door.",
+   "size": [
+    15,
+    13,
+    3
+   ]
+  },
+  {
+   "id": "spinner",
+   "options": {
+    "floor": "false: only the bar",
+    "kill": "true: touching the bar costs a life",
+    "look": "look of the floor (accent)",
+    "r": "radius (11)",
+    "speed": "turns per minute (12)"
+   },
+   "say": "A bar that turns over a round floor and sweeps players off (tag Spin on Arm, Kill on the bar when kill = true).",
+   "size": [
+    22,
+    6,
+    22
+   ]
+  },
+  {
+   "id": "stairs",
+   "options": {
+    "deep": "depth of a step (1.5)",
+    "high": "studs to climb (8)",
+    "look": "look (stone)",
+    "up": "height of a step (0.8)",
+    "wide": "width (10)"
+   },
+   "say": "Outdoor stairs with side walls: climbs away from the visitor.",
+   "size": [
+    12,
+    10,
+    16
+   ]
+  },
+  {
+   "id": "stall",
+   "options": {
+    "goods": "fruit, fish, potions, bread or toys (fruit)",
+    "light": "true: a lamp under the roof",
+    "text": "name on the board"
+   },
+   "say": "A market stall with a striped roof, full crates, shelves and a name.",
+   "size": [
+    15,
+    14,
+    11
+   ]
+  },
+  {
+   "id": "statue",
+   "options": {
+    "look": "look (stone)",
+    "pose": "pose of the figure: wave, hold, point or stand",
+    "s": "size of the figure (2)",
+    "text": "words on the plate"
+   },
+   "say": "A stone figure on a high foot, with a plate to read.",
+   "size": [
+    10,
+    20,
+    10
+   ]
+  },
+  {
+   "id": "stone-knight",
+   "options": {
+    "bow": "how far the head is bowed (9 degrees)",
+    "eyes": "look of the eyes (flame)"
+   },
+   "say": "A knight as high as six houses, made of the same drums, corner stones and tiled roofs as a castle. He leans on his sword and looks down with two eyes like embers; four empty hooks hang on his belt.",
+   "size": [
+    63,
+    101,
+    41
+   ]
+  },
+  {
+   "id": "stone-wall",
+   "options": {
+    "high": "height (3)"
+   },
+   "say": "A low wall of field stones along points, a knee to a hip high.",
+   "size": [
+    20,
+    3.4,
+    2
+   ]
+  },
+  {
+   "id": "stove",
+   "options": {
+    "light": "false: no light"
+   },
+   "say": "An open hearth of stone with a fire and a pot.",
+   "size": [
+    7,
+    9,
+    4
+   ]
+  },
+  {
+   "id": "street-gate",
+   "options": {
+    "high": "height of the lower edge of the board (13)",
+    "light": "false: no lamp",
+    "look": "neon colour: glow or glow2 (glow)",
+    "text": "the words (NIGHT MARKET)",
+    "w": "studs between the posts (27)"
+   },
+   "say": "A gate over a street: two posts, a board with a frame of small bulbs and letters of light. Give w for the street.",
+   "size": [
+    30,
+    24,
+    3
+   ]
+  },
+  {
+   "id": "street-lamp",
+   "options": {
+    "arm": "length of the arm (5)",
+    "high": "height (17)",
+    "light": "brightness",
+    "look": "look of the light (window)",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A modern street lamp with a long arm; the light falls down in a pool.",
+   "size": [
+    7,
+    18,
+    1.4
+   ]
+  },
+  {
+   "id": "street-tree",
+   "options": {
+    "leaf": "look (leaf3)",
+    "light": "false: no light"
+   },
+   "say": "A small tree in an iron grate, lit from below.",
+   "size": [
+    13,
+    17,
+    13
+   ]
+  },
+  {
+   "id": "string-lights",
+   "options": {
+    "from": "{ x, y, z }",
+    "gap": "studs between bulbs (3)",
+    "lanterns": "true: paper lanterns instead of bulbs",
+    "light": "brightness",
+    "look": "look of the bulbs (glow)",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "sag": "how deep it hangs (2.4)",
+    "shadows": "true: throws shadows (costly)",
+    "to": "{ x, y, z }"
+   },
+   "say": "A cable with round bulbs between two points { x, y, z }.",
+   "size": [
+    20,
+    2,
+    1
+   ]
+  },
+  {
+   "id": "stump",
+   "options": {
+    "axe": "true: an axe sticks in it"
+   },
+   "say": "A tree stump with an axe in it or mushrooms at its foot.",
+   "size": [
+    4,
+    4,
+    4
+   ]
+  },
+  {
+   "id": "table",
+   "options": {
+    "chairs": "how many (2)",
+    "empty": "true: nothing on it",
+    "light": "true: the candle gives light",
+    "w": "width (8)"
+   },
+   "say": "A table with chairs, plates and a candle.",
+   "size": [
+    10,
+    4,
+    9
+   ]
+  },
+  {
+   "id": "tall-pine",
+   "options": {
+    "high": "whole height (62)",
+    "simple": "true: fewer parts, for the far rows"
+   },
+   "say": "A tall dark fir with a trunk wider than a body, bare below, for deep woods.",
+   "size": [
+    21,
+    66,
+    21
+   ]
+  },
+  {
+   "id": "tall-sign",
+   "options": {
+    "color": "colour of the letters",
+    "look": "glow or glow2 (glow2)",
+    "s": "size of a letter (3)",
+    "text": "the words"
+   },
+   "say": "A sign that sticks out of a wall with one letter below the other; give y for its top.",
+   "size": [
+    1,
+    24,
+    4
+   ]
+  },
+  {
+   "id": "tent",
+   "options": {
+    "cloth": "look of the cloth",
+    "light": "false: dark inside"
+   },
+   "say": "A cloth tent with an open front, ropes, a bed roll and a lamp inside.",
+   "size": [
+    10,
+    8,
+    11
+   ]
+  },
+  {
+   "id": "tiled-well",
+   "options": {},
+   "say": "A round well of hewn stones with a tiled roof, a winch and a bucket.",
+   "size": [
+    9,
+    11,
+    9
+   ]
+  },
+  {
+   "id": "timber-house",
+   "options": {
+    "chimney": "false: none",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "dormer": "false: none",
+    "floors": "1 or 2 upper floors (1)",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "roof": "look of the roof",
+    "sign": "text on a hanging sign",
+    "text": "a name on a board",
+    "w": "width"
+   },
+   "say": "A tall house: stone below, timber and plaster above that juts out, a steep roof with a dormer.",
+   "size": [
+    27,
+    39,
+    25
+   ]
+  },
+  {
+   "id": "torch",
+   "options": {
+    "high": "height (5.6)",
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A burning torch on a stake.",
+   "size": [
+    1.4,
+    7,
+    1.4
+   ]
+  },
+  {
+   "id": "tower",
+   "options": {
+    "door": "false: no door",
+    "flag": "true: a flag on top",
+    "high": "height of the stone (26)",
+    "roof": "look of the roof",
+    "top": "roof, teeth or none (roof)",
+    "wide": "width (13)"
+   },
+   "say": "An eight-sided stone tower with a pointed roof or battlements, slits and a door.",
+   "size": [
+    17,
+    46,
+    17
+   ]
+  },
+  {
+   "id": "tower-mill",
+   "options": {
+    "turn_sails": "degrees the sails are turned (17)"
+   },
+   "say": "A round windmill of plaster on a stone foot, with a tiled cap and four sails.",
+   "size": [
+    36,
+    47,
+    22
+   ]
+  },
+  {
+   "id": "toy-bush",
+   "options": {},
+   "say": "A toy bush: a round clump with a small one beside it and big flowers.",
+   "size": [
+    7,
+    4,
+    7
+   ]
+  },
+  {
+   "id": "toy-flowers",
+   "options": {},
+   "say": "Three big toy flowers.",
+   "size": [
+    4,
+    3,
+    3
+   ]
+  },
+  {
+   "id": "toy-hills",
+   "options": {
+    "clouds": "how many clouds (7)",
+    "floor": "false: no pale floor under the hills",
+    "from": "first angle (0)",
+    "gap": "{ angle, width }: leave this direction open",
+    "high": "height of the hills (90)",
+    "n": "how many in the first row",
+    "r": "distance of the first row (420)",
+    "to": "last angle (360)",
+    "y": "height of its foot"
+   },
+   "say": "Round green hills in two rows and solid clouds: the horizon of a toy world.",
+   "size": [
+    1200,
+    200,
+    1200
+   ]
+  },
+  {
+   "id": "toy-house",
+   "options": {
+    "chimney": "false: none",
+    "d": "depth",
+    "door": "open or shut (open when furnished)",
+    "inside": "false: no furniture, warm windows, fewer parts",
+    "roof": "look of the roof",
+    "text": "a name on a board",
+    "w": "width",
+    "wall": "wall or wall2 (one of both)"
+   },
+   "say": "A toy house with a steep roof in one colour, thick frames and round windows in the gables.",
+   "size": [
+    24,
+    27,
+    23
+   ]
+  },
+  {
+   "id": "toy-rock",
+   "options": {},
+   "say": "A toy rock with a small one beside it.",
+   "size": [
+    6,
+    4,
+    5
+   ]
+  },
+  {
+   "id": "toy-tree",
+   "options": {
+    "leaf": "leaf, leaf2 or leaf3"
+   },
+   "say": "A toy tree: a fat trunk and a crown like a cloud.",
+   "size": [
+    19,
+    22,
+    19
+   ]
+  },
+  {
+   "id": "toy-tree-tall",
+   "options": {
+    "leaf": "leaf or leaf2"
+   },
+   "say": "A toy fir of four bent skirts.",
+   "size": [
+    15,
+    27,
+    15
+   ]
+  },
+  {
+   "id": "traffic-light",
+   "options": {
+    "arm": "length of an arm over the road (0)",
+    "on": "red, yellow or green (green)"
+   },
+   "say": "A traffic light on a pole.",
+   "size": [
+    5,
+    14,
+    2
+   ]
+  },
+  {
+   "id": "trash",
+   "options": {
+    "bags": "how many bags (2)"
+   },
+   "say": "A trash can with bags beside it.",
+   "size": [
+    5,
+    4,
+    3
+   ]
+  },
+  {
+   "id": "treasure",
+   "options": {
+    "light": "false: no shine",
+    "shut": "true: closed"
+   },
+   "say": "An open chest full of gold that shines.",
+   "size": [
+    6,
+    5,
+    5
+   ]
+  },
+  {
+   "id": "tuft",
+   "options": {
+    "look": "look of the blades (leaf2+)"
+   },
+   "say": "A loose tuft of long grass.",
+   "size": [
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "vending",
+   "options": {
+    "light": "false: no light",
+    "look": "colour (accent2)",
+    "text": "the words (COLD)"
+   },
+   "say": "A vending machine that lights the wall.",
+   "size": [
+    4.4,
+    8,
+    3
+   ]
+  },
+  {
+   "id": "vines",
+   "options": {
+    "h": "height (9)",
+    "w": "width (6)"
+   },
+   "say": "Leaves that climb a wall: put them in front of it.",
+   "size": [
+    6,
+    9,
+    1
+   ]
+  },
+  {
+   "id": "wall-lantern",
+   "options": {
+    "light": "brightness",
+    "off": "true: no light",
+    "range": "reach in studs",
+    "shadows": "true: throws shadows (costly)"
+   },
+   "say": "A lantern on an iron arm for walls: give y, the wall is behind it.",
+   "size": [
+    1.6,
+    2.6,
+    2.6
+   ]
+  },
+  {
+   "id": "water-wheel",
+   "options": {
+    "level": "level of the water",
+    "r": "radius (7.6)"
+   },
+   "say": "A mill wheel for the side of a house at a river (tag Spin on Wheel).",
+   "size": [
+    5,
+    16,
+    16
+   ]
+  },
+  {
+   "id": "well",
+   "options": {},
+   "say": "A stone well with a roof, a rope and a bucket.",
+   "size": [
+    8,
+    11,
+    8
+   ]
+  },
+  {
+   "id": "windmill",
+   "options": {
+    "high": "height of the body (30)",
+    "roof": "look of the cap",
+    "speed": "turns per minute (4)"
+   },
+   "say": "A windmill with four sails that turn (tag Spin on the model Sails). A landmark for farms.",
+   "size": [
+    34,
+    54,
+    24
+   ]
+  },
+  {
+   "id": "wood-pile",
+   "options": {},
+   "say": "Cut logs in a neat stack between two posts.",
+   "size": [
+    9,
+    5,
+    4
+   ]
+  },
+  {
+   "id": "workbench",
+   "options": {},
+   "say": "A bench with a vice, tools on the wall board and shavings below.",
+   "size": [
+    9,
+    7.5,
+    4
+   ]
+  }
+ ],
+ "plans": [
+  {
+   "id": "arena",
+   "options": {
+    "backdrop": "false: no horizon",
+    "cover": "how many pieces of cover (8)",
+    "landmark": "what rises behind the far gate",
+    "r": "radius of the floor (44)",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "A round fighting ground with a wall, two rows of stone seats, four gates, banners, fires and cover in the middle.",
+   "size": [
+    170,
+    50,
+    200
+   ]
+  },
+  {
+   "id": "camp",
+   "options": {
+    "backdrop": "false: no horizon",
+    "cabin": "false: no cabin",
+    "lake": "true: a lake with a dock at the side",
+    "landmark": "id of the piece that stands highest",
+    "mist": "false: no fog on the ground",
+    "spawn": "false: no start here",
+    "tents": "how many tents (3)",
+    "views": "false: no cameras"
+   },
+   "say": "A clearing with a fire, tents and logs, closed by tall trees; lanterns lead to it, and the landmark stands behind the fire.",
+   "size": [
+    220,
+    90,
+    220
+   ]
+  },
+  {
+   "id": "city-corner",
+   "options": {
+    "backdrop": "false: no horizon",
+    "cars": "how many cars (5)",
+    "floors": "floors of the houses (3 to 7)",
+    "landmark": "id of the piece that stands highest",
+    "spawn": "false: no start here",
+    "views": "false: no cameras",
+    "wet": "false: no puddles"
+   },
+   "say": "A crossing between tall houses: shops with neon, a noodle stand, cars, traffic lights, puddles, and a sign tower at the end of the street.",
+   "size": [
+    260,
+    150,
+    300
+   ]
+  },
+  {
+   "id": "farm",
+   "options": {
+    "backdrop": "false: no horizon",
+    "inside": "false: no furnished house (cheaper)",
+    "landmark": "id of the piece that stands highest",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "A farm: barn, house and windmill around a yard, fields in every stage, a fence with sheep, a pond.",
+   "size": [
+    240,
+    60,
+    220
+   ]
+  },
+  {
+   "id": "harbour",
+   "options": {
+    "backdrop": "false: no horizon",
+    "houses": "how many houses at the quay (4)",
+    "inside": "false: no furnished houses (cheaper)",
+    "landmark": "id of the piece that stands highest",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "A small harbour: players arrive on the head of a long dock and see the quay with its houses and the lighthouse on the cliff.",
+   "size": [
+    260,
+    80,
+    250
+   ]
+  },
+  {
+   "id": "keep-square",
+   "options": {
+    "backdrop": "false: no horizon",
+    "climb": "false: no road up the hill",
+    "entry": "false: you lead the way in yourself",
+    "field": "false: no pumpkin patch",
+    "landmark": "another piece on the hill (knight-castle), or false",
+    "people": "false: nobody stands there",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "The market square below a giant stone knight: inn, bakery, stall with twenty loaves, a road up to his castle. Always the same place.",
+   "size": [
+    260,
+    118,
+    300
+   ]
+  },
+  {
+   "id": "main-street",
+   "options": {
+    "backdrop": "false: no horizon",
+    "bend": "how far it swings to the side (30)",
+    "floors": "floors of city blocks (4 to 7)",
+    "inside": "false: no furnished houses (cheaper)",
+    "landmark": "id of the piece that stands highest (village: false = you put it yourself)",
+    "long": "length of the street (170)",
+    "spawn": "false: no start here",
+    "views": "false: no cameras",
+    "width": "walking width (13)"
+   },
+   "say": "A street with a bend: houses on both sides, lamps, signs and small things, and the landmark at its end.",
+   "size": [
+    150,
+    80,
+    260
+   ]
+  },
+  {
+   "id": "night-lane",
+   "options": {
+    "backdrop": "false: no horizon",
+    "landmark": "id of the piece that stands highest",
+    "people": "false: nobody there",
+    "rain": "false: no steam",
+    "spawn": "false: no start here",
+    "text": "the words on the gate (NIGHT MARKET)",
+    "views": "false: no cameras",
+    "wet": "false: a dry street"
+   },
+   "say": "A wet square before the gate of a market lane: an open noodle bar, an arcade, shops with something in every window, lanterns, and a sign tower above the end.",
+   "size": [
+    170,
+    150,
+    280
+   ]
+  },
+  {
+   "id": "obby-tower",
+   "options": {
+    "backdrop": "false: no horizon",
+    "r": "radius of the spiral (24)",
+    "spawn": "false: no start here",
+    "steps": "how many platforms (26)",
+    "up": "studs that a normal step climbs (3)",
+    "views": "false: no cameras"
+   },
+   "say": "A tower of platforms that winds up around striped columns: checkpoints, a spinner, a mover, a belt, a cushion, the goal on top.",
+   "size": [
+    120,
+    120,
+    150
+   ]
+  },
+  {
+   "id": "orbit-garden",
+   "options": {
+    "alarm": "true: red lamps, for the second half of a round",
+    "backdrop": "false: no horizon",
+    "landmark": "id of the piece that stands highest",
+    "people": "false: nobody there",
+    "plain": "true: fewer rooms and people, for cheap phones",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "The round heart of a station: a gallery that looks down on a court with an old tree under a ring of light, large windows to a planet, and rooms all around in which people work.",
+   "size": [
+    140,
+    40,
+    140
+   ]
+  },
+  {
+   "id": "plaza",
+   "options": {
+    "backdrop": "false: no horizon",
+    "houses": "how many houses around it (6)",
+    "inside": "false: no furnished houses (cheaper)",
+    "landmark": "id of the piece that stands highest (village: false = you put it yourself)",
+    "r": "radius of the paved place (33)",
+    "spawn": "false: no start here",
+    "stalls": "how many stalls (2)",
+    "views": "false: no cameras",
+    "water": "true: a fountain at the foot of the landmark"
+   },
+   "say": "A round paved square with a landmark in the middle, houses that close it, lamps, benches and a way that leads in.",
+   "size": [
+    190,
+    70,
+    200
+   ]
+  },
+  {
+   "id": "stage",
+   "options": {
+    "backdrop": "false: no horizon",
+    "people": "how many people sit there (9)",
+    "rows": "rows of benches (4)",
+    "spawn": "false: no start here",
+    "text": "words on the screen",
+    "views": "false: no cameras"
+   },
+   "say": "A stage with a roof of beams, lights, a screen and loudspeakers, and an audience on curved rows of benches.",
+   "size": [
+    150,
+    44,
+    180
+   ]
+  },
+  {
+   "id": "station-ring",
+   "options": {
+    "alarm": "true: red lamps, for the second half of a round",
+    "backdrop": "false: no horizon",
+    "landmark": "id of the piece that stands highest",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "A space station: an airlock, a corridor, the hall with the reactor under a glass roof, and around it a greenhouse, a hangar with a shuttle and the bridge.",
+   "size": [
+    260,
+    40,
+    260
+   ]
+  },
+  {
+   "id": "village",
+   "options": {
+    "backdrop": "false: no horizon",
+    "climb": "false: you lead the way to the landmark yourself",
+    "entry": "false: you lead the way in yourself",
+    "field": "false: no fields and barn",
+    "houses": "how many houses (7)",
+    "inside": "false: no furnished houses (cheaper)",
+    "landmark": "id of the piece that stands highest (village: false = you put it yourself)",
+    "mirror": "true: left and right change places (hearth)",
+    "people": "false: nobody stands there (hearth)",
+    "r": "radius of the green (27)",
+    "spawn": "false: no start here",
+    "views": "false: no cameras"
+   },
+   "say": "Houses around a green with a well and an old tree; gardens, a field, a barn; the landmark on a rise behind it.",
+   "size": [
+    260,
+    90,
+    280
+   ]
+  }
+ ]
+}

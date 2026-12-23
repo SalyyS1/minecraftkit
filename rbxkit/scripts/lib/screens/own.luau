@@ -131,6 +131,7 @@ function Own.show(name: string)
 	if name == "hud" then
 		return
 	elseif sample.show and sample.show[name] then
+		Windows.asked() -- as if the player had pressed the button: UI.open in there opens
 		sample.show[name](UI)
 	else
 		Windows.asked()
