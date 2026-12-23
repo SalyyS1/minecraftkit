@@ -4,7 +4,7 @@ You need [Claude Code](https://claude.com/claude-code) or Codex, and [Node.js](h
 
 ## 1. Set it up once
 
-Open a terminal and run this one line:
+Open a terminal and run this one line. On Windows take the Command Prompt: press Start, type `cmd`, press Enter.
 
 ```bash
 npx minecraftkit
@@ -63,6 +63,8 @@ Everything stays in a normal folder on your computer. You can open, change or de
 ## If something goes wrong
 
 **The assistant does not know MCKit.** Close it, open it again and write "Use MCKit" in your message.
+
+**"Running scripts is disabled on this system".** That is PowerShell on a new Windows computer. Use the Command Prompt instead (press Start, type `cmd`), or type `npx.cmd minecraftkit`.
 
 **The setup stopped.** Run `npx minecraftkit` again; it continues where it can.
 

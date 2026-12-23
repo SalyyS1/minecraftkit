@@ -12,7 +12,7 @@ Bộ skill và công cụ giúp trợ lý AI như Claude Code và Codex làm map
 npx minecraftkit
 ```
 
-Chạy một dòng, một lần. Nó tự tìm Claude Code hoặc Codex, cài kit và tải thứ máy còn thiếu. Sau đó cứ nói với trợ lý:
+Chạy một dòng, một lần. Trên Windows, hãy gõ trong Command Prompt (bấm Start, gõ `cmd`): PowerShell trên máy mới thường chặn `npx`, nếu dùng PowerShell thì gõ `npx.cmd minecraftkit`. Nó tự tìm Claude Code hoặc Codex, cài kit và tải thứ máy còn thiếu. Sau đó cứ nói với trợ lý:
 
 ```text
 Dùng MCKit làm cho mình khu spawn đền cổ trong rừng cho server Minecraft. Cho mình xem ảnh trước nhé.

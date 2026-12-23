@@ -15,7 +15,7 @@ Skills and tools that help AI assistants such as Claude Code and Codex build Min
 npx minecraftkit
 ```
 
-One line, once. It finds Claude Code or Codex, installs the kit and gets what your computer is missing. Then talk to your assistant:
+One line, once. On Windows type it in the Command Prompt (press Start, type `cmd`): PowerShell blocks `npx` on a new computer, there `npx.cmd minecraftkit` works. It finds Claude Code or Codex, installs the kit and gets what your computer is missing. Then talk to your assistant:
 
 ```text
 Use MCKit and make me a jungle temple spawn for my Minecraft server. Show me pictures first.

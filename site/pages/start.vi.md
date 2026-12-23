@@ -4,7 +4,7 @@ Bạn cần [Claude Code](https://claude.com/claude-code) hoặc Codex, và [Nod
 
 ## 1. Cài một lần
 
-Mở cửa sổ lệnh và chạy đúng một dòng:
+Mở cửa sổ lệnh và chạy đúng một dòng. Trên Windows hãy dùng Command Prompt: bấm Start, gõ `cmd`, nhấn Enter.
 
 ```bash
 npx minecraftkit
@@ -63,6 +63,8 @@ Tất cả nằm trong một thư mục bình thường trên máy bạn. Mở r
 ## Khi gặp trục trặc
 
 **Trợ lý không biết MCKit là gì.** Đóng rồi mở lại, và viết "Dùng MCKit" trong câu của bạn.
+
+**Báo "running scripts is disabled on this system".** Đó là PowerShell trên máy Windows mới. Hãy dùng Command Prompt (bấm Start, gõ `cmd`), hoặc gõ `npx.cmd minecraftkit`.
 
 **Cài đang dở thì dừng.** Chạy lại `npx minecraftkit`, nó sẽ làm tiếp phần còn thiếu.
 
