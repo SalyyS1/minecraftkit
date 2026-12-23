@@ -1,6 +1,6 @@
 {
   "name": "minecraftkit",
-  "version": "14.2.2",
+  "version": "15.0.0",
   "description": "Secure CLI installer and doctor for MCKit.",
   "type": "module",
   "bin": {

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "minecraftkit",
-  "version": "14.2.2",
+  "version": "15.0.0",
   "research_date": "2026-07-15",
   "catalog": {
     "plugin_count": 10,
@@ -12,10 +12,10 @@
     "parse_errors": 0,
     "minecraft_domains": 16,
     "upstream_sources": 103,
-    "minecraft_versions": 901,
-    "latest_minecraft_release": "26.2",
-    "latest_minecraft_snapshot": "26.3-snapshot-3",
-    "profiled_minecraft_releases": 1
+    "minecraft_versions": 936,
+    "latest_minecraft_release": "26.4.1",
+    "latest_minecraft_snapshot": "26.4.1",
+    "profiled_minecraft_releases": 5
   },
   "plugins": [
     {
@@ -127,12 +127,12 @@
       "sha256": "5b1a938776a6640a88b8ee11915b913105331aba73e9947acd2738b44d431ec0"
     },
     "data/minecraft-version-catalog.json": {
-      "bytes": 323457,
-      "sha256": "de602ee1eef2c37d6d4055ab77b7fb3205843f1df978e31bdbeaabadfd2ee2a7"
+      "bytes": 339930,
+      "sha256": "0ee5ace96e3cf26ca31d7c7cf653ce17eca9c37f7a07cc781138197e0517ff0f"
     },
     "data/minecraft-release-capabilities.json": {
-      "bytes": 1336,
-      "sha256": "d2ea4a13149bb07641c7e5dcb6ae9fd92f7edb008a3b305eb9864a0b753522e5"
+      "bytes": 7133,
+      "sha256": "afab8f9de7e667323919216652671a3e9ca350c7928cbf8a75782aa0ff0d2236"
     },
     "data/github-source-catalog.json": {
       "bytes": 41854,
