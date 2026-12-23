@@ -176,7 +176,7 @@ class Page:
 <a class="skip" href="#main">{E(t['skip'])}</a>
 <header class="top"><a class="brand" href="index.html"><img src="{self.up}logo.webp" alt="" width="30" height="30">MCKit</a><nav aria-label="{E(t['menu'])}">{nav}</nav>{chooser}<a class="lang" href="{other}" hreflang="{other_lang}" data-lang="{other_lang}">{E(t['other'])}</a></header>
 {body}
-<footer><p>{E(t['footer'])}</p><p><a href="{REPO}">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="{REPO}/releases">Releases</a> <a href="{REPO}#license">{E(t['license'])}</a></p></footer>
+<footer><p>{E(t['footer'])}</p><p><a href="{REPO}">GitHub</a> <a href="https://www.npmjs.com/package/minecraftkit">npm</a> <a href="{REPO}/releases">Releases</a> <a href="{URL}roblox/{'vi/' if self.l == 'vi' else ''}">RBXKit (Roblox)</a> <a href="{REPO}#license">{E(t['license'])}</a></p></footer>
 <script type="application/json" id="words">{words}</script><script type="module" src="{self.up}site.js"></script>
 </body></html>
 """

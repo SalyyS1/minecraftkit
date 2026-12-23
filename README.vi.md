@@ -4,6 +4,8 @@
 
 Bộ skill và công cụ giúp trợ lý AI như Claude Code và Codex làm map, plugin, shader, resource pack và model Minecraft chạy được thật trong game. Tác giả: SalyVn / Salyyy. Trước đây dự án tên là MinecraftKit; repo, gói npm và lệnh cài vẫn mang tên `minecraftkit`.
 
+Muốn làm game Roblox? [RBXKit](rbxkit/README.vi.md) cũng nằm trong repo này, có [website riêng](https://salyys1.github.io/minecraftkit/roblox/vi/) và [cách cài riêng](https://salyys1.github.io/minecraftkit/roblox/vi/install/).
+
 [![Bốn đảo spawn quay trong Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/vi/map.html)
 
 ## Bắt đầu

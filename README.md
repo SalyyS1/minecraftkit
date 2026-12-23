@@ -7,6 +7,8 @@
 
 Skills and tools that help AI assistants such as Claude Code and Codex build Minecraft maps, plugins, shaders, packs and models that work in the game. By SalyVn / Salyyy. The project was called MinecraftKit before; the repository, the npm package and the install command are still named `minecraftkit`.
 
+Making a Roblox game instead? [RBXKit](rbxkit/README.md) lives in this repository too, with [its own website](https://salyys1.github.io/minecraftkit/roblox/) and [its own installation](https://salyys1.github.io/minecraftkit/roblox/install/).
+
 [![Four floating spawn islands filmed in Minecraft](site/media/map/spring-island.webp)](https://salyys1.github.io/minecraftkit/map.html)
 
 ## Start
