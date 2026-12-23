@@ -1,6 +1,6 @@
 ---
 name: mc-rpg
-description: "Design, build, balance and repair RPG content on a Minecraft server: classes, skills, combos, mana, cooldowns, damage formulas, levels, bosses and their fight rules, arena events, dungeons, quests, loot. Vietnamese: chia class, chiêu có hồi chiêu, cân bằng dame, phó bản, nhiệm vụ hằng ngày, đánh boss. As an own Paper plugin or as a Java addon to MMOItems, MMOCore, MythicMobs and ModelEngine. YAML files of those plugins, a skill that does not fire or an item that does not drop belong to mc-mythic; the body and animation of a creature belong to mc-model."
+description: "RPG rules for a Minecraft server: chia class, hồi chiêu, cân bằng dame, phó bản, boss nhiều giai đoạn. Skills, mana, levels, dungeons, quests, loot and balance as an own plugin or addon. MythicMobs files: mc-mythic. The body of a creature: mc-model."
 ---
 
 # Minecraft RPG

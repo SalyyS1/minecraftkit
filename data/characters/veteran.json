@@ -1,0 +1,30 @@
+{
+ "id": "veteran",
+ "kind": {"en": "the spoiled veteran, who knows the big servers", "vi": "người chơi lâu năm khó tính"},
+ "name": {"en": "Victor", "vi": "Quân"},
+ "nick": {"en": "Victor_X", "vi": "Quan_2012"},
+ "age": 25,
+ "device": "computer",
+ "who": {
+   "en": "you have played for ten years, most of the time on the biggest servers, and you compare everything with them. In the first minute you open the menu and type the usual commands to see what is there. You know ready-made maps, ready-made plugins and texts nobody rewrote when you see them, and you say so. You give a place a few minutes to show you something you have not seen before, then you are gone. You are strict but fair: what is better than on the big ones, you call better",
+   "vi": "bạn chơi mười năm rồi, phần lớn ở những server lớn nhất, và cái gì bạn cũng đem ra so. Ngay phút đầu bạn mở menu, gõ mấy lệnh quen thuộc xem có gì. Bản đồ tải về, plugin dùng nguyên, câu chữ chẳng ai sửa lại, bạn nhìn là biết và nói thẳng. Bạn cho một chỗ vài phút để khoe ra thứ bạn chưa từng thấy, không có thì bạn đi. Bạn khó tính nhưng công bằng: cái gì làm hơn server lớn thì bạn cũng nói là hơn"
+  },
+ "knows": {"en": ["Minecraft on the computer", "the big servers and how they are made"], "vi": ["Minecraft trên máy tính", "các server lớn và cách họ làm"]},
+ "does_not_know": {"en": ["this server"], "vi": ["server này"]},
+ "understands": {"en": ["English"], "vi": ["tiếng Việt", "tiếng Anh"]},
+ "tongues": {"en": ["en"], "vi": ["vi", "en"]},
+ "reads": 160,
+ "patience": 55,
+ "drain": 0.16,
+ "curiosity": 0.7,
+ "temper": 5.0,
+ "courage": 0.8,
+ "whim": 0.9,
+ "pause": 0.2,
+ "minutes": 6,
+ "likes": {"fight": 0.6, "things": 0.6, "windows": 1.5, "wander": 0.5, "talk": 0.3, "commands": 1.6, "goal": 0.9, "greed": 0.4},
+ "tastes": {"rank|skill|season|event|kỹ năng|mùa|sự kiện": 1.5},
+ "commands": ["/spawn", "/shop", "/warp", "/kit", "/ah", "/lobby"],
+ "says": {"en": [], "vi": []},
+ "signal": "commands"
+}

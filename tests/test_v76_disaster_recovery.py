@@ -52,6 +52,23 @@ class TestDisasterRecoveryPlanner(unittest.TestCase):
         self.assertIn("trap cleanup EXIT", payload["backup_script_sh"])
         self.assertIn("mcstage check-world", json.dumps(payload["restore_verification_drill"]))
 
+    def test_the_script_takes_the_worlds_that_are_there(self) -> None:
+        """Up to 1.21.11 Paper has folders beside world/, since 26.1 everything lies inside it: a folder that does not exist must not end the backup."""
+        import subprocess
+        import tempfile
+        script = self._call("mc_ops_plan_disaster_recovery", {"server_name": "Sky"})[0]["backup_script_sh"]
+        part = script[script.index("FOLDERS=()"):script.index("restic backup")]
+        with tempfile.TemporaryDirectory() as temp:
+            for form, folders in (("old", ["world", "world_nether", "world_the_end", "world_town_spawn", "plugins"]), ("new", ["world", "plugins"])):
+                for folder in folders:
+                    (Path(temp) / form / folder).mkdir(parents=True)
+                lines = "set -euo pipefail\n" + part.replace("/srv/minecraft/Sky", f"{temp}/{form}") + 'printf "%s\\n" "${FOLDERS[@]##*/}"'
+                try:
+                    done = subprocess.run(["bash", "-c", lines], capture_output=True, text=True, check=True)
+                except FileNotFoundError:
+                    self.skipTest("needs bash")
+                self.assertEqual(sorted(done.stdout.split()), sorted(folders))
+
 
 if __name__ == "__main__":
     unittest.main()

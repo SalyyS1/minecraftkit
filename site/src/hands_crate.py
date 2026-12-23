@@ -3,7 +3,7 @@
 Run: python3 -B hands_crate.py  ->  ../models/hands_crate.bbmodel and ../models/hands_key.bbmodel
 
 Contract for crate_kit.py: bones `prize` (the winner) and `other_1` .. `other_4` are replaced by the real items in the
-game; bones that start with `tint_` take the colour of the rarity, `shine` stays pale. The front looks north (-Z).
+game, wherever they hang; bones that start with `tint_` take the colour of the rarity, `shine` stays pale. The front looks north (-Z).
 """
 import math
 
@@ -83,11 +83,12 @@ def ray(k, low, high, pale):
 
 
 PALE = 14
+m.folder("vfx")
 for bone, low, high in (("shine", 0, 2 * PALE), ("tint_beam", PALE, 36), ("tint_sparks", 36, TALL)):
-    m.bone(bone, (0, FOOT, 0))
+    m.bone(bone, (0, FOOT, 0), "vfx")
     for k, turn in enumerate((0, 60, 120)):
         m.cube(bone, f"beam{k}", (-9, FOOT, 0), (9, FOOT + TALL, 0), ray(k, low, high, bone == "shine"), rot=("y", turn), glow=True)
-m.bone("tint_ring", (0, 30, 0))
+m.bone("tint_ring", (0, 30, 0), "vfx")
 def hoop(f, p, u, v, w, hh):
     d = math.hypot(p[0], p[2])
     return CLEAR if not 13 <= d < 16 else haze(230 if d >= 14.5 else 110)
@@ -106,17 +107,19 @@ def star(f, p, u, v, w, hh):
 # lying back more than 45 degrees counts as an upper side; the bone sets it upright again and it keeps nearly the full light.
 LEAN = 50
 m.density = 2                                              # the prize is a shrunken weapon with fine pixels, the light follows it
-m.bone("tint_star", (0, 38, 0))
+m.bone("tint_star", (0, 38, 0), "vfx")
 m.plane("tint_star", "star", (-REACH, 38 - REACH, 0), (REACH, 38 + REACH, 0), star, rot=("x", LEAN), origin=(0, 38, 0), glow=True)
 m.density = 1
 # splinters of the bursting lid
 CHIPS = [((-10, H + 2, -6), 1), ((9, H + 2, -7), 2), ((-4, H + 3, 5), 3), ((7, H + 3, 4), 4)]
+m.folder("chips")
 for (x, y, z), k in CHIPS:
-    m.bone(f"chip{k}", (x, y, z))
+    m.bone(f"chip{k}", (x, y, z), "chips")
     m.cube(f"chip{k}", "wood", (x - 3, y - .5, z - 1), (x + 3, y + .5, z + 1), plain(LACQUER, 3) if k % 2 else plain(BRASS, 2))
 COIN = ["..cccc..", ".cbbbbc.", "cbbccbbc", "cbbbcbbc", "cbbcbbbc", "cbbbbbbc", ".cbcbbc.", "..cccc.."]
+m.folder("prizes")
 for name in ("prize", "other_1", "other_2", "other_3", "other_4"):
-    m.bone(name, (0, 8, 0))
+    m.bone(name, (0, 8, 0), "prizes")
     m.cube(name, "token", (-4, 4, -.5), (4, 12, .5), lambda f, p, u, v, w, hh: {"b": BRASS[2], "c": BRASS[4], ".": CLEAR}[COIN[v][u]] if f in ("north", "south") else CLEAR if (u if f in ("up", "down") else v) in (0, 1, 6, 7) else BRASS[1])
 OTHERS = [f"other_{k}" for k in range(1, 5)]
 ALL = ["prize", *OTHERS]
@@ -205,18 +208,20 @@ for t, big in ((1.15, .5), (1.65, .75), (2.15, 1.0)):     # three knocks from th
     c.rot("lid", (0, (0, 0, 0)), (t, (0, 0, 0)), (t + .07, (11 * big, 0, 0), "out"), (t + .2, (0, 0, 0), "in"), (END, (0, 0, 0)))
 c.scale("chest", *squash, (BURST - .3, 1), (BURST - .15, (1.12, .82, 1.12)), (BURST - .05, 1, "linear"), (END - .4, 1), (END - .1, 0, "in"), (END, 0))
 c.scale("tint_slit", (0, (1, .2, 1)), (1.1, (1, .2, 1)), (1.2, 1), (1.4, (1, .3, 1)), (BURST, 1), (BURST + .5, (1, .25, 1)), (END, (1, .25, 1)))
-burst(c, BURST, END); show(c, LAND, END); c.done()
+burst(c, BURST, END); show(c, LAND, END); c.done(trim=True)
 
 # ---- the short way for a player who skips: chest, burst, one prize
 c = Clip(m, "short", 3.5)
 c.pos("chest", (0, (0, 0, 0)))
 c.scale("chest", (0, .3), (.15, 1.12, "out"), (.2, (1.1, .84, 1.1)), (.25, 1, "linear"), (3.1, 1), (3.4, 0, "in"), (3.5, 0))
 c.scale("tint_slit", (0, 1), (.3, 1), (.8, (1, .25, 1)), (3.5, (1, .25, 1)))
-burst(c, .3, 3.5); show(c, .9, 3.5, others=False, t0=.3); c.done()
+burst(c, .3, 3.5); show(c, .9, 3.5, others=False, t0=.3); c.done(trim=True)
 
 # ---- poster and resting pose
 c = Clip(m, "idle", 4.0, loop=True)
-c.sway("chest", pos=(0, .6, 0)); c.hide("tint_slit", "shine", "tint_beam", "tint_sparks", "tint_ring", "tint_star", *(f"chip{k}" for _, k in CHIPS), *ALL).done()
+c.sway("chest", pos=(0, .6, 0)); c.hide("tint_slit", "vfx", "chips", "prizes").done()
+
+m.hitbox(30, 20)                                           # what a player clicks on when a plugin such as ModelEngine shows the crate
 
 # ---------------------------------------------------------------- the key
 key = Kit("hands_key", density=1)

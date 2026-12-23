@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""A complete Paper 1.21.11 server from a few words: ready-made plugins chosen, downloaded, checked and configured.
+"""A complete Paper server from a few words: ready-made plugins chosen, downloaded, checked and configured.
 
     server_setup.py plan "sinh ton cho 20 nguoi, co PE"        what, why, size, cost; changes nothing
     server_setup.py make FOLDER "survival for 20" --name "My Server"
     server_setup.py start FOLDER --accept-eula                 first start: guide, floating text, proof, then it stops
     server_setup.py add NAME --folder FOLDER                   one more plugin with what it needs
+    server_setup.py upgrade FOLDER --to 26.3                   an old server to a newer Minecraft: look, trial on a copy, swap, way back
+    server_setup.py visit FOLDER                               a light test newcomer visits a copy of the finished server
+    server_setup.py lag FOLDER                                 it lags: measure, name the cause, change one thing, measure again
+    server_setup.py tasks FOLDER                               an island server without tasks gets them
+    server_setup.py guard FOLDER watch|act                     the anti-cheat: first only watching, later stopping
     server_setup.py check FOLDER_OR_LOG                        what is wrong and what to do, in plain words
     server_setup.py join-help --folder FOLDER --address HOST   why can nobody join
 
@@ -15,6 +20,7 @@ version does not have stops the work instead of being invented.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import gzip
 import hashlib
 import io
@@ -39,12 +45,17 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import mc_versions
+import server_arrival
+import world_folders
+import server_kinds
 from plain_java import plain_java
 
+sys.modules.setdefault("server_setup", sys.modules[__name__])            # started as a program: its other parts import this same module
 TABLE = Path(__file__).resolve().parent.parent / "data" / "server-setup.json"
 AGENT = {"User-Agent": "server-setup-tool/1.0"}
 MARK = "server-setup.json"                                              # in the server folder: what this tool made there
-PROTOCOL = 774                                                          # Minecraft 1.21.11
+OLD = "1.21.11"                                                         # what a folder is that was made before the tool knew several versions
 GROUPS = ("default", "vip", "mod", "admin")
 
 
@@ -60,8 +71,58 @@ def say(text: str = "") -> None:
     print(text, flush=True)
 
 
-def table() -> dict:
+def raw_table() -> dict:
     return json.loads(TABLE.read_text(encoding="utf-8"))
+
+
+def table(minecraft: str | None = None) -> dict:
+    """The table for one Minecraft version, without a version that of a new server: every plugin with its file for it.
+    "absent" holds the plugins that have none, "state" is normal, choice or trial."""
+    raw = raw_table()
+    minecraft = minecraft or raw["minecraft"]
+    if minecraft not in raw["versions"]:
+        raise Stop(f"This tool makes no servers for Minecraft {minecraft}.", "Versions: " + ", ".join(raw["versions"]))
+    plugins, absent = {}, {}
+    for ident, p in raw["plugins"].items():
+        file = next((f for f in p.get("files", []) if minecraft in f["for"]), None)
+        if file:
+            plugins[ident] = {**{k: v for k, v in p.items() if k != "files"}, **{k: v for k, v in file.items() if k not in ("for", "near")}}
+            if minecraft in file.get("near", []):                       # the author names only the version just before this one
+                plugins[ident]["near"] = True
+        else:
+            absent[ident] = p["name"]
+    return {**{k: v for k, v in raw.items() if k not in ("versions", "plugins")}, "minecraft": minecraft, **raw["versions"][minecraft], "plugins": plugins, "absent": absent}
+
+
+def minecraft_of(folder: Path) -> str:
+    """The Minecraft of a server folder: its jar knows best, then what Paper wrote down, then our own note. "" when nothing tells."""
+    found = mc_versions.of_jar(folder / "paper.jar") or mc_versions.of_folder(folder)
+    if found and found.get("version"):
+        return found["version"]
+    try:
+        return version_of_plan(json.loads((folder / MARK).read_text(encoding="utf-8"))["plan"])
+    except (OSError, ValueError, KeyError):
+        return ""
+
+
+def table_of(folder: Path) -> dict:
+    """The table for the version of this folder. A version without files of ours gets the nearest table and keeps its own name in the sentences."""
+    raw, minecraft = raw_table(), minecraft_of(folder)
+    if not minecraft or minecraft in raw["versions"]:
+        return table(minecraft or OLD)
+    near = [v for v in raw["versions"] if mc_versions.order(v) <= mc_versions.order(minecraft)]
+    return {**table(max(near, key=mc_versions.order) if near else OLD), "minecraft": minecraft, "state": "foreign"}
+
+
+def language_of(folder: Path) -> str:
+    try:
+        return json.loads((folder / MARK).read_text(encoding="utf-8"))["plan"]["language"]
+    except (OSError, ValueError, KeyError):
+        return "en"
+
+
+def protocol_of(minecraft: str) -> int:
+    return mc_versions.release(minecraft)["protocol"]
 
 
 # ---------------------------------------------------------------- the wish
@@ -71,32 +132,55 @@ def plain(text: str) -> str:
     return "".join(c for c in text if not unicodedata.combining(c))
 
 
-KIND_WORDS = (("skyblock", r"sky ?block|dao bay"), ("boxpvp", r"box ?pvp"), ("lobby", r"lobby|mini ?games?|bed ?wars?|\bsanh\b|\bhub\b"),
-              ("rpg", r"\brpg\b|nhap vai|\bmmo|dungeon"), ("creative", r"creative|sang tao|xay dung|building server|\bplots?\b"),
-              ("smp", r"\bsmp\b|friends?\b|ban be|may dua ban|nhom ban"), ("survival", r"surviv|sinh ton|economy"))
+def vietnamese(words: str) -> bool:
+    accents = plain(words) != unicodedata.normalize("NFC", words.lower())
+    return accents or bool(re.search(r"sinh ton|\bnguoi\b|\bminh\b|may dua|dien thoai|\bcho e\b|\blam sv\b|\bmo sv\b|\bdua ban\b|\bchoi\b", plain(words)))
+
+
+FRIENDS = re.compile(r"\b(?:friends?|buddies|classmates|cousins)\b|\b(?:ban be|anh em|chi em|may dua|dam dua|lop (?:em|minh))\b|\b(?:nhom|dam|dua) ban\b")
+STRANGERS = re.compile(r"\b(?:public|strangers?|everybody|everyone|anybody|anyone|nguoi la|cong khai|moi nguoi|ai cung)\b")
+ONE_ISLAND = re.compile(r"\bchung (?:(?:mot|1|cai|hon) )*(?:khoi|dao|block|oneblock)\b|\b(?:mot|1) (?:hon )?dao (?:cho ca|chung)\b|\bshar(?:e|ing) (?:one|an|the|a) (?:island|block)\b|\b(?:same|shared) (?:island|block)\b|\bone (?:island )?for (?:the (?:whole )?group|all of us|us all|everybody|everyone)\b|\bone (?:island|block) (?:together|for (?:the whole group|all of us|us all))\b")
+OWN_ISLAND = re.compile(r"\b(?:khoi|dao|block) rieng\b|\bmoi (?:nguoi|dua|ban|thang) (?:co )?(?:mot|1) (?:hon )?(?:khoi|dao|block)\b|\b(?:his|her|their|an?|one) own (?:island|block)\b|\bown islands?\b|\b(?:an|one) (?:island|block) (?:each|per)\b|\beach (?:\w+ )?(?:has |gets |with )?(?:an|one|his|her|their) (?:own|island|block)\b")
+NOT = re.compile(r"\b(?:khong|ko|k|dung|not|no|dont|don't|never)(?: \w+){0,2} $")
+
+
+def tells(pattern: re.Pattern, words: str) -> bool:
+    """These words stand there, and no "not" just before them."""
+    text = plain(words)
+    return any(not NOT.search(text[:m.start()]) for m in pattern.finditer(text))
 
 
 def read_wish(words: str) -> dict:
-    """What the words say. Only what was really found is in the answer."""
-    text, out = plain(words), {}
-    for kind, pattern in KIND_WORDS:
-        if re.search(pattern, text):
-            out["kind"] = kind
-            break
-    count = re.search(r"(\d{1,4})\s*(?:-\s*(\d{1,4})\s*)?(?:nguoi|players?|people|slots?|members?|friends?|dua\b|ban\b)", text)
-    if count:
-        out["players"] = int(count[2] or count[1])
-    memory = re.search(r"(\d{1,3})\s*(?:gb|g)\b", text)
-    if memory:
-        out["memory"] = int(memory[1])
-    if re.search(r"bedrock|\bpe\b|mcpe|phones?\b|mobile|dien thoai|xbox", text):
-        out["bedrock"] = True
-    if re.search(r"offline|crack|tlauncher|khong ban quyen|chua mua game", text):
-        out["offline"] = True
-    accents = plain(words) != unicodedata.normalize("NFC", words.lower())
-    if accents or re.search(r"sinh ton|\bnguoi\b|\bminh\b|may dua|dien thoai|\bcho e\b", text):
+    """What the words say. Only what was really found is in the answer. "wish" is the kind of server in the table of server_kinds,
+    "kind" the one of ours it is built on; None when this tool cannot make a server for it."""
+    found = server_kinds.read(words)
+    if found["kind"] == "survival" and re.search(r"\bfriends?\b|\bban be\b|\bnhom ban\b|\banh em\b", plain(words)):
+        found = {**server_kinds.of("friends", words), "options": found["options"]}      # "survival for me and my friends" is their own small world
+    said, out = found["options"], {}
+    if found["kind"]:
+        out["wish"], out["kind"], out["found"] = found["kind"], server_kinds.table()["kinds"][found["kind"]].get("base"), found
+    out.update({ours: said[theirs] for ours, theirs in (("players", "players"), ("memory", "memory"), ("bedrock", "phones"), ("offline", "cracked")) if theirs in said})
+    version = mc_versions.read(words)
+    if version and version["version"]:
+        out["version"] = version
+    if vietnamese(words):
         out["language"] = "vi"
+    if tells(FRIENDS, words) and not tells(STRANGERS, words):
+        out["door"] = "friends"
+    one, own = tells(ONE_ISLAND, words), tells(OWN_ISLAND, words)
+    if one != own:                                                      # both words together are the question, not an answer
+        out["islands"] = "one" if one else "own"
     return out
+
+
+def choose_version(raw: dict, given: str | None, meant: dict | None) -> tuple[str, str]:
+    """(the version of the server, the version of its players when that is another one). Words such as "newest" mean the newest one that a server can be trusted to."""
+    named = given or (meant or {}).get("version")
+    if not named or named in raw["versions"]:
+        return named or raw["minecraft"], ""
+    if not re.fullmatch(mc_versions.NUMBER, named):
+        raise Stop(f"{named} is no version of Minecraft.", "Versions: " + ", ".join(raw["versions"]))
+    return raw["minecraft"], named
 
 
 def key_of(name: str) -> str:
@@ -129,21 +213,41 @@ def with_needs(data: dict, ids: list[str]) -> list[str]:
     return out
 
 
-def make_plan(data: dict, a) -> dict:
-    """Everything that is decided before a file is written."""
-    wish = read_wish(" ".join(a.words))
-    kind = a.kind or wish.get("kind") or "survival"
+def version_of_plan(plan: dict) -> str:
+    return plan.get("minecraft", OLD)
+
+
+def make_plan(a) -> tuple[dict, dict]:
+    """(the table for the chosen version, everything that is decided before a file is written)."""
+    words = " ".join(a.words)
+    wish = read_wish(words)
+    minecraft, players_have = choose_version(raw_table(), a.minecraft, wish.get("version"))
+    data, language = table(minecraft), a.language or wish.get("language") or "en"
+    vi = language == "vi"
+    if a.kind and a.kind not in data["kinds"] and a.kind in server_kinds.table()["kinds"]:
+        wish.update(found=server_kinds.of(a.kind, words), wish=a.kind, kind=server_kinds.table()["kinds"][a.kind].get("base"))
+    elif a.kind:
+        wish.pop("wish", None)
+        wish["kind"] = a.kind
+    about = server_kinds.table()["kinds"].get(wish.get("wish"), {})
+    if words.strip() and not a.kind and "wish" not in wish:
+        raise Stop(server_kinds.sentence(server_kinds.read(words), language), "Ask that. Without an answer: --kind survival, the most usual server.")
+    if about and not wish["kind"]:
+        raise Stop(server_kinds.sentence(wish["found"], language), about.get("instead", {}).get(language) or f"This tool makes Paper servers with plugins, and this kind is something else. More: server_kinds.py --show {wish['wish']}")
+    kind = wish.get("kind") or "survival"
     if kind not in data["kinds"]:
         raise Stop(f"There is no server kind {kind!r}.", "Use one of: " + ", ".join(data["kinds"]))
-    k, notes = data["kinds"][kind], []
-    players = a.players or wish.get("players") or (8 if kind == "smp" else 20)
+    k, notes, new = data["kinds"][kind], [], minecraft != OLD
+    players = a.players or wish.get("players") or about.get("players") or (8 if kind == "smp" else 20)
     host = a.memory or wish.get("memory")
     want = math.ceil((k["heap_mb"] + k["mb_per_player"] * players) / 512) * 512
     heap = a.heap or (min(want, max(1024, host * 1024 - 1536)) if host else want)      # Java needs memory outside the heap, the system some more
-    language = a.language or wish.get("language") or "en"
-    vi = language == "vi"
     bedrock, offline = a.bedrock or wish.get("bedrock", False), a.offline or wish.get("offline", False)
-    ids = with_needs(data, [*k["plugins"], *(["geyser", "floodgate"] if bedrock else []), *(["authme"] if offline else []), *(find_plugin(data, n) for n in a.add)])
+    older = bool(players_have) and mc_versions.order(players_have) < mc_versions.order(minecraft)
+    wanted = [i for i in (*k["plugins"], *(k.get("guard", []) if new else []), *about.get("add", []), *(["geyser", "floodgate"] if bedrock else []), *(["authme"] if offline else []), *(["viabackwards"] if older else []))
+              if i not in about.get("without", []) and i not in {find_plugin(data, n) for n in a.without}]
+    late = [data["absent"][i] for i in dict.fromkeys(wanted) if i in data["absent"]]      # no file for this version yet
+    ids = with_needs(data, [*(i for i in dict.fromkeys(wanted) if i in data["plugins"]), *(find_plugin(data, n) for n in a.add)])
     if host and heap < want:
         notes.append(f"{host} GB hơi ít cho {players} người: kiểu server này nên có khoảng {want / 1024:.1f} GB riêng cho Java. Vẫn chạy được, nhưng đông người sẽ lag." if vi else
                      f"{host} GB is tight for {players} players: this kind wants about {want / 1024:.1f} GB for Java alone. It starts, but expect lag before the server is full.")
@@ -153,12 +257,134 @@ def make_plan(data: dict, a) -> dict:
     if bedrock:
         notes.append("Người chơi điện thoại (Bedrock): phải mở cổng 19132 cho cả TCP và UDP, ngoài cổng 25565 cho máy tính. Vật phẩm có mô hình 3D riêng chưa hiện trên Bedrock nếu không làm thêm." if vi else
                      "Bedrock players: port 19132 must be open for TCP and UDP, beside 25565 for Java. Own item models need extra work before Bedrock shows them.")
-    notes.append(f"Cần Java {data['java']}: vài plugin hiện nay không chạy được trên Java 21." if vi else
-                 f"Java {data['java']} is needed: several current plugins are built for it and do not load on Java 21.")
-    notes.append(f"Paper {data['minecraft']} không còn được cập nhật từ 15/6/2026. Vẫn dùng tốt; sau này nên chuyển lên bản mới, thử trên bản sao của thế giới trước." if vi else
-                 f"Paper {data['minecraft']} has had no more updates since 15 June 2026. It works; plan the move to a newer version later, on a copy of the world.")
-    return {"kind": kind, "name": a.name or ("Server của mình" if language == "vi" else "My Server"), "players": players, "host_gb": host, "heap_mb": heap, "bedrock": bedrock, "offline": offline,
-            "language": language, "owner": a.owner or "", "plugins": ids, "notes": notes, "open": [o[language] for o in k["open"]]}
+    if not new:
+        notes.append(f"Cần Java {data['java']}: vài plugin hiện nay không chạy được trên Java 21." if vi else
+                     f"Java {data['java']} is needed: several current plugins are built for it and do not load on Java 21.")
+        notes.append(f"Paper {minecraft} không còn được cập nhật từ 15/6/2026. Vẫn dùng tốt; sau này nên chuyển lên bản mới, thử trên bản sao của thế giới trước." if vi else
+                     f"Paper {minecraft} has had no more updates since 15 June 2026. It works; plan the move to a newer version later, on a copy of the world.")
+    else:
+        notes.append(f"Cần Java {data['java']}: Minecraft 26 không chạy trên bản Java cũ hơn." if vi else f"Java {data['java']} is needed: Minecraft 26 does not run on an older one.")
+        notes += players_note(data, ids, players_have, older, vi)
+        if "grimac" in ids:
+            notes.append("Chống gian lận (Grim) mấy ngày đầu chỉ ghi lại, chưa chặn ai. Vài ngày sau hãy nói với trợ lý: \"xem Grim ghi những ai\". Khi chỉ còn người gian lận thật thì nói: \"bật chặn hack đi\"." if vi else
+                         "The anti-cheat (Grim) only reports for the first days and stops nobody. After some days tell your assistant: \"show me whom Grim noticed\". When only real cheaters stand there, say: \"let Grim stop cheaters now\".")
+    if data["state"] == "trial":
+        near = [p["name"] for i, p in data["plugins"].items() if i in ids and p.get("near")]
+        notes.append((f"{minecraft} chỉ để thử: Paper vẫn gọi bản này là {data['paper']['channel']} (build {data['paper']['build']}). Đừng để thế giới quan trọng ở đây; server thật thì dùng {raw_table()['minecraft']}." + (f" Tác giả chưa xác nhận {minecraft}: {', '.join(near)}." if near else "")) if vi else
+                     (f"{minecraft} is for trying only: Paper still calls it {data['paper']['channel']} (build {data['paper']['build']}). Keep no world here that you care about; for a real server take {raw_table()['minecraft']}." + (f" Not confirmed for {minecraft} by their authors: {', '.join(near)}." if near else "")))
+    if late:
+        notes.append(f"Chưa có bản cho {minecraft}, nên không cài: {', '.join(late)}." if vi else f"No file for {minecraft} yet, so left out: {', '.join(late)}.")
+    more_said, questions = people(a, wish, kind, ids, players, new, vi)
+    notes[:0] = arrival_note({"kind": kind, "plugins": ids, **({"minecraft": minecraft} if new else {}), **more_said}, vi)
+    todo, more = [o[language] for o in k["open"] if o.get("unless") not in ids and (o["needs"] in ids if "needs" in o else not about or wish["wish"] == kind)], []
+    if about:
+        gaps = [server_kinds.label(f, language) for f in server_kinds.missing(wish["wish"], wish["found"]["features"])]
+        todo += [("Chưa có sẵn cho kiểu server này: " if vi else "Not made yet for this kind of server: ") + "; ".join(gaps) + "."] if gaps else []
+        extra = [data["plugins"][i] for i in about.get("helpers", []) if i in data["plugins"] and i not in ids]
+        more += [("Có thể thêm, miễn phí: " if vi else "Free extras that suit it: ") + "; ".join(f"{p['name']} ({p['why'][language]})" for p in extra) + "."] if extra else []
+    plan = {"kind": kind, "name": a.name or ("Server của mình" if vi else "My Server"), "players": players, "host_gb": host, "heap_mb": heap, "bedrock": bedrock, "offline": offline,
+            "language": language, "owner": a.owner or "", "plugins": ids, "notes": notes, "open": todo, "more": more}
+    if new:                                                             # a plan without a version is one for 1.21.11, as before
+        plan["minecraft"] = minecraft
+    plan.update(more_said)
+    if questions:
+        plan["ask"] = questions
+    if about:
+        plan["wish"] = wish["wish"]
+    return data, plan
+
+
+TEAM = 4                                                                # how many BentoBox lets live on one island when nobody says anything
+
+
+def people(a, wish: dict, kind: str, ids: list[str], players: int, new: bool, vi: bool) -> tuple[dict, list[str]]:
+    """(who may come in, who lives together, both only when it is known or this server tells it; what the user still has to answer)."""
+    out, questions = {}, []
+    door = getattr(a, "door", None) or (wish.get("door", "all") if new and kind != "smp" else None)
+    if door:
+        out["door"] = door
+    islands = getattr(a, "islands", None) or wish.get("islands")
+    if server_arrival.game_of(ids) and (new or islands):
+        whole = max(TEAM, players + (door == "friends"))                # "for 15 friends": the one who asks is the sixteenth
+        out.update(islands=islands or "own", team=whole if islands == "one" else TEAM)
+        if not islands:
+            questions.append(f"Mỗi người một đảo riêng, hay cả nhóm chung một đảo? Chưa trả lời thì mỗi người có đảo riêng, mỗi đảo mời thêm được {TEAM - 1} bạn. Muốn chung thì thêm: --islands one, khi đó một đảo đủ chỗ cho {whole} người." if vi else
+                             f"An island for everybody, or one for the whole group? Without an answer everybody has his own and can invite {TEAM - 1} friends to it. For one together add: --islands one; then {whole} people fit on it.")
+    return out, questions
+
+
+def closed(plan: dict) -> bool:
+    """Do only names on the list come in? A server for friends is closed until its owner opens it."""
+    return plan.get("door", "friends" if plan["kind"] == "smp" else "all") == "friends"
+
+
+def door_note(plan: dict, vi: bool) -> str:
+    phones = "geyser" in plan["plugins"]
+    if closed(plan):
+        return ("Cửa đang khóa: chỉ ai có tên trong danh sách mới vào được, kể cả bạn. Thêm từng người, bắt đầu từ chính mình: gõ  whitelist add TÊN  trong cửa sổ server" + ("; bạn chơi điện thoại thì  fwhitelist add TÊN_XBOX" if phones else "") + ". Mở cho tất cả: whitelist off." if vi else
+                "The door is closed: only names on the list come in, and that is true for you too. Add everybody, yourself first: type  whitelist add NAME  in the server window" + ("; for a friend on a phone  fwhitelist add XBOX_NAME" if phones else "") + ". Open it for everybody: whitelist off.")
+    return ("Cửa đang mở (whitelist tắt): ai biết địa chỉ cũng vào được. Chỉ cho bạn bè: gõ  whitelist on  trong cửa sổ server, rồi  whitelist add TÊN  cho từng người" + (", bạn chơi điện thoại thì  fwhitelist add TÊN_XBOX" if phones else "") + "." if vi else
+            "The door is open (whitelist off): whoever knows the address comes in. Only for friends: type  whitelist on  in the server window, then  whitelist add NAME  for each" + (", for a friend on a phone  fwhitelist add XBOX_NAME" if phones else "") + ".")
+
+
+def island(plan: dict) -> bool:
+    """Does this server get the small arrival island in an empty world? Kinds whose players live on islands of a plugin have no other land."""
+    return plan["kind"] == "skyblock" and version_of_plan(plan) != OLD
+
+
+def plots(plan: dict) -> bool:
+    """Is the main world one of plots? Paper 26.4 has no place in its settings any more that says which plugin makes a world."""
+    return plan["kind"] == "creative" and "plotme" in plan["plugins"] and mc_versions.order(version_of_plan(plan)) < (26, 4)
+
+
+def arrival_note(plan: dict, vi: bool) -> list[str]:
+    """Where a newcomer stands, what he has to do there, what others can do to that place, and who comes in at all."""
+    if version_of_plan(plan) != OLD and plan["kind"] != "smp":
+        return [*where_note(plan, vi), door_note(plan, vi)]
+    return [door_note(plan, vi)] if plan["kind"] == "smp" and not closed(plan) else where_note(plan, vi)
+
+
+def where_note(plan: dict, vi: bool) -> list[str]:
+    kind, has, command = plan["kind"], plan["plugins"], server_arrival.island_command(plan["plugins"])
+    if version_of_plan(plan) == OLD:                                    # there everything stays as it always was, so it is only said
+        return [(f"Người chơi mới đến một vùng đất tự nhiên bình thường, chưa ai bảo vệ, rồi gõ /{command} để có đảo riêng. Spawn được bảo vệ sẵn chỉ có từ Minecraft 26." if vi else
+                 f"New players arrive in ordinary natural land that nothing protects, and type /{command} for an island of their own. A protected spawn is made from Minecraft 26 on.")] if kind == "skyblock" else []
+    if island(plan):
+        own = (f"; gõ /{command} là có đảo riêng" if vi else f"; /{command} gives everybody an island of his own") if command else ""
+        team = plan.get("team", TEAM)
+        if command and plan.get("islands") == "one":
+            own = (f"; người đầu tiên gõ /{command} để tạo đảo chung rồi mời từng người bằng /{command} team invite TÊN, đủ chỗ cho {team} người. Ngoài đảo đó không ai tạo thêm được đảo nào" if vi else
+                   f"; the first one types /{command}, which makes the island of the group, and invites the others with /{command} team invite NAME. {team} people fit on it, and nobody can make a second one")
+        elif command:
+            own += f" và mời thêm được {team - 1} bạn: /{command} team invite TÊN" if vi else f", to which he can invite {team - 1} friends: /{command} team invite NAME"
+        return [f"Người chơi mới đến một hòn đảo nhỏ giữa trời, không ai phá được, rơi xuống thì tự quay lại{own}. Muốn spawn riêng thì trợ lý làm bằng mckit.py và thay vào đúng chỗ này." if vi else
+                f"New players arrive on a small island in the sky that nobody can break; who falls off is brought back{own}. For a spawn of your own the assistant makes one with mckit.py, and it takes this place."]
+    if kind == "smp":
+        return ["Cửa đang khóa: chỉ ai có tên trong danh sách mới vào được. Thêm bạn: gõ  whitelist add TÊN  trong cửa sổ server. Mở cho tất cả: whitelist off." if vi else
+                "The door is closed: only names on the list come in. Add friends: type  whitelist add NAME  in the server window. Open it for everybody: whitelist off."]
+    if plots(plan):
+        return ["Người chơi đến giữa các lô đất. Gõ /plotme auto là có lô riêng, chỉ chủ lô và bạn của họ xây được trên đó." if vi else "Players arrive between the plots. /plotme auto gives everybody one of his own; only the owner and his friends can build on it."]
+    flat = kind in ("lobby", "boxpvp", "creative")
+    if "worldguard" not in has:
+        return ["Người chơi đến một nơi bình thường mà ai cũng phá được; muốn bảo vệ thì thêm worldguard trước lần bật đầu tiên." if vi else "Players arrive at an ordinary place that everybody can break; to protect it add worldguard before the first start."]
+    if flat and kind != "creative":
+        return ["Người chơi đến một vùng đất phẳng trống, không ai phá hay xây được. Đây chỉ là chỗ tạm cho đến khi có map." if vi else "Players arrive on empty flat ground where nobody can break or build. It only holds the place until there is a map."]
+    size = 2 * server_arrival.AROUND + 1
+    return [f"Người chơi đến một {'vùng đất phẳng' if flat else 'vùng đất tự nhiên'}. Quanh chỗ đến {size} x {size} ô thì không ai phá, xây hay đánh nhau được; ra ngoài là tự do." if vi else
+            f"Players arrive in {'flat land' if flat else 'natural land'}. Around the arrival point, {size} x {size} blocks, nobody can break, build or fight; outside everything is free."]
+
+
+def players_note(data: dict, ids: list[str], players_have: str, older: bool, vi: bool) -> list[str]:
+    """Which Minecraft the players choose in their launcher."""
+    minecraft, last = data["minecraft"], mc_versions.releases()[-1]
+    newer = f" đến {last}" if vi else f" to {last}"
+    out = []
+    if players_have:
+        out.append(f"Không làm server {players_have}, vì bộ công cụ chỉ có plugin đã kiểm tra cho {', '.join(raw_table()['versions'])}. Server chạy {minecraft}" + ("; người dùng bản cũ hơn vẫn vào được nhờ ViaBackwards." if older else ".") if vi else
+                   f"No server for {players_have}: the checked plugins are for {', '.join(raw_table()['versions'])}. This one runs {minecraft}" + ("; players with the older game get in through ViaBackwards." if older else "."))
+    elif "viaversion" in ids and minecraft != last:
+        out.append(f"Người chơi vào bằng Minecraft {minecraft}{newer}. Ai dùng bản cũ hơn thì thêm viabackwards." if vi else f"Players join with Minecraft {minecraft}{newer}. For older games add viabackwards.")
+    return out
 
 
 def show_plan(data: dict, plan: dict) -> str:
@@ -171,13 +397,16 @@ def show_plan(data: dict, plan: dict) -> str:
     rows[1] = tuple("-" * w for w in wide)
     total = sum(data["plugins"][i]["size"] for i in plan["plugins"]) + data["paper"]["size"]
     gb = plan["heap_mb"] / 1024
-    lines = [f"{plan['name']}: {data['kinds'][plan['kind']]['title'][lang]}, {plan['players']} {'người' if vi else 'players'}", ""]
+    kind = server_kinds.table()["kinds"].get(plan.get("wish")) or data["kinds"][plan["kind"]]
+    lines = [f"{plan['name']}: {kind['title'][lang]}, {plan['players']} {'người' if vi else 'players'}", ""]
     lines += ["  ".join(c.ljust(w) for c, w in zip(r, wide)).rstrip() for r in rows]
     if vi:
         lines += ["", f"Tải về khoảng {total / 1e6:.0f} MB. Tiền plugin: 0 đồng. Java dùng {gb:.1f} GB RAM, nên máy hoặc gói thuê cần khoảng {math.ceil(gb + 1.5)} GB."]
     else:
         lines += ["", f"Download about {total / 1e6:.0f} MB. The plugins cost nothing. Java gets {gb:.1f} GB of memory, so the computer or hosting plan needs about {math.ceil(gb + 1.5)} GB."]
-    lines += ["", "Cần biết:" if vi else "Good to know:"] + [f"- {n}" for n in plan["notes"]] + [f"- {'Còn phải làm' if vi else 'Still to do'}: {n}" for n in plan["open"]]
+    if plan.get("ask"):
+        lines += ["", "Cần hỏi:" if vi else "To ask:"] + [f"- {n}" for n in plan["ask"]]
+    lines += ["", "Cần biết:" if vi else "Good to know:"] + [f"- {n}" for n in plan["notes"]] + [f"- {'Còn phải làm' if vi else 'Still to do'}: {n}" for n in plan["open"]] + [f"- {n}" for n in plan.get("more", [])]
     return "\n".join(lines)
 
 
@@ -190,55 +419,116 @@ def ask(url: str):
         raise Stop(f"{urllib.parse.urlsplit(url).netloc} did not answer: {e}", "Check the internet connection and run the same command again.") from None
 
 
-def newest(p: dict, minecraft: str) -> dict:
-    """The newest release for this Minecraft version, asked at the official service."""
+def newest(p: dict, minecraft: str) -> dict | None:
+    """The newest file for this Minecraft version, asked at the service where the author publishes. None: the author has none for it."""
     where, _, name = p["source"].partition(":")
+    pin = p.get("pin", {}).get(minecraft)
+    says = p.get("says")                                                # GitHub and GeyserMC do not tell versions of Minecraft; the page of the plugin does
+    if says and minecraft not in says:
+        return None
     if where == "modrinth":
-        query = urllib.parse.urlencode({"game_versions": json.dumps([minecraft]), "loaders": '["paper","spigot","bukkit"]'})
-        found = ask(f"https://api.modrinth.com/v2/project/{name}/version?{query}")
-        found = [v for v in found if v["version_number"] == p["pin"]] if p.get("pin") else [v for v in found if v["version_type"] == "release"] or found
+        for asked in [minecraft, *before(minecraft)]:
+            query = urllib.parse.urlencode({"game_versions": json.dumps([asked]), "loaders": '["paper","spigot","bukkit"]'})
+            found = ask(f"https://api.modrinth.com/v2/project/{name}/version?{query}")
+            found = [v for v in found if v["version_number"] == pin] if pin else found if minecraft in p.get("newest", []) else [v for v in found if v["version_type"] == "release"] or found
+            if not found and pin:
+                raise Stop(f"{p['name']} has no version {pin} for {minecraft} on Modrinth.")
+            for v in found:                                             # some authors publish one version per server software
+                f = next((f for f in v["files"] if re.search(p["pick"], f["filename"])), None) if p.get("pick") else next((f for f in v["files"] if f["primary"]), v["files"][0])
+                if f:
+                    return {"version": v["version_number"], "day": v["date_published"][:10], "file": f["filename"].replace(" ", "-"), "size": f["size"], "url": f["url"], "hash": "sha512:" + f["hashes"]["sha512"],
+                            **({"beta": True} if v["version_type"] != "release" else {}), **({"near": [minecraft]} if asked != minecraft else {})}
+        return None
+    if where == "hangar":
+        found = ask(f"https://hangar.papermc.io/api/v1/projects/{name}/versions?platform=PAPER&platformVersion={minecraft}&limit=1")["result"]
         if not found:
-            raise Stop(f"{p['name']} has no version{' ' + p['pin'] if p.get('pin') else ''} for {minecraft} on Modrinth.")
-        f = next((f for f in found[0]["files"] if f["primary"]), found[0]["files"][0])
-        return {"version": found[0]["version_number"], "file": f["filename"].replace(" ", "-"), "size": f["size"], "url": f["url"], "hash": "sha512:" + f["hashes"]["sha512"]}
+            return None
+        f = found[0]["downloads"]["PAPER"]
+        if not f.get("fileInfo"):
+            raise Stop(f"Hangar only links to the file of {p['name']}, without a checksum.")
+        return {"version": found[0]["name"], "day": found[0]["createdAt"][:10], "file": f["fileInfo"]["name"], "size": f["fileInfo"]["sizeBytes"], "url": f["downloadUrl"], "hash": "sha256:" + f["fileInfo"]["sha256Hash"],
+                **({"beta": True} if found[0]["channel"]["name"] != "Release" else {})}
     if where == "github":
         release = ask(f"https://api.github.com/repos/{name}/releases/latest")
         f = next((x for x in release["assets"] if re.search(p["pick"], x["name"])), None)
         if not f or not f.get("digest"):
             raise Stop(f"The newest GitHub release of {p['name']} has no fitting file with a checksum.")
-        return {"version": release["tag_name"].removeprefix("v"), "file": f["name"], "size": f["size"], "url": f["browser_download_url"], "hash": f["digest"]}
+        return {"version": release["tag_name"].removeprefix("v"), "day": release["published_at"][:10], "file": f["name"], "size": f["size"], "url": f["browser_download_url"], "hash": f["digest"]}
     if where == "geyser":
         b = ask(f"https://download.geysermc.org/v2/projects/{name}/versions/latest/builds/latest")
         f, url = b["downloads"]["spigot"], f"https://download.geysermc.org/v2/projects/{name}/versions/{b['version']}/builds/{b['build']}/downloads/spigot"
         with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT), timeout=60) as r:
             size = int(r.headers.get("Content-Length") or 0)
-        return {"version": f"{b['version']}-b{b['build']}", "file": f["name"], "size": size, "url": url, "hash": "sha256:" + f["sha256"]}
+        return {"version": f"{b['version']}-b{b['build']}", "day": b["time"][:10], "file": f["name"], "size": size, "url": url, "hash": "sha256:" + f["sha256"]}
     if where == "mckit":                                                # the kit's own download, which lies in the repository
         body = (TABLE.parents[1] / "site" / "downloads" / name).read_bytes()
-        return {"version": p["version"], "file": name, "size": len(body), "url": p["url"], "hash": "sha256:" + hashlib.sha256(body).hexdigest()}
+        return {"version": p["version"], "day": p["day"], "file": name, "size": len(body), "url": p["url"], "hash": "sha256:" + hashlib.sha256(body).hexdigest()}
     raise Stop(f"Unknown source {p['source']}")
 
 
-def refresh() -> int:
+def before(minecraft: str) -> list[str]:
+    """26.4.1 comes from 26.4: an author who names only that one probably fits, but nobody has said so."""
+    base = ".".join(minecraft.split(".")[:2])
+    return [base] if minecraft.startswith("2") and base != minecraft else []
+
+
+def files_of(p: dict, versions: list[str]) -> list[dict]:
+    """One entry per file with the versions it is for: most plugins have one file for all of them."""
+    files: list[dict] = []
+    for minecraft in versions:
+        f = newest(p, minecraft)
+        if not f:
+            continue
+        near = f.pop("near", [])
+        entry = next((x for x in files if x["hash"] == f["hash"]), None)
+        if not entry:
+            entry = {"for": [], **f}
+            files.append(entry)
+        entry["for"].append(minecraft)
+        if near:
+            entry["near"] = [*entry.get("near", []), *near]
+        if minecraft in p.get("notes", {}):
+            entry["note"] = p["notes"][minecraft]
+    return files
+
+
+def refresh(only: list[str] | None = None) -> int:
     """For maintainers: newest versions into the table. Repeat the real server test afterwards."""
-    data = table()
-    build = ask(f"https://fill.papermc.io/v3/projects/paper/versions/{data['minecraft']}/builds/latest")
-    f = build["downloads"]["server:default"]
-    data["paper"] = {"build": build["id"], "file": f["name"], "size": f["size"], "url": f["url"], "hash": "sha256:" + f["checksums"]["sha256"]}
-    for ident, p in data["plugins"].items():
-        old = p.get("version")
-        p.update(newest(p, data["minecraft"]))
-        if old != p["version"]:
-            say(f"{ident}: {old or 'new'} -> {p['version']}")
+    data, failed = raw_table(), 0
+    if not only:
+        for minecraft, v in data["versions"].items():
+            build = ask(f"https://fill.papermc.io/v3/projects/paper/versions/{minecraft}/builds/latest")
+            f, flags = build["downloads"]["server:default"], ask(f"https://fill.papermc.io/v3/projects/paper/versions/{minecraft}")["version"]["java"]["flags"]["recommended"]
+            v["paper"] = {"build": build["id"], "channel": build["channel"].lower(), "day": build["time"][:10], "file": f["name"], "size": f["size"], "url": f["url"], "hash": "sha256:" + f["checksums"]["sha256"]}
+            if set(flags) - LEFT_OUT != set(flags_for(minecraft)):
+                say(f"paper {minecraft}: PaperMC now recommends other flags: {' '.join(sorted(set(flags) - LEFT_OUT ^ set(flags_for(minecraft))))}. Look at flags_for().")
+
+    def look(ident: str) -> tuple[str, list[dict] | Stop]:
+        try:
+            return ident, files_of(data["plugins"][ident], list(data["versions"]))
+        except Stop as e:
+            return ident, e
+    with concurrent.futures.ThreadPoolExecutor(8) as many:
+        for ident, files in many.map(look, only or data["plugins"]):
+            if isinstance(files, Stop):
+                failed += 1
+                say(f"{ident}: kept as it was. {files.what}")
+                continue
+            old, now = ({m: f["version"] for f in x for m in f["for"]} for x in (data["plugins"][ident].get("files", []), files))
+            for minecraft in data["versions"]:
+                if old.get(minecraft) != now.get(minecraft):
+                    say(f"{ident} {minecraft}: {old.get(minecraft) or 'none'} -> {now.get(minecraft) or 'none'}")
+            data["plugins"][ident]["files"] = files
     data["checked"] = time.strftime("%Y-%m-%d", time.gmtime())
     TABLE.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return 0
+    return 1 if failed else 0
 
 
 def fetch(item: dict, target: Path, store: Path | None = None) -> None:
     """Download with checksum; a damaged or foreign file is never kept. `store` is a folder with files that were fetched earlier."""
     kind, _, want = item["hash"].partition(":")
-    for ready in (target, store / item["file"] if store else target):
+    ours = TABLE.parents[1] / "site" / "downloads" / item["file"]       # our own plugins lie in the kit when it was copied as a whole
+    for ready in (target, *([store / item["file"]] if store else []), ours):
         if ready.is_file() and hashlib.new(kind, ready.read_bytes()).hexdigest() == want:
             if ready != target:
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -423,17 +713,74 @@ def read_yaml(text: str) -> dict:
     return out
 
 
+class Braces:
+    """A value in { } or [ ]. Programs that save settings, WorldGuard for one, break it over as many lines as they like, and then
+    neither the spaces nor the colons at the start of a line mean what they mean elsewhere."""
+
+    def __init__(self, line: int):
+        self.line, self.open, self.quote, self.wrong = line, [], "", ""
+        self.colons, self.fresh, self.named = [], True, False           # colons of the present entry of each level; a text begins here; a name in quotes has just ended
+
+    def read(self, text: str) -> bool:
+        """One more line. True when the last bracket is closed, or when the rest cannot be read."""
+        i, text = 0, text + "\n"
+        while i < len(text):
+            c, after, named = text[i], text[i + 1:i + 2], self.named
+            self.named = named and c.isspace()
+            if self.quote:
+                if c == "\\" and self.quote == '"' or c == after == self.quote == "'":
+                    i += 1
+                elif c == self.quote:
+                    self.quote, self.named = "", True
+            elif c in "'\"" and self.fresh:
+                self.quote, self.fresh = c, False
+            elif c == "#" and (not i or text[i - 1].isspace()):
+                return False
+            elif c in "[{":
+                self.open.append(c)
+                self.colons.append(0)
+                self.fresh = True
+            elif c in "]}":
+                if self.open[-1] + c not in ("[]", "{}"):
+                    self.wrong = f"the bracket {self.open[-1]} is closed with {c}"
+                    return True
+                self.open.pop()
+                self.colons.pop()
+                self.fresh = False
+                if not self.open:
+                    return True
+            elif c == ",":
+                self.colons[-1], self.fresh = 0, True
+            elif c == ":" and (named or after.isspace() or after in ",[]{}"):
+                self.colons[-1] += 1
+                self.fresh = True
+                if self.colons[-1] > 1:
+                    self.wrong = "a second colon in the text; put the text into quotes, or a comma is missing"
+                    return True
+            elif not c.isspace():
+                self.fresh = False
+            i += 1
+        return False
+
+
 def yaml_problems(text: str) -> list[tuple[int, str]]:
     """(line, plain words) for the mistakes people make by hand. Silent when it is not sure."""
     out: list[tuple[int, str]] = []
+    braces: Braces | None = None
     levels: list[tuple[int, dict]] = []                                 # open levels: (indent, {name: line})
     skip = open_quote = finished = None                                 # finished: indent of a "key: text"; nothing may be nested under it
     for number, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
         here = depth_of(line)
+        if braces:
+            if braces.read(line):
+                if braces.wrong:
+                    return [*out, (number, braces.wrong)]
+                braces = None
+            continue
         if open_quote:                                                  # text in quotes may go on over several lines
             if re.search(rf"{open_quote[1]}\s*(#.*)?$", line):
                 open_quote = None
-            elif re.match(r"^\s*[\w-]+:(\s|$)", line) or number - open_quote[0] > 12:
+            elif here <= open_quote[2] and re.match(r"^\s*[\w-]+:(\s|$)", line) or number - open_quote[0] > 12:
                 break
             continue
         if skip is not None and (not line.strip() or here > skip):
@@ -466,7 +813,7 @@ def yaml_problems(text: str) -> list[tuple[int, str]]:
             if name in seen:
                 out.append((number, f"{name} is already in line {seen[name]}; only one of them counts"))
             seen[name] = number
-        elif dash:
+        elif dash or body[0] in "[{":
             value = body
         else:
             glued = re.match(r"^([A-Za-z_][\w-]*):[^\s:/\\]", body)
@@ -478,20 +825,28 @@ def yaml_problems(text: str) -> list[tuple[int, str]]:
             continue
         if value[0] in "|>":
             skip = here
+        elif value[0] in "[{":
+            braces = Braces(number)
+            if braces.read(value):
+                if braces.wrong:
+                    return [*out, (number, braces.wrong)]
+                braces = None
         elif value[0] in "'\"":
             if not re.match(r"""^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*')\s*(#.*)?$""", value):
                 rest = value[1:].replace("''", "") if value[0] == "'" else re.sub(r"\\.", "", value[1:])
                 if value[0] in rest:
                     return [*out, (number, f"there is text after the closing quote {value[0]}; put the whole text into one pair of quotes")]
-                open_quote = (number, value[0])
+                open_quote = (number, value[0], here)              # a line that is further in goes on with the text, also when it begins with "Blocks: "
         elif value[0] in "%@`":
             return [*out, (number, f"the text starts with {value[0]}; put it into quotes")]
         elif re.match(r"&[0-9a-fk-orA-FK-OR#]", value):
             out.append((number, "the text starts with a colour code; put it into quotes, otherwise it is lost"))
-        elif value[0] not in "[{*&!":
+        elif value[0] not in "*&!":
             if m and re.search(r":([ \t]|$)", without_comment(value)):
                 return [*out, (number, "a second colon in the text; put the text into quotes")]
             finished = level if m else None
+    if braces:
+        out.append((braces.line, f"the bracket {braces.open[0]} is opened but never closed"))
     if open_quote:
         out.append((open_quote[0], f"the quote {open_quote[1]} is opened but never closed"))
     return out
@@ -504,11 +859,16 @@ TEXTS = {
         "welcome": "&eWelcome {DISPLAYNAME}&e! Type &f/menu &eto see everything.", "welcome_plain": "&eWelcome {DISPLAYNAME}&e! Say hello.",
         "motd": ["&6Welcome to {name}, &f{PLAYER}&6!", "&7Type &e/menu &7for everything, &e/rules &7for the rules."],
         "motd_plain": ["&6Welcome to {name}, &f{PLAYER}&6!", "&7Set your home with &e/sethome&7, visit friends with &e/tpa NAME&7."],
+        "motd_island": ["&6Welcome to {name}, &f{PLAYER}&6!", "&7Type &e/{island} &7for an island of your own{tasks}.", "&7Everything else: &e/menu&7. Rules: &e/rules&7."], "motd_tasks": ", then &e/{island} challenges &7on it for the first tasks",
+        "motd_shared": ["&6Welcome to {name}, &f{PLAYER}&6!", "&7We all live on one island. The first one makes it with &e/{island}&7, the others wait for the invitation and click Accept.", "&7Everything else: &e/menu&7. Rules: &e/rules&7."],
+        "motd_hearts": "&7Defeat somebody and you win one of his hearts; lose and you lose one. &e/hearts &7shows yours.",
+        "motd_plots": ["&6Welcome to {name}, &f{PLAYER}&6!", "&7Type &e/plotme auto &7for a plot of your own, &e/plotme home &7brings you back to it.", "&7Visit friends with &e/tpa NAME&7. Rules: &e/rules&7."],
         "rules": ["&6Rules of {name}", "&71. &fBe friendly. No insults, no spam.", "&72. &fNo cheats, no hacked clients.", "&73. &fDo not steal or destroy what others built.", "&74. &fThe team decides in a dispute. Ask with &e/helpop&f.", "&8Not an official Minecraft service. Not approved by or associated with Mojang or Microsoft."],
-        "online": "Online", "hologram": ["&6&l{name}", "&fType &e/menu &for click the guide"], "hologram_plain": ["&6&l{name}", "&fHave fun!"], "guide": "<gold>Guide</gold>", "menu": "&8{name}",
+        "online": "Online", "hologram": ["&6&l{name}", "&fType &e/menu &for click the guide"], "hologram_plain": ["&6&l{name}", "&fHave fun!"], "hologram_island": ["&6&l{name}", "&fType &e/{island} &ffor an island of your own", "&fClick the guide for everything else"], "hologram_shared": ["&6&l{name}", "&fOne island for all of us: &e/{island}", "&fClick the guide for everything else"], "guide": "<gold>Guide</gold>", "menu": "&8{name}",
         "sections": {"Blocks": "Blocks", "Decoration": "Decoration", "Dyes": "Dyes", "Farming": "Farming", "Food": "Food", "Miscellaneous": "Other things", "Mobs": "Mob drops", "Ores": "Ores", "Redstone": "Redstone", "Workstations": "Workstations"},
         "buttons": {"spawn": ("&aSpawn", "Back to the start"), "home": ("&aHome", "To your home. Set it with /sethome"), "shop": ("&6Shop", "Buy and sell"), "kit": ("&eDaily gift", "Bread and torches, once a day"), "claim": ("&eProtect your land", "How to keep what you build"), "tpa": ("&bVisit a friend", "Type /tpa NAME"), "rules": ("&fRules", "Please read them once"),
-                    "island": ("&aIsland", "Go to your island or start one"), "level": ("&eIsland level", "How far is your island?"), "bedwars": ("&cBedWars", "Join a round"), "skills": ("&dSkills", "Your levels"), "quests": ("&eQuests", "What you can do")},
+                    "island": ("&aIsland", "Go to your island or start one"), "level": ("&eIsland level", "How far is your island?"), "tasks": ("&aIsland tasks", "Small tasks with rewards. Stand on your island"), "town": ("&aTowns", "Type /t new NAME to found a town, /t list to find one"), "bedwars": ("&cBedWars", "Join a round"), "skills": ("&dSkills", "Your levels"), "quests": ("&eQuests", "What you can do"), "team": ("&bInvite to your island", "Play on one island together")},
+        "teamhelp": ["&6Together on one island", "&f1. On your island type &e/{island} team invite NAME&f. Your friend has to be online.", "&f2. Your friend clicks Accept, then Confirm. Closed the window? &e/{island} team accept &fopens it again.", "&fUp to {team} people fit on one island. Whoever joins gives up the island he had."],
         "claimhelp": ["&6Protect your land", "&f1. Take the golden shovel into your hand.", "&f2. Type &e/claim 5&f: five blocks to every side are yours. Or right-click two opposite corners.", "&f3. &e/trust NAME &flets a friend build there."],
     },
     "vi": {
@@ -516,14 +876,58 @@ TEXTS = {
         "welcome": "&eChào mừng &f{DISPLAYNAME} &emới vào server! Gõ &f/menu &eđể xem mọi thứ nhé.", "welcome_plain": "&eChào mừng &f{DISPLAYNAME} &emới vào server!",
         "motd": ["&6Chào &f{PLAYER}&6, chúc bạn chơi vui ở {name}!", "&7Gõ &e/menu &7để mở bảng chọn, &e/rules &7để xem luật."],
         "motd_plain": ["&6Chào &f{PLAYER}&6, chúc bạn chơi vui ở {name}!", "&7Đặt nhà bằng &e/sethome&7, sang chỗ bạn bè bằng &e/tpa TÊN&7."],
+        "motd_island": ["&6Chào &f{PLAYER}&6, chúc bạn chơi vui ở {name}!", "&7Gõ &e/{island} &7để có đảo riêng{tasks}.", "&7Mọi thứ khác: &e/menu&7. Luật: &e/rules&7."], "motd_tasks": ", đứng trên đảo gõ &e/{island} challenges &7để xem những việc đầu tiên",
+        "motd_shared": ["&6Chào &f{PLAYER}&6, chúc bạn chơi vui ở {name}!", "&7Cả nhóm ở chung một đảo. Người đầu tiên gõ &e/{island} &7để tạo đảo, những người khác chờ mời rồi bấm Chấp nhận.", "&7Mọi thứ khác: &e/menu&7. Luật: &e/rules&7."],
+        "motd_hearts": "&7Hạ được ai thì cướp một tim của người đó, thua thì mất một tim. Xem số tim: &e/hearts&7.",
+        "motd_plots": ["&6Chào &f{PLAYER}&6, chúc bạn chơi vui ở {name}!", "&7Gõ &e/plotme auto &7để nhận một lô đất riêng, &e/plotme home &7để về lô của mình.", "&7Sang chỗ bạn bè bằng &e/tpa TÊN&7. Luật: &e/rules&7."],
         "rules": ["&6Luật của {name}", "&71. &fNói chuyện tử tế, không chửi bới, không spam.", "&72. &fKhông hack, không dùng client gian lận.", "&73. &fKhông trộm đồ, không phá công trình của người khác.", "&74. &fCó tranh chấp thì để ban quản trị xử lý. Cần giúp thì gõ &e/helpop&f.", "&8Đây không phải dịch vụ chính thức của Minecraft, không được Mojang hay Microsoft phê duyệt hoặc liên kết."],
-        "online": "Đang chơi", "hologram": ["&6&l{name}", "&fGõ &e/menu &fhoặc bấm vào người hướng dẫn"], "hologram_plain": ["&6&l{name}", "&fChúc bạn chơi vui!"], "guide": "<gold>Hướng dẫn</gold>", "menu": "&8{name}",
+        "online": "Đang chơi", "hologram": ["&6&l{name}", "&fGõ &e/menu &fhoặc bấm vào người hướng dẫn"], "hologram_plain": ["&6&l{name}", "&fChúc bạn chơi vui!"], "hologram_island": ["&6&l{name}", "&fGõ &e/{island} &fđể có đảo riêng", "&fBấm vào người hướng dẫn để xem mọi thứ"], "hologram_shared": ["&6&l{name}", "&fCả nhóm chung một đảo: &e/{island}", "&fBấm vào người hướng dẫn để xem mọi thứ"], "guide": "<gold>Hướng dẫn</gold>", "menu": "&8{name}",
         "sections": {"Blocks": "Khối xây dựng", "Decoration": "Trang trí", "Dyes": "Thuốc nhuộm", "Farming": "Nông sản", "Food": "Đồ ăn", "Miscellaneous": "Đồ lặt vặt", "Mobs": "Đồ rơi từ quái", "Ores": "Khoáng sản", "Redstone": "Đá đỏ", "Workstations": "Bàn chế tạo"},
         "buttons": {"spawn": ("&aVề spawn", "Quay lại chỗ ban đầu"), "home": ("&aVề nhà", "Đặt nhà bằng /sethome"), "shop": ("&6Cửa hàng", "Mua và bán đồ"), "kit": ("&eQuà mỗi ngày", "Bánh mì và đuốc, mỗi ngày một lần"), "claim": ("&eGiữ đất", "Cách bảo vệ công trình của bạn"), "tpa": ("&bSang chỗ bạn bè", "Gõ /tpa TÊN"), "rules": ("&fLuật server", "Đọc qua một lần nhé"),
-                    "island": ("&aĐảo của bạn", "Về đảo hoặc tạo đảo mới"), "level": ("&eCấp đảo", "Đảo của bạn đến đâu rồi?"), "bedwars": ("&cBedWars", "Vào một trận"), "skills": ("&dKỹ năng", "Cấp kỹ năng của bạn"), "quests": ("&eNhiệm vụ", "Những việc có thể làm")},
+                    "island": ("&aĐảo của bạn", "Về đảo hoặc tạo đảo mới"), "level": ("&eCấp đảo", "Đảo của bạn đến đâu rồi?"), "tasks": ("&aNhiệm vụ đảo", "Việc nhỏ có thưởng, đứng trên đảo rồi mở"), "town": ("&aThị trấn", "Gõ /t new TÊN để lập, /t list để tìm thị trấn"), "bedwars": ("&cBedWars", "Vào một trận"), "skills": ("&dKỹ năng", "Cấp kỹ năng của bạn"), "quests": ("&eNhiệm vụ", "Những việc có thể làm"), "team": ("&bMời bạn vào đảo", "Chơi chung một đảo với bạn bè")},
+        "teamhelp": ["&6Chơi chung một đảo", "&f1. Đứng trên đảo của mình, gõ &e/{island} team invite TÊN&f. Bạn đó phải đang online.", "&f2. Bạn đó bấm Chấp nhận, rồi Xác nhận. Lỡ đóng bảng thì gõ &e/{island} team accept &fđể mở lại.", "&fMỗi đảo đủ chỗ cho {team} người. Ai vào đảo chung thì bỏ đảo cũ của mình."],
         "claimhelp": ["&6Cách giữ đất", "&f1. Cầm xẻng vàng trên tay.", "&f2. Gõ &e/claim 5&f: mỗi phía 5 ô là của bạn. Hoặc bấm chuột phải vào hai góc đối diện.", "&f3. &e/trust TÊN &fđể bạn bè cùng xây."],
     },
 }
+
+# The page of /help: (what must be there, what to type, what it does). A need that begins with ! is a kind that does not have it.
+HELP = (
+    ("deluxemenus", "/menu", ("a page with buttons for everything", "bảng chọn có mọi thứ")),
+    ("island", "/{island}", ("your island; the first time it makes one", "về đảo của bạn, lần đầu là tạo đảo")),
+    ("island shared", "/{island}", ("the island of all of us; the first one makes it", "về đảo chung, người đầu tiên gõ là tạo đảo")),
+    ("island team", "/{island} team invite NAME, /{island} team accept", ("invite a friend to your island, say yes to an invitation", "mời bạn vào đảo của mình, nhận lời mời")),
+    ("island challenges", "/{island} challenges", ("tasks with rewards, on your island", "nhiệm vụ có thưởng, đứng trên đảo rồi gõ")),
+    ("island level", "/{island} level", ("how far your island is", "đảo của bạn được cấp mấy")),
+    ("plotme", "/plotme auto, /plotme home", ("get a plot, go back to it", "nhận một lô đất, về lô của mình")),
+    ("towny", "/t new NAME, /t list", ("found a town, look for one", "lập thị trấn, tìm thị trấn")),
+    ("bedwars", "/bw autojoin", ("into a round of BedWars", "vào một trận BedWars")),
+    ("essentials", "/spawn", ("back to the start", "về chỗ ban đầu")),
+    ("!lobby", "/sethome, /home", ("set a home, go home", "đặt nhà, về nhà")),
+    ("!lobby", "/tpa NAME, /tpaccept", ("visit a player, let him come", "xin sang chỗ một người, đồng ý cho sang")),
+    ("griefprevention", "/claim 5, /trust NAME", ("protect your land, let a friend build", "giữ đất của mình, cho bạn cùng xây")),
+    ("betterrtp", "/rtp", ("to a random place far away", "đến một nơi ngẫu nhiên thật xa")),
+    ("economyshopgui", "/shop", ("buy and sell", "mua và bán")),
+    ("!lobby", "/balance, /pay NAME 50", ("your money, give some to a player", "xem tiền, chuyển tiền cho người khác")),
+    ("!lobby", "/kit daily", ("the gift of the day", "quà mỗi ngày")),
+    ("auraskills", "/skills", ("your skills", "kỹ năng của bạn")),
+    ("lifestealz", "/hearts", ("how many hearts you have", "bạn có mấy tim")),
+    ("axtrade", "/trade NAME", ("trade safely", "đổi đồ an toàn")),
+    ("gsit", "/sit", ("sit down", "ngồi xuống")),
+    ("essentials", "/msg NAME TEXT, /r TEXT", ("write to one player, answer", "nhắn riêng, trả lời")),
+    ("essentials", "/helpop TEXT", ("ask the team for help", "nhờ ban quản trị giúp")),
+    ("essentials", "/rules", ("the rules", "luật của server")),
+)
+
+
+def help_page(plan: dict) -> str:
+    """EssentialsX shows this file instead of its own list, which is long, half in English, and names every plugin."""
+    vi, has, command = plan["language"] == "vi", set(plan["plugins"]), server_arrival.island_command(plan["plugins"])
+    has |= {f"island {x}" for x, addon in (("challenges", "challenges"), ("level", "level")) if addon in has and command} | ({"island shared" if plan.get("islands") == "one" else "island", "island team"} if command else set())
+    lines = [f"&e{what.replace('{island}', command)}&f: {why[vi]}" for need, what, why in HELP if (need[1:] != plan["kind"] if need[0] == "!" else need in has)]
+    if vi:
+        lines = ["&6Các lệnh hay dùng", *(x.replace("NAME", "TÊN").replace("TEXT", "LỜI NHẮN") for x in lines)]      # the line above every page has no title in Vietnamese
+    return "\n".join(lines) + "\n"
+
 
 CLAIM_MESSAGES_VI = {
     "NoBuildPermission": "Bạn chưa được {0} cho phép xây ở đây.", "NoAccessPermission": "Bạn chưa được {0} cho phép dùng thứ này.", "NoContainersPermission": "Bạn chưa được {0} cho phép mở thứ này.",
@@ -567,7 +971,36 @@ def rights(plan: dict) -> dict[str, list]:
         admin += ["worldedit." + n for n in ("wand", "selection.*", "region.*", "history.*", "clipboard.*", "schematic.*", "navigation.*")]
     if "worldguard" in has:
         admin += ["worldguard.region.*"]
+    for ident, (players, team, leaders) in MORE_RIGHTS.items():
+        if ident in has:
+            default += players
+            mod += team
+            admin += leaders
     return {"default": default, "vip": vip, "mod": mod, "admin": admin}
+
+
+# plugin: (every player, the team, the leaders). What is not here works for everybody, or only from the window of the server.
+MORE_RIGHTS = {
+    "grimac": ([], ["grim.alerts", "grim.alerts.enable-on-join"], ["grim.performance", "grim.profile"]),
+    "minertrack": ([], ["minertrack.notify", "minertrack.check"], ["minertrack.use", "minertrack.logs"]),
+    "word-guard": ([], ["wordguard.notify"], ["wordguard.admin"]),
+    "maintenance": ([], ["maintenance.bypass"], ["maintenance.admin"]),
+    "gsit": ([], ["GSit.Kick.Sit", "GSit.Kick.Pose"], []),
+    "axgraves": ([], [], ["axgraves.list.other", "axgraves.tp"]),
+    "betterrtp": (["betterrtp.use", "betterrtp.world.world"], [], ["betterrtp.player", "betterrtp.info"]),
+    "invsee": ([], ["invseeplusplus.invsee.view", "invseeplusplus.endersee.view", "invseeplusplus.tabcomplete"], ["invseeplusplus.invsee.edit", "invseeplusplus.endersee.edit"]),
+    "imageframe": ([], [], ["imageframe." + n for n in ("create", "create.animated", "get", "delete", "refresh", "rename", "giveinvisibleframe", "admindelete")]),
+    "multiverse": ([], [], ["multiverse.core." + n for n in ("list.worlds", "create", "import", "load", "info", "modify", "spawn.set", "confirm")] + ["multiverse.teleport.*"]),
+    "skinsrestorer": (["skinsrestorer.player"], [], ["skinsrestorer.command.set.other"]),
+    "bluemap": ([], [], ["bluemap.status", "bluemap.start", "bluemap.stop", "bluemap.maps"]),
+    "ajleaderboards": ([], [], ["ajleaderboards.use"]),
+    "quickshop": (["quickshop.player"], ["quickshop.other.open"], ["quickshop.moderator", "quickshop.create.admin", "quickshop.unlimited"]),
+    "smartspawner": ([], [], ["smartspawner.command." + n for n in ("use", "give", "list", "near")]),
+    "lifestealz": (["lifestealz." + n for n in ("help", "withdraw", "revive", "viewrecipes", "viewhearts")], [], ["lifestealz.admin." + n for n in ("setlife", "giveitem", "revive", "graceperiod")]),
+    "evenmorefish": (["emf." + n for n in ("help", "shop", "sellall", "top", "next", "journal", "toggle", "gui", "use_rod")], [], ["emf.admin"]),
+    "plotme": (["plotme.use"], [], ["plotme.admin"]),
+    "catamines": ([], [], ["catamines." + n for n in ("create", "set", "unset", "reset", "list", "gui", "info", "flag", "teleport", "select")]),
+}
 
 
 def group_file(name: str, nodes: list, prefix: str, weight: int, parent: str | None) -> str:
@@ -599,7 +1032,7 @@ def settings(plan: dict) -> dict[str, list[tuple[str, str | None, dict]]]:
         "ops-name-color": ("none", "operators look like everybody, the rank shows who they are"),
         "teleport-delay": (3, "no escape from a fight with /home"), "teleport-cooldown": (5, "no jumping back and forth"),
         "sethome-multiple/default": (3, "homes of a member"), "sethome-multiple/vip": (5, "homes of a VIP: comfort, no advantage in a fight"),
-        "respawn-at-home": (playing, "after death back home, without a home to the spawn"), "starting-balance": (100 if playing else 0, "enough for the first purchase"),
+        "respawn-at-home": (playing, "after death back home, without a home to the spawn"), "starting-balance": ((400, "enough to found a town at once, which costs 250") if "towny" in has and version_of_plan(plan) != OLD else (100 if playing else 0, "enough for the first purchase")),
         "chat/format": ("{PREFIX}{NICKNAME}&7: &f{MESSAGE}", "the rank in front of the name"),
         "newbies/announce-format": (t["welcome" if menu else "welcome_plain"], "greeting for new players"), "newbies/spawnpoint": ("newbies" if lobby else "none", "new players arrive at the normal spawn"), "newbies/kit": ("starter" if playing else "", "tools at the first visit"),
         "update-check": (False, "the operator updates on purpose, not by a chat message"),
@@ -616,8 +1049,7 @@ def settings(plan: dict) -> dict[str, list[tuple[str, str | None, dict]]]:
             "scoreboard-teams/sorting-types": (["GROUPS:admin,mod,vip,default", "PLACEHOLDER_A_TO_Z:%player%"], "team first in the list"),
             **({"scoreboard-teams/enabled": (False, "minigames set the name colours themselves")} if lobby else {}), "proxy-support/enabled": (False, "one server, no proxy")})],
         "economyshopgui": [("plugins/EconomyShopGUI/config.yml", "config.yml", {"language-file": ("lang-vi.yml" if vi else "lang-en.yml", "language of the shop"), "locale": ("vi-VN" if vi else "en-US", "how numbers are written"), "update-checking": (False, "no messages in the chat"), "debug": (False, "short log")})]
-                          + [(f"plugins/EconomyShopGUI/sections/{s}.yml", f"1-sections/{s}.yml", {"enable": (True, ""), "item/displayname": ("&a&l" + title, ""), "item/name": ("&a&l" + title, "")}) for s, title in t["sections"].items()]
-                          + [(f"plugins/EconomyShopGUI/sections/{s}.yml", f"1-sections/{s}.yml", {"enable": (False, "would replace playing by buying")}) for s in ("Enchanting", "Music", "Potions", "SpawnEggs", "Spawners", "Z_EverythingElse")],
+                          + shop_sections(plan),
         "griefprevention": [("plugins/GriefPreventionData/config.yml", None, {"GriefPrevention/Claims/InitialBlocks": (200, "land for a house from the start"), "GriefPrevention/Claims/DeliverManuals": (False, "the menu explains it"), "GriefPrevention/Spam/BanOffenders": (False, "a talkative child is not banned by a machine")})]
                            + ([("plugins/GriefPreventionData/messages.yml", None, {f"Messages/{k}/Text": (v, "") for k, v in CLAIM_MESSAGES_VI.items()})] if vi else []),
         "coreprotect": [("plugins/CoreProtect/config.yml", None, {"check-updates": (False, "no messages in the chat"), **({"language": ("vi", "messages in Vietnamese")} if vi else {})})],
@@ -632,7 +1064,93 @@ def settings(plan: dict) -> dict[str, list[tuple[str, str | None, dict]]]:
         "auraskills": [("plugins/AuraSkills/config.yml", "config.yml", {"default_language": ("vi" if vi else "en", "language")})],
         "bedwars": [("plugins/BedWars/config.yml", None, {"locale": ("vi" if vi else "en", "language")})],
     }
+    out.update(more_settings(plan, vi, has))
+    game = server_arrival.game_of(has)
+    if game and plan.get("team"):
+        together = {"world/max-islands": (1, "the whole group lives on one island, so nobody makes a second one by mistake")} if plan["islands"] == "one" else {}
+        out[game] = [(f"plugins/BentoBox/addons/{game_folder(game)}/config.yml", "config.yml", {"island/max-team-size": (plan["team"], "how many friends fit on one island"), **together})]
+        if game == "aoneblock" and vi and version_of_plan(plan) != OLD:
+            out[game] += server_arrival.phase_files()
     return {k: v for k, v in out.items() if k in has}
+
+
+def game_folder(game: str) -> str:
+    return raw_table()["plugins"][game]["name"]
+
+
+# The shop on 26.x: {section: its title or "" for off}. These would replace playing by buying: enchantments, potions, spawners, eggs, music.
+SHOP_26 = {
+    "building": ("Blocks", "Khối xây dựng"), "Building/wood": ("Wood", "Gỗ"), "Building/stone": ("Stone", "Đá"), "Building/natural": ("From nature", "Khối thiên nhiên"), "Building/decorative_blocks": ("Glass, concrete, lamps", "Kính, bê tông, đèn"),
+    "combat": ("Tools and combat", "Công cụ và chiến đấu"), "Combat/tools": ("Tools", "Công cụ"), "Combat/weapons": ("Weapons", "Vũ khí"), "Combat/armor": ("Armour", "Giáp"), "Combat/redstone": ("Redstone", "Đá đỏ"),
+    "decoration": ("Decoration and dyes", "Trang trí và thuốc nhuộm"), "Decoration/decorative": ("Decoration", "Trang trí"), "Decoration/dyes": ("Dyes", "Thuốc nhuộm"),
+    "farming": ("Farming and food", "Nông sản và đồ ăn"), "Farming/crops": ("Farming", "Nông sản"), "Farming/food": ("Food", "Đồ ăn"),
+    "mobs": ("Mob drops", "Đồ rơi từ quái"), "Mobs/mob_drops": ("Mob drops", "Đồ rơi từ quái"), "resources": ("Ores", "Khoáng sản"), "storage": ("Storage", "Đồ chứa"), "misc": ("Other things", "Đồ lặt vặt"),
+    "magic": "", "Magic/enchanting": "", "Magic/potions": "", "Mobs/spawners": "", "Mobs/spawn_eggs": "", "music": "", "Z_EverythingElse": "",
+}
+SHOP_PAGES = {"building": {"oak_log": "Building/wood", "stone_bricks": "Building/stone", "moss_block": "Building/natural", "glass": "Building/decorative_blocks"},
+              "combat": {"iron_pickaxe": "Combat/tools", "iron_sword": "Combat/weapons", "iron_chestplate": "Combat/armor", "redstone": "Combat/redstone"},
+              "decoration": {"blue_candle": "Decoration/decorative", "rose_bush": "Decoration/dyes"}, "farming": {"wheat": "Farming/crops", "cooked_beef": "Farming/food"}, "mobs": {"gunpowder": "Mobs/mob_drops"}}
+
+
+def shop_sections(plan: dict) -> list:
+    """The files of the shop. The plugin unpacks its own only where the folder is missing: a folder with half of them or with the names of
+    the other layout makes it invent the rest, and at the second start it refuses to run (seen with 7.4.0 on 26.3). So all are written."""
+    vi, at, off = plan["language"] == "vi", "plugins/EconomyShopGUI/", {"enable": (False, "would replace playing by buying")}
+    if version_of_plan(plan).startswith("1."):
+        titles = TEXTS[plan["language"]]["sections"]
+        return ([(f"{at}sections/{s}.yml", f"1-sections/{s}.yml", {"enable": (True, ""), "item/displayname": ("&a&l" + title, ""), "item/name": ("&a&l" + title, "")}) for s, title in titles.items()]
+                + [(f"{at}sections/{s}.yml", f"1-sections/{s}.yml", dict(off)) for s in ("Enchanting", "Music", "Potions", "SpawnEggs", "Spawners", "Z_EverythingElse")])
+    out = [(at + "LanguageFiles/lang-vi.yml", "LanguageFiles/lang-vi.yml", {f"+{k}": (v, "") for k, v in server_arrival.words()["shop"].items()})] if vi else []
+    for s, title in SHOP_26.items():
+        out.append((f"{at}sections/{s}.yml", f"2-sections/{s}.yml", {"enable": (True, ""), "title": ("&8" + title[vi], ""), "item/displayname": ("&a&l" + title[vi], "")} if title else dict(off)))
+        page = {f"pages/page1/items/{item}/displayname": ("&a&l" + SHOP_26[to][vi], "") for item, to in SHOP_PAGES.get(s, {}).items()}
+        out.append((f"{at}shops/{s}.yml", f"261-shops/{s}.yml", page | ({"pages/page1/items/spawner": (None, "")} if s == "mobs" else {})))
+    return out
+
+
+# Grim checks every movement. With these values it writes down what it sees and stops nobody; guard FOLDER act takes them away again.
+GRIM_WATCH = {"Simulation/immediate-setback-threshold": -1, "Simulation/max-advantage": -1, "Phase/setbackvl": -1, "AirLiquidPlace/cancelvl": -1, "FabricatedPlace/cancelvl": -1, "FarPlace/cancelvl": -1, "PositionPlace/cancelvl": -1,
+              "RotationPlace/cancelvl": -1, "NoSlow/setbackvl": -1, "Knockback/immediate-setback-threshold": -1, "Knockback/max-advantage": -1, "Explosion/setbackvl": -1, "TimerA/setbackvl": -1, "VehicleTimer/setbackvl": -1, "Reach/block-impossible-hits": False}
+# /rtp: its titles are English in every language, and its Vietnamese has slips ("f5 giây").
+RTP_TITLES_VI = {"Titles/NoDelay/Title": "&6Đang dịch chuyển...", "Titles/NoDelay/Subtitle": "&8chờ một chút", "Titles/Teleport/Title": "&6Đến nơi rồi!", "Titles/Delay/Subtitle": "&fĐi sau %time% giây, đừng di chuyển", "Titles/Cancelled/Title": "&eBạn đã di chuyển...",
+                 "Titles/Cancelled/Subtitle": "&cnên chuyến đi bị hủy", "Titles/Loading/Subtitle": "&7Đang tải vùng đất mới...", "Titles/Failed/Subtitle": "&cChưa tìm được chỗ an toàn, thử lại nhé", "MessageDisplay/Delay/ActionBar/Times": []}
+RTP_CHAT_VI = {"Delay": "&aĐi sau &f%time% &agiây. Đừng di chuyển!", "Moved": "&cBạn đã di chuyển, &7nên chuyến đi bị hủy.", "Cooldown": "&7Chờ thêm &c%time% &7nữa rồi hãy đi tiếp.", "Locked": "&7Bạn đã dùng hết lượt đi ngẫu nhiên.", "Already": "&7Bạn đang chuẩn bị đi rồi, chờ một chút nhé.",
+               "Failed/Price": "&7Bạn cần ít nhất &c$%price% &7để đi.", "Failed/Hunger": "&7Bạn đói quá, ăn chút gì rồi hãy đi.", "NoPermission/World": "&7Ở thế giới này không dùng được lệnh này.", "NoPermission/Basic": "&7Bạn chưa được dùng lệnh này."}
+GRAVE_VI = {"hologram": ["&#FF0000☠ &#FF0000&l%player% &#FF0000☠", "&#00CC00⌛ &#00FF00%despawn-time% &#00CC00⌛", "&#00AAFF%item% &fmón &8| &#00AAFF%xp% &fXP"], "gui-name": "&0Mộ của %player%", "interact/not-your-grave": "&#FFAAFFBạn chỉ mở được mộ của mình!",
+            "grave-list/header": "&#FF00FF&l=== MỘ CỦA BẠN ===", "grave-list/no-graves": "&#FFAAFFBạn không có ngôi mộ nào."}
+
+
+def more_settings(plan: dict, vi: bool, has: set[str]) -> dict:
+    """The same for what players and owners add to a server: comfort, protection, economy, numbers."""
+    quiet = (False, "no messages in the chat")
+    closed = "&eServer đang tạm đóng để sửa. Quay lại sau nhé!" if vi else "&eClosed for some work. Come back in a while!"
+    return {
+        "grimac": [("plugins/GrimAC/config.yml", "config/en.yml", {"check-for-updates": quiet, **{name: (value, "the first days it only reports, nobody is stopped by mistake") for name, value in GRIM_WATCH.items()}})],
+        "minertrack": [("plugins/MinerTrack/config.yml", "config.yml", {"check_update": quiet, "kick_strike_lightning": (False, "no show for a suspicion"),
+                        "xray/commands": ({str(n): f"minertrack notify &f%player% &7{'đào nhiều mạch quặng bất thường' if vi else 'found many hidden veins'} &8(&c{n}&8)" for n in (2, 5, 10)}, "it only tells the team, no machine throws anybody out")})],
+        "sonar": [("plugins/Sonar/config.yml", None, {"general/check-for-updates": quiet, "general/log-player-addresses": (False, "addresses of players are nobody's business"), "general/max-online-per-ip": (8, "brothers, sisters and internet cafes share one address"),
+                   "verification/timing": ("DURING_ATTACK", "new players are only examined while an attack runs")})],
+        "word-guard": [("plugins/WordGuard/config.yml", "config.yml", {"action": ("hide", "the others see stars, the talk goes on"), "mild-words": (False, "weak words only for servers with small children"),
+                        **({"texts/blocked": ("&eTin nhắn chưa được gửi. Nói lại cho lịch sự nhé.", ""), "texts/team": ("&6{player} &evừa nói tục {count} lần trong ít phút.", "")} if vi else {})})],
+        "maintenance": [("plugins/Maintenance/config.yml", "config.yml", {"language": ("vi" if vi else "en", "language"), "update-checks": quiet, "ping-message/messages/default": ([re.sub("&e", "<yellow>", closed)], "what the server list says while the door is closed"),
+                         "player-count-message/messages/default": ("<red>" + ("Đang sửa" if vi else "Closed"), ""), "player-list-hover-message/messages/default": ("<yellow>" + ("Server đang tạm đóng" if vi else "Closed for some work"), "")})],
+        "gsit": [("plugins/GSit/config.yml", "config.yml", {"Options/check-for-update": quiet})],
+        "axgraves": [("plugins/AxGraves/config.yml", "config.yml", {"despawn-time-seconds": (1800, "half an hour to find the way back"), "interact-only-own": (True, "nobody empties the grave of somebody else"), "update-notifier/enabled": quiet}),
+                     ("plugins/AxGraves/messages.yml", "messages.yml", {"death-message/enabled": (True, "tells where the grave is"), "death-message/message": ("&#FFAAAA" + ("Mộ của bạn ở" if vi else "Your grave is at") + " &f%world% %x%, %y%, %z%", ""), **({k: (v, "") for k, v in GRAVE_VI.items()} if vi else {})})],
+        "axtrade": [("plugins/AxTrade/config.yml", "config.yml", {"update-notifier/enabled": quiet})],
+        "betterrtp": [("plugins/BetterRTP/config.yml", "config.yml", {"Language-File": ("vi.yml" if vi else "en.yml", "language"), "Settings/DisableUpdater": (True, "no messages in the chat"), "Default/MaxRadius": (4000, "far enough for free land"), "Default/MinRadius": (500, "not into the gardens around the spawn"),
+                       **{f"Settings/Respect/{name}": (True, "never into the land of others") for name, ident in (("GriefPrevention", "griefprevention"), ("WorldGuard", "worldguard"), ("Towny", "towny")) if ident in has}})] + ([("plugins/BetterRTP/effects.yml", "effects.yml", {k: (v, "") for k, v in RTP_TITLES_VI.items()}), ("plugins/BetterRTP/lang/vi.yml", "lang/vi.yml", {f"Messages/{k}": (v, "") for k, v in RTP_CHAT_VI.items()})] if vi else []),
+        "imageframe": [("plugins/ImageFrame/config.yml", "config.yml", {"Updater": quiet, "UploadService/Enabled": (False, "it would open one more port to the internet; links to pictures work without it")})],
+        "ajleaderboards": [("plugins/ajLeaderboards/config.yml", "config.yml", {"enable-updater": quiet})],
+        "quickshop": [("plugins/QuickShop-Hikari/config.yml", "config.yml", {"game-language": ("vi-VN" if vi else "default", "language of the shop"), "updater": quiet, "auto-report-errors": (False, "nothing is sent to others without asking"),
+                       "use-crowdin-ota": (False, "no download of all languages at every start"), "enabled-languages": (["en-US", "vi-VN"], "")})],
+        "smartspawner": [("plugins/SmartSpawner/config.yml", "config.yml", {"language": ("vi_VN" if vi else "en_US", "language")})],
+        "lifestealz": [("plugins/LifeStealZ/config.yml", "config.yml", {"checkForUpdates": quiet, "lang": ("vi-VN" if vi else "en-US", "language"), "looseHeartsToNature": (False, "a fall or a creeper costs no heart, only a fight does")})],
+        "evenmorefish": [("plugins/EvenMoreFish/config.yml", "config.yml", {"locale": ("vi" if vi else "en", "language")})],
+        "towny": [("plugins/Towny/settings/config.yml", None, {"language/language": ("vi-VN.yml", "language")})] if vi else [],
+        "plotme": [("plugins/PlotMe/config.yml", "config.yml", {"update-check": quiet})],
+        "pvpmanager": [("plugins/PvPManager/config.yml", "config.yml", {"Update Check/Enabled": quiet})],
+    }
 
 
 def server_properties(plan: dict) -> dict[str, tuple]:
@@ -649,9 +1167,15 @@ def server_properties(plan: dict) -> dict[str, tuple]:
     }
     if lobby:
         out["force-gamemode"] = (True, "back to the lobby mode at every visit")
-    if kind == "smp":
+    if closed(plan):
         out["white-list"] = (True, "friends only: add names with /whitelist add NAME")
         out["enforce-whitelist"] = (True, "also for those who are already inside")
+    elif version_of_plan(plan) != OLD:
+        out["white-list"] = (False, "everybody may join; without this line Minecraft 26.3 lets nobody in")
+    if island(plan):
+        out["level-type"] = ("minecraft:flat", "an empty world around the small arrival island; the islands of the players have worlds of their own")
+        out["generator-settings"] = (server_arrival.EMPTY, "")
+        out["generate-structures"] = (False, "no villages in the empty world")
     if kind in ("lobby", "creative", "boxpvp"):
         out["level-type"] = ("minecraft:flat", "flat ground until your own map is in")
         out["generate-structures"] = (False, "no villages in the flat world")
@@ -662,6 +1186,8 @@ def paper_settings(plan: dict) -> dict[str, tuple]:
     out = {"environment/optimize-explosions": (True, "TNT costs less"), "misc/redstone-implementation": ("ALTERNATE_CURRENT", "same redstone, less work for the server"), "collisions/max-entity-collisions": (4, "crowded farms cost less")}
     if plan["kind"] in ("survival", "smp", "rpg"):
         out.update({"anticheat/anti-xray/enabled": (True, "hides ores from x-ray packs"), "anticheat/anti-xray/engine-mode": (1, "the cheap variant")})
+        if version_of_plan(plan) != OLD and ((plan["host_gb"] or 0) >= 12 or plan["heap_mb"] >= 6144):
+            out["anticheat/anti-xray/engine-mode"] = (2, "this computer is strong enough to mix false ores under the real ones")
     return out
 
 
@@ -669,13 +1195,15 @@ def menu_file(plan: dict) -> str:
     """The /menu window. Buttons only for what is installed."""
     t, has = TEXTS[plan["language"]], set(plan["plugins"])
     wanted: list[tuple] = [("spawn", "COMPASS", "spawn")]
-    if plan["kind"] == "skyblock":
-        wanted += [("island", "GRASS_BLOCK", "island"), ("level", "EXPERIENCE_BOTTLE", "island level")]
-    if plan["kind"] == "lobby":
+    if island_command := server_arrival.island_command(has):
+        wanted += [("island", "GRASS_BLOCK", island_command)] + [(b, m, f"{island_command} {c}") for b, m, c in (("level", "EXPERIENCE_BOTTLE", "level"), ("tasks", "WRITABLE_BOOK", "challenges")) if {"tasks": "challenges"}.get(b, b) in has]
+        if version_of_plan(plan) != OLD:
+            wanted.append(("team", "PLAYER_HEAD", None))
+    if "bedwars" in has:
         wanted += [("bedwars", "RED_BED", "bw autojoin")]
-    else:
+    if plan["kind"] != "lobby":
         wanted += [("home", "OAK_DOOR", "home"), ("tpa", "ENDER_PEARL", None)]
-    wanted += [(b, m, c) for b, m, c, need in (("shop", "EMERALD", "shop", "economyshopgui"), ("claim", "GOLDEN_SHOVEL", None, "griefprevention"), ("skills", "DIAMOND_SWORD", "skills", "auraskills"), ("quests", "WRITABLE_BOOK", "quests list", "quests")) if need in has]
+    wanted += [(b, m, c) for b, m, c, need in (("shop", "EMERALD", "shop", "economyshopgui"), ("claim", "GOLDEN_SHOVEL", None, "griefprevention"), ("town", "BELL", None, "towny"), ("skills", "DIAMOND_SWORD", "skills", "auraskills"), ("quests", "WRITABLE_BOOK", "quests list", "quests")) if need in has]
     if plan["kind"] != "lobby":
         wanted.append(("kit", "CHEST", "kit daily"))
     wanted.append(("rules", "BOOK", "rules"))
@@ -684,7 +1212,7 @@ def menu_file(plan: dict) -> str:
     for (button, material, command), slot in zip(wanted, slots):
         title, text = t["buttons"][button]
         # two ticks later: otherwise the window that a command opens is closed together with this one
-        does = ["[close]"] + ([f"[player] {command}<delay=2>"] if command else [f"[message] {x}" for x in (t["claimhelp"] if button == "claim" else ["&e" + text])])
+        does = ["[close]"] + ([f"[player] {command}<delay=2>"] if command else [f"[message] {x}" for x in (t["claimhelp"] if button == "claim" else [x.replace("{island}", island_command).replace("{team}", str(plan.get("team", TEAM))) for x in t["teamhelp"]] if button == "team" else ["&e" + text])])
         items[button] = {"material": material, "slot": slot, "display_name": title, "lore": ["&7" + text], "click_commands": does}
     return "\n".join(to_yaml({"menu_title": t["menu"].replace("{name}", plan["name"]), "open_command": ["menu"], "register_command": True, "size": 36 if len(wanted) > 7 else 27, "items": items})) + "\n"
 
@@ -700,8 +1228,18 @@ def own_files(plan: dict) -> dict[str, str]:
         nodes = rights(plan)
         for i, name in enumerate(GROUPS):
             out[f"plugins/LuckPerms/yaml-storage/groups/{name}.yml"] = group_file(name, nodes[name], t["prefix"][name], (i + 1) * 10, GROUPS[i - 1] if i else None)
+    new, command = version_of_plan(plan) != OLD, server_arrival.island_command(has)
+    if new and "luckperms" in has and plan["language"] == "vi":         # en is what LuckPerms shows to everybody whose own language it does not have
+        out["plugins/LuckPerms/translations/custom/en.properties"] = "".join(f"{k}={v}\n" for k, v in server_arrival.words()["luckperms"].items())
+    if new and command:
+        out.update(server_arrival.island_words(has, plan["language"], plan.get("islands") == "one"))
     if "essentials" in has:
-        out["plugins/Essentials/motd.txt"] = text(t["motd" if menu else "motd_plain"])
+        greeting = t["motd_shared" if command and new and plan.get("islands") == "one" else "motd_island" if command and new else "motd_plots" if plots(plan) else "motd" if menu else "motd_plain"]
+        out["plugins/Essentials/motd.txt"] = text([*greeting, *([t["motd_hearts"]] if "lifestealz" in has and new else [])]).replace("{tasks}", t["motd_tasks"] if "challenges" in has else "").replace("{island}", command)
+        if new:
+            out["plugins/Essentials/help.txt"] = help_page(plan)
+        if new and plan["language"] == "vi":
+            out["plugins/Essentials/messages/messages_vi.properties"] = server_arrival.essentials_words()
         out["plugins/Essentials/rules.txt"] = text(t["rules"])
         items = ["stone_sword 1", "stone_pickaxe 1", "stone_axe 1", "bread 16", "torch 16"] + (["golden_shovel 1"] if "griefprevention" in has else [])
         out["plugins/Essentials/kits.yml"] = "# delay is in seconds; -1 means once per player\n" + "\n".join(to_yaml({"kits": {"starter": {"delay": -1, "items": items}, "daily": {"delay": 86400, "items": ["bread 8", "torch 8"]}}})) + "\n"
@@ -710,10 +1248,24 @@ def own_files(plan: dict) -> dict[str, str]:
     if menu:
         out["plugins/DeluxeMenus/gui_menus/menu.yml"] = menu_file(plan)
         out["plugins/DeluxeMenus/config.yml"] = "\n".join(to_yaml({"check_updates": False, "debug": "LOW", "gui_menus": {"menu": {"file": "menu.yml"}}})) + "\n"
+    if plots(plan):
+        out["bukkit.yml"] = "# PlotMe makes the main world\n" + "\n".join(to_yaml({"worlds": {"world": {"generator": "PlotMe"}}})) + "\n"
+    if "challenges" in has:
+        out.update(server_arrival.task_files(has, plan["language"]))
+        if plan["language"] == "vi":
+            out["plugins/BentoBox/locales/Challenges/vi.yml"] = "\n".join(to_yaml(server_arrival.words()["challenges"])) + "\n"
     return out
 
 
 WHY_VI = {
+    "everybody may join; without this line Minecraft 26.3 lets nobody in": "ai cũng vào được; thiếu dòng này thì Minecraft 26.3 không cho ai vào", "this computer is strong enough to mix false ores under the real ones": "máy đủ mạnh để trộn quặng giả lẫn vào quặng thật",
+    "stops flying and other impossible movement": "chặn bay và những cách di chuyển không thể có",
+    "the first days it only reports, nobody is stopped by mistake": "mấy ngày đầu chỉ báo lại, không chặn nhầm ai", "no show for a suspicion": "mới nghi ngờ thì không làm rùm beng", "it only tells the team, no machine throws anybody out": "chỉ báo cho ban quản trị, máy không tự đuổi ai",
+    "addresses of players are nobody's business": "địa chỉ mạng của người chơi là chuyện riêng của họ", "brothers, sisters and internet cafes share one address": "anh em một nhà hoặc quán net dùng chung một địa chỉ", "new players are only examined while an attack runs": "chỉ kiểm tra người mới khi server đang bị tấn công",
+    "the others see stars, the talk goes on": "người khác chỉ thấy dấu sao, vẫn trò chuyện bình thường", "weak words only for servers with small children": "từ nhẹ chỉ lọc ở server có trẻ nhỏ", "what the server list says while the door is closed": "chữ trong danh sách server khi đang tạm đóng",
+    "half an hour to find the way back": "có nửa tiếng để tìm đường quay lại", "nobody empties the grave of somebody else": "không ai lấy đồ trong mộ người khác", "tells where the grave is": "báo vị trí ngôi mộ", "far enough for free land": "đủ xa để còn đất trống", "not into the gardens around the spawn": "không rơi vào vườn nhà ai gần spawn",
+    "never into the land of others": "không bao giờ vào đất của người khác", "it would open one more port to the internet; links to pictures work without it": "nếu bật thì phải mở thêm một cổng ra internet; dán link ảnh vẫn dùng được", "no download of all languages at every start": "không phải tải mọi ngôn ngữ mỗi lần bật", "nothing is sent to others without asking": "không gửi gì ra ngoài khi chưa hỏi",
+    "a fall or a creeper costs no heart, only a fight does": "ngã hay bị creeper nổ thì không mất tim, chỉ thua khi đánh nhau mới mất",
     "own title instead of the example": "tiêu đề riêng thay cho mẫu ví dụ",
     "text in the server list": "chữ hiện trong danh sách server", "as planned": "theo kế hoạch", "the normal port, players need not type it": "cổng mặc định, người chơi không phải gõ",
     "Minecraft checks the account of everybody": "Minecraft kiểm tra tài khoản của từng người", "OFF on request: AuthMe asks for a password instead": "TẮT theo yêu cầu: AuthMe hỏi mật khẩu thay thế",
@@ -724,7 +1276,7 @@ WHY_VI = {
     "TNT costs less": "TNT đỡ nặng máy", "same redstone, less work for the server": "đá đỏ vẫn chạy như cũ, server nhẹ hơn", "crowded farms cost less": "trại nuôi đông thú đỡ nặng máy", "hides ores from x-ray packs": "giấu quặng khỏi người dùng x-ray", "the cheap variant": "kiểu nhẹ nhất",
     "groups are readable files, so that they can be checked and copied": "các nhóm là tệp đọc được, dễ kiểm tra và sao chép", "no chat spam for staff": "không làm phiền ban quản trị trong chat", "operators look like everybody, the rank shows who they are": "op hiện như mọi người, cấp bậc cho biết họ là ai",
     "no escape from a fight with /home": "không chạy trốn bằng /home khi đang đánh nhau", "no jumping back and forth": "không dịch chuyển qua lại liên tục", "homes of a member": "số nhà của thành viên", "homes of a VIP: comfort, no advantage in a fight": "số nhà của VIP: tiện hơn, không mạnh hơn khi đánh nhau",
-    "after death back home, without a home to the spawn": "chết thì về nhà, chưa có nhà thì về spawn", "enough for the first purchase": "đủ mua món đầu tiên", "the rank in front of the name": "cấp bậc đứng trước tên", "greeting for new players": "lời chào người mới", "new players arrive at the normal spawn": "người mới xuất hiện ở spawn thường",
+    "after death back home, without a home to the spawn": "chết thì về nhà, chưa có nhà thì về spawn", "enough for the first purchase": "đủ mua món đầu tiên", "enough to found a town at once, which costs 250": "đủ để lập thị trấn ngay, giá 250", "the rank in front of the name": "cấp bậc đứng trước tên", "greeting for new players": "lời chào người mới", "new players arrive at the normal spawn": "người mới xuất hiện ở spawn thường",
     "the server has its own greeting": "server đã có lời chào riêng",
     "everybody arrives in the middle of the lobby": "ai vào cũng xuất hiện ở giữa sảnh",
     "tools at the first visit": "đồ nghề cho lần đầu vào", "the operator updates on purpose, not by a chat message": "tự cập nhật khi muốn, không cần tin nhắn nhắc", "messages in Vietnamese": "thông báo bằng tiếng Việt", "team first in the list": "ban quản trị đứng đầu danh sách",
@@ -732,6 +1284,8 @@ WHY_VI = {
     "would replace playing by buying": "bán thứ này thì người ta mua chứ không chơi nữa", "land for a house from the start": "đủ đất làm nhà ngay từ đầu", "the menu explains it": "menu đã hướng dẫn rồi", "a talkative child is not banned by a machine": "trẻ em nói nhiều không bị máy tự cấm",
     "Bedrock players join with their Xbox account": "người chơi Bedrock vào bằng tài khoản Xbox", "name in the Bedrock server list": "tên trong danh sách server Bedrock", "name in the Bedrock menu": "tên trong menu Bedrock", "language": "ngôn ngữ", "one language for all": "một ngôn ngữ cho mọi người", "name in messages": "tên trong thông báo",
     "time to type the password on a phone": "đủ thời gian gõ mật khẩu trên điện thoại", "time to think of a password": "đủ thời gian nghĩ mật khẩu", "needs a further plugin; nothing can be moved before the login anyway": "cần thêm plugin khác; chưa đăng nhập thì cũng không di chuyển đồ được", "longer than the default 5": "dài hơn mặc định là 5",
+    "an empty world around the small arrival island; the islands of the players have worlds of their own": "thế giới trống quanh đảo đón khách; đảo của người chơi nằm ở những thế giới riêng", "no villages in the empty world": "không có làng trong thế giới trống",
+    "how many friends fit on one island": "mỗi đảo đủ chỗ cho bao nhiêu người", "the whole group lives on one island, so nobody makes a second one by mistake": "cả nhóm chung một đảo, không ai lỡ tay tạo thêm đảo khác",
     "slow to guess when the file is stolen": "khó dò ra nếu tệp bị lấy cắp", "needs an account elsewhere": "cần đăng ký tài khoản ở nơi khác", "language of the island menus": "ngôn ngữ của menu đảo",
 }
 
@@ -758,6 +1312,13 @@ def jar_path(folder: Path, p: dict) -> Path:
     return folder / p.get("folder", "plugins") / p["file"]
 
 
+def with_line(text: str, name: str, value) -> str:
+    try:
+        return set_yaml(text, name, value)
+    except Stop:
+        return text.rstrip("\n") + "\n" + "\n".join(to_yaml({name: value})) + "\n"
+
+
 def configure(folder: Path, data: dict, plan: dict, only: list[str] | None = None) -> dict:
     """Writes the settings. Returns {file: {setting: [value, reason]}}, so that the first start can prove that they were kept."""
     kept: dict = {}
@@ -771,11 +1332,14 @@ def configure(folder: Path, data: dict, plan: dict, only: list[str] | None = Non
             if source:
                 text = from_jar(jar_path(folder, data["plugins"][ident]), source)
                 for name, (value, _) in values.items():
-                    text = set_yaml(text, name, value)
+                    if name[0] == "+":                                  # a line that this file does not have yet, though the plugin reads it
+                        text = with_line(text, name[1:], value)
+                        continue
+                    text = set_yaml(text, name, value) if value is not None else re.sub(r".*@gone@.*\n?", "", set_yaml(text, name, "@gone@"))
             else:
                 text = "\n".join(to_yaml(nest({k: v for k, (v, _) in values.items() if k != "config-version"}))) + "\n"
             write(path, text)
-            kept[target] = {k: [v, why] for k, (v, why) in values.items() if k != "config-version" and not isinstance(v, dict)}
+            kept[target] = {k.removeprefix("+"): [v, why] for k, (v, why) in values.items() if k != "config-version" and v is not None and not isinstance(v, dict)}
     return kept
 
 
@@ -784,8 +1348,14 @@ def escape(text: str) -> str:
     return "".join(c if 32 <= ord(c) < 127 and c != "\\" else "\\u%04X" % u for c in text for u in ([ord(c)] if ord(c) < 0x10000 else struct.unpack(">HH", c.encode("utf-16-be"))))
 
 
-FLAGS = ["-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions", "-XX:MaxGCPauseMillis=200", "-XX:+DisableExplicitGC", "-XX:+AlwaysPreTouch", "-XX:G1NewSizePercent=30", "-XX:G1MaxNewSizePercent=40", "-XX:G1HeapRegionSize=8M", "-XX:G1ReservePercent=20",
-         "-XX:G1HeapWastePercent=5", "-XX:G1MixedGCCountTarget=4", "-XX:InitiatingHeapOccupancyPercent=15", "-XX:G1MixedGCLiveThresholdPercent=90", "-XX:G1RSetUpdatingPauseTimePercent=5", "-XX:SurvivorRatio=32", "-XX:+PerfDisableSharedMem", "-XX:MaxTenuringThreshold=1"]
+FLAGS_OLD = ["-XX:+UseG1GC", "-XX:+UnlockExperimentalVMOptions", "-XX:MaxGCPauseMillis=200", "-XX:+DisableExplicitGC", "-XX:+AlwaysPreTouch", "-XX:G1NewSizePercent=30", "-XX:G1MaxNewSizePercent=40", "-XX:G1HeapRegionSize=8M", "-XX:G1ReservePercent=20",
+             "-XX:G1HeapWastePercent=5", "-XX:G1MixedGCCountTarget=4", "-XX:InitiatingHeapOccupancyPercent=15", "-XX:G1MixedGCLiveThresholdPercent=90", "-XX:G1RSetUpdatingPauseTimePercent=5", "-XX:SurvivorRatio=32", "-XX:+PerfDisableSharedMem", "-XX:MaxTenuringThreshold=1"]
+FLAGS = ["-XX:+UseG1GC", "-XX:+UseCompactObjectHeaders", *(f for f in FLAGS_OLD[1:] if "MaxGCPauseMillis" not in f and "HeapWastePercent" not in f)]      # what PaperMC recommends for 26.x, read 23 December 2026
+LEFT_OUT = {"-XX:+ParallelRefProcEnabled"}                               # recommended for 1.21.11 only, and on by itself since Java 17
+
+
+def flags_for(minecraft: str) -> list[str]:
+    return FLAGS_OLD if minecraft.startswith("1.") else FLAGS
 
 
 START_SH = """#!/bin/sh
@@ -891,7 +1461,7 @@ exit /b 0
 
 def start_scripts(plan: dict, java: int) -> dict[str, str]:
     """All plain ASCII: a window shows them before it knows about other letters. They look for Java in the same order as java_for()."""
-    line = f"-Xms{plan['heap_mb']}M -Xmx{plan['heap_mb']}M {' '.join(FLAGS)} -Dfile.encoding=UTF-8 -jar paper.jar --nogui"
+    line = f"-Xms{plan['heap_mb']}M -Xmx{plan['heap_mb']}M {' '.join(flags_for(version_of_plan(plan)))} -Dfile.encoding=UTF-8 -jar paper.jar --nogui"
 
     def fill(text: str) -> str:
         return text.replace("@LINE@", line).replace("@JAVA@", str(java)).replace("@PAGE@", f"https://adoptium.net/temurin/releases/?version={java}")
@@ -904,17 +1474,31 @@ def guide(data: dict, plan: dict, kept: dict) -> str:
     ranks = "".join(f"| {TEXTS[plan['language']]['prefix'][g].strip()[2:].replace('&f', '').strip()} | `{g}` | {x} |\n" for g, x in zip(GROUPS, (
         ("chơi bình thường", "thêm 2 nhà, đổi tên hiển thị, chat màu; không có lợi thế khi đánh nhau", "đuổi, cấm chat, cấm tạm, xem ai phá đồ", "cấm hẳn, đổi chế độ, cho đồ, hoàn tác phá hoại; không tự cấp quyền được") if vi else
         ("normal playing", "2 more homes, nickname, coloured chat; no advantage in a fight", "kick, mute, temporary ban, see who broke what", "ban, game modes, give items, undo griefing; cannot hand out ranks"))))
-    rows = [(name, v, why) for name, (v, why) in server_properties(plan).items()] + [(f"Paper {name}", v, why) for name, (v, why) in paper_settings(plan).items()]
+    rows = [(name, v, why) for name, (v, why) in server_properties(plan).items() if why] + [(f"Paper {name}", v, why) for name, (v, why) in paper_settings(plan).items()]
     rows += [(f"{f.removeprefix('plugins/')} {name}", v, why) for f, vs in kept.items() for name, (v, why) in vs.items() if why]
     changed = "".join(f"| {name} | `{v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)}` | {WHY_VI[why] if vi else why} |\n" for name, v, why in rows)
     plugins = "".join(f"- **{p['name']}** {p['version']}: {p['why'][plan['language']]}. {p['page']}\n" for p in (data["plugins"][i] for i in plan["plugins"]))
-    todo = "".join(f"- {n}\n" for n in [*plan["open"], *plan["notes"]])
+    todo = "".join(f"- {n}\n" for n in [*plan["open"], *plan["notes"], *plan.get("more", [])])
+    how = ""
+    if plan["bedrock"]:
+        how = ("**Vào bằng điện thoại, máy tính bảng:** Minecraft bản điện thoại (Bedrock), bấm Chơi, thẻ Máy chủ, kéo xuống cuối, Thêm máy chủ. Địa chỉ: địa chỉ của server; cổng: `19132`. Cùng Wi-Fi thì gõ địa chỉ của máy chạy server, dạng `192.168...`, không gõ `localhost`. Đăng nhập tài khoản Microsoft miễn phí là đủ, không cần mua thêm bản Java. "
+                  "Tên của họ có dấu chấm ở đầu. Máy Xbox, PlayStation và Switch không có nút Thêm máy chủ.\n" if vi else
+                  "**Join with a phone or tablet:** Minecraft for phones (Bedrock), Play, the tab Servers, scroll to the end, Add Server. Address: the address of the server; port: `19132`. In the same Wi-Fi type the address of the computer that runs the server, like `192.168...`, not `localhost`. A free Microsoft account is enough, nobody has to buy the Java edition. "
+                  "Their names begin with a dot. Xbox, PlayStation and Switch have no button to add a server.\n")
+    command = server_arrival.island_command(plan["plugins"])
+    if command:
+        invite = (f" Đứng trên đảo, mời bạn đang online: `/{command} team invite TÊN`; bạn đó bấm Chấp nhận rồi Xác nhận (lỡ đóng bảng thì gõ `/{command} team accept`). Mỗi đảo đủ chỗ cho {plan['team']} người (`max-team-size` trong `plugins/BentoBox/addons/{game_folder(server_arrival.game_of(plan['plugins']))}/config.yml`)." if vi else
+                  f" On your island invite a friend who is online: `/{command} team invite NAME`; the friend clicks Accept, then Confirm (closed the window? `/{command} team accept` opens it again). {plan['team']} people fit on one island (`max-team-size` in `plugins/BentoBox/addons/{game_folder(server_arrival.game_of(plan['plugins']))}/config.yml`).") if plan.get("team") else ""
+        mine = ("để tạo đảo chung cho cả nhóm; chỉ một người gõ, những người khác chờ mời" if vi else "for the island of the whole group; one person types it, the others wait for the invitation") if plan.get("islands") == "one" else "để có đảo riêng" if vi else "for an island of your own"
+        first = (f"**Việc đầu tiên trong game:** gõ `/{command}` {mine}" + (f", đứng trên đảo gõ `/{command} challenges` để xem nhiệm vụ" if "challenges" in plan["plugins"] else "") + "." + invite + " Mọi thứ khác nằm trong `/menu`.\n" if vi else
+                      f"**First thing in the game:** type `/{command}` {mine}" + (f", then on the island `/{command} challenges` for the tasks" if "challenges" in plan["plugins"] else "") + "." + invite + " Everything else is in `/menu`.\n")
+        how += first
     if vi:
         return f"""# {plan['name']}
 
 **Bật server:** Windows bấm đúp `start.bat`, Linux `./start.sh`, macOS bấm đúp `start.command`. **Tắt:** gõ `stop` trong cửa sổ đó, đừng bấm dấu X.
 **Vào chơi:** Minecraft {data['minecraft']}, Multiplayer, Direct Connection, gõ `localhost` (cùng máy) hoặc địa chỉ của server.
-
+{how}
 ## Cấp bậc
 
 | Tên hiện ra | Nhóm | Được làm gì |
@@ -938,7 +1522,7 @@ Chỉ chủ server dùng cửa sổ server. Đừng dùng `op` cho người khá
 
 **Start:** Windows double-click `start.bat`, Linux `./start.sh`, macOS double-click `start.command`. **Stop:** type `stop` in that window, do not close it with the X.
 **Join:** Minecraft {data['minecraft']}, Multiplayer, Direct Connection, type `localhost` (same computer) or the address of the server.
-
+{how}
 ## Ranks
 
 | Shown as | Group | May do |
@@ -963,7 +1547,7 @@ Only the owner uses the server window. Do not use `op` for others: an operator c
 def make(data: dict, plan: dict, folder: Path, store: Path | None, java: bool) -> dict:
     if folder.exists() and any(folder.iterdir()) and not (folder / MARK).is_file():
         raise Stop(f"{folder} is not empty.", "Choose a new folder. For a server that exists already use: add NAME --folder FOLDER, or check FOLDER")
-    if (folder / "world").exists():
+    if (folder / "world" / "level.dat").exists() or (folder / "world" / "dimensions").exists():
         raise Stop(f"{folder} already has a world; making it again would reset its settings.", "Use add for one more plugin, or a new folder.")
     folder.mkdir(parents=True, exist_ok=True)
     say(f"Getting Paper and {len(plan['plugins'])} plugins ...")
@@ -976,9 +1560,15 @@ def make(data: dict, plan: dict, folder: Path, store: Path | None, java: bool) -
     kept = configure(folder, data, plan)
     for name, text in own_files(plan).items():
         write(folder / name, text)
+    if island(plan):
+        for name, body in server_arrival.pack(data["minecraft"]).items():
+            file = folder / "world" / "datapacks" / "spawn" / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(body)
     write(folder / "server.properties", "".join(f"{k}={escape(str(v).lower() if isinstance(v, bool) else str(v))}\n" for k, (v, _) in server_properties(plan).items()))
     paper = {k: v for k, (v, _) in paper_settings(plan).items()}
-    write(folder / "config" / "paper-world-defaults.yml", "\n".join(to_yaml({"_version": 31, **nest(paper)})) + "\n")
+    form = 33 if mc_versions.order(data["minecraft"]) >= (26, 4) else 31    # the number Paper gives to the shape of this file
+    write(folder / "config" / "paper-world-defaults.yml", "\n".join(to_yaml({"_version": form, **nest(paper)})) + "\n")
     kept["config/paper-world-defaults.yml"] = {k: [v, why] for k, (v, why) in paper_settings(plan).items()}
     for name, text in start_scripts(plan, data["java"]).items():
         (folder / name).write_bytes(text.encode("utf-8"))
@@ -990,7 +1580,7 @@ def make(data: dict, plan: dict, folder: Path, store: Path | None, java: bool) -
     return mark
 
 
-OWN_FOLDERS = {"luckperms": "LuckPerms", "essentials": "Essentials", "tab": "TAB", "deluxemenus": "DeluxeMenus"}
+OWN_FOLDERS = {"luckperms": "LuckPerms", "essentials": "Essentials", "tab": "TAB", "deluxemenus": "DeluxeMenus", "challenges": "BentoBox"}
 
 
 def add(data: dict, folder: Path, name: str, store: Path | None, language: str | None = None) -> int:
@@ -1025,11 +1615,71 @@ def add(data: dict, folder: Path, name: str, store: Path | None, language: str |
     return 0
 
 
+# ---------------------------------------------------------------- the anti-cheat: first watch, then act
+ALERT = re.compile(r"(?P<who>[\w.*]{2,32}) failed (?P<check>[\w ]+?) \(x?(?P<count>[\d.]+)\)", re.I)
+
+
+def guard(folder: Path, mode: str | None, vi: bool) -> int:
+    """Without a mode: whom Grim noticed in the logs. watch: it only writes. act: it stops impossible movement; nobody is thrown out or banned by it."""
+    file = folder / "plugins" / "GrimAC" / "config.yml"
+    jar = next((p["file"] for p in installed(folder) if p["name"] == "GrimAC"), None)
+    if not jar:
+        raise Stop("Grim is not on this server.", f"add grimac --folder {folder}")
+    if not mode:
+        seen: dict[str, dict[str, int]] = {}
+        logs = [*sorted((folder / "logs").glob("*.log.gz"))[-14:], folder / "logs" / "latest.log"]
+        for log in (x for x in logs if x.is_file()):
+            text = gzip.decompress(log.read_bytes()).decode("utf-8", "replace") if log.suffix == ".gz" else log.read_text(encoding="utf-8", errors="replace")
+            for m in ALERT.finditer(COLOUR.sub("", text)):
+                checks = seen.setdefault(m["who"], {})
+                checks[m["check"]] = checks.get(m["check"], 0) + 1
+        if not seen:
+            say("Grim chưa ghi ai trong nhật ký." if vi else "Grim has nobody in the logs so far.")
+            return 0
+        for who, checks in sorted(seen.items(), key=lambda x: -sum(x[1].values()))[:15]:
+            say(f"  {who}: {sum(checks.values())}  ({', '.join(f'{k} {n}x' for k, n in sorted(checks.items(), key=lambda c: -c[1])[:4])})")
+        wide = len({c for checks in seen.values() for c in checks}) and [c for c in {c for x in seen.values() for c in x} if sum(c in x for x in seen.values()) > max(2, len(seen) // 2)]
+        if wide:
+            say((f"Hơn nửa số người bị ghi vì {', '.join(wide)}: đó là do lag hoặc một plugin, không phải gian lận." if vi else f"More than half of them were noted for {', '.join(wide)}: that is lag or a plugin of yours, not cheating."))
+        say("Người bị ghi nhiều lần trong nhiều buổi mới đáng nghi. Xem họ chơi ở chế độ khán giả rồi hãy quyết định." if vi else "Only somebody who is noted again and again on several evenings is a suspect. Watch that player as a spectator before you decide.")
+        return 0
+    standard = read_yaml(from_jar(jar, "config/en.yml"))
+    text = file.read_text(encoding="utf-8") if file.is_file() else from_jar(jar, "config/en.yml")
+    values = GRIM_WATCH if mode == "watch" else {name: read_value(standard[name]) for name in GRIM_WATCH}
+    for name, value in values.items():
+        text = set_yaml(text, name, value)
+    write(file, text)
+    if (folder / MARK).is_file():
+        mark = json.loads((folder / MARK).read_text(encoding="utf-8"))
+        why = "the first days it only reports, nobody is stopped by mistake" if mode == "watch" else "stops flying and other impossible movement"
+        mark["kept"].setdefault("plugins/GrimAC/config.yml", {}).update({name: [value, why] for name, value in values.items()})
+        write(folder / MARK, json.dumps(mark, ensure_ascii=False, indent=1) + "\n")
+    if mode == "watch":
+        say("Grim chỉ ghi lại, không chặn ai. Gõ  grim reload  trong cửa sổ server." if vi else "Grim only writes down what it sees and stops nobody. Type  grim reload  in the server window.")
+    else:
+        say("Grim giờ kéo người bay hoặc chạy quá nhanh về chỗ cũ. Nó không đuổi và không cấm ai; việc đó để ban quản trị quyết định. Gõ  grim reload  trong cửa sổ server. Ai bị kéo oan khi dùng ghế, lướt hay cutscene thì quay lại: guard FOLDER watch" if vi else
+            "Grim now pulls players back who fly or run too fast. It throws nobody out and bans nobody; that stays with the team. Type  grim reload  in the server window. If seats, dashes or cutscenes of yours trip it: guard FOLDER watch")
+    return 0
+
+
+def read_value(text):
+    """A setting as read_yaml gives it, as number or yes and no again."""
+    if text in ("true", "false"):
+        return text == "true"
+    try:
+        return float(text) if "." in text else int(text)
+    except (TypeError, ValueError):
+        return text
+
+
 # ---------------------------------------------------------------- first start
 COLOUR = re.compile(r"\x1b\[[0-9;]*m|§.")
 HARMLESS = re.compile(r"No key layers|OFFLINE/INSECURE|no attempt to authenticate|While this makes|To change this, set|ADMINISTRATIVE OR ROOT|OPENING YOURSELF|MORE INFORMATION, SEE|^\*+$|latest build|release\(s\) behind|update as soon|papermc\.io|terminal features|sun\.misc|org\.joml|"
-                      r"MineSkinClient without API|NMS hook for your server version|Missing userdata folder|locale file conversion|Can't keep up|Timed out waiting for world statistics|GeyserSpigotInjector|not a supported Floodgate language", re.I)
+                      r"MineSkinClient without API|NMS hook for your server version|Missing userdata folder|locale file conversion|Can't keep up|Timed out waiting for world statistics|GeyserSpigotInjector|not a supported Floodgate language|Level add-on not found so level challenges|\[DecentHolograms\] Cannot retrieve World from value world!", re.I)
 LINE = re.compile(r"^\[(?:[\d:]+) (INFO|WARN|ERROR|FATAL)\]: ?(.*)|^\[(?:[\d:]+)\] \[[^\]]*/(INFO|WARN|ERROR|FATAL)\]: ?(.*)")
+
+
+OWN_ERROR = re.compile(r"\[[\w -]+\](?: \[|:? )(?:ERROR|SEVERE|FATAL)\b")       # a plugin that prints its own errors, in red, as a normal line
 
 
 def split_log(line: str) -> tuple[str, str] | None:
@@ -1062,12 +1712,13 @@ def spawn_of(folder: Path) -> tuple[int, int, int]:
 class Server:
     """A running server with its console. It listens only on this computer and is always stopped, also after an error."""
 
-    def __init__(self, folder: Path, java: str, heap: int, port: int, extra: list[str]):
+    def __init__(self, folder: Path, java: str, heap: int, port: int, extra: list[str], jar: str = "paper.jar"):
         self.folder, self.lines, self.at = folder, [], 0
+        self.island_stands = None                                       # True or False after first_commands built one
         self.address = {k: v for k, v in read_properties(folder).items() if k in ("server-ip", "server-port")}
         self.log = (folder / "first-start.log").open("wb")
         group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-        self.process = subprocess.Popen([java, f"-Xms{min(heap, 512)}M", f"-Xmx{heap}M", *(f for f in FLAGS if "PreTouch" not in f), "-Dfile.encoding=UTF-8", *extra, "-jar", "paper.jar", "--nogui", "--host", "127.0.0.1", "--port", str(port)],
+        self.process = subprocess.Popen([java, f"-Xms{min(heap, 512)}M", f"-Xmx{heap}M", *(f for f in flags_for(minecraft_of(folder) or OLD) if "PreTouch" not in f), "-Dfile.encoding=UTF-8", *extra, "-jar", jar, "--nogui", "--host", "127.0.0.1", "--port", str(port)],
                                         cwd=folder, stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT, **group)
 
     def read(self) -> list[str]:
@@ -1100,7 +1751,7 @@ class Server:
         if self.process.poll() is None:
             try:
                 self.type("stop")
-                self.process.wait(60)
+                self.process.wait(180)
             except (OSError, subprocess.TimeoutExpired):
                 self.process.terminate()
                 try:
@@ -1128,11 +1779,21 @@ class Server:
 
 
 def first_commands(server: Server, folder: Path, plan: dict) -> None:
-    """What needs a running world: ground height at the spawn, guide, floating text, protection."""
-    t, has = TEXTS[plan["language"]], set(plan["plugins"])
-    server.type("save-all flush")
-    server.wait(r"Saved the game", 30)
-    x, _, z = spawn_of(folder)
+    """What needs a running world: the arrival island, ground height at the spawn, guide, floating text, protection."""
+    t, has, new = TEXTS[plan["language"]], set(plan["plugins"]), version_of_plan(plan) != OLD
+    if island(plan):
+        x, _, z = server_arrival.HERE
+        server.type(f"forceload add {x - 32} {z - 32} {x + 31} {z + 31}")
+        time.sleep(3)
+        server.type("function spawn:build")
+        time.sleep(2)
+        server.type(f"execute in minecraft:overworld if block {x} {server_arrival.HERE[1] - 1} {z} minecraft:air")
+        server.island_stands = bool(server.wait(r"Test failed", 10))    # the ground is no air
+        server.type(f"forceload remove {x - 32} {z - 32} {x + 31} {z + 31}")
+    else:
+        server.type("save-all flush")
+        server.wait(r"Saved the game", 30)
+        x, _, z = spawn_of(folder)
     spots = {"spawn": (x, z), "text": (x, z + 3), "guide": (x + 2, z + 3)}
     server.type(f"forceload add {x} {z} {x + 3} {z + 4}")
     time.sleep(2)
@@ -1146,7 +1807,8 @@ def first_commands(server: Server, folder: Path, plan: dict) -> None:
     if "level-type" in server_properties(plan):                         # in a flat world the spawn lies inside the ground, and lobby players are put exactly there
         server.type(f"setworldspawn {x} {math.ceil(ground['spawn'])} {z}")
     if "decentholograms" in has:
-        lines = [s.replace("{name}", plan["name"]) for s in t["hologram" if "deluxemenus" in has else "hologram_plain"]]
+        command = server_arrival.island_command(has)
+        lines = [s.replace("{name}", plan["name"]).replace("{island}", command) for s in t["hologram_shared" if command and new and plan.get("islands") == "one" else "hologram_island" if command and new else "hologram" if "deluxemenus" in has else "hologram_plain"]]
         sx, sz = spots["text"]
         write(folder / "plugins/DecentHolograms/holograms/welcome.yml", "\n".join(to_yaml({"location": f"world:{sx + 0.5}:{ground['text'] + 2.8}:{sz + 0.5}", "enabled": True, "pages": [{"lines": [{"content": s, "height": 0.3} for s in lines]}]})) + "\n")
         server.type("dh reload")
@@ -1155,18 +1817,39 @@ def first_commands(server: Server, folder: Path, plan: dict) -> None:
         for line in (f"npc create guide --type VILLAGER --location {sx + 0.5} {ground['guide']} {sz + 0.5} --world world", f"npc displayname guide {t['guide']}", "npc turn_to_player guide true", "npc action guide any_click add player_command menu"):
             server.type(line)
             time.sleep(0.5)
-    if "worldguard" in has and plan["kind"] in ("lobby", "boxpvp"):
+    if "worldguard" in has and new and not plots(plan):                  # PlotMe guards its roads itself, and a region would close the first plots
+        protect(server, plan, "world", (x, round(ground["spawn"]), z))
+    elif "worldguard" in has and plan["kind"] in ("lobby", "boxpvp"):
         server.type("rg flag -w world __global__ passthrough deny")
         if plan["kind"] == "lobby":
             for flag in ("pvp", "mob-spawning"):
                 server.type(f"rg flag -w world __global__ {flag} deny")
-    if plan["kind"] == "smp" and plan["owner"]:
+    if closed(plan) and plan["owner"]:
         server.type(f"whitelist add {plan['owner']}")
     if plan["owner"] and not plan["offline"]:
         server.type(f"op {plan['owner']}")
     server.type(f"forceload remove {x} {z} {x + 3} {z + 4}")
     time.sleep(3)
     server.type("save-all")
+
+
+def protect(server: Server, plan: dict, world: str, at: tuple[int, int, int]) -> None:
+    """Closes the whole world where it is only a place to arrive, else the surroundings of the arrival point."""
+    whole = world != "world" or island(plan) or plan["kind"] in ("lobby", "boxpvp")
+    for line in server_arrival.protect(world, at, whole, fights=plan["kind"] == "boxpvp", falls=not island(plan), language=plan["language"]):
+        server.type(line)
+        time.sleep(0.3)
+
+
+def not_enabled(names: list[str], log: list[str]) -> list[str]:
+    """Those of these plugins that never said they were enabled. Parts of BentoBox call themselves BentoBox-Name in the file and Name in the log."""
+    text = "\n".join(log)
+    enabled, died = set(re.findall(r"Enabling ([\w+-]+) v?\(?[\d]", text)), set(re.findall(r"Error occurred while enabling ([\w+-]+)", text))
+    return [n for n in names if n in died or not {n, n.removeprefix("BentoBox-")} & enabled and not any(re.search(rf"\[{re.escape(n)}\]", t) and "nabl" in t for t in log)]
+
+
+def several(number: int, what: str) -> str:
+    return f"{number} {what}{'' if number == 1 else 's'}"
 
 
 def same(a, b) -> bool:
@@ -1208,9 +1891,12 @@ def start(data: dict, folder: Path, a) -> int:
         s.settimeout(1)
         if s.connect_ex(("127.0.0.1", a.port)) == 0:
             raise Stop(f"Port {a.port} is in use, probably by another Minecraft server.", "Stop that one, or use --port 25566")
+    heap = room_for(a.heap or plan["heap_mb"], bool(a.heap))
+    if healed := world_folders.heal(folder / read_properties(folder).get("level-name", "world")):
+        say(f"The last start was ended while the world was being made; repaired: {', '.join(healed)}.")
     say("First start, one to three minutes ...")
-    began, checks = time.time(), []
-    server = Server(folder, java, a.heap or plan["heap_mb"], a.port, [f"-DbundlerRepoDir={a.libraries}"] if a.libraries else [])
+    began, checks, world = time.time(), [], read_properties(folder).get("level-name", "world")
+    server = Server(folder, java, heap, a.port, [f"-DbundlerRepoDir={a.libraries}"] if a.libraries else [])
 
     def leave(*_):
         raise KeyboardInterrupt
@@ -1222,32 +1908,49 @@ def start(data: dict, folder: Path, a) -> int:
             time.sleep(3)
             if not mark["first_start"]:
                 first_commands(server, folder, plan)
-                mark["first_start"] = True
+                mark["first_start"], mark["protected"] = True, ["world"] if "worldguard" in plan["plugins"] and not plots(plan) else []
+            elif world not in mark.get("protected", [world]) and "worldguard" in plan["plugins"] and not plots(plan):      # a spawn of mckit.py is the main world now, or WorldGuard came later
+                protect(server, plan, world, spawn_of(folder) if world == "world" else (0, 0, 0))
+                mark["protected"].append(world)
+                time.sleep(2)
             else:
                 time.sleep(3)
     finally:
         clean = server.stop()
         signal.signal(signal.SIGTERM, old or signal.SIG_DFL)
+    if world in mark.get("protected", []) and island(plan) and read_properties(folder).get("gamemode") == "adventure":
+        # deploy closes a spawn with this mode; people would take it to their own islands, where they have to dig
+        change_property(folder, "gamemode", "survival")
+        say(f"The spawn {world} is protected now, so players keep the survival mode they need on their islands (gamemode=survival).")
     lines, reports = split_reports(server.lines)
     log = [x for x in (split_log(line) for line in lines) if x]
     end = next((i for i, (_, t) in enumerate(log) if t.startswith(("Stopping server", "Stopping the server"))), len(log))
     if not ready:
         if server.process.returncode in (-9, 137) and time.time() - began < a.seconds:
-            raise Stop("The system ended Java, because the computer had no memory left.", "Close other programs, or start with less: --heap 900")
+            raise Stop("The system ended Java, because the computer had no memory left.", "Close other programs" + (f", or start with less: --heap {max(900, heap // 2)}" if heap > 900 else ". Less than this no server can do with."))
         raise Stop("The server did not finish starting.", "\n".join(f"{w.title}: {w.what} {w.todo}" for w in read_log("\n".join(server.lines))) or f"Look at the end of {folder / 'first-start.log'}. The last line was: {(log[:end] or [('', 'nothing')])[-1][1][:160]}. On a slow computer run the same command again: downloads are kept.")
-    enabled = set(re.findall(r"Enabling ([\w-]+) v?\(?[\d]", "\n".join(t for _, t in log)))
-    missing = [data["plugins"][i]["name"] for i in plan["plugins"] if data["plugins"][i]["plugin"] not in enabled and not any(re.search(rf"\[{re.escape(data['plugins'][i]['plugin'])}\]", t) and "nabl" in t for _, t in log)]
+    asleep = not_enabled([data["plugins"][i]["plugin"] for i in plan["plugins"]], [t for _, t in log])
+    missing = [data["plugins"][i]["name"] for i in plan["plugins"] if data["plugins"][i]["plugin"] in asleep]
     checks.append((not missing, f"{len(plan['plugins']) - len(missing)} of {len(plan['plugins'])} plugins are enabled" + (f"; missing: {', '.join(missing)}" if missing else "")))
+    log = [("ERROR" if level == "INFO" and OWN_ERROR.match(t) else level, t) for level, t in log]
     log = [x for i, x in enumerate(log) if i < end or not re.search(r"TickThread|Error executing task on Server", x[1])]      # Paper itself, when it stops while a village is being made
     bad = list(dict.fromkeys(f"{level}: {t[:220]}" for level, t in log if level != "INFO" and t.strip() and not t.startswith(("\tat ", "at ")) and not HARMLESS.search(t)))
-    checks.append((not any(b.startswith(("ERROR", "FATAL")) for b in bad), f"{sum(b.startswith(('ERROR', 'FATAL')) for b in bad)} errors, {sum(b.startswith('WARN') for b in bad)} warnings to read"))
+    checks.append((not any(b.startswith(("ERROR", "FATAL")) for b in bad), f"{several(sum(b.startswith(('ERROR', 'FATAL')) for b in bad), 'error')}, {several(sum(b.startswith('WARN') for b in bad), 'warning')} to read"))
     if reports:
         died, names = any("stopped responding" in r[0] or "single server tick" in r[0] for r in reports), plugins_in([f for r in reports for f in frames(server_thread(r))])
         checks.append((not died, "this computer was too busy: the server stood still for a while. " + ("Close other programs and run the same command again" if died else "It went on by itself") + (f"; if that happens again, look at {', '.join(names)}, which stood in the report" if names else "")))
+    if getattr(server, "island_stands", None) is not None:
+        checks.append((server.island_stands, "the arrival island " + ("stands" if server.island_stands else "was not built: look for spawn:build in first-start.log")))
+    for world in mark.get("protected", []) if "worldguard" in plan["plugins"] else []:
+        safe = server_arrival.is_protected(folder, world)
+        checks.append((safe, f"the arrival place in {world} is {'' if safe else 'not '}protected"))
+    if "challenges" in plan["plugins"] and server_arrival.game_of(plan["plugins"]):
+        empty = server_arrival.without_tasks(folder)
+        checks.append((not empty, "the island tasks are " + ("missing: server_setup.py tasks FOLDER" if empty else "there")))
     lost = not_kept(folder, mark["kept"])
     count = sum(len(v) for v in mark["kept"].values())
     checks.append((not lost, f"{count - len(lost)} of {count} settings were kept by the plugins"))
-    checks.append((clean, "the server stopped cleanly"))
+    checks.append((clean, "the server stopped cleanly" if clean else "the server did not stop by itself; run the same command again"))
     mark["last_start"] = {"seconds": round(time.time() - began), "checks": [{"ok": ok, "what": what} for ok, what in checks]}
     write(folder / MARK, json.dumps(mark, ensure_ascii=False, indent=1) + "\n")
     for ok, what in checks:
@@ -1320,7 +2023,7 @@ ERRORS = (
     ("UnsupportedClassVersionError", r"UnsupportedClassVersionError|compiled by a more recent version of the Java", "The plugin needs a newer Java (class file 65 = Java 21, 69 = Java 25).", "Install that Java and start with it."),
     ("Unknown/missing dependency plugins: [X]", r"Unknown/missing dependency plugins: \[([^\]]+)\]|UnknownDependencyException(?!: Unknown/)(?:: ([\w-]+))?", "A plugin needs X, and X is not there or did not load.", "Install X. If it is there, look for its own error further up."),
     ("Ambiguous plugin name", r"Ambiguous plugin name", "The same plugin is in the folder twice.", "Delete the older file."),
-    ("Unsupported API version", r"Unsupported API version", "The plugin was made for a newer Minecraft.", "Take the version of the plugin for 1.21.11."),
+    ("Unsupported API version", r"Unsupported API version", "The plugin was made for a newer Minecraft than this server runs.", "Take the version of the plugin for the Minecraft of this server."),
     ("Jar does not contain plugin.yml", r"does not contain plugin\.yml", "The file is no server plugin: a mod, a source archive or a broken download.", "Download the plugin again from its own page."),
     ("Error occurred while enabling X", r"Error occurred while enabling ([^\s(]+)", "X gave up while starting. The reason stands in the lines with Caused by.", "Read Caused by. Often a wrong version of X or a broken settings file in plugins/X."),
     ("Could not pass event E to X", r"Could not pass event (?P<event>\S+) to ([^\s(]+)", "X makes an error every time this event happens, so what X should do then does not happen.", "Compare the settings of X with a fresh copy, update X, or send its author the lines."),
@@ -1331,6 +2034,7 @@ ERRORS = (
     ("ScannerException, ParserException, InvalidConfigurationException", r"ScannerException|ParserException|InvalidConfigurationException", "A settings file has a typing mistake. The log names line and column.", "Correct that line: spaces instead of tabs, text in quotes."),
     ("You need to agree to the EULA", r"You need to agree to the EULA", "The owner has not accepted Minecraft's rules yet.", "Read aka.ms/MinecraftEULA, then eula=true in eula.txt."),
     ("FAILED TO BIND TO PORT", r"FAILED TO BIND TO PORT|Address already in use|Cannot assign requested address", "The port is taken, usually by the same server still running. Or server-ip holds an address this computer does not have.", "End the other server; leave server-ip empty."),
+    ("The world was made only half", r"Unable to read or access the world gen settings file for dimension (\S+?)\.? ", "The server was ended while it made its world, and now a dimension lacks one file. Nothing is lost.", "Start it once more: the start that failed has written what was missing. If the line comes again, the dimension it names needs the file data/minecraft/world_gen_settings.dat; copy it from world/dimensions/minecraft/overworld."),
     ("already locked (session.lock)", r"already locked \(possibly by other", "Another server has this world open.", "End the other Java process. Do not delete the file while it runs."),
     ("OutOfMemoryError", r"OutOfMemoryError", "Java's memory is full: too many players, chunks or a plugin that keeps too much.", "Look at a spark heap report; then more -Xmx or fewer plugins."),
     ("Could not reserve enough space, insufficient memory", r"Could not reserve enough space|insufficient memory for the Java", "The start script asks for more memory than the computer has free.", "Smaller -Xms and -Xmx, or close other programs."),
@@ -1393,10 +2097,11 @@ def why_of(lines: list[str]) -> str:
     return next((x for x in reversed(thrown) if x.startswith("Caused by")), thrown[0] if thrown else "").removeprefix("Caused by: ")
 
 
-def read_log(text: str) -> list[Finding]:
+def read_log(text: str, data: dict | None = None) -> list[Finding]:
     """What is wrong according to a log. `check`, the first start and the MCP tool mc_diagnose_server_log all use this one reader."""
     import mythic_kit
-    data = table()
+    named = mc_versions.read(text[:200_000]) if data is None else None  # a log says itself which Minecraft it is from
+    data = data or table(named["version"] if named and named["version"] in raw_table()["versions"] else None)
     lines, reports = split_reports(clean_log(text))
     entries = [("ERROR", server_thread(r) if len(r) > 1 else r, r[0]) for r in reports] + [(level, e, "") for level, e in log_entries(lines)]
     rows: dict[tuple, list] = {}                                        # (number in the table, X, event): [(line, entry), ...]
@@ -1494,6 +2199,19 @@ def installed(folder: Path) -> list[dict]:
     return [describe(p) for p in sorted((folder / "plugins").glob("*.jar"))]
 
 
+def fill_tasks(folder: Path, language: str) -> int:
+    """For an island server whose task list is empty: this tool did not fill it before 23 December 2026."""
+    found = server_arrival.addons(folder)
+    if "challenges" not in found or not server_arrival.game_of(found):
+        raise Stop("This server has no island tasks: the addon Challenges is not on it.", f"add challenges --folder {folder}")
+    if not server_arrival.without_tasks(folder):
+        raise Stop("This server has tasks already; nothing was changed.", "Change them in the game, as operator: /bsbadmin challenges")
+    files = own_files({"kind": "skyblock", "name": "", "language": language, "plugins": found, "minecraft": minecraft_of(folder) or OLD})
+    written = [name for name, text in files.items() if not (folder / name).exists() and not write(folder / name, text)]
+    say(f"{sum('/Challenge/' in name for name in written)} tasks in {sum('/ChallengeLevel/' in name for name in written)} steps are there after the next start: /{server_arrival.island_command(found)} challenges. The server must be off while this is written.")
+    return 0
+
+
 def newer(version: str, than: str) -> bool:
     numbers = [[int(n) for n in re.findall(r"\d+", v)[:3]] for v in (version, than)]
     return bool(numbers[0]) and numbers[0] > numbers[1]
@@ -1551,6 +2269,8 @@ def check_plugins(folder: Path, data: dict, java: int) -> list[Finding]:
         both = [n for n in group if n in seen]
         if len(both) > 1:
             out.append(Finding("RISK", f"Two plugins for one job: {' and '.join(both)}", f"Both do: {job}. Commands and saved data get mixed up.", "Keep one. Look first which one holds the data of the players."))
+    if server_arrival.without_tasks(folder):
+        out.append(Finding("RISK", "The list of island tasks is empty", "The addon Challenges is there, but nobody gave it tasks: players read that there are none.", "Stop the server, then: server_setup.py tasks FOLDER"))
     if "Geyser-Spigot" in names and "ViaVersion" not in names:
         out.append(Finding("BREAKS", "Geyser without ViaVersion", f"Geyser speaks the newest Minecraft; a {data['minecraft']} server needs ViaVersion as translator.", "add viaversion --folder FOLDER"))
     if "Geyser-Spigot" in names and "floodgate" not in names:
@@ -1601,6 +2321,9 @@ def check_settings(folder: Path, names: set[str]) -> list[Finding]:
             continue                                                    # translations nobody here uses; some plugins ship broken ones
         for number, what in yaml_problems(f.read_text(encoding="utf-8", errors="replace"))[:3]:
             out.append(Finding("BREAKS", f"{f.relative_to(folder).as_posix()}, line {number}", f"{what[0].upper()}{what[1:]}.", "Correct this line. Until then the plugin uses its default settings or does not start."))
+    left = [f for f in ("bukkit.yml", "spigot.yml") if (folder / f).is_file()]
+    if left and mc_versions.order(minecraft_of(folder) or OLD) >= (26, 4):
+        out.append(Finding("NOTE", f"{' and '.join(left)}: not read any more", "Since 26.4 these settings stand in config/paper-global.yml and config/paper-world-defaults.yml.", "Change them there. Where each one went: MOVED in scripts/spigot_bukkit_auditor.py."))
     props = read_properties(folder)
     if not props:
         return [*out, Finding("NOTE", "No server.properties", "This is not a server folder, or it never started.", "")]
@@ -1635,6 +2358,11 @@ def read_properties(folder: Path) -> dict:
     return {k.strip(): v.strip() for k, _, v in (x.partition("=") for x in text.splitlines() if "=" in x and not x.startswith("#"))}
 
 
+def change_property(folder: Path, name: str, value: str) -> None:
+    file = folder / "server.properties"
+    file.write_text("".join(f"{name}={value}\n" if x.split("=", 1)[0].strip() == name else x for x in file.read_text(encoding="latin-1").splitlines(keepends=True)), encoding="latin-1")
+
+
 def heap_of(folder: Path) -> int:
     for name in ("start.bat", "run.bat", "start.sh", "run.sh") if os.name == "nt" else ("start.sh", "start.bat", "run.sh", "run.bat"):   # first the one that is used here
         if (folder / name).is_file() and (m := re.search(r"-Xmx(\d+)([MmGg])", (folder / name).read_text(encoding="utf-8", errors="replace"))):
@@ -1649,18 +2377,55 @@ def memory_of_machine() -> int:
         return 0
 
 
-def check(data: dict, target: Path, java: int | None = None) -> list[Finding]:
+def free_memory() -> int:
+    """MB that programs can still get, 0 when this system does not say it. A container may have less than its computer."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            state = (ctypes.c_ulonglong * 8)(64)                        # MEMORYSTATUSEX: its length and the load share the first number, free memory is the third
+            return state[2] >> 20 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(state)) else 0
+        if platform.system() == "Darwin":
+            said = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=10).stdout
+            pages = sum(int(n) for n in re.findall(r"Pages (?:free|inactive|speculative|purgeable):\s+(\d+)", said))
+            return pages * int(re.search(r"page size of (\d+)", said)[1]) >> 20
+        free = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1]) >> 10
+        limit, used = (Path("/sys/fs/cgroup", name) for name in ("memory.max", "memory.current"))
+        if limit.is_file() and used.is_file() and limit.read_text().strip().isdigit():
+            free = min(free, int(limit.read_text()) - int(used.read_text()) >> 20)
+        return max(free, 0)
+    except (OSError, TypeError, ValueError, AttributeError, subprocess.SubprocessError):
+        return 0
+
+
+BESIDE = 500                                                            # MB that Java takes besides its heap, with twenty plugins
+
+
+def room_for(heap: int, asked: bool) -> int:
+    """The heap for this start, before Java begins: with too little memory the whole computer stands still, or the system ends the server
+    in the middle of making its world. Without a wish of the user it gets what is there."""
+    free = free_memory()
+    if not free or heap + BESIDE <= free:
+        return heap
+    fits = (free - BESIDE) // 100 * 100
+    if asked or fits < 1200:
+        raise Stop(f"Only {free} MB of memory are free, and this start wants {heap} MB for Java and about {BESIDE} MB beside it. Nothing was started.",
+                   "Close other programs, the game and the browser first" + (f", or start with less: --heap {fits}" if fits >= 900 else "") + ". A server that is already running counts too.")
+    say(f"Only {free} MB of memory are free, so this start gets {fits} MB instead of {heap}. That is enough for the setup. Close other programs before people play.")
+    return fits
+
+
+def check(target: Path, java: int | None = None) -> list[Finding]:
     if target.is_file():
         text = gzip.decompress(target.read_bytes()).decode("utf-8", "replace") if target.suffix == ".gz" else target.read_text(encoding="utf-8", errors="replace")
         return read_log(text)
     if not target.is_dir():
         raise Stop(f"There is nothing at {target}.", "Name the server folder or a log file.")
-    names = {n for p in installed(target) for n in p["names"]}
+    data, names = table_of(target), {n for p in installed(target) for n in p["names"]}
     mark = json.loads((target / MARK).read_text(encoding="utf-8")) if (target / MARK).is_file() else None
     out = [*check_plugins(target, data, java_version(java_for(target, data["java"])) if java is None else java), *check_rights(target, mark), *check_settings(target, names)]
     log = target / "logs" / "latest.log"
     if log.is_file():
-        out += read_log(log.read_text(encoding="utf-8", errors="replace"))
+        out += read_log(log.read_text(encoding="utf-8", errors="replace"), data)
     return sorted(out, key=lambda f: ("BREAKS", "RISK", "NOTE").index(f.level))
 
 
@@ -1668,7 +2433,7 @@ def show(findings: list[Finding]) -> int:
     for f in findings:
         say(f"{f.level}: {f.title}\n    {f.what}" + (f"\n    Do: {f.todo}" if f.todo else ""))
     bad = sum(f.level == "BREAKS" for f in findings)
-    say(f"\n{bad} that break something, {sum(f.level == 'RISK' for f in findings)} risks, {sum(f.level == 'NOTE' for f in findings)} notes." if findings else "Nothing wrong found.")
+    say(f"\n{bad} that break{'s' if bad == 1 else ''} something, {several(sum(f.level == 'RISK' for f in findings), 'risk')}, {several(sum(f.level == 'NOTE' for f in findings), 'note')}." if findings else "Nothing wrong found.")
     return 1 if bad else 0
 
 
@@ -1686,7 +2451,7 @@ def number(value: int) -> bytes:
 def ping(host: str, port: int, seconds: float = 5) -> dict:
     """What the game sees in its server list."""
     name = host.encode("idna") if not host.isascii() else host.encode()
-    hello = number(0) + number(PROTOCOL) + number(len(name)) + name + struct.pack(">H", port) + number(1)
+    hello = number(0) + number(protocol_of(mc_versions.choose("new"))) + number(len(name)) + name + struct.pack(">H", port) + number(1)
     with socket.create_connection((host, port), seconds) as s:
         s.settimeout(seconds)
         s.sendall(number(len(hello)) + hello + b"\x01\x00")
@@ -1713,6 +2478,12 @@ def ping(host: str, port: int, seconds: float = 5) -> dict:
             raise OSError("the answer is not Minecraft") from None
 
 
+def runs_version(answer: dict) -> str:
+    """The Minecraft of a server that answered. Its name may hold several, or none behind a proxy; then the protocol number decides."""
+    said, same = re.findall(mc_versions.NUMBER, str(answer["version"].get("name", ""))), mc_versions.by_number("protocol", answer["version"].get("protocol", 0))
+    return said[0] if len(said) == 1 else same[-1] if same else ""
+
+
 def address_kind(text: str) -> str:
     ip = ipaddress.ip_address(text)
     if ip in ipaddress.ip_network("100.64.0.0/10"):
@@ -1720,10 +2491,11 @@ def address_kind(text: str) -> str:
     return "home" if ip.is_private or ip.is_loopback or ip.is_link_local else "public"
 
 
-def join_help(data: dict, a) -> int:
+def join_help(a) -> int:
     """Tests from the inside to the outside; the first BAD line is usually the reason."""
     rows: list[tuple[str, str, str]] = []
     folder = Path(a.folder).expanduser().resolve() if a.folder else None
+    minecraft = (minecraft_of(folder) or OLD) if folder else ""
     props = read_properties(folder) if folder else {}
     port = a.port or int(props.get("server-port") or 25565)
     names = {n for p in installed(folder) for n in p["names"]} if folder and (folder / "plugins").is_dir() else set()
@@ -1741,15 +2513,19 @@ def join_help(data: dict, a) -> int:
         except (OSError, ValueError):
             listed = []
         rows.append(("ask", f"The whitelist is on: only {', '.join(listed) or 'nobody'} may join.", "whitelist add NAME in the server window."))
-    version = (here or {}).get("version", {}).get("name", data["minecraft"])
-    if not here and not folder:
-        pass                                                            # the server is elsewhere: nothing to say about its version from here
-    elif here and here["version"].get("protocol") != PROTOCOL:
-        rows.append(("ask", f"The server says version {version}, not {data['minecraft']}.", "Players choose exactly this version in their launcher."))
-    elif "ViaVersion" in names:
-        rows.append(("ok", f"Players need Minecraft {data['minecraft']} or newer (ViaVersion is installed)." + ("" if "ViaBackwards" in names else " Older ones do not work."), ""))
-    else:
-        rows.append(("ask", f"Players need exactly Minecraft {data['minecraft']}. The newest version in the launcher is another one.", "They make an installation with this version, or you add viaversion."))
+    if here:
+        runs = runs_version(here)
+        if folder and runs and runs != minecraft:
+            rows.append(("BAD", f"The server at port {port} runs {runs}, but this folder is for {minecraft}.", "Another server answers there. Stop it, or give this one another port."))
+        minecraft = runs or minecraft
+    if minecraft in mc_versions.table()["releases"]:                    # nothing is said about a version that nobody here has seen
+        last = mc_versions.releases()[-1]
+        if minecraft == last:
+            rows.append(("ok", f"Players need Minecraft {minecraft}, the newest one." + (" Older ones get in too." if "ViaBackwards" in names else ""), ""))
+        elif "ViaVersion" in names:
+            rows.append(("ok", f"Players need Minecraft {minecraft} or newer (ViaVersion is installed)." + ("" if "ViaBackwards" in names else " Older ones do not work."), ""))
+        else:
+            rows.append(("ask", f"Players need exactly Minecraft {minecraft}. The newest version in the launcher is {last}.", "They make an installation with this version, or you add viaversion."))
     if "Geyser-Spigot" in names:
         with socket.socket() as s:
             s.settimeout(2)
@@ -1813,16 +2589,20 @@ def main(argv: list[str] | None = None) -> int:
 
     def wish(p) -> None:
         p.add_argument("words", nargs="*", help="the wish in plain words, English or Vietnamese")
-        p.add_argument("--kind", help="survival, smp, skyblock, lobby, rpg, boxpvp, creative")
+        p.add_argument("--kind", help="survival, smp, skyblock, lobby, rpg, boxpvp, creative, or a kind of server_kinds.py --list")
+        p.add_argument("--minecraft", metavar="VERSION", help="1.21.11, 26.3 or 26.4.1; without it the version in the words, else the normal one")
         p.add_argument("--players", type=int)
         p.add_argument("--memory", type=int, help="GB of the computer or hosting plan")
         p.add_argument("--heap", type=int, help="MB for Java, instead of the calculated value")
         p.add_argument("--bedrock", action="store_true", help="phone and console players")
         p.add_argument("--offline", action="store_true", help="players without a bought account; read the warning")
+        p.add_argument("--door", choices=("friends", "all"), help="friends: only names on the whitelist come in; without it the words decide")
+        p.add_argument("--islands", choices=("own", "one"), help="SkyBlock and OneBlock: an island for everybody, or one for the whole group")
         p.add_argument("--language", choices=("en", "vi"))
         p.add_argument("--name", help="name of the server")
         p.add_argument("--owner", help="Minecraft name of the owner; becomes operator at the first start")
         p.add_argument("--add", action="append", default=[], metavar="PLUGIN")
+        p.add_argument("--without", action="append", default=[], metavar="PLUGIN", help="leave this one out")
     p = sub.add_parser("plan", help="what would be installed; changes nothing")
     wish(p)
     p.add_argument("--json", action="store_true")
@@ -1851,39 +2631,86 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--address", help="what the friends type")
     p.add_argument("--port", type=int)
     p.add_argument("--router-ip", help="internet address that the router page shows")
+    p = sub.add_parser("upgrade", help="to a newer Minecraft: look, try it on a copy, swap after a yes, way back")
+    p.add_argument("folder")
+    p.add_argument("--to", default="26.3", metavar="VERSION")
+    p.add_argument("--accept-eula", action="store_true", help="try it: a copy on another port with a test player; the real server is not touched")
+    p.add_argument("--swap", action="store_true", help="after a good trial and a yes of the owner")
+    p.add_argument("--back", action="store_true", help="the old server takes its place again")
+    p.add_argument("--anyway", action="store_true", help="swap although the trial had problems, when the owner accepts exactly these")
+    p.add_argument("--database-saved", action="store_true", help="a database outside the folder has its own backup")
+    p.add_argument("--language", choices=("en", "vi"))
+    p.add_argument("--heap", type=int, help="MB for the trial")
+    p.add_argument("--seconds", type=int, default=900, help="give up after this time")
+    p.add_argument("--store", help="folder with files that were downloaded earlier")
+    p.add_argument("--libraries", help="folder with libraries that Paper unpacked earlier")
+    p.add_argument("--json", action="store_true", help="the look as data")
+    p = sub.add_parser("visit", help="a test newcomer visits a copy of the finished server: arrival, menu, island, shop; the server itself is not touched")
+    p.add_argument("folder")
+    p.add_argument("--do", action="append", dest="steps", metavar="STEP", help='instead of the usual tour, may be repeated: "/menu", "click Shop", "say hello", "break 3", "close", "wait 5", "console LINE"')
+    p.add_argument("--heap", type=int, help="MB for the copy")
+    p.add_argument("--seconds", type=int, default=600, help="give up after this time")
+    p = sub.add_parser("lag", help="measures while it lags, names the plugin, farm or setting, changes one thing, compares")
+    p.add_argument("where", help="folder of the server, or the link of a spark report")
+    p.add_argument("--seconds", type=int, default=60, help="how long to measure")
+    p.add_argument("--wait", type=int, default=600, help="how long to wait for the line in the server window")
+    p.add_argument("--report", help="link of a report that was made for this folder")
+    p.add_argument("--fix", action="store_true", help="write the one setting that helps; a copy of the file stays beside it")
+    p.add_argument("--language", choices=("en", "vi"))
+    p.add_argument("--json", action="store_true")
+    p = sub.add_parser("guard", help="the anti-cheat Grim: whom it noticed; watch or act")
+    p.add_argument("folder")
+    p.add_argument("mode", nargs="?", choices=("watch", "act"))
+    p.add_argument("--language", choices=("en", "vi"))
+    p = sub.add_parser("tasks", help="an island server without tasks gets them")
+    p.add_argument("folder")
+    p.add_argument("--language", choices=("en", "vi"))
     p = sub.add_parser("java", help="put Java into the server folder")
     p.add_argument("folder")
-    sub.add_parser("refresh", help="for maintainers: newest versions into the table")
+    p = sub.add_parser("refresh", help="for maintainers: newest versions into the table")
+    p.add_argument("only", nargs="*", metavar="PLUGIN", help="ids of the table; without them everything")
     if sys.stdout is sys.__stdout__:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # a pipe on Windows has no Vietnamese letters otherwise
     a = top.parse_args(argv)
     try:
-        data = table()
         if a.do == "refresh":
-            return refresh()
+            return refresh(a.only)
         if a.do == "plan":
-            plan = make_plan(data, a)
+            data, plan = make_plan(a)
             say(json.dumps(plan, ensure_ascii=False, indent=1) if a.json else show_plan(data, plan))
             return 0
         if a.do == "join-help":
-            return join_help(data, a)
+            return join_help(a)
         if a.do == "check":
-            found = check(data, Path(a.target).expanduser().resolve())
+            found = check(Path(a.target).expanduser().resolve())
             if a.json:
                 say(json.dumps([vars(f) for f in found], ensure_ascii=False, indent=1))
                 return 1 if any(f.level == "BREAKS" for f in found) else 0
             return show(found)
+        if a.do == "lag":
+            import server_lag
+            return server_lag.main(a)
         folder = Path(a.folder).expanduser().resolve()
+        if a.do == "upgrade":
+            import server_upgrade
+            return server_upgrade.main(folder, a)
+        if a.do == "visit":
+            import server_visit
+            return server_visit.main(folder, a)
         store = Path(a.store).expanduser().resolve() if getattr(a, "store", None) else None
+        if a.do == "guard":
+            return guard(folder, a.mode, (a.language or language_of(folder)) == "vi")
+        if a.do == "tasks":
+            return fill_tasks(folder, a.language or language_of(folder))
         if a.do == "java":
-            get_java(folder, data["java"])
+            get_java(folder, table_of(folder)["java"])
             say(f"Java {java_version(java_for(folder))} is in {folder / 'java'}.")
             return 0
         if a.do == "add":
-            return add(data, folder, a.name, store, a.language)
+            return add(table_of(folder), folder, a.name, store, a.language)
         if a.do == "start":
-            return start(data, folder, a)
-        plan = make_plan(data, a)
+            return start(table_of(folder), folder, a)
+        data, plan = make_plan(a)
         make(data, plan, folder, store, a.java)
         say(show_plan(data, plan))
         say(f"\nThe server is in {folder}. Next: start {folder} --accept-eula, after the user accepted the Minecraft EULA.")

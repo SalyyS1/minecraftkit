@@ -29,6 +29,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mc_versions  # noqa: E402
 import pack_art as art  # noqa: E402
 import pack_armour as wear  # noqa: E402
 import pack_frames as frames  # noqa: E402
@@ -39,7 +40,7 @@ import pack_skin as skin  # noqa: E402
 import pack_vfx as vfx  # noqa: E402
 import pack_weapons as arms  # noqa: E402
 
-RESOURCE_FORMAT, DATA_FORMAT = [75, 0], [94, 1]                       # version.json of 1.21.11
+RESOURCE_FORMAT, DATA_FORMAT = (mc_versions.drawn(k)["min_format"] for k in ("resource", "data"))
 NAME = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\Z")
 
 
@@ -1323,7 +1324,7 @@ class Kit:
             src = w["source"]
             if not src:
                 continue
-            v = f"#v {own}"
+            v = f"#value {own}"
             if w.get("number"):
                 self._number_functions(pid, w)
                 if src.startswith("score:"):
@@ -1335,16 +1336,16 @@ class Kit:
             steps = w["steps"]
             if src.startswith("score:"):
                 most = w["max"] or 100
-                draw += [f"scoreboard players set {v} 0", f"scoreboard players operation {v} = @s {src[6:]}", f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} *= #k {own}",
-                         f"scoreboard players set #k {own} {most}", f"scoreboard players operation {v} /= #k {own}"]
+                draw += [f"scoreboard players set {v} 0", f"scoreboard players operation {v} = @s {src[6:]}", f"scoreboard players set #divisor {own} {steps}", f"scoreboard players operation {v} *= #divisor {own}",
+                         f"scoreboard players set #divisor {own} {most}", f"scoreboard players operation {v} /= #divisor {own}"]
             elif src == "health" and not w["max"]:                      # more than ten hearts: the bar is full at the player's own maximum; rounded up like the hearts of the game
-                draw += [f"execute store result score {v} run {self._source(src)} {steps * 10}", f"execute store result score #k {own} run attribute @s minecraft:max_health get 10", f"execute if score #k {own} matches ..0 run scoreboard players set #k {own} 1",
-                         f"scoreboard players operation {v} += #k {own}", f"scoreboard players remove {v} 1", f"scoreboard players operation {v} /= #k {own}"]
+                draw += [f"execute store result score {v} run {self._source(src)} {steps * 10}", f"execute store result score #divisor {own} run attribute @s minecraft:max_health get 10", f"execute if score #divisor {own} matches ..0 run scoreboard players set #divisor {own} 1",
+                         f"scoreboard players operation {v} += #divisor {own}", f"scoreboard players remove {v} 1", f"scoreboard players operation {v} /= #divisor {own}"]
             else:
                 most = w["max"] or {"health": 20, "absorption": 20, "food": 20, "air": 300, "xp": 1, "yaw": 360, "armor": 20, "level": 100}[src]
                 draw.append(f"execute store result score {v} run {self._source(src)} {steps / most:.6f}")
             if w["wrap"]:
-                draw += [f"scoreboard players set #k {own} {steps}", f"scoreboard players operation {v} %= #k {own}"]
+                draw += [f"scoreboard players set #divisor {own} {steps}", f"scoreboard players operation {v} %= #divisor {own}"]
             else:
                 draw += [f"execute if score {v} matches ..-1 run scoreboard players set {v} 0", f"execute if score {v} matches {steps + 1}.. run scoreboard players set {v} {steps}"]
             draw += [f"execute store result storage {st} arg.v int 1 run scoreboard players get {v}", f"function {ns}:{self._hud_folder}/pick/{pid} with storage {st} arg"]
@@ -1386,13 +1387,13 @@ class Kit:
     def _number_functions(self, pid, w):
         st, own, n = f"{self.ns}:{self._hud_folder}", f"{self.ns}.{self._hud_folder}", w["places"]
         ns = self.ns
-        lines = ["# Splits #v into digits. Leading places stay blank.", f"scoreboard players set #k {own} 10", f"execute if score #v {own} matches {10 ** n}.. run scoreboard players set #v {own} {10 ** n - 1}", f"execute if score #v {own} matches ..-1 run scoreboard players set #v {own} 0"]
+        lines = ["# Splits #value into digits. Leading places stay blank.", f"scoreboard players set #divisor {own} 10", f"execute if score #value {own} matches {10 ** n}.. run scoreboard players set #value {own} {10 ** n - 1}", f"execute if score #value {own} matches ..-1 run scoreboard players set #value {own} 0"]
         for i in range(n):                                            # from the last digit to the first
             key = "abcdefgh"[n - 1 - i]
-            lines += [f"scoreboard players operation #d {own} = #v {own}", f"scoreboard players operation #d {own} %= #k {own}", f"scoreboard players add #d {own} 1"]
+            lines += [f"scoreboard players operation #digit {own} = #value {own}", f"scoreboard players operation #digit {own} %= #divisor {own}", f"scoreboard players add #digit {own} 1"]
             if i:
-                lines.append(f"execute if score #v {own} matches 0 run scoreboard players set #d {own} 0")
-            lines += [f"execute store result storage {st} digit.{key} int 1 run scoreboard players get #d {own}", f"scoreboard players operation #v {own} /= #k {own}"]
+                lines.append(f"execute if score #value {own} matches 0 run scoreboard players set #digit {own} 0")
+            lines += [f"execute store result storage {st} digit.{key} int 1 run scoreboard players get #digit {own}", f"scoreboard players operation #value {own} /= #divisor {own}"]
         lines += [f"data modify storage {st} digit.s set value {snbt(w.get('between', self.hud_font.shift(-1)))}", f"function {ns}:{self._hud_folder}/number/{pid}_pick with storage {st} digit", f"function {ns}:{self._hud_folder}/number/{pid}_join with storage {st} digit"]
         self.function(f"{self._hud_folder}/number/{pid}", lines)
         keys = "abcdefgh"[:n]
@@ -1474,8 +1475,8 @@ class Kit:
         if self.effects:
             load += [f"scoreboard objectives add {ns}.{o} dummy" for o in ("fx", "fx_end", "fx_step", "fx_count", "hold", "seen")]
             self.function("fx/tick", ["# Runs only while an effect is alive.", f"execute as @e[type=minecraft:item_display,tag={ns}.fx] run function {ns}:fx/step", f"execute if entity @e[type=minecraft:item_display,tag={ns}.fx] run schedule function {ns}:fx/tick 1t replace"])
-            self.function("fx/step", [f"scoreboard players add @s {ns}.fx 1", f"execute if score @s {ns}.fx >= @s {ns}.fx_end run return run kill @s", f"scoreboard players operation #f {ns}.fx = @s {ns}.fx", f"scoreboard players operation #f {ns}.fx /= @s {ns}.fx_step",
-                                      f"scoreboard players operation #f {ns}.fx %= @s {ns}.fx_count", f'execute store result entity @s item.components."minecraft:custom_model_data".floats[0] float 1 run scoreboard players get #f {ns}.fx'])
+            self.function("fx/step", [f"scoreboard players add @s {ns}.fx 1", f"execute if score @s {ns}.fx >= @s {ns}.fx_end run return run kill @s", f"scoreboard players operation #frame {ns}.fx = @s {ns}.fx", f"scoreboard players operation #frame {ns}.fx /= @s {ns}.fx_step",
+                                      f"scoreboard players operation #frame {ns}.fx %= @s {ns}.fx_count", f'execute store result entity @s item.components."minecraft:custom_model_data".floats[0] float 1 run scoreboard players get #frame {ns}.fx'])
             armed = {n: e for n, e in self.items.items() if e["components"].get("minecraft:custom_data", {}).get(ns, {}).get("effect")}
             if armed:
                 self._skill_hooks(armed)

@@ -29,21 +29,21 @@
     },
     "poster": "media/cast/npc_baker.webp",
     "download": "models/npc_baker.bbmodel",
-    "clip": "work",
+    "clip": "knead",
     "clips": {
-     "work": {
-      "en": "At work",
-      "vi": "Làm việc"
+     "knead": {
+      "en": "Kneading",
+      "vi": "Nhào bột"
      },
      "idle": {
       "en": "Idle",
       "vi": "Đứng yên"
      },
-     "greet": {
-      "en": "Greeting",
-      "vi": "Chào khách"
+     "wave": {
+      "en": "Waving",
+      "vi": "Vẫy tay"
      },
-     "special": {
+     "dough_on_head": {
       "en": "Dough on the head",
       "vi": "Bột rơi trúng đầu"
      }
@@ -63,21 +63,21 @@
     },
     "poster": "media/cast/npc_angler.webp",
     "download": "models/npc_angler.bbmodel",
-    "clip": "work",
+    "clip": "fishing",
     "clips": {
-     "work": {
-      "en": "At work",
-      "vi": "Làm việc"
+     "fishing": {
+      "en": "Fishing",
+      "vi": "Câu cá"
      },
      "idle": {
       "en": "Idle",
       "vi": "Đứng yên"
      },
-     "greet": {
-      "en": "Greeting",
-      "vi": "Chào khách"
+     "lift_hat": {
+      "en": "Lifting the hat",
+      "vi": "Nhấc nón chào"
      },
-     "special": {
+     "fish_slap": {
       "en": "The fish slaps back",
       "vi": "Cá tát mèo"
      }
@@ -97,21 +97,21 @@
     },
     "poster": "media/cast/npc_lantern.webp",
     "download": "models/npc_lantern.bbmodel",
-    "clip": "work",
+    "clip": "painting",
     "clips": {
-     "work": {
-      "en": "At work",
-      "vi": "Làm việc"
+     "painting": {
+      "en": "Painting a lantern",
+      "vi": "Vẽ đèn"
      },
      "idle": {
       "en": "Idle",
       "vi": "Đứng yên"
      },
-     "greet": {
-      "en": "Greeting",
-      "vi": "Chào khách"
+     "bow": {
+      "en": "A bow",
+      "vi": "Cúi chào"
      },
-     "special": {
+     "light_lanterns": {
       "en": "Lanterns light up",
       "vi": "Thắp dãy đèn"
      }
@@ -131,21 +131,21 @@
     },
     "poster": "media/cast/npc_drummer.webp",
     "download": "models/npc_drummer.bbmodel",
-    "clip": "work",
+    "clip": "drumming",
     "clips": {
-     "work": {
-      "en": "At work",
-      "vi": "Làm việc"
+     "drumming": {
+      "en": "Drumming",
+      "vi": "Đánh trống"
      },
      "idle": {
       "en": "Idle",
       "vi": "Đứng yên"
      },
-     "greet": {
-      "en": "Greeting",
-      "vi": "Chào khách"
+     "croak": {
+      "en": "A croak and a bow",
+      "vi": "Kêu ộp rồi cúi chào"
      },
-     "special": {
+     "rain": {
       "en": "Calls the rain",
       "vi": "Gọi mưa"
      }
@@ -165,21 +165,25 @@
     },
     "poster": "media/cast/npc_guard.webp",
     "download": "models/npc_guard.bbmodel",
-    "clip": "work",
+    "clip": "doze",
     "clips": {
-     "work": {
-      "en": "At work",
-      "vi": "Làm việc"
+     "doze": {
+      "en": "Dozing off",
+      "vi": "Ngủ gật"
      },
      "idle": {
       "en": "Idle",
       "vi": "Đứng yên"
      },
-     "greet": {
-      "en": "Greeting",
-      "vi": "Chào khách"
+     "sleep": {
+      "en": "Fast asleep",
+      "vi": "Ngủ say"
      },
-     "special": {
+     "salute": {
+      "en": "Saluting",
+      "vi": "Giơ tay chào"
+     },
+     "halt": {
       "en": "Halt!",
       "vi": "Đứng lại!"
      }
@@ -265,11 +269,11 @@
     },
     "poster": "media/cast/xmas_presents.webp",
     "download": "models/xmas_presents.bbmodel",
-    "clip": "idle",
+    "clip": "peek",
     "clips": {
-     "idle": {
-      "en": "In motion",
-      "vi": "Chuyển động"
+     "peek": {
+      "en": "Peeking out",
+      "vi": "Ló đầu ra"
      }
     },
     "sky": "#24305e",
@@ -287,11 +291,11 @@
     },
     "poster": "media/cast/xmas_chair.webp",
     "download": "models/xmas_chair.bbmodel",
-    "clip": "idle",
+    "clip": "rock",
     "clips": {
-     "idle": {
-      "en": "In motion",
-      "vi": "Chuyển động"
+     "rock": {
+      "en": "Rocking",
+      "vi": "Đung đưa"
      }
     },
     "sky": "#40302a",
@@ -353,11 +357,11 @@
     },
     "poster": "media/cast/xmas_train.webp",
     "download": "models/xmas_train.bbmodel",
-    "clip": "idle",
+    "clip": "drive",
     "clips": {
-     "idle": {
-      "en": "In motion",
-      "vi": "Chuyển động"
+     "drive": {
+      "en": "Driving",
+      "vi": "Chạy vòng quanh"
      }
     },
     "sky": "#4a2630",
@@ -419,11 +423,11 @@
     },
     "poster": "media/cast/xmas_nutcracker.webp",
     "download": "models/xmas_nutcracker.bbmodel",
-    "clip": "idle",
+    "clip": "bite",
     "clips": {
-     "idle": {
-      "en": "In motion",
-      "vi": "Chuyển động"
+     "bite": {
+      "en": "Biting",
+      "vi": "Kẹp hạt"
      }
     },
     "sky": "#1f2c58",
@@ -441,11 +445,11 @@
     },
     "poster": "media/cast/xmas_advent.webp",
     "download": "models/xmas_advent.bbmodel",
-    "clip": "idle",
+    "clip": "open",
     "clips": {
-     "idle": {
-      "en": "In motion",
-      "vi": "Chuyển động"
+     "open": {
+      "en": "Opening door 24",
+      "vi": "Mở ô số 24"
      }
     },
     "sky": "#234036",
@@ -568,7 +572,7 @@
    "Paper 1.21.11 with a real 1.21.11 client: a survival player placed each of the twelve pieces with its item and used it by right-click, then took it back with two blows. No barrier or light block stayed behind.",
    "Sitting down and standing up on the chair and in the sleigh. A table without room and a wreath on the floor are refused and the item is kept. In creative mode nothing drops.",
    "All twelve recipes, made by a crafter block. The pack check reports no error and no warning.",
-   "All five villagers play work, greet and special in BetterModel 2.2.0 on Paper 1.21.11."
+   "All five villagers play their work, their greeting and their special clip in BetterModel 2.2.0 on Paper 1.21.11."
   ],
   "vi": [
    "Trên Paper 1.21.11 với client 1.21.11 thật: người chơi sinh tồn tự đặt đủ mười hai món bằng vật phẩm, dùng thử bằng chuột phải rồi đánh hai lần để lấy lại. Không sót khối barrier hay khối ánh sáng nào.",

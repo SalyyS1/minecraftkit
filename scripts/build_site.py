@@ -57,6 +57,7 @@ GROUPS = [
         ("nms", "autumn", ["nms-and-mappings.md"], {"en": "NMS", "vi": "NMS"})]),
     ({"en": "Testing and hosting", "vi": "Kiểm thử và vận hành"}, [
         ("server", "autumn", ["server-from-zero.md"], {"en": "Server from zero", "vi": "Dựng server từ đầu"}),
+        ("player", "spring", ["player-with-a-mind.md"], {"en": "Test player", "vi": "Người chơi thử"}),
         ("eyes", "summer", ["ai-test-client.md"], {"en": "AI test client", "vi": "Client cho AI"}),
         ("bot", "spring", ["autonomous-bot-qa.md"], {"en": "Test bots", "vi": "Bot kiểm thử"}),
         ("qa", "summer", ["end-to-end-qa-pipeline.md"], {"en": "QA reports", "vi": "Báo cáo QA"}),
@@ -64,17 +65,17 @@ GROUPS = [
         ("suite", "autumn", ["unified-salyvn-toolchain.md"], {"en": "Tool suite", "vi": "Bộ công cụ"})]),
 ]
 SKILLS = [s for _, group in GROUPS for s in group]
-ONLY_12111 = {"cast", "cutscene", "dialog", "font", "hands", "hud", "interface", "kill-effects", "map", "pack", "shader", "sky", "wild"}     # downloads with packs of formats 75 and 94
+WITH_PACKS = {"cast", "cutscene", "dialog", "font", "hands", "hud", "interface", "kill-effects", "map", "pack", "shader", "sky", "wild"}     # pages whose downloads hold packs: one file for 1.21.11, 26.3 and 26.4.1
 SEASONS = {"spring": {"en": "Spring", "vi": "Xuân"}, "summer": {"en": "Summer", "vi": "Hạ"}, "autumn": {"en": "Autumn", "vi": "Thu"}, "winter": {"en": "Winter", "vi": "Đông"}}
 T = {
     "en": dict(start="Get started", showcase="Showcase", tools="Tools", other="Tiếng Việt", menu="Menu", download="Download", source="View the source", prompt="The request", what="What it is", install="Install", how="How it works",
                tested="Tested", limits="Limits", guide="The guide your assistant reads", copy="Copy", copied="Copied", drag="Drag to turn it.", footer="Built by SalyVn. Free with credit, also on servers that earn money. Do not sell the files. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.", license="License", core="Used most", guide_note="", next="Next", prev="Previous",
-               skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", gif="Save this clip as a GIF", flat="This device shows recorded clips instead of 3D.", all="Every item is a real file you can download, install and change.",
-               only="Made for Minecraft 1.21.11. A server of 26.3 or later may refuse to start with these packs, and the resource pack may switch off all others."),
+               skip="Skip to content", season="Season", loading="Loading…", fail="This browser cannot show 3D.", play="Play", pause="Pause", more="Zoom in", less="Zoom out", gif="Save this clip as a GIF", second="Skills in the second form", flat="This device shows recorded clips instead of 3D.", all="Every item is a real file you can download, install and change.",
+               only="Made for Minecraft 1.21.11, 26.3 and 26.4.1: one file for all three. On 26.1 and 26.2 menus and items work, drawn effects are missing."),
     "vi": dict(start="Bắt đầu", showcase="Showcase", tools="Công cụ", other="English", menu="Menu", download="Tải về", source="Xem mã nguồn", prompt="Câu yêu cầu", what="Đây là gì", install="Cài đặt", how="Cách hoạt động",
                tested="Đã kiểm thử", limits="Giới hạn", guide="Cẩm nang mà trợ lý AI sẽ đọc", copy="Chép", copied="Đã chép", drag="Kéo để xoay.", footer="SalyVn thực hiện. Miễn phí khi ghi nguồn, dùng được cả trên server có kiếm tiền. Không được bán lại file. Không phải sản phẩm Minecraft chính thức, không được Mojang hay Microsoft phê duyệt và không liên kết với họ.", license="Giấy phép", core="Hay dùng nhất", guide_note="Cẩm nang viết bằng tiếng Anh vì đây là file gốc mà trợ lý AI đọc.", next="Tiếp", prev="Trước",
-               skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", gif="Tải clip này dạng GIF", flat="Máy này không vẽ được 3D nên đang xem bản quay sẵn.", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái.",
-               only="Làm cho Minecraft 1.21.11. Server từ 26.3 trở lên có thể không khởi động được với các gói này, và gói tài nguyên có thể làm tắt mọi gói khác."),
+               skip="Tới nội dung", season="Mùa", loading="Đang tải…", fail="Trình duyệt này không hiển thị được 3D.", play="Phát", pause="Dừng", more="Phóng to", less="Thu nhỏ", gif="Tải clip này dạng GIF", second="Skill ở hình thái hai", flat="Máy này không vẽ được 3D nên đang xem bản quay sẵn.", all="Món nào cũng là file thật: tải về, cài và chỉnh sửa thoải mái.",
+               only="Dùng được cho Minecraft 1.21.11, 26.3 và 26.4.1, một file cho cả ba. Ở 26.1 và 26.2 thì menu và vật phẩm vẫn chạy, chỉ thiếu các hiệu ứng vẽ."),
 }
 FONTS = "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;family=JetBrains+Mono&amp;display=swap"
 LICENSE_NOTE = """MCKit by SalyVn / Salyyy, https://github.com/SalyyS1/minecraftkit
@@ -161,7 +162,7 @@ class Page:
         chips = "".join(f'<button type="button" data-season="{s}" aria-pressed="false" title="{E(n[self.l])}"><span>{E(n[self.l])}</span></button>' for s, n in SEASONS.items())
         chooser = "" if season else f'<div class="seasons" role="group" aria-label="{E(t["season"])}">{chips}</div>'
         here = URL + ("vi/" if self.l == "vi" else "") + file
-        words = json.dumps({k: t[k] for k in ("copy", "copied", "loading", "fail", "play", "pause", "more", "less", "gif", "flat")}, ensure_ascii=False)
+        words = json.dumps({k: t[k] for k in ("copy", "copied", "loading", "fail", "play", "pause", "more", "less", "gif", "flat", "second")}, ensure_ascii=False)
         return f"""<!DOCTYPE html>
 <html lang="{self.l}" data-season="{season or 'winter'}"{' data-fixed' if season else ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(description)}">
@@ -268,7 +269,7 @@ class Page:
 <div class="title"><p class="skill-id">{E(d.get('skill', 'mc-' + sid))}</p><h1>{head(self.say(d['title']))}</h1><p class="tagline">{say_inline(self.say(d['tagline']))}</p></div>
 {lead}
 <div class="split"><section><h2>{t['what']}</h2><p>{say_inline(self.say(d['what']))}</p></section><section><h2>{t['prompt']}</h2><blockquote class="ask">{E(self.say(d['prompt']))}</blockquote></section></div>
-<section><h2>{t['download']}</h2>{f"<p class=note>{E(t['only'])}</p>" if sid in ONLY_12111 else ''}{self.files(d)}<p><a href="{REPO}/tree/main/{d.get('source', 'showcase/' + sid)}">{t['source']}</a></p></section>
+<section><h2>{t['download']}</h2>{f"<p class=note>{E(t['only'])}</p>" if sid in WITH_PACKS else ''}{self.files(d)}<p><a href="{REPO}/tree/main/{d.get('source', 'showcase/' + sid)}">{t['source']}</a></p></section>
 {'<section class="shots">' + ''.join(self.media(m) for m in shots) + '</section>' if shots else ''}
 {f'<section><h2>{t["install"]}</h2><ol class="steps">{steps}</ol></section>' if steps else ''}
 {extra}

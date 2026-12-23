@@ -15,14 +15,14 @@ import unicodedata
 from pathlib import Path
 from typing import NamedTuple
 
-from mckit_presets import ARMS, COLOURS, CREATURES, ELSEWHERE, GENRE, IN_PARTS, KINDS, LAYOUTS_OF, LAYOUTS_ON, MODIFIERS, MOON_SKY, NOT_THE_HOUR, ONE_THING, PLACE_LOOK, PLACES, PRESETS, ROOF_OF, SHOWN, SKY_GUIDE, SWORDS
+from mckit_presets import ARMS, COLOURS, CREATURES, ELSEWHERE, GENRE, HARBOUR, IN_PARTS, KINDS, LAYOUTS_OF, LAYOUTS_ON, MODIFIERS, MOON_SKY, NOT_THE_HOUR, ONE_THING, PLACE_LOOK, PLACES, PRESETS, ROOF_OF, SHOWN, SKY_GUIDE, SUMMER_WORDS, SWORDS
 
 # Words for the kind of place. They work with every setting: "winter castle", "cyberpunk harbour market".
-LANDMARK = {"temple": "temple pyramid ziggurat đền đền_cổ", "keep": "castle keep fortress stronghold palace prison jail lâu_đài ngục_tù pháo_đài cung_điện nhà_tù", "tower": "tower lighthouse observatory tháp ngọn_hải_đăng hải_đăng", "ruin": "ruin ruins graveyard crypt nghĩa_địa",
+LANDMARK = {"temple": "temple pyramid ziggurat đền đền_cổ", "keep": "castle keep fortress stronghold palace prison jail lâu_đài ngục_tù pháo_đài cung_điện nhà_tù thành_cổ cổ_thành thành_trì", "tower": "tower observatory tháp", "lighthouse": "lighthouse ngọn_hải_đăng hải_đăng", "ruin": "ruin ruins graveyard crypt nghĩa_địa",
             "pagoda": "pagoda dojo chùa ngôi_chùa đền_chùa", "spire": "spire skyscraper reactor", "arena": "arena arenas colosseum coliseum stadium gym đấu_trường khu_pvp map_pvp sân_pvp pvp_arena pvp_map sàn_đấu", "longhouse": "longhouse", "saloon": "saloon", "covered bridge": "covered_bridge chùa_cầu", "volcano": "volcano volcanoes núi_lửa",
             "holiday tree": "holiday_tree christmas_tree xmas_tree cây_thông_noel cây_noel", "asylum": "asylum hospital bệnh_viện", "sky gate": "sky_gate"}
-GROUND = {"harbour": "harbour harbor port dock docks marina pier bay cảng bến vịnh longship longships bến_cảng hải_cảng bến_tàu làng_chài chợ_nổi sông_nước miền_tây floating_market fishing_village river sông", "undersea": "atlantis underwater undersea submerged sunken aquarium thủy_cung dưới_biển đáy_biển", "mountain": "mountain mountains hill hills peak alps núi", "cave": "underground cave cavern caves hang mine hầm hầm_mỏ hang_động hang_rồng dragon_cave dragon_lair", "island": "island islands floating sky skyblock sky_block đảo đảo_hoang trên_trời đảo_trời đảo_bay"}
-EXTRA = {"market": "market markets bazaar shop shops stall stalls chợ chợ_nổi chợ_đêm night_market street_food floating_market cửa_hàng quầy_hàng", "village": "village town city street làng làng_quê làng_quê_việt_nam nông_thôn phố phố_cổ thị_trấn ngôi_làng", "forest": "forest woods grove garden trees rừng vườn", "quests": "quest quests mission missions nhiệm_vụ"}
+GROUND = {"harbour": "harbour harbor port dock docks marina pier bay cảng bến bến_thuyền bến_đò cảng_biển vịnh longship longships bến_cảng hải_cảng bến_tàu làng_chài chợ_nổi sông_nước miền_tây floating_market fishing_village river sông", "undersea": "atlantis underwater undersea submerged sunken aquarium thủy_cung dưới_biển đáy_biển", "mountain": "mountain mountains hill hills peak alps núi", "cave": "underground cave cavern caves hang mine hầm hầm_mỏ hang_động hang_rồng dragon_cave dragon_lair", "island": "island islands floating sky skyblock sky_block đảo đảo_hoang trên_trời đảo_trời đảo_bay"}
+EXTRA = {"market": "market markets bazaar shop shops stall stalls chợ chợ_nổi chợ_đêm night_market street_food floating_market cửa_hàng quầy_hàng", "village": "village town city street làng làng_quê làng_quê_việt_nam nông_thôn phố phố_cổ thị_trấn ngôi_làng", "forest": "forest woods grove garden trees rừng vườn", "quests": "quest quests mission missions nhiệm_vụ nv"}
 # How the map is laid out, see map_plan.LAYOUTS.
 LAYOUT = {"plaza": "plaza town_square quảng_trường", "street": "street streets long_street lane alley alleys boulevard đường_phố con_đường_dài khu_phố phố phố_cổ ngõ hẻm hẻm_nhỏ con_hẻm", "terraces": "terrace terraces terraced hillside stairs stairway staircase bậc_thang ruộng_bậc_thang sườn_đồi sườn_núi",
           "ring": "ring lake lakeside crater lagoon hồ hồ_nước bờ_hồ miệng_núi_lửa", "harbour": "amphitheatre amphitheater", "canyon": "canyon gorge ravine valley hẻm_núi khe_núi thung_lũng vực",
@@ -39,7 +39,7 @@ PAINT = {"pink": ("petal", "pink"), "red": ("blood", "red"), "orange": ("autumn"
          "xanh_lá": ("leaf", "lime"), "xanh_dương": ("royal", "light_blue"), "xanh_ngọc": ("teal", "cyan"), "hồng": ("petal", "pink"), "đỏ": ("blood", "red"), "tím": ("violet", "purple"), "vàng": ("gold", "yellow"), "trắng": ("snow", "white"), "đen": ("ink", "black"), "nâu": ("wood", "brown"), "xám": ("steel", "gray")}
 COLOUR_COMES = {"màu", "mau", "tông", "tong", "tone", "gam", "sắc", "sac"}                # after these a colour follows: "tông cam", "tone đen đỏ", "tông màu tím"
 # Several words that mean one, as people type them without accents.
-PHRASES = {"bang hoi": "bang_hội", "sinh nhat": "sinh_nhật", "bua tiec": "bữa_tiệc", "chu nhat": "", "kieu nhat": "japan", "phong cach nhat": "japan",      # a guild is no ice, a birthday not Japan, a party no hammer
+PHRASES = {"bang hoi": "bang_hội", "chua mot cot": "chùa", "san bay": "sân_bay", "duong bang": "đường_băng", "may bay": "máy_bay", "bang xep hang": "bảng_xếp_hạng", "bang chien": "bang_hội", "cong bang": "", "may tinh bang": "",  "sinh nhat": "sinh_nhật", "bua tiec": "bữa_tiệc", "chu nhat": "", "kieu nhat": "japan", "phong cach nhat": "japan",      # a guild is no ice, a birthday not Japan, a party no hammer
            "hang ngay": "", "moi toi": "", "moi dem": "", "hang toi": "", "hang dem": "", "toi nay": "", "toi mai": "", "toi qua": "", "dem nay": "", "dem qua": "", "every night": "", "do ruc": "màu_đỏ", "ruc ro": "", "trang tri": "", "di bo": "", "xung quanh": "", "binh thuong": "", "nhin chan": "", "co hon": "", "xay ho": "", "rong bang": "winter", "canh thien than": "wings", "canh cho": "wings", "cam sung": "súng",
            "chu tren man hinh": "title", "chu chay chay": "title", "duoi long dat": "underground", "long dat": "underground", "ngon hai dang": "lighthouse", "bang tuyet": "winter", "thanh pho": "city", "tren troi": "floating", "bay lo lung": "floating",
            "duoi bien": "underwater", "duoi day bien": "underwater", "duoi nuoc": "underwater", "long bien": "underwater", "under the sea": "underwater", "under water": "underwater", "under sea": "underwater", "sci fi": "scifi", **{f"{since} {season}": "" for since in ("since", "last", "this", "next") for season in ("spring", "summer", "autumn", "fall", "winter", "night", "christmas")}, "thanh pho bay": "floating", "dao bay": "floating", "dao troi": "floating", "duong dai": "street", "con duong dai": "street", "lang bay": "floating", "lau dai bay": "floating", "ngoi den": "đền", "ban do": "", "the gioi": "", "man hinh": "", "y chang": "", "bao nhieu": "", "chi phi": "", "khong lo": "", "vien tay": "western"}
@@ -259,6 +259,20 @@ class Token(NamedTuple):
     clause: int
 
 
+ICE_BEHIND = set("tuyet gia lanh vinh nho be to lon dep mau co voi va cho o tren ma nha nhe thoi di kieu nay an vui xinh trang xanh trong giua cung nhung choi la minh em day duoc va".split())
+NO_ICE_BEFORE = set("cong ngang thang can to lon choi lam xay dung lap may cao nhieu bang chung khong ve noi viet cai cac mot 1 tren".split())
+
+ICE_PLACES = set("dai dao nui ho hang dong rung thanh quoc gioi song lang den thap dien vung xu cung dat".split())      # "lâu đài băng trời tối"
+MADE_OF = set("go da gach dat vang kinh la tay may nua khoi sat thep bac tre rom giay".split())
+
+
+def _is_ice(given: list[Word], i: int) -> bool:
+    """"bang" without accents: băng is ice in "đảo băng nhỏ"; bằng is by, of or as in "chơi bằng đt", "bằng gỗ"; bảng is a list, bang a guild."""
+    near = lambda k: plain(given[k].text) if 0 <= k < len(given) and given[k].clause == given[i].clause else ""
+    before, after = near(i - 1), near(i + 1)
+    return after in ("tuyet", "gia", "lanh", "vinh") or before in ICE_PLACES and after not in MADE_OF or bool(before) and before not in NO_ICE_BEFORE and (not after or after in ICE_BEHIND)
+
+
 def tokens(text: str) -> list[Token]:
     """Phrases become one word, words without a meaning for the look are left out."""
     given = words(text)
@@ -271,6 +285,9 @@ def tokens(text: str) -> list[Token]:
 
     while i < len(given):
         if marks[i] == 1 or flies and raw[i] == "bay" and not (i and texts[i - 1] in ("đảo", "island", "long")):
+            i, colour = i + 1, False
+            continue
+        if raw[i] == "bằng" or raw[i] == "bang" and not _is_ice(given, i) and not any(p in PHRASES for size in (4, 3, 2) for p in [" ".join(plain(w.text) for w in given[i:i + size])]):
             i, colour = i + 1, False
             continue
         room = next((n for n in range(i, len(given)) if given[n].clause != given[i].clause or marks[n] != marks[i]), len(given)) - i
@@ -321,6 +338,8 @@ def _weight(word: str, name: str) -> float:
         return 0
     if name == "neutral":
         return .1
+    if word in ("rồng", "dragon", "dragons"):                                # "lâu đài tuyết có rồng" is a snow castle with a dragon
+        return .55
     if word in GENRE or any(_said(word, g) for g in GENRE):
         return 3
     if find(word, MODIFIERS):
@@ -343,13 +362,17 @@ def pick(text: str) -> tuple[str, bool]:
 
 def menu() -> str:
     """The settings and places in a few lines, for an assistant that chooses them itself."""
-    rows = [f"  {name:10} {p['title'][0]}: {p['land']['landmark']}" + "".join(f", {x}" for k in ("ground", "things") for x in p["land"][k]) for name, p in PRESETS.items()]
+    rows = [f"  {name:10} {p['title'][0]}: {p['land']['landmark']}" + "".join(f", {x}" for k in ("ground", "things") for x in p["land"][k]) for name, p in (*PRESETS.items(), ("harbour", HARBOUR))]
     return "\n".join([*rows, f"  plus       {', '.join(x.replace(' ', '_') for x in dict.fromkeys([*LANDMARK, *GROUND, *EXTRA, *THINGS]))}; layouts: {', '.join(LAYOUT)}; colours: {', '.join(w for w in PAINT if w.isascii())}"])
 
 
 def of_project(theme: dict) -> dict:
     """The preset of a finished project, also when the assistant chose it with --as."""
-    return resolve(theme.get("as") or theme.get("name", ""))[1]
+    from mckit_wish import look_text                                       # it needs this module itself
+    words = theme.get("as") or look_text(theme.get("name", ""))
+    preset = resolve(words)[1]
+    old = theme.get("base") == "pirate" and preset["name"] == "summer"       # until version 14 every harbour was one of pirates; such a project stays what it is
+    return resolve(words, setting="pirate")[1] if old else preset
 
 
 WATER = set("water nước nuoc sông river rivers lake lakes hồ biển sea ocean harbour harbor cảng".split())
@@ -399,6 +422,7 @@ def _phrases(said: list[Token], text: str) -> list[str]:
     return out
 
 
+LISTED = {"có", "co", "với", "voi", "with", "has", "have", "having", "including", "gồm"}
 ENDS = set("please pls plz but just only thanks nha nhé nhe nhưng thôi đi ạ".split())
 
 
@@ -421,14 +445,21 @@ def _not_wanted(text: str, said: list[Token]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def resolve(text: str = "", style: str | None = None, palette: list[str] | None = None) -> tuple[dict, dict, bool]:
+def _is_harbour(name: str, meanings: set[str]) -> bool:
+    """A harbour, and neither a beach holiday nor pirates: it has clothes of its own."""
+    ships = "ship con_tàu tàu_buồm thuyền_buồm".split()
+    return name == "summer" and any(find(m, {"x": GROUND["harbour"]}) or known_word(m, ships) for m in meanings) and not any(known_word(m, SUMMER_WORDS.split()) or m == "summer" for m in meanings)
+
+
+def resolve(text: str = "", style: str | None = None, palette: list[str] | None = None, setting: str | None = None) -> tuple[dict, dict, bool]:
     """(theme block for mckit.json, preset, known). What became of the words: preset["heard"], preset["unused"] (nothing was done for
     them), preset["refused"] (not wanted), preset["mood"] (night, rain ...) and preset["kinds"] (survival, PvP ...)."""
-    name, known = pick(text or "neutral")
-    preset = {**PRESETS[name], "name": name}
+    name, known = (setting, True) if setting else pick(text or "neutral")
     said = tokens(text)
     wanted = [t for t in said if not t.refused]
     meanings = {t.meaning for t in wanted}
+    called = "harbour" if not setting and _is_harbour(name, meanings) else name
+    preset = {**(HARBOUR if called == "harbour" else PRESETS[name]), "name": name}
     land = {**preset["land"], "ground": [], "extra": list(preset["land"]["extra"]), "things": list(preset["land"]["things"]), "usual": list(preset["land"]["ground"])}
     paints, mood, kinds, nights, moons = [], [], [], [], []
     heard, unused, elsewhere = {}, [], {}
@@ -456,8 +487,8 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
     has_kill_effect = any(find(m, {"x": ELSEWHERE["kill effect"][0]}) for m in meanings)
     for t in wanted:
         word, used = t.meaning, False
-        if word == name or known_word(word, preset["words"]) and not find(word, MODIFIERS) and not (name == "neutral" and find(word, KINDS)) or known_word(word, PLACES.get(name, "").split()):
-            used = hear(f"{name} setting", t)
+        if word == name or known_word(word, PRESETS[name]["words"] if called != name else preset["words"]) and not find(word, MODIFIERS) and not (name == "neutral" and find(word, KINDS)) or known_word(word, PLACES.get(name, "").split()):
+            used = hear(f"{called} setting", t)
         landmark, ground, extra, thing, layout = (find(word, table) for table in (LANDMARK, GROUND, EXTRA, THINGS, LAYOUT))
         if word == "pvp" and not has_kill_effect and name == "neutral":        # "pvp" alone is a place to fight; beside a setting it is only the kind of server
             landmark = "arena"
@@ -569,7 +600,9 @@ def resolve(text: str = "", style: str | None = None, palette: list[str] | None 
             land["glow"], land["wool"] = glass, (dye, land["wool"][1] if land["wool"][1] != dye else "white")
             land["dress"] = {"roof": ROOF_OF[dye], "color": dye}                 # roofs and curtains are the largest coloured surfaces
     mine.update(zip(("accent", "deep", "frame", "glow", "page"), palette or []))
-    known = known or bool(land.get("asked") or preset["land"]["ground"] or paints or land.get("layout") or len(land["extra"]) > len(PRESETS[name]["land"]["extra"])) and not unused      # "an orange lobby" needs no setting
+    given = words(text)
+    beside = [t for t in unused if any(w.clause == t.clause and w.written.lower() in LISTED for w in given[:t.at])]      # "núi cao có thác nước": what stands behind "có" is no setting
+    known = known or bool(land.get("asked") or preset["land"]["ground"] or paints or land.get("layout") or len(land["extra"]) > len(PRESETS[name]["land"]["extra"]) or len(land["things"]) > len(PRESETS[name]["land"]["things"])) and len(beside) == len(unused)      # "an orange lobby" needs no setting
     theme = {"name": text.strip() or name, "base": preset["base"], "style": style or preset["style"], "emblem": preset["emblem"], "colors": mine}
     return theme, preset, known
 
@@ -598,7 +631,7 @@ def _topic(word: str) -> str | None:
 
 def one_thing(text: str) -> dict | None:
     """What a wish asks for when it is one thing and no server look, else None:
-    "làm con boss rồng lửa cho sv mình" -> {"thing": "boss", "words": ["con boss"], "guide": "references/boss-craft.md", "piece": "BossStage-1.0.1.jar",
+    "làm con boss rồng lửa cho sv mình" -> {"thing": "boss", "words": ["con boss"], "guide": "references/boss-craft.md", "piece": "BossStage-1.1.0.jar",
     "shows": "plugin with five boss fights ...", "in_project": "extra/plugins; also needs ...", "also": []}.
 
     piece, shows and in_project are a row of the table in references/project-workflow.md, or "" when nothing finished shows that thing; also holds a second thing in the same form.
@@ -627,6 +660,8 @@ def one_thing(text: str) -> dict | None:
 
     def context(at: int, stop: int) -> bool:
         """Does this place or part only say where the thing goes, whose it is or how it looks?"""
+        if at > end and raw[at] in ("spawn", "lobby", "sảnh", "sanh") and raw[at - 1] in ("với", "voi", "và", "va", "and", "plus"):      # "minimap với spawn đền thờ": two wishes
+            return False
         owned = any(w in OWNED for w in raw[max(0, at - 1):at] + raw[stop:stop + 2])
         if raw[at] in LOOK_WORDS and (owned or any(w in HAVE for w in raw[max(0, at - 2):at])):
             return True

@@ -24,7 +24,15 @@ Rồi nói tiếp như bình thường: "cho xem đi", "tối hơn chút", "quay
 
 Chín bản đầu tiên, mỗi bản từ một câu: "hội an phố cổ đèn lồng", "sv tu tiên có tông môn", "bệnh viện bỏ hoang". Kit có sẵn 25 bối cảnh; ngoài ra trợ lý tự chọn cái gần nhất rồi dựng nốt phần còn lại.
 
-Muốn mở cả server mà chưa biết bắt đầu từ đâu? Nói "làm cho mình sv sinh tồn chơi với 20 đứa bạn". [Mười một bước từ ý tưởng tới lúc mở cửa](https://salyys1.github.io/minecraftkit/vi/server.html)
+Muốn mở cả server mà chưa biết bắt đầu từ đâu? Nói "làm cho mình sv sinh tồn chơi với 20 đứa bạn". Kit biết 67 kiểu server và nói rõ phần nào chưa làm được. [Mười một bước từ ý tưởng tới lúc mở cửa](https://salyys1.github.io/minecraftkit/vi/server.html)
+
+Dự án mới được làm cho Minecraft 26.3, vẫn dùng được 1.21.11. Server cũ thì chuyển lên từng bước, thử trên bản sao trước.
+
+## Cho người lạ chơi thử trước đã
+
+[![Tí, 11 tuổi, nhặt được món kho báu đầu tiên trên cầu](site/media/player/ti.webp)](https://salyys1.github.io/minecraftkit/vi/player.html)
+
+Nói "cho người lạ chơi thử map của mình". Một đứa trẻ nóng vội, một người thích tám hay một người mới chơi bằng điện thoại sẽ vào bản sao của map, thích gì làm nấy, rồi kể lại chỗ nào không hiểu. [Cách hoạt động](https://salyys1.github.io/minecraftkit/vi/player.html)
 
 ## Các skill
 

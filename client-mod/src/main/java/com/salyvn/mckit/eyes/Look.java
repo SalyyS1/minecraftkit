@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -43,6 +42,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -78,7 +78,7 @@ final class Look {
 
     /** One sentence about the open screen, for error messages. */
     static String where() {
-        Screen screen = game().screen;
+        Screen screen = Port.screen();
         if (screen == null) {
             return game().level == null ? "The client is between two screens." : "No screen is open.";
         }
@@ -105,22 +105,17 @@ final class Look {
                 "yaw", net.minecraft.util.Mth.wrapDegrees(me.getYRot()), "pitch", me.getXRot(), "on_ground", me.onGround(),
                 "health", me.getHealth(), "max_health", me.getMaxHealth(), "food", me.getFoodData().getFoodLevel(), "level", me.experienceLevel,
                 "slot", me.getInventory().getSelectedSlot() + 1, "held", item(me.getMainHandItem()), "offhand", item(me.getOffhandItem()),
-                "looking_at", target(), "time", game.level.getDayTime() % 24000);
+                "looking_at", target(), "time", Port.timeOfDay(), "in_water", me.isInWater(), "under_water", me.isUnderWater(),
+                "permission", me.permissions() instanceof LevelBasedPermissionSet rights ? rights.level().id() : 0, "bag", Json.flag(args, "bag", false) ? Words.bag() : null);
             Json.put(out, "scoreboard", sidebar(), "bossbars", bossbars(), "tab", tab());
-            Gui gui = game.gui;
-            if (gui.titleTime > 0) {
-                Json.put(out, "title", Texts.plain(gui.title), "subtitle", Texts.plain(gui.subtitle));
-            }
-            if (gui.overlayMessageTime > 0) {
-                Json.put(out, "actionbar", Texts.plain(gui.overlayMessageString));
-            }
+            Json.put(out, "title", Texts.plain(Port.title()), "subtitle", Texts.plain(Port.subtitle()), "actionbar", Texts.plain(Port.actionBar()));
         }
         Json.put(out, "messages", Journal.messages((int) (args.has("last") ? args.get("last").getAsDouble() : 0), Json.flag(args, "keep", false)));
         return out;
     }
 
     static String screenName() {
-        Screen screen = game().screen;
+        Screen screen = Port.screen();
         return screen == null ? null : kind(screen) + ": " + Texts.plain(screen.getTitle());
     }
 
@@ -136,10 +131,20 @@ final class Look {
         return null;
     }
 
+    /** The lines of the list at the side, or none. */
+    static List<String> sidebarLines() {
+        JsonObject side = sidebar();
+        List<String> out = new ArrayList<>();
+        if (side != null) {
+            side.getAsJsonArray("lines").forEach(line -> out.add(line.getAsString()));
+        }
+        return out;
+    }
+
     private static JsonObject sidebar() {
         Scoreboard board = game().level.getScoreboard();
         PlayerTeam mine = board.getPlayersTeam(game().player.getScoreboardName());
-        DisplaySlot own = mine == null ? null : DisplaySlot.teamColorToSlot(mine.getColor());
+        DisplaySlot own = mine == null ? null : Port.sideOf(mine);
         Objective objective = own == null ? null : board.getDisplayObjective(own);
         objective = objective == null ? board.getDisplayObjective(DisplaySlot.SIDEBAR) : objective;
         if (objective == null) {
@@ -154,13 +159,13 @@ final class Look {
 
     private static JsonArray bossbars() {
         JsonArray bars = new JsonArray();
-        game().gui.getBossOverlay().events.values().forEach(bar -> bars.add(Json.of("text", Texts.plain(bar.getName()), "icons", Texts.icons(bar.getName()),
+        Port.bossBars().events.values().forEach(bar -> bars.add(Json.of("text", Texts.plain(bar.getName()), "icons", Texts.icons(bar.getName()),
             "progress", bar.getProgress(), "color", bar.getColor().getName(), "style", bar.getOverlay().getName())));
         return bars.isEmpty() ? null : bars;
     }
 
     private static JsonObject tab() {
-        PlayerTabOverlay tab = game().gui.getTabList();
+        PlayerTabOverlay tab = Port.tabList();
         List<String> names = tab.getPlayerInfos().stream().limit(80).map(info -> Texts.plain(tab.getNameForDisplay(info)) + " (" + info.getLatency() + " ms)").toList();
         return Json.of("header", Texts.plain(tab.header), "players", names, "footer", Texts.plain(tab.footer));
     }
@@ -215,10 +220,10 @@ final class Look {
     }
 
     static JsonObject screen(boolean everything) {
-        Screen screen = game().screen;
+        Screen screen = Port.screen();
         JsonObject out = Json.of("open", screen != null, "gui_width", game().getWindow().getGuiScaledWidth(), "gui_height", game().getWindow().getGuiScaledHeight(),
             "gui_scale", game().getWindow().getGuiScale());
-        if (game().getOverlay() != null) {
+        if (Port.loading()) {
             Json.put(out, "loading", "the game is loading resource packs");
         }
         if (screen == null) {
@@ -341,7 +346,7 @@ final class Look {
     }
 
     static boolean packsBusy() {
-        if (game().getOverlay() != null) {
+        if (Port.loading()) {
             return true;
         }
         for (var pack : game().getDownloadedPackSource().manager.packs) {

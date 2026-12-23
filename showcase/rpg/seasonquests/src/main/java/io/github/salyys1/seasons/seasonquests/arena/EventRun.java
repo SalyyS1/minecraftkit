@@ -67,16 +67,16 @@ public final class EventRun {
         return next;
     }
 
-    public Phase phase() {
+    public Phase getPhase() {
         return phase;
     }
 
     /** 1 for the first wave. */
-    public int wave() {
+    public int getWave() {
         return wave;
     }
 
-    public int secondsLeft() {
+    public int getSecondsLeft() {
         return secondsLeft;
     }
 

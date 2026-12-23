@@ -18,6 +18,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from bbmodel_writer import CLEAR, Model, h, pick, ramp  # noqa: E402,F401
+from rig import arrange, finish  # noqa: E402,F401
 
 FLAT = os.environ.get("BOSS_FLAT")           # one flat colour, to judge the silhouette
 FPS = 20
@@ -95,7 +96,7 @@ class Boss(Model):
         super().__init__(name, density=1)
         s.par, s.piv, s.rest, s.order = {}, {}, {}, []
         s.boxes, s.legs, s.chains = [], {}, []
-        s.fx, s.only = [], {1: [], 2: []}
+        s.fx, s.armour = [], []                  # armour = parts that the second form has lost
         s.shift = (0, 0, 0)                      # moves everything built from now on; paint still sees the drawn position
         s.report, s.flipped, s.resting, s.hanging, s.aims, s.lifted = [], set(), [], {}, [], {}
 
@@ -261,6 +262,8 @@ class Boss(Model):
     def clip(s, name, length, loop, keys=None, waves=None, feet=None, phase=1, tol=0.8, springs=1.0, world=None):
         """keys {bone or bone@ or bone%: [(t, value[, ease])]}: rotation, @ position, % scale. waves {same: f(t)}.
         feet {leg: [(t, (x, y, z, pitch, yaw)[, ease])]} or a function of t.
+        phase 2 = a clip that only the second form uses: what it has lost has the size 0. Parts that it has gained are
+        not keyed here; they are marked with ? in the tree (rig.py) and a server shows them.
         world {bone: [(t, (x, y, z, rx, ry, rz, hold)[, ease])]}: offset and turn in world space from the rest pose, for parts
         that fall or orbit freely; hold 0 = the part still follows its parent, 1 = it is free. With only (rx, ry, rz, hold)
         the part stays in place on its parent and just its direction is given in world space (a held weapon)."""
@@ -305,7 +308,10 @@ class Boss(Model):
                 if low < 0:                                    # slides up through the hand instead of sinking in
                     p[b + "@"] = p.get(b + "@", np.zeros(3)) + W[s.par[b]][0].T @ np.array([0, -low, 0])
         if loop == "loop":
-            poses[-1] = poses[0]
+            last, poses[-1] = poses[-1], dict(poses[0])
+            for n, v in last.items():                          # a full turn ends at 360, not back at 0
+                if n[-1] not in "@%" and np.abs(v - poses[0][n]).max() > 1 and np.allclose((v - poses[0][n]) % 360, 0, atol=1e-6):
+                    poses[-1][n] = v
         s.aim(poses)
         s.floor(name, poses, ts)
         out = {}
@@ -316,7 +322,7 @@ class Boss(Model):
                 continue
             i = reduce_keys(ts, v, {"position": 0.2, "scale": 0.02, "rotation": tol}[ch])
             out.setdefault(bone, {})[ch] = [(ts[j], tuple(float(a) for a in v[j]), "linear") for j in i]
-        for b in s.fx + s.only[3 - phase]:
+        for b in s.fx + (s.armour if phase == 2 else []):
             if "scale" not in out.get(b, {}):
                 out.setdefault(b, {})["scale"] = [(0, (0, 0, 0), "linear"), (length, (0, 0, 0), "linear")]
         super().clip(name, length, loop, out)
@@ -575,8 +581,12 @@ def hit(at, shape, damage, effect, particle, sound, push=0.5, lift=0.0, **size):
     return {"at": at, "shape": shape, **size, "damage": damage, "push": push, "lift": lift, "effect": effect, "particle": particle, "sound": sound}
 
 
-def skill(name, en, vi, length, cooldown, reach, phase, hits):
-    return {"id": name, "name": {"en": en, "vi": vi}, "clip": name, "length": length, "cooldown": cooldown, "range": list(reach), "phase": phase, "hits": hits}
+def skill(name, en, vi, was, cooldown, reach, phase, hits, charge=None):
+    """was = id in earlier versions, still understood by /boss skill. charge = (bone, particle): light that gathers there before the first hit."""
+    out = {"id": name, "was": was, "name": {"en": en, "vi": vi}, "clip": name, "length": 0, "cooldown": cooldown, "range": list(reach), "phase": phase}
+    if charge:
+        out["charge"] = {"from": charge[0], "particle": charge[1]}
+    return {**out, "hits": hits}
 
 
 def write_json(path, data):

@@ -125,7 +125,7 @@ class Bosses(unittest.TestCase):
 
             for skill in data["skills"]:
                 want = sorted(kit.ticks(h["at"]) for h in skill["hits"] if h["shape"] != "self")
-                got = sorted(walk(f"{prefix}_{kit.identifier(skill['id'][6:])}", 0, []))
+                got = sorted(walk(f"{prefix}_{kit.identifier(skill['id'])}", 0, []))
                 self.assertEqual(got, want, f"{name} {skill['id']}")
 
     def test_every_hit_has_the_damage_and_the_zone_of_the_boss_file(self):
@@ -151,7 +151,7 @@ class Bosses(unittest.TestCase):
 
             for skill in data["skills"]:
                 want = [(kit.ticks(h["at"]), h.get("damage", 0), sorted((k, round(v, 2)) for k, v in edges[h["shape"]](h).items())) for h in skill["hits"] if h["shape"] != "self"]
-                self.assertEqual(sorted(walk(f"{prefix}_{kit.identifier(skill['id'][6:])}")), sorted(want), f"{name} {skill['id']}")
+                self.assertEqual(sorted(walk(f"{prefix}_{kit.identifier(skill['id'])}")), sorted(want), f"{name} {skill['id']}")
 
     def test_boss_is_turned_to_the_player_before_it_is_locked(self):
         """A walking boss faces its path, not the player. What is left of that when the lock starts turns the mark and the hit for the whole skill."""
@@ -159,16 +159,20 @@ class Bosses(unittest.TestCase):
             data, _, files = boss_files(name)
             skills = kit.read_yaml(next(t for n, t in files.items() if "/Skills/" in n)).plain()
             for skill in data["skills"]:
-                calls = [kit.Line(line) for line in skills[f"{kit.identifier(data['name']['en'])}_{kit.identifier(skill['id'][6:])}"]["Skills"]]
+                calls = [kit.Line(line) for line in skills[f"{kit.identifier(data['name']['en'])}_{kit.identifier(skill['id'])}"]["Skills"]]
                 names = [c.name for c in calls]
                 self.assertLess(names.index("look"), names.index("aura"), f"{name} {skill['id']}")
                 self.assertEqual(calls[names.index("look")].args["force"], "true", f"{name} {skill['id']}")
 
     def test_blueprint_has_what_modelengine_needs(self):
-        data, model, files = boss_files("beast")
-        made = json.loads(files["plugins/MythicMobs/packs/MCKitBosses/models/boss_beast.bbmodel"])
-        box = next(g for g in made["outliner"] if g["name"] == "hitbox")
-        self.assertGreater(box["origin"][1], 0)
+        data, own, files = boss_files("beast")
+        model = json.loads(json.dumps(own).replace('"hi_head"', '"h_head"'))        # as in models of other people
+        model["outliner"] = [g for g in model["outliner"] if g["name"] != "hitbox"]
+        made = json.loads(kit.boss(data, model)["plugins/MythicMobs/packs/MCKitBosses/models/boss_beast.bbmodel"])
+        for one in (made, json.loads(files["plugins/MythicMobs/packs/MCKitBosses/models/boss_beast.bbmodel"])):
+            boxes = [g for g in one["outliner"] if g["name"] == "hitbox"]
+            self.assertEqual(len(boxes), 1)
+            self.assertGreater(boxes[0]["origin"][1], 0)
         text = json.dumps(made)
         self.assertIn('"hi_head"', text)
         self.assertNotIn('"h_head"', text)
@@ -183,18 +187,49 @@ class Bosses(unittest.TestCase):
                 self.assertTrue(any(line.startswith("remove{delay=") for line in mob["Skills"]), name)
         self.assertTrue(any("mckit_mark_cone_96" in n for n in files))
 
+    def test_second_form_shows_and_hides_parts(self):
+        for name in ("tempest", "ancient", "modern", "beast", "yule"):
+            data, model, files = boss_files(name)
+            base, prefix = "plugins/MythicMobs/packs/MCKitBosses", kit.identifier(data["name"]["en"])
+            change = kit.read_yaml(files[f"{base}/Skills/boss_{name}.yml"]).plain()[f"{prefix}_SecondForm"]["Skills"]
+            spawn = kit.read_yaml(files[f"{base}/Mobs/boss_{name}.yml"]).plain()[prefix]["Skills"]
+            parts = lambda lines, visible: [kit.Line(l).args["pid"] for l in lines if l.startswith("partvisibility") and kit.Line(l).args["v"] == visible]
+            self.assertEqual(parts(spawn, "false"), data["phase2_show"], name)
+            self.assertEqual(parts(change, "true"), data["phase2_show"], name)
+            self.assertEqual(parts(change, "false"), data["phase2_hide"], name)
+            wait = next(i for i, l in enumerate(change) if l.startswith("delay"))    # what falls off is seen until the clip is over
+            self.assertTrue(all(i > wait for i, l in enumerate(change) if "v=false" in l), name)
+        broken = {**data, "phase2_show": ["no_such_bone"]}
+        with self.assertRaisesRegex(kit.KitError, "no_such_bone"):
+            kit.boss(broken, model)
+
+    def test_light_gathers_on_the_body_before_the_blow(self):
+        data, _, files = boss_files("tempest")
+        lines = kit.read_yaml(files["plugins/MythicMobs/packs/MCKitBosses/Skills/boss_tempest.yml"]).plain()["Orzhakar_LightningBreath"]["Skills"]
+        light = [i for i, l in enumerate(lines) if "@modelpart{mid=boss_tempest;pid=lightning_ball}" in l]
+        self.assertGreater(len(light), 3)
+        self.assertLess(light[-1], next(i for i, l in enumerate(lines) if "Hit" in l or "Zone" in l) + 20)
+
     def test_health_cap_and_messages(self):
         data, model, files = boss_files("ancient")
         text = files["plugins/MythicMobs/packs/MCKitBosses/Mobs/boss_ancient.yml"]
         self.assertIn("Health: 1024", text)
         self.assertIn("1200", text)
         broken = json.loads(json.dumps(data))
-        broken["skills"][0]["clip"] = "skill_slma"
+        broken["skills"][0]["clip"] = "slma"
         broken["skills"][1]["hits"][0] = {"at": 1, "shape": "cone", "damage": 1}
         with self.assertRaises(kit.KitError) as seen:
             kit.boss(broken, model)
-        self.assertIn("did you mean 'skill_slam", str(seen.exception))
+        self.assertIn("did you mean 'slam", str(seen.exception))
         self.assertIn("a cone needs 'radius'", str(seen.exception))
+
+    def test_second_form_has_its_own_word(self):
+        """The boss file says "burning": walk_burning. Without the word walk_rage counts, then walk2. Skills serve both forms with one clip."""
+        skills = boss_files("ancient")[2]["plugins/MythicMobs/packs/MCKitBosses/Skills/boss_ancient.yml"]
+        for part in ("s=slam;", "t=idle;s=idle_burning;", "t=walk;s=walk_burning;", "s=shell_break;"):
+            self.assertIn(part, skills)
+        self.assertNotIn("stance{s=second} true\n    - state", skills)
+        self.assertEqual([kit.second_clip("walk", clips) for clips in (["walk2", "walk_rage"], ["walk2"], ["walk"])], ["walk_rage", "walk2", None])
 
     def test_vietnamese_names(self):
         data, model, _ = boss_files("yule")

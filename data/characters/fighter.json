@@ -1,0 +1,30 @@
+{
+ "id": "fighter",
+ "kind": {"en": "the fighter, who came for a fight", "vi": "người thích đánh nhau"},
+ "name": {"en": "Max", "vi": "Dũng"},
+ "nick": {"en": "Max_hits", "vi": "Dung_dam"},
+ "age": 16,
+ "device": "computer",
+ "who": {
+   "en": "you came to fight. You want a good weapon, something that hits back, and a stronger enemy after that one. You look for monsters, arenas and bosses first; shops only interest you for swords and armour, talk hardly at all. You feel at once whether hits land, whether an enemy is too weak or unfair, and you hate to die without knowing why",
+   "vi": "bạn vào game để đánh nhau. Bạn muốn có vũ khí ngon, có đứa đánh trả, rồi con sau mạnh hơn con trước. Bạn tìm quái, đấu trường và boss trước; cửa hàng thì chỉ quan tâm kiếm với giáp, còn nói chuyện thì gần như không. Bạn cảm nhận được ngay đòn đánh có trúng hay không, quái yếu quá hay chơi ăn gian, và bạn ghét nhất là chết mà không hiểu vì sao"
+  },
+ "knows": {"en": ["Minecraft on the computer"], "vi": ["Minecraft trên máy tính"]},
+ "does_not_know": {"en": ["this server"], "vi": ["server này"]},
+ "understands": {"en": ["English"], "vi": ["tiếng Việt", "tiếng Anh đủ để đọc menu"]},
+ "tongues": {"en": ["en"], "vi": ["vi", "en"]},
+ "reads": 120,
+ "patience": 70,
+ "drain": 0.12,
+ "curiosity": 1.0,
+ "temper": 4.5,
+ "courage": 1.0,
+ "whim": 1.1,
+ "pause": 0.2,
+ "minutes": 6,
+ "likes": {"fight": 2.4, "things": 0.7, "windows": 0.5, "wander": 1.5, "talk": 0.3, "commands": 0.2, "goal": 1.2, "greed": 0.1, "violence": 0.1},
+ "tastes": {"sword|spear|weapon|bow|armou?r|arena|pvp|boss|kiếm|giáo|vũ khí|giáp|đấu": 2.5},
+ "commands": ["/arena"],
+ "says": {"en": [], "vi": []},
+ "signal": "hits"
+}

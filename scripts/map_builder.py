@@ -124,6 +124,9 @@ def canonical(state: str) -> str:
     return name + (f"[{','.join(f'{k}={full[k]}' for k in sorted(full))}]" if full else "")
 
 
+WET = ("water", "bubble_column", "seagrass", "tall_seagrass", "kelp", "kelp_plant")      # blocks that are water themselves
+
+
 def is_full(name: str) -> bool:
     """True for blocks with six solid faces (leaves count as not full: fences do not join them)."""
     return not (_PARTIAL.search(name) or _PLANTS.search(name) or name.endswith("_leaves"))
@@ -781,18 +784,22 @@ class Map:
 
     def _open_floor(self) -> list[str]:
         """Holes in the ground through which players fall out of the world. The gaps between islands joined by bridges are none."""
-        if self.carved is not None or min(self.w, self.d) < 40:
+        hole = self.holes()
+        if not hole.any():
             return []
+        z, x = np.argwhere(hole)[hole.sum() // 2]
+        return [f"open to the void: {int(hole.sum())} columns in the middle of the map have no ground, for example at {x + self.x0} {z + self.z0}; players fall out of the world there"]
+
+    def holes(self) -> np.ndarray:
+        """These columns as a flat mask [z, x]."""
+        if self.carved is not None or min(self.w, self.d) < 40:
+            return np.zeros((self.d, self.w), bool)
         solid = np.array([i > 0 and not _PLANTS.search(p.partition("[")[0]) for i, p in enumerate(self.palette)])
         thick = sum((solid[row]).astype(np.int16) for row in self.a) >= 4      # a deck is thinner
         ground = grow(~grow(~thick, 3), 3) & thick                             # without piers and narrow walls
         if "spawn" in self.marks:                                              # banks of cloud far below are no ground either
             ground &= self.h - np.argmax((self.a > 0)[::-1], 0) > self.marks["spawn"][1] - 12
-        hole = enclosed(~ground) & ~(self.a > 0).any(0)
-        if not hole.any():
-            return []
-        z, x = np.argwhere(hole)[hole.sum() // 2]
-        return [f"open to the void: {int(hole.sum())} columns in the middle of the map have no ground, for example at {x + self.x0} {z + self.z0}; players fall out of the world there"]
+        return enclosed(~ground) & ~(self.a > 0).any(0)
 
     def _loose(self, report, names):
         """Attached blocks whose support is missing, and beds, doors and tall plants with only one half."""
@@ -823,8 +830,9 @@ class Map:
         hang = np.array([n.endswith("_hanging_sign") and "wall" not in n or n in ("hanging_roots", "spore_blossom", "pale_hanging_moss", "cave_vines", "cave_vines_plant") or n == "pointed_dripstone" and p.get("vertical_direction") == "down" for n, p in states])
         report(hang[self.a] & shifted(air, 1), "nothing to hang from")
 
-    def reach(self, start, jump=1, drop=3) -> np.ndarray:
-        """Every cell [y, z, x] a player's feet can get to from start: walking, one-block steps, drops, ladders and doors."""
+    def reach(self, start, jump=1, drop=3, swim=True) -> np.ndarray:
+        """Every cell [y, z, x] a player's feet can get to from start: walking, one-block steps, drops, ladders and doors. Water counts as a
+        way in every direction, which is more than a swimmer can do; swim=False leaves it out, map_plan.swimmers() measures the rest."""
         names = [p.partition("[")[0] for p in self.palette]
         passes = np.array([bool(i == 0 or _PLANTS.search(n) or n in ("water", "snow") or re.search(r"carpet|torch|button|rail$|sign$|pressure|banner|door$|gate$|ladder|lever|string", n)) for i, n in enumerate(names)])
         shut = np.array([n.endswith("trapdoor") and "open=false" in p for n, p in zip(names, self.palette)])
@@ -833,6 +841,9 @@ class Map:
         climb = np.array([n in ("ladder", "scaffolding", "water", "bubble_column", "seagrass", "tall_seagrass", "kelp", "kelp_plant") or n.endswith("vines_plant") for n in names])[self.a]
         ok = np.zeros_like(passes)
         ok[1:-1] = passes[1:-1] & passes[2:] & (~passes[:-2] | climb[1:-1] | climb[:-2])
+        if not swim:
+            wet = np.array([n in WET for n in names])[self.a]
+            ok[1:] &= ~wet[1:] & ~wet[:-1]
         seen = np.zeros_like(ok)
         first = self._feet(ok, start)
         self._ways: dict[tuple, list] = {}
@@ -1041,9 +1052,12 @@ def load_schem(path) -> Map:
     return m
 
 
-def sign_text(*lines, color="black", glow=False):
-    """Block entity data for a sign: up to four lines, waxed so that players cannot edit it."""
-    face = {"messages": [str(t) for t in (*lines, "", "", "", "")[:4]], "color": color, "has_glowing_text": Byte(glow)}
+def sign_text(*lines, color="black", glow=False, run=""):
+    """Block entity data for a sign: up to four lines, waxed so that players cannot edit it. run: a command for whoever clicks or touches the sign, on a phone too."""
+    texts = [str(t) for t in (*lines, "", "", "", "")[:4]]
+    if run:
+        texts = [{"text": t, **({} if i else {"click_event": {"action": "run_command", "command": run}})} for i, t in enumerate(texts)]
+    face = {"messages": texts, "color": color, "has_glowing_text": Byte(glow)}
     return {"front_text": face, "back_text": face, "is_waxed": Byte(1)}
 
 

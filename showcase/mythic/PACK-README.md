@@ -27,8 +27,8 @@ You need: **MythicMobs Premium 5.14**, **ModelEngine R4.2**, Paper 1.21.11.
 
 - **Health, speed, bar:** `Mobs/boss_*.yml`. Khorundal is meant to have 1200 health. The game stops at 1024 until you raise
   `settings.attribute.maxHealth.max` in `spigot.yml`.
-- **Damage, push, effects:** the small `..._Hit` skills in `Skills/boss_*.yml`. **How often:** `Cooldown`. **Pause between skills:** `gcd{ticks=...}`.
-- **Size of a zone:** change it in two places, the mark (`summon{type=MCKitMark_...}`) and the targeter of the hit. Or change the number in the boss file of
+- **Damage, push, effects:** the small `..._Damage` skills in `Skills/boss_*.yml`. **How often:** `Cooldown`. **Pause between skills:** `gcd{ticks=...}`.
+- **Size of a zone:** change it in two places, the mark (`summon{type=MCKitBosses_Warning_...}`) and the targeter of the hit. Or change the number in the boss file of
   the kit and let `mythic_kit.py boss` write the pack again.
 - **Loot:** `DropTables/boss_*.yml`. Items of other plugins work too: `mmoitems{type=SWORD;id=NAME} 1 0.1`, `nexo NAME 1 0.1`.
 - **A fixed place:** `/mm spawners create BossRoom Khorundal`, then `/mm spawners set BossRoom cooldown 3600` and `leashrange 24`.

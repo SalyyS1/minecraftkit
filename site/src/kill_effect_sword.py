@@ -10,10 +10,11 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
-from bbmodel_writer import CLEAR, Model, h, pick, ramp, wave  # noqa: E402
+from bbmodel_writer import CLEAR, h, pick, ramp, wave  # noqa: E402
+from model_kit import Kit  # noqa: E402
 
-M = Model("kill_effect_sword", density=2)
-KILL, IDLE = 4.6, 2.4
+M = Kit("kill_effect_sword", density=2)
+KILL, IDLE = 4.55, 2.4
 HIT = 1.9                       # the moment of contact
 WY = 20                         # wound height on the resting body
 GUARD = -13                     # guard position along the blade axis when the sword is embedded
@@ -236,38 +237,46 @@ def streak(axis, length, start):
 
 
 # ---------------------------------------------------------------- rig
-CHUNKS = []                     # (bone, parent, rest centre, kind)
+CHUNKS = []                     # (bone, parent, rest centre, kind, seed of its flight)
 
 
-def chunk(parent, name, lo, hi, paint, skip=(), kind="body", lit=True):
-    """One breakable piece: a painted shell around a glowing core that shows when neighbours leave."""
-    c = [(a + b) / 2 for a, b in zip(lo, hi)]
+def nth(word, k):
+    """rib, rib2, rib3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
+
+
+def chunk(parent, name, boxes, seed=None, kind="body", lit=True):
+    """One breakable piece: a bone in the middle of its boxes (from, to, paint, hidden faces), each a painted shell around a glowing
+    core that shows when neighbours leave."""
+    c = [(min(b[0][n] for b in boxes) + max(b[1][n] for b in boxes)) / 2 for n in range(3)]
     M.bone(name, c, parent)
-    M.cube(name, name, lo, hi, paint, skip=skip)
-    if lit:
-        M.cube(name, name + "_core", [a + .12 for a in lo], [b - .12 for b in hi], core, glow=True)
-    CHUNKS.append((name, parent, c, kind))
+    for lo, hi, paint, skip in boxes:
+        M.cube(name, name, lo, hi, paint, skip=skip)
+        if lit: M.cube(name, "core", [a + .12 for a in lo], [b - .12 for b in hi], core, glow=True)
+    CHUNKS.append((name, parent, c, kind, seed or name))
     return name
 
 
-def split(parent, prefix, xs, ys, zs, paint):
-    """Cut a box into chunks. Faces between two chunks are left open so the core shines through."""
-    out = {}
+def split(parent, prefix, xs, ys, zs, paint, join=(), pair=None):
+    """Cut a box into pieces. Boxes that differ only along the axes in `join` stay together,
+    along the axis `pair` always two of them. Faces between two boxes are left open
+    so the core shines through. Returns {(i, j, k): bone}."""
+    pieces = {}
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):
             for k in range(len(zs) - 1):
                 skip = [n for n, hidden in (("west", i), ("east", i < len(xs) - 2), ("down", j), ("up", j < len(ys) - 2),
                                             ("north", k), ("south", k < len(zs) - 2)) if hidden]
-                out[i, j, k] = chunk(parent, f"{prefix}_{i}{j}{k}", (xs[i], ys[j], zs[k]), (xs[i + 1], ys[j + 1], zs[k + 1]), paint, skip)
-    return out
+                pieces.setdefault(tuple(0 if n in join else a // 2 if n == pair else a for n, a in enumerate((i, j, k))), {})[i, j, k] = ((xs[i], ys[j], zs[k]), (xs[i + 1], ys[j + 1], zs[k + 1]), paint, skip)
+    return {at: name for n, boxes in enumerate(pieces.values()) for name in [chunk(parent, nth(prefix, n), list(boxes.values()))] for at in boxes}
 
 
 M.bone("body", (0, 12, 0))
 M.bone("chest", (0, 16, -2), "body")
 M.bone("head", (0, 24, 0), "chest")
-split("body", "pelvis", (-4, -1, 1, 4), (12, 16), (-2, 2), torso)
-ribs = split("chest", "rib", (-4, -2, 0, 2, 4), (16, 18.5, 21, 24), (-2, 2), torso)
-skull = split("head", "skull", (-4, 0, 4), (24, 28, 32), (-4, 0, 4), head)
+split("body", "hip", (-4, -1, 1, 4), (12, 16), (-2, 2), torso)
+ribs = split("chest", "rib", (-4, -2, 0, 2, 4), (16, 18.5, 21, 24), (-2, 2), torso, pair=0)
+skull = split("head", "skull", (-4, 0, 4), (24, 28, 32), (-4, 0, 4), head, join=(2,))
 for i, sx in ((0, -1), (1, 1)):
     for k in (0, 1):
         x0, x1 = sorted((0, sx * 4.5))
@@ -290,10 +299,10 @@ for side, sx in (("right", 1), ("left", -1)):
     M.bone(f"{side}_forearm", (sx * 6, 18, 2), f"{side}_arm")
     M.bone(f"{side}_leg", (sx * 2, 12, 0), "body")
     M.bone(f"{side}_shin", (sx * 2, 6, -2), f"{side}_leg")
-    upper = split(f"{side}_arm", f"{side}_arm", xs_arm, (18, 21, 24), (-2, 2), arm)
-    split(f"{side}_forearm", f"{side}_forearm", xs_arm, (12, 15, 18), (-2, 2), arm)
-    split(f"{side}_leg", f"{side}_leg", xs_leg, (6, 9, 12), (-2, 2), leg)
-    low = split(f"{side}_shin", f"{side}_shin", xs_leg, (0, 3, 6), (-2, 2), leg)
+    upper = split(f"{side}_arm", f"{side}_arm_piece", xs_arm, (18, 21, 24), (-2, 2), arm, join=(0,))
+    split(f"{side}_forearm", f"{side}_forearm_piece", xs_arm, (12, 15, 18), (-2, 2), arm, join=(0,))
+    split(f"{side}_leg", f"{side}_leg_piece", xs_leg, (6, 9, 12), (-2, 2), leg, join=(0,))
+    low = split(f"{side}_shin", f"{side}_shin_piece", xs_leg, (0, 3, 6), (-2, 2), leg, join=(0,))
     for i in (0, 1):
         x0, x1 = xs_leg[i] - .4 * (i == 0), xs_leg[i + 1] + .4 * (i == 1)
         M.cube(low[i, 1, 0], "boot_cuff", (x0, 4.5, -2.4), (x1, 6, 2.4), flat(BOOT, 2.8), skip=("east",) if i == 0 else ("west",))
@@ -305,16 +314,16 @@ for side, sx in (("right", 1), ("left", -1)):
 # Scarf: a collar on the ribs and a two-part tail that trails.
 for i, (a, b) in enumerate(((-3.2, 0), (0, 3.2))):
     M.cube(ribs[1 + i, 2, 0], "scarf", (a, 22.8, -2.8), (b, 25, 2.8), flat(SCARF, 2.2, "sc"), skip=("east",) if i == 0 else ("west",))
-M.bone("scarf_1", (2, 23.5, 2.6), "chest")
-M.bone("scarf_2", (2, 17.5, 2.9), "scarf_1")
+M.bone("scarf", (2, 23.5, 2.6), "chest")
+M.bone("scarf2", (2, 17.5, 2.9), "scarf")
 cloth = lambda f, p, *_: pick(SCARF, 1 if p[1] % 3 < .5 else 2 + (math.floor(p[0] * 2) % 3 == 0))
 torn = lambda f, p, u, v, w, hh: CLEAR if v > hh * (.55 + .45 * h("torn", u // 2)) else cloth(f, p)
-chunk("scarf_1", "scarf_a", (.5, 17.5, 2.6), (3.5, 24, 3.1), cloth, lit=False)
-chunk("scarf_2", "scarf_b", (.5, 11, 2.85), (3.5, 17.8, 2.85), torn, lit=False)
+chunk("scarf", "scarf_piece", [((.5, 17.5, 2.6), (3.5, 24, 3.1), cloth, ())], lit=False, seed="scarf_a")
+chunk("scarf2", "scarf_piece2", [((.5, 11, 2.85), (3.5, 17.8, 2.85), torn, ())], lit=False, seed="scarf_b")
 
 # ---------------------------------------------------------------- sword: rests embedded, points south, blade broad in Y
 M.bone("sword", (0, WY, 0), "chest", rot=(-6, 0, 0))   # a little flatter than the chest
-M.bone("sword_roll", (0, WY, 0), "sword")
+M.bone("sword_spin", (0, WY, 0), "sword")
 S = lambda x, y, z: (x, WY + y, GUARD + z)
 
 
@@ -341,9 +350,9 @@ def rune(f, p, *_):
 white = lambda f, p, *_: pick(GLOW, 4 if h("e", math.floor(p[2])) > .35 else 3)
 
 
-def piece(name, z):
-    M.bone(name, S(0, 0, z), "sword_roll")
-    CHUNKS.append((name, "sword_roll", S(0, 0, z), "sword"))
+def piece(name, z, seed=None):
+    M.bone(name, S(0, 0, z), "sword_spin")
+    CHUNKS.append((name, "sword_spin", S(0, 0, z), "sword", seed or name))
 
 
 def sbar(bone, name, x, y0, y1, z0, z1, paint, rot=None, origin=None, glow=False):
@@ -352,8 +361,8 @@ def sbar(bone, name, x, y0, y1, z0, z1, paint, rot=None, origin=None, glow=False
 
 # leaf-shaped blade: (start, end, half width)
 for n, (a, b, wd) in enumerate(((1, 5, 1.5), (5, 9, 2.6), (9, 14, 2.1), (14, 19, 1.8), (19, 23, 2.2)), 1):
-    bone = f"blade_{n}"
-    piece(bone, (a + b) / 2)
+    bone = nth("blade", n - 1)
+    piece(bone, (a + b) / 2, f"blade_{n}")
     sbar(bone, "steel", .6, -wd + .7, wd - .7, a, b, steel)
     sbar(bone, "bevel", .4, -wd + .3, wd - .3, a, b, steel)
     sbar(bone, "edge", .2, -wd, wd, a + .02 * n, b, white, glow=True)
@@ -362,22 +371,22 @@ for n, (a, b, wd) in enumerate(((1, 5, 1.5), (5, 9, 2.6), (9, 14, 2.1), (14, 19,
 for sg in (1, -1):                                                 # barbs at the flare
     o = (0, sg * 2.2, 8.6)
     y0, y1 = sorted((sg * 2.0, sg * 5))
-    sbar("blade_2", "barb", .35, y0, y1, 7.4, 8.8, steel, ("x", -45 * sg), o)
+    sbar("blade2", "barb", .35, y0, y1, 7.4, 8.8, steel, ("x", -45 * sg), o)
     y0, y1 = sorted((sg * 2.2, sg * 5.6))
-    sbar("blade_2", "barb_edge", .18, y0, y1, 7.1, 8.0, white, ("x", -45 * sg), o, True)
-piece("blade_6", 25)
-sbar("blade_6", "tip_core", .55, -1.1, 1.1, 22.9, 24.4, steel)
-sbar("blade_6", "tip_core", .4, -.7, .7, 24.4, 26, steel)
+    sbar("blade2", "barb_edge", .18, y0, y1, 7.1, 8.0, white, ("x", -45 * sg), o, True)
+piece("blade6", 25, "blade_6")
+sbar("blade6", "tip_core", .55, -1.1, 1.1, 22.9, 24.4, steel)
+sbar("blade6", "tip_core", .4, -.7, .7, 24.4, 26, steel)
 for sg in (1, -1):
     y0, y1 = sorted((sg * .3, sg * 1.1))
-    sbar("blade_6", "tip_edge", .2, y0, y1, 22.8, 28.3, white, ("x", 22.5 * sg), (0, sg * 1.1, 25.55), True)
+    sbar("blade6", "tip_edge", .2, y0, y1, 22.8, 28.3, white, ("x", 22.5 * sg), (0, sg * 1.1, 25.55), True)
 
 piece("guard", 0)
 sbar("guard", "boss", 1.4, -2, 2, -1.2, 1.6, gold)
 sbar("guard", "boss_x", 1.15, -1.7, 1.7, -1.7, 1.7, gold, ("x", 45), (0, 0, .2))
 sbar("guard", "gem", 1.8, -.8, .8, -.6, 1, white, ("x", 45), (0, 0, .2), True)
-for sg, nm in ((1, "wing_top"), (-1, "wing_low")):
-    piece(nm, 1)
+for sg, nm in ((1, "wing_top"), (-1, "wing_bottom")):
+    piece(nm, 1, nm.replace("bottom", "low"))
     bar = lambda n, x, a, b, z0, z1, ang, o, paint=gold, glow=False: sbar(nm, n, x, *sorted((sg * a, sg * b)), z0, z1, paint, ("x", ang * sg), (0, sg * o[0], o[1]), glow)
     bar("arm", .85, 1.4, 6.2, -.9, .9, 22.5, (1.5, 0))
     bar("feather_1", .6, 5.4, 10.6, .9, 2.4, 45, (5.8, 1.7))
@@ -395,20 +404,21 @@ sbar("pommel", "pommel_gem", 1.1, -.7, .7, -10.7, -9.3, white, ("x", 45), (0, 0,
 sbar("pommel", "spike", .4, -.4, .4, -12.6, -11, gold)
 
 TAIL = GUARD - 9
-M.bone("trail", (0, WY, TAIL + 8), "sword_roll")
+M.bone("trail", (0, WY, TAIL + 8), "sword_spin")
 M.cube("trail", "trail", (0, WY - 3, TAIL - 36), (0, WY + 3, TAIL + 8), streak(1, 44, TAIL + 8), glow=True)
 M.cube("trail", "trail", (-3, WY, TAIL - 36), (3, WY, TAIL + 8), streak(0, 44, TAIL + 8), glow=True)
 
 # ---------------------------------------------------------------- effects on the chest
+M.bone("wound", (0, WY, 0), "chest")                            # stands still in the chest and carries all the light that breaks out of it
 for nm, z, paint, r in (("wound_front", -2.12, cracks, 4), ("wound_back", 2.12, cracks, 4),
-                        ("shock_a", -3.2, ring(5, 9, 22), 9), ("shock_b", 3.4, ring(11.5, 14, 30, .25, "q"), 14),
-                        ("leak_front", -2.7, rays(11, 10, .8, "lf"), 10), ("leak_back", 2.7, rays(9, 8, .8, "lb"), 8)):
-    M.bone(nm, (0, WY, z), "chest")
+                        ("shockwave", -3.2, ring(5, 9, 22), 9), ("shockwave2", 3.4, ring(11.5, 14, 30, .25, "q"), 14),
+                        ("light_front", -2.7, rays(11, 10, .8, "lf"), 10), ("light_back", 2.7, rays(9, 8, .8, "lb"), 8)):
+    M.bone(nm, (0, WY, z), "wound")
     M.cube(nm, nm, (-r, WY - r, z), (r, WY + r, z), paint, glow=True)
-M.bone("star", (0, WY, 0), "chest")
-M.cube("star", "star", (-13, WY - 13, -2.4), (13, WY + 13, -2.4), rays(14, 13, 1.5, "s1"), glow=True)
-M.cube("star", "star", (.0, WY - 13, -13), (.0, WY + 13, 13), rays(12, 13, 1.4, "s2", "yz"), glow=True)
-M.cube("star", "star", (-13, WY, -13), (13, WY, 13), rays(12, 13, 1.4, "s3", "xz"), glow=True)
+M.bone("flash", (0, WY, 0), "wound")
+M.cube("flash", "flash", (-13, WY - 13, -2.4), (13, WY + 13, -2.4), rays(14, 13, 1.5, "s1"), glow=True)
+M.cube("flash", "flash", (.0, WY - 13, -13), (.0, WY + 13, 13), rays(12, 13, 1.4, "s2", "yz"), glow=True)
+M.cube("flash", "flash", (-13, WY, -13), (13, WY, 13), rays(12, 13, 1.4, "s3", "xz"), glow=True)
 
 
 def jet(axis):
@@ -421,29 +431,31 @@ def jet(axis):
     return paint
 
 
-M.bone("jet", (0, WY, 1.5), "chest")
-M.cube("jet", "jet", (0, WY - 7, 1.5), (0, WY + 7, 21.5), jet(1), glow=True)
-M.cube("jet", "jet", (-7, WY, 1.5), (7, WY, 21.5), jet(0), glow=True)
+M.bone("beam", (0, WY, 1.5), "wound")
+M.cube("beam", "beam", (0, WY - 7, 1.5), (0, WY + 7, 21.5), jet(1), glow=True)
+M.cube("beam", "beam", (-7, WY, 1.5), (7, WY, 21.5), jet(0), glow=True)
 
 # ---------------------------------------------------------------- effects on the ground, and motes
-M.bone("circle_outer", (0, .1, 0))
-M.cube("circle_outer", "circle", (-17, .1, -17), (17, .1, 17), magic_circle(False), glow=True, skip=("down",))
-M.bone("circle_inner", (0, .2, 0))
-M.cube("circle_inner", "circle", (-9, .2, -9), (9, .2, 9), magic_circle(True), glow=True, skip=("down",))
+M.folder("magic_circle")
+M.bone("outer_circle", (0, .1, 0), "magic_circle")
+M.cube("outer_circle", "circle", (-17, .1, -17), (17, .1, 17), magic_circle(False), glow=True, skip=("down",))
+M.bone("inner_circle", (0, .2, 0), "magic_circle")
+M.cube("inner_circle", "circle", (-9, .2, -9), (9, .2, 9), magic_circle(True), glow=True, skip=("down",))
 for g in (0, 1):
-    nm = f"wisps_{g + 1}"
-    M.bone(nm, (0, 0, 0))
+    nm = nth("wisps", g)
+    M.bone(nm, (0, 0, 0), "magic_circle")
     for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         c, tall = (sx * 14.4, 0, sz * 14.4), 8 - 2 * g
         lo = (c[0] - 5 * abs(sz), 0, c[2] - 5 * abs(sx))
         hi = (c[0] + 5 * abs(sz), tall, c[2] + 5 * abs(sx))
         M.cube(nm, "wisp", lo, hi, wisp((g, sx, sz), tall), rot=("y", 45) if g else None, origin=(0, 0, 0), glow=True)
-MOTES = 26
+MOTES = 6                                                       # handfuls of four, only for the website
+M.folder("web_sparks")
 for i in range(MOTES):
-    r = .35 + .25 * h("ms", i)
-    M.bone(f"mote_{i:02d}", (0, 0, 0))
-    M.cube(f"mote_{i:02d}", "mote", (-r, -r, -r), (r, r, r), lambda f, p, *_, i=i: pick(GLOW, 2 + i % 3), glow=True,
-           rot=("x", 45) if i % 2 else None)
+    M.bone(nth("sparks", i), (0, 0, 0), "web_sparks")
+    for q in range(4):
+        r, at = .35 + .25 * h("ms", i, q), np.array([(h("mo", i, q, x) - .5) * 7 for x in "xyz"])
+        M.cube(nth("sparks", i), "mote", at - r, at + r, lambda f, p, *_, k=i + q: pick(GLOW, 2 + k % 3), glow=True, rot=("x", 45) if q % 2 else None)
 
 # ---------------------------------------------------------------- poses: rotation per bone, `at` = body offset
 def poses(**table):
@@ -452,28 +464,28 @@ def poses(**table):
 
 LIE = poses(at=(0, -9.4, -4), body=(90, 14, 0), chest=(-14, 0, 0), head=(-32, 0, 6), right_arm=(10, 0, 48), right_forearm=(4, 0, 0),
             left_arm=(10, 0, -20), left_forearm=(3, 0, 0), right_leg=(35, 0, 5), right_shin=(-72, 0, 0), left_leg=(0, 0, -9), left_shin=(0, 0, 0),
-            scarf_1=(12, 0, 36), scarf_2=(3, 0, 24))
+            scarf=(12, 0, 36), scarf2=(3, 0, 24))
 LIFT = poses(at=(0, -4, -2), body=(82, 15, 0), chest=(14, 0, 0), head=(16, -6, 8), right_arm=(-44, 0, 30), right_forearm=(6, 0, 0),
              left_arm=(-50, 0, -20), left_forearm=(4, 0, 0), right_leg=(-12, 0, 5), right_shin=(-14, 0, 0), left_leg=(-20, 0, -6), left_shin=(-4, 0, 0),
-             scarf_1=(-40, 0, 8), scarf_2=(-20, 0, 4))
+             scarf=(-40, 0, 8), scarf2=(-20, 0, 4))
 RISE = poses(at=(0, 6, 0), body=(46, 17, 2), chest=(24, 0, 0), head=(34, -14, 6), right_arm=(-74, 0, 40), right_forearm=(10, 0, 0),
              left_arm=(-80, 0, -36), left_forearm=(8, 0, 0), right_leg=(-34, 0, 5), right_shin=(-36, 0, 0), left_leg=(-46, 0, -5), left_shin=(-18, 0, 0),
-             scarf_1=(-70, 0, 0), scarf_2=(-14, 0, 0))
+             scarf=(-70, 0, 0), scarf2=(-14, 0, 0))
 FLOAT = poses(at=(0, 9.5, 0), body=(22, 18, 3), chest=(24, 0, 0), head=(24, -34, 8), right_arm=(-62, 0, 58), right_forearm=(12, 0, 0),
               left_arm=(-66, 0, -56), left_forearm=(10, 0, 0), right_leg=(-10, 0, 7), right_shin=(-26, 0, 0), left_leg=(-28, 0, -6), left_shin=(-6, 0, 0),
-              scarf_1=(-50, 0, 0), scarf_2=(-10, 0, 0))
+              scarf=(-50, 0, 0), scarf2=(-10, 0, 0))
 HOLD = {**FLOAT, "at": (0, 10.5, 0), "head": (28, -36, 8), "right_arm": (-66, 0, 64), "left_arm": (-70, 0, -62), "right_shin": (-30, 0, 0)}
 # The blow throws the chest back along the blade; head and limbs whip forward.
 RECOIL = poses(at=(2, 8.4, 6.5), body=(6, 18, 3), chest=(36, 0, 0), head=(-10, -14, 4), right_arm=(14, 0, 52), right_forearm=(28, 0, 0),
                left_arm=(4, 0, -50), left_forearm=(32, 0, 0), right_leg=(38, 0, 9), right_shin=(-14, 0, 0), left_leg=(24, 0, -8), left_shin=(-4, 0, 0),
-               scarf_1=(-8, 0, 0), scarf_2=(20, 0, 0))
+               scarf=(-8, 0, 0), scarf2=(20, 0, 0))
 PINNED = poses(at=(1, 9.4, 3.2), body=(18, 18, 3), chest=(28, 0, 0), head=(24, -38, 10), right_arm=(-60, 0, 56), right_forearm=(12, 0, 0),
                left_arm=(-68, 0, -54), left_forearm=(14, 0, 0), right_leg=(2, 0, 7), right_shin=(-34, 0, 0), left_leg=(-20, 0, -6), left_shin=(-8, 0, 0),
-               scarf_1=(-46, 0, 0), scarf_2=(-12, 0, 0))
+               scarf=(-46, 0, 0), scarf2=(-12, 0, 0))
 DRIFT = {**PINNED, "at": (1, 12, 3.2), "head": (28, -40, 10), "right_arm": (-64, 0, 62), "left_arm": (-72, 0, -60), "left_leg": (-24, 0, -8)}
 creep = lambda a, b, k: {n: tuple(x + (y - x) * k for x, y in zip(a[n], b[n])) for n in a}
 LAG = {"head": .06, "right_arm": .06, "left_arm": .09, "right_forearm": .12, "left_forearm": .15, "right_leg": .06, "left_leg": .1,
-       "right_shin": .12, "left_shin": .16, "scarf_1": .12, "scarf_2": .18}
+       "right_shin": .12, "left_shin": .16, "scarf": .12, "scarf2": .18}
 
 kill, idle = {}, {}
 
@@ -490,7 +502,7 @@ for bone in LIE:
         (1.65, HOLD[bone], "linear"), (HIT, HOLD[bone], "linear"), (HIT + .05, creep(HOLD, RECOIL, .55 if late else .9)[bone], "linear"),
         (HIT + .1, RECOIL[bone], "linear"), (HIT + .25, creep(RECOIL, PINNED, .06)[bone], "linear"),
         (2.45 + lag * .8, PINNED[bone]), (3.4, DRIFT[bone]), (KILL, DRIFT[bone]))
-    amp = {"at": (0, .7, 0), "body": (1, 0, 0), "chest": (1.4, 0, 0), "head": (3, 0, 1), "scarf_1": (6, 0, 2), "scarf_2": (10, 0, 3)}.get(bone, (3.5, 0, 1.5))
+    amp = {"at": (0, .7, 0), "body": (1, 0, 0), "chest": (1.4, 0, 0), "head": (3, 0, 1), "scarf": (6, 0, 2), "scarf2": (10, 0, 3)}.get(bone, (3.5, 0, 1.5))
     key(idle, target, channel, *wave(IDLE, amp, .12 + lag * 1.6, PINNED[bone], n=8))
 
 
@@ -502,7 +514,7 @@ def turn(r):
             @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]))
 
 
-PARENT = {"chest": "body", "head": "chest", "scarf_1": "chest", "scarf_2": "scarf_1", "sword": "chest", "sword_roll": "sword"}
+PARENT = {"chest": "body", "head": "chest", "scarf": "chest", "scarf2": "scarf", "sword": "chest", "sword_spin": "sword"}
 for side in ("right", "left"):
     PARENT |= {f"{side}_arm": "chest", f"{side}_forearm": f"{side}_arm", f"{side}_leg": "body", f"{side}_shin": f"{side}_leg"}
 
@@ -523,18 +535,18 @@ WOUND = chest_r @ np.array([0, WY, 0]) + chest_t
 
 
 # ---------------------------------------------------------------- dissolve: from the wound outward
-def dissolve(name, parent, centre, kind):
+def dissolve(name, parent, centre, kind, seed):
     r, t = world(parent, DRIFT)
     at = r @ np.array(centre) + t
     away = at - WOUND
     d = np.linalg.norm(np.array(centre) - (0, WY, 0))
-    t0 = 2.12 + (1.28 * d / 21 if kind == "body" else .15 + .95 * d / 26) + .12 * h("t", name)
-    life = .75 + .2 * h("l", name)
-    out = away / (np.linalg.norm(away) + 1e-6) * (4 + 4 * h("o", name))
-    up = np.array([0, 10 + 9 * h("u", name), 0])
+    t0 = 2.12 + (1.28 * d / 21 if kind == "body" else .15 + .95 * d / 26) + .12 * h("t", seed)
+    life = .75 + .2 * h("l", seed)
+    out = away / (np.linalg.norm(away) + 1e-6) * (4 + 4 * h("o", seed))
+    up = np.array([0, 10 + 9 * h("u", seed), 0])
     swirl = np.array([-away[2], 0, away[0]]) * .45
     local = lambda k_out, k_up, k_sw: tuple(r.T @ (out * k_out + up * k_up + swirl * k_sw))
-    spin = np.array([h(name, a) - .5 for a in "xyz"]) * 520
+    spin = np.array([h(seed, a) - .5 for a in "xyz"]) * 520
     key(kill, name, "position", (t0, (0, 0, 0)), (t0 + .14, local(.45, .03, .02)), (t0 + life * .55, local(.9, .38, .4)), (t0 + life, local(1.1, 1, 1)))
     key(kill, name, "rotation", (t0, (0, 0, 0)), (t0 + .14, tuple(spin * .06)), (t0 + life * .55, tuple(spin * .45)), (t0 + life, tuple(spin)))
     key(kill, name, "scale", (t0, (1, 1, 1), "linear"), (t0 + .14, (.96,) * 3, "linear"), (t0 + life * .55, (.78,) * 3, "linear"), (t0 + life, (0, 0, 0), "linear"))
@@ -550,7 +562,7 @@ key(kill, "sword", "position", (1.2, P(-37, 3), L), (1.45, P(-35, .6)), (1.6, P(
     (1.8, P(-30), L), (1.85, P(-13), L), (HIT, P(1), L), (HIT + .05, P(1.4), L), (HIT + .25, P(1), L), (2.4, (0, 0, 0), L))
 key(kill, "sword", "rotation", (1.2, (-14, 0, 0)), (1.45, (3, 0, 0)), (1.6, (0, 0, 0), L), (HIT, (0, 0, 0), L))
 key(kill, "sword", "scale", (0, (0, 0, 0), "step"), (1.2, (0, 0, .1), L), (1.3, (1.1, 1.1, 1.1), L), (1.4, (1, 1, 1), L))
-key(kill, "sword_roll", "rotation", (1.2, (0, 0, -270)), (1.45, (0, 0, -40)), (1.6, (0, 0, 0), L))
+key(kill, "sword_spin", "rotation", (1.2, (0, 0, -270)), (1.45, (0, 0, -40)), (1.6, (0, 0, 0), L))
 key(kill, "trail", "scale", (0, (0, 0, 0), L), (1.7, (0, 0, 0), L), (1.75, (.6, .6, .1), L), (1.8, (1.1, 1.1, .6), L), (1.85, (1.3, 1.3, 1), L),
     (HIT, (1.2, 1.2, 1), L), (HIT + .1, (.7, .7, .8), L), (HIT + .3, (0, 0, .2), L))
 
@@ -561,27 +573,27 @@ def pulse(bone, *keys, tail=True):
     key(kill, bone, "scale", (0, (0, 0, 0), "step"), *((t, v(s), L) for t, s in keys))
 
 
-pulse("star", (1.25, 0), (1.5, .16), (1.6, .1), (1.72, .24), (HIT - .05, .14), (HIT, 1.25), (HIT + .1, 1), (HIT + .2, .55), (HIT + .3, 0))
-key(kill, "star", "rotation", (HIT, (0, 0, 0), L), (HIT + .3, (0, 0, 24), L))
-pulse("jet", (HIT - .05, 0), (HIT, (.7, .7, .5)), (HIT + .05, (1, 1, 1.15)), (HIT + .2, (.8, .8, 1.2)), (HIT + .4, (0, 0, 1.25)))
-pulse("shock_a", (HIT - .05, 0), (HIT, .5), (HIT + .05, 1.15), (HIT + .15, 1.7), (HIT + .25, 0))
-pulse("shock_b", (HIT + .05, 0), (HIT + .1, .7), (HIT + .25, 1.35), (HIT + .5, 1.75), (HIT + .6, 0))
-key(kill, "shock_b", "rotation", (HIT, (0, 0, 0), L), (HIT + .6, (0, 0, 40), L))
+pulse("flash", (1.25, 0), (1.5, .16), (1.6, .1), (1.72, .24), (HIT - .05, .14), (HIT, 1.25), (HIT + .1, 1), (HIT + .2, .55), (HIT + .3, 0))
+key(kill, "flash", "rotation", (HIT, (0, 0, 0), L), (HIT + .3, (0, 0, 24), L))
+pulse("beam", (HIT - .05, 0), (HIT, (.7, .7, .5)), (HIT + .05, (1, 1, 1.15)), (HIT + .2, (.8, .8, 1.2)), (HIT + .4, (0, 0, 1.25)))
+pulse("shockwave", (HIT - .05, 0), (HIT, .5), (HIT + .05, 1.15), (HIT + .15, 1.7), (HIT + .25, 0))
+pulse("shockwave2", (HIT + .05, 0), (HIT + .1, .7), (HIT + .25, 1.35), (HIT + .5, 1.75), (HIT + .6, 0))
+key(kill, "shockwave2", "rotation", (HIT, (0, 0, 0), L), (HIT + .6, (0, 0, 40), L))
 for nm in ("wound_front", "wound_back"):
     pulse(nm, (HIT - .05, 0), (HIT, .5), (HIT + .1, 1), (2.45, 1), (2.6, 0))
-for nm, sg in (("leak_front", 1), ("leak_back", -1)):
+for nm, sg in (("light_front", 1), ("light_back", -1)):
     pulse(nm, (HIT + .1, 0), (HIT + .25, .7), (2.35, 1), (2.6, 1.35), (2.9, .9), (3.15, 0))
     key(kill, nm, "rotation", (HIT, (0, 0, 0), L), (3.15, (0, 0, 70 * sg), L))
     key(idle, nm, "scale", *wave(IDLE, (.12,) * 3, .2 if sg > 0 else .6, (.92,) * 3, cycles=2))
     key(idle, nm, "rotation", *wave(IDLE, (0, 0, 9 * sg), 0))
 
-for nm, sg in (("circle_outer", 1), ("circle_inner", -1)):
+for nm, sg in (("outer_circle", 1), ("inner_circle", -1)):
     late = .1 * (sg < 0)
     pulse(nm, (.02 + late, 0), (.3 + late, 1.08), (.42 + late, 1), (HIT, 1), (HIT + .1, 1.18), (HIT + .3, 1), (3.5, 1), (4.0 + late, .55), (4.3 + late, 0))
     key(kill, nm, "rotation", (0, (0, -60 * sg, 0), L), (1.2, (0, 0, 0), L), (KILL, (0, 80 * sg, 0), L))
     key(idle, nm, "rotation", (0, (0, 0, 0), L), (IDLE, (0, 45 * sg, 0), L))
 for g in (1, 2):
-    nm, o = f"wisps_{g}", .12 * (g - 1)
+    nm, o = nth("wisps", g - 1), .12 * (g - 1)
     pulse(nm, (.15 + o, (1, 0, 1)), (.45 + o, (1, 1.1, 1)), (.7 + o, (1, .6, 1)), (.95 + o, (1, 1, 1)), (1.4 + o, (1, .35, 1)), (HIT, (1, .3, 1)),
           (HIT + .1, (1.1, 1.3, 1.1)), (2.4 + o, (1, .5, 1)), (3 + o, (1, .9, 1)), (3.6 + o, (1, .6, 1)), (4.1 + o, (1, 0, 1)))
     key(kill, nm, "rotation", (0, (0, 0, 0), L), (KILL, (0, 90, 0), L))
@@ -594,7 +606,7 @@ AIM = hold_r @ np.array([0, WY, -2]) + hold_t
 pin_r, pin_t = world("chest", PINNED)
 LEAK = pin_r @ np.array([0, WY, -2]) + pin_t
 for i in range(MOTES):
-    nm, a = f"mote_{i:02d}", math.tau * i * .382
+    nm, a = nth("sparks", i), math.tau * i / MOTES
     ring_at = lambda r, y, b: np.array([math.cos(b) * r, y, math.sin(b) * r])
     pos, size = [], []
 
@@ -614,20 +626,17 @@ for i in range(MOTES):
     flight(HIT, HIT + .5 + .2 * h("bt", i), [AIM, AIM + b * .7, AIM + b * .95, AIM + b + (0, -2, 0)], [.9, 1.4, 1, 0])
     t0 = 2.35 + 1.25 * h("d", i)
     base = WOUND + ring_at(3 + 7 * h("dr", i), -12 + 16 * h("dy", i), a)
-    flight(t0, min(t0 + .95, 4.5), [base, base + ring_at(2, 6, a + 1), base + ring_at(3.5, 13, a + 2), base + ring_at(3, 21, a + 3)], [0, 1.5, 1.1, 0])
+    flight(t0, min(t0 + .95, 4.45), [base, base + ring_at(2, 6, a + 1), base + ring_at(3.5, 13, a + 2), base + ring_at(3, 21, a + 3)], [0, 1.5, 1.1, 0])
     key(kill, nm, "position", *pos)
     key(kill, nm, "scale", (0, (0, 0, 0), "step"), *size)
-    if i < 12:                                                     # idle: light seeps out of the wound and climbs
-        for j in range(25):
-            u = (j / 24 + i / 12) % 1
-            p = LEAK + ring_at(1 + 8 * u ** .7, 13 * u ** 1.4, a + u * 1.6)
-            mode = "step" if u > .95 and j < 24 else L
-            z = 1.4 * math.sin(math.pi * min(1, u * 1.05)) ** .7 if u else 0
-            key(idle, nm, "position", (IDLE * j / 24, tuple(p), mode))
-            key(idle, nm, "scale", (IDLE * j / 24, (max(0, z),) * 3, mode))
-    else:
-        key(idle, nm, "scale", (0, (0, 0, 0), L))
-for nm in ("trail", "star", "jet", "shock_a", "shock_b"):
+    for j in range(25):                                            # idle: light seeps out of the wound and climbs
+        u = (j / 24 + i / MOTES) % 1
+        p = LEAK + ring_at(1 + 8 * u ** .7, 13 * u ** 1.4, a + u * 1.6)
+        mode = "step" if u > .95 and j < 24 else L
+        z = 1.4 * math.sin(math.pi * min(1, u * 1.05)) ** .7 if u else 0
+        key(idle, nm, "position", (IDLE * j / 24, tuple(p), mode))
+        key(idle, nm, "scale", (IDLE * j / 24, (max(0, z),) * 3, mode))
+for nm in ("trail", "flash", "beam", "shockwave", "shockwave2"):
     key(idle, nm, "scale", (0, (0, 0, 0), L))
 
 # Nothing remains on the last frame.
@@ -640,4 +649,5 @@ for track in kill.values():
 
 M.clip("kill", KILL, "once", kill)
 M.clip("idle", IDLE, "loop", idle)
+M.hitbox(8, 8)                                                  # small: nobody is meant to hit the scene, but ModelEngine asks for one
 M.save(str(HERE.parent / "models" / "kill_effect_sword.bbmodel"))

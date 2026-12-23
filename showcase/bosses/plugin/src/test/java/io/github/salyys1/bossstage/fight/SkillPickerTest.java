@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class SkillPickerTest {
     private static SkillSpec skill(String id, double from, double to, int phase, double cooldown) {
-        return new SkillSpec(id, new LocalText(id, id), id, 2, cooldown, from, to, phase, List.of());
+        return new SkillSpec(id, "", new LocalText(id, id), id, 2, cooldown, from, to, phase, null, List.of());
     }
 
     private final SkillSpec near = skill("near", 0, 5, 1, 4);

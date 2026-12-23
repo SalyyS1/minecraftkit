@@ -5,7 +5,7 @@ Run `python3 -B boss_beast.py`; it writes ../models/boss_beast.bbmodel. Units: 1
 import math
 import os
 
-from bossb_craft import CLEAR, HERE, Craft, Limb, Motion, Spring, ankle, h, pick, ramp
+from bossb_craft import CLEAR, HERE, Craft, Limb, Motion, Spring, ankle, arrange, fight, h, pick, ramp
 
 BLOCKOUT = bool(os.environ.get("BLOCKOUT"))
 m = Craft("boss_beast", density=2)
@@ -608,7 +608,7 @@ LIMBS = [Limb("foot_r_at", "thigh_r", "shin_r", "foot_r", (.3, 0, -1)), Limb("fo
          Limb("hand_r_at", "arm_r", "fore_r", "hand_r", (1, -.2, .7), front=False, space="chest"), Limb("hand_l_at", "arm_l", "fore_l", "hand_l", (-1, -.2, .7), front=False, space="chest")]
 ARMOR = [b for b in m.bones if b.startswith("armor_")]
 RAGE_BONES = [b for b in m.bones if b.startswith("rage_")]
-HIDDEN = [b for b in m.bones if b.startswith("fx_")] + RAGE_BONES
+HIDDEN = [b for b in m.bones if b.startswith("fx_")]
 SPRINGS = [Spring("tail_1", (0, 0, 1), 11, 70, 7, 40), Spring("tail_2", (0, 0, 1), 10, 60, 6, 45), Spring("tail_3", (0, 0, 1), 14, 50, 5, 55),
            Spring("ear_r", (1, 0, 0), 9, 170, 10, 34), Spring("ear_l", (-1, 0, 0), 9, 170, 10, 34), Spring("cloth_f", (0, -1, 0), 18, 60, 7, 40), Spring("cloth_b", (0, -1, 0), 18, 60, 7, 40),
            Spring("nose_ring", (0, -1, 0), 5, 130, 7, 50), Spring("charm", (0, -1, 0), 14, 60, 4, 60, gravity=260), Spring("beard", (0, -1, 0), 12, 80, 7, 40), Spring("mane", (0, 1, 0), 14, 170, 11, 18),
@@ -628,18 +628,16 @@ def S(bone, x=0, y=0, z=0):
 
 HOME = {**STANCE, "hips@p": (0, 0, 0), "hand_l_at@grip": 0}
 CALM = {}
-RAGING = {**{a + "@s": 0 for a in ARMOR}, **{r + "@s": 1 for r in RAGE_BONES}, "mane@s": 0}
+RAGING = {**{a + "@s": 0 for a in ARMOR}, "mane@s": 0}                # what he has thrown off; the parts he gains are shown by the server
 
 
 def home(t, ease="io", **more):
     return (t, {**HOME, **more}, ease)
 
 
-def both(name, length, keys, layer=None, second=False, **kw):
-    """Skills exist twice: `name` in armour and `name`2 with bare hide, risen mane and lit horns."""
-    if not second:
-        mo.clip(name, length, keys, layer=layer, **kw)
-    mo.clip(name if second else name + "2", length, keys, layer=layer, always=RAGING, **kw)
+def skill(name, length, keys, layer=None, second=False, **kw):
+    """One clip for both forms: armour, bare hide and lit horns are switched by the server. second: only the raging one has it."""
+    mo.clip(name, length, keys, layer=layer, always=RAGING if second else None, **kw)
 
 
 def ring(t, x=0, z=0, size=3.6, time=.5):
@@ -702,30 +700,33 @@ def join(*parts):
 
 mo.clip("idle", 4.0, [], "loop", layer=lambda t: join(breath(4.0)(t), flick(t, 1.2, "ear_r", (0, 26, -20)), flick(t, 1.6, "ear_r", (0, 20, -16)), flick(t, 2.9, "ear_l", (0, -26, 20)), blink(t, .9), blink(t, 3.1)))
 CROUCH = {"hips@p": (0, -3, 0), "chest": S("chest", -8), "neck": S("neck", 6), "brow_r": (0, 0, 28), "brow_l": (0, 0, -28), "hand_l_at": (-33, 38, -14)}
-mo.clip("idle2", 1.8, [], "loop", layer=lambda t: join(breath(1.8, 1.9)(t), {"h_head": (0, 1.4 * sin(2 * pi * 5 * t / .9), 0)}), always={**RAGING, **CROUCH})
+mo.clip("idle_rage", 1.8, [], "loop", layer=lambda t: join(breath(1.8, 1.9)(t), {"h_head": (0, 1.4 * sin(2 * pi * 5 * t / .9), 0)}), always={**RAGING, **CROUCH})
 
 STEP, STRIDE, DUTY = 1.3, 30, .6
+HASTY = 1.05                               # raging he takes shorter and quicker steps; the ground passes at the same speed
 
 
-def walker(side, offset, x, turn):
+def walker(side, offset, x, turn, beat=STEP):
+    far = STRIDE * beat / STEP
+
     def pitch(t):
-        k = (t / STEP + offset) % 1
+        k = (t / beat + offset) % 1
         q = (k - DUTY) / (1 - DUTY)
         return 0 if k < DUTY - .1 else -42 * (k - DUTY + .1) / .1 if k < DUTY else -42 + 58 * min(1, q * 1.4) if q < .72 else 16 * (1 - (q - .72) / .28)
 
     def spot(t):
-        k = (t / STEP + offset) % 1
+        k = (t / beat + offset) % 1
         floor = ankle(pitch(t), 9, 5, 7)
         if k < DUTY:
-            return (x, floor, -STRIDE / 2 + STRIDE * k / DUTY + 2)
+            return (x, floor, -far / 2 + far * k / DUTY + 2)
         q = (k - DUTY) / (1 - DUTY)
-        return (x, floor + 6 * sin(pi * q), STRIDE / 2 - STRIDE * q * q * (3 - 2 * q) + 2)
+        return (x, floor + 6 * sin(pi * q), far / 2 - far * q * q * (3 - 2 * q) + 2)
     return {f"foot_{side}_at": spot, f"foot_{side}": lambda t: (pitch(t), turn, 0)}
 
 
-def stride(big=1.0):
+def stride(big=1.0, beat=STEP):
     def layer(t):
-        k = 2 * pi * t / STEP
+        k = 2 * pi * t / beat
         return {"hips@p": (2.2 * sin(k + .3), -2.6 + 2.4 * abs(sin(k + .35)) ** .8, 0), "hips": (0, -6 + 8 * cos(k), 2.4 * sin(k + .3)), "body": (0, -4 * cos(k), -1.5 * sin(k + .3)), "chest": (-2 + 2 * cos(2 * k) * big, 6 - 9 * cos(k - .2), -2 * sin(k + .2)),
                 "neck": (-2.2 * cos(2 * k - .7) * big, 5 * cos(k - .3), 0), "h_head": (-1.6 * cos(2 * k - 1.2), 0, 1.5 * sin(k)), "hand_l_at": (0, -2 * cos(2 * k), 15 * cos(k - .3)), "hand_r_at": (0, 1.2 * cos(2 * k - .6), -2 * cos(k)),
                 "weapon": (3 * cos(2 * k - .8), 0, 2 * sin(k)), "cloth_f": (12 + 8 * abs(cos(k)), 0, 0), "cloth_b": (-8 - 8 * abs(cos(k)), 0, 0), "tail_1": (-6, 12 * sin(k), 0), "tail_2": (0, 14 * sin(k - .7), 0)}
@@ -734,13 +735,13 @@ def stride(big=1.0):
 
 WALK = {**walker("r", 0, 10, -5), **walker("l", .5, -10, 5), "hand_r_at": (31, 46, -15), "weapon": (38, 0, -26), "glaive": (0, 0, 0)}
 mo.clip("walk", STEP, [], "loop", layer=stride(), always=WALK)
-mo.clip("walk2", STEP, [], "loop", layer=stride(1.6), always={**RAGING, **WALK, "chest": S("chest", -10), "neck": S("neck", 8), "jaw": (-14, 0, 0)})
+mo.clip("walk_rage", HASTY, [], "loop", layer=stride(1.6, HASTY), always={**RAGING, **WALK, **walker("r", 0, 10, -5, HASTY), **walker("l", .5, -10, 5, HASTY), "chest": S("chest", -10), "neck": S("neck", 8), "jaw": (-14, 0, 0)})
 
 GRIP = {"hand_l_at@grip": 1, "hand_l_at@spot": (0, -13, 0)}
 FROWN = {"brow_r": (0, 0, 30), "brow_l": (0, 0, -30)}
 
 # ---------------------------------------------------------------- 1. reaping: right to left, back again, then the chop
-both("skill_reap", 3.2, [
+skill("triple_swing", 3.2, [
     (.25, {"hips@p": (0, -3, 3), "hand_r_at": (24, 50, -10), "weapon": (-20, -20, -20), **FROWN}, "io"), (.35, GRIP, "io"),
     (.75, {"hips@p": (4, -6, 6), "hips": (-4, -26, 0), "body": (-4, -16, 0), "chest": (-10, -34, 0), "neck": S("neck", 0, 44), "h_head": S("h_head", 0, 20), "hand_r_at": (22, 50, -10), "weapon": (-84, -128, 0), "glaive": (0, 90, 0), "foot_l_at": (-13, 7, 3)}, "io5"),
     (.85, {"hips@p": (4, -7, 7), "weapon": (-84, -134, 0)}, "io"),
@@ -761,7 +762,7 @@ both("skill_reap", 3.2, [
 
 # ---------------------------------------------------------------- 2. moonfall: up in front of the moon, down with the blade
 AIR = {"foot_r": (-40, 0, 0), "foot_l": (-50, 0, 0)}
-both("skill_moonfall", 3.1, [
+skill("jump_slash", 3.1, [
     (.3, {"hips@p": (0, -6, 2), "hand_r_at": (24, 48, -12), "weapon": (-10, 0, -20), **FROWN}, "io"), (.4, GRIP, "io"),
     (.8, {"hips@p": (0, -15, 5), "hips": (-12, 0, 0), "body": (-14, 0, 0), "chest": (-26, -10, 0), "neck": S("neck", 18), "hand_r_at": (26, 44, 4), "weapon": (-60, -150, 0), "glaive": (0, 60, 0)}, "io5"),
     (.95, {"hips@p": (0, -17, 5)}, "io"),
@@ -787,7 +788,7 @@ def roar(t0, count, gap, y=66, z=-34, size=2.6, dist=90, flat=False):
     return keys
 
 
-both("skill_bellow", 3.0, [
+skill("roar", 3.0, [
     (.4, {"hips@p": (0, -6, 4), "body": (-12, 0, 0), "chest": (-26, 0, 0), "neck": S("neck", -6), "h_head": S("h_head", -14), "hand_l_at": (-20, 44, -20), "weapon": (-4, 0, -10), **FROWN}, "io5"),
     (.9, {"hips@p": (0, -9, 5), "chest": (-32, 0, 0), "neck": S("neck", -16)}, "io"),
     (1.1, {"hips@p": (0, 3, -2), "body": (6, 0, 0), "chest": (18, 0, 0), "neck": S("neck", 10), "h_head": S("h_head", 22), "jaw": (-34, 0, 0), "hand_l_at": (-46, 60, 6), "hand_r_at": (40, 56, 0), "weapon": (8, 0, -34), "brow_r": (0, 0, 8), "brow_l": (0, 0, -8)}, "back"),
@@ -798,7 +799,7 @@ both("skill_bellow", 3.0, [
 ], layer=lambda t: {"h_head": (1.6 * sin(t * 62), 3 * sin(t * 47), 0), "chest": (1.2 * sin(t * 58), 0, 0)} if 1.1 < t < 2.1 else {})
 
 # ---------------------------------------------------------------- 4. furrow: the plough does what it was forged for
-both("skill_furrow", 3.0, [
+skill("ground_cut", 3.0, [
     (.3, {"hips@p": (0, -4, 4), "hand_r_at": (24, 50, -6), "weapon": (-20, -40, -20), **FROWN}, "io"), (.4, GRIP, "io"),
     (.85, {"hips@p": (5, -10, 10), "hips": (-6, -20, 0), "body": (-10, -14, 0), "chest": (-18, -30, 0), "neck": S("neck", 6, 40), "h_head": S("h_head", 0, 18), "hand_r_at": (27, 42, 8), "weapon": (-116, -158, 0), "glaive": (0, 180, 0), "foot_l_at": (-13, 7, -8), "foot_r_at": (14, 7, 12)}, "io5"),
     (1.0, {"hips@p": (6, -11, 12), "chest": (-20, -34, 0)}, "io"),
@@ -819,7 +820,7 @@ for k, t in enumerate(BEATS):
     drumming += [(t - .22, {"hand_l_at@pos": (DX - 12, 62 + 8 * k, DZ + 6), "chest": (0 + 6 * k, 10, 0), "hips@p": (0, -3 + 2 * k, 0)}, "out"), (t, {"hand_l_at@pos": (DX, 21, DZ + 1), "chest": (-28, 16, 0), "hips@p": (0, -13, -4), "jaw": (-20, 0, 0)}, "in3"),
                  (t, {"drum@at": (DX, 6, DZ)}, "lin"), (t + .05, {"drum@at": (DX, 4.6, DZ)}, "lin"), (t + .15, {"drum@at": (DX, 7, DZ)}, "out"), (t + .22, {"drum@at": (DX, 6, DZ), "jaw": (-6, 0, 0)}, "in"),
                  (t, {f"fx_beat_{k % 2}@p": (DX, 0, DZ), f"fx_beat_{k % 2}@s": .3, f"fx_beat_{k % 2}": (0, 0, 0)}, "hold"), (t + .45, {f"fx_beat_{k % 2}@s": (big, 1, big), f"fx_beat_{k % 2}": (0, 40, 0)}, "out"), (t + .5, {f"fx_beat_{k % 2}@s": 0}, "hold")]
-both("skill_drum", 4.0, [
+skill("war_drum", 4.0, [
     (.35, {"hips@p": (0, -3, 2), "body": (-8, 8, 0), "chest": (-20, 14, 0), "hand_l_at": (-34, 60, 14), **FROWN}, "io"),
     (.5, {"drum@at": (0, 62, 42), "drum@turn": (-20, 0, 0), "drum@free": 0}, "hold"), (.6, {"drum@free": 1}, "lin"),
     (.85, {"drum@at": (-34, 96, 0), "drum@turn": (-60, 60, 0), "hand_l_at": (-40, 76, 0), "chest": (6, 0, 0)}, "out"), (1.1, {"drum@at": (DX, 6, DZ), "drum@turn": (-90, 0, 0), "chest": (-24, 10, 0), "hips@p": (0, -10, -2), "hand_l_at": (-20, 44, -26)}, "in"),
@@ -832,7 +833,7 @@ both("skill_drum", 4.0, [
 ], second=True)
 
 # ---------------------------------------------------------------- 6. horn toss (second phase): scrape, drop the head, throw
-both("skill_gore", 2.8, [
+skill("horn_charge", 2.8, [
     (.3, {"hips@p": (0, -6, 6), "hips": (-10, 0, 0), "body": (-14, 0, 0), "chest": (-22, 0, 0), "neck": S("neck", -10), "h_head": S("h_head", -30), "hand_r_at": (36, 40, 10), "weapon": (50, 0, -34), "hand_l_at": (-36, 38, 8), **FROWN}, "io5"),
     (.45, {"foot_l_at": (-13, 9, 0)}, "io"), (.6, {"foot_l_at": (-13, 7, 20), "foot_l": (-20, 14, 0)}, "in"), (.75, {"foot_l_at": (-13, 10, 0), "foot_l": (0, 14, 0)}, "io"), (.9, {"foot_l_at": (-13, 7, 20), "foot_l": (-20, 14, 0)}, "in"),
     *clods(.55, [(-14, 34, 0), (-18, 40, .32), (-10, 42, .34)], 14, .6),
@@ -866,7 +867,7 @@ for k, b in enumerate(ARMOR):
     side = 1 if m.pivot[b][0] > 0 else -1
     out = (side * (46 + 22 * h("bx", k)), 26 + 24 * h("by", k), -30 + 50 * h("bz", k))
     BURST += [(1.65, {b + "@p": (0, 0, 0), b: m.stance[b]}, "lin"), (1.95, {b + "@p": out, b: (200, 90 * side, 150 * side)}, "out"), (2.25, {b + "@p": (out[0] * 1.7, -26 - m.pivot[b][1] * .4, out[2] * 1.7), b: (420, 160 * side, 260 * side)}, "in"), (2.2, {b + "@s": 1}, "lin"), (2.35, {b + "@s": 0}, "lin")]
-mo.clip("phase2", 3.6, [
+mo.clip("enrage", 3.6, [
     (.2, {"hips@p": (0, -6, 6), "chest": (8, 14, 8), "neck": S("neck", -16), "h_head": S("h_head", 10, 14, 10), "jaw": (-16, 0, 0), "hand_l_at": (-36, 50, 0)}, "out3"),
     (.6, {"hips@p": (0, -16, 0), "hips": (-10, 0, 0), "body": (-16, 0, 0), "chest": (-30, 0, 0), "neck": S("neck", -22), "h_head": S("h_head", -20), "jaw": (-4, 0, 0), "hand_l_at": (-14, 40, -24)}, "io"),
     (1.5, {"hips@p": (0, -18, 0), "chest": (-34, 0, 0), "hand_l_at": (-12, 46, -20)}, "io"),
@@ -876,16 +877,11 @@ mo.clip("phase2", 3.6, [
     *BURST, *roar(1.72, 8, .15), *ring(1.72, 0, 0, 5, .8), *crater_at(1.72, 0, 0, 2, 1.2), *clods(1.72, [(x * 1.2, z * 1.2, l) for x, z, l in AROUND], 30, 1.1),
     (2.8, {"chest": (20, 0, 0), "h_head": S("h_head", 20), "jaw": (-32, 0, 0), "hand_l_at": (-48, 58, 6), "hand_r_at": (42, 54, 0), "weapon": (10, 0, -36), "hips@p": (0, 2, -2)}, "io"),
     home(3.5, "io", **CROUCH),
-], layer=lambda t: {"h_head": (1.6 * sin(t * 62), 3 * sin(t * 47), 0), "chest": (1.4 * sin(t * 58), 1.2 * sin(t * 71), 0)} if .7 < t < 2.9 else {})
+], layer=lambda t: {"h_head": (1.6 * sin(t * 62), 3 * sin(t * 47), 0), "chest": (1.4 * sin(t * 58), 1.2 * sin(t * 71), 0)} if .7 < t < 2.9 else {}, always={r + "@s": 0 for r in RAGE_BONES})
 
 
-def hurt(name, always):
-    mo.clip(name, .5, [(.1, {"hips@p": (0, -4, 5), "chest": (2, 12, 6), "neck": S("neck", -14), "h_head": S("h_head", 8, 16, 12), "jaw": (-20, 0, 0), "hand_l_at": (-36, 48, 2), "eye_r@s": (1, .2, 1), "eye_l@s": (1, .2, 1)}, "out3"),
-                       (.25, {"hips@p": (0, -5, 3), "chest": (-14, 6, 3)}, "io"), (.35, {"eye_r@s": 1, "eye_l@s": 1}, "io"), home(.5, "io", **(CROUCH if always else {}))], always=always)
-
-
-hurt("hurt", {})
-hurt("hurt2", {**RAGING, **CROUCH})
+mo.clip("hurt", .5, [(.1, {"hips@p": (0, -4, 5), "chest": (2, 12, 6), "neck": S("neck", -14), "h_head": S("h_head", 8, 16, 12), "jaw": (-20, 0, 0), "hand_l_at": (-36, 48, 2), "eye_r@s": (1, .2, 1), "eye_l@s": (1, .2, 1)}, "out3"),
+                       (.25, {"hips@p": (0, -5, 3), "chest": (-14, 6, 3)}, "io"), (.35, {"eye_r@s": 1, "eye_l@s": 1}, "io"), home(.5, "io")])
 
 mo.clip("death", 4.4, [
     (.2, {"hips@p": (0, -4, 8), "chest": (12, 14, 8), "neck": S("neck", -10), "h_head": S("h_head", 24, 10, 10), "jaw": (-30, 0, 0), "hand_l_at": (-40, 54, 4), "brow_r": (0, 0, -8), "brow_l": (0, 0, 8)}, "out3"),
@@ -906,4 +902,84 @@ mo.clip("death", 4.4, [
     *[(3.25 + .1 * k, {"drum@at": (-76 - 2 * k, 6 + 11 * (1 - k / 9) ** 1.4, 35), "drum@turn": (-90 + (90 * (1 - k / 9) ** 1.4) * 1, 40 + 95 * k, 0)}, "lin") for k in range(1, 10)],
 ], loop="hold", always={**RAGING, "rage_eye_r@s": 0, "rage_eye_l@s": 0, "rage_horn_r@s": 0, "rage_horn_l@s": 0, "rage_chest@s": 0}, loose=.8)
 
+# ================================================================ the tree in the file
+# A man with the body of a buffalo: the hips carry everything, also his leaps. All that is tied on (armour, drum, bell,
+# glaive) is a bone of its own, because it swings, is used, or flies off when he loses his temper. ? = bare hide and glow after that.
+TREE = """
+hitbox [45 80 64]
+hips
+  belly = body
+    chest
+      armor_chest
+      warpaint = rage_chest ?
+      mane
+      mane_raised = rage_mane ?
+      drum
+      neck
+        beard
+        hi_head = h_head
+          jaw
+          nose_ring
+          eyes = eye_r + eye_l
+          glowing_eyes = rage_eye_r + ~rage_eye_l ?
+          brow_right = brow_r
+          brow_left = brow_l
+          ear_right = ear_r
+          ear_left = ear_l
+          forelock
+          horn_right = horn_r
+            glowing_horn_right = rage_horn_r ?
+            bell = charm
+          horn_left = horn_l
+            glowing_horn_left = rage_horn_l ?
+      arm_right = arm_r
+        armor_shoulder_right = armor_shoulder_r
+        forearm_right = fore_r + hand_r
+          armor_wrist_right = armor_wrist_r
+          grip = weapon
+            glaive
+              tassel
+      arm_left = arm_l
+        armor_shoulder_left = armor_shoulder_l
+        forearm_left = fore_l + hand_l
+          armor_wrist_left = armor_wrist_l
+  loincloth = cloth_f
+  loincloth_back = cloth_b
+  armor_hip_right = armor_hip_r
+  armor_hip_left = armor_hip_l
+  tail = tail_1
+    tail2 = tail_2
+      tail3 = tail_3
+  thigh_right = thigh_r
+    shin_right = shin_r
+      armor_shin_right = armor_shin_r
+      hoof_right = foot_r
+  thigh_left = thigh_l
+    shin_left = shin_l
+      armor_shin_left = armor_shin_l
+      hoof_left = foot_l
+fx
+  ring = fx_ring
+  splash = fx_splash
+  crack = fx_crack
+  dirt = fx_clod_0
+  dirt2 = fx_clod_1
+  dirt3 = fx_clod_2
+  dirt4 = fx_clod_3
+  dirt5 = fx_clod_4
+  dirt6 = fx_clod_5
+  slash = fx_slash_0
+  slash2 = fx_slash_1
+  moon = fx_moon
+  furrow = fx_furrow
+  wave = fx_wave
+  roar_ring = fx_roar_0
+  roar_ring2 = fx_roar_1
+  roar_ring3 = fx_roar_2
+  drum_ring = fx_beat_0
+  drum_ring2 = fx_beat_1
+"""
+lengths = arrange(m, TREE, second=("idle_rage", "walk_rage", "war_drum", "horn_charge", "enrage", "death"), restless=("tail", "tail2", "tail3", "bell", "nose_ring", "beard", "tassel", "loincloth", "loincloth_back", "armor_hip_right", "armor_hip_left"))
 m.save(HERE.parent / "models" / "boss_beast.bbmodel")
+fight("boss_beast", lengths, "enrage", "rage", ("warpaint", "mane_raised", "glowing_eyes", "glowing_horn_right", "glowing_horn_left"),
+      ("mane", "armor_chest", "armor_shoulder_right", "armor_shoulder_left", "armor_wrist_right", "armor_wrist_left", "armor_hip_right", "armor_hip_left", "armor_shin_right", "armor_shin_left"))

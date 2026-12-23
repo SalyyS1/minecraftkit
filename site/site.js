@@ -172,6 +172,10 @@ function controls(bar, viewer, item) {
     const mark = () => buttons.forEach(([clip, b]) => b.setAttribute('aria-pressed', String(viewer.clip?.name === clip)));
     mark();
   }
+  if (viewer.setSecond && item.second) {
+    const b = add(words.second, () => { viewer.setSecond(!viewer.second); b.setAttribute('aria-pressed', String(!!viewer.second)); });
+    b.setAttribute('aria-pressed', 'false');
+  }
   if (viewer.setClip) {
     const b = add(viewer.playing ? words.pause : words.play, () => { viewer.playing = !viewer.playing; b.textContent = viewer.playing ? words.pause : words.play; });
   }

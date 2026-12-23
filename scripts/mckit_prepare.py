@@ -1,7 +1,8 @@
 """What this computer needs for projects, and how to get it without administrator rights.
 
 numpy and Pillow go into a private environment of the kit when the system Python refuses packages; mckit.py uses that
-environment by itself afterwards. Java 21 comes from Adoptium into the kit's cache folder. Nothing outside the cache changes.
+environment by itself afterwards. Java 25 comes from Adoptium into the kit's cache folder: Minecraft 26.x needs it, and it runs
+servers of 1.21.11 as well, which need 21 or newer. Nothing outside the cache changes.
 """
 from __future__ import annotations
 
@@ -16,9 +17,11 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import mc_versions
 from mckit_project import Stop, cache, command, java_tool, private_python, say
 
 AGENT = {"User-Agent": "mc-project-setup/1.0"}
+JAVA, OLDEST = (mc_versions.release(mc_versions.choose(k))["java"] for k in ("new", "kept"))      # what new projects need, and what those of 1.21.11 need
 
 
 def missing_packages(python: str = sys.executable) -> list[str]:
@@ -31,8 +34,8 @@ def report() -> dict:
     packages = missing_packages()
     if packages and own:
         packages = missing_packages(str(own))
-    java, version = java_tool("javac")
-    return {"python": platform.python_version(), "packages_missing": packages, "java": version if java and version >= 21 else None, "ready": not packages, "ready_to_try": bool(not packages and java and version >= 21), "cache": str(cache())}
+    java, version = java_tool("javac", JAVA)
+    return {"python": platform.python_version(), "packages_missing": packages, "java": version if java and version >= OLDEST else None, "java_wanted": JAVA, "ready": not packages, "ready_to_try": bool(not packages and java and version >= JAVA), "cache": str(cache())}
 
 
 def packages() -> None:
@@ -82,21 +85,21 @@ def ask_json(url: str, what: str):
 
 
 def java() -> None:
-    if java_tool("javac")[1] >= 21:
+    if java_tool("javac", JAVA)[1] >= JAVA:
         return
     system = {"Linux": "linux", "Darwin": "mac", "Windows": "windows"}.get(platform.system())
     machine = {"x86_64": "x64", "amd64": "x64", "arm64": "aarch64", "aarch64": "aarch64"}.get(platform.machine().lower())
     if system == "linux" and Path("/etc/alpine-release").exists():
         system = "alpine-linux"
     if not system or not machine:
-        raise Stop(f"There is no ready Java for {platform.system()} on {platform.machine()}.", "Install a Java 21 JDK for this computer and set JAVA_HOME.")
-    found = ask_json(f"https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture={machine}&image_type=jdk&os={system}&vendor=eclipse", "The Java download service")
+        raise Stop(f"There is no ready Java for {platform.system()} on {platform.machine()}.", f"Install a Java {JAVA} JDK for this computer and set JAVA_HOME.")
+    found = ask_json(f"https://api.adoptium.net/v3/assets/latest/{JAVA}/hotspot?architecture={machine}&image_type=jdk&os={system}&vendor=eclipse", "The Java download service")
     if not found:
-        raise Stop("Adoptium has no Java 21 for this computer.", "Install a Java 21 JDK and set JAVA_HOME.")
+        raise Stop(f"Adoptium has no Java {JAVA} for this computer.", f"Install a Java {JAVA} JDK and set JAVA_HOME.")
     package = found[0]["binary"]["package"]
-    say(f"Getting Java 21 ({package['size'] // 2**20} MB) ...")
+    say(f"Getting Java {JAVA} ({package['size'] // 2**20} MB) ...")
     archive = cache() / Path(package["name"]).name
-    fetch(package["link"], archive, package["checksum"], "Java 21")
+    fetch(package["link"], archive, package["checksum"], f"Java {JAVA}")
     folder, fresh = cache() / "java", cache() / "java-new"
     shutil.rmtree(fresh, ignore_errors=True)
     if archive.suffix == ".zip":
@@ -108,8 +111,8 @@ def java() -> None:
     archive.unlink()
     shutil.rmtree(folder, ignore_errors=True)
     fresh.replace(folder)
-    if java_tool("javac")[1] < 21:
-        raise Stop("The downloaded Java does not run on this computer.", "Install a Java 21 JDK yourself and set JAVA_HOME.")
+    if java_tool("javac", JAVA)[1] < JAVA:
+        raise Stop("The downloaded Java does not run on this computer.", f"Install a Java {JAVA} JDK yourself and set JAVA_HOME.")
 
 
 def prepare(want_java: bool, only_report: bool, as_json: bool) -> int:
@@ -121,7 +124,7 @@ def prepare(want_java: bool, only_report: bool, as_json: bool) -> int:
     if as_json:
         say(json.dumps(r, indent=1))
     else:
-        say(f"Python {r['python']}: fine\nnumpy and Pillow: {'missing' if r['packages_missing'] else 'fine'}\nJava 21, for the test server: {'fine' if r['java'] else 'missing'}")
+        say(f"Python {r['python']}: fine\nnumpy and Pillow: {'missing' if r['packages_missing'] else 'fine'}\nJava {JAVA}, for the test server: " + ("fine" if (r["java"] or 0) >= JAVA else f"missing. Java {r['java']} is here, enough for projects of Minecraft {mc_versions.choose('kept')} only" if r["java"] else "missing"))
         if not r["ready_to_try"]:
             say(f"\nGet what is missing, without administrator rights: {command('prepare --java')}")
     return 0 if r["ready"] else 1

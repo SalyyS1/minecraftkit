@@ -75,6 +75,7 @@ resources.zip                          data.zip
 ```
 
 - Data folders are singular (`function`, `loot_table`, `tags/item`). Plural names are ignored without a message.
+- Names: the thing in one to three words, `chair`, `chair_2`, no hashes, no frame letters. `names_kit.py check PACK` says what stands out ([naming.md](naming.md)).
 - Lower case only. *(seen)* "Invalid path in pack: ...Upper.png, ignoring".
 - Zip the contents, not the folder: `pack.mcmeta` must be at the top.
 - `/reload` rereads functions, loot, recipes, advancements, tags. Enchantments, painting variants, dimensions and

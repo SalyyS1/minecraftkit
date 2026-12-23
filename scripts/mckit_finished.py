@@ -13,7 +13,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from mckit_project import KIT, Project, Stop, command, say
+from mckit_project import KIT, MINECRAFT, Project, Stop, command, say
 
 SITE = "https://salyys1.github.io/minecraftkit/downloads/"
 # The website moves on, a released kit does not: it takes the files that were in the repository when this version was made.
@@ -104,6 +104,8 @@ def get(project: Project, wish: str, folder: str | None = None) -> int:
         say(f"  {path}   {len(data) / 1024:.0f} KB")
     guide = next((p for p in files if p.endswith("README.md")), None)
     say(f"{name}: {known[name][1]}" + (f"\nIts commands: {guide}" if guide else ""))
+    if name.endswith(".jar") and project.config.get("minecraft", MINECRAFT) != MINECRAFT:      # packs are translated by the build, a plugin has to bear the version itself
+        say(f"The plugin was made for {MINECRAFT}; the project is for {project.config['minecraft']}. Let it start once before you promise it: {command('try --smoke')}")
     say(f"\nNext: {command('build')}")
     return 0
 

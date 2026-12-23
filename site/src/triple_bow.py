@@ -11,7 +11,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
-from bbmodel_writer import CLEAR, Model, h, pick, ramp  # noqa: E402
+from bbmodel_writer import CLEAR, h, pick, ramp  # noqa: E402
+from model_kit import Kit  # noqa: E402
 
 GOLD = ramp("74411a", "ad7022", "dda038", "fccb58", "ffeea6")
 PLUME = ramp("2a3380", "364fae", "4a7cd6", "78b0ee", "b4dcfa", "eefaff")
@@ -27,7 +28,12 @@ PULL = 15.0                   # draw length
 SHAFT = 33.0                  # arrow length
 sin, cos, pi = math.sin, math.cos, math.pi
 
-m = Model("triple_bow")
+m = Kit("triple_bow")
+
+
+def nth(word, k):
+    """arrow, arrow2, arrow3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
 
 
 def bone(name, pivot, parent=None, rot=(0, 0, 0)):
@@ -113,7 +119,7 @@ class Limb:
 
     def __init__(s, tag, d, root, lengths, lean):
         s.tag, s.d, s.root, s.lengths, s.lean = tag, d, root, lengths, lean
-        s.names = [f"{tag}_limb_{i + 1}" for i in range(3)]
+        s.names = [nth(f"{tag}_limb", i) for i in range(3)]
         s.joints = [root[0] + d * sum(lengths[:i]) for i in range(4)]     # unrotated heights
 
     def solve(s, bend):
@@ -171,42 +177,42 @@ cube("grip", "collar", (-1.75, 18.75, -1.75), (1.75, 20.25, 2.25), metal(3))
 cube("grip", "pommel", (-1.75, 12.5, -1.75), (1.75, 14, 2.25), metal(3))
 cube("grip", "spur", (-.5, 17.5, -4), (.5, 19, -1), metal(2), ("x", -22.5), (0, 18.5, -1.5))
 
-bone("riser", (0, 21, 1), "bow")
-cube("riser", "sill", (-2.5, 19.5, -1.5), (2.5, 21.5, 3), metal(2))
-for x, side in ((1, "l"), (-1, "r")):
+bone("body", (0, 21, 1), "bow")
+cube("body", "sill", (-2.5, 19.5, -1.5), (2.5, 21.5, 3), metal(2))
+for x, side in ((1, "left"), (-1, "right")):
     lo, hi = sorted((x * 1.75, x * 2.75))
-    cube("riser", f"cheek_{side}", (lo, 20.5, -.5), (hi, 31.5, 3.25), scales(ICE, 2))
+    cube("body", f"cheek_{side}", (lo, 20.5, -.5), (hi, 31.5, 3.25), scales(ICE, 2))
     lo, hi = sorted((x * 2, x * 3.25))
-    cube("riser", f"hinge_{side}", (lo, 20.5, -1.5), (hi, 23.5, 1.5), metal(3), ("x", 45), (0, 22, 0))
-    cube("riser", f"hinge_gem_{side}", *zip(*(sorted((x * 3.25, x * 3.75)), (21.5, 22.5), (-.5, .5))), flat(2), ("x", 45), (0, 22, 0), glow=True)
-cube("riser", "nape", (-2.25, 30.5, -1), (2.25, 34, 3.5), scales(PLUME, 2))
-for x, side in ((1, "l"), (-1, "r")):
-    bone(f"ruff_{side}", (x * 2.7, 26, 1.5), "riser", (0, x * 20, 0))
+    cube("body", f"hinge_{side}", (lo, 20.5, -1.5), (hi, 23.5, 1.5), metal(3), ("x", 45), (0, 22, 0))
+    cube("body", f"hinge_gem_{side}", *zip(*(sorted((x * 3.25, x * 3.75)), (21.5, 22.5), (-.5, .5))), flat(2), ("x", 45), (0, 22, 0), glow=True)
+cube("body", "nape", (-2.25, 30.5, -1), (2.25, 34, 3.5), scales(PLUME, 2))
+for x, side in ((1, "left"), (-1, "right")):
+    bone(f"{side}_neck", (x * 2.7, 26, 1.5), "body", (0, x * 20, 0))
     for i, (y, n, a) in enumerate(((31, 6.5, 62), (28.5, 6.5, 80), (26, 5.5, 98), (23.5, 4.5, 116))):
         # Feathers are painted along y, so a neck feather lies back by a bone, not by its cube.
-        b, px = bone(f"ruff_{side}_{i}", (x * 2.75, y, 0), f"ruff_{side}", (a, 0, 0)), x * (2.85 + .12 * i)
-        cube(b, f"ruff_{side}_{i}", (px, y - .5, -1.5), (px, y + n, 1.5), feather(y - .5, y + n, 1, 0, 1.5, 3, 5, f"r{i}"))
+        b, px = bone(nth(f"{side}_neck_feather", i), (x * 2.75, y, 0), f"{side}_neck", (a, 0, 0)), x * (2.85 + .12 * i)
+        cube(b, b, (px, y - .5, -1.5), (px, y + n, 1.5), feather(y - .5, y + n, 1, 0, 1.5, 3, 5, f"r{i}"))
 
 NOD = 8                       # at rest the head bows and the beak nearly shuts
-bone("skull", (0, 30.5, 1.5), "bow", (-NOD, 0, 0))
-cube("skull", "skull", (-3, 30, -5), (3, 35.5, 3), scales(ICE, 3))
-cube("skull", "crown", (-2.5, 34, -4.5), (2.5, 36.5, 2), scales(ICE, 2), ("x", 22.5), (0, 35, -1.5))
-cube("skull", "cere", (-2.5, 30, -6.5), (2.5, 34, -4.5), metal(3))
-cube("skull", "beak", (-2, 30, -9), (2, 33.5, -6), metal(3))
-cube("skull", "beak_ridge", (-1.5, 32, -8.75), (1.5, 34, -5), metal(4), ("x", -22.5), (0, 34, -6))
-cube("skull", "beak_hook", (-1.5, 28.5, -10.5), (1.5, 32.5, -8.25), metal(3), ("x", 22.5), (0, 32, -9))
-cube("skull", "beak_tip", (-1, 27, -10.25), (1, 29, -8.75), metal(2), ("x", 45), (0, 29, -9.5))
-for x, side in ((1, "l"), (-1, "r")):
+bone("head", (0, 30.5, 1.5), "bow", (-NOD, 0, 0))
+cube("head", "skull", (-3, 30, -5), (3, 35.5, 3), scales(ICE, 3))
+cube("head", "crown", (-2.5, 34, -4.5), (2.5, 36.5, 2), scales(ICE, 2), ("x", 22.5), (0, 35, -1.5))
+cube("head", "cere", (-2.5, 30, -6.5), (2.5, 34, -4.5), metal(3))
+cube("head", "beak", (-2, 30, -9), (2, 33.5, -6), metal(3))
+cube("head", "beak_ridge", (-1.5, 32, -8.75), (1.5, 34, -5), metal(4), ("x", -22.5), (0, 34, -6))
+cube("head", "beak_hook", (-1.5, 28.5, -10.5), (1.5, 32.5, -8.25), metal(3), ("x", 22.5), (0, 32, -9))
+cube("head", "beak_tip", (-1, 27, -10.25), (1, 29, -8.75), metal(2), ("x", 45), (0, 29, -9.5))
+for x, side in ((1, "left"), (-1, "right")):
     lo, hi = sorted((x * 2, x * 3.75))
-    cube("skull", f"brow_{side}", (lo, 34, -6.5), (hi, 35.25, .5), metal(3), ("x", -22.5), (0, 34.75, -3))
+    cube("head", f"brow_{side}", (lo, 34, -6.5), (hi, 35.25, .5), metal(3), ("x", -22.5), (0, 34.75, -3))
     lo, hi = sorted((x * 2.9, x * 3.15))
-    cube("skull", f"eye_ring_{side}", (lo, 31.25, -4.5), (hi, 34, -1), flat(0, PLUME))
+    cube("head", f"eye_ring_{side}", (lo, 31.25, -4.5), (hi, 34, -1), flat(0, PLUME))
     lo, hi = sorted((x * 3, x * 3.3))
-    cube("skull", f"eye_{side}", (lo, 32, -4), (hi, 33.5, -2), lambda f, p, u, v, w, hh: BOLT[3 if v < 1 else 1], glow=True)
-    bone(f"crest_{side}", (x * 1.6, 35, 0), "skull", (0, 0, -x * 16))
+    cube("head", f"eye_{side}", (lo, 32, -4), (hi, 33.5, -2), lambda f, p, u, v, w, hh: BOLT[3 if v < 1 else 1], glow=True)
+    bone(f"{side}_crest", (x * 1.6, 35, 0), "head", (0, 0, -x * 16))
     for i, (n, a, z) in enumerate(((6.5, 22, -2), (8.5, 38, 0), (8, 54, 1.5))):
-        b = bone(f"crest_{side}_{i}", (x * 1.6, 35, z), f"crest_{side}", (a, 0, 0))
-        cube(b, f"crest_{side}_{i}", (x * (1.6 + .1 * i), 34.5, z - 1.5), (x * (1.6 + .1 * i), 34.5 + n, z + 1.5), feather(34.5, 34.5 + n, 1, z, 1.5, 3, 5, f"c{i}"))
+        b = bone(nth(f"{side}_crest_feather", i), (x * 1.6, 35, z), f"{side}_crest", (a, 0, 0))
+        cube(b, b, (x * (1.6 + .1 * i), 34.5, z - 1.5), (x * (1.6 + .1 * i), 34.5 + n, z + 1.5), feather(34.5, 34.5 + n, 1, z, 1.5, 3, 5, f"c{i}"))
 
 JAW_SHUT = 24
 bone("jaw", (0, 21.5, .5), "bow", (JAW_SHUT, 0, 0))
@@ -249,18 +255,18 @@ for limb in (UP, LOW):
         a, b = span(0, n - 1.25)
         for x in (1, -1):
             cube(name, f"{name}_vein", (x * (hw + .03), a, z - 1), (x * (hw + .03), b, z + 1), bolt_line((2, z), .45, 3, .2 * i, .3), glow=True)
-        for x, side in ((1, "l"), (-1, "r")):
-            fan = bone(f"{limb.tag}_wing_{i + 1}{side}", (x * hw, y0 + d * n / 2, z), name, (0, -x * 20, -x * d * 7))
+        for x, side in ((1, "left"), (-1, "right")):
+            fan = bone(nth(f"{limb.tag}_{side}_wing", i), (x * hw, y0 + d * n / 2, z), name, (0, -x * 20, -x * d * 7))
             fans.append((fan, d, i))
             for j, (at, size, half, angle) in enumerate(WING[limb.tag][i]):
                 base, zc, px = y0 + d * at, z - .5, x * (hw + .12 + .22 * j)
                 a, b = sorted((base, base + d * size))
-                q = bone(f"{fan}_{j}", (px, base, zc), fan, (-d * (angle - limb.lean[i]), 0, 0))
-                cube(q, q, (px, a, zc - half), (px, b, zc + half), feather(base, base + d * size, d, zc, half, 0, 5, f"{name}{j}"))
+                q = bone(nth(f"{fan}_feather", j), (px, base, zc), fan, (-d * (angle - limb.lean[i]), 0, 0))
+                cube(q, q, (px, a, zc - half), (px, b, zc + half), feather(base, base + d * size, d, zc, half, 0, 5, f"{limb.tag}_limb_{i + 1}{j}"))
                 # A short pale covert on top hides the root and gives the wing a second row.
                 short, px = size * .42, px + x * .14
                 a, b = sorted((base - d * .5, base + d * short))
-                cube(q, f"{q}_covert", (px, a, zc - 1.25), (px, b, zc + 1.25), feather(base - d * .5, base + d * short, d, zc, 1.25, 4, 5, f"{name}{j}c"))
+                cube(q, f"{q}_covert", (px, a, zc - 1.25), (px, b, zc + 1.25), feather(base - d * .5, base + d * short, d, zc, 1.25, 4, 5, f"{limb.tag}_limb_{i + 1}{j}c"))
     # Horn that holds the string.
     y0, z = limb.joints[3], limb.root[1]
     a, b = sorted((y0 - d * .5, y0 + d * 2.5))
@@ -284,13 +290,13 @@ def silk(top, n, end, seed):
     return paint
 
 
-for tag, x, size, angles in (("a", 2.4, 5, (-62, 26, 22)), ("b", 2.8, 4, (-28, 14, -16))):
+for tag, x, size, angles in (("long", 2.4, 5, (-62, 26, 22)), ("short", 2.8, 4, (-28, 14, -16))):
     parent = "grip"
     for i, turn in enumerate(angles):
         y = 13.25 - i * size
-        parent = bone(f"ribbon_{tag}{i + 1}", (x, y, 1.75), parent, (turn, 0, 6 if i == 0 else 0))
+        parent = bone(nth(f"{tag}_ribbon", i), (x, y, 1.75), parent, (turn, 0, 6 if i == 0 else 0))
         cube(parent, parent, (x, y - size - .25, .5), (x, y, 3), silk(y, size + .25, i == 2, i * 4.5 + x))
-        RIBBON.append((parent, i, 0 if tag == "a" else .5))
+        RIBBON.append((parent, i, 0 if tag == "long" else .5))
 
 # ---------------------------------------------------------------- build: arrows and effects
 AIMS = (0, FAN, -FAN)
@@ -331,7 +337,7 @@ def streak(ax):
 
 for k, aim in enumerate(AIMS):
     x = (0, .12, -.12)[k]
-    a = bone(f"arrow_{k + 1}", (0, NOCK_Y, Z), None, (aim, 0, 0))
+    a = bone(nth("arrow", k), (0, NOCK_Y, Z), None, (aim, 0, 0))
     cube(a, f"shaft_{k + 1}", (x - .5, NOCK_Y - .5, Z - SHAFT + 3), (x + .5, NOCK_Y + .5, Z - .25), lambda f, p, u, v, w, hh:
          pick(GOLD, 4 if int(along(p[2])) in (0, 1, 8, 25, 26) else 2) if int(along(p[2])) in (0, 1, 8, 25, 26) else pick(ICE, 3 if (v if f in ("east", "west") else u) == 0 else 2 if f != "down" else 1))
     cube(a, f"vane_a_{k + 1}", (x, NOCK_Y - 2, Z - 7), (x, NOCK_Y + 2, Z), lambda *q: vane(*q, 1), ("z", 45), (x, NOCK_Y, Z))
@@ -339,20 +345,22 @@ for k, aim in enumerate(AIMS):
     cube(a, f"head_{k + 1}", (x - .5, NOCK_Y - .5, Z - SHAFT + 2), (x + .5, NOCK_Y + .5, Z - SHAFT + 3.5), flat(3), ("z", 45), glow=True)
     cube(a, f"head_a_{k + 1}", (x, NOCK_Y - 2, Z - SHAFT), (x, NOCK_Y + 2, Z - SHAFT + 6), tip_shape(1), glow=True)
     cube(a, f"head_b_{k + 1}", (x - 2, NOCK_Y, Z - SHAFT), (x + 2, NOCK_Y, Z - SHAFT + 6), tip_shape(0), glow=True)
-    c = bone(f"charge_{k + 1}", (0, NOCK_Y, Z - SHAFT + 1), a)
+    c = bone(nth("arrow_glow", k), (0, NOCK_Y, Z - SHAFT + 1), a)
     zc = Z - SHAFT + 1
     for ax, reach in ((0, (2.5, 0)), (2, (0, 2.5))):
         cube(c, f"charge_{k + 1}_{ax}", (-reach[0], NOCK_Y - 2.5, zc - reach[1]), (reach[0], NOCK_Y + 2.5, zc + reach[1]), lambda f, p, *_:
              glint(abs(p[ax] - (zc if ax else 0)), abs(p[1] - NOCK_Y)), glow=True)
-    t = bone(f"trail_{k + 1}", (0, NOCK_Y, Z), None, (aim, 0, 0))
+    t = bone(nth("trail", k), (0, NOCK_Y, Z), None, (aim, 0, 0))
     cube(t, f"trail_a_{k + 1}", (0, NOCK_Y - 1.5, Z), (0, NOCK_Y + 1.5, Z + 34), streak(1), glow=True)
     cube(t, f"trail_b_{k + 1}", (-1.5, NOCK_Y, Z), (1.5, NOCK_Y, Z + 34), streak(0), glow=True)
 
-for i in range(6):
-    b = bone(f"mote_{i + 1}", (0, NOCK_Y, 0))
-    cube(b, b, (-.5, NOCK_Y - .5, -.5), (.5, NOCK_Y + .5, .5), flat(2), ("z", 45), glow=True)
+SPARKS = 3                                             # one swarm for each arrow head
+for i in range(SPARKS):
+    b = bone(nth("sparks", i), (0, NOCK_Y, 0))
+    for x, y, z, s in ((0, 0, 0, .5), (1.6, -1.2, 1.4, .4), (-1.3, 1.5, 2.2, .35)):
+        cube(b, b, (x - s, NOCK_Y + y - s, z - s), (x + s, NOCK_Y + y + s, z + s), flat(2), ("z", 45), glow=True)
 
-bone("shock", (0, NOCK_Y, -11))
+bone("shockwave", (0, NOCK_Y, -11))
 
 
 def shock(f, p, *_):
@@ -361,8 +369,8 @@ def shock(f, p, *_):
     return pick(BOLT, 3 - (out - r)) if out - 2.1 < r < out else CLEAR
 
 
-cube("shock", "shock", (-9, NOCK_Y - 9, -11), (9, NOCK_Y + 9, -11), shock, glow=True)
-for tag, y0, y1, z in (("arc_up", 32, 45, -8), ("arc_low", 5, 19, -7)):
+cube("shockwave", "shock", (-9, NOCK_Y - 9, -11), (9, NOCK_Y + 9, -11), shock, glow=True)
+for tag, y0, y1, z in (("upper_lightning", 32, 45, -8), ("lower_lightning", 5, 19, -7)):
     bone(tag, (0, (y0 + y1) / 2, z), "bow")
     cube(tag, tag, (0, y0, z - 2.5), (0, y1, z + 2.5), bolt_line((2, z), 1.6, 5.2, .3, .5), glow=True)
 
@@ -410,7 +418,7 @@ def key_bow(k, t, bend, nock, lean=0, py=0, pz=0, yaw=0):
 
 
 def key_head(k, t, gape):
-    k.add("skull", "rotation", t, ((NOD + 23) * gape, 0, 0)); k.add("jaw", "rotation", t, (-(JAW_SHUT + 15) * gape, 0, 0))
+    k.add("head", "rotation", t, ((NOD + 23) * gape, 0, 0)); k.add("jaw", "rotation", t, (-(JAW_SHUT + 15) * gape, 0, 0))
 
 
 def nock_between(bend):
@@ -426,8 +434,8 @@ def mote_path(k, i, t0, t1, head):
         x = n / 5
         r, a, (y, z) = 8 * (1 - x) ** 1.4, turn + 2.2 * x, head(t0 + (t1 - t0) * x)
         t = t0 + (t1 - t0) * x
-        k.add(f"mote_{i + 1}", "position", t, (r * cos(a), y - NOCK_Y + r * sin(a), z - 5 * (1 - x)))
-        k.add(f"mote_{i + 1}", "scale", t, [(0, .7, 1, 1, .8, 0)[n]] * 3)
+        k.add(nth("sparks", i), "position", t, (r * cos(a), y - NOCK_Y + r * sin(a), z - 5 * (1 - x)))
+        k.add(nth("sparks", i), "scale", t, [(0, .7, 1, 1, .8, 0)[n]] * 3)
 
 
 def head_of(k, lean, py, pz, nock):
@@ -438,7 +446,7 @@ def head_of(k, lean, py, pz, nock):
 
 FULL = BRACE + PULL
 FULL_BEND = bend_for(FULL)
-EFFECTS = [f"{n}_{k}" for n in ("arrow", "trail", "charge") for k in (1, 2, 3)] + [f"mote_{i + 1}" for i in range(6)] + ["shock", "arc_up", "arc_low"]
+EFFECTS = [nth(n, k) for n in ("arrow", "trail", "arrow_glow") for k in range(3)] + [nth("sparks", i) for i in range(SPARKS)] + ["shockwave", "upper_lightning", "lower_lightning"]
 
 # ---------------------------------------------------------------- idle
 k, L = Track(), 3.0
@@ -453,7 +461,7 @@ for n in range(13):
     k.add("core", "rotation", t, (14 * sin(w), 0, 10 * cos(w)), "catmullrom")
     for fan, d, i in fans: k.add(fan, "rotation", t, (-d * 4 * sin(w - .6 - .6 * i), 0, 0), "catmullrom")
     for name, i, off in RIBBON: k.add(name, "rotation", t, ((6 + 5 * i) * sin(w - .4 - i - off * 2), 0, 3 * sin(w + off * 4)), "catmullrom")
-    for side in "lr": k.add(f"crest_{side}", "rotation", t, (4 * sin(w - 1.6), 0, 0), "catmullrom")
+    for side in ("left", "right"): k.add(f"{side}_crest", "rotation", t, (4 * sin(w - 1.6), 0, 0), "catmullrom")
 k.hide(*EFFECTS)
 m.clip("idle", L, "loop", k)
 
@@ -490,7 +498,7 @@ for t in times:
     key_head(k, t, curve(t, (0, .02), (.3, .15), (.75, 1), (1.5, 1), (1.62, 1.3), (1.82, 1.2), (1.93, -.05), (2.05, .3), (2.2, 0), (2.4, .05), (3.2, .02)))
 
 for i, aim in enumerate(AIMS):
-    a, tr, ch, born = f"arrow_{i + 1}", f"trail_{i + 1}", f"charge_{i + 1}", .5 + .12 * i
+    a, tr, ch, born = nth("arrow", i), nth("trail", i), nth("arrow_glow", i), .5 + .12 * i
     dy, dz = sin(math.radians(aim)), -cos(math.radians(aim))
     bend, z, lean, lift, push = shoot_state(LEAVE)
     y0, z0 = bow_point(NOCK_Y, z, lean, lift, push)
@@ -512,20 +520,20 @@ for i, aim in enumerate(AIMS):
         k.add(ch, "scale", t, [s] * 3)
     k.add(ch, "rotation", 0, (0, 0, 0)); k.add(ch, "rotation", .95, (0, 0, 0)); k.add(ch, "rotation", GONE, (270 * (1 if i % 2 else -1), 0, 0))
 
-for i in range(6):
-    k.add(f"mote_{i + 1}", "scale", 0, (0, 0, 0))
+for i in range(SPARKS):
+    k.add(nth("sparks", i), "scale", 0, (0, 0, 0))
     for turn in range(2):
-        t0 = .82 + .055 * i + .36 * turn
+        t0 = .82 + .11 * i + .36 * turn
 
         def head(t, i=i):
             _, z, lean, lift, push = shoot_state(t)
-            return head_of(i % 3, lean, lift, push, z)
+            return head_of(i, lean, lift, push, z)
         mote_path(k, i, t0, min(t0 + .33, LOOSE - .01), head)
 
 for t, s in ((0, 1), (.25, 1.25), (.45, 1.5), (.62, .2), (.7, 0), (2.35, 0), (2.7, 1.2), (2.9, .95), (3.2, 1)): k.add("core", "scale", t, [s] * 3)
 for t, s, r in ((0, 0, 0), (LOOSE + .03, 0, 0), (LOOSE + .05, .35, 0), (LOOSE + .15, 1.15, 25), (LOOSE + .25, 1.5, 40), (LOOSE + .3, 0, 45)):
-    k.add("shock", "scale", t, [s] * 3); k.add("shock", "rotation", t, (0, 0, r))
-for n, tag in enumerate(("arc_up", "arc_low")):
+    k.add("shockwave", "scale", t, [s] * 3); k.add("shockwave", "rotation", t, (0, 0, r))
+for n, tag in enumerate(("upper_lightning", "lower_lightning")):
     k.add(tag, "scale", 0, (0, 0, 0), "step")
     for j, t in enumerate((1.05, 1.2, 1.32, 1.42, 1.5)):
         k.add(tag, "scale", t + .05 * n, (1, 1 if j % 2 else -1, .7 + .1 * j), "step"); k.add(tag, "scale", t + .05 * n + .05, (0, 0, 0), "step")
@@ -540,11 +548,11 @@ for t in sorted(set(times[::2] + [L])):
         start = LOOSE + .05 * i + .03 * off
         swing = curve(t, (0, 0), (HELD, -8 - 3 * i), (start, -7)) if t < start else -7 * max(0, 1 - (t - start) / .1) + spring(t, start, 26 + 9 * i, 1.4 + .3 * off, 1.8)
         k.add(name, "rotation", t, ((swing + 4 * sin(5 * t - i)  * ease(t / .3)) * ease((L - t) / .4), 0, 0))
-    for side in "lr":
-        k.add(f"crest_{side}", "rotation", t, (curve(t, (0, 0), (HELD, -16), (LOOSE, -18)) if t < LOOSE else (-18 * max(0, 1 - (t - LOOSE) / .1) + spring(t, LOOSE, 26, 2, 3.5)) * ease((L - t) / .4), 0, 0))
+    for side in ("left", "right"):
+        k.add(f"{side}_crest", "rotation", t, (curve(t, (0, 0), (HELD, -16), (LOOSE, -18)) if t < LOOSE else (-18 * max(0, 1 - (t - LOOSE) / .1) + spring(t, LOOSE, 26, 2, 3.5)) * ease((L - t) / .4), 0, 0))
 m.clip("shoot", L, "once", k)
 
-# ---------------------------------------------------------------- draw_hold
+# ---------------------------------------------------------------- aim: drawn and held
 k, L = Track(), 1.6
 
 
@@ -560,31 +568,34 @@ for n in range(65):
     key_bow(k, t, *state)
     y, z = bow_point(NOCK_Y, state[1], *state[2:])
     for i in range(3):
-        k.add(f"arrow_{i + 1}", "position", t, (0, y - NOCK_Y, z - Z)); k.add(f"arrow_{i + 1}", "rotation", t, (state[2], 0, 0))
+        k.add(nth("arrow", i), "position", t, (0, y - NOCK_Y, z - Z)); k.add(nth("arrow", i), "rotation", t, (state[2], 0, 0))
 for n in range(33):
     t = L * n / 32; w = 2 * pi * t / L
     key_head(k, t, 1 + .05 * sin(w) + .02 * sin(10 * w))
-    for i in range(3): k.add(f"charge_{i + 1}", "scale", t, [.8 + .16 * sin(3 * w + 2 * i) + .3 * (h("flicker", n % 32, i) - .5)] * 3)
+    for i in range(3): k.add(nth("arrow_glow", i), "scale", t, [.8 + .16 * sin(3 * w + 2 * i) + .3 * (h("flicker", n % 32, i) - .5)] * 3)
     for fan, d, i in fans: k.add(fan, "rotation", t, (-d * (-15 - 3 * i + 1.2 * sin(6 * w + i) + 1.5 * sin(w - i)), 0, 0))
     for name, i, off in RIBBON: k.add(name, "rotation", t, (-8 - 3 * i + (3 + 3 * i) * sin(w - i - off * 2) + .8 * sin(9 * w + i), 0, 0))
-    for side in "lr": k.add(f"crest_{side}", "rotation", t, (-17 + 1.5 * sin(5 * w), 0, 0))
+    for side in ("left", "right"): k.add(f"{side}_crest", "rotation", t, (-17 + 1.5 * sin(5 * w), 0, 0))
 for i in range(3):
-    k.add(f"charge_{i + 1}", "rotation", 0, (0, 0, 0)); k.add(f"charge_{i + 1}", "rotation", L, (180 * (1 if i % 2 else -1), 0, 0))
-for i in range(6):
-    k.add(f"mote_{i + 1}", "scale", 0, (0, 0, 0))
+    k.add(nth("arrow_glow", i), "rotation", 0, (0, 0, 0)); k.add(nth("arrow_glow", i), "rotation", L, (180 * (1 if i % 2 else -1), 0, 0))
+for i in range(SPARKS):
+    k.add(nth("sparks", i), "scale", 0, (0, 0, 0))
     for turn in range(3):
-        t0 = .02 + .07 * i + .4 * turn
-        mote_path(k, i, t0, t0 + .36, lambda t, i=i: head_of(i % 3, *hold_state(t)[2:], hold_state(t)[1]))
-    k.add(f"mote_{i + 1}", "scale", L, (0, 0, 0))
-for n, tag in enumerate(("arc_up", "arc_low")):
+        t0 = .02 + .14 * i + .4 * turn
+        mote_path(k, i, t0, t0 + .36, lambda t, i=i: head_of(i, *hold_state(t)[2:], hold_state(t)[1]))
+    k.add(nth("sparks", i), "scale", L, (0, 0, 0))
+for n, tag in enumerate(("upper_lightning", "lower_lightning")):
     k.add(tag, "scale", 0, (0, 0, 0), "step")
     for j, t in enumerate((.15, .45, .55, .95, 1.25)):
         k.add(tag, "scale", t + .15 * n, (1, 1 if j % 2 else -1, .8 + .1 * j), "step"); k.add(tag, "scale", t + .15 * n + .05, (0, 0, 0), "step")
-k.hide("trail_1", "trail_2", "trail_3", "shock", "core")
-m.clip("draw_hold", L, "loop", k)
+k.hide("trail", "trail2", "trail3", "shockwave", "core")
+m.clip("aim", L, "loop", k)
 
 if __name__ == "__main__":
     out = HERE.parent / "models" / "triple_bow.bbmodel"
     out.parent.mkdir(exist_ok=True)
+    m.join_still()                                     # a feather that never moves on its own belongs to its fan, crest or neck
+    m.folder("vfx")
+    m.regroup({name: "vfx" for name in (*(nth("trail", i) for i in range(3)), *(nth("sparks", i) for i in range(SPARKS)), "shockwave")})
     m.save(out)
     print(f"brace {BRACE:.2f}, full bend {FULL_BEND:.1f} degrees per joint, string {STRING:.1f}")

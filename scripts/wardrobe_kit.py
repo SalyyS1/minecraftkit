@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Wardrobe: skin tone, hair, eyes, clothes, shoes and hats for real players on vanilla 1.21.11 clients, with a menu that shows a turning figure.
+"""Wardrobe: skin tone, hair, eyes, clothes, shoes and hats for real players on vanilla clients (1.21.11, 26.3, 26.4), with a menu that shows a turning figure.
 
   python wardrobe_kit.py example cultivation > wardrobe.json  a small configuration to edit; themes: everyday, cultivation, vietnam, knight, winter
-  python wardrobe_kit.py build wardrobe.json RESOURCES DATAPACK
+  python wardrobe_kit.py build wardrobe.json RESOURCES DATAPACK     (--mc 26.3, or --mc all for a pack that fits every version)
   python wardrobe_kit.py sheet out.png                        the clothes as a flat sheet with their real colours
   python wardrobe_kit.py menu wardrobe.json out.png           the menu's board, buttons and first look, drawn offline
   python wardrobe_kit.py figures out.png [--theme NAME]       figures drawn by the shader (needs EGL)
@@ -1039,15 +1039,15 @@ def data_pack(kit, spec=None) -> dict[str, str]:
     # --- numbers
     code_lines = []
     for i, part in enumerate(PARTS):
-        code_lines.append(f"scoreboard players set #c {ns} 0")
+        code_lines.append(f"scoreboard players set #code {ns} 0")
         for j, key in enumerate(CODE[part]):
             if j:
-                code_lines.append(op(f"#c {ns}", "*=", f"#16 {ns}"))
+                code_lines.append(op(f"#code {ns}", "*=", f"#16 {ns}"))
             if key:
-                code_lines.append(op(f"#c {ns}", "+=", f"@s {obj[key]}"))
-        code_lines.append(f"execute store result storage {ns}:v c.{part} int 1 run scoreboard players get #c {ns}")
+                code_lines.append(op(f"#code {ns}", "+=", f"@s {obj[key]}"))
+        code_lines.append(f"execute store result storage {ns}:v c.{part} int 1 run scoreboard players get #code {ns}")
         for b in (2, 1, 0):
-            code_lines += [op(f"#b {ns}", "=", f"#c {ns}"), op(f"#b {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v b.{part[0]}{b} int 1 run scoreboard players get #b {ns}", op(f"#c {ns}", "/=", f"#256 {ns}")]
+            code_lines += [op(f"#byte {ns}", "=", f"#code {ns}"), op(f"#byte {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v b.{part[0]}{b} int 1 run scoreboard players get #byte {ns}", op(f"#code {ns}", "/=", f"#256 {ns}")]
     fn("code", "# The look of @s as four numbers, for the clothes (storage v c) and in hex for the figure (v m).", *code_lines, f"function {ns}:hex with storage {ns}:v b")
     fn("hex", *(f"$data modify storage {ns}:v m.{p[0]}{b} set from storage {ns}:t h[$({p[0]}{b})]" for p in PARTS for b in range(3)))
     fn("wear", "# As a player: put the look on, for everybody to see.", f"tag @s add {ns}.on", f"function {ns}:code", f"function {ns}:dress with storage {ns}:v c")
@@ -1083,8 +1083,8 @@ def data_pack(kit, spec=None) -> dict[str, str]:
        f"execute unless data {store} e.slot run function {ns}:over/plain with {store} i", f"execute unless data {store} e.slot run return fail",
        f"data modify {store} w.k.\"minecraft:equippable\" set from {store} e",
        f"execute unless data {store} {old}.dyed_color run data modify {store} w.k.\"!minecraft:dyed_color\" set value {{}}", f"data modify {store} w.k.\"minecraft:dyed_color\" set from {store} {old}.dyed_color",
-       f"data remove {store} {old}", f"execute store result score #n {ns} run data get {store} i.components.{data}",
-       f"execute if score #n {ns} matches 0 run data modify {store} w.k.\"!minecraft:custom_data\" set value {{}}", f"execute unless score #n {ns} matches 0 run data modify {store} w.k.{data} set from {store} i.components.{data}",
+       f"data remove {store} {old}", f"execute store result score #count {ns} run data get {store} i.components.{data}",
+       f"execute if score #count {ns} matches 0 run data modify {store} w.k.\"!minecraft:custom_data\" set value {{}}", f"execute unless score #count {ns} matches 0 run data modify {store} w.k.{data} set from {store} i.components.{data}",
        f"function {ns}:over/set with {store} w")
     loose = ["weapon.offhand", "player.cursor", *(f"player.crafting.{i}" for i in range(4))]
     fn("over/watch", "# As a player: a dressed piece outside the armour slots? Every tick for players who wear over armour, so it is itself again before it can be put into a chest.",
@@ -1175,7 +1175,7 @@ def data_pack(kit, spec=None) -> dict[str, str]:
                 if key in CUTS:
                     picks.append(f"execute if score @s {obj[key]} matches {CUTS[key].index(name)} run data modify storage {ns}:v m.m{number} set value \"{mark}\"")
             if key and key not in CUTS:
-                picks += [f"scoreboard players operation #p {ns} = @s {obj[key]}", f"scoreboard players add #p {ns} {start}", f"execute store result storage {ns}:v p.n int 1 run scoreboard players get #p {ns}", f"function {ns}:mark with storage {ns}:v p"]
+                picks += [f"scoreboard players operation #piece {ns} = @s {obj[key]}", f"scoreboard players add #piece {ns} {start}", f"execute store result storage {ns}:v p.n int 1 run scoreboard players get #piece {ns}", f"function {ns}:mark with storage {ns}:v p"]
         rows += [button("empty", None) if a == "empty" else button(f"preset_{a}" if a in looks else f"sign_{a}", 61 + i, armour_tip if a == "armour" else pretty(a)) for i, a in enumerate(acts)]
         dialog = {"type": "minecraft:multi_action", "title": head, "columns": 8, "pause": False, "after_action": "none", "can_close_with_escape": True, "actions": rows}
         blank, page = ",".join(f'{m}:""' for m in marks), tab + ("_2" if turned else "")
@@ -1215,10 +1215,11 @@ def bare_skin() -> np.ndarray:
     return out
 
 
-def build(spec, resources, datapack=None, more=None) -> dict:
-    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack."""
+def build(spec, resources, datapack=None, more=None, mc=None) -> dict:
+    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack.
+    mc: versions of the resource pack, see core_shader_kit.versions(); None keeps those of the folder. The data pack is written for 1.21.11; pack_port.py translates it."""
     spec = _spec(spec or {})
-    manifest = csk.add("wardrobe_kit", features(spec, more), resources, standalone=True)
+    manifest = csk.add("wardrobe_kit", features(spec, more), resources, standalone=True, mc=mc)
     if datapack:
         write(datapack, data_pack(csk.Kit(manifest), spec), "wardrobe_kit")
     return manifest
@@ -1287,7 +1288,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("menu")
     p.add_argument("config"), p.add_argument("out")
     p = sub.add_parser("build")
-    p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?")
+    p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?"), p.add_argument("--mc", help="1.21.11, 26.3, 26.4 or all")
     p = sub.add_parser("sheet")
     p.add_argument("out")
     p = sub.add_parser("figures")
@@ -1302,7 +1303,7 @@ def main(argv=None) -> int:
         elif a.cmd == "build":
             from pathlib import Path
             spec = json.loads(Path(a.config).read_text(encoding="utf-8"))
-            build(spec, a.resources, a.datapack)
+            build(spec, a.resources, a.datapack, mc=a.mc)
             ns = _spec(spec)["namespace"]
             print(a.resources + (f"\n{a.datapack}: /reload, then /trigger {ns}.do set 9 opens the menu" if a.datapack else ""))
         elif a.cmd == "menu":

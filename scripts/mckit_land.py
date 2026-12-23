@@ -9,6 +9,7 @@ On in mckit.json with "land": true or {"radius": 2000, "wait": 5, "fight": 10, "
 """
 from __future__ import annotations
 
+import gzip
 import json
 import re
 import shutil
@@ -16,6 +17,8 @@ import struct
 import zlib
 from pathlib import Path
 
+import mckit_version
+import world_folders
 from mckit_project import Project, Stop, digest, slug
 
 LAND = "minecraft:overworld"
@@ -90,7 +93,7 @@ def properties_text(project: Project) -> list[str]:
 def ways(project: Project, T, begin: list[str], pack: list[str], join: str) -> list[str]:
     """The installation, step by step, for INSTALL. T(English, Vietnamese) chooses the language."""
     ns, number = project.ns, lambda items: [f"{i}. {s}" for i, s in enumerate(items, 1)]
-    if project.platform == "vanilla":
+    if project.platform == "vanilla" or world_folders.by_dimension(mckit_version.of(project)):      # everything in one world folder
         copy = T(f"Copy the folder `map/{ns}_spawn` into the server folder, next to `server.properties`.", f"Chép thư mục `map/{ns}_spawn` vào thư mục máy chủ, cạnh tệp `server.properties`.")
         own = T(f"Copy the folder `map/{ns}_spawn/dimensions` into your main world (usually `world`).", f"Chép thư mục `map/{ns}_spawn/dimensions` vào thế giới chính (thường là `world`).")
     else:
@@ -239,7 +242,7 @@ def move(project: Project, info: dict, path: str, body: bytes) -> bytes:
     elif name == "gate/watch.mcfunction":
         lines = [re.sub(r"^execute as @a\[", f"execute in {there} as @a[", x) for x in lines]
     elif name.startswith("map/go/"):                                    # a button of the menu is no way out of a fight
-        lines.insert(0, f"execute at @s unless dimension {there} if entity @s[gamemode=!creative,gamemode=!spectator] run return run function {ns}:land/back")
+        lines.insert(lines[0].endswith(":ui/close"), f"execute at @s unless dimension {there} if entity @s[gamemode=!creative,gamemode=!spectator] run return run function {ns}:land/back")
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -391,10 +394,22 @@ def map_biome(project: Project) -> str:
 
 
 def map_folder(project: Project, world: Path, mojang: bool = False) -> Path:
-    """Where the dimension of the map lies on disk. The Mojang server keeps it inside the main world. Paper gives every dimension a
-    world folder of its own beside it, WORLD_NAMESPACE_spawn, and does not look into the main world for it."""
-    inside = Path("dimensions") / project.ns / "spawn"
-    return world / inside if mojang else world.parent / f"{world.name}_{project.ns}_spawn" / inside
+    """Where the dimension of the map lies on disk. The Mojang server keeps it inside the main world, and since 26.1 Paper does too. Before,
+    Paper gave every dimension a world folder of its own beside it, WORLD_NAMESPACE_spawn, and did not look into the main world for it."""
+    return world.parent / world_folders.dimension(mckit_version.of(project), dimension(project), world.name, mojang)
+
+
+GEN_FILE = "data/minecraft/world_gen_settings.dat"
+
+
+def gen_settings(version: str) -> bytes:
+    """Since 26.1 Paper refuses to start when the folder of a dimension is there without this file. It reads the seed from it; how the
+    dimension looks stands in the data pack, so the one world the file has to name is only a plain one."""
+    import mc_versions
+    from map_builder import Byte, Long, nbt
+    known = mc_versions.release(version) or mc_versions.release(mc_versions.choose("new"))
+    plain = {"type": "minecraft:overworld", "generator": {"type": "minecraft:noise", "settings": "minecraft:overworld", "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"}}}
+    return gzip.compress(nbt({"DataVersion": known["data_version"], "data": {"seed": Long(0), "generate_structures": Byte(0), "bonus_chest": Byte(0), "dimensions": {"minecraft:overworld": plain}}}), mtime=0)
 
 
 def write_world(project: Project, world: Path) -> None:
@@ -404,6 +419,9 @@ def write_world(project: Project, world: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     for file in sorted((project.root / "build" / "map" / "region").glob("*.mca")):
         (target / file.name).write_bytes(dressed(file.read_bytes(), dimension(project)))
+    if world_folders.by_dimension(mckit_version.of(project)):
+        (target.parent / GEN_FILE).parent.mkdir(parents=True, exist_ok=True)
+        (target.parent / GEN_FILE).write_bytes(gen_settings(mckit_version.of(project)))
 
 
 def install_world(project: Project, folder: Path, want: str, fresh: bool, real: bool) -> str | None:
@@ -411,7 +429,7 @@ def install_world(project: Project, folder: Path, want: str, fresh: bool, real: 
     the land with everything that was built there stays. Returns a note for the user."""
     world, mark, note = folder / "world", folder / "world.txt", None
     before = mark.read_text() if mark.is_file() else ""
-    spot, beside = map_folder(project, world), folder / f"world_{project.ns}_spawn"
+    spot, beside = map_folder(project, world), folder / f"world_{project.ns}_spawn"      # beside: only servers up to 1.21.11 have it
 
     def aside() -> Path:
         kept = folder / "old-worlds"
@@ -420,7 +438,7 @@ def install_world(project: Project, folder: Path, want: str, fresh: bool, real: 
         target.mkdir()
         return target
     if world.exists() and (fresh or not before.startswith("land ")):
-        if real and any((world / "playerdata").glob("*.dat")):
+        if real and world_folders.visitors(world):
             raise Stop("Players have been in this server's old world, which has no survival land.", f"Ask the user. To begin with the land: rename the folder {world} and run this again. Nothing was changed.")
         target = aside()
         for old in (world, beside, folder / "world_nether", folder / "world_the_end"):

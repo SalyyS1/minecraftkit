@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from build_site import LICENSE_NOTE  # noqa: E402
 from cutscene_kit import build, tell, zipped  # noqa: E402
+from names_kit import plain_pack  # noqa: E402
 
 
 def main():
@@ -25,7 +26,7 @@ def main():
     for name in ("tour", "boss"):
         packs = build(HERE / f"{name}.json")
         for r in packs.report: tell(r)
-        files[f"{name}-datapack.zip"], files[f"{name}-resourcepack.zip"] = zipped(packs.data), zipped(packs.resources)
+        files[f"{name}-datapack.zip"], files[f"{name}-resourcepack.zip"] = map(zipped, plain_pack("cutscene", packs.spec.ns, packs.data, packs.resources, {f"{packs.spec.ns}_m": "clip"}))
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_bytes(zipped(files))
     print(a.out, f"{a.out.stat().st_size // 1024} KB")

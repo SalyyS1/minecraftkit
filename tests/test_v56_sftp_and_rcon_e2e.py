@@ -185,6 +185,7 @@ class V56RconSftpAndPresetsTests(unittest.TestCase):
         world_data = json.loads(resp_world["result"]["content"][0]["text"])
         self.assertEqual(world_data["stat_world_targets"]["level_dat"], "/world/level.dat")
         self.assertEqual(world_data["stat_world_targets"]["session_lock"], "/world/session.lock")
+        self.assertEqual(world_data["stat_world_targets"]["region_dir_since_26_1"], "/world/dimensions/minecraft/overworld/region")
         self.assertNotIn("UltraHiddenSftpPassword!", raw_world)
 
         raw_files = srv.handle_message(json.dumps({

@@ -1,6 +1,6 @@
 ---
 name: mc-mythic
-description: "Write, check and repair configs for the Mythic plugin family on Minecraft servers: MythicMobs mobs, bosses, skills (mechanics, targeters, triggers, conditions), drop tables, spawners; ModelEngine blueprints and animations; MythicCrucible and Nexo items, furniture, blocks; MMOItems items, types, tiers, sets, abilities, stations with MythicLib; MythicHUD, MythicRPG, MythicArmors, MythicEnchants, MythicDungeons; how their resource packs fit together, and what their console errors mean. Use for: make a boss for MythicMobs, my mob does not cast its skill, MythicMobs error in console, ModelEngine model not showing, custom sword with ability, custom furniture config. Vietnamese: làm boss MythicMobs, viết skill MythicMobs, config quái, quái không ra skill, lỗi MythicMobs, model ModelEngine không hiện, thêm vũ khí MMOItems, đồ nội thất Nexo, bảng rơi đồ, gộp resource pack."
+description: "MythicMobs, ModelEngine, MMOItems, Nexo files for Minecraft: quái không ra skill, config boss, bảng rơi đồ. Write, check and repair them, Crucible too: skills, drops, spawners, items with abilities, models that stay invisible, console errors."
 ---
 
 # Mythic Plugin Family

@@ -22,6 +22,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_details as d  # noqa: E402
+import map_builder as mb  # noqa: E402
 from map_builder import BLOCKS, Map, enclosed, fbm, grow, mix, rand, smooth, value_noise  # noqa: E402
 
 PRIORS = Path(__file__).resolve().parents[1] / "data" / "map-layout-priors.json"
@@ -91,6 +92,7 @@ class Plan:
     G: int = 60                                     # block height of level 0
     seed: int = 7
     yaw: int = 180                                  # 180 = players arrive looking north
+    keel: float = 0                                 # depth of a broad, lit underside for a small island; 0 = the long spikes of a large one
 
     # -- finding things
     def zone(self, role) -> Zone:
@@ -137,7 +139,7 @@ class Plan:
     def text(self) -> str:
         """The plan as Python source, for the head of a spawn.py that people edit."""
         n = lambda v: f"{v:g}" if isinstance(v, (int, float)) else json.dumps(v) if isinstance(v, str) else "(" + ", ".join(map(n, v)) + ("," if len(v) == 1 else "") + ")" if isinstance(v, tuple) else "[" + ", ".join(map(n, v)) + "]"
-        rows = [f'PLAN = Plan("{self.layout}", G={self.G}, seed={self.seed}, yaw={self.yaw}, border="{self.border}", margin={self.margin:g}, blend={self.blend:g},', "    zones=[         # name, role, x, z, half width, half depth, level above G"]
+        rows = [f'PLAN = Plan("{self.layout}", G={self.G}, seed={self.seed}, yaw={self.yaw}, border="{self.border}", margin={self.margin:g}, blend={self.blend:g},{f" keel={self.keel:g}," if self.keel else ""}', "    zones=[         # name, role, x, z, half width, half depth, level above G"]
         rows += [f"        Zone({n(q.name)}, {n(q.role)}, {q.x:g}, {q.z:g}, {q.rx:g}, {q.rz:g}, {q.level:g}, {n(q.look)}{', ' + n(q.shape) if q.shape != 'box' or q.high else ''}{f', {q.high}' if q.high else ''})," for q in self.zones]
         rows += ["    ],", "    routes=[        # name, [(x, z, level), ...], width"]
         rows += [f"        Route({n(r.name)}, {n(r.points)}, {r.width:g}{', ' + n(r.kind) if r.kind != 'road' else ''})," for r in self.routes]
@@ -316,7 +318,8 @@ def raise_ground(m, plan: Plan, site: Site, land: dict, snow=None):
     import map_carve as c
     G, rock = plan.G, d.strata(*zip(land["rock"], (5, 3, 2, 1.5, 1)))
     inside = site.edge > 0
-    under = d.hanging_rock(m, site.edge, G - 6, depth=46 if plan.margin > 6 else 34) if plan.border != "dome" else np.full(site.top.shape, float(G - 14))
+    import map_lively
+    under = map_lively.broad_rock(m, site.edge, G - 6, plan.keel) if plan.keel and plan.border != "dome" else d.hanging_rock(m, site.edge, G - 6, depth=46 if plan.margin > 6 else 34) if plan.border != "dome" else np.full(site.top.shape, float(G - 14))
     calm = site.built | site.water | (site.near < 3)
     c.raise_land(m, c.Land(np.where(inside, site.top, 1), under, inside, site.edge, G), [(cover(land), 1), (land["soil"], 3)], rock, shift=2.6, calm=calm, snow=snow)
     fall = site.top - np.stack([np.roll(site.top, s, ax) for ax in (0, 1) for s in (1, -1)]).min(0)
@@ -326,7 +329,9 @@ def raise_ground(m, plan: Plan, site: Site, land: dict, snow=None):
     for k in (1, 2):
         m.paint(y - k, z + m.z0, x + m.x0, land["soil"])
     if plan.border != "dome":
-        d.dress_cliffs(m, G - 6, lamps=4, plants=land["top"] in ("grass_block", "podzol"))
+        d.dress_cliffs(m, G - 6, lamps=0 if plan.keel else 4, plants=land["top"] in ("grass_block", "podzol"))
+        if plan.keel:
+            map_lively.lights_below(m, G - 6, site.edge > 5)
     fill_water(m, plan, site, land)
     z, x = np.nonzero(enclosed(~(m.a > 0).any(0)) & inside)                    # thin rock that got carved through
     for k in range(5):
@@ -414,6 +419,10 @@ def pave(m, plan: Plan, site: Site, land: dict):
     for r in plan.routes:
         if r.kind == "bridge":
             (x1, z1, l1), (x2, z2, l2) = r.points[0], r.points[-1]
+            if land.get("pier") == "boards" and r.name == "pier" and x1 == x2 and l1 == l2:      # a jetty: boards on posts, open to the water on both sides
+                half = int(r.width // 2)
+                d.dock(m, round(x1) - half, round(min(z1, z2)), round(x1) + half, round(max(z1, z2)), plan.G + round(l1), land["wood"], rail=False, every=6)
+                continue
             stone_deck = r.width > 3 or land.get("bridges") == "stone"
             w = land["wood"]
             d.bridge(m, (x1, plan.G + l1 + 1, z1), (x2, plan.G + l2 + 1, z2), r.width, rise=1 if r.width > 3 else 0 if l1 == l2 else .4, deck=a if stone_deck else d.fam(w), slab=(d.fam(trim, "slab") if stone_deck else f"{w}_slab"),
@@ -426,6 +435,162 @@ def pave(m, plan: Plan, site: Site, land: dict):
             level = site.top if end is None else np.full(site.top.shape, plan.G + end[2])
             hit = here[z, x] & (np.abs(y - level[z, x]) < 4)
             m.a[y[hit], z[hit], x[hit]] = 0
+
+
+def off_bridges(plan: Plan, m, gap=4) -> np.ndarray:
+    """Free ground that lies under or beside no bridge: a tree that grows there stands in the way of whoever walks above."""
+    far = np.full(m.gx.shape, True)
+    for r in plan.routes:
+        if r.kind == "bridge":
+            far &= away(r.form, m.gx, m.gz) > gap
+    return far
+
+
+def close_holes(m, land: dict) -> int:
+    """Fills columns without ground that lie in the middle of land, up to the lowest of their neighbours. Returns how many."""
+    top, count = m.surface(), 0
+    for z, x in np.argwhere(m.holes()).tolist():
+        beside = [int(top[z + dz, x + dx]) for dz in (-1, 0, 1) for dx in (-1, 0, 1) if top[z + dz, x + dx] > 0]
+        if beside:
+            high = min(beside)
+            m.a[max(0, high - 7):high - 1, z, x], m.a[high - 1, z, x] = m.id(land["rock"][0]), m.id(land["top"])
+            count += 1
+    return count
+
+
+def clear_bridges(m, plan: Plan) -> None:
+    """Takes away boughs that reach over the deck of a bridge. Run it after the trees."""
+    plants = [i for i, n in enumerate(m.palette) if re.search(r"_(leaves|log|wood|sapling)$|vine", n.partition("[")[0])]
+    for r in plan.routes:
+        if r.kind != "bridge":
+            continue
+        dist, level = along(r.points, m.gx, m.gz)
+        for z, x in np.argwhere(dist <= r.width / 2).tolist():
+            low = plan.G + int(level[z, x]) + 1
+            column = m.a[low:low + 5, z, x]
+            column[np.isin(column, plants)] = 0
+
+
+# ================================================================== out of the water
+SWIM = 18                       # nobody swims further than this to a place where he can climb out
+
+
+def swimmers(m, start) -> tuple[np.ndarray, np.ndarray]:
+    """(cells [y, z, x] at the surface of water, blocks from each to the next place where a swimmer gets out; 9999 = nowhere).
+
+    A swimmer climbs onto a block that is as high as the water, not onto one above it, and he climbs ladders. A place counts only
+    when one can walk on from there to `start`, up and down without a drop."""
+    names = [s.partition("[")[0] for s in m.palette]
+    wet = np.array([n in mb.WET for n in names])[m.a]
+    free = np.array([i == 0 or bool(mb._PLANTS.search(n)) for i, n in enumerate(names)])[m.a]
+    top = np.zeros_like(wet)
+    top[:-1] = wet[:-1] & free[1:] & ~wet[1:]
+    home = m.reach(start, 1, 1, swim=False)
+    out = np.zeros_like(wet)
+    for axis, step in ((1, 1), (1, -1), (2, 1), (2, -1)):                      # dry ground beside the cell, on its own height or right above the block beside it
+        side = np.roll(home, step, axis)
+        out |= side
+        out[:-1] |= side[1:]
+    far = np.where(top & out, 0, 9999)
+    for y in np.nonzero(top.any((1, 2)))[0].tolist():
+        spread(top[y], far[y], far[y] == 0)
+    return top, far
+
+
+def spread(top, far, here, most=9999) -> None:
+    """Writes into far (blocks, one layer) how far each cell of the water is from the cells `here`, where that is less than before."""
+    n = 0
+    while here.any() and n < most:
+        n += 1
+        here = grow(here, 1) & top & (far > n)
+        far[here] = n
+
+
+def ways_out(m, plan: Plan, site: Site, land: dict, most=60) -> int:
+    """Whoever falls into the water gets out again: steps into the water where the bank is low, else a ladder, with an opened railing and a
+    lantern on both sides, until no swimmer is further than SWIM blocks from one. Run it after the trees. Returns how many were built."""
+    spawn = plan.at("arrival")
+    top, far = swimmers(m, spawn)
+    home, trim, count = m.reach(spawn, 1, 1, swim=False), land["trim"], 0
+    names = np.array([s.partition("[")[0] for s in m.palette])
+    rail = {i for i, n in enumerate(names) if n.endswith(("_wall", "_fence", "lantern", "_carpet", "torch")) or n == "snow"}
+    air = lambda y, z, x: m.a[y, z, x] == 0 or bool(mb._PLANTS.search(m.palette[m.a[y, z, x]].partition("[")[0]))
+    open_ = lambda y, z, x: air(y, z, x) or int(m.a[y, z, x]) in rail
+    beside = np.zeros_like(top)
+    for axis, step in ((1, 1), (1, -1), (2, 1), (2, -1)):
+        beside |= np.roll(~top, step, axis)
+    choices = []                                                              # (y, z, x of the water, feet level above, step to the bank z and x, does the way go on straight ahead, do people walk there)
+    for y, z, x in np.argwhere(top & beside).tolist():
+        for dz, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            ez, ex, iz, ix = z + dz, x + dx, z + 2 * dz, x + 2 * dx
+            if not (0 <= iz < m.d and 0 <= ix < m.w) or top[y, ez, ex]:
+                continue
+            for f in range(y + 2, min(y + 9, m.h - 3)):
+                if not (home[f, iz, ix] or home[f, ez, ex]) or m.rooms[f, ez, ex]:
+                    continue
+                floor = names[m.a[f - 1, ez, ex]]
+                if floor != "air" and not floor.endswith(("_fence", "_wall", "_leaves")) and open_(f, ez, ex) and open_(f + 1, ez, ex) and all(air(h, z, x) for h in range(y + 1, f + 2)):
+                    choices.append((y, z, x, f, dz, dx, bool(home[f, iz, ix]), bool(site.built[iz, ix]) or not site.built[ez, ex] and floor == names[m.a[f - 1, iz, ix]] and site.water[ez, ex]))
+                break
+    at, near = np.array([c[:3] for c in choices]).reshape(-1, 3), None
+    liked = np.array([(1.6 if c[7] else 1) * (1 - .06 * (c[3] - c[0])) for c in choices])      # where people walk, and where it is low
+    left = np.ones(len(choices), bool)
+    while left.any() and count < most:
+        if near is None:                                                      # how many lost swimmers each place would help
+            lost, near = np.argwhere(top & (far > SWIM)), np.zeros(len(choices))
+            for k in range(0, len(choices), 400):
+                part = at[k:k + 400]
+                near[k:k + 400] = ((part[:, None, 0] == lost[None, :, 0]) & (np.abs(part[:, None, 1:] - lost[None, :, 1:]).sum(-1) < SWIM)).sum(1)
+        best = int((near * liked * left).argmax())
+        if near[best] * left[best] < 6:
+            break
+        chosen = choices[best]
+        y, z, x = chosen[:3]                                                  # from here on the water around it is near a way out
+        grown, here = far[y].copy(), np.zeros(top[y].shape, bool)
+        grown[z, x], here[z, x] = 0, True
+        spread(top[y], grown, here, SWIM)
+        left &= np.abs(at - at[best]).sum(1) > 4
+        if ((far[y] > SWIM) & (grown <= SWIM) & top[y]).sum() > 5:                    # else a wall between two pools: near, but no help
+            climb_out(m, chosen, trim, land, open_, top)
+            far[y], count, near = grown, count + 1, None
+    return count
+
+
+def climb_out(m, choice, trim, land, open_, top) -> None:
+    """One way out of the water, see ways_out."""
+    y, z, x, f, dz, dx, inward, _ = choice
+    look = {(0, 1): "east", (0, -1): "west", (1, 0): "south", (-1, 0): "north"}[(dz, dx)]
+    away_ = {"east": "west", "west": "east", "south": "north", "north": "south"}[look]
+    put = lambda h, cz, cx, block: m.set(cx + m.x0, h, cz + m.z0, block)
+    high, stone = f - 1 - y, land["floor"][0]
+    room = lambda cz, cx: 0 <= cz < m.d and 0 <= cx < m.w and top[y, cz, cx] and all(m.a[h, cz, cx] == 0 for h in range(y + 1, f + 2))
+    wide = [s for s in (-1, 0, 1) if all(room(z + s * dx - k * dz, x + s * dz - k * dx) for k in range(high)) and m.is_solid(x + s * dz + dx + m.x0, f - 1, z + s * dx + dz + m.z0) and open_(f, z + s * dx + dz, x + s * dz + dx)] if high < 3 else []
+    if wide == [-1, 0, 1]:
+        for s in wide:
+            cz, cx = z + s * dx, x + s * dz
+            for k in range(high):                                             # from the bank down to the water, one step for each block of height
+                step = f - 2 - k
+                put(step, cz - k * dz, cx - k * dx, d.fam(trim, "stairs") + f"[facing={look}]")
+                for h in range(step - 1, max(0, step - 9), -1):               # carried by the bed
+                    if m.name(cx - k * dx + m.x0, h, cz - k * dz + m.z0) not in ("air", *mb.WET):
+                        break
+                    put(h, cz - k * dz, cx - k * dx, stone)
+            for h in (f, f + 1):
+                put(h, cz + dz, cx + dx, "air")
+    else:
+        for h in range(y - 1, f):
+            if h < f - 1 and not m.is_solid(x + dx + m.x0, h, z + dz + m.z0) or not mb.is_full(m.name(x + dx + m.x0, h, z + dz + m.z0)):
+                put(h, z + dz, x + dx, stone)                                 # something to lean on, also under a bridge
+            wet = m.name(x + m.x0, h, z + m.z0) in mb.WET
+            if h >= y or wet:
+                put(h, z, x, f"ladder[facing={away_}{',waterlogged=true' if wet else ''}]")
+        for h in (f, f + 1):
+            put(h, z + dz, x + dx, "air")
+    side = 2 if wide == [-1, 0, 1] else 1
+    for s in (-side, side) if inward else ():                                 # two lights, so that it is seen from the water; on a narrow ledge they would stand in the way
+        cz, cx = z + s * dx + dz, x + s * dz + dx
+        if 0 <= cz < m.d and 0 <= cx < m.w and m.is_solid(cx + m.x0, f - 1, cz + m.z0) and open_(f, cz, cx) and open_(f + 1, cz, cx):
+            put(f, cz, cx, d.fam(trim, "wall")), put(f + 1, cz, cx, "lantern")
 
 
 def beds(plan: Plan, gap=10) -> list:
@@ -938,6 +1103,48 @@ def plaza(rng, s):
         margin=11, blend=6)
 
 
+def yard(rng, s):
+    """The small map of a wish such as "map nhỏ": everything a spawn needs on less than half of the ground."""
+    left, right = ("east", "west") if s > 0 else ("west", "east")
+    return Plan("yard", [
+        Zone("arrival", "arrival", 0, 32, 6, 6, 3, "north", "round"),
+        Zone("yard", "plaza", 0, 4, 11, 10, 0, "south", "round"),
+        Zone("landmark", "landmark", 0, -25, 13, 13, 4, "south", "round"),
+        Zone("shop", "shop", -20 * s, 3, 6.5, 8, 0, left),
+        Zone("inn", "inn", 20 * s, 1, 6.5, 8, 0, right),
+        Zone("gates", "portals", 17 * s, 23, 9, 6, 0, "south"),
+    ], [
+        Route("steps", [(0, 32, 3), (0, 27, 3), (0, 20, 0), (0, 13, 0)], 6),
+        Route("stairs", [(0, -4, 0), (0, -6, 0), (0, -11.5, 4), (0, -16, 4)], 6),
+        Route("shop path", [(-9 * s, 3, 0), (-15 * s, 3, 0)], 4),
+        Route("inn path", [(9 * s, 1, 0), (15 * s, 1, 0)], 4),
+        Route("gate path", [(5 * s, 10, 0), (10 * s, 19, 0)], 4),
+    ], rocks=[(("round", 22 * s, -22, 9, 10), 28), (("round", -20 * s, -27, 8, 9), 13), (("round", -21 * s, 23, 10, 9), 9)],
+        spots={"portal": [(13 * s, 21, "south"), (21 * s, 21, "south")], "npc": [(5, 9, "south")], "board": [(-5 * s, 32, left)], "stall": [(-7, -3, "east"), (7, -4, "west")], "bench": [(-8, 3, "east"), (8, 5, "west")], "crate": [(-5, 10, "north")], "gate": []},
+        margin=7, blend=4, keel=14)
+
+
+def cove(rng, s):
+    """The small map with water: a pier across a little bay with a boat in it, shop and inn on the quay, the landmark on the headland beside them."""
+    left, right = ("east", "west") if s > 0 else ("west", "east")
+    return Plan("cove", [
+        Zone("arrival", "arrival", 0, 37, 5, 5, 0, "north"),
+        Zone("quay", "plaza", -3 * s, -1, 24, 6, 0),
+        Zone("landmark", "landmark", 17 * s, -27, 12, 12, 7, "south", "round"),
+        Zone("shop", "shop", -22 * s, -14, 8, 6.5, 0, "south"),
+        Zone("inn", "inn", -4 * s, -14, 8, 6.5, 0, "south"),
+        Zone("gates", "portals", 30 * s, 19, 6, 9, 1, right),
+    ], [
+        Route("pier", [(0, 33, 0), (0, 3, 0)], 5, "bridge"),
+        Route("stairs", [(12 * s, -5, 0), (12.5 * s, -7.5, 0), (15 * s, -16, 7), (15.5 * s, -19, 7)], 5),
+        Route("gate path", [(18 * s, 2, 0), (26 * s, 4, 0), (29 * s, 12, 1)], 4),
+    ], rocks=[(("round", 33 * s, -30, 8, 11), 14), (("round", 14 * s, -43, 15, 6), 13), (("round", -14 * s, -31, 17, 8), 17), (("round", -36 * s, -8, 7, 11), 13)],
+        water=[(("round", -4 * s, 18, 25, 16), -2, 6)],
+        spots={"portal": [(28 * s, 15, right), (28 * s, 23, right)], "npc": [(5, 1, "south")], "board": [(-4, 39, "east")], "stall": [(-13 * s, -4, "south"), (20 * s, -2, "south")], "bench": [(-8 * s, 3, "south"), (12 * s, 3, "south")], "crate": [(-24 * s, 1, "south")], "gate": [],
+               "ship": [(-14 * s, 15, "south")], "boat": [(10 * s, 13, "west"), (9 * s, 24, "south")]},
+        margin=7, blend=3, keel=15)
+
+
 LAYOUTS = {                     # function, one line that helps to choose
     "plaza": (plaza, "round square in the middle, buildings on three sides, landmark behind it: easy to find one's way"),
     "street": (street, "a bent lane of houses that ends at the landmark, with an alley down to the gates and one up to a court"),
@@ -949,7 +1156,10 @@ LAYOUTS = {                     # function, one line that helps to choose
     "canyon": (canyon, "a river between two walls of rock, ledges with houses, a rope bridge overhead, the landmark at the end"),
     "courtyard": (courtyard, "a walled compound: court, stairs, inner court, stairs, landmark; strict and symmetrical"),
     "islets": (islets, "one hub and six islands at different heights, joined by bridges"),
+    "yard": (yard, "the small one: a round yard with shop, inn and gates, the landmark right behind it; less than half of the usual ground"),
+    "cove": (cove, "the small one with water: a pier over a little bay, shop and inn on the quay below the landmark"),
 }
+SMALL = ("yard", "cove")
 
 
 def make(layout: str, seed: int = 0, mountain: bool = False, closed: bool = False, village: bool = False, market: bool = False) -> Plan:
@@ -967,7 +1177,7 @@ def make(layout: str, seed: int = 0, mountain: bool = False, closed: bool = Fals
     plan.rocks = [(f, round(h * rng.uniform(.85, 1.2))) for f, h in plan.rocks]
     if mountain:
         far = min(q.z - q.rz for q in plan.zones)
-        plan.rocks += [(("lane", [(-44, far - 6), (-16, far - 15), (14, far - 17), (42, far - 7)], 15), 54)]
+        plan.rocks += [(("lane", [(-24, far - 3), (0, far - 9), (22, far - 4)], 9), 40)] if layout in SMALL else [(("lane", [(-44, far - 6), (-16, far - 15), (14, far - 17), (42, far - 7)], 15), 54)]
     if village and layout == "plaza":
         s = 1 if seed % 2 == 0 else -1
         plan.zones.append(Zone("farmhouse", "house", 28 * s, -25, 8, 6.5, 5, "south"))
@@ -1066,6 +1276,28 @@ def add_place(plan: Plan, name: str, role: str, rx: float, rz: float, shape="box
         plan.zones.pop(), plan.routes.pop()
         plan.rocks = rocks
     return None
+
+
+def greeter(plan: Plan) -> tuple | None:
+    """Where somebody can stand beside the arrival: in the first view, some steps ahead, on neither way nor thing. (x, z, look), None when there is no room.
+    Whoever plays on a phone has no key and no command for the menu: he has to have somebody to touch."""
+    a = plan.zone("arrival")
+    ahead = math.radians(plan.yaw)
+    fx, fz = -math.sin(ahead), math.cos(ahead)
+    others = [v for k, group in plan.spots.items() for i, v in enumerate(group) if not (k == "npc" and i == 0)]
+    look = min(d.DIRS, key=lambda k: math.hypot(d.DIRS[k][0] + fx, d.DIRS[k][1] + fz))      # he looks at whoever arrives
+    found = []
+    for f in (4, 5, 6, 3, 7, 2):
+        for u in (3, -3, 4, -4, 5, -5):
+            x, z = round(a.x + fx * f - fz * u), round(a.z + fz * f + fx * u)
+            here, spot = (np.float64(x), np.float64(z)), (np.array([float(x)]), np.array([float(z)]))
+            if any(wide / 2 - 1.5 < abs(x - gx) < wide / 2 + 3.5 and abs(z - gz) < 3.5 for gx, gz, wide in plan.spots.get("gate", [])):
+                continue                                                       # in a post of the gate
+            kerb = any(r.kind == "road" and away(r.form, *here) <= 1 and along(r.points, *spot)[1][0] == a.level for r in plan.routes)      # the paved block beside a level road
+            if (away(a.form, *here) <= -.3 or kerb) and all(away(r.form, *here) > (1.2 if r.kind == "bridge" else .4) for r in plan.routes) and all(math.hypot(x - v[0], z - v[1]) >= 4 for v in others):
+                found.append((x, z, look, abs(u) / f))
+    seen = [v for v in found if v[3] <= 1.01]                                  # nearer to the middle than 45 degrees: he is in the picture
+    return min(seen or found, key=lambda v: v[3] > 1.01 and v[3])[:3] if found else None
 
 
 def free_places(plan: Plan, count: int, gap=8) -> list:

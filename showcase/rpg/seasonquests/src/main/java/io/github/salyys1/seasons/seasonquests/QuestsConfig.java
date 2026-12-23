@@ -26,10 +26,10 @@ public record QuestsConfig(
         ConfigReader arenaRoot = new ConfigReader("arena.yml", arena);
         Map<String, NpcSpec> npcSpecs = NpcSpec.readAll(npcRoot);
         QuestsConfig result = new QuestsConfig(
-                root.text("language"),
-                root.integer("autosave-seconds", 5, 3600) * 20,
+                root.readText("language"),
+                root.readInt("autosave-seconds", 5, 3600) * 20,
                 zone(root),
-                root.number("place-radius", 1, 64),
+                root.readDouble("place-radius", 1, 64),
                 npcSpecs,
                 QuestBook.read(questRoot, npcSpecs.keySet()),
                 ArenaConfig.read(arenaRoot));
@@ -39,7 +39,7 @@ public record QuestsConfig(
 
     private static ZoneId zone(ConfigReader root) {
         try {
-            return ZoneId.of(root.text("time-zone"));
+            return ZoneId.of(root.readText("time-zone"));
         } catch (DateTimeException unknown) {
             root.reject("time-zone", "must be a time zone such as UTC or Asia/Ho_Chi_Minh");
             return ZoneOffset.UTC;

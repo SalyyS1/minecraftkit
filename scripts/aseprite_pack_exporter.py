@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import aseprite_cli
+import mc_versions
 from aseprite_sheet_animation import SheetData, build_animation, load_sheet_json
 from pack_texture_validator import read_png_info
 
@@ -37,13 +38,13 @@ EQUIPMENT_LAYER_TYPES = frozenset({
     "donkey_saddle", "mule_saddle", "skeleton_horse_saddle", "zombie_horse_saddle",
 })
 TRIM_LAYER_TYPES = ("humanoid", "humanoid_leggings")
-TRIM_PALETTE_FORMAT = 97  # 26.3: trims/entity textures carry {"palette": {"base_palette": "trim_base"}}
+TRIM_PALETTE_FORMAT = mc_versions.release("26.3")["resource"][0]  # 97: trims/entity textures carry {"palette": {"base_palette": "trim_base"}}
 # Before 26.3 the trim textures are listed in the armor_trims atlas. Atlas sources from every active
 # pack are combined (minecraft.wiki "Atlas"), so a pack adds one paletted_permutations source.
 # The palette key and the 16 permutations below are identical in the vanilla
 # assets/minecraft/atlases/armor_trims.json of 1.21.11, 26.1 and 26.2 (misode/mcmeta *-assets tags),
 # so only those release formats are accepted; other formats are refused rather than guessed.
-TRIM_ATLAS_FORMATS = {75: "1.21.11", 84: "26.1.x", 88: "26.2"}
+TRIM_ATLAS_FORMATS = {mc_versions.release(v)["resource"][0]: name for v, name in (("1.21.11", "1.21.11"), ("26.1", "26.1.x"), ("26.2", "26.2"))}
 TRIM_ATLAS_REL = "assets/minecraft/atlases/armor_trims.json"
 TRIM_ATLAS_PALETTE_KEY = "minecraft:trims/color_palettes/trim_palette"
 TRIM_ATLAS_PERMUTATIONS = {
@@ -81,7 +82,9 @@ def _check_id(namespace: str, path: str) -> None:
 
 
 def resolve_pack_format(mc_version: str) -> tuple[int, int | None]:
-    """Resolve a release id (e.g. '26.3') or numeric format ('97', '97.1') using the kit's verified table."""
+    """Resolve a release id (e.g. '26.3') or numeric format ('97', '97.1') using data/versions.json."""
+    if mc_version.strip() in mc_versions.releases():
+        return tuple(mc_versions.release(mc_version.strip())["resource"])
     import mcp_server  # local import: mcp_server imports this module's MCP glue
 
     return mcp_server._resolve_pack_format(mc_version, pack_type="resource", dynamic_caps={})

@@ -59,11 +59,11 @@
     },
     "poster": "media/model/alchemist.jpg",
     "download": "models/alchemist.bbmodel",
-    "clip": "work",
+    "clip": "brew",
     "clips": {
-     "work": {
-      "en": "Work",
-      "vi": "Làm việc"
+     "brew": {
+      "en": "Brewing",
+      "vi": "Pha thuốc"
      },
      "idle": {
       "en": "Idle",
@@ -122,7 +122,7 @@
       "en": "Shoot",
       "vi": "Bắn"
      },
-     "draw_hold": {
+     "aim": {
       "en": "Hold",
       "vi": "Giữ dây"
      },
@@ -138,7 +138,7 @@
      10
     ],
     "zoom": 0.85,
-    "frame": "draw_hold"
+    "frame": "aim"
    },
    {
     "file": "models/cinematic_lantern.bbmodel",
@@ -175,8 +175,8 @@
   {
    "file": "media/model/cinematic_lantern.jpg",
    "alt": {
-    "en": "The last lantern: 587 cubes, 172 bones, 18 seconds",
-    "vi": "Ngọn đèn cuối cùng: 587 khối, 172 xương, dài 18 giây"
+    "en": "The last lantern: 591 cubes, 120 bones, 18 seconds",
+    "vi": "Ngọn đèn cuối cùng: 591 khối, 120 xương, dài 18 giây"
    }
   },
   {

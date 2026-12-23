@@ -251,8 +251,8 @@ def data_pack():
     # a boss attack made of three of them
     slam = "seasons_fx_slam"
     function("world/boss_slam", [f"kill @e[type=text_display,tag={slam}]", "execute at @s rotated ~ 0 positioned ^ ^0.03 ^7 run " + KIT.world("circle", "#E8613A", 5, at="~ ~ ~", tag=slam)[0],
-                                 "schedule function seasons:fx/world/boss_slam_2 3t"], "World")
-    function("world/boss_slam_2", [f"data merge entity @n[type=text_display,tag={slam}] {{start_interpolation:0,interpolation_duration:35,text_opacity:-1}}",
+                                 "schedule function seasons:fx/world/boss_slam_fade 3t"], "World")
+    function("world/boss_slam_fade", [f"data merge entity @n[type=text_display,tag={slam}] {{start_interpolation:0,interpolation_duration:35,text_opacity:-1}}",
                                    "schedule function seasons:fx/world/boss_slam_3 36t"])
     function("world/boss_slam_3", [f"execute at @e[type=text_display,tag={slam}] run " + KIT.world("shockwave", "#D9BE94", 8, at="~ ~ ~", tag=slam + "_wave")[0],
                                    f"execute at @e[type=text_display,tag={slam}] run particle minecraft:block{{block_state:\"minecraft:deepslate_tiles\"}} ~ ~0.3 ~ 1.8 0.2 1.8 0.1 160",
@@ -268,16 +268,16 @@ def data_pack():
         data = f'item_model="seasons:fx_{name}",item_name={snbt({"text": ITEM_NAMES[name], "color": "#F2B134"})},lore=[{snbt({"text": "effect: " + effect, "color": "gray", "italic": False})}]'
         data += f",custom_model_data={{colors:[{0 if name == 'spirit_mask' else ITEM_COLORS[name]}]}}"
         function(f"item/{name}", [f"give @s minecraft:{base}[{data}]"], "Item")
-    out["data/seasons/function/fx/item/dissolve_at.mcfunction"] = (
+    out["data/seasons/function/fx/item/dissolve/color.mcfunction"] = (
         "# with {color: red * 65536 + green * 256 + blue}. Red is the progress, green and blue tint the burning edge.\n"
         '$item modify entity @s weapon.mainhand {function:"minecraft:set_custom_model_data",colors:{values:[$(color)],mode:"replace_all"}}\n')
     steps = 24
     function("item/dissolve", ["# Dissolves the Spirit Mask in your main hand.", "tag @s add seasons_fx_dissolve"]
-             + [f"schedule function seasons:fx/item/dissolve_{i} {1 + i * 2}t append" for i in range(steps + 1)], "Item")
+             + [f"schedule function seasons:fx/item/dissolve/{i + 1} {1 + i * 2}t append" for i in range(steps + 1)], "Item")
     for i in range(steps + 1):
         color = (round(255 * i / steps) << 16) | (0x9B << 8) | 0xE0 if i < steps else 0
-        lines = [f"execute as @a[tag=seasons_fx_dissolve] run function seasons:fx/item/dissolve_at {{color:{color}}}"]
-        function(f"item/dissolve_{i}", lines + (["tag @a remove seasons_fx_dissolve"] if i == steps else []))
+        lines = [f"execute as @a[tag=seasons_fx_dissolve] run function seasons:fx/item/dissolve/color {{color:{color}}}"]
+        function(f"item/dissolve/{i + 1}", lines + (["tag @a remove seasons_fx_dissolve"] if i == steps else []))
     made = suits()
     for path, data in made.dat.items():
         if path.startswith("data/") and "/function/" in path:
@@ -300,15 +300,15 @@ def data_pack():
         {"gauge": "boss", "source": "score:seasons_fx.boss", "max": 100, "ghost": 0.05, "channel": "bossbar0"},
         {"id": "boss_name", "text": "Rowan, Keeper of Embers", "slot": "boss_name", "tint": "autumn", "effect": "fire", "channel": "bossbar0"}]}
     out.update(kit.live_hud(KIT, hud) | {"pack.mcmeta": out["pack.mcmeta"]})
-    function("hud/on", ["scoreboard objectives add seasons_fx.t dummy", "scoreboard players set @s seasons_fx.t 0", "scoreboard players set @s seasons_fx.petals 1250", "tag @s add seasons_fx_demo",
+    function("hud/on", ["scoreboard objectives add seasons_fx.time dummy", "scoreboard players set @s seasons_fx.time 0", "scoreboard players set @s seasons_fx.petals 1250", "tag @s add seasons_fx_demo",
                         "function seasons_fx:hud/show", "schedule function seasons:fx/hud/tick 1t replace"], "HUD")
     function("hud/off", ["tag @s remove seasons_fx_demo", "function seasons_fx:hud/hide"], "HUD")
     function("hud/tick", ["# Demo values, 0 to 100. On your server these scores come from your own functions.", "execute as @a[tag=seasons_fx_demo] run function seasons:fx/hud/step",
                           "execute if entity @a[tag=seasons_fx_demo] run schedule function seasons:fx/hud/tick 2t replace"])
-    function("hud/step", ["scoreboard players add @s seasons_fx.t 1", "execute if score @s seasons_fx.t matches 201.. run scoreboard players set @s seasons_fx.t 0", "scoreboard objectives add seasons_fx.k dummy", "scoreboard players set #2 seasons_fx.k 2",
-                          "scoreboard players set #100 seasons_fx.k 100", "scoreboard players operation @s seasons_fx.k = @s seasons_fx.t", "scoreboard players operation @s seasons_fx.k /= #2 seasons_fx.k",
-                          *[f"scoreboard players operation @s seasons_fx.{o} = @s seasons_fx.k" for o in ("mana", "dash")], "scoreboard players operation @s seasons_fx.burst = @s seasons_fx.t", "scoreboard players operation @s seasons_fx.burst %= #100 seasons_fx.k",
-                          *[l for o in ("hp", "boss") for l in (f"scoreboard players set @s seasons_fx.{o} 100", f"scoreboard players operation @s seasons_fx.{o} -= @s seasons_fx.k")], "scoreboard players add @s seasons_fx.petals 1"])
+    function("hud/step", ["scoreboard players add @s seasons_fx.time 1", "execute if score @s seasons_fx.time matches 201.. run scoreboard players set @s seasons_fx.time 0", "scoreboard objectives add seasons_fx.value dummy", "scoreboard players set #2 seasons_fx.value 2",
+                          "scoreboard players set #100 seasons_fx.value 100", "scoreboard players operation @s seasons_fx.value = @s seasons_fx.time", "scoreboard players operation @s seasons_fx.value /= #2 seasons_fx.value",
+                          *[f"scoreboard players operation @s seasons_fx.{o} = @s seasons_fx.value" for o in ("mana", "dash")], "scoreboard players operation @s seasons_fx.burst = @s seasons_fx.time", "scoreboard players operation @s seasons_fx.burst %= #100 seasons_fx.value",
+                          *[l for o in ("hp", "boss") for l in (f"scoreboard players set @s seasons_fx.{o} 100", f"scoreboard players operation @s seasons_fx.{o} -= @s seasons_fx.value")], "scoreboard players add @s seasons_fx.petals 1"])
 
     # --- arena with moods. The biomes carry the signal, /fillbiome changes it while the server runs.
     blocks, size = arena()
@@ -347,17 +347,17 @@ def data_pack():
     steps += [(n, 70 if n in ("world/portal", "world/runes", "world/boss_slam") else 46) for n in menu["World"]]
     steps += [(f"item/{n}", 28) for n in art.ITEMS] + [(f"armor/{n}", 30) for n in SUITS] + [(f"glow/{n}", 24) for n in kit.GLOW_TEAMS]
     steps += [(f"sky/{n}", 44) for n in ("aurora", "void", "off")] + [(f"mood/{n}", 40) for n in kit.MOODS]
-    function("selftest", ["# Use a test world and an empty inventory. Film it and follow SELFTEST.md.", "tag @s add seasons_fx_test", "function seasons:fx/arena", "schedule function seasons:fx/selftest_1 6s replace"], "Test")
-    function("selftest_clear", [f"kill @e[type=text_display,tag=seasons_fx_{n}]" for n in (*kit.WORLD, "slam", "slam_wave")])
+    function("selftest", ["# Use a test world and an empty inventory. Film it and follow SELFTEST.md.", "tag @s add seasons_fx_test", "function seasons:fx/arena", "schedule function seasons:fx/selftest/1 6s replace"], "Test")
+    function("selftest/clear", [f"kill @e[type=text_display,tag=seasons_fx_{n}]" for n in (*kit.WORLD, "slam", "slam_wave")])
     for i, (name, stay_) in enumerate(steps, 1):
         label = snbt({"text": f"{i}/{len(steps)}  {name}", "color": "white"})
-        lines = [f"execute as {who} run title @s clear", "function seasons:fx/selftest_clear", f"execute as {who} run " + (f"tellraw @s {label}" if name.startswith("hud") else f"title @s actionbar {label}")]
+        lines = [f"execute as {who} run title @s clear", "function seasons:fx/selftest/clear", f"execute as {who} run " + (f"tellraw @s {label}" if name.startswith("hud") else f"title @s actionbar {label}")]
         lines.append(f"execute as {who} run item replace entity @s weapon.mainhand with {held_item(name.split('/')[1])}" if name.startswith("item/") else f"execute as {who} at @s run function seasons:fx/{name}")
         if name == "armor/spring":
             lines.append(f"item replace entity {who} weapon.mainhand with minecraft:air")
-        lines.append(f"schedule function seasons:fx/selftest_{i + 1} {stay_}t replace")
-        function(f"selftest_{i}", lines)
-    function(f"selftest_{len(steps) + 1}", ["function seasons:fx/selftest_clear", f"tellraw {who} " + snbt({"text": "Self-test finished. Please add your graphics card, driver version, game version and mods to the report.", "color": "green"}),
+        lines.append(f"schedule function seasons:fx/selftest/{i + 1} {stay_}t replace")
+        function(f"selftest/{i}", lines)
+    function(f"selftest/{len(steps) + 1}", ["function seasons:fx/selftest/clear", f"tellraw {who} " + snbt({"text": "Self-test finished. Please add your graphics card, driver version, game version and mods to the report.", "color": "green"}),
                                             f"effect clear {who} minecraft:glowing", f"tag {who} remove seasons_fx_test"])
 
     # --- menu and tour

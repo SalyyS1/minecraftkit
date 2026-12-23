@@ -65,7 +65,7 @@ def stars():
     for season in pages.SEASONS:
         for j, (_, _, attribute, amount, operation) in enumerate(pages.STARS[season]):
             number += 1
-            tag, slot = f"seasons.star_{number}", f"#t{number} seasons.tmp"
+            tag, slot = f"seasons.star_{number}", f"#star{number} seasons.tmp"
             add = f"attribute @s minecraft:{attribute} modifier add seasons:star_{number} {amount} {operation}"
             remove = f"attribute @s minecraft:{attribute} modifier remove seasons:star_{number}"
             prepare += [f"scoreboard players set {slot} {0 if j else 1}"]
@@ -75,7 +75,7 @@ def stars():
             apply += [remove, f"execute if entity @s[tag={tag}] run {add}"]
             forget += [remove, f"tag @s remove {tag}"]
             out[f"stars/learn_{number}"] = "\n".join([
-                "# Checked again here: a click is only a request.",
+                *([] if number > 1 else ["# A click is only a request, so every star checks again."]),
                 f'execute if entity @s[tag={tag}] run return run function seasons:ui/open {{page:"stars"}}',
                 *([f'execute unless entity @s[tag=seasons.star_{number - 1}] run return run function seasons:ui/open {{page:"stars"}}'] if j else []),
                 "execute unless score @s seasons.points matches 1.. run return run function seasons:stars/none_left",

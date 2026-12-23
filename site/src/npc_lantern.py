@@ -217,10 +217,10 @@ c.reach(v.arms["r"], (0, *REST_R), (1.8, *brush_to((4.8, 18, -10.4), (-.3, .6, -
 c.rot("lantern", (0, (0, 0, 0)), (1.8, (0, 10, 0)), (4.2, (0, -10, 0)), (L, (0, 0, 0)))
 c.scale("mouth", (0, 0)); c.hide("wash_1", "wash_2", "lit", "wet_gold", "wet_red", *FXS); frame_sway(c); soft_parts(c); c.dangle("lantern_tassel", (0, C[1] - 7, WZ), 50, 5); c.done()
 
-# ---------------------------------------------------------------- work: gold heart, red points, light, let go, next one
-L = 10.0
+# ---------------------------------------------------------------- painting: gold heart, red points, light, let go, next one
+L = 9.6
 DIP1, DIP2, DONE, LIGHT, GO, NEW = .7, 2.7, 4.9, 5.5, 6.3, 8.4
-c = v.clip("work", L, True)
+c = v.clip("painting", L, True)
 c.pos("body", (0, (0, 0, 0)), (DIP1, (.8, -.4, -.4)), (1.4, (0, 0, 0)), (2.3, (-.3, 0, 0)), (DIP2, (.8, -.4, -.4)), (3.3, (-.5, .2, 0)), (4.6, (.4, -.4, 0)), (DONE, (0, 0, .6)), (5.3, (0, -.8, 0)), (GO - .15, (0, -1.6, 0)), (GO + .1, (0, .8, 0)), (7.6, (0, .6, .6)), (8.0, (0, 0, 0)), (NEW, (-1, -2.6, 0)), (8.9, (0, 0, 0)), (L, (0, 0, 0)))
 c.bend("body", (0, (2, 0, 0)), (DIP1, (6, -6, 0)), (1.4, (4, 0, 0)), (DIP2, (6, -6, 0)), (3.3, (3, 2, 0)), (DONE, (-3, 0, 0)), (5.4, (0, 0, 0)), (GO - .15, (8, 0, 0)), (GO + .15, (-5, 0, 0)), (7.6, (-6, 0, 0)), (NEW, (12, 14, 6)), (9, (3, 0, 0)), (L, (2, 0, 0)))
 c.bend("chest", (0, (6, 0, 0)), (DIP1, (14, -8, 0)), (1.3, (9, 0, 0)), (DIP2, (14, -8, 0)), (3.3, (7, 4, 0)), (4.4, (10, -3, 0)), (DONE, (-4, 0, 0)), (5.4, (2, 0, 0)), (GO - .15, (10, 0, 0)), (GO + .15, (-10, 0, 0)), (7.6, (-10, 0, 0)), (NEW, (16, 14, 4)), (9, (7, 0, 0)), (L, (6, 0, 0)))
@@ -261,9 +261,9 @@ l += [(t, edge(t), *G) for t in (8.65, 8.8, 9.0, 9.2, 9.5, L)]
 c.reach(v.arms["l"], *l)
 twinkles(c, LIGHT, C); frame_sway(c); soft_parts(c); c.dangle("lantern_tassel", (0, C[1] - 7, WZ), 50, 5); c.done()
 
-# ---------------------------------------------------------------- greet: a bow with folded paws, ears follow late
+# ---------------------------------------------------------------- bow: a bow with folded paws, ears follow late
 L = 2.6
-c = v.clip("greet", L)
+c = v.clip("bow", L)
 c.bend("body", (0, (2, 0, 0)), (.35, (-3, 0, 0)), (.95, (14, 0, 0)), (1.4, (14, 0, 0)), (2.0, (0, 0, 0)), (L, (2, 0, 0))); c.pos("body", (0, (0, 0, 0)), (.95, (0, -.8, 1.4)), (1.4, (0, -.8, 1.4)), (2.0, (0, 0, 0)))
 c.bend("chest", (0, (6, 0, 0)), (.35, (-4, 0, 0)), (.95, (22, 0, 0)), (1.4, (22, 0, 0)), (2, (2, 0, 0)), (L, (6, 0, 0)))
 c.bend("h_head", (0, (4, 0, 0)), (.35, (-8, 0, 0)), (1.0, (16, 0, 0)), (1.4, (14, 0, 0)), (2, (-6, 0, 8)), (L, (4, 0, 0)))
@@ -273,9 +273,9 @@ c.reach(v.arms["r"], (0, *REST_R), *[(t, PR(t), (.5, 1, -.25), (-.8, .5, -.3)) f
 c.reach(v.arms["l"], (0, *HOLD_L), *[(t, PL(t), (.2, .5, -.9), (.5, .8, -.1)) for t in (.4, .7, .95, 1.4, 1.7, 1.9)], (L, *HOLD_L))
 c.hide("wash_1", "wash_2", "lit", "wet_gold", "wet_red", *FXS); frame_sway(c); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- special: blows on the lanterns, they light up one after another, happy hop
+# ---------------------------------------------------------------- light_lanterns: blows on the lanterns, they light up one after another, happy hop
 L = 4.6
-c = v.clip("special", L)
+c = v.clip("light_lanterns", L)
 HOP = [(2.5, -1.8), (2.75, 5), (2.95, 0), (3.05, -1.6), (3.3, 5), (3.5, 0), (3.6, -1.2)]
 c.pos("body", (0, (0, 0, 0)), (.6, (0, -1, 0)), (1.0, (0, .3, 0)), (2.2, (0, 0, 0)), *[(t, (0, y, 0)) for t, y in HOP], (3.9, (0, 0, 0)), (L, (0, 0, 0)))
 c.bend("body", (0, (2, 0, 0)), (.6, (-6, 0, 0)), (1.0, (6, 0, 0)), (2.2, (2, 0, 0)), (2.5, (10, 0, 0)), (2.75, (-4, 0, 6)), (3.05, (8, 0, 0)), (3.3, (-4, 0, -6)), (3.6, (4, 0, 0)), (L, (2, 0, 0)))
@@ -292,4 +292,55 @@ c.scale("lamp_2_lit", (0, 0), (1.45, 0, "hold"), (1.5, 1.2), (1.75, 1)); c.scale
 c.scale("lit", (0, 0), (2.5, 0, "hold"), (2.55, 1)); c.scale("lantern", (0, 1), (2.5, 1), (2.62, 1.18), (2.85, .96), (3.1, 1)); c.hide("wash_1", "wash_2", "wet_gold", "wet_red")
 c.rot("lamp_2", (0, (0, 0, 0)), (1.2, (0, 0, 0)), (1.5, (12, 0, 8)), (1.9, (-8, 0, -6)), (2.3, (5, 0, 4)), (2.8, (-3, 0, -2)), (3.4, (0, 0, 0))); c.rot("lamp_1", (0, (0, 0, 0)), (1.8, (0, 0, 0)), (2.1, (12, 0, -8)), (2.5, (-8, 0, 6)), (2.9, (5, 0, -4)), (3.4, (0, 0, 0)))
 twinkles(c, 2.5, C, 1.2, 12); soft_parts(c); c.dangle("lantern_tassel", (0, C[1] - 7, WZ), 50, 5); c.done()
-v.save()
+# ---------------------------------------------------------------- the tree in the file
+v.save("""
+hitbox [16 46 28]
+body
+  torso = chest
+    hi_head = h_head
+      left_ear = ear_l
+        left_ear_tip = ear_tip_l
+      right_ear = ear_r
+        right_ear_tip = ear_tip_r
+      eyelids = lid_l + lid_r
+      eyebrows = brow_l + brow_r
+      mouth
+    left_arm = arm_l
+      left_elbow = fore_l
+        left_hand = hand_l
+    right_arm = arm_r
+      right_elbow = fore_r
+        right_hand = hand_r + brush
+          paint_on_brush = wet_gold
+          paint_on_brush2 = wet_red
+    tag_name @ 0 50 0
+  dress_front = panel_front
+  dress_back = panel_back
+  ribbon = sash_end
+  tail
+  left_leg = leg_l
+    left_knee = shin_l
+      left_foot = foot_l
+  right_leg = leg_r
+    right_knee = shin_r
+      right_foot = foot_r
+lantern
+  gold_paint = wash_1
+  red_paint = wash_2
+  lantern_light = lit
+  lantern_tassel
+stool
+frame
+round_lantern = lamp_1 + lamp_1_body
+  round_lantern_light = lamp_1_lit
+  round_lantern_tassel = lamp_1_tassel
+long_lantern = lamp_2 + lamp_2_body
+  long_lantern_light = lamp_2_lit
+  long_lantern_tassel = lamp_2_tassel
+stars
+  star = fx_star_1
+  star2 = fx_star_2
+  star3 = fx_star_3
+  star4 = fx_star_4
+  star5 = fx_star_5
+""", restless=("left_ear", "left_ear_tip", "right_ear", "right_ear_tip", "ribbon", "tail", "dress_front", "dress_back", "lantern_tassel", "round_lantern", "long_lantern", "round_lantern_tassel", "long_lantern_tassel"))

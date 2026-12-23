@@ -8,8 +8,8 @@ Run: python3 -B hands_lance.py  ->  ../models/hands_lance.bbmodel
 from hands_craft import *
 
 m = Kit("hands_lance", density=1)
-m.bone("rig", (0, 0, 0))
-m.bone("pole", (0, 0, 0), "rig")
+m.bone("root", (0, 0, 0))
+m.bone("lance", (0, 0, 0), "root")
 
 
 def spiral(f, p, u, v, w, hh):
@@ -20,9 +20,9 @@ def spiral(f, p, u, v, w, hh):
     return pick(r, x + (1 if f == "up" else -1 if f == "down" else 0))
 
 
-m.cube("pole", "shaft", (-1.5, -1, -62), (1.5, 2, -14), spiral)
-m.cube("pole", "butt", (-2, -1.5, 4), (2, 2.5, 20), bar(LACQUER, 2, [(16, 20), (9, 10)], BRASS))
-m.cube("pole", "grip", (-1.5, -1, -8), (1.5, 2, 4), cord(TEAL, 2))
+m.cube("lance", "shaft", (-1.5, -1, -62), (1.5, 2, -14), spiral)
+m.cube("lance", "butt", (-2, -1.5, 4), (2, 2.5, 20), bar(LACQUER, 2, [(16, 20), (9, 10)], BRASS))
+m.cube("lance", "grip", (-1.5, -1, -8), (1.5, 2, 4), cord(TEAL, 2))
 # hand guard: eight-sided stairs, brass rim around red lacquer on the side of the holder
 def shield(f, p, u, v, w, hh):
     if f != "south": return pick(BRASS, 3 if f == "up" else 1 if f == "down" else 2)
@@ -30,9 +30,9 @@ def shield(f, p, u, v, w, hh):
     return pick(BRASS, 3 if p[1] > .5 else 2) if d > 4.6 else pick(LACQUER, 1 if d > 3.6 else 2 + (p[1] > .5)) if d > 2.4 else BRASS[1]
 
 
-m.drum("pole", "guard0", (0, .5), 5.5, -10, -8, shield, axis=2)
+m.drum("lance", "guard0", (0, .5), 5.5, -10, -8, shield, axis=2)
 for k, (r, z0, z1, ramp_) in enumerate(((4.5, -12, -10, STEEL), (3.5, -14, -12, STEEL), (2.5, -16, -14, BRASS)), 1):
-    m.drum("pole", f"guard{k}", (0, .5), r, z0, z1, plain(ramp_, 2), axis=2)
+    m.drum("lance", f"guard{k}", (0, .5), r, z0, z1, plain(ramp_, 2), axis=2)
 
 
 def head(bone):
@@ -42,37 +42,38 @@ def head(bone):
     m.cube(bone, "tip", (-.5, 0, -88), (.5, 1, -85), plain(STEEL, 4))
 
 
-m.bone("gui_short", (0, 0, 0))                             # the slot shows this one: same head, short shaft
+m.bone("gui_lance", (0, 0, 0))                             # the slot shows this one: same head, short shaft
 for k, (w_, z0, z1) in enumerate(((2.5, -73, -71), (4, -77, -73), (3, -81, -77), (1.5, -85, -81))):
-    m.cube("gui_short", f"head{k}", (-w_, -.5, z0), (w_, 1.5, z1), lambda f, p, u, v, w, hh: pick(STEEL, 4 if p[0] > 0 else 3))
-m.cube("gui_short", "shaft", (-2, -1.5, -71), (2, 2.5, -55), lambda f, p, u, v, w, hh: pick(TEAL if (p[2] + p[0] + 80) % 8 < 3 else LACQUER, 3))
-m.cube("gui_short", "flag", (2, 0, -70), (9, 1, -64), lambda f, p, u, v, w, hh: pick(TEAL, 4 if p[0] < 3 else 3))
-m.cube("gui_short", "flag_end", (9, 0, -70), (12, 1, -67), plain(TEAL, 3))
-m.cube("gui_short", "guard", (-7, -4.5, -55), (7, 5.5, -52), plain(BRASS, 3))
-m.cube("gui_short", "guard2", (-4, -3, -57), (4, 4, -55), plain(BRASS, 4))
-m.cube("gui_short", "butt", (-2.5, -2, -52), (2.5, 3, -44), plain(LACQUER, 3))
-m.cube("gui_short", "end", (-3, -2.5, -44), (3, 3.5, -42), plain(BRASS, 3))
-head("pole")
+    m.cube("gui_lance", f"head{k}", (-w_, -.5, z0), (w_, 1.5, z1), lambda f, p, u, v, w, hh: pick(STEEL, 4 if p[0] > 0 else 3))
+m.cube("gui_lance", "shaft", (-2, -1.5, -71), (2, 2.5, -55), lambda f, p, u, v, w, hh: pick(TEAL if (p[2] + p[0] + 80) % 8 < 3 else LACQUER, 3))
+m.cube("gui_lance", "flag", (2, 0, -70), (9, 1, -64), lambda f, p, u, v, w, hh: pick(TEAL, 4 if p[0] < 3 else 3))
+m.cube("gui_lance", "flag_end", (9, 0, -70), (12, 1, -67), plain(TEAL, 3))
+m.cube("gui_lance", "guard", (-7, -4.5, -55), (7, 5.5, -52), plain(BRASS, 3))
+m.cube("gui_lance", "guard2", (-4, -3, -57), (4, 4, -55), plain(BRASS, 4))
+m.cube("gui_lance", "butt", (-2.5, -2, -52), (2.5, 3, -44), plain(LACQUER, 3))
+m.cube("gui_lance", "end", (-3, -2.5, -44), (3, 3.5, -42), plain(BRASS, 3))
+head("lance")
 # pennant: three pieces that hang behind each other
 FLAG = ["cccccccccc", "bbbbbbbbbb", "abbyybbbba", "bbyyyybbb.", "abbyybbbb.", "bbbbbbbb..", "aaaaaaaa.."]
+FLAGS = ("flag", "flag2", "flag3")
 KEY = {"a": TEAL[1], "b": TEAL[2], "c": TEAL[3], "y": BRASS[3]}
 for k, (a, b) in enumerate(((0, 4), (4, 7), (7, 10))):
-    m.bone(f"flag{k}", (0, -1, -60 + a), "pole" if k == 0 else f"flag{k - 1}")
+    m.bone(FLAGS[k], (0, -1, -60 + a), FLAGS[k - 1] if k else "lance")
     rows = [r[a:b] for r in FLAG]
-    m.plane(f"flag{k}", "silk", (0, -8, -60 + a), (0, -1, -60 + b), lambda f, p, u, v, w, hh, rows=rows: KEY.get(rows[v][u if f == "west" else w - 1 - u], CLEAR))
-glove(m, "fp_hand_r", (0, 0, 0), "rig", long=30)
+    m.plane(FLAGS[k], "silk", (0, -8, -60 + a), (0, -1, -60 + b), lambda f, p, u, v, w, hh, rows=rows: KEY.get(rows[v][u if f == "west" else w - 1 - u], CLEAR))
+glove(m, "fp_right_hand", (0, 0, 0), "root", long=30)
 
 REST, LEAN = (-1, -1, -7), (30, 15, 0)
 
 
 def go(name, seconds, *keys, turn=()):
     c = Clip(m, name, seconds)
-    c.pos("rig", *((k[0], k[1], *k[3:]) for k in keys)).rot("rig", *((k[0], k[2], *k[3:]) for k in keys))
-    c.hide("gui_short")
-    if turn: c.rot("pole", *turn)
+    c.pos("root", *((k[0], k[1], *k[3:]) for k in keys)).rot("root", *((k[0], k[2], *k[3:]) for k in keys))
+    c.hide("gui_lance")
+    if turn: c.rot("lance", *turn)
     arms(c)
     if seconds > .2:
-        for k, tip in enumerate((-56, -53, -50)): c.dangle(f"flag{k}", (0, -4, tip), stiff=60 - 10 * k, damp=6, limit=45)
+        for k, tip in enumerate((-56, -53, -50)): c.dangle(FLAGS[k], (0, -4, tip), stiff=60 - 10 * k, damp=6, limit=45)
     c.done()
 
 

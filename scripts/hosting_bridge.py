@@ -536,11 +536,12 @@ def sftp_operation(
                 "level_dat": f"{world_root}/level.dat",
                 "session_lock": f"{world_root}/session.lock",
                 "region_dir": f"{world_root}/region",
+                "region_dir_since_26_1": f"{world_root}/dimensions/minecraft/overworld/region",
             }
             plan["stat_world_steps"] = [
                 f"1. Stat {world_root}/level.dat and verify GZIP header (0x1f 0x8b)",
                 f"2. Check whether {world_root}/session.lock is present (warn before backup/copy if locked)",
-                f"3. Count Anvil .mca files in {world_root}/region and verify non-zero 4096-byte sector alignment",
+                f"3. Count Anvil .mca files in {world_root}/region (since 26.1: {world_root}/dimensions/minecraft/overworld/region) and verify non-zero 4096-byte sector alignment",
                 "4. Pair with mcstage check-world (MCS021) for full deep chunk header inspection",
             ]
         return plan
@@ -689,7 +690,11 @@ def sftp_operation(
                 world_root = norm_remote.rstrip("/") or "/world"
                 level_dat_path = posixpath.join(world_root, "level.dat")
                 session_lock_path = posixpath.join(world_root, "session.lock")
-                region_dir_path = posixpath.join(world_root, "region")
+                region_dir_path = posixpath.join(world_root, "dimensions/minecraft/overworld/region")      # since 26.1
+                try:
+                    sftp.stat(region_dir_path)
+                except OSError:
+                    region_dir_path = posixpath.join(world_root, "region")
                 level_dat_size = 0
                 level_dat_gzip_ok = False
                 try:
@@ -722,6 +727,7 @@ def sftp_operation(
                     "level_dat_size_bytes": level_dat_size,
                     "level_dat_gzip_valid": level_dat_gzip_ok,
                     "session_lock_present": session_lock_present,
+                    "region_dir": region_dir_path,
                     "region_mca_count": mca_count,
                     "misaligned_mca_count": misaligned_mca,
                 }

@@ -1,6 +1,6 @@
 ---
 name: mc-dialog
-description: "Make server menus, ESC menu buttons, rule and welcome pop-ups, gift code and settings forms and NPC conversations in Minecraft that look like a game: skinned windows, portraits, typed text, shops, quest logs, skill trees, travel maps, daily rewards, made of native dialogs plus a resource pack, with a plain fallback. Vietnamese: menu sv, bấm esc ra menu, npc nói chuyện, bảng luật, bảng chọn nghề, nhập code quà. Also dialog registries, inputs, server links, custom click payloads, Quick Actions, Paper Dialog API, PlayerCustomClickEvent and safe input handling. Chest menus and HUD belong to mc-pack; the settings of a menu plugin such as DeluxeMenus to mc-ops."
+description: "Menus and talks in Minecraft: menu sv, bấm ESC ra menu, NPC nói chuyện, nhập code quà. Native dialogs that look like a game: shop, quest log, rules, forms, portraits, answers to choose, Paper Dialog API. Chest menus and HUD: mc-pack. DeluxeMenus settings: mc-ops."
 ---
 
 # Minecraft Dialogs And Client Actions

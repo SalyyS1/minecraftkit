@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 import spigot_bukkit_auditor
+from spigot_bukkit_auditor import moved as moved  # noqa: PLC0414  where a setting stands in Paper 26.4 and later
 
 
 def _extract_int(text: str, key: str) -> int | None:
@@ -50,6 +51,7 @@ def audit_paper_server_config(
 
     findings: list[dict[str, Any]] = []
     patches: list[str] = []
+    new = spigot_bukkit_auditor.is_new_form(config_text)               # Paper 26.4 merged bukkit.yml and spigot.yml into its own files
 
     # CFG-001: sync-chunk-writes=true
     if _extract_bool(config_text, "sync-chunk-writes") is True:
@@ -84,25 +86,26 @@ def audit_paper_server_config(
         patches.append(f"server.properties -> view-distance={max_safe_view}")
 
     # CFG-003: Mob spawns, hoppers & entity activation
-    monsters = _extract_int(config_text, "monsters")
+    limits = re.search(r"\bspawn-limits:[\s\S]{0,260}?\bmonster\s*:\s*(\d+)", config_text) if new else None
+    monsters = (int(limits[1]) if limits else None) if new else _extract_int(config_text, "monsters")
     if monsters is not None and monsters > 50:
         findings.append({
             "rule_id": "CFG-003",
             "severity": "high",
-            "title": f"bukkit.yml spawn-limits.monsters={monsters} causes AI pathfinding tick spikes",
+            "title": f"{'paper-world-defaults.yml entities.spawning.spawn-limits.monster' if new else 'bukkit.yml spawn-limits.monsters'}={monsters} causes AI pathfinding tick spikes",
             "remediation": "Tune monsters to 35-50 (and enable per-player-mob-spawns: true in paper-world-defaults.yml).",
         })
-        patches.append("bukkit.yml -> spawn-limits.monsters: 45")
+        patches.append("paper-world-defaults.yml -> entities.spawning.spawn-limits.monster: 45" if new else "bukkit.yml -> spawn-limits.monsters: 45")
 
     hopper_check = _extract_int(config_text, "hopper-check")
     if hopper_check is not None and hopper_check <= 1:
         findings.append({
             "rule_id": "CFG-003",
             "severity": "medium",
-            "title": f"spigot.yml ticks-per.hopper-check={hopper_check} polls idle hoppers every tick",
+            "title": f"{'paper-world-defaults.yml tick-rates.hopper-check' if new else 'spigot.yml ticks-per.hopper-check'}={hopper_check} polls idle hoppers every tick",
             "remediation": "Set hopper-check: 3 (and disable-move-event: true in paper-world-defaults.yml if plugins allow).",
         })
-        patches.append("spigot.yml -> ticks-per.hopper-check: 3")
+        patches.append("paper-world-defaults.yml -> tick-rates.hopper-check: 3" if new else "spigot.yml -> ticks-per.hopper-check: 3")
 
     if _extract_bool(config_text, "per-player-mob-spawns") is False:
         findings.append({

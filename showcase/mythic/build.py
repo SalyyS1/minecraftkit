@@ -14,6 +14,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import mythic_kit as kit  # noqa: E402
+import names_kit  # noqa: E402
 
 BOSSES = ("tempest", "ancient", "modern", "beast", "yule")
 PACK = "MCKitBosses"
@@ -29,7 +30,7 @@ def bosses(lang) -> dict:
         files.update(kit.boss(data, model, lang, PACK, marks))
     files.update(marks.files(BASE))
     files[f"{BASE}/packinfo.yml"] = kit.pack_info("MCKit Bosses", "Five bosses with six skills each, a second form and marks on the ground")
-    return files
+    return names_kit.plain_mythic(files, PACK)
 
 
 def everything() -> dict:

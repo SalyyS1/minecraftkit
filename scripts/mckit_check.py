@@ -1,12 +1,18 @@
-"""mckit check: every validator of the kit, one verdict, the most important finding first, each with its file and what to do."""
+"""mckit check: every validator of the kit, one verdict, the most important finding first, each with its file and what to do.
+
+check --deep also asks the strictest reader there is: the official server of the wanted version starts once with the finished data pack.
+"""
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
+import sys
 import zipfile
 from pathlib import Path
 
-from mckit_project import GAME_LANGUAGE, SOURCES, Project, Stop, command, say, write_json
+import mckit_sense
+from mckit_project import GAME_LANGUAGE, MINECRAFT, SOURCES, Project, Stop, command, say, write_json
 
 ORDER = {"error": 0, "warning": 1, "note": 2}
 LABEL = {"error": "BREAKS", "warning": "LOOK AT", "note": "NOTE"}
@@ -139,6 +145,10 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
         shop = project.root / f"extra/datapack/data/{project.ns}/function/shop/buy.mcfunction"
         if not shop.is_file() or f"{project.ns}.bought" not in shop.read_text(encoding="utf-8"):
             add("error", "quests", str(shop.relative_to(project.root).as_posix()), "The buy quest can never be finished: the shop does not count what is bought.", f"Add this line after the coins are taken: scoreboard players add @s {project.ns}.bought 1")
+    for level, part, file, problem, fix in mckit_sense.findings(project):
+        add(level, part, file, problem, fix)
+    for ask in state["facts"].get("asks", []):                          # what the translation for a newer version left open
+        add("note" if ask["do"].startswith("Nothing to do") else "warning", "version", ask["file"], ask["problem"], ask["do"])
     if "plugin" in parts and parts["plugin"]["result"].get("waiting"):
         add("warning", "plugin", SOURCES["plugin"], "The plugin is not compiled, so there is no jar in the results.", parts["plugin"]["result"]["waiting"])
     for part in ("pack", "dialog", "quests"):
@@ -155,25 +165,64 @@ def findings(project: Project, state: dict, vanilla: str | None = None) -> tuple
     return sorted(found, key=lambda f: (ORDER[f["level"]], f["part"], f["problem"])), skipped
 
 
-def check(project: Project, state: dict, as_json: bool = False, vanilla: str | None = None) -> int:
+def deep(project: Project, versions: str = "", accept: bool = False) -> tuple[list[dict], dict[str, dict]]:
+    """(findings, {version: {"starts", "seconds", "complaints"}}). `versions` as in official_server --mc; empty: the version of the project."""
+    import official_server
+    mine = project.config.get("minecraft", MINECRAFT)
+    wanted = official_server.wanted(versions or mine)
+    said_yes = project.root / "server" / "eula.txt"                     # mckit try --accept-eula: the same text, the same user
+    official_server.agreed(accept or said_yes.is_file() and "eula=true" in said_yes.read_text(encoding="utf-8", errors="replace"))
+    pack, found, answers = project.root / project.results / f"{project.ns}-data.zip", [], {}
+    for version in wanted:
+        say(f"Starting the official server {version} with the finished data pack, 10 to 60 seconds ...")
+        result = official_server.check([pack], version)
+        answers[version] = {"starts": result["starts"], "seconds": result["seconds"], "complaints": len(result["findings"])}
+        same: dict[tuple, list] = {}                                    # a hundred files with the same fault are one thing to do
+        for f in result["findings"]:
+            part, file = origin(project, f["file"]) if f["file"] else ("project", "mckit.json")
+            same.setdefault((part, file, f["sentence"], f["do"]), []).append(f)
+        for (part, file, sentence, do), those in same.items():
+            first = those[0]
+            where = first["file"] + (f" line {first['line']}" if first["line"] else "") if first["file"] else "the server"
+            more = f" and {len(those) - 1} more like it" if len(those) > 1 else ""
+            fix = do
+            if "pack_port.py all" in do and part == "extra":
+                fix = do.replace("PACK", file)
+            elif "pack_port.py all" in do:
+                fix = f"The project is made for {mine}. Move it: {command(f'version {version}')}" if mine != version else f"Write it in the new form in {file}; chapter 5 of references/moving-between-versions.md shows both."
+            found.append({"level": "error" if first["file"] or not result["starts"] else "warning", "part": part, "file": file,
+                          "problem": f"Minecraft {version} {'does not start with this' if not result['starts'] else 'does not take this'}: {where}{more}: {sentence}",
+                          "fix": fix})
+    return found, answers
+
+
+def check(project: Project, state: dict, as_json: bool = False, vanilla: str | None = None, ask: str | None = None, accept: bool = False) -> int:
+    """`ask`: None, or the versions whose official server shall read the finished data pack too, "" for the one of the project."""
     if vanilla and not Path(vanilla).exists():
         raise Stop(f"There is no file {vanilla}.", "Give the path of your client.jar; it is in .minecraft/versions/1.21.11/.")
     found, skipped = findings(project, state, vanilla)
+    answers: dict[str, dict] = {}
+    if ask is not None:
+        with contextlib.redirect_stdout(sys.stderr) if as_json else contextlib.nullcontext():
+            more, answers = deep(project, ask, accept)
+        found = sorted([*found, *more], key=lambda f: (ORDER[f["level"]], f["part"], f["problem"]))
     count = {k: sum(f["level"] == k for f in found) for k in ORDER}
     state = project.state()
     state.setdefault("done", {})["check"] = state["joined"]
-    state["check"] = {**count, "skipped": skipped}
+    state["check"] = {**count, "skipped": skipped, **({"official_server": answers} if answers else {})}
     write_json(project.root / "build" / "state.json", state)
     import mckit_build
     gates = mckit_build.gate_line(state)
     if as_json:
         waiting = [g["label"] for g in state["facts"].get("gates", []) if g["kind"] == "open"]
-        say(json.dumps({"counts": count, "findings": found, "not_checked": skipped, "gates_without_target": waiting}, ensure_ascii=False, indent=2))
+        say(json.dumps({"counts": count, "findings": found, "not_checked": skipped, "gates_without_target": waiting, **({"official_server": answers} if answers else {})}, ensure_ascii=False, indent=2))
         return 1 if count["error"] else 0
     if count["error"]:
         say(f"Not ready: {count['error']} thing{'s' * (count['error'] > 1)} would break in the game" + (f", {count['warning']} more to look at." if count["warning"] else "."))
     else:
         say("Ready: nothing would break." + (f" {count['warning']} thing{'s' * (count['warning'] > 1)} to look at." if count["warning"] else ""))
+    for version, told in answers.items():
+        say(f"The official server {version} " + ("does not start with the data pack." if not told["starts"] else f"took the data pack without a complaint ({told['seconds']:.0f} s)." if not told["complaints"] else f"starts, but complains about {told['complaints']} thing{'s' * (told['complaints'] > 1)}."))
     shown = [f for f in found if f["level"] != "note"][:12]
     for i, f in enumerate(shown, 1):
         say(f"\n{i}. {LABEL[f['level']]}  {f['part']}  ({f['file']})\n   {f['problem']}\n   -> {f['fix']}")

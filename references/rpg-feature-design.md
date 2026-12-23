@@ -2,7 +2,7 @@
 
 How to design and build combat, skills, quests and events for a Paper server so that they feel good and survive real
 players. The working example is `showcase/rpg`: SeasonBlades (combat) and SeasonQuests (quests, boss). Paths like
-`Telegraphs` name classes there.
+`GroundWarnings` name classes there.
 
 Facts are for Paper 1.21.11 and were checked in the game unless marked otherwise.
 
@@ -93,7 +93,7 @@ seconds.
 
 ## Visuals Without A Resource Pack
 
-Block, item and text displays with interpolation give smooth shapes for a few packets. `Stage` does this:
+Block, item and text displays with interpolation give smooth shapes for a few packets. `DisplaySpawner` does this:
 
 1. Spawn with `setPersistent(false)`, brightness 15/15, the start pose, and yaw and pitch 0. A display inherits the
    rotation of its location.
@@ -108,7 +108,7 @@ Good to know:
 - To move something 15 blocks, change only the translation. One packet, perfectly smooth, no teleport.
 - To follow a player, teleport every 2 ticks with `setTeleportDuration(2)`.
 - A see-through flat rectangle is the background of a text display with one space: scale `(8 * x, 4 * z)` blocks, turned
-  -90 degrees around X. `Telegraphs.quad` has the exact offsets.
+  -90 degrees around X. `GroundWarnings.drawRectangle` has the exact offsets.
 - Water and other fluids are invisible in a block display. Use stained glass.
 - Leaves in a block display have the default green, not the biome colour. `TINTED_LEAVES` particles take any colour.
 - Use 20 to 60 displays for a skill. Particles alone look thin; displays alone look like toys.
@@ -118,7 +118,7 @@ Good to know:
 A telegraph answers two questions: where, and when. The outline is the area. A second ring grows inside and touches the
 outline at the moment of impact.
 
-- Draw and test with the **same numbers** (`Shapes.inCircle`, `inLane`, `inCone`).
+- Draw and test with the **same numbers** (`ShapeMath.inCircle`, `inLane`, `inCone`).
 - The attacker stands still while it announces.
 - 20 ticks for a small area, 26 to 32 for a big one. Under 15 ticks people with 150 ms ping cannot react.
 - One colour means danger everywhere. Player skills use other colours.

@@ -32,6 +32,7 @@ import mckit  # noqa: E402
 import mckit_deploy  # noqa: E402
 
 KEY = "ptlc_" + "k" * 40
+REGION = "harbour_town_spawn/dimensions/minecraft/overworld/region"       # where a server of 26.3 looks for the main world
 
 
 class FakePanel:
@@ -164,11 +165,11 @@ class Deploy(unittest.TestCase):
         shutil.rmtree(self.base / "private", ignore_errors=True)
         root = self.base / "server"
         shutil.rmtree(root, ignore_errors=True)
-        for folder in ("logs", "plugins", "world/region"):
+        for folder in ("logs", "plugins", "world/region", ".paper"):
             (root / folder).mkdir(parents=True)
         (root / "server.properties").write_text("# mine\nmotd=My server\nlevel-name=world\nlevel-type=minecraft\\:normal\ndifficulty=hard\nresource-pack=\n")
         (root / "world/region/r.0.0.mca").write_bytes(b"old world")
-        (root / "version_history.json").write_text('{"currentVersion": "1.21.11-133-abc (MC: 1.21.11)"}')
+        (root / ".paper/version_history.json").write_text('{"oldVersion": "1.21.11-133-abc (MC: 1.21.11)", "currentVersion": "26.3-277-abc (MC: 26.3)"}')
         self.panel = FakePanel(root)
         self.addCleanup(self.panel.httpd.server_close)
         self.addCleanup(self.panel.httpd.shutdown)
@@ -223,12 +224,12 @@ class Deploy(unittest.TestCase):
         self.assertIn("function harbour_town:map/setup", self.panel.commands)
         self.assertEqual(self.panel.state, "running")
         # a second time the world stays, because people may have built in it
-        (self.root / "harbour_town_spawn/region/played.mca").write_bytes(b"new house")
+        (self.root / REGION / "played.mca").write_bytes(b"new house")
         self.panel.requests.clear()
         self.assertEqual(self.deploy("--yes", self.plan())[0], 0)
-        self.assertEqual((self.root / "harbour_town_spawn/region/played.mca").read_bytes(), b"new house")
+        self.assertEqual((self.root / REGION / "played.mca").read_bytes(), b"new house")
         self.assertEqual(self.deploy("--rollback")[0], 0)
-        self.assertTrue((self.root / "harbour_town_spawn/region/played.mca").is_file())
+        self.assertTrue((self.root / REGION / "played.mca").is_file())
 
     def test_plugins_with_their_settings_go_up_and_come_back(self) -> None:
         extra = self.project / "extra/plugins"
@@ -286,6 +287,86 @@ class Deploy(unittest.TestCase):
         self.assertEqual(self.local(rollback=True)[0], 0)
         self.assertEqual(tree(self.root), before)
 
+    def with_plugins(self, menu: str) -> None:
+        for name in ("EssentialsX-2.22.1.jar", "EconomyShopGUI-7.4.0.jar", "DeluxeMenus-1.14.1-Release.jar"):
+            (self.root / "plugins" / name).write_bytes(b"x")
+        file = self.root / "plugins/DeluxeMenus/gui_menus/menu.yml"
+        file.parent.mkdir(parents=True)
+        file.write_text(menu, encoding="utf-8")
+
+    def newcomer(self) -> str:
+        with zipfile.ZipFile(self.root / "harbour_town_spawn/datapacks/harbour_town-data.zip") as z:
+            self.assertIsNone(z.testzip())
+            return z.read("data/harbour_town/function/start/first.mcfunction").decode()
+
+    def test_a_server_with_a_menu_and_money_gets_one_of_each(self) -> None:
+        """One greeting in the chat, one button that leads to the menu of the project, one amount of money on the screen; the plan says it before."""
+        import server_setup as setup
+        menu = setup.menu_file({"kind": "skyblock", "plugins": ["aoneblock", "economyshopgui"], "minecraft": "26.3", "language": "en", "name": "My Server"})
+        self.with_plugins(menu)
+        (self.root / setup.MARK).write_text("{}")
+        before = tree(self.root)
+        text = self.local()[1]
+        for part in ("join the two menus", "'Harbour Town'", "TWO KINDS OF MONEY", "/balance", "function harbour_town:hud/show", "server_setup.py start FOLDER once"):
+            self.assertIn(part, text)
+        self.assertEqual(tree(self.root), before, "a plan changes nothing")
+        code, text = self.local(yes=re.search(r"--yes (\w+)", text)[1])
+        self.assertEqual(code, 0, text)
+        self.assertIn("server_setup.py start", text)
+        now = (self.root / "plugins/DeluxeMenus/gui_menus/menu.yml").read_text(encoding="utf-8")
+        y, old = setup.read_yaml(now), setup.read_yaml(menu)
+        self.assertEqual(y["items/harbour_town/click_commands"], ["[close]", "[player] trigger harbour_town.menu<delay=2>"])
+        self.assertNotIn(y["items/harbour_town/slot"], [v for k, v in old.items() if k.endswith("/slot")])
+        self.assertLess(int(y["items/harbour_town/slot"]), int(y["size"]))
+        self.assertEqual({k: v for k, v in y.items() if "harbour_town" not in k}, old, "every other button stays")
+        first = self.newcomer()
+        self.assertNotIn("tellraw", first)
+        self.assertNotIn("hud/show", first)
+        self.assertIn("title @s title", first)
+        again = self.local()[1]                                         # the second deploy finds the button
+        self.assertIn("the server has a button", again)
+        self.assertEqual(self.local(rollback=True)[0], 0)
+        self.assertEqual(tree(self.root), before)
+
+    def test_a_menu_of_another_kind_is_left_alone_and_said(self) -> None:
+        for menu in ("items:\n  fill:\n    slots:\n      - 0-26\n    material: STONE\nsize: 27\n", "size: 9\nitems:\n" + "".join(f"  b{i}:\n    slot: {i}\n" for i in range(9)), "menu_title: x\n"):
+            shutil.rmtree(self.root / "plugins")
+            (self.root / "plugins").mkdir()
+            self.with_plugins(menu)
+            text = self.local()[1]
+            self.assertIn("TWO MENUS", text)
+            code, text = self.local(yes=re.search(r"--yes (\w+)", text)[1])
+            self.assertEqual(code, 0, text)
+            self.assertEqual((self.root / "plugins/DeluxeMenus/gui_menus/menu.yml").read_text(), menu)
+            self.assertIn("trigger harbour_town.menu", self.newcomer(), "without a button the project tells its own way")
+            self.assertEqual(self.local(rollback=True)[0], 0)
+
+    def test_a_plain_server_gets_the_project_as_it_is(self) -> None:
+        text = self.local()[1]
+        self.assertNotRegex(text, "TWO |join the two")
+        self.assertEqual(self.local(yes=re.search(r"--yes (\w+)", text)[1])[0], 0)
+        first = self.newcomer()
+        self.assertIn("tellraw @s", first)
+        self.assertIn("hud/show", first)
+
+    def test_a_server_of_another_version_names_the_command_that_moves_the_project(self) -> None:
+        """The project is for 26.3. An old server stops the plan; after  mckit version 1.21.11  the same server takes it, with the regions where it looks."""
+        shutil.rmtree(self.root / ".paper")
+        (self.root / "version_history.json").write_text('{"currentVersion": "1.21.11-133-abc (MC: 1.21.11)"}')
+        code, text = self.local()
+        self.assertEqual(code, 2)
+        self.assertIn("runs Minecraft 1.21.11; this project is made for 26.3", text)
+        old = self.base / "old"
+        if not old.is_dir():
+            shutil.copytree(self.project, old)
+            self.assertEqual(self.call("version", "1.21.11", "--project", str(old))[0], 0)
+        with mock.patch.object(type(self), "project", old):
+            text = self.local()[1]
+            code, text = self.local(yes=re.search(r"--yes (\w+)", text)[1])
+        self.assertEqual(code, 0, text)
+        self.assertTrue(list((self.root / "harbour_town_spawn/region").glob("*.mca")))
+        self.assertFalse((self.root / "harbour_town_spawn/dimensions").exists())
+
     def test_server_folder_refusals(self) -> None:
         self.assertIn("no folder", self.local(folder=str(self.base / "nothing"))[1])
         self.assertIn("inside the project", self.local(folder=str(self.project / "extra"))[1])
@@ -322,7 +403,7 @@ class Deploy(unittest.TestCase):
         self.assertIn("level-name=world\n", (self.root / "server.properties").read_text())
 
     def test_wrong_version_wrong_key_and_open_address_stop_early(self) -> None:
-        (self.root / "version_history.json").write_text('{"currentVersion": "(MC: 1.20.4)"}')
+        (self.root / ".paper/version_history.json").write_text('{"currentVersion": "(MC: 1.20.4)"}')
         self.with_key()
         address = ("--panel", f"http://127.0.0.1:{self.panel.port}")
         self.assertIn("1.20.4", self.deploy(*address)[1])

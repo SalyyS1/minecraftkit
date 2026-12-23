@@ -24,9 +24,13 @@ import uuid
 import zipfile
 from pathlib import Path
 
+import mc_versions
 import mckit_build
 import mckit_land
 import mckit_try
+import mckit_version
+import server_setup
+import world_folders
 from hosting_bridge import normalize_panel_url, open_sftp_session, redact_secrets, safe_remote_path
 from mckit_project import MINECRAFT, Project, Stop, command, digest, files_in, say, write_json
 
@@ -357,6 +361,79 @@ class Folder:
         pass
 
 
+# ---------------------------------------------------------------- the project meets a server with plugins
+MENU = "/plugins/DeluxeMenus/gui_menus/menu.yml"                       # where server_setup.py puts the page of /menu
+MONEY = re.compile(r"(?i)(essentialsx?|cmi|economyshopgui|theneweconomy|xconomy)([-_ .]?v?\d.*)?\.jar")
+FIRST = "function/start/first.mcfunction"                              # what the project does with somebody who comes for the first time
+
+
+def with_button(text: str, ns: str, name: str, vi: bool) -> str:
+    """The menu of the server with one more button, which opens the menu of the project. "" when this file is written in another way or has no room."""
+    y = server_setup.read_yaml(text)
+    head = re.search(r"(?m)^items: *\n(?: *#.*\n| *\n)*( +)[^\s#-]", text)
+    if not head or any(k.endswith("/slots") for k in y) or not str(y.get("size", "")).isdigit():
+        return ""
+    used, size = {str(v) for k, v in y.items() if k.endswith("/slot")}, int(y["size"])
+    slot = next((n for n in [*range(10, 17), *range(19, 26), *range(size)] if n < size and str(n) not in used), None)
+    if slot is None or f"items/{ns}" in y:
+        return ""
+    words = f"Mở menu của {name}" if vi else f"Open the menu of {name}"
+    item = {ns: {"material": "NETHER_STAR", "slot": slot, "display_name": f"&d{name}", "lore": [f"&7{words}"], "click_commands": ["[close]", f"[player] trigger {ns}.menu<delay=2>"]}}
+    at = text.index("\n", head.start()) + 1
+    new = text[:at] + "\n".join(server_setup.to_yaml(item, len(head[1]))) + "\n" + text[at:]
+    return "" if server_setup.yaml_problems(new) else new
+
+
+def first_steps(project: Project) -> str:
+    """What the project does with a newcomer, "" when it has no such file."""
+    try:
+        with zipfile.ZipFile(project.root / project.results / f"{project.ns}-data.zip") as z:
+            return z.read(f"data/{project.ns}/{FIRST}").decode("utf-8")
+    except (OSError, KeyError):
+        return ""
+
+
+def meet(project: Project, server, top: dict) -> dict:
+    """Menu, greeting and money that would be there twice. Joined where that is one file and one button; the rest is said."""
+    ns, first, out = project.ns, first_steps(project), {"drop": [], "menu": "", "steps": []}
+    if "plugins" not in top or not first:
+        return out
+    there, vi, trigger = server.list("/plugins"), project.languages[0] == "vi", f"trigger {ns}.menu"
+    if "DeluxeMenus" in there and trigger in first:
+        try:
+            text = server.read(MENU)
+        except (OSError, Stop):
+            text = ""
+        ready = trigger in text
+        out["menu"] = "" if ready else with_button(text, ns, project.name, vi)
+        if ready or out["menu"]:
+            out["drop"].append(f"tellraw @s .*{re.escape(trigger)}")
+            out["steps"].append(f"join the two menus and greetings: the /menu of the server {'has' if ready else 'gets'} a button {project.name!r}, which opens the menu of the project (/{trigger} works too). In the chat only the greeting of the server is left; the big title with the name stays")
+        else:
+            out["steps"].append(f"leave both menus as they are, because the /menu of this server is written in a way of its own: afterwards there are TWO MENUS, /menu and /{trigger}, and two greetings. Tell the user")
+    if any(MONEY.fullmatch(name) for name in there) and f"{ns}.coins" in first:
+        bar = f"function {ns}:hud/show"
+        if bar in first:
+            out["drop"].append(re.escape(bar))
+        out["steps"].append("keep TWO KINDS OF MONEY, tell the user: the money of the server (/balance, /shop) and the coins of the project, which its quests give and only its own shop page takes. One cannot be changed into the other"
+                            + (f". So that nobody sees two numbers all the time, the bar of the project with coins, compass and quest stays off; the coins still stand on its shop page. The bar for one player: /execute as NAME run {bar}" if bar in first else ""))
+    return out
+
+
+def fitted(body: bytes, project: Project, drop: list[str]) -> bytes:
+    """The data pack without the lines that the server says already."""
+    if not drop:
+        return body
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as z, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as new:
+        for item in z.infolist():
+            data = z.read(item)
+            if item.filename.endswith(f"data/{project.ns}/{FIRST}"):
+                data = "".join(x for x in data.decode("utf-8").splitlines(keepends=True) if not any(re.match(d, x) for d in drop)).encode("utf-8")
+            new.writestr(item, data)
+    return out.getvalue()
+
+
 # ---------------------------------------------------------------- plan
 def lines_of(text: str) -> dict[str, str]:
     return {k.strip(): v for k, _, v in (line.partition("=") for line in text.splitlines()) if _ and not k.startswith("#")}
@@ -371,6 +448,33 @@ def change_lines(text: str, new: dict[str, str]) -> str:
     return "\n".join(out + [f"{k}={v}" for k, v in left.items()]) + "\n"
 
 
+def version_there(server, top: dict) -> str | None:
+    """The Minecraft version a server ran last, as it wrote it down itself."""
+    for path in world_folders.HISTORY:
+        folder, _, name = path.rpartition("/")
+        try:
+            if (folder or name) in top and (found := world_folders.ran_last(server.read(f"/{path}"))):
+                return found
+        except (OSError, Stop):
+            continue
+    if isinstance(server, Folder):
+        return world_folders.server_version(server.root)
+    return None
+
+
+def fits(project: Project, version: str | None, name: str) -> str:
+    """Stops when the project cannot go to a server of this version. Otherwise "", or a sentence for the plan."""
+    mine, order = mckit_version.of(project), mc_versions.order
+    if not version or version == mine:
+        return ""
+    near, _ = mckit_version.fitting(version)
+    if mine != MINECRAFT and mc_versions.form(version) not in (None, mc_versions.forms()[0]):      # the packs hold every form since 26.1, and the worlds lie in the same folders
+        return f"The project is for {mine}, the server runs {version}. The packs hold its form too, but nobody tried them there" + ("; updating the server is the better way." if order(version) < order(mine) else ".")
+    if near == version or order(version) > order(MINECRAFT):
+        raise Stop(f"{name} runs Minecraft {version}; this project is made for {mine}.", f"Move the project, that takes a minute and has a way back: {command(f'version {near}')}. Then plan again.")
+    raise Stop(f"{name} runs Minecraft {version}; this project is made for {mine}.", "Tell the user in one sentence. Updating a server needs a backup and a look at its plugins first: mc:ops.")
+
+
 def inspect(project: Project, state: dict, server, pack_url: str | None, new_map: bool, keep_world: bool) -> dict:
     """What is there, and what would be done. Changes nothing."""
     top = server.list("/")
@@ -379,12 +483,8 @@ def inspect(project: Project, state: dict, server, pack_url: str | None, new_map
     text = server.read("/server.properties")
     now = lines_of(text)
     world = now.get("level-name", "world") or "world"
-    version = None
-    if "version_history.json" in top:
-        found = re.search(r"MC: (\d+\.\d+(?:\.\d+)?)", server.read("/version_history.json"))
-        version = found[1] if found else None
-    if version and version != MINECRAFT:
-        raise Stop(f"{server.name} runs Minecraft {version}; this project is made for {MINECRAFT}.", "Tell the user in one sentence. Updating a server needs a backup and a look at its plugins first: mc:ops.")
+    version = version_there(server, top)
+    note = fits(project, version, server.name)
     ns, sha, own = project.ns, state["facts"]["sha1"], f"{project.ns}_spawn"
     if "map" in state["parts"] and mckit_land.wanted(project):
         raise Stop("This project has a survival land, and deploy knows servers with one world only.", f"Make the finished server with {command('ship --server')} and let the user copy that folder, or follow INSTALL.md step by step.")
@@ -405,11 +505,19 @@ def inspect(project: Project, state: dict, server, pack_url: str | None, new_map
     jars = [f.relative_to(ours).as_posix() for f in files_in(ours)]    # jars, and the settings that belong to them
     if jars:
         steps.append("put into plugins/: " + ", ".join(sorted({j if "/" not in j else j.split("/")[0] + "/ (settings)" for j in jars})))
+    both = meet(project, server, top)
+    steps += both.pop("steps")
     if pack_url:
         lines.update({"resource-pack": pack_url.replace(":", "\\:", 1), "resource-pack-sha1": sha})
         steps.append("set the resource pack link")
     lines = {k: v for k, v in lines.items() if now.get(k) != v}
-    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if hasattr(server, "state") else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": jars, "pack_url": pack_url}
+    if note:
+        steps.append(note)
+    if now.get("white-list") == "true":
+        steps.append("leave the whitelist on as it is: only players on it can join")
+    plan = {"server": server.name, "version": version or "unknown", "running": server.state() if hasattr(server, "state") else "unknown", "world": world, "target": target, "fresh": fresh, "lines": lines, "steps": steps, "sha1": sha, "jars": jars, "pack_url": pack_url, **{k: v for k, v in both.items() if v}}
+    if has_map and isinstance(server, Folder) and server_setup.MARK in top:
+        plan["protect"] = True
     plan["code"] = digest(json.dumps({k: v for k, v in plan.items() if k != "running"}, sort_keys=True), text)[:6]
     return plan
 
@@ -419,7 +527,7 @@ def show(plan: dict, server) -> None:
     todo = ["stop the server (players are offline for about two to five minutes)" if server.power else f"nothing while the server runs: the user stops it first {server.where}",
             "back up: " + ("the panel's own backup when the host allows one, and " if server.power else "") + "every changed file moved into a folder mckit-before-... on the server", *plan["steps"]]
     todo += [f"in server.properties change only: {', '.join(plan['lines'])}"] if plan["lines"] else []
-    todo += ["start the server, read its log, check that the data pack is loaded; undo everything by itself when it is not"] if server.power else [f"then the user starts the server {server.where}"]
+    todo += ["start the server, read its log, check that the data pack is loaded; undo everything by itself when it is not"] if server.power else [*(["run server_setup.py start FOLDER once: it protects the new spawn, and on island servers gives players the survival mode back"] if plan.get("protect") else []), f"then the user starts the server {server.where}"]
     for i, step in enumerate(todo, 1):
         say(f"  {i}. {step}")
     if not plan["pack_url"]:
@@ -488,7 +596,11 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
             body = io.BytesIO()
             with zipfile.ZipFile(body, "w", zipfile.ZIP_DEFLATED) as z:
                 for f in files_in(results / "map" / f"{ns}_spawn"):
-                    z.write(f, f"{own}/{f.relative_to(results / 'map' / f'{ns}_spawn').as_posix()}")
+                    name = f"{own}/{f.relative_to(results / 'map' / f'{ns}_spawn').as_posix()}"
+                    if f.name == f"{ns}-data.zip":
+                        z.writestr(name, fitted(f.read_bytes(), project, plan.get("drop", [])))
+                    else:
+                        z.write(f, name)
             record["added"].append(f"/{own}")
             server.upload("/", f"{own}.zip", body.getvalue())
             server.unpack("/", f"{own}.zip")
@@ -498,7 +610,7 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
                 server.folder(folder)
             put_aside(f"{folder}/{ns}-data.zip")
             record["added"].append(f"{folder}/{ns}-data.zip")
-            server.upload(folder, f"{ns}-data.zip", (results / f"{ns}-data.zip").read_bytes())
+            server.upload(folder, f"{ns}-data.zip", fitted((results / f"{ns}-data.zip").read_bytes(), project, plan.get("drop", [])))
         made: list[str] = []
         for name in plan["jars"]:
             inside, file = posixpath.split(f"/plugins/{name}")
@@ -513,10 +625,16 @@ def act(project: Project, state: dict, server, plan: dict) -> int:
                 put_aside(f"/plugins/{name}")
                 record["added"].append(f"/plugins/{name}")
             server.upload(inside, file, (results / "plugins" / name).read_bytes())
+        if plan.get("menu"):
+            put_aside(MENU)
+            record["added"].append(MENU)
+            server.write(MENU, plan["menu"])
         write_json(note, record)
         if plan["lines"]:
             server.write("/server.properties", change_lines(server.read("/server.properties"), plan["lines"]))
         if not server.power:
+            if plan.get("protect"):
+                say(f"\nBefore anybody plays, once: {'python' if os.name == 'nt' else 'python3'} {Path(__file__).with_name('server_setup.py')} start \"{server.name}\"")
             say(f"\nUploaded. Now the user starts the server {server.where}" + ("; the first start places the arrival point and the figures by itself" if plan["fresh"] else "") + (f".\nAfter that start read its log: {'python' if os.name == 'nt' else 'python3'} {Path(__file__).with_name('server_setup.py')} check \"{server.name}\"" if isinstance(server, Folder) else "") + f".\nWhen something is wrong: stop it, then {command('deploy --rollback')}")
             return 0
         say("Starting ...")

@@ -18,7 +18,7 @@ class EventRunTest {
                 return started;
             }
         }
-        throw new AssertionError("stuck in " + run.phase());
+        throw new AssertionError("stuck in " + run.getPhase());
     }
 
     @Test
@@ -26,11 +26,11 @@ class EventRunTest {
         assertNull(run.tick(2, 0));
         assertNull(run.tick(2, 0));
         assertEquals(Phase.WAVE, run.tick(2, 0));
-        assertEquals(1, run.wave());
+        assertEquals(1, run.getWave());
         assertNull(run.tick(2, 4));
         assertEquals(Phase.BREAK, run.tick(2, 0));
         assertEquals(Phase.WAVE, untilNext(2, 0));
-        assertEquals(2, run.wave());
+        assertEquals(2, run.getWave());
         assertEquals(Phase.BREAK, untilNext(2, 0));
         assertEquals(Phase.BOSS, untilNext(2, 0));
         assertNull(run.tick(2, 1));
@@ -59,6 +59,6 @@ class EventRunTest {
         untilNext(0, 1);
         assertTrue(run.isOver());
         assertNull(run.tick(1, 0));
-        assertEquals(Phase.LOST, run.phase());
+        assertEquals(Phase.LOST, run.getPhase());
     }
 }

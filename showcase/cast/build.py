@@ -168,7 +168,7 @@ def pose(fact, bone=None, t=0.0):
     if bone is None:
         move, r, size = c, np.eye(3), np.ones(3)
     else:
-        clip = m.clips["idle"]
+        clip = next(iter(m.clips.values()))                # every piece has one clip
         M, r, p = clip.world(bone, min(clip.n, round(t * RATE)))
         size = np.linalg.norm(M, axis=0)
         chain, q = [], bone                                # rest place of the pivot: the part was exported in that pose
@@ -272,7 +272,7 @@ def right_click(key, info, g, fn):
 
 def play(key, fact, g):
     """The web clip as display keyframes: every `every` ticks the next pose, the client fills the gap."""
-    clip, step = fact["m"].clips["idle"], g["every"]
+    clip, step = next(iter(fact["m"].clips.values())), g["every"]
     start, end = g.get("play", (0, clip.length))
     n, p, before = round((end - start) * RATE), [], {}
     for i in range(0, n, step):
@@ -434,11 +434,11 @@ def main():
     d.write_bytes(pack(dat))
     for x, y in ((r, d), (d, r)):
         subprocess.run([sys.executable, "-B", str(ROOT / "scripts" / "pack_check.py"), str(x), "--with", str(y), *(["--vanilla", a.vanilla] if a.vanilla else [])], check=True)
-    models, src, tools = ROOT / "site" / "models", ROOT / "site" / "src", [ROOT / "scripts" / n for n in ("model_kit.py", "bbmodel_writer.py")]
+    models, src, tools = ROOT / "site" / "models", ROOT / "site" / "src", [ROOT / "scripts" / n for n in ("model_kit.py", "bbmodel_writer.py", "names_kit.py")]
     bundles = {
         "christmas-furniture": {"README.md": HERE / "FURNITURE-README.md", r.name: r, d.name: d, **{f"models/{f.name}": f for f in sorted(models.glob("xmas_*.bbmodel"))},
                                 **{f"source/{f.name}": f for f in (src / "xmas_set.py", HERE / "build.py", *tools)}},
-        "five-npcs": {"README.md": HERE / "NPC-README.md", **{f"models/{f.name}": f for f in sorted(models.glob("npc_*.bbmodel"))}, **{f"source/{f.name}": f for f in (*sorted(src.glob("npc_*.py")), *tools)}},
+        "five-npcs": {"README.md": HERE / "NPC-README.md", **{f"models/{f.name}": f for f in sorted(models.glob("npc_*.bbmodel"))}, **{f"source/{f.name}": f for f in (*sorted(src.glob("npc_*.py")), src / "rig.py", *tools)}},
     }
     for name, content in bundles.items():
         target = ROOT / "site" / "downloads" / f"{name}.zip"

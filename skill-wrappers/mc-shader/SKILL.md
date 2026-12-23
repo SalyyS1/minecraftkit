@@ -1,6 +1,6 @@
 ---
 name: mc-shader
-description: "Change what players see on screen and in the sky of Minecraft without mods: minimap, waypoints, wardrobe with skins and clothes, HUD in a screen corner, round bars and cooldown dials, red screen at low health, freeze, fade, screen shake look, moving title letters, boss warnings on the floor, shockwaves, portals, glow colours, living skies with sunrise, fog, rain, aurora and storms, clearer water without OptiFine or Iris. Vietnamese: minimap góc màn hình, màn hình đỏ khi máu thấp, chữ cầu vồng, trời đẹp, sương mù, tủ đồ. Core shaders driven by the server through its resource pack, also terrain, wind and water, GLSL, post effects, Iris packs, Sodium, Canvas and Veil. Static HUD pictures belong to mc-pack."
+description: "Minecraft screen and sky without mods: minimap, màn hình đỏ, trời đẹp, sương mù, tủ đồ thay skin. HUD in a corner, waypoints, wardrobe, freeze and low health effects, moving letters, living sky, weather, water; core shaders, GLSL, Iris packs. HUD pictures: mc-pack."
 ---
 
 # Minecraft Shaders And Rendering

@@ -16,12 +16,12 @@ Players arrive at x 0, y 53, z 38 and look north to the landmark. The southern h
 
 `places.json` lists the coordinates of everything a plugin may need, for all four islands:
 
-- `portal/<name>`: the tile in front of a warp gate (three on each island)
-- `npc/<name>`: standing places for Mira, Koa, Rowan, Isolde and other figures
-- `crate/Vote`, `crate/Daily`: reward crates
-- `afk/<place>`: quiet corner with seats
-- `board/<title>`: leaderboard, with the point where a reader stands
-- every house and room, and the secrets
+- `portal_<name>`: the tile in front of a warp gate (three on each island)
+- `npc_<name>`: standing places for Mira, Koa, Rowan, Isolde and other figures
+- `crate_vote`, `crate_daily`: reward crates
+- `afk_<place>`: quiet corner with seats
+- `board_<title>`: leaderboard, with the point where a reader stands
+- every house and room, such as `bakery` and `bakery_kitchen`, and the secrets
 
 The gates are decoration until you connect them with a portal plugin. Protect the area with your region plugin. The rims are
 open: send players who fall below y 5 back to the arrival point, or close the rim with your border plugin.

@@ -349,7 +349,7 @@ class ClockTest(unittest.TestCase):
             self.assertEqual(c.time // 24000, plan.day_of(m))
             late = (c.time % 24000 - sk.ticks(m.hour)) % 24000
             self.assertTrue(late < 1600 or late > 23980, (m.id, late))
-            self.assertEqual((m.step("weather", c.time, "clear"), m.id in ("storm_front", "monsoon")), (m.step("weather", sk.ticks(m.hour), "clear"), c.s["#wx"] > 1))
+            self.assertEqual((m.step("weather", c.time, "clear"), m.id in ("storm_front", "monsoon")), (m.step("weather", sk.ticks(m.hour), "clear"), c.s["#weather"] > 1))
             still = c.time
             c.tick(50)
             self.assertEqual(c.time, still)
@@ -599,6 +599,44 @@ class CommandLineTest(unittest.TestCase):
             code, _, err = run("check", f)
             self.assertEqual(code, 2)
             self.assertIn("line 1", err)
+
+
+class VersionTest(unittest.TestCase):
+    """The same sky for 26.3 and later: translated by pack_port.py, and the colours of lamps and darkness come along."""
+    CONFIG = {"moods": ["moon_festival", "clear_day"], "areas": [{"name": "market", "mood": "storm_front", "at": "13:00", "from": [0, 60, 0], "to": [60, 110, 60], "restore": "minecraft:plains"}]}
+
+    def packs(self, mc):
+        plan, data, pack = sk.build(json.loads(json.dumps(self.CONFIG)))
+        return data, sk.for_versions(plan, data, pack, mc)
+
+    def test_one_pack_for_all_versions_leaves_1_21_11_alone(self):
+        old, (data, _) = self.packs("all")
+        plain = lambda v: v if isinstance(v, bytes) else v.encode() if isinstance(v, str) else json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode()
+        for path, body in old.items():
+            if path != "pack.mcmeta":
+                self.assertEqual(json.loads(data[path]) if path.endswith(".json") else data[path], json.loads(plain(body)) if path.endswith(".json") else plain(body), path)
+        self.assertNotIn(b"block_light_tint", b"".join(d for p, d in data.items() if not p.startswith("from-")))       # 1.21.11 does not start with a name it does not know
+        line = json.loads(data["from-26.1/data/sky/timeline/mood.json"])
+        self.assertEqual(line["clock"], "minecraft:overworld")
+        self.assertIn(sk.V + "block_light_tint", line["tracks"])
+
+    def test_lamps_and_darkness_follow_the_mood(self):
+        _, (data, _) = self.packs("26.3")
+        tracks = json.loads(data["data/sky/timeline/mood.json"])["tracks"]
+        lamps = {k["value"] for k in tracks[sk.V + "block_light_tint"]["keyframes"]}
+        self.assertIn("#ffaa3e", {v.lower() for v in lamps})                          # the lanterns of the festival
+        self.assertIn("#ffd88c", {v.lower() for v in lamps})                          # an ordinary day has the lamps of the game
+        area = json.loads(data["data/sky/worldgen/biome/storm_front_1300.json"])["attributes"]
+        self.assertIn(sk.V + "ambient_light_color", area)
+        dark = [sum(int(k["value"][i:i + 2], 16) for i in (1, 3, 5)) for k in tracks[sk.V + "ambient_light_color"]["keyframes"]]
+        self.assertLess(max(dark), 3 * 64)                                            # darkness stays dark
+
+    def test_own_curves_and_unknown_versions(self):
+        mood = sk.read_mood({"name": "mine", "like": "clear_day", "lamps": "00 #ff4040"}, {})
+        self.assertEqual(mood.at("lamps", 0), (255, 64, 64))
+        self.assertEqual(mood.at("dark", 0), (10, 10, 10))
+        with self.assertRaisesRegex(sk.SkyError, "no Minecraft '1.20'"):
+            self.packs("1.20")
 
 
 if __name__ == "__main__":

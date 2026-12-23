@@ -1,6 +1,7 @@
 package io.github.salyys1.bossstage.fight;
 
 import io.github.salyys1.bossstage.data.BossSpec;
+import io.github.salyys1.bossstage.data.Charge;
 import io.github.salyys1.bossstage.model.Puppet;
 import io.github.salyys1.bossstage.shape.Facing;
 import java.util.Objects;
@@ -13,6 +14,7 @@ import kr.toxicity.model.api.tracker.TrackerUpdateAction;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
@@ -73,7 +75,7 @@ final class BossBody {
             });
         });
         mob.setVisibleByDefault(true);
-        puppet = new Puppet(tracker);
+        puppet = new Puppet(tracker, spec.second().word());
         walkClip = puppet.has("walk") ? "walk" : "fly";
         before = place.toVector();
     }
@@ -126,6 +128,14 @@ final class BossBody {
     void face(float yaw) {
         mob.setRotation(yaw, 0);
         mob.setBodyYaw(yaw);
+    }
+
+    /** Particles that stream into a part of the body, for the moment before a blow. */
+    void gather(Charge charge, Particle particle) {
+        puppet.place(charge.from()).ifPresent(at -> {
+            Location place = mob.getLocation().add(at.x, at.y, at.z);
+            place.getWorld().spawnParticle(particle, place, 3, 0.35, 0.35, 0.35, 0.01);
+        });
     }
 
     /** A short red flash. BetterModel can do this too, but its half a second hides the model from quick attackers. */

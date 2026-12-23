@@ -1,13 +1,13 @@
 package io.github.salyys1.seasons.seasonblades.combat;
 
 import io.github.salyys1.seasons.common.Season;
-import io.github.salyys1.seasons.common.fx.Slashes;
+import io.github.salyys1.seasons.common.fx.SlashEffects;
+import io.github.salyys1.seasons.common.mob.MobSpawner;
 import io.github.salyys1.seasons.common.mob.MobSpec;
-import io.github.salyys1.seasons.common.mob.Mobs;
 import io.github.salyys1.seasons.seasonblades.BladesConfig;
 import io.github.salyys1.seasons.seasonblades.Fighter;
-import io.github.salyys1.seasons.seasonblades.Fighters;
-import io.github.salyys1.seasons.seasonblades.Weapons;
+import io.github.salyys1.seasons.seasonblades.FighterManager;
+import io.github.salyys1.seasons.seasonblades.WeaponFactory;
 import io.github.salyys1.seasons.seasonblades.skill.SkillCaster;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
@@ -30,12 +30,12 @@ public final class CombatListener implements Listener {
     private static final Key KILL = Key.key("seasonblades", "kill");
 
     private final BladesConfig config;
-    private final Fighters fighters;
-    private final Combat combat;
+    private final FighterManager fighters;
+    private final CombatManager combat;
     private final SkillCaster caster;
-    private final Slashes slashes;
+    private final SlashEffects slashes;
 
-    public CombatListener(BladesConfig config, Fighters fighters, Combat combat, SkillCaster caster, Slashes slashes) {
+    public CombatListener(BladesConfig config, FighterManager fighters, CombatManager combat, SkillCaster caster, SlashEffects slashes) {
         this.config = config;
         this.fighters = fighters;
         this.combat = combat;
@@ -50,7 +50,7 @@ public final class CombatListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (Weapons.seasonOf(event.getItem()) == null) {
+        if (WeaponFactory.seasonOf(event.getItem()) == null) {
             return;
         }
         boolean left = event.getAction().isLeftClick();
@@ -66,18 +66,18 @@ public final class CombatListener implements Listener {
                 || event.getDamageSource().getDamageType() != DamageType.PLAYER_ATTACK) {
             return;
         }
-        Season season = Weapons.seasonOf(player.getInventory().getItemInMainHand());
-        Fighter fighter = fighters.of(player);
-        if (season == null || fighter == null || fighter.profile().season() != season) {
+        Season season = WeaponFactory.seasonOf(player.getInventory().getItemInMainHand());
+        Fighter fighter = fighters.getFighter(player);
+        if (season == null || fighter == null || fighter.getProfile().season() != season) {
             return;
         }
         caster.click(player, 'L', true);
         // Vanilla already scaled its own number by the attack charge. Reuse that share, not the number.
-        double charge = Math.min(1, event.getDamage() / Weapons.VANILLA_DAMAGE);
+        double charge = Math.min(1, event.getDamage() / WeaponFactory.VANILLA_DAMAGE);
         boolean critical = charge > 0.9 && combat.rollCritical(fighter);
-        double amount = combat.amount(fighter, target, config.classes().get(season).meleePower() * charge, critical);
+        double amount = combat.getDamage(fighter, target, config.classes().get(season).meleePower() * charge, critical);
         event.setDamage(amount);
-        combat.showHit(target, amount, critical, Combat.Impact.LIGHT);
+        combat.showHit(target, amount, critical, CombatManager.Impact.LIGHT);
         if (charge > 0.9) {
             fighter.addMana(config.mana().perMeleeHit());
             swing(player, season);
@@ -87,7 +87,7 @@ public final class CombatListener implements Listener {
     private void swing(Player player, Season season) {
         Location chest = player.getLocation().add(0, 1.1, 0);
         double tilt = ThreadLocalRandom.current().nextBoolean() ? 25 : -25;
-        slashes.arc(chest, player.getLocation().getDirection(), 2.1, 110, tilt, core(season), Material.WHITE_CONCRETE);
+        slashes.drawArc(chest, player.getLocation().getDirection(), 2.1, 110, tilt, core(season), Material.WHITE_CONCRETE);
     }
 
     private static Material core(Season season) {
@@ -102,7 +102,7 @@ public final class CombatListener implements Listener {
     @EventHandler
     public void onKill(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
-        String id = Mobs.idOf(event.getEntity());
+        String id = MobSpawner.idOf(event.getEntity());
         MobSpec spec = id == null ? null : config.mobs().get(id);
         if (killer != null && spec != null) {
             fighters.addExperience(killer, spec.experience(), KILL);

@@ -30,16 +30,16 @@ class ComboReaderTest {
     @Test
     void leftClicksAloneNeverStartACombo() {
         type("LLLL");
-        assertEquals("", reader.typed());
+        assertEquals("", reader.getTyped());
     }
 
     @Test
     void forgetsAComboThatTakesTooLong() {
         type("RL");
         now.addAndGet(1_300);
-        assertEquals("", reader.typed());
+        assertEquals("", reader.getTyped());
         assertEquals("", type("R"));
-        assertEquals("R", reader.typed());
+        assertEquals("R", reader.getTyped());
     }
 
     @Test
@@ -50,7 +50,7 @@ class ComboReaderTest {
     @Test
     void aWrongClickMayStartTheNextAttempt() {
         type("RRR");
-        assertEquals("R", reader.typed());
+        assertEquals("R", reader.getTyped());
         assertEquals("RLR", type("LR"));
     }
 
@@ -58,7 +58,7 @@ class ComboReaderTest {
     void onePressOnABlockArrivesTwiceAndCountsOnce() {
         reader.click('R', true, COMBOS);
         reader.click('R', false, COMBOS);
-        assertEquals("R", reader.typed());
+        assertEquals("R", reader.getTyped());
     }
 
     @Test
@@ -70,12 +70,12 @@ class ComboReaderTest {
         reader.click('R', false, COMBOS);
         reader.click('R', true, COMBOS);
         reader.click('R', false, COMBOS);
-        assertEquals("RR", reader.typed(), "two presses on the ground, each with its echo");
+        assertEquals("RR", reader.getTyped(), "two presses on the ground, each with its echo");
     }
 
     @Test
     void startsCleanAfterACast() {
         type("RLR");
-        assertEquals("", reader.typed());
+        assertEquals("", reader.getTyped());
     }
 }

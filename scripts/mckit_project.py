@@ -11,7 +11,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from plain_java import plain_java
+import plain_java
 
 KIT = Path(__file__).resolve().parents[1]
 MINECRAFT = "1.21.11"
@@ -20,6 +20,7 @@ SOURCES = {"pack": "pack/pack.json", "dialog": "dialog/menu.json", "quests": "qu
 PLATFORMS = ("paper", "purpur", "vanilla")
 GENERATED = ("build", "look", "release", "dist", "server")                        # only these are ever cleared, and only with our mark inside
 MARK = ".made-by-mckit"
+NOTE = "<!-- mckit -->"                                                         # begins our lines in AGENTS.md
 GAME_LANGUAGE = {"en": "en_us", "vi": "vi_vn", "de": "de_de", "fr": "fr_fr", "es": "es_es", "pt": "pt_br", "pl": "pl_pl", "ru": "ru_ru", "zh": "zh_cn", "ja": "ja_jp", "ko": "ko_kr"}
 
 
@@ -119,8 +120,8 @@ class Project:
                 raise Stop(f'{path} has no "{key}".', f"Add it. {example}")
         if not re.fullmatch(r"[a-z0-9_]{1,32}", str(c["namespace"])) or c["namespace"] in ("minecraft", "mck"):
             raise Stop(f'The namespace {c["namespace"]!r} in {path} does not work.', "Use a-z, 0-9 and _ only, at most 32 characters, not minecraft and not mck.")
-        if c.get("minecraft", MINECRAFT) != MINECRAFT:
-            raise Stop(f'{path} asks for Minecraft {c["minecraft"]}. Project builds are made and tested for {MINECRAFT} only.', f'Set "minecraft": "{MINECRAFT}", or use the single guides (mc:pack, mc:shader) for another version.')
+        import mckit_version                                            # it needs this module itself
+        mckit_version.check(c.get("minecraft", MINECRAFT), path)
         if c.get("platform", "paper") not in PLATFORMS:
             raise Stop(f'Unknown platform {c["platform"]!r} in {path}.', f"Use one of: {', '.join(PLATFORMS)}. For Folia, Fabric and NeoForge use mc:build or mc:core instead of a project.")
         wrong = [p for p in c["parts"] if p not in PARTS]
@@ -138,6 +139,22 @@ class Project:
 
     def source(self, part: str) -> Path:
         return self.root / SOURCES[part]
+
+    def notes(self) -> list[str]:
+        """AGENTS.md and CLAUDE.md lead the next session to the kit: skill lists are long, and assistants drop what does not fit. What people wrote there stays."""
+        speaks = "Vietnamese" if self.languages[0] == "vi" else "the language of the user"
+        lines = [NOTE, f"# {self.name}", "", "A MCKit project: one look for a Minecraft Java server. The user only talks, you do the work.", "",
+                 "- Load the skill `minecraftkit` first, for every request in this folder. Not installed? `npx minecraftkit@latest install`, after a yes.",
+                 "- Then run `scripts/mckit.py status` of that skill here: it says what exists, what changed and what comes next. Kind of server, version, theme and parts stand in `mckit.json`.",
+                 f"- Answer in {speaks}, without commands and file names. Look at every picture yourself before you show it.", NOTE.replace("mckit", "/mckit")]
+        done = []
+        for name, begin, text in (("AGENTS.md", NOTE, "\n".join(lines) + "\n"), ("CLAUDE.md", "@AGENTS.md", "@AGENTS.md\n")):
+            path = self.root / name
+            old = path.read_text(encoding="utf-8-sig") if path.is_file() else ""
+            if begin not in old:
+                path.write_text(f"{old.rstrip()}\n\n{text}" if old.strip() else text, encoding="utf-8", newline="\n")
+                done.append(name)
+        return done
 
     # -- the one theme
     def ramps(self) -> dict[str, list[str]]:
@@ -248,22 +265,9 @@ def cache() -> Path:
     return (Path.home() / "Library/Caches" if sys.platform == "darwin" else Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))) / "minecraftkit"
 
 
-def java_tool(name: str) -> tuple[str | None, int]:
-    """(path, version) of java or javac: JAVA_HOME, then the one on the PATH, then the kit's own. The first that is 21 or newer."""
-    exe = name + (".exe" if os.name == "nt" else "")
-    home = os.environ.get("JAVA_HOME")
-    places = [str(Path(home, "bin", exe))] if home else []
-    places += [shutil.which(name) or ""] + [str(p) for p in sorted((cache() / "java").glob(f"*/**/bin/{exe}"))[:1]]
-    best = (None, 0)
-    for path in dict.fromkeys(p for p in places if p and Path(p).is_file()):
-        path = plain_java(path)
-        r = subprocess.run([path, "-version"], capture_output=True, text=True)
-        found = re.search(r"(\d+)(?:\.(\d+))?", r.stderr + r.stdout)
-        version = int(found[2] if found[1] == "1" and found[2] else found[1]) if r.returncode == 0 and found else 0
-        if version >= 21:
-            return path, version
-        best = max(best, (path, version), key=lambda v: v[1])
-    return best
+def java_tool(name: str, need: int = 21) -> tuple[str | None, int]:
+    """(path, version) of java or javac: JAVA_HOME, then the one on the PATH, then the kit's own. The first that is new enough: 21 for Minecraft 1.21.11, 25 for 26.x."""
+    return plain_java.find(name, need, cache() / "java")
 
 
 def private_python() -> Path | None:

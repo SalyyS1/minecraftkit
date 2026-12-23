@@ -17,7 +17,7 @@ public final class BossPattern {
     private int next;
 
     /** @param health share of health left, from 0 to 1 */
-    public Attack next(double health) {
+    public Attack nextAttack(double health) {
         if (!enraged && health <= 0.5) {
             enraged = true;
             next = 0;
@@ -26,7 +26,7 @@ public final class BossPattern {
         return order.get(next++ % order.size());
     }
 
-    public boolean enraged() {
+    public boolean isEnraged() {
         return enraged;
     }
 

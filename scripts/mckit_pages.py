@@ -223,11 +223,15 @@ def way_in(spec: dict, name: str, label, icon: str) -> None:
     page = pages[next(k for k in pages if k != name)]
     buttons, across = page.setdefault("buttons", []), page.get("columns", 2)
     width = max((b.get("width", 150) for b in buttons), default=150)
+    if across * (max(width, 84) + 2) - 2 <= page.get("size", [300])[0] - 28:      # buttons of one page stand in columns as wide as the widest of them
+        width = max(width, 84)
     rows = lambda n: -(-n // max(1, across))
-    if buttons and rows(len(buttons) + 1) > rows(len(buttons)) and "rows_at" not in page and "size" in page:
+    if buttons and rows(len(buttons) + 1) > rows(len(buttons)) and "size" in page:
         room = 240 - page.get("top", 8) - page["size"][1]               # a window may reach 240 px down; one more row takes 22
         page["size"][1] += max(0, min(22, room))
-    buttons.append({"label": label, "icon": icon, "width": max(width, 84), "click": {"open": name}})
+    from dialog_kit import measure
+    longest = max(measure(words, "pixel") for words in (label.values() if isinstance(label, dict) else [label]))
+    buttons.append({"label": label, **({"icon": icon} if longest + 12 <= width - 8 else {}), "width": width, "click": {"open": name}})
 
 
 # ---------------------------------------------------------------- writing

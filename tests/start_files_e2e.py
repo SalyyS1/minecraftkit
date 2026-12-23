@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import mckit_project  # noqa: E402
 import mckit_ship  # noqa: E402
 import mckit_try  # noqa: E402
+import mckit_version  # noqa: E402
 import server_setup  # noqa: E402
 from plain_java import plain_java  # noqa: E402
 
@@ -190,25 +191,25 @@ class StartFiles(unittest.TestCase):
     # -- the folders, made by the real generators
     def from_setup(self) -> Path:
         folder = self.base / "server sinh tồn"
-        plan = {"kind": "survival", "name": NAMED, "players": 5, "host_gb": None, "heap_mb": 512, "bedrock": False, "offline": False, "language": "vi", "owner": "", "plugins": [], "notes": [], "open": []}
+        plan = {"minecraft": server_setup.table()["minecraft"], "kind": "survival", "name": NAMED, "players": 5, "host_gb": None, "heap_mb": 512, "bedrock": False, "offline": False, "language": "vi", "owner": "", "plugins": [], "notes": [], "open": []}
         with mock.patch("builtins.print"), mock.patch.object(server_setup, "fetch", side_effect=lambda item, target, store=None: shutil.copyfile(self.jar, target)):
             server_setup.make(server_setup.table(), plan, folder, None, False)
         return folder
 
-    def from_ship(self) -> Path:
+    def from_ship(self, minecraft: str = "26.3") -> Path:
         def results(project, state, folder, fresh, real=False):
             (folder / "pack.zip").write_bytes(b"the pack")
             return True, None
         paper = self.base / "paper"
         paper.mkdir()
         shutil.copyfile(self.jar, paper / "paper.jar")
-        project = mckit_project.Project(self.base / "dự án", {"name": NAMED, "namespace": "nguyen", "languages": ["vi", "en"], "theme": {}, "parts": []})
-        with mock.patch.object(mckit_try, "paper", return_value=(paper, "paper")), mock.patch.object(mckit_try, "install", side_effect=results), mock.patch.object(mckit_ship, "java_tool", return_value=("java", 21)):
+        project = mckit_project.Project(self.base / "dự án", {"name": NAMED, "namespace": "nguyen", "languages": ["vi", "en"], "theme": {}, "parts": [], "minecraft": minecraft})
+        with mock.patch.object(mckit_try, "paper", return_value=(paper, "paper")), mock.patch.object(mckit_try, "install", side_effect=results), mock.patch.object(mckit_version, "java_tool", side_effect=lambda name, need: ("java", need)):
             return mckit_ship.make_server(project, {"facts": {"sha1": "0123456789abcdef0123456789abcdef01234567"}, "parts": {}})
 
-    def ready(self) -> Path:
+    def ready(self, minecraft: str = "26.3") -> Path:
         """Of mckit ship --server, with the question about the EULA answered; there is no Minecraft in it."""
-        folder = self.from_ship()
+        folder = self.from_ship(minecraft)
         (folder / "eula.txt").write_text("eula=true\n")
         return folder
 
@@ -235,10 +236,10 @@ class StartFiles(unittest.TestCase):
         home = self.temp / f"jdk {version}"
         return home if home.is_dir() else put_java(version, home)
 
-    def own_place(self) -> Path:
+    def own_place(self, version: int) -> Path:
         """Where the kit puts the Java it downloads for this user."""
         cache = self.home / ("minecraftkit" if WINDOWS else "Library/Caches/minecraftkit" if sys.platform == "darwin" else ".cache/minecraftkit")
-        return cache / "java" / "21" / "jdk-21.0.1+1"
+        return cache / "java" / str(version) / f"jdk-{version}.0.1+1"
 
     # -- what a person does
     def open(self, folder: Path, computer: dict[str, str]) -> Window:
@@ -342,9 +343,9 @@ class StartFiles(unittest.TestCase):
         for memory in ("2G", "1G"):                                     # the second time the user has changed the number
             for name in ("start.bat", "start.command"):
                 (folder / name).write_bytes((folder / name).read_bytes().replace(b"MEMORY=2G", b"MEMORY=" + memory.encode()))
-            lines = self.play(folder, self.computer(java_home=self.java(21)), "The server is off.",
+            lines = self.play(folder, self.computer(java_home=self.java(25)), "The server is off.",
                               lambda window: self.until(window, lambda: pack_answers(port), f"the resource pack at 127.0.0.1:{port}"))
-            self.assertEqual(lines[0], "java 21")
+            self.assertEqual(lines[0], "java 25")
             self.assertLessEqual({"flag -Xms512M", f"flag -Xmx{memory}", "args --nogui"}, set(lines))
             end = time.monotonic() + 15
             while pack_answers(port) and time.monotonic() < end:
@@ -353,20 +354,24 @@ class StartFiles(unittest.TestCase):
 
     def test_ship_finds_the_java_that_the_kit_downloaded(self) -> None:
         folder = self.ready()
-        put_java(21, self.own_place())
-        self.assertEqual(self.play(folder, self.computer(self.java(17), java_home=self.java(17)), "The server is off.")[0], "java 21")
+        put_java(25, self.own_place(25))
+        self.assertEqual(self.play(folder, self.computer(self.java(17), java_home=self.java(21)), "The server is off.")[0], "java 25")
+
+    def test_ship_for_1_21_11_is_content_with_java_21(self) -> None:
+        folder = self.ready("1.21.11")
+        self.assertEqual(self.play(folder, self.computer(self.java(17), java_home=self.java(21)), "The server is off.")[0], "java 21")
 
     def test_ship_says_that_java_is_missing(self) -> None:
         folder = self.ready()
-        window = self.open(folder, self.computer(java_home=self.java(17)))
-        self.sees(window, "Java 21 is missing.")
+        window = self.open(folder, self.computer(java_home=self.java(21)))
+        self.sees(window, "Java 25 is missing.")
         self.stays_open_until_a_key(window)
         self.assertFalse((folder / "run.txt").exists())
 
     def test_ship_window_stays_when_the_server_breaks(self) -> None:
         folder = self.ready()
         (folder / "crash.txt").touch()
-        window = self.open(folder, self.computer(self.java(21)))
+        window = self.open(folder, self.computer(self.java(25)))
         self.sees(window, "Broken on purpose")
         self.sees(window, "The server is off.")
         self.stays_open_until_a_key(window)
@@ -389,7 +394,7 @@ class StartFiles(unittest.TestCase):
     @unittest.skipUnless(WINDOWS, "only Windows has cmd")
     def test_how_cmd_asks_java(self) -> None:
         """The way both start files need to ask. The other answers are printed: they tell why the start files look as they do."""
-        near, far = self.java(21) / "bin" / EXE, put_java(21, self.own_place()) / "bin" / EXE
+        near, far = self.java(21) / "bin" / EXE, put_java(21, self.own_place(21)) / "bin" / EXE
         ways = {
             "outer quotes with carets": (near, r'''^""%~1" -version 2^>^&1^"'''),
             "outer quotes without carets": (near, r'''""%~1" -version 2^>^&1"'''),

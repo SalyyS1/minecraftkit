@@ -177,7 +177,7 @@ class Functions(unittest.TestCase):
         self.assertEqual(errors(result), [])
         body = result.data["data/t/function/ui/en/a.mcfunction"]
         self.assertIn("scoreboard players get #s3 tmp", body)
-        self.assertIn("matches 3.. run scoreboard players set #i t.ui_tmp 2", body)
+        self.assertIn("matches 3.. run scoreboard players set #value t.ui_tmp 2", body)
         load = result.data["data/t/function/ui/load.mcfunction"]
         line = next(x for x in load.splitlines() if 'states."en/a.5"' in x)
         self.assertEqual(len(json.loads(line.split("set value ")[1])), 11)
@@ -365,7 +365,7 @@ class Gaps(unittest.TestCase):
         self.assertEqual(render.plain_text(result.dialogs["en/a"]["body"][0]["contents"], render.Fonts()), "Air 0 / 100")
         body = result.data["data/t/function/ui/en/a.mcfunction"].splitlines()
         copied = next(i for i, x in enumerate(body) if ".text set string storage t:ui n" in x)
-        self.assertLess(copied, next(i for i, x in enumerate(body) if "operation #i" in x))   # before it is rounded to a step
+        self.assertLess(copied, next(i for i, x in enumerate(body) if "operation #value" in x))   # before it is rounded to a step
         path = body[copied].split(" page.")[1].split(" set ")[0]
         self.assertEqual(kit.follow(result.dialogs["en/a"], path.removesuffix(".text"))["text"], "0")
         self.assertIn("Air 66 / 100", render.plain_text(result.samples["en/a"]["body"][0]["contents"], render.Fonts()))

@@ -1,19 +1,19 @@
-# Language of names and messages: en or vi.
+# en or vi
 language: en
 
 fight:
-  # Players inside this distance (blocks) can become the target and see the boss bar.
+  # blocks: target and boss bar
   sight: 40
-  # Pause between two skills in seconds, for the first and the second phase.
+  # seconds between skills: phase 1, phase 2
   pause: [1.6, 0.9]
-  # How long before a hit its area is drawn on the floor, in seconds.
+  # seconds the red area shows before a hit
   warning: 1.0
-  # Multiplies every damage value of the boss files.
+  # 1.0 = damage from the boss files
   damage: 1.0
-  # Seconds without a target before the boss walks home and heals. A healed boss starts again in its first form.
+  # seconds without a target, then he walks home and heals
   reset-after: 20
 
-# Dropped where the boss falls. Chance is 0 to 1. min: 0 may give nothing. A row with a wrong item name is skipped, see the log.
+# chance: 0 to 1, wrong items are skipped
 loot:
   experience: 500
   items:
@@ -22,6 +22,13 @@ loot:
     - { item: netherite_scrap, min: 1, max: 1, chance: 0.25 }
 
 npc:
-  # A character greets a player who comes closer than this, at most once per pause (seconds).
+  # blocks, and seconds until the next greeting
   greet-distance: 5
   greet-pause: 15
+  # animations of each villager
+  clips:
+    npc_baker: { work: knead, greet: wave, special: dough_on_head }
+    npc_angler: { work: fishing, greet: lift_hat, special: fish_slap }
+    npc_lantern: { work: painting, greet: bow, special: light_lanterns }
+    npc_drummer: { work: drumming, greet: croak, special: rain }
+    npc_guard: { work: doze, greet: salute, special: halt }

@@ -40,7 +40,7 @@ public final class QuestLog {
         day = saved.day();
     }
 
-    public Snapshot snapshot() {
+    public Snapshot createSnapshot() {
         Map<String, List<Integer>> copy = new HashMap<>();
         active.forEach((id, progress) -> copy.put(id, List.copyOf(progress)));
         return new Snapshot(Map.copyOf(copy), Set.copyOf(finished), day, Set.copyOf(finishedToday));
@@ -63,7 +63,7 @@ public final class QuestLog {
         return true;
     }
 
-    public Status status(Quest quest) {
+    public Status getStatus(Quest quest) {
         if (quest.daily() ? finishedToday.contains(quest.id()) : finished.contains(quest.id())) {
             return Status.FINISHED;
         }
@@ -75,7 +75,7 @@ public final class QuestLog {
     }
 
     public boolean accept(Quest quest) {
-        if (status(quest) != Status.AVAILABLE) {
+        if (getStatus(quest) != Status.AVAILABLE) {
             return false;
         }
         active.put(quest.id(), new ArrayList<>(quest.objectives().stream().map(objective -> 0).toList()));
@@ -88,7 +88,7 @@ public final class QuestLog {
 
     /** Finishes a ready quest. Returns true exactly once per quest, or once per day for a daily quest. */
     public boolean finish(Quest quest) {
-        if (status(quest) != Status.READY) {
+        if (getStatus(quest) != Status.READY) {
             return false;
         }
         active.remove(quest.id());
@@ -102,12 +102,12 @@ public final class QuestLog {
      * @param names everything the target is called, for example the custom mob id and the entity type
      * @return true if the quest moved forward
      */
-    public boolean count(Quest quest, Objective.Type type, Set<String> names) {
+    public boolean count(Quest quest, QuestObjective.Type type, Set<String> names) {
         boolean changed = false;
         for (int i = 0; i < quest.objectives().size(); i++) {
-            Objective objective = quest.objectives().get(i);
+            QuestObjective objective = quest.objectives().get(i);
             if (objective.matches(type, names)) {
-                changed |= set(quest, i, progress(quest, i) + 1);
+                changed |= set(quest, i, getProgress(quest, i) + 1);
             }
         }
         return changed;
@@ -127,14 +127,14 @@ public final class QuestLog {
         return progress.set(index, capped) != capped;
     }
 
-    public int progress(Quest quest, int index) {
+    public int getProgress(Quest quest, int index) {
         List<Integer> progress = active.getOrDefault(quest.id(), List.of());
         return index < progress.size() ? progress.get(index) : 0;
     }
 
     private boolean isDone(Quest quest) {
         for (int i = 0; i < quest.objectives().size(); i++) {
-            if (progress(quest, i) < quest.objectives().get(i).amount()) {
+            if (getProgress(quest, i) < quest.objectives().get(i).amount()) {
                 return false;
             }
         }
@@ -142,7 +142,7 @@ public final class QuestLog {
     }
 
     /** Ids in no fixed order. May contain quests that were removed from the config. */
-    public Set<String> activeIds() {
+    public Set<String> getActiveIds() {
         return Set.copyOf(active.keySet());
     }
 }

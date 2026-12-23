@@ -134,9 +134,18 @@ m.bone("fx_cloud", (0, CY, -6))
 puffy = lambda f, p, u, v_, w, hh: pick(CLOUD, (3.8 if f == "up" else 3 if v_ < 2 else 2 if v_ < hh * .6 else 1) - (1.4 if f == "down" else 0))
 for i, (x, y, z, r) in enumerate(((0, 1, 0, 7), (9, -.6, 1, 5), (-9, 0, -1, 5.4), (3, 3.6, 2, 5), (-3, -1, -6, 4.6))): blob(m, "fx_cloud", f"cloud_{i}", (x, CY + y, -6 + z), r, puffy, .62)
 DROPS = [(-11, -8), (-6, -13), (-2, -4), (4, -9), (8, -14), (12, -3), (6, 1), (-8, 1), (-13, -2), (1, -14), (-4, 3), (13, -9)]
+def fall_of(x, z):
+    """How far a drop falls: to the drum, to the leaf on his head, or to the floor."""
+    return CY - 6 - DT if math.hypot(x, z - DZ) < 7 else 11.5 if abs(x) < 8 and z > -8 else CY - 7
+
+
+SHOWERS = {}                                              # drops that land together share a bone; the floor gets two turns
 for i, (x, z) in enumerate(DROPS):
-    m.bone(f"fx_rain_{i + 1}", (x, CY - 4, z))
-    m.cube(f"fx_rain_{i + 1}", "rain", (x - .5, CY - 7, z - .5), (x + .5, CY - 3, z + .5), lambda f, p, u, v_, w, hh: pick(RAIN, 4 if v_ > hh - 3 else 2))
+    far = fall_of(x, z)
+    SHOWERS.setdefault((far, i % 2 if far == CY - 7 else 0), []).append((x, z))
+for i, spots in enumerate(SHOWERS.values()):
+    m.bone(f"fx_rain_{i + 1}", (0, CY - 4, -6))
+    for x, z in spots: m.cube(f"fx_rain_{i + 1}", "rain", (x - .5, CY - 7, z - .5), (x + .5, CY - 3, z + .5), lambda f, p, u, v_, w, hh: pick(RAIN, 4 if v_ > hh - 3 else 2))
 
 # ================================================================ motion
 PAL = {"r": (-.55, -.5, -.3), "l": (.55, -.5, -.3)}
@@ -150,7 +159,7 @@ def raised(s, k=1.0):
     d = 1 if s == "r" else -1
     return stick_to(s, (d * (4.4 + 1.6 * k), DT + 4 + 9 * k, DZ + 3 + 2 * k), (-d * .3, .15 + .9 * k, -1))
 READY = {s: raised(s, .12) for s in "rl"}
-FXN = ["fx_ring_1", "fx_ring_2", "fx_cloud"] + [f"fx_rain_{i + 1}" for i in range(len(DROPS))]
+FXN = ["fx_ring_1", "fx_ring_2", "fx_cloud"] + [f"fx_rain_{i + 1}" for i in range(len(SHOWERS))]
 
 
 def drumming(c, hits):
@@ -199,7 +208,7 @@ c.blink(("lid_r", "lid_l"), 1.2, 3.1, 3.25); croak(c, .5, 2.5, size=1.25); v.sta
 for s in "rl": c.reach(v.arms[s], (0, *READY[s]), (1.4, *raised(s, .2)), (2.8, *raised(s, .06)), (L, *READY[s]))
 c.sway("gong", rot=(0, 10, 3), cycles=1); c.hide("toss", *FXN); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- work: two bars of rhythm, a tossed stick, a croak
+# ---------------------------------------------------------------- drumming: two bars of rhythm, a tossed stick, a croak
 L = 8.0
 B = .5
 hits = []
@@ -207,7 +216,7 @@ for bar in (0, 2.0, 6.0):
     hits += [(bar + .25, "r", 1, "skin"), (bar + .75, "l", 1, "skin"), (bar + 1.0, "r", .45, "rim"), (bar + 1.25, "l", .45, "rim"), (bar + 1.5, "r", .5, "rim"), (bar + 1.75, "l", .9, "skin")]
 hits += [(4.25, "l", 1, "skin"), (4.75, "l", .6, "skin"), (5.25, "l", .6, "skin"), (5.75, "r", 1, "skin"), (5.6, "l", .5, "rim")]
 hits = sorted(hits)
-c = v.clip("work", L, True)
+c = v.clip("drumming", L, True)
 # the whole body plays: weight goes to the hand that hits, a bounce on every beat
 c.pos("body", *[(t + o, (dx * (.7 if s == "r" else -.7) * k, dy * k, 0)) for t, s, k, w in hits if k > .55 for o, dx, dy in ((-.13, .3, .5), (0.02, 1, -.9), (.16, .4, 0))])
 c.bend("chest", *[(t + o, (a * k, (4 if s == "r" else -4) * k * b, (-3 if s == "r" else 3) * k * b)) for t, s, k, w in hits if k > .55 for o, a, b in ((-.13, -5, -.6), (0.03, 11, 1), (.17, 3, .3))])
@@ -235,11 +244,11 @@ c.place("toss", loose)
 c.scale("toss", (0, 0), (OUT, 1, "hold"), (IN, 1, "linear"), (IN + .05, 0, "linear"), (L, 0))
 c.scale("stick_r", (0, 1), (OUT, 0, "hold"), (IN, 0, "linear"), (IN + .05, 1, "linear"), (L, 1))
 beat_marks(c, hits)
-c.sway("gong", rot=(0, 14, 4), cycles=2); c.hide("fx_cloud", *[f"fx_rain_{i + 1}" for i in range(len(DROPS))]); soft_parts(c); c.done()
+c.sway("gong", rot=(0, 14, 4), cycles=2); c.hide("fx_cloud", *[f"fx_rain_{i + 1}" for i in range(len(SHOWERS))]); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- greet: one croak, one bow, sticks crossed
+# ---------------------------------------------------------------- croak: one croak, one bow, sticks crossed
 L = 2.6
-c = v.clip("greet", L)
+c = v.clip("croak", L)
 c.pos("body", (0, (0, 0, 0)), (.3, (0, -1.4, 0)), (.55, (0, .9, 0)), (.75, (0, 0, 0)), (L, (0, 0, 0)))
 c.bend("chest", (0, (4, 0, 0)), (.3, (12, 0, 0)), (.6, (-6, 0, 0)), (1.3, (-5, 0, 0)), (1.7, (18, 0, 0)), (2.0, (18, 0, 0)), (L, (4, 0, 0)))
 c.bend("h_head", (0, (0, 0, 0)), (.3, (8, 0, 0)), (.6, (-14, 0, 8)), (1.3, (-12, 0, -8)), (1.75, (10, 0, 0)), (L, (0, 0, 0)))
@@ -248,11 +257,11 @@ croak(c, .6, size=1.9); c.blink(("lid_r", "lid_l"), .3, 1.8, shut=.24); v.stand(
 for d, s in SIDES: c.reach(v.arms[s], (0, *READY[s]), (.3, *READY[s]), (.6, (d * 11, 25, -7), (-d * .7, 1, -.3), (-d * .2, .4, -1)), (1.3, (d * 11, 25, -7), (-d * .7, 1, -.3), (-d * .2, .4, -1)), (1.75, *raised(s, .3)), (L, *READY[s]))
 c.sway("gong", rot=(0, 10, 3), cycles=1); c.hide("toss", *FXN); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- special: drums up a cloud, it rains, bliss
+# ---------------------------------------------------------------- rain: drums up a cloud, it rains, bliss
 L = 7.0
 hits = [(round(.3 + i * .25 - .008 * i * i * .5, 2), "rl"[i % 2], .55 + .05 * i, "skin") for i in range(8)]
 hits = [(round(t * 20) / 20, s, k, w) for t, s, k, w in hits] + [(2.45, "r", 1.2, "skin"), (2.45, "l", 1.2, "skin")]
-c = v.clip("special", L)
+c = v.clip("rain", L)
 c.pos("body", (0, (0, 0, 0)), (1.2, (0, -.6, 0)), (2.2, (0, .9, 0)), (2.45, (0, -1.6, 0)), (2.7, (0, 0, 0)), (4.2, (0, 0, 0)), (4.5, (0, -.8, 0)), (4.7, (0, 1.4, 0)), (4.9, (0, -.4, 0)), (5.2, (0, 1.2, 0)), (5.4, (0, 0, 0)), (L, (0, 0, 0)))
 c.bend("chest", (0, (4, 0, 0)), (1.2, (12, 0, 0)), (2.25, (-10, 0, 0)), (2.45, (18, 0, 0)), (2.8, (0, 0, 0)), (3.4, (-8, 0, 0)), (6.2, (-8, 0, 0)), (L, (4, 0, 0)))
 c.bend("h_head", (0, (0, 0, 0)), (.4, (8, 4, 3)), (.8, (8, -4, -3)), (1.2, (8, 4, 3)), (1.6, (8, -4, -3)), (2.25, (-12, 0, 0)), (2.45, (12, 0, 0)), (3.1, (-20, 0, 0)), (3.6, (-26, 0, 6)), (4.6, (-24, 0, -8)), (5.6, (-24, 0, 8)), (6.2, (-18, 0, 0)), (L, (0, 0, 0)))
@@ -264,12 +273,8 @@ OPEN = lambda d, y: ((d * 14, y, -7), (d * .5, .9, -.4), (d * .3, .5, -1))
 for d, s in SIDES: c.reach(v.arms[s], *keys[s], (3.0, *raised(s, .3)), (3.6, *OPEN(d, 21)), (4.6, *OPEN(d, 24)), (5.2, *OPEN(d, 21)), (5.8, *OPEN(d, 23)), (6.4, *raised(s, .3)), (L, *READY[s]))
 beat_marks(c, hits)
 c.scale("fx_cloud", (0, 0), (1.6, 0), (2.4, (.4, .4, .4)), (2.5, (.4, .4, .4)), (2.75, (1.15, .9, 1.15)), (3.0, 1), (6.0, 1), (6.5, 0), (L, 0)); c.pos("fx_cloud", (0, (0, 6, 0)), (2.5, (0, 4, 0)), (3, (0, 0, 0)), (4.5, (1.5, 0, 0)), (6, (0, 0, 0)), (6.6, (0, 6, 0)))
-GROUND = CY - 6
-for i, (x, z) in enumerate(DROPS):
-    ps, ss, t = [(0, (0, 0, 0))], [(0, 0)], 2.95 + (i * .37) % .55
-    low = GROUND - (DT if math.hypot(x, z - DZ) < 7 else 30 if abs(x) < 8 and z > -8 else 1)
-    if low < 0 or low > GROUND: low = GROUND
-    low = max(6, low if low != GROUND - 30 else GROUND - 29.5)
+for i, (low, _) in enumerate(SHOWERS):
+    ps, ss, t = [(0, (0, 0, 0))], [(0, 0)], 2.95 + (i * .15) % .55
     while t < 5.9:
         d_ = .2 + low / 90
         ps += [(t, (0, 0, 0), "hold"), (t + d_, (0, -low, 0), "in"), (t + d_ + .05, (0, 0, 0), "hold")]
@@ -278,4 +283,47 @@ for i, (x, z) in enumerate(DROPS):
     snap = lambda ks: [(round(k[0] * 20) / 20, *k[1:]) for k in ks]
     c.pos(f"fx_rain_{i + 1}", *snap(ps)); c.scale(f"fx_rain_{i + 1}", *snap(ss))
 c.sway("gong", rot=(0, 14, 4), cycles=2); c.hide("toss"); soft_parts(c); c.done()
-v.save()
+# ---------------------------------------------------------------- the tree in the file
+v.save("""
+hitbox [22 32 24]
+body
+  shoulders = chest
+    hi_head = h_head
+      jaw
+        throat = pouch
+      lefteye = eye_l
+        lefteyelid = lid_l
+        lefteyebrow = brow_l
+      righteye = eye_r
+        righteyelid = lid_r
+        righteyebrow = brow_r
+      leaf
+    leftarm = arm_l
+      leftforearm = fore_l
+        lefthand = hand_l + stick_l
+    rightarm = arm_r
+      rightforearm = fore_r
+        righthand = hand_r
+          stick = stick_r
+    tag_name @ 0 37 0
+  belt = sash_end
+  leftleg = leg_l
+    leftshin = shin_l
+      leftfoot = foot_l
+  rightleg = leg_r
+    rightshin = shin_r
+      rightfoot = foot_r
+stick_in_the_air = toss
+drum
+  drum_skin = skin
+  soundwave = fx_ring_1
+  soundwave2 = fx_ring_2
+gong_stand
+  gong
+cloud = fx_cloud
+rain
+  shower = fx_rain_1
+  shower2 = fx_rain_2
+  shower3 = fx_rain_3
+  shower4 = fx_rain_4
+""", restless=("leaf", "belt", "gong", "throat"))

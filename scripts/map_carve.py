@@ -825,7 +825,9 @@ def colossus(m: Map, x, y, z, look="south", figure="dwarf", tool="axe", order="d
     plinth = 6 if figure == "dwarf" else 5
     for u in range(-plinth, plinth + 1):
         s(u, 1 if figure == "dwarf" else 2, 5 if figure == "dwarf" else 4, stairs, keep=True)
-    m.marks.setdefault(f"statue at {round(x)} {round(z)}", s.at(0, 0, 9))
+    others = [v for k, v in m.marks.items() if k.startswith("statue")]
+    if s.at(0, 0, 9) not in others:
+        m.marks[f"statue {len(others) + 1}" if others else "statue"] = s.at(0, 0, 9)
     return s
 
 

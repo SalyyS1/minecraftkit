@@ -1,16 +1,19 @@
-"""Ly dynasty dragon (Vietnam, 11th-13th century), after stone reliefs of the period.
+"""Ly dynasty dragon (Vietnam, 11th-13th century), after stone reliefs of the period. A piece to look at, for films and pictures:
+its loops need 290 bones, too many for a mob on a server.
 
 The body is a meander: its heading swings as a sine of the arc length, which gives the tight
 "purse" loops of Ly carvings. Every part is laid out straight along Z and posed by bone rest
 rotations, so the model holds its pose without a clip and the clips only add small motion.
 """
 import math
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from bbmodel_writer import CLEAR, Model, h, pick, ramp  # noqa: E402
+from rig import arrange  # noqa: E402
 
 GOLD = ramp("7a3410", "a8551a", "cf7f22", "eba935", "f9cf5e", "fff0a8")
 RED = ramp("4f0f1a", "7d1a1f", "ab2a20", "d24a28", "ee7a3a", "ffb066")
@@ -383,7 +386,7 @@ lock("tail_flame", f"body_{N - 1}", (0, HEAD_Y, tip - 1.5), 5, 5, 4.4, FLAME, 0,
 BLAST = 9
 for k in range(BLAST):
     a = 2 * pi * k / BLAST
-    lock(f"fx_ray{k}", "head", at(0, -6, -24), 3, 11, 5, BLAZE, 180 - 40 * sin(a), (9 * sin(a * 2), -12 * sin(a)), yaw=-46 * cos(a), tongues=4, amp=0, seed=k, glow=True, flat=0.7)
+    lock(f"fx_ray{k}", "head", at(0, -6, -24), 1, 33, 5, BLAZE, 180 - 40 * sin(a) + 7 * sin(a * 2) - 5 * sin(a), yaw=-46 * cos(a), tongues=4, amp=0, seed=k, glow=True, flat=0.7)
 
 
 def ring_paint(f, p, a, b, w, hh):
@@ -507,5 +510,61 @@ burst["fx_ring"] = {"scale": [(0, (0, 0, 0), "step"), (1.2, (0.2, 0.2, 0.2), "li
 burst["pearl"] = {"scale": [(0, (1, 1, 1)), (0.95, (0.7, 0.7, 0.7)), (1.25, (1.7, 1.7, 1.7)), (1.9, (1.25, 1.25, 1.25)), (3.4, (1, 1, 1))]}
 bake("roar", 3.4, "once", 20, roar, burst)
 
+# The tree in the file. The bone that carries everything lies on the first crest of the body. From there the neck runs forward to
+# the head, the body backward to the hind legs, and the tail goes on from them. A lock of hair is a chain: its first bone moves the rest.
+def chain(names, links, deep):
+    """Tree lines for bones that hang on each other."""
+    return [("  " * (deep + i)) + f"{new} = {old}" for i, (new, old) in enumerate(zip(names, links))]
+
+
+def count(name, n):
+    return [name + (str(i + 1) if i else "") for i in range(n)]
+
+
+def limb_lines(name, old, deep):
+    """Leg, foot with its claws, and the flame that streams from the elbow."""
+    pad = "  " * deep
+    return [f"{pad}{name}_leg = {old}_thigh", f"{pad}  {name}_shin = {old}_shin", f"{pad}    {name}_foot = {old}_foot + {old}_toe0",
+            f"{pad}      {name}_claw = {old}_toe1", f"{pad}      {name}_claw2 = {old}_toe2", *chain(count(f"{name}_flame", 6), [f"{old}_flame_{i}" for i in range(6)], deep + 2)]
+
+
+def head_lines(deep):
+    pad = "  " * deep
+    out = [f"{pad}head", f"{pad}  jaw", f"{pad}    tongue_tip", *[q for k in range(3) for q in chain(count(("beard", "beard_left", "beard_right")[k], 4), [f"beard_{k}_{i}" for i in range(4)], deep + 2)], f"{pad}  pearl"]
+    out += [f"{pad}  crest = crest_0", *chain(count("crest_gold", 4), [f"crest_core_{i}" for i in range(4)], deep + 2), *chain(count("crest", 5)[1:], [f"crest_{i}" for i in range(1, 5)], deep + 2)]
+    for s, side in (("l", "left"), ("r", "right")):
+        for new, old in (("brow", "brow"), ("ear", "ear"), ("whisker", "whisker"), ("hair", "streamer")):
+            links = [b for b in m.bones if re.fullmatch(rf"{old}_{s}_\d+", b)]
+            out += chain(count(f"{side}_{new}", len(links)), links, deep + 1)
+        for k in range(7):
+            out += chain([f"{side}_mane{k + 1}{end}" for end in ("", "_mid", "_tip")], [f"mane_{s}{k}_{i}" for i in range(3)], deep + 1)
+    out += [f"{pad}  roar_fire", *[f"{pad}    {new} = fx_ray{k}_0" for k, new in enumerate(count("flame", BLAST))], f"{pad}    ring = fx_ring"]
+    return out
+
+
+def tree():
+    out = ["hitbox [64 130 100]", "dragon = root"]
+    spine = [*zip(count("body", HIND - MID + 1), range(MID, HIND + 1)), *zip(count("tail", N - 1 - HIND), range(HIND + 1, N))]
+    neck = [*zip(count("neck", MID), range(MID - 1, -1, -1))]
+    # what hangs on a link comes before the next link, so that the long chains stay readable
+    for deep, (new, i) in enumerate(spine, 1):
+        out.append("  " * deep + f"{new} = body_{i}")
+        if i == HIND:
+            out += limb_lines("hind_left", "leg_l", deep + 1) + limb_lines("hind_right", "leg_r", deep + 1)
+    out += chain(count("tail_flame", 5), [f"tail_flame_{i}" for i in range(5)], len(spine) + 1)
+    at_mid = 2                                            # the neck hangs on the first bone of the body
+    for deep, (new, i) in enumerate(neck, at_mid):
+        out.append("  " * deep + f"{new} = body_{i}")
+        if i == FRONT:
+            out += limb_lines("front_left", "arm_l", deep + 1) + limb_lines("front_right", "arm_r", deep + 1)
+    return "\n".join(out + head_lines(len(neck) + at_mid))
+
+
+# On a server the model stands on the entity: its middle over the origin, the lowest loop just above the ground.
+for thing in [*m.bones.values(), *m.cubes]:
+    for key in {"origin", "from", "to"} & thing.keys():
+        thing[key] = [thing[key][0], thing[key][1] + 32, thing[key][2] - 166]
+
 if __name__ == "__main__":
+    print("  clips:", *(f"{name} {length}" for name, length in arrange(m, tree()).items()))
     m.save(HERE.parent / "models" / "rong_ly.bbmodel")

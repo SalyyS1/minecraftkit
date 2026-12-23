@@ -88,13 +88,14 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 
 ## Bones And Pivots
 
-- Split a bone only where something moves. A creature has 12 to 25 bones, with 1 to 3 cubes in each.
+- Split a bone only where something moves. A creature has 12 to 25 bones, with 1 to 3 cubes in each. The tree follows from what this creature moves, not from the last one you built.
+- A creature needs a `hitbox`: `m.hitbox(width, height, eyes=...)`. Points for skills and seats are empty bones: `m.point("fire_point", ...)`. More on the tree: [naming.md](naming.md).
 - Put the pivot where the real joint is: shoulder, hip, jaw hinge, base of the tail. It should touch both the part and its parent.
 - Let each moving part enter its parent by 0.5 to 1 unit, or about a quarter of its thickness. Then bend the joint to its limit and look for gaps.
 - Add small cubes at elbows and knees when a limb bends more than 45 degrees.
 - Keep feet at Y = 0 and point the model at north (negative Z), unless the runtime says otherwise.
-- Use plain names such as `body`, `head`, `left_arm`, `right_leg`, `tail_1`, `tail_2`. Some runtimes give meaning to prefixes and names, such as `h_` for a head that follows the player, `hitbox`, `mount` and `shadow`. Check the runtime documentation before using them.
-- Draw effects as bones in the same model and hide them with scale 0 in every clip that does not use them, including idle.
+- Name groups in plain words: `body`, `head`, `left_arm`, `right_leg`, `tail`, `tail2`. Leave cubes at `cube`, as 92 to 100 % of them are in packs people make; name one only if somebody must find it. More: [naming.md](naming.md). Some runtimes give meaning to prefixes and names, such as `h_` for a head that follows the player, `hitbox`, `mount` and `shadow`. Check the runtime documentation before using them.
+- Draw effects as bones in the same model, together in one folder (`m.folder("vfx")`): a clip that uses none of them hides the folder with one key, scale 0. Idle too. A burst is three or four bones with several cubes each.
 
 ## Animation
 
@@ -117,7 +118,8 @@ A plane is a cube with one dimension of 0 and a texture with fully transparent p
 - **Attack.** Use four beats: wind-up, strike, hold, recover. The fastest moment is usually 35% into the clip, about 0.55 seconds. Make the strike last 2 to 4 ticks and hold the end pose for 2 to 4 ticks. Tell the gameplay code the time of the hit.
 - **Tails, hair, capes.** The tip normally swings a little further than the base, about 1.15 times for tails and 1.5 times for capes. A delay of 5 to 20% of the cycle for each segment gives a soft whip. This is a style choice: only about half of professional tails do it.
 - **Death.** Collapse early, then settle: a bounce, a limb that drops late.
-- **Minimum set.** Creatures need idle, walk and death. Add attack for anything hostile. Hurt is optional.
+- **Minimum set.** Creatures need idle, walk and death. Add attack for anything hostile. Hurt is optional. The rest follows from this creature; there is no list to fill.
+- **The end.** A clip ends where its motion ends, to the frame: `done(trim=True)` cuts what stands still. A second clip for a second form only where the motion differs.
 
 ## Recipes
 
@@ -235,7 +237,7 @@ If you write the file yourself instead:
 
 - **Atlas.** Give each painted face its own rectangle, `size x density` pixels, packed in rows by height with 1 pixel between them. Share a rectangle only for mirrored or repeated parts. Swap the two U values to mirror.
 - **Test pattern first.** Paint an arrow and a letter on each face, render once, and only then paint the real texture.
-- **Names.** The kit renderer skips bones whose names start with `b_` or `hitbox`.
+- **Boxes.** The cubes of `hitbox` and `b_` bones carry no texture, so no renderer shows them. ModelEngine and BetterModel read their size all the same.
 - **Hidden parts.** Scale 0 works only while a clip plays. For eyelids and similar parts, rest them inside the solid part and move them out in the clip.
 - **Display transforms.** The `free` format has no display mode. Set hand and GUI transforms in the exported item model or in a Java Block/Item project.
 - **Floor and flicker.** The checker does not test these. Look at the lowest point of each clip, and run `mc_studio_audit_3d_geometry` for faces at the same depth.

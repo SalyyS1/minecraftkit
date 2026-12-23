@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "scripts")]
 from bbmodel_writer import CLEAR, h, pick, ramp  # noqa: E402
 from model_kit import SIDES, VERT, Clip, Kit, Limb, art, flat, matrix, soft, tone  # noqa: E402
-from victim import add_victim  # noqa: E402
+from victim import add_victim, fit_victim  # noqa: E402
 
 OUT = Path(os.environ.get("OUT", HERE.parent / "models" / "kill_effect_cat.bbmodel"))
 
@@ -38,6 +38,14 @@ class Fur(Kit):
             inner = paint
             paint = lambda f, p, u, v, w, hh: inner(f, tuple(o + R @ (np.array(p) - o)), u, v, w, hh)
         super().cube(bone, name, lo, hi, paint, rot=rot, origin=origin, **kw)
+
+
+WORD = {"r": "right", "l": "left"}
+
+
+def nth(word, k):
+    """petal, petal2, petal3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
 
 
 M = Fur("kill_effect_cat", density=1)
@@ -115,30 +123,30 @@ def leg(n, sx, bones):
     M.bevel(paw, f"paw_{n}", (x - 5.5, 0, -21), (x + 5.5, 7, -8), 2.5, coat(2.8, "p" + n, []), axis=1)
     for k in (-1.9, 1.9): M.cube(paw, f"claw_{n}{k}", (x + k - .3, .5, -21.3), (x + k + .3, 4, -20.8), flat(WHITE, 0))
     M.plane(paw, f"pad_{n}", (x - 3, -.06, -17), (x + 3, -.06, -11), art([".PP.PP", "PP..PP", "..PP..", ".PPPP.", ".PPPP.", "..PP.."], {"P": PINK[2]}, faces=("up", "down")))
-M.bone("arm_r", (9, 31, -12.5), "body"); M.bone("fore_r", (9, 18, -12.5), "arm_r"); M.bone("paw_r", (9, 5.5, -12.5), "fore_r")
-leg("r", 1, ("arm_r", "fore_r", "paw_r"))
+M.bone("right_leg", (9, 31, -12.5), "body"); M.bone("right_lower_leg", (9, 18, -12.5), "right_leg"); M.bone("right_paw", (9, 5.5, -12.5), "right_lower_leg")
+leg("r", 1, ("right_leg", "right_lower_leg", "right_paw"))
 leg("l", -1, ("body", "body", "body"))
 
 # ---------------------------------------------------------------- head
-M.bone("cat_head", (0, 47, 0), "body")
-M.bevel("cat_head", "skull", (-20, 47, -14), (20, 73, 7), 7, FUR, axis=2)              # wide in the middle, smaller plates in front and behind
-M.bevel("cat_head", "face", (-17.5, 48.5, -18.5), (17.5, 71, -12), 6.5, FUR, axis=2)
-M.bevel("cat_head", "nape_up", (-16.5, 49.5, 5), (16.5, 70.5, 12), 6, FUR, axis=2)
-M.bevel("cat_head", "crown", (-13, 69, -15.5), (13, 75.3, 8), 5, FUR, axis=0)
+M.bone("head", (0, 47, 0), "body")
+M.bevel("head", "skull", (-20, 47, -14), (20, 73, 7), 7, FUR, axis=2)              # wide in the middle, smaller plates in front and behind
+M.bevel("head", "face", (-17.5, 48.5, -18.5), (17.5, 71, -12), 6.5, FUR, axis=2)
+M.bevel("head", "nape_up", (-16.5, 49.5, 5), (16.5, 70.5, 12), 6, FUR, axis=2)
+M.bevel("head", "crown", (-13, 69, -15.5), (13, 75.3, 8), 5, FUR, axis=0)
 for sx, n in SIDES:
     a, b = sorted((sx * 12, sx * 21.8))
-    M.bevel("cat_head", f"cheek_{n}", (a, 47.5, -16.5), (b, 59, -2), 3.5, coat(2.6, "ck"), axis=2)
-    M.plane("cat_head", f"cheek_tuft_{n}", (min(sx * 18, sx * 26.5), 45.5, -9), (max(sx * 18, sx * 26.5), 58, -9), tuft("ct" + n, depth=.7))
+    M.bevel("head", f"cheek_{n}", (a, 47.5, -16.5), (b, 59, -2), 3.5, coat(2.6, "ck"), axis=2)
+    M.plane("head", f"cheek_tuft_{n}", (min(sx * 18, sx * 26.5), 45.5, -9), (max(sx * 18, sx * 26.5), 58, -9), tuft("ct" + n, depth=.7))
     a, b = sorted((sx * .2, sx * 8))
-    M.bevel("cat_head", f"muzzle_{n}", (a, 50, -24), (b, 57.5, -17), 1.6, coat(3.2, "mz", []), axis=2)
+    M.bevel("head", f"muzzle_{n}", (a, 50, -24), (b, 57.5, -17), 1.6, coat(3.2, "mz", []), axis=2)
     for k, (y, turn) in enumerate(((55, 8), (52.5, -8))):
         x0, x1 = sorted((sx * 8, sx * 26))
-        M.plane("cat_head", f"whisker_{n}{k}", (x0, y - .5, -21 + k * .4), (x1, y + .5, -21 + k * .4), flat(WHITE, 4), rot=("z", sx * turn), origin=(sx * 8, y, -21))
-M.bevel("cat_head", "chin", (-5, 47.5, -22.5), (5, 51.5, -16), 1.5, coat(2.4, "cn", []), axis=2)
-M.cube("cat_head", "nose", (-2.5, 56, -25), (2.5, 59, -22), lambda f, p, u, v, w, hh: pick(PINK, 1 if v == hh - 1 and u in (1, 3) else 3 if v == 0 else 2))
-M.cube("cat_head", "smile", (-.4, 51.5, -24.3), (.4, 56, -23.5), flat(PINK, 0))
+        M.plane("head", f"whisker_{n}{k}", (x0, y - .5, -21 + k * .4), (x1, y + .5, -21 + k * .4), flat(WHITE, 4), rot=("z", sx * turn), origin=(sx * 8, y, -21))
+M.bevel("head", "chin", (-5, 47.5, -22.5), (5, 51.5, -16), 1.5, coat(2.4, "cn", []), axis=2)
+M.cube("head", "nose", (-2.5, 56, -25), (2.5, 59, -22), lambda f, p, u, v, w, hh: pick(PINK, 1 if v == hh - 1 and u in (1, 3) else 3 if v == 0 else 2))
+M.cube("head", "smile", (-.4, 51.5, -24.3), (.4, 56, -23.5), flat(PINK, 0))
 for sx, n in SIDES:                                                    # ears: broad base, turned tip
-    ear = M.bone(f"ear_{n}", (sx * 13, 72, -4), "cat_head", rot=(0, 0, -sx * 14))
+    ear = M.bone(f"{WORD[n]}_ear", (sx * 13, 72, -4), "head", rot=(0, 0, -sx * 14))
     c = DARK if sx > 0 else ORANGE
     paint = lambda f, p, u, v, w, hh, c=c: pick(c, 2 + (.8 if v == 0 else 0) - (.8 if h("e", u // 2, v // 3) > .8 else 0))
     x = sx * 13
@@ -151,22 +159,22 @@ for sx, n in SIDES:                                                    # ears: b
 
 # eyes: two faces, swapped by scale
 IRIS = ramp("2f6b3c", "5da047", "9fce55", "d8ec86")
-M.bone("eyes_open", (0, 63, -19), "cat_head"); M.bone("eyes_shut", (0, 63, -19), "cat_head")
+M.bone("eyes", (0, 63, -19), "head"); M.bone("eyes_closed", (0, 63, -19), "head")
 EYE = ["..KKKKK..", ".KgggggK.", "KgGKKLLGK", "KGKKKLLGK", "KGKKKKKGK", "KGKKKKKGK", "KyLKKKKyK", ".KyyyyyK.", "..KKKKK.."]
 SHUT = ["..KKKKK..", ".KK...KK.", "KK.....KK", "K.......K"]
 key = {"K": DARK[0], "G": IRIS[2], "g": IRIS[1], "y": IRIS[3], "L": (255, 255, 255, 255)}
 for sx, n in SIDES:
     x = sx * 10
-    M.plane("eyes_open", f"eye_{n}", (x - 4.5, 57.5, -18.8), (x + 4.5, 66.5, -18.8), art(EYE, key))
-    M.plane("eyes_shut", f"lid_{n}", (x - 4.5, 60, -18.8), (x + 4.5, 64, -18.8), art(SHUT, key))
-    M.plane("cat_head", f"blush_{n}", (sx * 13.5 - 2.5, 53.5, -18.75), (sx * 13.5 + 2.5, 56.5, -18.75), art([".PPP.", "PPPPP", ".PPP."], {"P": PINK[4]}))
-M.bone("tongue", (0, 51, -20), "cat_head")
+    M.plane("eyes", f"eye_{n}", (x - 4.5, 57.5, -18.8), (x + 4.5, 66.5, -18.8), art(EYE, key))
+    M.plane("eyes_closed", f"lid_{n}", (x - 4.5, 60, -18.8), (x + 4.5, 64, -18.8), art(SHUT, key))
+    M.plane("head", f"blush_{n}", (sx * 13.5 - 2.5, 53.5, -18.75), (sx * 13.5 + 2.5, 56.5, -18.75), art([".PPP.", "PPPPP", ".PPP."], {"P": PINK[4]}))
+M.bone("tongue", (0, 51, -20), "head")
 M.cube("tongue", "tongue", (-2.5, 50, -30), (2.5, 51.2, -20), lambda f, p, u, v, w, hh: pick(PINK, 1 if u in (2,) and f == "up" else 2.4))
 
 # ---------------------------------------------------------------- tail: curls round the right side
 prev, px = "cat", (12, 5.5, 18)
 for k, (turn, size, ln) in enumerate(((-62, 9, 15), (-38, 8.5, 14), (-34, 8, 13), (-28, 7, 12))):
-    b = M.bone(f"tail_{k + 1}", px, prev, rot=(0, turn, 0))
+    b = M.bone(nth("tail", k), px, prev, rot=(0, turn, 0))
     s = size / 2
     spots = [((0, 0, 0), 999, (ORANGE, WHITE, ORANGE, DARK)[k])]
     M.bevel(b, f"tail_{k + 1}", (px[0] - s, px[1] - s, px[2] - 2), (px[0] + s, px[1] + s, px[2] + ln), 2.4, coat(2.4, f"t{k}", spots), axis=2)
@@ -177,14 +185,15 @@ M.cube(prev, "tail_tip", (px[0] - 2.4, px[1] - 2.4, px[2]), (px[0] + 2.4, px[1] 
 add_victim(M)
 
 # ---------------------------------------------------------------- effects
-M.bone("fx_shadow", (0, .4, 0))
+M.folder("vfx")
+M.bone("ground_shadow", (0, .4, 0), "vfx")
 def shadow(f, p, u, v, w, hh):
     x, z = p[0], p[2]
     head = (x / 17) ** 2 + ((z + 1) / 13) ** 2 < 1
     ear = any(abs(x - s * 11) < (z + 20) * .55 and -20 < z < -6 for s in (1, -1))
     return EARTH[0] if head or ear else CLEAR
-M.plane("fx_shadow", "shadow", (-20, .4, -20), (20, .4, 20), shadow)
-M.bone("fx_crack", (0, .2, 0))
+M.plane("ground_shadow", "shadow", (-20, .4, -20), (20, .4, 20), shadow)
+M.bone("crack", (0, .2, 0), "vfx")
 def crack(f, p, u, v, w, hh):
     x, z = p[0], p[2]; r = math.hypot(x, z); a = math.atan2(z, x)
     k = (a / (2 * math.pi) * 11) % 11
@@ -193,9 +202,9 @@ def crack(f, p, u, v, w, hh):
     if d < 1.5 * (1 - r / (27 + 4 * h("len", round(k) % 11))): return pick(EARTH, 1 if d > .7 else 0)
     return CLEAR
 for ix in (0, 1):
-    M.plane("fx_crack", f"crack_{ix}", (-32 + 32 * ix, .2, -32), (32 * ix, .2, 0), crack)
-    M.plane("fx_crack", f"crack_{ix}b", (-32 + 32 * ix, .2, 0), (32 * ix, .2, 32), crack)
-M.bone("fx_print", (0, .5, 0))
+    M.plane("crack", f"crack_{ix}", (-32 + 32 * ix, .2, -32), (32 * ix, .2, 0), crack)
+    M.plane("crack", f"crack_{ix}b", (-32 + 32 * ix, .2, 0), (32 * ix, .2, 32), crack)
+M.bone("paw_print", (0, .5, 0), "vfx")
 def paw(f, p, u, v, w, hh):
     x, z = p[0], p[2]
     for cx, cz, rx, rz in ((0, 4, 7.5, 6), (-8.5, -3, 3, 4), (-3.2, -7.5, 3, 4), (3.2, -7.5, 3, 4), (8.5, -3, 3, 4)):
@@ -203,58 +212,59 @@ def paw(f, p, u, v, w, hh):
         if d < 1: return pick(PINK, 3 if d < .55 else 2)
         if d < 1.35: return pick(PINK, 0)
     return CLEAR
-M.plane("fx_print", "print", (-13, .5, -13), (13, .5, 13), paw)
-M.bone("fx_dust", (0, 0, 0))
+M.plane("paw_print", "print", (-13, .5, -13), (13, .5, 13), paw)
+M.bone("dust", (0, 0, 0), "vfx")
 for k in range(11):                                                    # a ring of small clouds, one bone
     a = k * math.tau / 11 + .2
     r, q = 27 + 5 * h("dr", k), 2.6 + 1.5 * h("d", k)
     for j, (da, dr, up, z, turn) in enumerate(((0, 0, 0, 1, "y"), (.13, 1.5, .1, .72, "x"), (-.12, -1, .2, .66, "z"), (.03, 3, 1, .6, "x"))):
         x, w, y = (r + dr) * math.cos(a + da), q * z, up * q
-        M.cube("fx_dust", f"puff_{k}{j}", (x - w, y, (r + dr) * math.sin(a + da) - w), (x + w, y + 2 * w, (r + dr) * math.sin(a + da) + w), soft(DUST, 2.8 - .4 * (j == 1), k), rot=(turn, 45))
-M.bone("fx_ring", (0, .8, 0))                                          # the air that is pressed out
+        M.cube("dust", f"puff_{k}{j}", (x - w, y, (r + dr) * math.sin(a + da) - w), (x + w, y + 2 * w, (r + dr) * math.sin(a + da) + w), soft(DUST, 2.8 - .4 * (j == 1), k), rot=(turn, 45))
+M.bone("shockwave", (0, .8, 0), "vfx")                                          # the air that is pressed out
 def gust(f, p, u, v, w, hh):
     r, a = math.hypot(p[0], p[2]), math.atan2(p[2], p[0])
     return DUST[2] if 29.6 - 3.4 * (.5 + .5 * math.sin(a * 7 + 2 * math.sin(a * 3))) ** 2 < r < 30.6 else CLEAR
-M.plane("fx_ring", "gust", (-32, .8, -32), (32, .8, 32), gust)
+M.plane("shockwave", "gust", (-32, .8, -32), (32, .8, 32), gust)
 
 # hearts: only for the page, the game shows its own particles
 HEART = [".RR.RR.", "RLRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."]
 HEARTS = ((-25, 60, -10, 2.8), (26, 66, -6, 3.25), (-22, 74, -4, 3.75), (24, 56, -12, 4.2))
+M.folder("web_hearts")                                                # the exporter leaves out every bone that begins with web_
 for k, (x, y, z, t0) in enumerate(HEARTS):
-    M.bone(f"web_heart_{k}", (x, y, z))
-    M.plane(f"web_heart_{k}", f"heart_{k}", (x - 3.5, y - 3, z), (x + 3.5, y + 3, z), art(HEART, {"R": RED[3], "L": PINK[4]}))
+    M.bone(nth("heart", k), (x, y, z), "web_hearts")
+    M.plane(nth("heart", k), f"heart_{k}", (x - 3.5, y - 3, z), (x + 3.5, y + 3, z), art(HEART, {"R": RED[3], "L": PINK[4]}))
 
 # ================================================================ the show
 i = Clip(M, "idle", 3, loop=True)                                       # the pose for the poster, first in the file
-i.hide("fx_shadow", "fx_crack", "fx_print", "fx_dust", "fx_ring", "victim", "eyes_shut", "tongue", *(f"web_heart_{k}" for k in range(len(HEARTS))))
-i.sway("cat_head", rot=(1.5, 0, 0)); i.sway("body", pos=(0, .3, 0))
+i.hide("vfx", "web_hearts", "victim", "eyes_closed", "tongue")
+i.sway("head", rot=(1.5, 0, 0)); i.sway("body", pos=(0, .3, 0))
 i.done()
 
 L, HIT = 6.0, 1.15
-RIGHT = Limb("arm_r", "fore_r", "paw_r", (9, 1, -19), (.25, -.6, -1))
+RIGHT = Limb("right_leg", "right_lower_leg", "right_paw", (9, 1, -19), (.25, -.6, -1))
 c = Clip(M, "kill", L)
 c.scale("victim", (0, 1), (HIT - .1, 1), (HIT, 0, "linear"), (L, 0))
-c.rot("v_head", (0, 0), (.25, 0), (.45, (-38, 0, 0), "out"), (L, (-38, 0, 0)))              # he looks up, too late
+c.rot("victim_head", (0, 0), (.25, 0), (.45, (-38, 0, 0), "out"), (L, (-38, 0, 0)))              # he looks up, too late
 for n, s in (("right", 1), ("left", -1)):
-    c.rot(f"v_{n}_arm", (0, 0), (.55, 0), (.8, (-150, 0, 14 * s), "out"), (L, (-150, 0, 14 * s)))
-c.scale("fx_shadow", (0, .05), (.1, .25), (HIT - .05, 1.35, "in"), (HIT, 0, "linear"), (L, 0))
+    c.rot(f"victim_{n}_arm", (0, 0), (.55, 0), (.8, (-150, 0, 14 * s), "out"), (L, (-150, 0, 14 * s)))
+c.scale("ground_shadow", (0, .05), (.1, .25), (HIT - .05, 1.35, "in"), (HIT, 0, "linear"), (L, 0))
 # fall, land, rest, leap away
 c.pos("cat", (0, (0, 180, 0)), (.65, (0, 180, 0)), (HIT, (0, 0, 0), "in"), (5.05, (0, 0, 0)), (5.45, (0, 200, 0), "in"), (L, (0, 200, 0)))
 c.scale("cat", (0, 0), (.6, 0), (.65, 1, "linear"), (5.4, 1), (5.45, 0, "linear"), (L, 0))
 S = lambda y: (1 + (1 - y) * .55, y, 1 + (1 - y) * .55)
 c.scale("body", (0, S(1.12)), (HIT, S(1.1), "linear"), (HIT + .1, S(.6), "out"), (HIT + .3, S(1.12)), (HIT + .5, S(.93)), (HIT + .7, S(1)),
         (4.7, S(1)), (4.95, S(.72)), (5.05, S(.72)), (5.15, S(1.18), "linear"), (L, S(1.1)))
-c.rot("tail_1", (0, (55, 0, 0)), (HIT, (55, 0, 0), "linear"), (HIT + .15, (0, 0, 0), "out"), (HIT + .3, (22, 0, 0)), (HIT + .55, (0, 0, 0)), (5, (0, 0, 0)), (5.2, (-30, 0, 0), "linear"))
+c.rot("tail", (0, (55, 0, 0)), (HIT, (55, 0, 0), "linear"), (HIT + .15, (0, 0, 0), "out"), (HIT + .3, (22, 0, 0)), (HIT + .55, (0, 0, 0)), (5, (0, 0, 0)), (5.2, (-30, 0, 0), "linear"))
 # head
-c.rot("cat_head", (0, (0, 0, 0)), (1.75, (0, 0, 0)), (1.95, (0, 24, 0)), (2.15, (0, 24, 0)), (2.35, (0, -14, 4)), (2.5, (-6, -8, 6)),
+c.rot("head", (0, (0, 0, 0)), (1.75, (0, 0, 0)), (1.95, (0, 24, 0)), (2.15, (0, 24, 0)), (2.35, (0, -14, 4)), (2.5, (-6, -8, 6)),
       *[k for i in range(4) for k in ((2.6 + i * .5, (-20, -6, 8)), (2.85 + i * .5, (6, -8, 12)))], (4.45, (0, 0, 0)), (4.7, (0, 0, -8)), (4.95, (0, 0, 0)), (L, (0, 0, 0)))
 SHUT_AT = ((1.15, 1.45), (1.75, 1.85), (2.55, 4.5), (4.68, 4.78))
 shut = np.array([[float(any(a - .001 <= t < b - .001 for a, b in SHUT_AT))] * 3 for t in c.times])
-c.put("eyes_shut", "scale", shut); c.put("eyes_open", "scale", 1 - shut)
-c.scale("eyes_open", (0, 1.15), (HIT + .2, 1.15), (HIT + .4, 1), (L, 1))
+c.put("eyes_closed", "scale", shut); c.put("eyes", "scale", 1 - shut)
+c.scale("eyes", (0, 1.15), (HIT + .2, 1.15), (HIT + .4, 1), (L, 1))
 licks = [2.6 + i * .5 for i in range(4)]
 c.scale("tongue", (0, (1, 1, 0)), (2.5, (1, 1, 0)), *[k for t in licks for k in ((t, (1, 1, .5)), (t + .15, (1, 1, 1.1)), (t + .35, (1, 1, .9)))], (4.5, (1, 1, 0)), (L, (1, 1, 0)))
-for n, s in (("ear_r", 1), ("ear_l", -1)):
+for n, s in (("right_ear", 1), ("left_ear", -1)):
     c.rot(n, (0, (0, 0, -s * 25)), (HIT, (0, 0, -s * 25), "linear"), (HIT + .15, (0, 0, s * 20), "out"), (HIT + .5, (0, 0, 0)), (2.0, (0, 0, 0)), (2.1, (0, 0, -s * 18)), (2.25, (0, 0, 0)), (5, (0, 0, 0)), (5.2, (0, 0, -s * 25)), (L, (0, 0, 0)))
 # the paw: up to the mouth, four strokes, down again
 floor = (9, 1, -19)
@@ -266,14 +276,16 @@ for t in licks: keys += [lick(t, 4), lick(t + .25, 0)]
 keys += [(4.6, (11, 24, -34), (0, .4, -1), (0, -.4, -1)), (4.75, floor, (0, 0, -1), (0, -1, 0)), *hang([5.05 + .05 * k for k in range(20)])]
 c.reach(RIGHT, *keys)
 for k in range(2, 5):
-    c.sway(f"tail_{k}", rot=(0, 9, 0), cycles=4, phase=.12 * k)
+    c.sway(f"tail{k}", rot=(0, 9, 0), cycles=4, phase=.12 * k)
 # ground
-c.scale("fx_ring", (0, 0), (HIT, 0), (HIT + .05, (.8, 1, .8), "linear"), (HIT + .35, (1.9, 1, 1.9), "out"), (HIT + .4, 0, "linear"), (L, 0))
-c.scale("fx_crack", (0, 0), (HIT, 0), (HIT + .05, 1, "linear"), (5.6, 1), (5.95, 0, "in"), (L, 0))
-c.scale("fx_print", (0, 0), (5.1, 0), (5.15, 1, "linear"), (5.65, 1), (5.95, 0, "in"), (L, 0))
-c.scale("fx_dust", (0, 0), (HIT, 0), (HIT + .05, (.75, .7, .75), "linear"), (HIT + .35, (1.45, 1.3, 1.45), "out"), (HIT + .5, (1.6, 1.0, 1.6)), (HIT + .75, 0, "in"), (L, 0))
+c.scale("shockwave", (0, 0), (HIT, 0), (HIT + .05, (.8, 1, .8), "linear"), (HIT + .35, (1.9, 1, 1.9), "out"), (HIT + .4, 0, "linear"), (L, 0))
+c.scale("crack", (0, 0), (HIT, 0), (HIT + .05, 1, "linear"), (5.6, 1), (5.95, 0, "in"), (L, 0))
+c.scale("paw_print", (0, 0), (5.1, 0), (5.15, 1, "linear"), (5.65, 1), (5.95, 0, "in"), (L, 0))
+c.scale("dust", (0, 0), (HIT, 0), (HIT + .05, (.75, .7, .75), "linear"), (HIT + .35, (1.45, 1.3, 1.45), "out"), (HIT + .5, (1.6, 1.0, 1.6)), (HIT + .75, 0, "in"), (L, 0))
 for k, (x, y, z, t0) in enumerate(HEARTS):
-    c.pos(f"web_heart_{k}", (0, 0), (t0, 0), (t0 + 1, (2 if k % 2 else -2, 12, 0), "out"), (L, (0, 12, 0)))
-    c.scale(f"web_heart_{k}", (0, 0), (t0, 0), (t0 + .12, 1.3), (t0 + .25, 1), (t0 + .7, 1), (t0 + 1, 0), (L, 0))
-c.done()
+    c.pos(nth("heart", k), (0, 0), (t0, 0), (t0 + 1, (2 if k % 2 else -2, 12, 0), "out"), (L, (0, 12, 0)))
+    c.scale(nth("heart", k), (0, 0), (t0, 0), (t0 + .12, 1.3), (t0 + .25, 1), (t0 + .7, 1), (t0 + 1, 0), (L, 0))
+c.done(trim=True)
+fit_victim(M)
+M.hitbox(8, 8)                                                         # small: nobody is meant to hit the cat, but ModelEngine asks for one
 M.save(OUT)

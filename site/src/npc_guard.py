@@ -152,10 +152,10 @@ c.scale(("lid_r", "lid_l"), (0, (1, .45, 1)), (1.0, (1, .45, 1)), (1.1, 1), (1.2
 c.rot("ear_l", (0, (0, 0, 0)), (2.2, (0, 0, 0)), (2.3, (0, 0, 20)), (2.45, (0, 0, -10)), (2.6, (0, 0, 0)), (L, (0, 0, 0)))
 c.sway("tail", rot=(0, 0, 16), cycles=2); c.scale("mouth", (0, 0)); v.stand(c); spear(c, (0, (0, 0), 0)); on_spear(c); c.reach(v.arms["l"], (0, *HIP)); c.hide(*FX); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- work: nod, nod, asleep on the spear, pop, awake
-L = 10.0
+# ---------------------------------------------------------------- doze: nod, nod, asleep on the spear, pop, awake
+L = 10.4
 POP = 7.0
-c = v.clip("work", L, True)
+c = v.clip("doze", L, True)
 c.bend("body", (0, (0, 0, 0)), (2.4, (2, 0, -1)), (4.2, (3, 0, -5)), (5.6, (4, 0, -8)), (POP, (4, 0, -9)), (POP + .15, (-6, 0, 0)), (7.6, (-2, 0, 0)), (L, (0, 0, 0)))
 c.pos("body", (0, (0, 0, 0)), (2.4, (0, -.2, 0)), (4.2, (1, -.7, 0)), (5.6, (1.8, -1.2, 0)), (POP, (2, -1.4, 0)), (POP + .12, (0, 1.4, 0)), (POP + .3, (0, -.5, 0)), (7.6, (0, 0, 0)), (L, (0, 0, 0)))
 c.bend("chest", (0, (0, 0, 0)), (1.4, (4, 0, 0)), (1.75, (-1, 0, 0)), (2.9, (9, 0, -2)), (3.25, (2, 0, 0)), (4.4, (7, 0, -6)), (5.2, (9, 0, -7)), (6.0, (4, 0, -7)), (6.8, (9, 0, -8)), (POP, (9, 0, -8)), (POP + .15, (-10, 0, 0)), (7.6, (-5, 0, 0)), (9.4, (-3, 0, 0)), (L, (0, 0, 0)))
@@ -163,7 +163,7 @@ c.bend("chest", (0, (0, 0, 0)), (1.4, (4, 0, 0)), (1.75, (-1, 0, 0)), (2.9, (9, 
 c.bend("h_head", (0, (4, 0, 0)), (.6, (6, 0, 0)), (1.45, (20, 0, -4)), (1.6, (22, 0, -4), "in"), (1.8, (0, 0, 0), "out"), (2.2, (5, 0, 0)), (3.0, (20, 0, -12)), (3.12, (23, 0, -13), "in"), (3.35, (0, 0, 3), "out"), (3.7, (6, 0, 0)), (4.6, (10, 8, -24)), (5.3, (13, 8, -27)), (6.0, (7, 8, -25)), (6.8, (14, 8, -28)), (POP, (14, 8, -28)),
        (POP + .15, (-16, 0, 0), "out"), (7.5, (-4, 0, 0)), (7.75, (0, 48, 0)), (8.1, (0, 48, 0)), (8.35, (0, -48, 0)), (8.75, (0, -48, 0)), (9.1, (-6, 0, 0)), (9.5, (-6, 0, 0)), (L, (4, 0, 0)))
 LID = lambda y: (1, y, 1)
-c.scale(("lid_r", "lid_l"), (0, LID(.45)), (1.3, LID(1)), (1.65, LID(1)), (1.75, LID(.25)), (2.1, LID(.5)), (2.8, LID(1)), (3.2, LID(1)), (3.3, LID(.2)), (3.8, LID(.6)), (4.3, LID(1)), (POP, LID(1)), (POP + .05, 0), (8.0, 0), (8.15, LID(1)), (8.25, 0), (9.0, LID(.2)), (L, LID(.45)))
+c.scale(("lid_r", "lid_l"), (0, LID(.45)), (1.3, LID(1)), (1.65, LID(1)), (1.75, LID(.25)), (2.1, LID(.5)), (2.8, LID(1)), (3.2, LID(1)), (3.3, LID(.2)), (3.8, LID(.6)), (4.3, LID(1)), (POP, LID(1)), (POP + .05, LID(0)), (8.0, LID(0)), (8.15, LID(1)), (8.25, LID(0)), (9.0, LID(.2)), (L, LID(.45)))
 c.pos(("brow_r", "brow_l"), (0, (0, -.3, 0)), (1.6, (0, 0, 0)), (1.8, (0, .8, 0)), (2.4, (0, 0, 0)), (4.4, (0, .4, 0)), (POP, (0, .4, 0)), (POP + .1, (0, 1.5, 0)), (7.6, (0, 1, 0)), (8.9, (0, -.6, 0)), (L, (0, -.3, 0)))
 c.scale("mouth", (0, 0), (5.0, 0), (5.4, (1, .5, 1)), (6.0, (.8, .2, 1)), (6.7, (1, .6, 1)), (POP, (1, .6, 1)), (POP + .08, (1.5, 1.4, 1)), (7.5, (1.2, 1, 1)), (7.7, 0), (L, 0))
 c.sway("chest", rot=(1, 0, 0), cycles=5); c.sway("tail", rot=(0, 0, 12), cycles=3)
@@ -193,10 +193,29 @@ for i in range(3):
 c.scale("fx_bang", (0, 0), (POP + .02, 0, "hold"), (POP + .12, (1.2, 1.4, 1.2), "out"), (POP + .25, 1), (7.65, 1), (7.75, 0), (L, 0))
 c.hide("fx_shock", "fx_steam_r", "fx_steam_l"); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- greet: a proper salute, a little late
+# ---------------------------------------------------------------- sleep: the middle of his nap by itself, for a guard that players may sneak past
+L = 3.6
+c = v.clip("sleep", L, True)
+c.bend("body", (0, (4, 0, -8))); c.pos("body", (0, (1.8, -1.2, 0)), (1.7, (1.8, -1.6, 0)), (L, (1.8, -1.2, 0)))
+c.bend("chest", (0, (9, 0, -7)), (1.4, (3, 0, -7)), (2.0, (4, 0, -7)), (L, (9, 0, -7)))
+c.bend("h_head", (0, (14, 8, -28)), (1.5, (7, 8, -25)), (2.1, (8, 8, -25)), (L, (14, 8, -28)))
+c.scale(("lid_r", "lid_l"), (0, LID(1))); c.pos(("brow_r", "brow_l"), (0, (0, .4, 0)))
+c.scale("mouth", (0, (1, .6, 1)), (1.4, (.8, .2, 1)), (L, (1, .6, 1))); c.sway("tail", rot=(0, 0, 9), cycles=1)
+c.pos("hat", (0, (0, 0, .5))); c.rot("hat", (0, (5, 0, -6)))
+v.stand(c); spear(c, (0, (-5, 9), 0)); on_spear(c, lambda t: 3.6)
+c.reach(v.arms["l"], (0, (-12, 11.6, -3), (0, 0, -1), (.1, -1, -.1)), (1.7, (-12.2, 11, -3.4), (0, 0, -1), (.1, -1, -.1)), (L, (-12, 11.6, -3), (0, 0, -1), (.1, -1, -.1)))
+c.scale("fx_bubble", (0, 1.05), (1.5, .55), (L, 1.05)); c.sway("fx_bubble", rot=(0, 0, 5), cycles=2)
+for i in range(3):
+    t0, b = .1 + 1.15 * i, f"fx_z_{i + 1}"
+    c.pos(b, (0, (0, 0, 0)), (t0, (0, 0, 0), "hold"), (t0 + 1.1, (-5 - i, 11, 0)), (t0 + 1.15, (0, 0, 0), "hold"), (L, (0, 0, 0)))
+    c.rot(b, (0, (0, 0, 0)), (t0, (0, 0, 14), "hold"), (t0 + .55, (0, 0, -12)), (t0 + 1.1, (0, 0, 12)), (L, (0, 0, 0)))
+    c.scale(b, (0, 0), (t0, 0, "hold"), (t0 + .25, 1.1), (t0 + .85, 1.7 + .2 * i), (t0 + 1.1, 0), (L, 0))
+c.hide("fx_shock", "fx_steam_r", "fx_steam_l", "fx_bang", *[f"fx_bit_{i + 1}" for i in range(4)]); soft_parts(c); c.done()
+
+# ---------------------------------------------------------------- salute: a proper salute, a little late
 L = 2.6
-c = v.clip("greet", L)
-c.scale(("lid_r", "lid_l"), (0, LID(.45)), (.3, LID(.45)), (.4, LID(1)), (.55, 0), (1.9, 0), (L, LID(.45)))
+c = v.clip("salute", L)
+c.scale(("lid_r", "lid_l"), (0, LID(.45)), (.3, LID(.45)), (.4, LID(1)), (.55, LID(0)), (1.9, LID(0)), (L, LID(.45)))
 c.bend("chest", (0, (0, 0, 0)), (.5, (4, 0, 0)), (.75, (-8, 0, 0)), (1.7, (-7, 0, 0)), (L, (0, 0, 0)))
 c.bend("h_head", (0, (4, 0, 0)), (.45, (10, 0, 0)), (.75, (-8, 0, 0)), (1.5, (-8, 0, 0)), (1.75, (6, 0, 0)), (2.0, (0, 0, 0)), (L, (4, 0, 0)))
 c.pos("body", (0, (0, 0, 0)), (.5, (0, -.8, 0)), (.75, (0, .5, 0)), (1, (0, .2, 0)), (L, (0, 0, 0))); c.pos(("brow_r", "brow_l"), (0, (0, -.3, 0)), (.6, (0, 1, 0)), (1.8, (0, .6, 0)), (L, (0, -.3, 0)))
@@ -205,11 +224,11 @@ spear(c, (0, (0, 0), 0), (.5, (0, 0), 0), (.65, (0, 0), 2), (.75, (0, 0), 0, "in
 c.reach(v.arms["l"], (0, *HIP), (.4, *HIP), (.6, (-13, 25, -10), (.1, .4, -1), (.2, .9, -.2)), (.8, *SALUTE), (1.6, *SALUTE), (1.8, (-10, 28, -12), (.1, .4, -1), (.4, .8, -.5)), (L, *HIP))
 c.hide(*FX); soft_parts(c); c.done()
 
-# ---------------------------------------------------------------- special: "Halt!" three blows of the spear, steam from the nose
+# ---------------------------------------------------------------- halt: "Halt!" three blows of the spear, steam from the nose
 L = 3.6
-c = v.clip("special", L)
+c = v.clip("halt", L)
 BLOWS = (.6, 1.2, 1.8)
-c.scale(("lid_r", "lid_l"), (0, LID(.45)), (.25, 0), (2.9, 0), (3.1, LID(.9)), (L, LID(.45)))
+c.scale(("lid_r", "lid_l"), (0, LID(.45)), (.25, LID(0)), (2.9, LID(0)), (3.1, LID(.9)), (L, LID(.45)))
 c.bend("body", (0, (0, 0, 0)), *[(t + o, (a, 0, 0)) for t in BLOWS for o, a in ((-.22, -4), (.02, 6), (.2, 1))], (2.4, (8, 0, 0)), (2.9, (6, 0, 0)), (L, (0, 0, 0)))
 c.pos("body", (0, (0, 0, 0)), *[(t + o, (0, a, 0)) for t in BLOWS for o, a in ((-.22, .5), (.02, -1.4), (.2, 0))], (L, (0, 0, 0)))
 c.bend("chest", (0, (0, 0, 0)), *[(t + o, (a, 0, 0)) for t in BLOWS for o, a in ((-.2, -8), (.05, 9), (.24, 1))], (2.2, (-6, 0, 0)), (2.45, (14, 0, 0)), (2.9, (10, 0, 0)), (L, (0, 0, 0)))
@@ -228,4 +247,51 @@ for d, s in SIDES:
     c.scale(f"fx_steam_{s}", (0, 0), (2.42, 0, "hold"), (2.5, .7, "out"), (2.8, 1.6), (3.1, 0), (L, 0)); c.pos(f"fx_steam_{s}", (0, (0, 0, 0)), (2.42, (0, 0, 0), "hold"), (3.1, (7 * d, -2, -7), "out"), (L, (0, 0, 0), "hold"))
 c.sway("tail", rot=(0, 0, 20), cycles=2)
 c.hide(*[f for f in FX if f not in ("fx_shock", "fx_steam_r", "fx_steam_l")]); soft_parts(c); c.done()
-v.save()
+# ---------------------------------------------------------------- the tree in the file
+v.save("""
+hitbox [22 44 30]
+waist = body
+  torso = chest
+    hi_head = h_head + horn_r + horn_l
+      helmet = hat
+        tassel
+      eyelids = lid_r + lid_l
+      right_brow = brow_r
+      left_brow = brow_l
+      mouth
+      right_ear = ear_r
+      left_ear = ear_l
+      snot_bubble = fx_bubble
+      bubble_pop
+        bit = fx_bit_1
+        bit2 = fx_bit_2
+        bit3 = fx_bit_3
+        bit4 = fx_bit_4
+      right_steam = fx_steam_r
+      left_steam = fx_steam_l
+    right_arm = arm_r
+      right_forearm = fore_r
+        right_hand = hand_r
+    left_arm = arm_l
+      left_forearm = fore_l
+        left_hand = hand_l
+    tag_name @ 0 49 0
+  coat_front = tabard_front
+  coat_back = tabard_back
+  tail
+    tail_tuft
+  right_leg = leg_r
+    right_shin = shin_r
+      right_hoof = foot_r
+  left_leg = leg_l
+    left_shin = shin_l
+      left_hoof = foot_l
+spear
+  spear_tassel
+  ground_shock = fx_shock
+alarm_mark = fx_bang
+sleeping
+  z = fx_z_1
+  z2 = fx_z_2
+  z3 = fx_z_3
+""", restless=("tail", "tail_tuft", "tassel", "spear_tassel", "coat_front", "coat_back", "right_ear", "left_ear"))

@@ -2411,8 +2411,8 @@ def sign_lines(text: str, width=15, most=3) -> list[str]:
     return [r if len(r) <= width else r[:width - 1].rstrip() + "…" for r in rows]
 
 
-def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce", roof="dark_oak", y=None):
-    """Roofed board for rules or news: a title sign and up to six text signs."""
+def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce", roof="dark_oak", y=None, run=""):
+    """Roofed board for rules or news: a title sign and up to six text signs. run: the command of whoever touches one of them."""
     s = spot(m, x, z, look, y)
     if not s:
         return
@@ -2428,9 +2428,9 @@ def notice_board(m, x, z, look="south", title="News", lines=((),), wood="spruce"
         s(u, 4, 1, f"{roof}_stairs[facing=!]")
         s(u, 4, -1, f"{roof}_stairs[facing=@]")
         s(u, 5, 0, f"{roof}_slab")
-    s(0, 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*([""] * (len(sign_lines(title)) < 3)), *sign_lines(title), color="orange", glow=True))
+    s(0, 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*([""] * (len(sign_lines(title)) < 3)), *sign_lines(title), color="orange", glow=True, run=run))
     for k, text in enumerate(lines[:6]):
-        s((-1, 0, 1)[k % 3], 2 - k // 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*text))
+        s((-1, 0, 1)[k % 3], 2 - k // 3, 1, f"{wood}_wall_sign[facing=@]", data=sign_text(*text, run=run))
     for u in (-2, 2):
         s(u, 3, 1, "lantern[hanging=true]")
 
@@ -2926,6 +2926,44 @@ def npc_spot(m, x, z, look="south", name="Guide", color="red", y=None, role=None
         mark, k = f"npc/{name} {k}", k + 1
     m.marks[mark] = s.at(0, 0, 0)
     person(m, s.x + .5, s.y + .06, s.z + .5, TURN[look] * 90, name, role, robe if robe is not None else 0xB0503A, hold, skin, **more)
+
+
+def stall_keeper(m, x, z, look="south", name="Seller", role=None, y=None, robe=0x6A7F4A, **more):
+    """Somebody behind the counter of the market_stall() at the same place. The goods in front of his face are taken away."""
+    s = spot(m, x, z, look, y)
+    if s:
+        s(0, 1, 1, "air")
+        person(m, s.x + .5, s.y, s.z + .5, TURN[look] * 90, name, role, robe, **more)
+
+
+def host(m, mark, name="Innkeeper", role=None, robe=0x8A4B3A, pet="cat", **more):
+    """Somebody who lives in a furnished room: two to four blocks from the mark of the room, looking at whoever comes in; and a pet."""
+    if mark not in m.marks:
+        return
+    x, y, z = (int(round(v)) for v in m.marks[mark])
+    free = lambda px, pz: all(m.get(px, y + h, pz) == "air" or "carpet" in m.name(px, y + h, pz) for h in (0, 1)) and m.is_solid(px, y - 1, pz)
+    seen, queue = {(x, z): 0}, [(x, z)]                                       # only what one can walk to from the mark, inside this room
+    for px, pz in queue:
+        for dx, dz in DIRS.values():
+            n = px + dx, pz + dz
+            if n not in seen and max(abs(n[0] - x), abs(n[1] - z)) < 6 and m.rooms[y, n[1] - m.z0, n[0] - m.x0] and free(*n):
+                seen[n] = seen[px, pz] + 1
+                queue.append(n)
+    places = sorted((c for c in seen if c != (x, z)), key=lambda c: (abs(math.hypot(c[0] - x, c[1] - z) - 3), c))
+    if not places:
+        return
+    px, pz = places[0]
+    m.marks[f"npc/{name}"] = (px, y, pz)
+    person(m, px + .5, y + .06, pz + .5, math.degrees(math.atan2(-(x - px), z - pz)), name, role, robe, **more)
+    corner = max(places, key=lambda c: (math.hypot(c[0] - px, c[1] - pz) + math.hypot(c[0] - x, c[1] - z), c))
+    if pet and math.hypot(corner[0] - px, corner[1] - pz) > 1:
+        lively(m, corner[0], y, corner[1], pet, yaw=(px + pz) * 40 % 360)
+
+
+def lively(m, x, y, z, kind="cat", yaw=0, **tags):
+    """An animal that cannot walk away but looks round, turns to players and makes its noises. creature() is the one that stands still like a statue."""
+    m.entities.append((_middle(x), y, _middle(z), yaw, kind, {"Invulnerable": Byte(1), "PersistenceRequired": Byte(1), "attributes": [{"id": "minecraft:movement_speed", "base": 0.0}, {"id": "minecraft:knockback_resistance", "base": 1.0}],
+                       **({"EggLayTime": mb.Int(2000000000)} if kind == "chicken" else {}), **tags}))
 
 
 def parkour(m: Map, start, goals, blocks=("moss_block", "stripped_oak_log", "stone_bricks"), step=3.2, seed=0):

@@ -159,7 +159,7 @@ The same chair in Crucible: `Type: FURNITURE`, `Options: ItemModel: demo:oak_cha
 `mythic_kit.py boss` turns a boss of the contract in [boss-craft.md](boss-craft.md) (`.bbmodel` plus `boss.json`) into a MythicMobs pack. What it does, and
 what to copy when you write a boss by hand:
 
-1. **Blueprint.** Adds the bone `hitbox` (cube = size, height of the pivot = eyes; without it the boss suffocates), renames `h_head` to `hi_head` so that jaw
+1. **Blueprint.** Adds the bone `hitbox` if the model has none (cube = size, height of the pivot = eyes; without it the boss suffocates), renames `h_head` to `hi_head` so that jaw
    and horns turn along, lets `death` hold its last frame, and sets the **override** flag on every clip that plays once. Without it ModelEngine mixes the clip with `idle`,
    and effect bones that idle keeps at scale 0 (beams, rings, flames) stay invisible.
 2. **Base entity.** Iron golem with `Damage: 0`, AI cleared, then only `movewithindistanceoftarget` and `lookattarget`: all damage comes from skills.
@@ -168,11 +168,12 @@ what to copy when you write a boss by hand:
 4. **Lock.** `look{force=true;immediately=true} @target` first, then `aura{...;components=[ - stun{facing=false} ]}` for the length of the clip: a walking mob
    faces its path, 20 to 50 degrees beside the player, and the aura holds whatever is left of that. Without `force=true` 6 of 27 casts started by a command
    had the mark beside the player, up to 34 degrees; with it none of 27. An aura ends by itself, `setai{ai=false}` does not.
-5. **Mark on the ground.** A hidden mob per size with a flat model whose red floor fills up in one second. It removes itself with `remove{delay=N} ~onSpawn`,
+5. **Mark on the ground.** A hidden mob per size (`CrescentHorn_Warning_Cone`, its size in the comment above) with a flat model whose red floor fills up in one second. It removes itself with `remove{delay=N} ~onSpawn`,
    so nothing stays behind when the boss dies in the middle of a cast. It needs `cullconfig{blockedcull=false}`: ModelEngine hides models that lie behind
    blocks, and a flat mark on the floor counts as behind the floor.
-6. **Hit.** On the tick of the clip: particles, sound, and one small skill on `@PlayersInRadius`, `@PlayersInRing`, `@LivingInCone` or `@LivingInLine`.
-7. **Second form.** A stance. `~onTimer:5 <50%` starts it once, `defaultstate` swaps idle and walk, an aura cancels damage during the change.
+6. **Hit.** On the tick of the clip: particles, sound, and one small skill (`CrescentHorn_TripleSwing_Damage`) on `@PlayersInRadius`, `@PlayersInRing`, `@LivingInCone` or `@LivingInLine`.
+7. **Second form.** A stance. `~onTimer:5 <50%` starts it once, `defaultstate` swaps idle and walk, an aura cancels damage during the change. `partvisibility{pid=...;v=true}`
+   shows the parts of the second form that a line at `~onSpawn` had hidden, and takes away what has fallen off once the clip is over. So one clip per attack is enough.
 8. **Arrival and death** play by themselves: ModelEngine starts the clips `spawn`, `idle`, `walk` and `death`. Do not start them again.
 
 Several hits less than half a second apart need `ignoreinvulnerability=true;preventimmunity=true`, otherwise every second one is swallowed.

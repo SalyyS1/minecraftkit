@@ -43,7 +43,7 @@ public final class JournalStore {
         this.database = database;
     }
 
-    public CompletableFuture<Journal.Data> load(UUID player) {
+    public CompletableFuture<QuestJournal.Data> load(UUID player) {
         String id = player.toString();
         return database.submit(connection -> {
             int petals;
@@ -51,7 +51,7 @@ public final class JournalStore {
             try (PreparedStatement select = select(connection, "SELECT petals, day FROM journal WHERE player = ?", id);
                     ResultSet row = select.executeQuery()) {
                 if (!row.next()) {
-                    return Journal.Data.NEW;
+                    return QuestJournal.Data.NEW;
                 }
                 petals = row.getInt("petals");
                 day = row.getLong("day");
@@ -74,7 +74,7 @@ public final class JournalStore {
                     (row.getBoolean("daily") ? finishedToday : finished).add(row.getString("quest"));
                 }
             }
-            return new Journal.Data(petals, new QuestLog.Snapshot(active, finished, day, finishedToday));
+            return new QuestJournal.Data(petals, new QuestLog.Snapshot(active, finished, day, finishedToday));
         });
     }
 
@@ -84,7 +84,7 @@ public final class JournalStore {
         return statement;
     }
 
-    public CompletableFuture<Void> save(UUID player, Journal.Data data) {
+    public CompletableFuture<Void> save(UUID player, QuestJournal.Data data) {
         String id = player.toString();
         return database.submit(connection -> {
             update(connection, "INSERT OR REPLACE INTO journal (player, petals, day) VALUES (?, ?, ?)",

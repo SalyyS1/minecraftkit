@@ -1,10 +1,11 @@
 """Zero-dependency pure-Python Minecraft Java Edition protocol packet engine.
 
-Implements wire-accurate Minecraft Java Edition (1.20.2 - 26.3 / protocol 764-777+)
+Implements wire-accurate Minecraft Java Edition (1.20.2 - 26.4.1 / protocol 764-779)
 VarInt framing, optional zlib threshold compression (Set Compression 0x03), offline-mode
 UUID v3 generation (`OfflinePlayer:<name>`), Handshake (0x00) -> Login Start (0x00) ->
 Login Success (0x02) -> Login Acknowledged (0x03) -> Configuration KeepAlive/KnownPacks/Finish ->
-Play KeepAlive & Chat Command dispatch, with strict password redaction.
+Play KeepAlive & Chat Command dispatch, with strict password redaction. Since 26.4 the server only
+announces the compression; it counts after the client has acknowledged a packet that switches it on.
 
 Runs at ~18 MB RSS with zero Minecraft GUI, zero GPU, zero desktop focus lock, and zero
 external npm/pip dependencies - ideal for ultra-lightweight CI smoke tests and auto-auth
@@ -13,13 +14,17 @@ probes on offline/staging Paper, Folia, and Purpur servers.
 
 from __future__ import annotations
 
+import functools
 import hashlib
+import json
+import re
 import socket
 import struct
 import time
 import uuid
 import zlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import bot_engine
@@ -66,11 +71,45 @@ def encode_mc_string(text: str) -> bytes:
     return encode_varint(len(raw)) + raw
 
 
+DATA = Path(__file__).resolve().parents[1] / "data"
+PHASES = ("login", "configuration", "play")
+
+
+@functools.lru_cache(maxsize=None)
+def packets(version: str) -> dict:
+    """{"protocol": 777, "play": {"in": {number: name}, "out": {name: number}}, ...}, from the packet report of the official server of this version."""
+    file = DATA / f"packets-{version}.json"
+    if not file.is_file():
+        raise ValueError(f"test players speak Minecraft {', '.join(versions())}, not {version}")
+    raw = json.loads(file.read_text(encoding="utf-8"))
+    return {"protocol": raw["protocol"], **{phase: {"in": dict(enumerate(raw[phase]["in"])), "out": {name: k for k, name in enumerate(raw[phase]["out"])}} for phase in PHASES}}
+
+
+def versions() -> list[str]:
+    """The versions whose packet list lies in data/, oldest first."""
+    found = [f.stem.removeprefix("packets-") for f in DATA.glob("packets-*.json")]
+    return sorted(found, key=lambda v: [int(n) for n in v.split(".")])
+
+
+def protocol_asked_for(reason: str) -> int | None:
+    """The protocol of the version that a refusing server names, as in "Incompatible client! Please use 26.3"."""
+    named = re.findall(r"\b\d+\.\d+(?:\.\d+)?\b", reason) if re.search(r"incompatible|outdated", reason, re.I) else []
+    return next((packets(v)["protocol"] for v in named if v in versions()), None)
+
+
 # From the packet reports of each version: chat command, keep alive (to server), keep alive, system chat (to client).
 PLAY_PACKET_IDS = {
     765: (0x04, 0x15, 0x24, 0x69), 766: (0x04, 0x18, 0x26, 0x6C), 768: (0x05, 0x1A, 0x27, 0x73), 770: (0x05, 0x1A, 0x26, 0x72),
-    771: (0x06, 0x1B, 0x26, 0x72), 773: (0x06, 0x1B, 0x2B, 0x77), 775: (0x07, 0x1C, 0x2C, 0x79),
+    771: (0x06, 0x1B, 0x26, 0x72), 773: (0x06, 0x1B, 0x2B, 0x77), 775: (0x07, 0x1C, 0x2C, 0x79), 777: (0x07, 0x1C, 0x2D, 0x7C),
+    778: (0x07, 0x1C, 0x2E, 0x7D),
 }
+OPTIONS_LOGIN = 778             # Minecraft 26.4: compression and encryption count only after the client has acknowledged them
+ENCRYPT, COMPRESS = 1, 2        # the bits of these options
+
+
+def known_packs_id(protocol: int) -> int:
+    """Number of "which packs do you know" in the configuration phase; 26.3 put a packet in front of it."""
+    return 0x0F if protocol >= 777 else 0x0E
 
 
 def play_packet_ids(protocol: int) -> tuple[int, int, int, int]:
@@ -85,6 +124,15 @@ MOUSE_ONLY = ("hover_event", "click_event", "hoverEvent", "clickEvent")   # not 
 def nbt_strings(data: bytes) -> list[str]:
     """The texts inside a chat component as it travels since 1.20.3: names of fields are left out, broken input gives what was read."""
     found: list[str] = []
+    try:
+        read_nbt(data, 0, found)
+    except (ValueError, IndexError):
+        pass
+    return found
+
+
+def read_nbt(data: bytes, at: int, found: list[str]) -> int:
+    """Reads one value of the kind that components and items are made of, puts its texts into `found` and says where it ends."""
     sizes = {1: 1, 2: 2, 3: 4, 4: 8, 5: 4, 6: 8}
 
     def text(at: int) -> tuple[str, int]:
@@ -126,11 +174,81 @@ def nbt_strings(data: bytes) -> list[str]:
                         found.extend(parts[key])
             return at + 1
         raise ValueError("not a component")
+    return walk(data[at], at + 1, "", 0)
+
+
+def _many(data: bytes, at: int, one) -> int:
+    count, at = decode_varint(data, at)
+    if count < 0:
+        raise ValueError("not a list")
+    for _ in range(count):
+        at = one(at)
+    return at
+
+
+def _part(kind: int, data: bytes, at: int, found: dict[int, list[str]]) -> int:
+    """One property of an item. These have the same number in 1.21.11, 26.3 and 26.4.1, and menus are made of them; for others ValueError."""
+    number = lambda i: decode_varint(data, i)[1]                                       # noqa: E731
+    string = lambda i: decode_mc_string(data, i)[1]                                    # noqa: E731
+    texts: list[str] = found.setdefault(kind, [])
+    if kind in (0, 6, 9):                                                              # custom data, custom name, name of the kind of item
+        return read_nbt(data, at, texts)
+    if kind == 11:                                                                     # the lines below the name
+        return _many(data, at, lambda i: read_nbt(data, i, texts))
+    if kind in (1, 2, 3, 12, 19):                                                      # stack size, two of damage, rarity, repair cost
+        return number(at)
+    if kind in (4, 20, 34):                                                            # unbreakable, creative lock, glider: nothing follows
+        return at
+    if kind in (10, 35):                                                               # item model, tooltip style
+        return string(at)
+    if kind == 13:                                                                     # enchantments
+        return _many(data, at, lambda i: number(number(i)))
+    if kind == 16:                                                                     # attributes: which, id, amount, operation, slot, how it is shown
+        def attribute(i: int) -> int:
+            how, i = decode_varint(data, number(number(string(number(i)) + 8)))
+            return read_nbt(data, i, []) if how == 2 else i
+        return _many(data, at, attribute)
+    if kind == 17:                                                                     # custom model data: numbers, flags, texts, colours
+        return _many(data, _many(data, _many(data, _many(data, at, lambda i: i + 4), lambda i: i + 1), string), lambda i: i + 4)
+    if kind == 18:                                                                     # what the tooltip hides
+        return _many(data, at + 1, number)
+    if kind == 21:                                                                     # glows or not
+        return at + 1
+    raise ValueError(f"an item has the property {kind}, which is not known here")
+
+
+def read_item(data: bytes, at: int) -> tuple[dict | None, int]:
+    """({"count", "item", "name", "lore"}, where it ends) for a thing in a window, None for an empty place. ValueError for one that cannot be read."""
+    count, at = decode_varint(data, at)
+    if count <= 0:
+        return None, at
+    item, at = decode_varint(data, at)
+    added, at = decode_varint(data, at)
+    removed, at = decode_varint(data, at)
+    found: dict[int, list[str]] = {}
+    for _ in range(added):
+        kind, at = decode_varint(data, at)
+        at = _part(kind, data, at, found)
+        if at > len(data):
+            raise ValueError("the item is cut off")
+    for _ in range(removed):
+        _, at = decode_varint(data, at)
+    return {"count": count, "item": item, "name": "".join(found.get(6) or found.get(9) or []), "lore": " ".join(found.get(11, []))}, at
+
+
+def read_window(data: bytes) -> tuple[int, int, list[dict | None], str]:
+    """(number of the window, its state, its places, why the reading stopped or ""). The last 36 places are the bag of the player."""
+    window, at = decode_varint(data)
+    state, at = decode_varint(data, at)
+    count, at = decode_varint(data, at)
+    places: list[dict | None] = []
     try:
-        walk(data[0], 1, "", 0)
-    except (ValueError, IndexError):
-        pass
-    return found
+        for _ in range(count):
+            thing, at = read_item(data, at)
+            places.append(thing)
+    except (ValueError, IndexError) as error:
+        return window, state, places + [None] * (count - len(places)), f"place {len(places)}: {error}"
+    return window, state, places, ""
 
 
 def decode_mc_string(buf: bytes, offset: int = 0) -> tuple[str, int]:
@@ -283,7 +401,8 @@ def probe_offline_login_handshake(
     Verifies that a staging/offline Paper/Folia/Purpur server accepts Login Start,
     negotiates zlib compression if configured, transitions through Login Success ->
     Login Acknowledged -> Configuration Finish cleanly without plugin handshake crashes
-    or ViaVersion/PacketEvents disconnects.
+    or ViaVersion/PacketEvents disconnects. A server that refuses this version and names its own
+    is asked again in that one.
     """
     if not host or not isinstance(host, str):
         raise ValueError("'host' must be a non-empty hostname or IP.")
@@ -294,7 +413,7 @@ def probe_offline_login_handshake(
 
     player_uuid = offline_player_uuid(username)
     events: list[str] = []
-    compression = -1
+    compression = announced = -1
     phase = "connect"
     t0 = time.monotonic()
 
@@ -324,6 +443,9 @@ def probe_offline_login_handshake(
                 pid, payload = read_packet(sock, compression_threshold=compression)
                 if pid == 0x00:
                     reason, _ = decode_mc_string(payload, 0)
+                    wanted = protocol_asked_for(reason)
+                    if wanted and wanted != int(protocol_version):
+                        return probe_offline_login_handshake(host, port, username=username, protocol_version=wanted, timeout_seconds=timeout_seconds)
                     safe_reason = bot_engine.redact_bot_text(reason)
                     events.append(f"recv LoginDisconnect: {safe_reason}")
                     return OfflineHandshakeResult(
@@ -355,16 +477,19 @@ def probe_offline_login_handshake(
                         events=events,
                     ).to_dict()
                 if pid == 0x03:
-                    threshold, _ = decode_varint(payload, 0)
-                    compression = threshold
-                    events.append(f"recv SetCompression(threshold={compression})")
+                    announced, _ = decode_varint(payload, 0)
+                    if int(protocol_version) < OPTIONS_LOGIN:
+                        compression = announced
+                    events.append(f"recv SetCompression(threshold={announced})")
                     continue
                 if pid == 0x02:
                     # Login Success: 16-byte UUID + username string
                     srv_uuid = uuid.UUID(bytes=payload[:16]) if len(payload) >= 16 else player_uuid
                     events.append(f"recv LoginSuccess(uuid={srv_uuid})")
-                    # Send Login Acknowledged (0x03) to enter Configuration phase
+                    # Send Login Acknowledged (0x03) to enter Configuration phase, still with the old settings
                     sock.sendall(frame_packet(0x03, b"", compression_threshold=compression))
+                    if int(protocol_version) >= OPTIONS_LOGIN and payload[-1] & COMPRESS:
+                        compression = announced
                     events.append("sent LoginAcknowledged -> CONFIGURATION")
                     phase = "configuration"
                     return OfflineHandshakeResult(
@@ -445,7 +570,7 @@ def run_offline_play_probe(
     events: list[str] = []
     chat_messages: list[str] = []
     sent_commands_redacted: list[str] = []
-    compression = -1
+    compression = announced = -1
     phase = "connect"
     t0 = time.monotonic()
 
@@ -471,6 +596,9 @@ def run_offline_play_probe(
                 pid, payload = read_packet(sock, compression_threshold=compression)
                 if pid == 0x00:
                     reason, _ = decode_mc_string(payload, 0)
+                    wanted = protocol_asked_for(reason)
+                    if wanted and wanted != int(protocol_version):
+                        return run_offline_play_probe(host, port, username=username, protocol_version=wanted, commands=commands, timeout_seconds=timeout_seconds)
                     return {
                         "ok": False,
                         "phase_reached": phase,
@@ -500,10 +628,14 @@ def run_offline_play_probe(
                         "screen_lock_free": True,
                     }
                 if pid == 0x03:
-                    compression, _ = decode_varint(payload, 0)
-                    events.append(f"recv SetCompression({compression})")
+                    announced, _ = decode_varint(payload, 0)
+                    if int(protocol_version) < OPTIONS_LOGIN:
+                        compression = announced
+                    events.append(f"recv SetCompression({announced})")
                 elif pid == 0x02:
                     sock.sendall(frame_packet(0x03, b"", compression_threshold=compression))
+                    if int(protocol_version) >= OPTIONS_LOGIN and payload[-1] & COMPRESS:
+                        compression = announced
                     events.append("recv LoginSuccess -> sent LoginAcknowledged")
                     phase = "configuration"
                     login_ok = True
@@ -515,7 +647,7 @@ def run_offline_play_probe(
             if not login_ok:
                 raise RuntimeError("Login phase did not complete with LoginSuccess.")
 
-            # 2. Configuration phase (1.20.5 - 26.3 servers emit 40+ RegistryData packets + SelectKnownPacks)
+            # 2. Configuration phase (servers since 1.20.5 emit 40+ RegistryData packets + SelectKnownPacks)
             in_play = False
             for _ in range(256):
                 pid, payload = read_packet(sock, compression_threshold=compression)
@@ -543,7 +675,7 @@ def run_offline_play_probe(
                     sock.sendall(frame_packet(0x06, pack_uuid + encode_varint(3), compression_threshold=compression))
                     sock.sendall(frame_packet(0x06, pack_uuid + encode_varint(0), compression_threshold=compression))
                     events.append("auto-accepted Configuration ResourcePackPush")
-                elif pid == 0x0E:  # Select Known Packs (1.20.5 - 26.3) -> acknowledge empty known packs list (0x07)
+                elif pid == known_packs_id(int(protocol_version)):  # Select Known Packs -> acknowledge empty known packs list (0x07)
                     sock.sendall(frame_packet(0x07, encode_varint(0), compression_threshold=compression))
                     events.append("replied ConfigSelectKnownPacks(count=0)")
                 elif pid == 0x03:  # Finish Configuration -> send Acknowledge Finish Configuration (0x03)

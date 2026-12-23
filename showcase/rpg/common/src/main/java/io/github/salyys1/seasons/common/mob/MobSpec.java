@@ -22,40 +22,40 @@ public record MobSpec(
 
     public static Map<String, MobSpec> readAll(ConfigReader root) {
         Map<String, MobSpec> specs = new LinkedHashMap<>();
-        for (ConfigReader mob : root.children("mobs")) {
-            specs.put(mob.id(), read(mob));
+        for (ConfigReader mob : root.getSections("mobs")) {
+            specs.put(mob.getId(), read(mob));
         }
         return Map.copyOf(specs);
     }
 
     private static MobSpec read(ConfigReader mob) {
-        EntityType type = mob.choice("type", EntityType.class);
+        EntityType type = mob.readEnum("type", EntityType.class);
         if (!type.isAlive() || !type.isSpawnable()) {
             mob.reject("type", "must be a living entity");
         }
         Map<Slot, Material> equipment = new HashMap<>();
         if (mob.has("head")) {
-            equipment.put(Slot.HEAD, mob.choice("head", Material.class));
+            equipment.put(Slot.HEAD, mob.readEnum("head", Material.class));
         }
         if (mob.has("hand")) {
-            equipment.put(Slot.HAND, mob.choice("hand", Material.class));
+            equipment.put(Slot.HAND, mob.readEnum("hand", Material.class));
         }
         return new MobSpec(
-                mob.id(),
+                mob.getId(),
                 type,
-                mob.number("health", 1, 1024),
-                mob.number("damage", 0, 1000),
-                mob.number("speed", 0, 1),
-                mob.number("scale", 0.1, 8),
-                mob.number("defense", 0, 10_000),
-                mob.integer("experience", 0, 100_000),
-                mob.has("slam-radius") ? mob.number("slam-radius", 0, 12) : 0,
-                mob.has("robe") ? color(mob) : null,
+                mob.readDouble("health", 1, 1024),
+                mob.readDouble("damage", 0, 1000),
+                mob.readDouble("speed", 0, 1),
+                mob.readDouble("scale", 0.1, 8),
+                mob.readDouble("defense", 0, 10_000),
+                mob.readInt("experience", 0, 100_000),
+                mob.has("slam-radius") ? mob.readDouble("slam-radius", 0, 12) : 0,
+                mob.has("robe") ? readColor(mob) : null,
                 Map.copyOf(equipment));
     }
 
-    private static Color color(ConfigReader mob) {
-        String text = mob.text("robe");
+    private static Color readColor(ConfigReader mob) {
+        String text = mob.readText("robe");
         if (!text.matches("#[0-9a-fA-F]{6}")) {
             mob.reject("robe", "must look like '#D9662B'");
             return Color.WHITE;

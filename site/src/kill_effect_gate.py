@@ -14,7 +14,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "scripts")]
 from model_kit import CLEAR, Clip, Kit, between, curve, euler, h, matrix, pick, ramp, unit  # noqa: E402
-from victim import add_victim  # noqa: E402
+from victim import add_victim, fit_victim  # noqa: E402
 
 BLOCKOUT = os.environ.get("BLOCKOUT")
 OUT = os.environ.get("OUT", str(HERE.parent / "models" / "kill_effect_gate.bbmodel"))
@@ -110,8 +110,16 @@ def arc_block(bone, name, angle, r, thick, y0, y1, x0, x1, pt):
 
 
 T16 = math.tan(math.pi / 16)
-M.bone("root", (0, 0, 0))
-add_victim(M, "root")
+SIDE = {"r": "right", "l": "left"}
+
+
+def nth(word, k):
+    """petal, petal2, petal3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
+
+
+add_victim(M)
+M.folder("gate")
 
 
 # ================================================================ the gate
@@ -128,7 +136,7 @@ def pit(f, p, u, v, w, hh):
     return pick(EMBER, x_)
 
 
-M.bone("frame", (0, 0, 0), "root")
+M.bone("frame", (0, 0, 0), "gate")
 M.cube("frame", "pit", (-19, PIT, -19), (19, PIT, 19), paint(pit, EMBER[3]), glow=True, skip=("down",))
 for k in range(16):
     hw = 21.6 * T16
@@ -185,7 +193,7 @@ def under(f, p, u, v, w, hh):
 
 
 for s, sg in SG.items():
-    B = M.bone(f"leaf_{s}", (sg * HINGE[0], HINGE[1], 0), "root")
+    B = M.bone(f"{SIDE[s]}_door", (sg * HINGE[0], HINGE[1], 0), "gate")
     last = 0
     for k, z in enumerate((4.5, 8.5, 11.5, 14, 16, 17.2)):              # half disc in strips, the rim hides the steps
         x = math.sqrt(R * R - ((last + z) / 2) ** 2)
@@ -217,7 +225,7 @@ for s, sg in SG.items():
         seg(B, f"horn_{k}", A, C, wd, paint(bone_(1.6 + .6 * k, k), BONE[min(4, 1 + k)]))
     seg(B, "horn_band", (sg * 7.4, 4.1, 10), (sg * 8.8, 4.8, 11.3), 5.9, paint(rust_(2.4), RUST[2]), lap=0)
 
-M.bone("eyes", (0, TOP, 0), "root")
+M.bone("eyes", (0, TOP, 0), "gate")
 for sg in (1, -1):
     def eye(f, p, u, v, w, hh, sg=sg):
         a, b = abs(p[0]) - 6.4, p[2] - 1.9
@@ -304,15 +312,15 @@ def licks(tall, seed, wide=5.0, power=5.2):
     return f_
 
 
-M.bone("crack", (0, .15, 0), "root")
+M.bone("crack", (0, .15, 0), "gate")
 M.cube("crack", "fissures", (-32, .15, -32), (32, .15, 32), paint(ground, EMBER[3]), glow=True, skip=("down",))
 M.cube("crack", "seam_light", (0, .15, -26), (0, 9.15, 26), paint(licks(9, "seam", 3.6), EMBER[4]), glow=True)
-M.bone("blaze", (0, PIT, 0), "root")
+M.bone("fire", (0, PIT, 0), "gate")
 def foot(f, p, *_):
     r, a = math.hypot(p[0], p[2]), math.atan2(p[2], p[0])
     k = int(a % (math.pi / 2) * 9)                                      # repeats every quarter, so the ring may turn 90 degrees in the loop
     return CLEAR if not 15 + h("fo", k) < r < 17 + 3 * h("fo", k, 1) else pick(EMBER, 4.6 - (r - 15) * .7)
-M.cube("blaze", "foot", (-20, PIT + .2, -20), (20, PIT + .2, 20), paint(foot, EMBER[4]), glow=True, skip=("down",))
+M.cube("fire", "foot", (-20, PIT + .2, -20), (20, PIT + .2, 20), paint(foot, EMBER[4]), glow=True, skip=("down",))
 for k in range(8):
     a, lean = k * 45, 22.5
     q, x = licks(13 if k % 2 else 16, ("bl", k % 2), 5.2), 6.4
@@ -320,20 +328,20 @@ for k in range(8):
         n = {0: (0, 1), 90: (1, 0), 180: (0, -1), 270: (-1, 0)}[a]
         c = (n[0] * 15.4, n[1] * 15.4)
         lo = (c[0] - x * abs(n[1]), PIT, c[1] - x * abs(n[0])); hi = (c[0] + x * abs(n[1]), PIT + 16, c[1] + x * abs(n[0]))
-        M.cube("blaze", "tongue", lo, hi, paint(q, EMBER[3]), rot=("x", lean * n[1]) if n[1] else ("z", -lean * n[0]), origin=(c[0], PIT, c[1]), glow=True)
+        M.cube("fire", "tongue", lo, hi, paint(q, EMBER[3]), rot=("x", lean * n[1]) if n[1] else ("z", -lean * n[0]), origin=(c[0], PIT, c[1]), glow=True)
     else:
-        M.cube("blaze", "tongue", (-x, PIT, 15.4), (x, PIT + 13, 15.4), paint(q, EMBER[3]), rot=("y", a), origin=(0, PIT, 0), glow=True)
+        M.cube("fire", "tongue", (-x, PIT, 15.4), (x, PIT + 13, 15.4), paint(q, EMBER[3]), rot=("y", a), origin=(0, PIT, 0), glow=True)
 
 # ================================================================ the hands: rest pose = fingers up, palms towards each other, thumb side south
 ARM = 24.0
 KNUCKLE, MIDDLE = 11.0, 18.6
-FINGERS = (("a", 5.6, 7.2, 8.4), ("a", 1.9, 8.2, 9.4), ("b", -1.8, 7.6, 8.8), ("b", -5.3, 6.2, 6.8))        # group, z, length of base and tip
+FINGERS = (("index", 5.6, 7.2, 8.4), ("index", 1.9, 8.2, 9.4), ("pinky", -1.8, 7.6, 8.8), ("pinky", -5.3, 6.2, 6.8))        # two fingers bend together, z, length of base and tip
 for s, sg in SG.items():
     o = (sg * 14, 0, 0)                                                 # wrist
     X = lambda x, y, z: (o[0] - sg * x, o[1] + y, o[2] + z)              # x counts towards the palm side
     fan = lambda p: (p[0], p[1], p[2] * (1 + .034 * max(0, p[1] - KNUCKLE)))             # fingers spread towards the tips
     part = lambda bone, name, a, b, w, pt, d=None, lap=.3: seg(bone, name, X(*fan(a)), X(*fan(b)), w, pt, d, lap)
-    P = M.bone(f"hand_{s}", o, "root")
+    P = M.bone(f"{SIDE[s]}_hand", o)
     old = lambda i, k=0: paint(bone_(i, (s, k)), BONE[min(4, int(i + .5))])
     M.cube(P, "wrist", (o[0] - 1.7, -.6, -2.9), (o[0] + 1.7, 3.2, 2.9), old(1.8))
     sinew = lambda f, p, u, v, w, hh: CLEAR if v < 5 + 5 * h("si", s, u // 2) and u % 6 not in (0, 1) else pick(RUST, 1 - .8 * (u % 3 == 0))
@@ -341,18 +349,18 @@ for s, sg in SG.items():
     for k, (g, z, n1, n2) in enumerate(FINGERS):
         part(P, "palm", (0, 2, z * .55), (0, KNUCKLE - .4, z), 2.0, old(2.5, k), 1.8)
         part(P, "knuckle", (-.4, KNUCKLE - 1.2, z), (-.4, KNUCKLE + 1.0, z), 2.9, old(2.5, k), 2.0, 0)
-    for g, z in (("a", 3.8), ("b", -3.5)):
-        M.bone(f"finger_{g}_{s}", X(0, KNUCKLE, z), P)
-        M.bone(f"tip_{g}_{s}", X(0, MIDDLE, z), f"finger_{g}_{s}")
+    for g, z in (("index", 3.8), ("pinky", -3.5)):
+        M.bone(f"{SIDE[s]}_{g}", X(0, KNUCKLE, z), P)
+        M.bone(f"{SIDE[s]}_{g}_tip", X(0, MIDDLE, z), f"{SIDE[s]}_{g}")
     for k, (g, z, n1, n2) in enumerate(FINGERS):
-        F, T = f"finger_{g}_{s}", f"tip_{g}_{s}"
+        F, T = f"{SIDE[s]}_{g}", f"{SIDE[s]}_{g}_tip"
         part(F, "phalanx", (0, KNUCKLE + .4, z), (0, MIDDLE - .4, z), 1.5, old(2.7, k), 1.4)
         part(T, "joint", (-.25, MIDDLE - 1.1, z), (-.25, MIDDLE + 1.0, z), 2.6, old(2.7, k), 1.9, 0)
         m, e = (.5, MIDDLE + n2 * .5, z), (2.0, MIDDLE + n2 * .78, z)
         part(T, "phalanx_2", (0, MIDDLE + .3, z), m, 1.4, old(2.7, k + 9), 1.3)
         part(T, "phalanx_3", m, e, 1.2, old(3.1, k), 1.2)
         part(T, "claw", e, (4.4, MIDDLE + n2 + .6, z), 1.1, paint(claw_, CLAW[1]), 1.1, .5)
-    TH = M.bone(f"thumb_{s}", X(0, 2.6, 3), P)
+    TH = M.bone(f"{SIDE[s]}_thumb", X(0, 2.6, 3), P)
     part(TH, "thumb_1", (.2, 2.6, 3), (1.0, 7, 8.2), 2.2, old(2.4), 2)
     part(TH, "thumb_j", (.8, 6.4, 7.6), (1.3, 7.8, 9.2), 2.8, old(3.2), 2.6, 0)
     part(TH, "thumb_2", (1.0, 7, 8.2), (2.8, 12, 10), 1.9, old(2.8), 1.8)
@@ -366,24 +374,26 @@ for s, sg in SG.items():
         M.cube(P, "shackle", lo, hi, paint(rust_(2.2, k), RUST[2]), rot=("y", k * 45), origin=(o[0], 0, 0))
     M.cube(P, "lock", (o[0] - 1.2, -1.6, -5.4), (o[0] + 1.2, 2, -3.8), paint(iron(3), IRON[3]))
     link = lambda f, p, u, v, w, hh: CLEAR if 1 < u < w - 2 and 1 < v < hh - 2 else pick(RUST, 3 - (u >= w - 2) - (v >= hh - 2))
-    A = M.bone(f"arm_{s}", o, P)
+    A = M.bone(f"{SIDE[s]}_forearm", o, P)
     hot = lambda i, k: paint(bone_(i, (s, k), .45), BONE[2])
     M.cube(A, "ulna", (o[0] - .9, -ARM, -3.2), (o[0] + .9, .4, -1.2), hot(2.4, 1), skip=("down",))
     M.cube(A, "radius", (o[0] - 1.1, -ARM, .9), (o[0] + 1.1, .4, 3.3), hot(2.8, 2), skip=("down",))
     for k in (1, 2):                                                    # broken chain, only the website swings it
-        up = f"web_chain_{s}1" if k == 2 else P
+        up = f"web_{SIDE[s]}_chain" if k == 2 else P
         y = -1 - 5 * (k - 1)
-        M.bone(f"web_chain_{s}{k}", (o[0], y, -4.9), up)
+        M.bone(nth(f"web_{SIDE[s]}_chain", k - 1), (o[0], y, -4.9), up)
         for q in range(3 - k):
             y0 = y - 2.6 * q
             lo, hi = ((o[0] - 1.1, y0 - 3.4, -4.9), (o[0] + 1.1, y0, -4.9)) if q else ((o[0], y0 - 3.4, -6), (o[0], y0, -3.8))
-            M.cube(f"web_chain_{s}{k}", "link", lo, hi, paint(link, RUST[3]))
+            M.cube(nth(f"web_{SIDE[s]}_chain", k - 1), "link", lo, hi, paint(link, RUST[3]))
 
-SPARKS = 8
+SPARKS = 4                                                              # handfuls of three, only for the website: the game has its own particles
+M.folder("web_sparks")
 for i in range(SPARKS):
-    b = M.bone(f"web_spark_{i}", (0, 0, 0), "root")
-    r = .4 + .25 * h("sp", i)
-    M.cube(b, "spark", (-r, -r, -r), (r, r, r), lambda f, p, *_, i=i: pick(EMBER, 3 + i % 3), rot=("x", 45), glow=True)
+    b = M.bone(nth("sparks", i), (0, 0, 0), "web_sparks")
+    for k in range(3):
+        r, at = .4 + .25 * h("sp", i, k), np.array([(h("so", i, k, x) - .5) * 7 for x in "xyz"])
+        M.cube(b, "spark", at - r, at + r, lambda f, p, *_, k=i + k: pick(EMBER, 3 + k % 3), rot=("x", 45), glow=True)
 
 # ================================================================ motion helpers
 V = lambda *a: np.array(a, float)
@@ -411,15 +421,15 @@ def put_hand(c, s, wrist, fingers, thumb, size):
         d = Rm.T @ (foot_ - W)
         near_a = euler(between((0, -1, 0), d), near_a)
         arot.append(near_a); ascl.append((1, max(.02, np.linalg.norm(d) / max(k * BIG, .05) / ARM), 1))
-    for b, ch, data in ((f"hand_{s}", "position", pos), (f"hand_{s}", "rotation", rot), (f"hand_{s}", "scale", scl), (f"arm_{s}", "rotation", arot), (f"arm_{s}", "scale", ascl)):
+    for b, ch, data in ((f"{SIDE[s]}_hand", "position", pos), (f"{SIDE[s]}_hand", "rotation", rot), (f"{SIDE[s]}_hand", "scale", scl), (f"{SIDE[s]}_forearm", "rotation", arot), (f"{SIDE[s]}_forearm", "scale", ascl)):
         c.put(b, ch, np.array(data))
 
 
 def fingers(c, s, a, a2, b, b2, thumb):
     """Curl angles, positive = towards the palm. Each argument is a list of (t, degrees[, ease])."""
-    for bone, keys in ((f"finger_a_{s}", a), (f"tip_a_{s}", a2), (f"finger_b_{s}", b), (f"tip_b_{s}", b2)):
+    for bone, keys in ((f"{SIDE[s]}_index", a), (f"{SIDE[s]}_index_tip", a2), (f"{SIDE[s]}_pinky", b), (f"{SIDE[s]}_pinky_tip", b2)):
         c.rot(bone, *[(k[0], (0, 0, SG[s] * k[1]), *k[2:]) for k in keys])
-    c.rot(f"thumb_{s}", *[(k[0], (k[1][0], 0, SG[s] * k[1][1]), *k[2:]) for k in thumb])
+    c.rot(f"{SIDE[s]}_thumb", *[(k[0], (k[1][0], 0, SG[s] * k[1][1]), *k[2:]) for k in thumb])
 
 
 def leaves(c, opened, fold=None, flat=None):
@@ -433,7 +443,7 @@ def leaves(c, opened, fold=None, flat=None):
             x, ra = HINGE[0] * k[0], math.radians(a)
             rot.append((0, 0, sg * (a - q)))
             pos.append((sg * (x * math.cos(ra) - HINGE[0]), HINGE[1] * k[1] + x * math.sin(ra) - HINGE[1], 0)); scl.append(k)
-        for ch, data in (("rotation", rot), ("position", pos), ("scale", scl)): c.put(f"leaf_{s}", ch, np.array(data, float))
+        for ch, data in (("rotation", rot), ("position", pos), ("scale", scl)): c.put(f"{SIDE[s]}_door", ch, np.array(data, float))
 
 
 WIDE = 104.0                                                            # how far the leaves stand open
@@ -450,9 +460,9 @@ leaves(c, curve([(0, 0), (.72, 0), (.75, (7, 5, 0), L), (.85, 0, L), (.9, (9, 13
 c.scale("frame", (0, 0), (.4, (.1, .1, .4), "hold"), (.45, (.6, .3, .8), L), (.55, (1.06, 1.25, 1.06), "out"), (.65, (1, 1, 1)), (4.05, (1, 1, 1)), (4.25, (.4, .5, 1), "in"), (4.3, (.12, .4, 1), L), (4.4, (.06, .3, .9), L), (4.45, 0, L))
 c.scale("crack", (0, (.25, .4, .05)), (.1, (.4, 1.2, .7), L), (.2, (.6, 1.5, 1.05), L), (.3, (.8, .9, 1)), (.45, (1, .5, 1)), (.55, (1, 0, 1)), (SLAM, (1, 0, 1)), (.65, (1.05, 0, 1.05), L), (.8, (1, 0, 1)),
         (SHUT, (1, 0, 1)), (3.35, (1.05, 2, .85), L), (3.4, (1.04, 1.3, .85), L), (3.5, (1, 0, 1), L), (4.05, (1, 0, 1)), (4.2, (.7, .5, 1)), (4.3, (.35, 1.5, .95)), (4.4, (.2, .9, .7)), (4.55, 0, "in"))
-c.scale("blaze", (0, 0), (OPEN, (.6, 0, .6), "hold"), (1.1, (.9, .7, .9), L), (1.2, (1, 1.55, 1), L), (1.35, (1, .8, 1)), (1.6, (1, 1, 1)), (1.85, (.98, .72, .98)), (2.1, (1, .8, 1)), (HIT, (1.08, 1.6, 1.08), L), (2.25, (1.04, 1.3, 1.04), L), (2.45, (1, .8, 1)),
+c.scale("fire", (0, 0), (OPEN, (.6, 0, .6), "hold"), (1.1, (.9, .7, .9), L), (1.2, (1, 1.55, 1), L), (1.35, (1, .8, 1)), (1.6, (1, 1, 1)), (1.85, (.98, .72, .98)), (2.1, (1, .8, 1)), (HIT, (1.08, 1.6, 1.08), L), (2.25, (1.04, 1.3, 1.04), L), (2.45, (1, .8, 1)),
         (2.7, (1, 1.05, 1)), (2.95, (.98, .75, .98)), (3.05, (1, 1, 1), L), (3.1, (.96, 1.9, .96), L), (3.15, (.9, 1.7, .9), L), (3.2, (.86, .9, .86), L), (3.25, (.8, .3, .8), L), (SHUT, (1.12, .9, 1.12), L), (3.35, (1.3, 1.05, 1.3), L), (3.55, (1.44, .55, 1.44), "out"), (3.7, (1.5, 0, 1.5), "in"), (3.75, 0, L))
-c.rot("blaze", (0, 0), (OPEN, 0), (SHUT, (0, 40, 0)), (3.7, (0, 62, 0)))
+c.rot("fire", (0, 0), (OPEN, 0), (SHUT, (0, 40, 0)), (3.7, (0, 62, 0)))
 c.pos("eyes", (0, (0, -1.4, 0)), (SHUT, (0, -1.4, 0)), (3.35, (0, 0, 0), L), (4.05, (0, 0, 0)), (4.15, (0, -1.4, 0)))
 c.scale("eyes", (0, 0), (SHUT, (.9, .1, .9), "hold"), (3.35, (1.08, .55, 1.08), L), (3.4, (.94, 1.22, .94), L), (3.45, (.97, 1.12, .97)), (3.55, (1.04, .94, 1.04)), (3.65, (1, 1.02, 1)), (3.8, (1, 1, 1)), (3.88, (.97, 1.1, .97)),
         (4.0, (1.04, .3, 1.04), "in"), (4.05, (1, .06, 1), L), (4.1, (.9, .04, 1), L), (4.15, 0, L))
@@ -471,13 +481,13 @@ c.put("victim", "position", np.array([group(V(0, 0, 0), t) for t in c.times]))
 c.put("victim", "rotation", np.array([(0, YAW(t)[0], 0) for t in c.times]))
 c.put("victim", "scale", np.array([SWALLOW(t) for t in c.times]))
 def limp(bone, late, *keys): c.rot(bone, *[(max(0, k[0] + (late if 0 < k[0] else 0)), *k[1:]) for k in keys])
-limp("v_body", 0, (0, 0), (.4, 0), (.5, (-4, 0, 0)), (.7, (2, 0, 0)), (OPEN, (4, 0, 0)), (1.25, (-12, 0, 3)), (1.7, (6, 0, -3)), (2.05, (4, 0, 0)), (2.2, (-3, 0, 0), L), (2.6, (6, 0, 0)), (2.8, (-8, 0, 5)), (PULL, (-10, 0, -4)), (3.1, 0))
-limp("v_head", .05, (0, (14, 0, 0)), (.45, (-10, 0, 4)), (.7, (-20, 0, 4)), (OPEN, (-16, 0, 4)), (1.25, (20, 10, -8)), (1.7, (-22, 0, 10)), (2.0, (-24, 0, 8)), (2.2, (26, 0, 0), L), (2.45, (-6, 0, 8)), (2.62, (30, 0, -8)), (2.8, (-26, 0, 10)), (PULL, (12, 14, 6)), (3.1, (34, 0, 0)))
+limp("victim_body", 0, (0, 0), (.4, 0), (.5, (-4, 0, 0)), (.7, (2, 0, 0)), (OPEN, (4, 0, 0)), (1.25, (-12, 0, 3)), (1.7, (6, 0, -3)), (2.05, (4, 0, 0)), (2.2, (-3, 0, 0), L), (2.6, (6, 0, 0)), (2.8, (-8, 0, 5)), (PULL, (-10, 0, -4)), (3.1, 0))
+limp("victim_head", .05, (0, (14, 0, 0)), (.45, (-10, 0, 4)), (.7, (-20, 0, 4)), (OPEN, (-16, 0, 4)), (1.25, (20, 10, -8)), (1.7, (-22, 0, 10)), (2.0, (-24, 0, 8)), (2.2, (26, 0, 0), L), (2.45, (-6, 0, 8)), (2.62, (30, 0, -8)), (2.8, (-26, 0, 10)), (PULL, (12, 14, 6)), (3.1, (34, 0, 0)))
 for q, sg in (("right", 1), ("left", -1)):
-    limp(f"v_{q}_arm", .04 if sg > 0 else .08, (0, (0, 0, 4 * sg)), (.5, (0, 0, 26 * sg)), (.7, (4, 0, 8 * sg)), (.82, (0, 0, 24 * sg)), (OPEN - .04, (6, 0, 8 * sg)), (1.2, (20, 0, 60 * sg)), (1.4, (0, 0, 118 * sg)), (1.75, (12, 0, 50 * sg)), (2.02, (10, 0, 34 * sg)), (2.12, (10, 0, 4 * sg), L), (KILL, (10, 0, 4 * sg)))
-    limp(f"v_{q}_leg", .05 if sg > 0 else .1, (0, 0), (OPEN, 0), (1.2, (-22 - 8 * sg, 0, 8 * sg)), (1.45, (24 + 10 * sg, 0, 6 * sg)), (1.9, (4 + 8 * sg, 0, 4 * sg)), (2.2, (26, 0, 4 * sg), L), (2.5, (4 + 4 * sg, 0, 3 * sg)), (2.65, (-26 * sg, 0, 4 * sg)), (2.78, (30 * sg, 0, 4 * sg)), (2.9, (-24 * sg, 0, 4 * sg)), (3.1, (0, 0, 0)))
-    limp(f"v_{q}_shin", .08, (0, 0), (OPEN, 0), (1.25, (-34, 0, 0)), (1.6, (-14, 0, 0)), (2.2, (-40, 0, 0), L), (2.5, (-12, 0, 0)), (2.65, (-40, 0, 0)), (2.8, (-14, 0, 0)), (2.92, (-44, 0, 0)), (3.1, 0))
-c.dangle("v_scarf", (2, 11, 2.6), 45, 5, limit=70)
+    limp(f"victim_{q}_arm", .04 if sg > 0 else .08, (0, (0, 0, 4 * sg)), (.5, (0, 0, 26 * sg)), (.7, (4, 0, 8 * sg)), (.82, (0, 0, 24 * sg)), (OPEN - .04, (6, 0, 8 * sg)), (1.2, (20, 0, 60 * sg)), (1.4, (0, 0, 118 * sg)), (1.75, (12, 0, 50 * sg)), (2.02, (10, 0, 34 * sg)), (2.12, (10, 0, 4 * sg), L), (KILL, (10, 0, 4 * sg)))
+    limp(f"victim_{q}_leg", .05 if sg > 0 else .1, (0, 0), (OPEN, 0), (1.2, (-22 - 8 * sg, 0, 8 * sg)), (1.45, (24 + 10 * sg, 0, 6 * sg)), (1.9, (4 + 8 * sg, 0, 4 * sg)), (2.2, (26, 0, 4 * sg), L), (2.5, (4 + 4 * sg, 0, 3 * sg)), (2.65, (-26 * sg, 0, 4 * sg)), (2.78, (30 * sg, 0, 4 * sg)), (2.9, (-24 * sg, 0, 4 * sg)), (3.1, (0, 0, 0)))
+    limp(f"victim_{q}_shin", .08, (0, 0), (OPEN, 0), (1.25, (-34, 0, 0)), (1.6, (-14, 0, 0)), (2.2, (-40, 0, 0), L), (2.5, (-12, 0, 0)), (2.65, (-40, 0, 0)), (2.8, (-14, 0, 0)), (2.92, (-44, 0, 0)), (3.1, 0))
+c.dangle("victim_scarf", (2, 11, 2.6), 45, 5, limit=70)
 
 # --- the hands: one shoots past the victim, the other slaps the rim and gropes its way back
 TREMBLE = lambda t: V(0, 0, 0) if t < 2.2 or t > PULL else V(math.sin(t * 63), math.sin(t * 47), 0) * (.5 if t > 2.8 else .16)
@@ -506,49 +516,51 @@ fingers(c, "l", [(0, 70), (1.35, 50), (1.5, -20), (1.6, 8, L), (1.68, 16), (1.76
         [(0, 60), (1.35, 50), (1.5, 0), (1.62, 24, L), (1.72, 18), (1.8, 34), (2.05, 12), (HIT, 42, L), (2.25, 56), (KILL, 56)],
         [(0, (0, 30)), (1.5, (30, -20)), (1.62, (24, 10), L), (2.05, (34, -24)), (HIT, (-4, 64), L), (KILL, (-4, 64))])
 for s, sg in SG.items():
-    c.dangle(f"web_chain_{s}1", (sg * 14, -6, -4.9), 40, 4, gravity=160, limit=170).dangle(f"web_chain_{s}2", (sg * 14, -11, -4.9), 30, 3, gravity=160, limit=170)
-    c.scale(f"web_chain_{s}1", (0, 0), (1.25 if s == "r" else 1.85, 0), (1.4 if s == "r" else 2.05, 1 if s == "r" else .7), (2.95, 1 if s == "r" else .7), (3.05, 0), (KILL, 0))
+    c.dangle(f"web_{SIDE[s]}_chain", (sg * 14, -6, -4.9), 40, 4, gravity=160, limit=170).dangle(f"web_{SIDE[s]}_chain2", (sg * 14, -11, -4.9), 30, 3, gravity=160, limit=170)
+    c.scale(f"web_{SIDE[s]}_chain", (0, 0), (1.25 if s == "r" else 1.85, 0), (1.4 if s == "r" else 2.05, 1 if s == "r" else .7), (2.95, 1 if s == "r" else .7), (3.05, 0), (KILL, 0))
 
 def sparks(c, *bursts):
-    """Each spark flies once per burst (t0, radius, height, start radius)."""
+    """Each handful flies once per burst (t0, radius, height, start radius) and spreads on the way."""
     for i in range(SPARKS):
         pos, size = [(0, (0, 0, 0))], [(0, 0)]
         for t0, far, high, r0 in bursts:
-            a, t = i * 2.4 + t0, t0 + .05 * (i % 3)
+            a, t = i * math.tau / SPARKS + t0, t0 + .05 * (i % 3)
             n = 9 + i % 4
             for k in range(n + 1):
                 x = k / n
                 r = r0 + (far - r0) * (.6 + .5 * h("sr", i, t0)) * (1 - (1 - x) ** 2)
                 y = 3 + high * (.6 + .5 * h("sy", i, t0)) * 4 * x * (1 - x) * (1 - .25 * x)
                 pos.append((t + k * .05, (r * math.cos(a + .5 * x), y, r * math.sin(a + .5 * x)), "hold" if k == 0 else L))
-                size.append((t + k * .05, 0 if k == n else 1.5 * (1 - .6 * x), "hold" if k == 0 else L))
-        c.pos(f"web_spark_{i}", *pos); c.scale(f"web_spark_{i}", *size)
+                size.append((t + k * .05, 0 if k == n else .5 + 1.1 * math.sin(math.pi * min(1, .25 + .7 * x)), "hold" if k == 0 else L))
+        c.pos(nth("sparks", i), *pos); c.scale(nth("sparks", i), *size)
 sparks(c, (SLAM, 27, 5, 21), (1.15, 20, 26, 8), (HIT, 24, 14, 10), (SHUT, 30, 17, 14))
-c.done()
+c.done(trim=True)
 
 # ================================================================ idle: caught, the hands squeeze, the fire breathes
 c = Clip(M, "idle", IDLE, loop=True)
 FEET_I = lambda t: V(.3 * math.sin(math.tau * t / IDLE), 13.4 + 1.1 * math.sin(math.tau * t / IDLE), 0)
 leaves(c, lambda t: V(WIDE + 1.6 * math.sin(math.tau * t / IDLE), WIDE + 1.6 * math.sin(math.tau * t / IDLE - .8), 0))
 c.put("victim", "position", np.array([FEET_I(t) for t in c.times]))
-c.rot("v_head", (0, (-4, 0, 9)), (1.5, (-9, 0, 5)), (IDLE, (-4, 0, 9)))
+c.rot("victim_head", (0, (-4, 0, 9)), (1.5, (-9, 0, 5)), (IDLE, (-4, 0, 9)))
 for q, sg in (("right", 1), ("left", -1)):
-    c.rot(f"v_{q}_arm", (0, (10, 0, 4 * sg))); c.rot(f"v_{q}_shin", (0, (-16, 0, 0))); c.rot(f"v_{q}_leg", (0, (6 + 5 * sg, 0, 3 * sg))); c.sway(f"v_{q}_leg", rot=(5, 0, 0), phase=.2 + .15 * sg)
-c.dangle("v_scarf", (2, 11, 2.6), 45, 5)
+    c.rot(f"victim_{q}_arm", (0, (10, 0, 4 * sg))); c.rot(f"victim_{q}_shin", (0, (-16, 0, 0))); c.rot(f"victim_{q}_leg", (0, (6 + 5 * sg, 0, 3 * sg))); c.sway(f"victim_{q}_leg", rot=(5, 0, 0), phase=.2 + .15 * sg)
+c.dangle("victim_scarf", (2, 11, 2.6), 45, 5)
 for s, sg in SG.items():
     put_hand(c, s, lambda t, s=s: FEET_I(t) + GRIP[s], lambda t, s=s: GRIP_F[s], lambda t, s=s: GRIP_U[s], lambda t: 1)
     sq = lambda a, d, p: [(0, a), (.7 + p, a + d), (1.6 + p, a - d), (IDLE, a)]
     curl = (66, 36, 80, 38) if s == "r" else (58, 52, 66, 56)
     fingers(c, s, sq(curl[0], 2, 0), sq(curl[1], 6, .1), sq(curl[2], 2, .3), sq(curl[3], 6, .4), [(0, (-4, 64)), (1.2, (-4, 58)), (IDLE, (-4, 64))])
-    c.dangle(f"web_chain_{s}1", (sg * 14, -6, -4.9), 40, 4, gravity=160, limit=170).dangle(f"web_chain_{s}2", (sg * 14, -11, -4.9), 30, 3, gravity=160, limit=170)
+    c.dangle(f"web_{SIDE[s]}_chain", (sg * 14, -6, -4.9), 40, 4, gravity=160, limit=170).dangle(f"web_{SIDE[s]}_chain2", (sg * 14, -11, -4.9), 30, 3, gravity=160, limit=170)
 c.scale("crack", (0, (1, 0, 1)))
-c.scale("blaze", (0, (1, .8, 1)), (.5, (1.01, 1.05, 1.01)), (1.0, (1, .75, 1)), (1.6, (1.02, 1.15, 1.02)), (2.3, (1, .7, 1)), (IDLE, (1, .8, 1)))
-c.rot("blaze", (0, 0, L), (IDLE, (0, 90, 0), L))
+c.scale("fire", (0, (1, .8, 1)), (.5, (1.01, 1.05, 1.01)), (1.0, (1, .75, 1)), (1.6, (1.02, 1.15, 1.02)), (2.3, (1, .7, 1)), (IDLE, (1, .8, 1)))
+c.rot("fire", (0, 0, L), (IDLE, (0, 90, 0), L))
 c.hide("eyes")
 for i in range(SPARKS):
-    a, r = i * 2.4, 7 + 8 * h("ir", i)
+    a, r = i * math.tau / SPARKS, 7 + 8 * h("ir", i)
     at = lambda t: (t / IDLE * (1 + i % 2) + i / SPARKS) % 1
-    c.put(f"web_spark_{i}", "position", np.array([(math.cos(a + at(t)) * r, 2 + 38 * at(t), math.sin(a + at(t)) * r) for t in c.times]))
-    c.put(f"web_spark_{i}", "scale", np.array([(1.5 * math.sin(math.pi * at(t)) ** .6 * (at(t) < .97),) * 3 for t in c.times]))
+    c.put(nth("sparks", i), "position", np.array([(math.cos(a + at(t)) * r, 2 + 38 * at(t), math.sin(a + at(t)) * r) for t in c.times]))
+    c.put(nth("sparks", i), "scale", np.array([(1.5 * math.sin(math.pi * at(t)) ** .6 * (at(t) < .97),) * 3 for t in c.times]))
 c.done()
+fit_victim(M)
+M.hitbox(8, 8)                                                         # small: nobody is meant to hit the gate, but ModelEngine asks for one
 M.save(OUT)

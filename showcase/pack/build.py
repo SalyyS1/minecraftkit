@@ -108,12 +108,13 @@ def resource_pack(p):
                        "fallback": {"type": "minecraft:select", "property": "minecraft:local_time", "pattern": "MM", "cases": [{"when": months[s], "model": model(f"almanac_{s}")} for s in SEASONS], "fallback": model("almanac_spring")}})
     # ... which season is written on it, whether it is being used, and for how long
     cases = []
+    lantern = lambda s, stage: f"lantern_{s}" + (f"_{stage + 1}" if stage else "")
     for s in SEASONS:
         for stage in range(4):
-            solid(f"lantern_{s}_{stage}", items.lantern(s, stage))
-        cases.append({"when": s, "model": {"type": "minecraft:condition", "property": "minecraft:using_item", "on_false": model(f"lantern_{s}_0"), "on_true": {
-            "type": "minecraft:range_dispatch", "property": "minecraft:use_duration", "scale": 0.05, "fallback": model(f"lantern_{s}_1"), "entries": [{"threshold": 0.8, "model": model(f"lantern_{s}_2")}, {"threshold": 1.7, "model": model(f"lantern_{s}_3")}]}}})
-    define("season_lantern", {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases, "fallback": model("lantern_spring_0")}, hand_animation_on_swap=False)
+            solid(lantern(s, stage), items.lantern(s, stage))
+        cases.append({"when": s, "model": {"type": "minecraft:condition", "property": "minecraft:using_item", "on_false": model(lantern(s, 0)), "on_true": {
+            "type": "minecraft:range_dispatch", "property": "minecraft:use_duration", "scale": 0.05, "fallback": model(lantern(s, 1)), "entries": [{"threshold": 0.8, "model": model(lantern(s, 2))}, {"threshold": 1.7, "model": model(lantern(s, 3))}]}}})
+    define("season_lantern", {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases, "fallback": model("lantern_spring")}, hand_animation_on_swap=False)
 
     # interface
     p.image(f"{a}/textures/font/menu.png", gui.menu())

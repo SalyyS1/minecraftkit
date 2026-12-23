@@ -60,13 +60,13 @@ export async function buildModel(json) {
   const legacy = num((json.meta || {}).format_version) < 5;
   // Artists turn a cube inside out to show the inside of a shell; then every face may draw one side only.
   const shells = [...cubes.values()].some(e => e.from.some((v, i) => e.to[i] < v));
-  const root = new THREE.Group(), bones = new Map(), named = {};
+  const root = new THREE.Group(), bones = new Map(), named = {}, waiting = [];       // waiting = groups with a closed eye in Blockbench
 
-  const addCubes = (holder, ids, pivot) => {
+  const addCubes = (holder, ids, pivot, closed) => {
     const layers = new Map();
     for (const id of ids) {
       const cube = cubes.get(id);
-      if (!cube || cube.visibility === false) continue;
+      if (!cube || cube.visibility === false && !closed) continue;
       const grow = num(cube.inflate), a = cube.from.map(v => v - grow), b = cube.to.map(v => v + grow);
       const o = cube.origin || [0, 0, 0], r = cube.rotation || [0, 0, 0];
       const turn = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0] * RAD, r[1] * RAD, r[2] * RAD, 'ZYX'));
@@ -111,8 +111,8 @@ export async function buildModel(json) {
     }
   };
 
-  const walk = (nodes, parent, parentPivot) => {
-    addCubes(parent, nodes.filter(n => typeof n === 'string'), parentPivot);
+  const walk = (nodes, parent, parentPivot, above = null, closed = false) => {
+    addCubes(parent, nodes.filter(n => typeof n === 'string'), parentPivot, closed);
     for (const node of nodes) {
       if (typeof node === 'string') continue;
       const data = { ...groups.get(node.uuid), ...node }, pivot = data.origin || [0, 0, 0], rest = data.rotation || [0, 0, 0];
@@ -123,9 +123,11 @@ export async function buildModel(json) {
       const offset = pivot.map((v, i) => v - parentPivot[i]);
       holder.position.set(...offset);
       holder.rotation.set(...rest.map(v => v * RAD));
-      bones.set(data.uuid, { holder, offset, rest });
+      const bone = { holder, offset, rest, above }, shut = data.visibility === false;
+      bones.set(data.uuid, bone);
       named[data.name] = holder;
-      walk(node.children || [], holder, pivot);
+      if (shut && !closed) waiting.push(bone);
+      walk(node.children || [], holder, pivot, bone, closed || shut);
     }
   };
   walk(json.outliner || [], root, [0, 0, 0]);
@@ -145,7 +147,14 @@ export async function buildModel(json) {
       return Object.entries(by).map(([channel, keys]) => ({ bone, channel, keys: keys.sort((x, y) => x.t - y.t) }));
     }),
   }));
-  return { root, bones, named, clips, flipbooks: textures.filter(t => t.frames > 1) };
+  // What a clip leaves alone, above it too, goes on with the loop below, as on a server.
+  for (const clip of clips) {
+    clip.keyed = new Set(clip.tracks.map(t => t.bone));
+    clip.free = bone => { for (let b = bone; b; b = b.above) if (clip.keyed.has(b)) return false; return true; };
+    // A clip that has a key for the size of every waiting part belongs to the second form.
+    clip.second = waiting.length > 0 && waiting.every(w => clip.tracks.some(t => t.bone === w && t.channel === 'scale'));
+  }
+  return { root, bones, named, clips, waiting, flipbooks: textures.filter(t => t.frames > 1) };
 }
 
 function sample(keys, t) {
@@ -163,16 +172,22 @@ function sample(keys, t) {
   });
 }
 
-export function pose(model, clip, time) {
+// second = { below: clip, hide: [names] }: the second form of a boss. Parts that wait are shown, others are gone, and a loop runs below the clip.
+export function pose(model, clip, time, second = null) {
   for (const { holder, offset, rest } of model.bones.values()) {
     holder.position.set(...offset);
     holder.rotation.set(rest[0] * RAD, rest[1] * RAD, rest[2] * RAD);
     holder.scale.set(1, 1, 1);
   }
   for (const { map, frames, ticks } of model.flipbooks) map.offset.y = 1 - (Math.floor(time * 20 / ticks) % frames + 1) / frames;
+  for (const w of model.waiting) w.holder.visible = !!second || !!clip?.second;
+  for (const [name, holder] of Object.entries(model.named)) if (second?.hide?.includes(name)) holder.scale.setScalar(1e-5);
   if (!clip) return;
-  for (const { bone, channel, keys } of clip.tracks) {
-    const v = sample(keys, time), { holder, offset, rest } = bone;
+  const below = second?.below && second.below !== clip && clip.loop !== 'loop' ? second.below : null;
+  const tracks = below ? [...below.tracks.filter(t => clip.free(t.bone)).map(t => [t, time % below.length]), ...clip.tracks.map(t => [t, time])] : clip.tracks.map(t => [t, time]);
+  for (const [{ bone, channel, keys }, at] of tracks) {
+    if (channel === 'scale' && second?.hide?.includes(bone.holder.name)) continue;
+    const v = sample(keys, at), { holder, offset, rest } = bone;
     if (channel === 'rotation') holder.rotation.set(...v.map((d, i) => (d + rest[i]) * RAD));
     else if (channel === 'position') holder.position.set(...v.map((d, i) => d + offset[i]));
     else holder.scale.set(...v.map(s => s || 1e-5));
@@ -236,6 +251,13 @@ export class Viewer {
     this.refit();
   }
 
+  // The second form of a boss: item.second = { loop: 'idle_rage', hide: ['armor_chest'] }.
+  setSecond(on) {
+    const { loop, hide } = this.opt.second;
+    this.second = on ? { below: this.model.clips.find(c => c.name === loop), hide } : null;
+    this.draw();
+  }
+
   refit() { if (!this.opt.cinema && !this.touched) this.fit(...this.opt.view, this.opt.zoom); }
 
   // Corners of every visible part across the current clip.
@@ -243,9 +265,10 @@ export class Viewer {
     const all = new THREE.Box3(), size = new THREE.Vector3(), clip = this.model.clips.find(c => c.name === this.opt.frame) || this.clip, steps = clip ? 14 : 1;
     this.points = [];
     for (let i = 0; i < steps; i++) {
-      pose(this.model, clip, clip ? clip.length * i / steps : 0);
+      pose(this.model, clip, clip ? clip.length * i / steps : 0, this.second);
       this.model.root.updateMatrixWorld(true);
       this.model.root.traverse(o => {
+        for (let up = o; up; up = up.parent) if (!up.visible) return;
         if (!o.isMesh) return;
         const { min, max } = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
         const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(n => new THREE.Vector3(n & 1 ? max.x : min.x, n & 2 ? max.y : min.y, n & 4 ? max.z : min.z).applyMatrix4(o.matrixWorld));
@@ -327,7 +350,7 @@ export class Viewer {
 
   draw() {
     if (!this.model) return;
-    pose(this.model, this.clip, this.time);
+    pose(this.model, this.clip, this.time, this.second);
     const eye = this.model.named.camera, target = this.model.named.camera_target;
     if (this.opt.cinema && !this.free && eye && target) {
       this.model.root.updateMatrixWorld(true);

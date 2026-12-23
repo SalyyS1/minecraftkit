@@ -1,6 +1,6 @@
 # Headless Bots For Minecraft Tests
 
-How to let scripted players test a Minecraft Java server. The facts were checked on Paper 1.21.11 (build 133) with mineflayer 4.39.0 and Node 22. The complete example is `showcase/bot/` in the kit's repository.
+How to let scripted players test a Minecraft Java server. Two kinds of players: the bots of `bot/` (mineflayer, Node 22, up to Minecraft 26.1) and the light test player of `scripts/test_player.py` (plain Python, 1.21.11, 26.3 and 26.4.1). **On 26.3 take the light player.** The facts about the bots were checked on Paper 1.21.11 (build 133) with mineflayer 4.39.0. The complete example is `showcase/bot/` in the kit's repository.
 
 ## 1. Choose the right tool
 
@@ -8,7 +8,9 @@ How to let scripted players test a Minecraft Java server. The facts were checked
 |---|---|---|
 | Is the server up, which version, how many players? | Server list ping (`mc_bot_ping_server`) | No login, works on any server you may ask |
 | I need somebody to hit, kill, reward or film: kill effect, crate, cutscene | `scripts/test_player.py`, section 4 | Plain Python, nothing to install, stays until you stop it |
-| Does a feature work for a player: command, menu, item, message? | One bot with checks | Fast, exact, repeatable |
+| Does a command answer, a window open, a message come, on any of the three versions? | `test_player.join(...)` in ten lines of Python, section 4 | No installation; speaks the server's own version |
+| Does a finished server work for a newcomer: accounts on, whitelist, phones, islands? | `server_setup.py visit FOLDER` | Makes a safe copy, sends the light player through it, deletes the copy (section 4) |
+| Does a feature work for a player that walks, carries things? | One bot with checks (up to 26.1) | Fast, exact, repeatable |
 | Do several players work together, does joining and leaving leak? | `scenario-runner.mjs` with 5 to 20 bots | All bots in one process, one timeline, one report |
 | How does the server behave under load? | 20 to 40 bots, plus tick times from the server | Bots only create the load. Measure on the server |
 | Does it look right: textures, particles, shaders, menus? | A real client with screenshots | A bot has no renderer |
@@ -20,7 +22,9 @@ Drawings that some kit tools make of a bot's state are diagrams, not screenshots
 
 | Fact | Value |
 |---|---|
-| mineflayer 4.39.0 knows | up to 1.21.11 (protocol 774) and 26.1. Not 26.2 or 26.3 |
+| mineflayer 4.39.0 knows | up to 1.21.11 (protocol 774) and 26.1. Not 26.2 or 26.3; 4.39.1 of 13 December 2026 neither |
+| the light player knows | 774 (1.21.11), 777 (26.3), 779 (26.4.1). Packet numbers come from `data/packets-VERSION.json`, written from the server's own report |
+| new in the login of 26.4 | compression and encryption are switched on by an option inside `login_finished`, and the client says so back before it counts. A client that does not is thrown out |
 | Node version | 22 or newer; mineflayer 4.39.0 says so in `engines` |
 | Clean install | `npm install --omit=optional`: 89 packages, 28 s, 533 MB on disk. The optional viewer makes it far larger and is not needed |
 | Memory | One process per bot (`worker.mjs`, `pool-runner.mjs`): 126 to 154 MB each, plan 160. All bots in one process (`scenario-runner.mjs`): 199 to 264 MB for 20 bots with view distance 2, because game data is loaded once |
@@ -83,11 +87,41 @@ python scripts/test_player.py stay Bob --server localhost:25565 --count 3 --resp
 
 Bob, Bob2 and Bob3 join, say yes to the resource pack, accept teleports and come back 5 s after a death. Without `--for` they stay until Ctrl+C. Each event is a line: `joined at`, `at` (moved by the server), `health`, `chat`, `action bar`, `died`, `respawned`, `gone`. Exit code 0 means that all joined and stayed.
 
-- Paper 1.21.11, offline mode, this computer or the local network only. Other addresses are refused.
+- Offline mode, this computer or the local network only. Other addresses are refused. It asks the server for its version and speaks that one.
 - It stands still. It does not fall and hits do not push it. Left in the air it is kicked for flying after 4 s unless `allow-flight=true`.
-- It does not download the pack, open menus or click. Use the bots above for that, and a real client for the look.
+- No gravity on **OneBlock**: when the block under its feet breaks, it hangs there, and an anti-cheat writes `failed Simulation` again and again. Put a stone beside the block and the player on it (`tp` from the console), then break the block from there.
+- It does not download the pack and draws nothing. For the look take a real client.
 - Chat from the server keeps its translation keys: `death.attack.player Bob Alex` means "Bob was slain by Alex".
 - Monsters kill it at night. For a quiet test: `/difficulty peaceful`.
+- Since 26.3 a fresh server has the whitelist on: `white-list=false`, or it cannot join.
+
+The same player inside a test:
+
+```python
+import test_player
+with test_player.join("Bob", "127.0.0.1:25565") as bob:        # ValueError with the reason when he cannot get in
+    bob.command("/menu")
+    assert bob.wait("window", "Menu", 5)                        # chat, bar, title, dialog, window, sound: everything the server sends
+    print(bob.buttons())                                        # {13: "Shop", ...}: the named things in the open window
+    bob.click("Shop")                                           # or bob.click(13); ValueError says what is there instead
+    bob.speak("hello"); bob.sneak(); bob.slot(3); bob.use()     # also use_on(x, y, z), dig(x, y, z, seconds), attack(entity), interact(entity)
+```
+
+`bob.seen` holds everything with seconds; `bob.place`, `bob.health`, `bob.deaths` say how he is. `test_player.Crowd("127.0.0.1:25565")` keeps several alive at the same time. A new Minecraft needs one file: let the official server write its report (`--reports`), then `python scripts/test_player.py packets REPORT VERSION PROTOCOL`.
+
+### A newcomer on a finished server
+
+`python scripts/server_setup.py visit FOLDER` answers "does it work for somebody new?" without the game. It copies the server beside it, starts the copy on a port of its own for this computer only (offline mode, no whitelist, a Geyser that nobody sees, 2 GB, no monsters), lets a player without rights in, prints what he saw, and deletes the copy, also after an error. It needs the size of the folder once more on the disk, and one to three minutes.
+
+The usual tour: greeting; breaking the ground, changing his mode, his rank or the server (all must fail); `/help`; `/menu` with the names of its buttons; his island, where he stands **beside** the block and breaks it three times, and its tasks; `/shop`. Own steps come in order:
+
+```text
+server_setup.py visit FOLDER --do "/menu" --do "click Cửa hàng" --do "wait 1" --do "click 20" --do "console bal KhachThu"
+```
+
+Steps: `/COMMAND`, `say TEXT`, `click NAME` (a part is enough, accents do not matter) or `click 20` (the place; goods without a name of their own have only that), `close`, `wait SECONDS`, `break 3` (the block of OneBlock, elsewhere the one under his feet), `console LINE`.
+
+He cannot walk, fall, fill in dialogs or see. For these join yourself, or take the player with a mind of his own.
 
 ## 5. Writing checks that mean something
 
@@ -132,4 +166,10 @@ Unit tests without a server: `node --test bot/test/scenario.test.mjs`.
 
 ## 9. Minecraft 26.x
 
-26.1 is in mineflayer's tested list but was not run here. For 26.2 and 26.3 use ViaVersion with ViaBackwards on the test server and a 1.21.11 bot, or the kit's plain protocol probes. A bot that joins through a translation does not test new 26.x content.
+| Server | Bots of `bot/` | Light player |
+|---|---|---|
+| 26.1 | in mineflayer's tested list, not run here | no |
+| 26.2 | no | no |
+| 26.3, 26.4.1 | no | yes |
+
+A 1.21.11 bot can join a newer server through ViaVersion with ViaBackwards. It does not test new 26.x content, and what it sees is a translation. `mc_ops_generate_docker_stack` takes light players by itself for 26.2 and later; the templates for bots on other machines refuse those versions with the reason.

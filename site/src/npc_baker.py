@@ -143,7 +143,7 @@ def puff(c, i, t0, p0, p1, size=1.0, dur=.7):
 
 
 # ---------------------------------------------------------------- idle: leans on the table, sniffs at the bread
-c = v.clip("idle", 6, True)
+c = v.clip("idle", 6.0, True)
 c.pos("body", (0, (0, 0, 0)), (1.5, (.5, -.1, 0)), (3, (0, 0, 0)), (4.4, (-.5, -.1, 0)), (6, (0, 0, 0)))
 c.bend("body", (0, (4, 0, 0)), (1.5, (4, -3, -1)), (4.4, (4, 3, 1)), (6, (4, 0, 0)))
 c.bend("chest", (0, (6, 0, 0)), (2.2, (6, -4, 0)), (2.9, (12, -10, 0)), (3.6, (12, -10, 0)), (4.5, (6, 2, 0)), (6, (6, 0, 0)))
@@ -157,9 +157,9 @@ c.hide("fx_splat", *[f"fx_flour_{i + 1}" for i in range(5)])
 c.scale("dough", (0, 1), (3, (1.05, .92, 1.05)), (6, 1))
 c.done()
 
-# ---------------------------------------------------------------- work
+# ---------------------------------------------------------------- knead
 L = 8.0
-c = v.clip("work", L, True)
+c = v.clip("knead", L, True)
 P1, P2, P3 = .5, 1.4, 2.3                       # three pushes, weight changes sides
 c.bend("body", (0, (4, 0, 0)), (.2, (-1, 0, 0)), (P1, (9, -5, -2)), (.95, (0, 0, 0)), (P2, (9, 5, 2)), (1.85, (0, 0, 0)), (P3, (10, 0, 0)), (2.8, (2, 0, 0)), (3.2, (10, 0, 0)), (3.45, (-5, 0, 0)), (4.3, (-6, 0, 0)), (4.62, (0, 0, 0)), (4.8, (7, 0, 0)), (5.0, (-6, 0, 0)), (6.1, (-7, 0, 0)), (6.42, (-2, 0, 0)), (6.62, (11, 0, 0)), (7.0, (10, 0, 0)), (L, (4, 0, 0)))
 c.pos("body", (0, (0, 0, 0)), (.2, (0, .3, .6)), (P1, (.7, -.7, -1)), (.95, (0, .2, .5)), (P2, (-.7, -.7, -1)), (1.85, (0, .2, .5)), (P3, (0, -.9, -1)), (2.8, (0, 0, 0)), (3.2, (0, -1.8, 0)), (3.45, (0, .5, 0)), (4.3, (0, .4, .4)), (4.62, (0, -.6, 0)), (4.8, (0, -1.8, 0)), (5.0, (0, .6, 0)), (6.1, (0, .5, .6)), (6.42, (0, -.2, 0)), (6.62, (0, -1.4, -1)), (7.0, (0, -.6, -.4)), (L, (0, 0, 0)))
@@ -220,8 +220,8 @@ puff(c, 4, P1, (2, T + 1, -17), (4, T + 3, -20), .8, .5); puff(c, 5, P2, (-2, T 
 c.hide("fx_splat")
 c.done()
 
-# ---------------------------------------------------------------- greet: a big wave, the hat bounces
-c = v.clip("greet", 2.6)
+# ---------------------------------------------------------------- wave: a big wave, the hat bounces
+c = v.clip("wave", 2.6)
 c.pos("body", (0, (0, 0, 0)), (.25, (0, -1.4, 0)), (.55, (0, .5, 0)), (.75, (0, 0, 0)), (2.6, (0, 0, 0)))
 c.bend("body", (0, (4, 0, 0)), (.3, (8, 0, 0)), (.6, (-4, 4, 3)), (1.9, (-3, 4, 3)), (2.6, (4, 0, 0)))
 c.bend("chest", (0, (6, 0, 0)), (.3, (12, 0, 0)), (.65, (-5, 4, 4)), (.95, (-4, 4, -1)), (1.25, (-4, 4, 4)), (1.55, (-4, 4, -1)), (1.9, (-3, 3, 2)), (2.6, (6, 0, 0)))
@@ -235,8 +235,8 @@ c.reach(v.arms["l"], (0, *REST["l"]))
 soft_parts(c)
 c.hide("fx_splat", *[f"fx_flour_{i + 1}" for i in range(5)]); c.done()
 
-# ---------------------------------------------------------------- special: thrown too high, it lands on the head
-c = v.clip("special", 5.4)
+# ---------------------------------------------------------------- dough_on_head: thrown too high, it lands on the head
+c = v.clip("dough_on_head", 5.4)
 UPT, LAND, OFF = .7, 2.2, 3.9
 c.pos("body", (0, (0, 0, 0)), (.45, (0, -2.4, 0)), (UPT, (0, .8, 0)), (1.2, (0, .2, 0)), (LAND, (0, .4, 0)), (LAND + .12, (0, -2.6, 0)), (LAND + .5, (0, -.2, 0)), (OFF - .3, (0, -.2, 0)), (4.3, (0, 0, 0)), (5.4, (0, 0, 0)))
 c.bend("body", (0, (4, 0, 0)), (.45, (12, 0, 0)), (UPT, (-7, 0, 0)), (LAND, (-6, 0, 0)), (LAND + .12, (5, 0, 0)), (2.8, (0, 0, 0)), (5.4, (4, 0, 0)))
@@ -264,4 +264,42 @@ soft_parts(c)
 puff(c, 1, LAND, (6, 36, -2), (13, 37, -4), 1.3); puff(c, 2, LAND, (-6, 36, -2), (-13, 38, -4), 1.2); puff(c, 3, LAND, (0, 37, -7), (1, 39, -14), 1.2)
 puff(c, 4, OFF + .45, (5, T + 1, -15), (9, T + 4, -18), 1.1); puff(c, 5, OFF + .45, (-5, T + 1, -15), (-9, T + 4, -18), 1.1)
 c.done()
-v.save()
+# ---------------------------------------------------------------- the tree in the file
+v.save("""
+hitbox [20 44 30]
+belly = body
+  chest
+    hi_head = h_head
+      eyes_shut = lid_r + lid_l
+      brows = brow_r + brow_l
+      mouth
+      right_ear = ear_r
+      left_ear = ear_l
+      hat
+        hat_top = puff
+      dough_on_head = fx_splat
+    scarf = scarf_end
+    right_arm = arm_r
+      right_forearm = fore_r
+        right_paw = hand_r
+    left_arm = arm_l
+      left_forearm = fore_l
+        left_paw = hand_l
+    tag_name @ 0 49 0
+  apron
+  apron_bow = bow
+  right_leg = leg_r
+    right_shin = shin_r
+      right_foot = foot_r
+  left_leg = leg_l
+    left_shin = shin_l
+      left_foot = foot_l
+table = table + pin
+dough
+flour
+  puff = fx_flour_1
+  puff2 = fx_flour_2
+  puff3 = fx_flour_3
+  puff4 = fx_flour_4
+  puff5 = fx_flour_5
+""", restless=("hat_top", "apron", "apron_bow", "scarf", "right_ear", "left_ear"))

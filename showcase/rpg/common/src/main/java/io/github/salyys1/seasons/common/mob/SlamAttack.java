@@ -1,9 +1,9 @@
 package io.github.salyys1.seasons.common.mob;
 
-import io.github.salyys1.seasons.common.fx.Particles;
-import io.github.salyys1.seasons.common.fx.Shapes;
-import io.github.salyys1.seasons.common.fx.Telegraphs;
-import io.github.salyys1.seasons.common.task.Tasks;
+import io.github.salyys1.seasons.common.fx.GroundWarnings;
+import io.github.salyys1.seasons.common.fx.ParticleEffects;
+import io.github.salyys1.seasons.common.fx.ShapeMath;
+import io.github.salyys1.seasons.common.task.TaskScheduler;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -22,17 +22,17 @@ public final class SlamAttack {
     private static final int WARNING = 26;
     private static final int PAUSE_SECONDS = 5;
 
-    private final Tasks tasks;
-    private final Telegraphs telegraphs;
+    private final TaskScheduler tasks;
+    private final GroundWarnings telegraphs;
 
-    public SlamAttack(Tasks tasks, Telegraphs telegraphs) {
+    public SlamAttack(TaskScheduler tasks, GroundWarnings telegraphs) {
         this.tasks = tasks;
         this.telegraphs = telegraphs;
     }
 
     void attach(Mob mob, double radius, double damage) {
         int[] rest = {2};
-        tasks.repeat(mob, 20, step -> {
+        tasks.runTimer(mob, 20, step -> {
             LivingEntity target = mob.getTarget();
             boolean inReach = target != null && target.getWorld().equals(mob.getWorld())
                     && target.getLocation().distanceSquared(mob.getLocation()) < radius * radius;
@@ -48,20 +48,20 @@ public final class SlamAttack {
         Location center = mob.getLocation();
         mob.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, WARNING, 9, false, false));
         mob.getWorld().playSound(center, Sound.ENTITY_RAVAGER_ROAR, 0.8f, 1.3f);
-        telegraphs.circle(center, radius, WARNING, Material.RED_CONCRETE, DANGER);
-        tasks.later(mob, WARNING, () -> hitPlayers(mob, center, radius, damage));
+        telegraphs.drawCircle(center, radius, WARNING, Material.RED_CONCRETE, DANGER);
+        tasks.runLater(mob, WARNING, () -> hitPlayers(mob, center, radius, damage));
     }
 
     /** Shared with the arena boss: everyone still inside the marked circle is hit and thrown outwards. */
     public static void hitPlayers(LivingEntity attacker, Location center, double radius, double damage) {
-        Particles.burst(center, Particle.DUST_PILLAR, 60, radius / 2.4, 0.1, Material.COARSE_DIRT.createBlockData());
-        Particles.burst(center.clone().add(0, 0.5, 0), Particle.EXPLOSION, 2, radius / 4, 0);
+        ParticleEffects.spawnBurst(center, Particle.DUST_PILLAR, 60, radius / 2.4, 0.1, Material.COARSE_DIRT.createBlockData());
+        ParticleEffects.spawnBurst(center.clone().add(0, 0.5, 0), Particle.EXPLOSION, 2, radius / 4, 0);
         center.getWorld().playSound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.2f, 0.8f);
         for (Player player : center.getNearbyPlayers(radius + 1)) {
             Vector offset = player.getLocation().toVector().subtract(center.toVector());
-            if (Shapes.inCircle(offset, radius) && Math.abs(offset.getY()) < 3) {
+            if (ShapeMath.inCircle(offset, radius) && Math.abs(offset.getY()) < 3) {
                 player.damage(damage, attacker);
-                player.setVelocity(Shapes.flat(offset).multiply(0.7).setY(0.45));
+                player.setVelocity(ShapeMath.flatten(offset).multiply(0.7).setY(0.45));
             }
         }
     }

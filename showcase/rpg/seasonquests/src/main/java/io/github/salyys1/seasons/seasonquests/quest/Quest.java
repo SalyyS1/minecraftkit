@@ -9,5 +9,5 @@ import java.util.List;
  * @param requires quest that must be finished first, or an empty string
  */
 public record Quest(
-        String id, String giver, boolean daily, String requires, List<Objective> objectives, int petals, int experience) {
+        String id, String giver, boolean daily, String requires, List<QuestObjective> objectives, int petals, int experience) {
 }

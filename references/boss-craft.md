@@ -17,11 +17,11 @@ change form at half health, fall and leave loot.
 | `boss_yule` | Krakemund, the nutcracker king with a candy scythe; 800 HP | Christmas, winter, toys |
 | `boss_slime` | King Glup, a slime with crown and moustache; mini boss, three skills, no second form; 300 HP | starter dungeon, fun, fantasy |
 
-The files are not in the installed kit. In a project `mckit.py get BossStage-1.0.1` fetches the plugin; by hand (Paper 1.21.11):
+The files are not in the installed kit. In a project `mckit.py get BossStage-1.1.0` fetches the plugin; by hand (Paper 1.21.11):
 
 | File | SHA-256 |
 |---|---|
-| [BossStage-1.0.1.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar), all six bosses inside | `32f47aecc69c1054ff9055bd583d14edf51762025cc27a850c46fab85f3429a7` |
+| [BossStage-1.1.0.jar](https://salyys1.github.io/minecraftkit/downloads/BossStage-1.1.0.jar), all six bosses inside | `2353fd070ddd60fb84c70fe63c57c44283a2521987cb8e6ebb8e5ddc4af241b0` |
 | `BetterModel-2.2.0-paper.jar` from [Modrinth](https://modrinth.com/plugin/bettermodel/versions), draws the models; the last version for Java 21 | `625b96e1e710c530656eba4973070b4433b349f4636c1fe92f4249d238ff83af` |
 | [BossStage-source.zip](https://salyys1.github.io/minecraftkit/downloads/BossStage-source.zip), only to change the plugin | |
 
@@ -62,7 +62,7 @@ $execute in minecraft:overworld positioned 0.5 64 40.5 rotated 180 0 run boss sp
 1. **One idea.** Something nobody forgets, and better if it carries the fight: a traffic light as head tells when it is safe to attack.
 2. **Skills on paper.** Four to six, each with another answer from the player: step aside, get close, run out, jump, break something.
 3. **Blockout in one flat colour** from front, three-quarter and side. Do not go on before the shadow alone is impressive.
-4. Texture, glow layer, effect geometry in `fx_` bones.
+4. Texture, glow layer, effect geometry in bones of their own (`ring`, `crack`).
 5. Clips, then the sidecar file with hit times read from the clips.
 6. Contact sheets of 10 to 14 frames per clip. Fix the weakest clip. Repeat.
 7. The fight in the game. Speed, reach and hitboxes are only right when somebody was hit by them.
@@ -74,15 +74,32 @@ A model that follows it plays in BossStage, in the viewer of the website and, wi
 | Part | Rule |
 |---|---|
 | File | One `.bbmodel`, free format, cubes up to 48 units, UV per face, embedded PNG up to 256x256, bones in lower_snake_case |
-| Bones | `root` never leaves the ground. `mover` below it carries leaps, spins and falls. Effects hang on `root`. `h_head` follows the look |
+| Bones | The tree follows this body, not a pattern: see "The tree in the file". What leaps, spins or falls as a whole hangs on one bone, effects do not hang on it. `hi_head` follows the look |
+| Hitbox | A top bone `hitbox` with one cube without a picture. Width and height in units = blocks x 16 / scale, the height of its pivot = the eyes. Parts that reach far out get their own, such as `b_head` on a long neck |
 | Loops | `idle`, `walk` or `fly`, closed without a jump |
-| Single clips | `spawn`, `skill_<name>` 4 to 6 times, `phase2`, `hurt`, `death` |
-| Second form | Every clip that exists in both forms has a twin: `idle2`, `walk2`, `hurt2`, `skill_x2`. The clip decides which parts are visible |
+| Single clips | `spawn`, 4 to 6 skills named as one types them into a config (`slam`, `jump_slash`, `tail_spin`), one for the change, `hurt`, `death`. The sidecar file calls them by `clip`, the change by `phase2_clip`. A clip ends where its motion ends |
+| Second form | One clip serves both forms. Fire, warpaint, antlers are bones that are hidden in Blockbench (closed eye); the boss file names them in `phase2_show`, and what is lost in `phase2_hide`. The plugin switches them. A second clip only where he moves in another way, mostly `idle_rage` and `walk_rage`; another word than `rage`: `"phase2_clips": "burning"` |
 | Skill | Wind-up 0.6 to 1.4 s with a clear shape, hit, recovery of at least 0.5 s in which the boss is open |
 
 `data/<id>.json` beside it: name, scale, hitbox, health, speed, colour of the bar, `phase2_at`, and per skill the clip, length, cooldown, range,
-phase and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle cone lane ring target self`), its size in blocks, `damage`, `push`,
+phase, an optional `charge` (light that gathers on a bone before the blow) and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle cone lane ring target self`), its size in blocks, `damage`, `push`,
 `lift`, `effect`, `particle`, `sound`. Copy one of the five and change it. Reach in blocks = units x scale / 16: compare every hit with the picture.
+
+## The tree in the file
+
+Whoever buys, edits or debugs the model reads its outliner first. Three questions decide it:
+
+- **What moves on its own here?** A golem that is held together by fire has fists beside its body, not at the end of its arms. A robot begins at the
+  hips. A slime has no limbs, everything floats in the jelly. Bones that never move by themselves become cubes of the bone that carries them.
+- **Who looks it up?** Hitbox, head, parts that are switched, a point where light gathers. These need a name of their own; the rest needs none.
+- **When is it used?** Effects lie in one folder (`vfx`), or in a folder of the attack that owns them (`gifts`, `pillars`). A clip that uses nothing in a folder
+  needs one key at the folder instead of one key at every ring and spark. With the twins gone too, the lines that only say "size 0" fell by 42 to 80 % in the six bosses.
+
+In a generator, build with whatever helper bones the motion needs and write the tree at the end: `site/src/rig.py` does it for the bosses. It hangs finished
+bones elsewhere, joins those that move together, keeps picture and motion, and stops when something would shift.
+
+**Forms without twins.** `slam` and `slam_rage` with the same motion are one clip and a switch. Clips that play once carry the flag `override`: a bone they do not key,
+and whose parents they do not key either, goes on with the loop below. So the stone plates circle on while he slams.
 
 ## Shape and texture
 
@@ -108,7 +125,7 @@ phase and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle con
 ## Motion
 
 - Lock the feet with two-bone IK in the generator. Body bob, crouch and twist then cost nothing, and feet never slide.
-- Give attacks a top bone `root` that never moves and a bone `mover` below it for leaps, spins and falls. Effects hang on `root`. Otherwise a shock ring leaves the ground with the jumping boss, or tips over with the dead one.
+- One bone carries leaps, spins and falls of the whole body (`dragon`, or simply the hips when nothing hangs beside them). Effects never hang on it. Otherwise a shock ring leaves the ground with the jumping boss, or tips over with the dead one.
 - Heavy: wind-up 0.95 s, hold 0.25 s, strike 0.18 s with ease k^4, bounce of 3 to 5 units for 0.14 s, then stay down 0.5 s.
 - Clockwork: ease with overshoot between holds, the key turns in jerks of 30 degrees. Never let a wooden jaw close slowly.
 - Tails, manes, tree, beard: a spring per bone (1.5 to 2.6 Hz, damping 0.2 to 0.35), softer to the tip, driven by the turn and travel of the parent. For loops run the simulation three times and keep the last pass.
@@ -136,7 +153,7 @@ phase and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle con
 ## Second form
 
 - Change the outline, not only the colour: a collar gone and wings lit, shell pieces in orbit round a burning core, a hat gone and antlers grown.
-- Make the boss untouchable during `phase2`, and give players two seconds to understand what changed.
+- Make the boss untouchable during the change, and give players two seconds to understand what changed.
 
 ## BetterModel on Paper 1.21.11
 
@@ -153,13 +170,20 @@ phase and its `hits`. A hit has `at` (seconds in the clip), `shape` (`circle con
 - The hidden mob shows for a moment. Spawn it with `setVisibleByDefault(false)`, create the tracker, then make it visible. Spectators see hidden mobs as ghosts, so film with a creative camera (`attribute ... gravity base set 0`).
 - Switching off `player-animation`, `player-armor` and `generate-legacy-model` in its config cut the pack from 3.3 MB to 0.2 MB.
 - Client options: a pack that is listed in `incompatibleResourcePacks` although it fits is dropped at the start. Leave that list empty.
-- A newer clip wins per bone. A bone without a key in it goes to its rest pose, so key hidden effect bones to scale 0 in every clip.
+- A newer clip wins per bone. A bone without a key in it goes to its rest pose, unless the clip has `override: true` in the file and no bone above it has a key either:
+  then the clip below goes on. Key hidden effects, or their folder, to scale 0 in every loop.
+- A group or cube with a closed eye (`visibility: false`) starts hidden. `tracker.update(TrackerUpdateAction.togglePart(true), bone -> ...)` shows it, for players who come later too.
+- A bone called `hitbox`, or one that starts with `b_`, becomes a box that players hit; the damage goes to the mob under it. In 2.2.0 on Paper 1.21.11 that box is an armour stand in disguise,
+  and in three of four sessions a player who stood beside it lost the connection within ten spawns ("Network Protocol Error"): its data arrived before the disguise. BossStage therefore leaves these
+  bones out and lets the hidden mob be the hitbox. Try it with a real client before you rely on such a bone.
+- `cape_`, `glow_`, `tag_`, `li_`, `ri_` in front of a
+  name have a meaning: a bone `cape_corners` loses its cubes to the cape of the player.
 - `EntityTracker` follows the entity scale by default. Set `scaler(ModelScaler.value(x))` when you use the scale attribute for the hitbox.
 - By default the body turns 10 ticks late. `bodyRotator().setValue(d -> d.setPlayerMode(true))` follows `setBodyYaw` at once, which aimed skills need.
 - `sight-trace` hides a model that is behind blocks; `TrackerModifier.builder().sightTrace(false)` for large bosses.
 - Text displays with one space and a background colour are good floor warnings: scale (8, 4, 1) after moving by (0.4, 0, 0) is exactly one block, and the background colour blends over `interpolation_duration`.
 - Entities at `difficulty peaceful` deal no damage to players; an iron golem as hidden body is not removed there, a zombie is.
 
-**A mini boss** sets `phase2_at` to 0, gives every skill phase 1 and leaves out the clips `phase2`, `idle2` and `walk2`; see `boss_slime.json`.
+**A mini boss** sets `phase2_at` to 0, gives every skill phase 1 and has neither a change nor hidden parts; see `boss_slime.json`.
 **Effects that flash between two clips.** For a moment the engine shows the rest pose, where every scale is 1. Park effect bones out of sight in the rest
 pose (64 units under the ground, a mouth inside the body) and lift them with a position key in every clip that shows them.

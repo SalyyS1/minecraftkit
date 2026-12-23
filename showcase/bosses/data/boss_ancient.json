@@ -17,15 +17,35 @@
  "speed": 0.146,
  "bar": "#FFB12E",
  "phase2_at": 0.5,
+ "phase2_clip": "shell_break",
+ "phase2_clips": "burning",
+ "phase2_show": [
+  "burning_eyes",
+  "halo_fire",
+  "boulder_fire",
+  "left_shin_fire",
+  "right_shin_fire",
+  "right_fist_fire",
+  "palm_fire",
+  "orbit"
+ ],
+ "phase2_hide": [
+  "plate",
+  "plate2",
+  "plate3",
+  "plate4",
+  "plate5"
+ ],
  "skills": [
   {
-   "id": "skill_slam",
+   "id": "slam",
+   "was": "slam",
    "name": {
     "en": "Temple Slam",
     "vi": "Đền Sập"
    },
-   "clip": "skill_slam",
-   "length": 3.4,
+   "clip": "slam",
+   "length": 3.3,
    "cooldown": 8,
    "range": [
     0,
@@ -59,13 +79,14 @@
    ]
   },
   {
-   "id": "skill_pillars",
+   "id": "pillars",
+   "was": "pillars",
    "name": {
     "en": "Marching Pillars",
     "vi": "Hàng Cột Trỗi Dậy"
    },
-   "clip": "skill_pillars",
-   "length": 3.4,
+   "clip": "pillars",
+   "length": 3.3,
    "cooldown": 9,
    "range": [
     3,
@@ -100,19 +121,24 @@
    ]
   },
   {
-   "id": "skill_sunray",
+   "id": "beam",
+   "was": "sunray",
    "name": {
     "en": "Buried Sun",
     "vi": "Tia Dương Cổ"
    },
-   "clip": "skill_sunray",
-   "length": 3.8,
+   "clip": "beam",
+   "length": 3.7,
    "cooldown": 12,
    "range": [
     4,
     14
    ],
    "phase": 1,
+   "charge": {
+    "from": "heart",
+    "particle": "minecraft:flame"
+   },
    "hits": [
     {
      "at": 1.5,
@@ -165,13 +191,14 @@
    ]
   },
   {
-   "id": "skill_hurl",
+   "id": "fist_throw",
+   "was": "hurl",
    "name": {
     "en": "Rocket Fist",
     "vi": "Quyền Đá Phi Thiên"
    },
-   "clip": "skill_hurl",
-   "length": 3.0,
+   "clip": "fist_throw",
+   "length": 2.9,
    "cooldown": 9,
    "range": [
     5,
@@ -194,13 +221,14 @@
    ]
   },
   {
-   "id": "skill_orbit",
+   "id": "rock_spin",
+   "was": "orbit",
    "name": {
     "en": "Stone Carousel",
     "vi": "Vòng Xoay Cự Thạch"
    },
-   "clip": "skill_orbit",
-   "length": 3.8,
+   "clip": "rock_spin",
+   "length": 3.7,
    "cooldown": 11,
    "range": [
     0,
@@ -247,19 +275,24 @@
    ]
   },
   {
-   "id": "skill_nova",
+   "id": "explode",
+   "was": "nova",
    "name": {
     "en": "Sun Nova",
     "vi": "Nhật Bạo"
    },
-   "clip": "skill_nova",
-   "length": 4.2,
+   "clip": "explode",
+   "length": 4.1,
    "cooldown": 18,
    "range": [
     0,
     9
    ],
    "phase": 2,
+   "charge": {
+    "from": "heart",
+    "particle": "minecraft:flame"
+   },
    "hits": [
     {
      "at": 1.98,

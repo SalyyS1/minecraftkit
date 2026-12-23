@@ -18,15 +18,34 @@
  "walk_speed": 1.76,
  "bar": "#F8C02E",
  "phase2_at": 0.5,
+ "phase2_clips": "hot",
+ "phase2_clip": "malfunction",
+ "phase2_show": [
+  "chest_heat",
+  "face_hot",
+  "alarm_light",
+  "go_light",
+  "right_pipe_fire",
+  "left_pipe_fire",
+  "right_arm_heat",
+  "left_arm_heat",
+  "left_forearm_heat"
+ ],
+ "phase2_hide": [
+  "face_calm",
+  "face_angry",
+  "green_light"
+ ],
  "skills": [
   {
-   "id": "skill_piledriver",
+   "id": "pile_driver",
+   "was": "piledriver",
    "name": {
     "en": "Pile Driver",
     "vi": "Búa Đóng Cọc"
    },
-   "clip": "skill_piledriver",
-   "length": 2.7,
+   "clip": "pile_driver",
+   "length": 2.65,
    "cooldown": 7,
    "range": [
     0,
@@ -48,12 +67,13 @@
    ]
   },
   {
-   "id": "skill_magnet",
+   "id": "magnet_pull",
+   "was": "magnet",
    "name": {
     "en": "Scrap Magnet",
     "vi": "Nam Châm Phế Liệu"
    },
-   "clip": "skill_magnet",
+   "clip": "magnet_pull",
    "length": 3.3,
    "cooldown": 13,
    "range": [
@@ -112,19 +132,24 @@
    ]
   },
   {
-   "id": "skill_redlight",
+   "id": "laser",
+   "was": "redlight",
    "name": {
     "en": "Red Light",
     "vi": "Đèn Đỏ Quét Ngang"
    },
-   "clip": "skill_redlight",
-   "length": 3.2,
+   "clip": "laser",
+   "length": 3.05,
    "cooldown": 11,
    "range": [
     3,
     12
    ],
    "phase": 1,
+   "charge": {
+    "from": "flare",
+    "particle": "minecraft:small_flame"
+   },
    "hits": [
     {
      "at": 1.45,
@@ -165,12 +190,13 @@
    ]
   },
   {
-   "id": "skill_cones",
+   "id": "cone_rockets",
+   "was": "cones",
    "name": {
     "en": "Cone Barrage",
     "vi": "Mưa Cọc Tiêu"
    },
-   "clip": "skill_cones",
+   "clip": "cone_rockets",
    "length": 2.9,
    "cooldown": 9,
    "range": [
@@ -226,13 +252,14 @@
    ]
   },
   {
-   "id": "skill_greenlight",
+   "id": "truck_ram",
+   "was": "greenlight",
    "name": {
     "en": "Green Light, Go!",
     "vi": "Đèn Xanh, Chạy!"
    },
-   "clip": "skill_greenlight",
-   "length": 3.0,
+   "clip": "truck_ram",
+   "length": 2.95,
    "cooldown": 12,
    "range": [
     0,
@@ -255,12 +282,13 @@
    ]
   },
   {
-   "id": "skill_overheat",
+   "id": "steam_blast",
+   "was": "overheat",
    "name": {
     "en": "Overheat",
     "vi": "Quá Nhiệt"
    },
-   "clip": "skill_overheat",
+   "clip": "steam_blast",
    "length": 3.4,
    "cooldown": 15,
    "range": [
@@ -268,6 +296,10 @@
     8
    ],
    "phase": 2,
+   "charge": {
+    "from": "chest",
+    "particle": "minecraft:cloud"
+   },
    "hits": [
     {
      "at": 1.5,

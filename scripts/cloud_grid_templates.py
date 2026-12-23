@@ -11,6 +11,8 @@ import re
 from typing import Any
 
 import bot_pool_env
+import mc_versions
+from docker_stack_generator import LAST_FOR_BOTS
 
 SUPPORTED_TARGETS = (
     "github_actions",
@@ -62,6 +64,10 @@ def generate_cloud_bot_deploy(
         raise ValueError("'server_host' is required: the server that the bots should join.")
     host = bot_pool_env.checked_host(server_host)
     version = bot_pool_env.checked_version(mc_version)
+    if mc_versions.order(version) > LAST_FOR_BOTS:
+        raise ValueError(
+            f"The bots cannot join Minecraft {version} yet: their library Mineflayer reads up to 26.1.2. On the machine of the server the light "
+            "test player can: python scripts/test_player.py stay Bot --count 8 --for 30. Or let ViaVersion and ViaBackwards on the server translate and pass mc_version 1.21.11.")
     ref = bot_pool_env.checked_ref(kit_ref)
     bots = max(1, min(bot_pool_env.MAX_BOTS, int(bot_count)))
     port = max(1, min(65535, int(server_port)))

@@ -17,15 +17,32 @@
  "speed": 0.194,
  "bar": "#5CC8FF",
  "phase2_at": 0.5,
+ "phase2_clip": "break_free",
+ "phase2_clips": "unchained",
+ "phase2_show": [
+  "chest_sparks",
+  "neck_sparks",
+  "horn_left_fire",
+  "horn_right_fire",
+  "wing_left_bolt",
+  "wing_left_bolt2",
+  "wing_right_bolt",
+  "wing_right_bolt2"
+ ],
+ "phase2_hide": [
+  "collar",
+  "shackle"
+ ],
  "skills": [
   {
-   "id": "skill_gale",
+   "id": "wing_gust",
+   "was": "gale",
    "name": {
     "en": "Wing Gale",
     "vi": "Cuồng Phong Song Dực"
    },
-   "clip": "skill_gale",
-   "length": 2.6,
+   "clip": "wing_gust",
+   "length": 2.5,
    "cooldown": 7,
    "range": [
     0,
@@ -60,19 +77,24 @@
    ]
   },
   {
-   "id": "skill_lance",
+   "id": "lightning_breath",
+   "was": "lance",
    "name": {
     "en": "Lightning Lance",
     "vi": "Thương Sét"
    },
-   "clip": "skill_lance",
-   "length": 3.2,
+   "clip": "lightning_breath",
+   "length": 3.1,
    "cooldown": 10,
    "range": [
     5,
     16
    ],
    "phase": 1,
+   "charge": {
+    "from": "lightning_ball",
+    "particle": "minecraft:electric_spark"
+   },
    "hits": [
     {
      "at": 1.45,
@@ -113,13 +135,14 @@
    ]
   },
   {
-   "id": "skill_rings",
+   "id": "stomp",
+   "was": "rings",
    "name": {
     "en": "Storm Rings",
     "vi": "Vòng Lôi Chấn"
    },
-   "clip": "skill_rings",
-   "length": 2.9,
+   "clip": "stomp",
+   "length": 2.7,
    "cooldown": 9,
    "range": [
     0,
@@ -154,13 +177,14 @@
    ]
   },
   {
-   "id": "skill_sweep",
+   "id": "tail_spin",
+   "was": "sweep",
    "name": {
     "en": "Tail Cyclone",
     "vi": "Đuôi Lốc Xoáy"
    },
-   "clip": "skill_sweep",
-   "length": 2.5,
+   "clip": "tail_spin",
+   "length": 2.4,
    "cooldown": 6,
    "range": [
     0,
@@ -182,13 +206,14 @@
    ]
   },
   {
-   "id": "skill_dive",
+   "id": "dive",
+   "was": "dive",
    "name": {
     "en": "Skyfall Dive",
     "vi": "Thiên Lôi Giáng"
    },
-   "clip": "skill_dive",
-   "length": 4.0,
+   "clip": "dive",
+   "length": 3.9,
    "cooldown": 14,
    "range": [
     3,
@@ -222,13 +247,14 @@
    ]
   },
   {
-   "id": "skill_cage",
+   "id": "lightning_cage",
+   "was": "cage",
    "name": {
     "en": "Thunder Cage",
     "vi": "Lồng Sấm Sét"
    },
-   "clip": "skill_cage",
-   "length": 3.8,
+   "clip": "lightning_cage",
+   "length": 3.7,
    "cooldown": 16,
    "range": [
     0,

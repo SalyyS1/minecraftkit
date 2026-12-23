@@ -30,7 +30,7 @@ def audit_spark_profile(
             "code": "TICK-ENTITY",
             "severity": "high",
             "message": "Entity AI / pathfinding / villager brain ticks appear as a hot frame in the profile.",
-            "remediation": "Tune spigot.yml entity-activation-range (animals: 16, monsters: 24, villagers: 16) and paper-world-defaults.yml tick-rates.behavior.",
+            "remediation": "Tune entity-activation-range (animals: 16, monsters: 24, villagers: 16; in spigot.yml, since 26.4 in config/paper-world-defaults.yml) and paper-world-defaults.yml tick-rates.behavior.",
         })
 
     if any(k in low for k in ("chunkgenerator", "chunkmap", "getchunk", "loadchunk", "sync-chunk", "regionfile")):
@@ -46,7 +46,7 @@ def audit_spark_profile(
             "code": "TICK-GC",
             "severity": "high",
             "message": "JVM Garbage Collection stop-the-world or humongous allocation pauses detected.",
-            "remediation": "Match -Xms and -Xmx, use Aikar's G1GC flags (or Java 21 Generational ZGC for >=12GB heaps), and avoid huge per-tick byte[] allocations.",
+            "remediation": "Match -Xms and -Xmx, use Aikar's G1GC flags (or Generational ZGC of Java 21 and later for >=12GB heaps), and avoid huge per-tick byte[] allocations.",
         })
 
     if any(k in low for k in ("jdbc", "mysql", "sqlite", "hikaricp", "httpurlconnection", "socketinputstream", "okhttp")):

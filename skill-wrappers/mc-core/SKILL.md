@@ -1,6 +1,6 @@
 ---
 name: mc-core
-description: "Choose the Minecraft platform: which server type to take, Paper, Purpur or Folia, mod or plugin, does this plugin run on my version, Java level and API layer, and share one feature between Paper, Folia, Fabric, NeoForge, Forge, Sponge, Minestom, Velocity or proxies. Vietnamese: nên xài paper hay purpur, plugin chạy từ bản nào tới bản nào. Use whenever platform, fork, loader, version support, Folia, scheduler, Java level, API choice, or compatibility is unclear."
+description: "Choose the Minecraft platform: nên xài Paper hay Purpur, plugin chạy từ bản nào. Paper, Folia, Purpur, Fabric, NeoForge, Velocity, mod or plugin, Java and API level, does it run on my version, one code base for several loaders."
 ---
 
 # Minecraft Core

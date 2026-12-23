@@ -1,6 +1,8 @@
 # Shaders And Rendering
 
-How to change what Minecraft Java draws, from a vanilla resource pack to a render mod. The facts for 1.21.11 were read from the 1.21.11 client jar and checked in a running client. The facts for 26.2 and 26.3 were read from those client jars but not run.
+How to change what Minecraft Java draws, from a vanilla resource pack to a render mod. Facts for 1.21.11, 26.3 and 26.4.1 were read from the client jars and checked in running clients (OpenGL, software rendering). Vulkan, the normal way of 26.4, was not run here; it compiles the same files. Facts for 26.2 are read only.
+
+**First question: which Minecraft version do the players use?** A shader file fits one version. From 26.3 on the game refuses every file written for 1.21.11, and one refused file switches off all resource packs of the player. Chapter 10 has the differences; the kit's own effects are built for all versions at once with `--mc all`.
 
 **Most requests from server owners are not about scenery.** HUD, moving text, overlays, boss telegraphs, item effects and arena skies are in `core-shader-effects.md`, and `scripts/core_shader_kit.py` builds them without writing GLSL. This document covers the choice between systems, the game's shader interface, and scenery: terrain, water, wind, sky.
 
@@ -18,7 +20,7 @@ How to change what Minecraft Java draws, from a vanilla resource pack to a rende
 | Falling petals, snow, fireflies | Biome attribute `visual/ambient_particles` | nothing | data pack |
 | Moving or glowing objects | Display entities, item models, particles | nothing | often enough without a shader |
 | Wind in plants, water, seasons, colour grading | Own terrain shader, joined to the kit as a module | resource pack | sections 2 to 9 |
-| Blur, invert, tint of the whole picture | `post_effect/*.json`, only where the game starts one (creeper or spider view, outline, menu blur). The server cannot start one | resource pack | not worth it |
+| Drunk, dream, cold, low health, boss arena, cutscene bars: the whole picture of one player | 26.3 and later: `core_shader_kit.py` screen_effects, switched with `/posteffect`. In 1.21.11 a server cannot start a post effect; the kit paints an overlay instead | resource pack | `core-shader-effects.md`, own ones: section 10 |
 | Real shadows, reflections of the scene | Iris shader pack | Iris and Sodium | section 11 |
 | New render types, framebuffers, custom geometry | Client mod: Fabric or NeoForge, or Veil | the mod | section 11 |
 
@@ -36,6 +38,8 @@ Sodium replaces the terrain renderer. A pack that replaces `core/terrain` does n
 6. One compile error in one core shader makes the client drop **every** selected resource pack (`Caught error loading resourcepacks, removing all selected resourcepacks`). The game then looks like plain vanilla. Read the log every time.
 
 ## 3. The 1.21.11 interface
+
+For 26.3 and later read chapter 10 as well.
 
 Resource pack format 75.0, data pack format 94.1, `DataVersion` 4671. `pack.mcmeta` uses `min_format` and `max_format` as `[major, minor]`.
 
@@ -89,7 +93,7 @@ The preprocessor cannot compare floats. Use `#ifdef ALPHA_CUTOUT` around a norma
 - `GameTime` is **world age** modulo 24000 divided by 24000, not the time of day. `/time set` does not change it, `/tick freeze` stops it, `/tick rate` slows it.
 - Vertex position relative to the camera: `Position + vec3(ChunkPosition - CameraBlockPos) + CameraOffset`.
 - GUI or world? `ProjMat[3][3] == 1.0` is the orthographic GUI. Its size in GUI pixels is `ceil(2 / ProjMat[0][0])` by `ceil(-2 / ProjMat[1][1])`; there `Fog` holds huge numbers, so apply_fog changes nothing.
-- `gl_VertexID % 4` is the corner of a quad: for text 0 top left, 1 bottom left, 2 bottom right, 3 top right.
+- `gl_VertexID % 4` is the corner of a quad: for text 0 top left, 1 bottom left, 2 bottom right, 3 top right. Only up to 1.21.11. Since 26.x one vertex buffer holds draws of several kinds and a quad may begin at any number, so the corner is wrong as soon as something else is drawn before it. Text: the game moves the edges of a letter inwards by 0.01 of a pixel, so `fract(UV0 * 256.0)` is 0.01 at the left and upper edge and 0.99 at the right and lower one. Entities have no such sign: draw one box per armour layer.
 - `ColorModulator` in `sky` is the current sky colour. It is black at night, which makes it a usable night test.
 
 Not available to terrain: block id, biome, sun angle, time of day, weather, depth of the water, other pixels of the frame.
@@ -228,18 +232,45 @@ Three rules make this stable:
 
 ## 10. What changes in 26.x
 
-| | 1.21.11 | 26.2 | 26.3 |
-|---|---|---|---|
-| Resource / data pack format | 75.0 / 94.1 | 88.0 / 107.1 | 97.1 / 121.0 |
-| Import syntax | `#moj_import <minecraft:fog.glsl>` | same | `#include <minecraft:fog.glsl>`, includes have `#ifndef` guards |
-| Terrain vertex inputs | with `Normal` | **no `Normal`** | no `Normal`; explicit `layout(location = n)` on inputs and outputs |
-| Lightmap helper | inside `terrain.vsh` | `sample_lightmap.glsl` | same |
-| Terrain matrices | `ChunkSection` | `ChunkSection` | `ModelViewMat` and `TextureSize` moved to `TerrainUniform` in `terrainglobals.glsl`; with `MULTIDRAW_TERRAIN` the chunk position is a vertex input |
-| Translucent terrain | plain blending | plain blending | extra `OIT_*` variants of the fragment shader that must keep working |
-| Clouds | `rendertype_clouds` | `rendertype_clouds` | `clouds` |
-| Text | `rendertype_text*` | `text`, `text_background` | same |
+`scripts/shader_port.py` knows these rules, translates the kit's effects and tests any pack without starting the game: `shader_port.py check PACK --mc 26.3`, with `--game CLIENT.jar` against the game's own files.
 
-The `Fog` block has the same fields in all three. To replace `Normal` in 26.x terrain, use `normalize(cross(dFdx(pos), dFdy(pos)))` in the fragment shader, or a UV marker. Port by starting again from the new vanilla file, not by patching the old one. A pack can hold one version per overlay folder (`overlays` in `pack.mcmeta`).
+| | 1.21.11 | 26.3 | 26.4, 26.4.1 |
+|---|---|---|---|
+| Resource / data pack format | 75.0 / 94.1 | 97.1 / 121.0 | 104.0 / 129.0 |
+| Compiler | the graphics driver, forgiving | ShaderC on every computer, the same answer everywhere | the same |
+| Import | `#moj_import <minecraft:fog.glsl>` | `#include <minecraft:fog.glsl>` | the same |
+| Included file | `#version 330`, inserted once by itself | no `#version`; needs its own `#ifndef` guard, a second copy is an error | the same |
+| Inputs and outputs | by name | `layout(location = n)` on every one, after `#extension GL_ARB_separate_shader_objects : require`. The two stages meet **by number**; vertex inputs are still found by name | the same |
+| Corner number | `gl_VertexID` | `gl_VertexIndex` | the same |
+| Unknown block or sampler | a warning | the program is refused, **also when it is never used**: put it behind the define of its variant | the same |
+| Depth | 1 = far (-1 to 1 in OpenGL) | reversed since 26.2: 1 at the eye, 0 at the sky | the same |
+| `Globals` | `CameraBlockPos`, `CameraOffset`, `ScreenSize`, `GlintAlpha`, `GameTime`, ... | `CameraBlockPos`, `GlintAlpha`, `CameraOffset`, `GameTime`, `ScreenSize`, ... | the same |
+| `DynamicTransforms` | view, colour, offset, texture matrix | view, texture matrix, colour, offset | the same |
+| Text | six files `rendertype_text*` | one `text`; `IS_GUI`, `IS_SEE_THROUGH` have neither light table nor fog, `IS_GRAYSCALE` is for TrueType | one `text`; light and fog only with `AFFECTED_BY_FOG_AND_LIGHT` |
+| Items | `rendertype_item_entity_translucent_cull`, blocks in `entity` | one `item` for all; `UV1` and the red of a hurt mob come in | the same |
+| Enchantment glint | drawn on top by a program of its own | part of `item` and `entity` behind `GLINT`, with `GlintSampler`. Forget it and enchanted things lose their shine | the same |
+| Sun and moon (`position_tex`) | may read `Fog` | has no `Fog`: a signal in the fog does not reach it | the same |
+| Lower sky | clear colour | clear colour | `sky_occluder` covers it with fog; attribute `visual/has_sky_occluder` false removes it |
+| Full-screen triangle | `screenquad` | `screenquad` | `screentriangle` |
+| Terrain | `Normal` is there | no `Normal`; matrix and texture size in `terrainglobals.glsl`; chunk position is a vertex input with `MULTIDRAW_TERRAIN` | vertices come out of `TerrainVertexBuffer`, no vertex inputs; fog of the sky and clouds is mixed inside |
+| "Improved Transparency" (video option) | extra targets | three passes with other outputs: `OIT_DEPTH_BOUNDS`, `OIT_TRANSMITTANCE`, `OIT_ACCUMULATE` | the same, other samplers and counts |
+
+- Which defines, blocks, samplers and inputs each of the 34 and 35 programs has stands in `data/core-shader-kit/pipelines.json`, read out of the two clients.
+- Rewrite a program from the vanilla file of the new version and bring only your function over. Patching the old file leaves the interface wrong in places that compile.
+- **A program that compiles can still draw nothing**: a wrong number between the stages and the old direction of depth gave a silent log and an empty world.
+- With `OIT_ALPHA_ONLY` a program must call `executeAlphaOnlyPhase(gl_FragCoord.z, alpha)` instead of writing a colour, with `OIT_ACCUMULATE` pass its colour through `sampleColorForAccumulation`. Without these branches everybody who has the option on loses all packs.
+- To replace `Normal` in terrain, use `normalize(cross(dFdx(pos), dFdy(pos)))` in the fragment shader, or a UV marker (section 5).
+- One pack for several versions: overlay folders in `pack.mcmeta` (`"overlays": {"entries": [{"directory": "from_26_3", "min_format": [97, 0], "max_format": 103}]}`). Put **no** shader where every version looks, or versions you did not think of read it.
+
+### Screen effects of your own (26.3 and later)
+
+`/posteffect add PLAYER ns:name`, `remove`, `clear`; Paper: `Player#postEffects()`. The file is `assets/ns/post_effect/name.json`, its shaders lie in `assets/ns/shaders/post/`. It runs on the finished picture of the world, before the HUD. `minecraft:end_of_frame` is always on while the pack is loaded: one look for a whole server, no command.
+
+- From outside a chain may use only `minecraft:main`, as picture and with `"use_depth_buffer": true` as distance: `0.05 / depth` blocks.
+- Own targets keep their content between frames with `"persistent": true`; that is how the kit's `clock` step knows when an effect began. Without it an effect jumps in and out, because the command has no fade.
+- Uniform values stand in the JSON; the server cannot send numbers. Two strengths are two files.
+- Do not name the game's `screenquad` or `screentriangle`: each version has another one. Bring your own three lines (`data/core-shader-kit/26/post/screen.vsh`).
+- Mojang warns that the command may be redesigned.
 
 ## 11. Iris packs and render mods
 
@@ -247,6 +278,19 @@ The `Fog` block has the same fields in all three. To replace `Normal` in 26.x te
 - Sodium's internals are not an API. Its licence also restricts reuse; link to it instead of copying.
 - Fabric and NeoForge: follow the rendering documentation for the exact version. Client-only code belongs in the client source set.
 - Veil adds framebuffers and post-processing for mod developers. Check that a build exists for the target version before you propose it. Canvas is no longer developed for current versions.
+
+**The kit's own effects beside these mods**
+
+| Feature | Sodium 0.8.15 | Iris 1.10.8 with Sodium 0.8.14, no shader pack | Iris with a shader pack |
+|---|---|---|---|
+| text, HUD, images, gauges, overlays | works | works | not tested; the shader pack may replace these shaders |
+| world effects, `sky_display` | works | works | not tested, expect them to break |
+| items, armour, glow | works | works | not tested, expect them to break |
+| `sky_moods` | works; Sodium logs "modifies shader include files" | the same | not tested, expect it to break |
+| `arena_light`, fog of a boss bar | not tested | not tested | not tested |
+| A module that replaces `core/terrain` | terrain part ignored, rest works; Sodium logs "replaces terrain shaders" | the same | not tested |
+
+Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, the steps of the self-test compared with the plain client; `slash` was too short for the screenshots and is not confirmed with the mods. Hardware graphics cards were not tested.
 
 ## 12. Safety
 
@@ -256,6 +300,6 @@ The `Fog` block has the same fields in all three. To replace `Normal` in 26.x te
 
 ## Sources
 
-- Mojang client jars 1.21.11, 26.2 and 26.3 (found through `piston-meta.mojang.com`), including official mappings for 1.21.11
+- Mojang client jars 1.21.11, 26.2, 26.3 and 26.4.1 (found through `piston-meta.mojang.com`), including official mappings for 1.21.11
 - [Fabric rendering concepts](https://docs.fabricmc.net/develop/rendering/basic-concepts)
 - [Iris](https://github.com/IrisShaders/Iris), [Sodium](https://github.com/CaffeineMC/sodium), [Veil](https://github.com/FoundryMC/Veil)

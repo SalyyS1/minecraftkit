@@ -44,6 +44,15 @@ class Chances(unittest.TestCase):
         self.wrong([{"item": "stone", "weight": 1, "rarity": "mythic"}, {"item": "dirt", "weight": 1}], "rarity 'mythic'")
         self.wrong([{"item": "stone", "weight": 1}, {"item": "dirt", "weight": 1}], "not found", model="none.bbmodel")
 
+    def test_a_model_may_have_its_own_words_for_its_clips(self):
+        prizes = [{"item": "stone", "weight": 1}, {"item": "dirt", "weight": 1}]
+        films_of = lambda clips: ck.films(ck.settle(crate(prizes, clips=clips), ROOT)[2])
+        films, _ = films_of({"open": "short", "short": "open"})
+        usual, _ = ck.films(ck.settle(crate(prizes), ROOT)[2])
+        length = lambda f: f.rig.clips[f.clip]["length"]
+        self.assertEqual([length(f) for f in films], [length(f) for f in usual][::-1])
+        with self.assertRaises(ck.Bad): films_of({"open": "unlock"})
+
     def test_table_counts_all_openings(self):
         lines = ck.table(ck.EXAMPLE, ROOT, openings=500)
         self.assertEqual(sum(int(re.search(r", (\d+) of 500", x)[1]) for x in lines[1:]), 500)

@@ -1,14 +1,22 @@
 package io.github.salyys1.bossstage.model;
 
+import io.github.salyys1.bossstage.data.ClipNames;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.stream.Collectors;
 import kr.toxicity.model.api.animation.AnimationIterator;
 import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.bone.RenderedBone;
 import kr.toxicity.model.api.tracker.Tracker;
+import kr.toxicity.model.api.tracker.TrackerUpdateAction;
+import org.joml.Vector3f;
 
 /**
- * Plays clips on a BetterModel tracker: one loop underneath, one action on top. In the second phase a clip named
- * "walk2" replaces "walk" when the model has it.
+ * Plays clips on a BetterModel tracker: one loop underneath, one action on top. In the second phase a clip such as
+ * "walk_rage" replaces "walk" when the model has it.
  *
  * <p>BetterModel shows the clip that was started last. So a new loop waits until the action is over. BetterModel also
  * starts clips named idle, walk and spawn by itself when the first player sees a model; they would cover ours, so the
@@ -19,6 +27,7 @@ public final class Puppet {
     private static final List<String> BUILT_IN = List.of("idle", "walk", "idle_fly", "walk_fly", "spawn");
 
     private final Tracker tracker;
+    private final String secondPhaseWord;
     private boolean secondPhase;
     private String loop;
     private DoubleSupplier loopSpeed = () -> 1;
@@ -28,7 +37,9 @@ public final class Puppet {
     /** Number of the action that ended last. Set by the thread of the tracker, which must not wait for our lock. */
     private volatile int finished;
 
-    public Puppet(Tracker tracker) {
+    /** @param secondPhaseWord end of the clips of the second phase, see {@link ClipNames} */
+    public Puppet(Tracker tracker, String secondPhaseWord) {
+        this.secondPhaseWord = secondPhaseWord;
         this.tracker = tracker;
         tracker.task(this::takeOver);
     }
@@ -46,6 +57,20 @@ public final class Puppet {
 
     public synchronized void secondPhase(boolean on) {
         secondPhase = on;
+    }
+
+    /** Shows or hides parts of the model, each with everything below it. Names that the model does not have are skipped. */
+    public void parts(Collection<String> names, boolean visible) {
+        Set<RenderedBone> wanted = names.stream().map(tracker::bone).filter(bone -> bone != null).flatMap(RenderedBone::flatten)
+                .collect(Collectors.toSet());
+        if (!wanted.isEmpty()) {
+            tracker.update(TrackerUpdateAction.togglePart(visible), wanted::contains);
+        }
+    }
+
+    /** Where a bone is now, counted from the place of the model. */
+    public Optional<Vector3f> place(String bone) {
+        return Optional.ofNullable(tracker.bone(bone)).map(RenderedBone::worldPosition);
     }
 
     public boolean has(String clip) {
@@ -100,7 +125,6 @@ public final class Puppet {
     }
 
     private String variant(String clip) {
-        String second = clip + "2";
-        return secondPhase && has(second) ? second : clip;
+        return secondPhase ? ClipNames.secondPhase(clip, secondPhaseWord, this::has) : clip;
     }
 }

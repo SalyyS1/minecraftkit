@@ -1,10 +1,50 @@
 #!/usr/bin/env python3
-"""Static Minecraft 1.21.4+ / 26.3 Vanilla Core Shader & Iris/OptiFine Shader Pack Auditor."""
+"""Looks through one shader file of a resource pack or shader mod: old language, wrong version of Minecraft, slow loops.
+
+Since 26.3 the game compiles core shaders with another compiler. A file in the language of 1.21.x is refused there, and one refused file
+switches off every resource pack of the player. A whole pack is checked by `core_shader_kit.py check PACK --mc 26.3 --compile`.
+"""
 
 from __future__ import annotations
 
 import re
 from typing import Any
+
+
+def _is_new(version: str) -> bool:
+    """26.3 or later. Unknown words count as old, because that is what most files on the internet are written for."""
+    numbers = [int(n) for n in re.findall(r"\d+", version or "")[:2]]
+    return bool(numbers) and numbers[0] >= 26 and numbers + [0] * (2 - len(numbers)) >= [26, 3]
+
+
+def _language(src: str, fname: str, version: str) -> list[dict[str, Any]]:
+    """Does the file speak the shader language of this version?"""
+    code = re.sub(r"//[^\n]*|/\*[\s\S]*?\*/", "", src)
+    found: list[dict[str, Any]] = []
+
+    def add(number: int, message: str, remediation: str, severity: str = "error") -> None:
+        found.append({"code": f"SHD-{number:03d}", "severity": severity, "message": message, "remediation": remediation})
+    if not _is_new(version):
+        if re.search(r"^[ \t]*#include\s*<", code, re.M) or re.search(r"\bgl_VertexIndex\b", code):
+            add(6, f"{fname} is written for 26.3 or later (#include, gl_VertexIndex); Minecraft {version} cannot read it and drops the resource pack.",
+                "Send this file only to clients of 26.3 and later: put it into an overlay folder of the pack, or build the kit's effects with --mc 1.21.11.")
+        return found
+    why = f"Minecraft {version} refuses it, and one refused file switches off every resource pack of the player."
+    if "#moj_import" in code:
+        add(6, f"{fname} uses #moj_import. {why}", "Write #include <minecraft:fog.glsl>. Included files need a guard (#ifndef NAME, #define NAME, #endif) and no #version line.")
+    if re.search(r"\bgl_VertexID\b|\bgl_InstanceID\b", code):
+        add(7, f"{fname} uses gl_VertexID or gl_InstanceID. {why}", "Write gl_VertexIndex and gl_InstanceIndex.")
+    bare = re.findall(r"^[ \t]*(?:flat |noperspective |centroid )?(?:in|out)\s+\w+\s+(\w+)\s*;", code, re.M)
+    if bare:
+        add(8, f"{fname}: {', '.join(bare[:4])}{' and more' if len(bare) > 4 else ''} without a number. {why}",
+            "Every input and output needs layout(location = n); both stages of a program must use the same number for the same value.")
+    if fname.endswith(".glsl") and re.search(r"^[ \t]*#version\b", code, re.M):
+        add(9, f"{fname} is included by others and has a #version line. {why}", "Only the .vsh and .fsh files start with #version 330.")
+    name = fname.rsplit("/", 1)[-1]
+    if re.fullmatch(r"rendertype_(?:text(?:_intensity)?(?:_see_through)?|item_entity_translucent_cull)\.[vf]sh", name):
+        now = "text" if "text" in name else "item"
+        add(10, f"Minecraft {version} has no program {name}; the file is never loaded and its effect is missing.", f"The program is called core/{now} now and has other inputs. core_shader_kit.py builds it with --mc {version}.", "warning")
+    return found
 
 
 def audit_shader_source(
@@ -19,7 +59,10 @@ def audit_shader_source(
 
     ver_m = re.search(r"(?m)^\s*#version\s+(\d+)", src)
     glsl_version = int(ver_m.group(1)) if ver_m else None
-    if glsl_version is None:
+    findings += _language(src, fname, target_mc_version)
+    if glsl_version is None and fname.endswith(".glsl"):
+        pass                                                          # an include of 26.3 and later must not have one
+    elif glsl_version is None:
         findings.append({
             "code": "SHD-001",
             "severity": "error",

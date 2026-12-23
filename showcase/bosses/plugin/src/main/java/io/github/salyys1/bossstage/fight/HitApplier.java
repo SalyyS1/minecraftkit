@@ -108,7 +108,7 @@ public final class HitApplier {
     }
 
     /** Particles that need extra data, such as a colour or a block, do not count: the boss files have no field for it. */
-    private static Particle particle(String id) {
+    static Particle particle(String id) {
         NamespacedKey key = NamespacedKey.fromString(id);
         Particle particle = key == null ? null : Registry.PARTICLE_TYPE.get(key);
         return particle == null || particle.getDataType() != Void.class ? null : particle;

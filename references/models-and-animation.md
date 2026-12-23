@@ -137,7 +137,7 @@ A resource pack and a data pack are enough for furniture that players place, cli
 **Whole clips.** `scripts/clip_pack.py` plays any clip of a `.bbmodel` with item displays, no plugin: one per moving bone, a command only where the movement bends. Keep it to about 20 moving parts. To show a clip inside a directed scene use `scripts/cutscene_kit.py`, an actor with `model`.
 
 - `clip_pack.py check MODEL.bbmodel` first: cost of every clip and what would look wrong. Then `clip_pack.py pack OUT MODEL.bbmodel --clips idle,wave`, and `/execute positioned X Y Z rotated YAW 0 run function clips:play/MODEL/CLIP`.
-- Ids are the names in a-z and 0-9; the report prints them. Names in Chinese or Japanese become `clip`, `clip_2`: choose with `--clips "走る=run,待機=idle"`.
+- Give clips and groups plain names first ([naming.md](naming.md)): they become ids. Ids are the names in a-z and 0-9; the report prints them. Names in Chinese or Japanese become `clip`, `clip_2`: choose with `--clips "走る=run,待機=idle"`.
 - A display can turn and stretch a part but not shear it. `up to 2.0 units off` in the report is the worst corner of that part, 16 units are a block; below 1 unit nothing is said. Cure: scale all three axes alike above a turned bone.
 - Molang of time (`math.sin(query.anim_time * 90) * 30`) works. Values that only a running game knows (`variable.x`, `query.ground_speed`), chance and bezier curves are named in the report: bake those clips in Blockbench. Meshes stay out; rebuild them from cubes.
 - `clip_pack.py kill` makes kill effects, with a mannequin that wears the skin of the player who died (contract: README of `kill-effects.zip`).

@@ -312,7 +312,7 @@ class Wish(Case):
         code, said, err = call("new", "Rồng", "--folder", str(folder), "--theme", "con boss rồng lửa cho sv mình")
         self.assertEqual(code, 2)
         self.assertIn("references/boss-craft.md", said + err)
-        self.assertIn("BossStage-1.0.1.jar", said + err)
+        self.assertIn("BossStage-1.1.0.jar", said + err)
         self.assertFalse(folder.exists())
 
 

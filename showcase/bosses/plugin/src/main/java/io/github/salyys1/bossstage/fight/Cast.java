@@ -1,11 +1,13 @@
 package io.github.salyys1.bossstage.fight;
 
+import io.github.salyys1.bossstage.data.Charge;
 import io.github.salyys1.bossstage.data.HitSpec;
 import io.github.salyys1.bossstage.data.SkillSpec;
 import io.github.salyys1.bossstage.shape.Facing;
 import io.github.salyys1.bossstage.shape.Shape;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.bukkit.Location;
 
@@ -39,6 +41,7 @@ final class Cast {
     private final List<Planned> plan = new ArrayList<>();
     private final List<Sign> signs = new ArrayList<>();
     private final int length;
+    private final Charge charge;
     private int tick;
 
     /** @param target where the target stands now, asked when the warning of a TARGET hit appears */
@@ -48,6 +51,7 @@ final class Cast {
         this.target = target;
         this.impact = impact;
         length = ticks(skill.length());
+        charge = skill.charge();
         for (HitSpec hit : skill.hits()) {
             plan.add(new Planned(hit, Math.max(1, ticks(hit.at() - warning)), ticks(hit.at())));
         }
@@ -78,6 +82,11 @@ final class Cast {
             return over;
         });
         return tick < length;
+    }
+
+    /** What gathers on the boss, as long as the first hit has not landed. */
+    Optional<Charge> gathering() {
+        return Optional.ofNullable(charge).filter(found -> tick > 4 && !plan.isEmpty() && tick < plan.getFirst().landAt);
     }
 
     private Location center(Planned planned) {

@@ -1,6 +1,6 @@
 ---
 name: mc-map
-description: "Build Minecraft maps from blocks: spawns, lobbies, arenas, islands, mountains, underground halls, castles, cities, furnished buildings, landscapes and custom dimensions, exported as .schem or region files with previews and checks, and builds that generate by themselves in the wild (ruins, camps, dungeons). Vietnamese: làm map, spawn đảo bay, lâu đài, làng quê, đấu trường, thêm nội thất, công trình tự sinh. Use whenever a map, spawn, lobby, arena, terrain, schematic, WorldEdit or FAWE paste, build palette, interior, structure or datapack dimension is requested, or when an existing build should be reviewed or made more detailed. Taking an old world to a new version belongs to mc-ops."
+description: "Minecraft maps from blocks: làm map, spawn, đảo bay, lâu đài, đấu trường. Lobby, arena, island, castle, city, interior, landscape, ruins that generate by themselves, .schem, WorldEdit; also judge or detail an existing build. An old world to a new version: mc-ops."
 ---
 
 # Minecraft Map Building
@@ -15,6 +15,8 @@ More than one of map, items, menus, dialogs, HUD and effects, or a look for a wh
 4. Finish with `seal_water`, `firm_ground`, `thin_leaves`, `sweep`, `finish()`. `problems()` must be empty and `walkable()` must reach every mark.
 5. Run `detail_report()` with the fitting `kind` and render the `.schem` with `scripts/map_shots.py` (offline, needs only numpy and Pillow) from above, from two diagonals, from below, at eye level, inside, and as a cutaway or plan. Look at the pictures, take the worst finding, fix it. Do this at least three times: the first complete version is half of the work.
 6. Export `.schem` with the anchor on the spawn point, or region files plus a dimension datapack, and the decoration function from `save_entities()`. Test on a real server when one is available, and say plainly what was not tested.
+
+An arena or islands for a game in rounds (BedWars, SkyWars, duels, spleef): distances of real maps in `KIT/references/minigames.md`. Build one side and turn it, never a second one by hand.
 
 Builds that should appear by themselves in new land (ruins, camps, dungeons): `KIT/references/wild-structures.md` with `scripts/structure_kit.py`.
 

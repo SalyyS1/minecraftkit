@@ -43,26 +43,26 @@ public record BladesConfig(
             ConfigurationSection config, ConfigurationSection classes, ConfigurationSection tree,
             ConfigurationSection mobs) throws InvalidConfigurationException {
         ConfigReader root = new ConfigReader("config.yml", config);
-        ConfigReader mana = root.child("mana");
-        ConfigReader damage = root.child("damage");
-        ConfigReader levels = root.child("levels");
+        ConfigReader mana = root.getSection("mana");
+        ConfigReader damage = root.getSection("damage");
+        ConfigReader levels = root.getSection("levels");
         ConfigReader classRoot = new ConfigReader("classes.yml", classes);
         ConfigReader treeRoot = new ConfigReader("tree.yml", tree);
         ConfigReader mobRoot = new ConfigReader("mobs.yml", mobs);
         BladesConfig result = new BladesConfig(
-                root.text("language"),
-                root.integer("autosave-seconds", 5, 3600) * 20,
-                root.flag("pvp", false),
-                root.integer("combo-window-ms", 200, 5000),
-                root.integer("hitstop-ticks", 0, 10),
-                new Mana(mana.number("base", 1, 100_000), mana.number("per-level", 0, 1000),
-                        mana.number("regen-per-second", 0, 1000), mana.number("per-melee-hit", 0, 1000)),
-                damage.number("critical-chance", 0, 1),
-                new DamageFormula(damage.number("base", 0, 1000), damage.number("per-level", 0, 10),
-                        damage.number("critical-multiplier", 1, 100)),
-                new LevelCurve(levels.integer("max", 1, 1000), levels.number("base", 1, 1_000_000),
-                        levels.number("exponent", 0, 4)),
-                readClasses(classRoot, root.flag("resource-pack-models", false)),
+                root.readText("language"),
+                root.readInt("autosave-seconds", 5, 3600) * 20,
+                root.readBoolean("pvp", false),
+                root.readInt("combo-window-ms", 200, 5000),
+                root.readInt("hitstop-ticks", 0, 10),
+                new Mana(mana.readDouble("base", 1, 100_000), mana.readDouble("per-level", 0, 1000),
+                        mana.readDouble("regen-per-second", 0, 1000), mana.readDouble("per-melee-hit", 0, 1000)),
+                damage.readDouble("critical-chance", 0, 1),
+                new DamageFormula(damage.readDouble("base", 0, 1000), damage.readDouble("per-level", 0, 10),
+                        damage.readDouble("critical-multiplier", 1, 100)),
+                new LevelCurve(levels.readInt("max", 1, 1000), levels.readDouble("base", 1, 1_000_000),
+                        levels.readDouble("exponent", 0, 4)),
+                readClasses(classRoot, root.readBoolean("resource-pack-models", false)),
                 SkillTree.read(treeRoot),
                 MobSpec.readAll(mobRoot));
         ConfigReader.throwIfInvalid(List.of(root, classRoot, treeRoot, mobRoot));
@@ -72,10 +72,10 @@ public record BladesConfig(
     private static Map<Season, BladeClass> readClasses(ConfigReader root, boolean packModels) {
         Map<Season, BladeClass> classes = new EnumMap<>(Season.class);
         for (Season season : Season.values()) {
-            ConfigReader section = root.child("classes").child(season.id());
+            ConfigReader section = root.getSection("classes").getSection(season.id());
             NamespacedKey vanillaModel = model(section, "model");
             NamespacedKey packModel = model(section, "pack-model");
-            List<SkillSpec> skills = section.children("skills").stream().map(SkillSpec::read).toList();
+            List<SkillSpec> skills = section.getSections("skills").stream().map(SkillSpec::read).toList();
             if (skills.stream().map(SkillSpec::combo).distinct().count() != skills.size()) {
                 section.reject("skills", "uses the same combo twice");
             }
@@ -84,13 +84,13 @@ public record BladesConfig(
                     section.reject("skills." + skill.id(), "is not a skill this plugin knows");
                 }
             }
-            classes.put(season, new BladeClass(season, packModels ? packModel : vanillaModel, section.number("melee-power", 0, 100), skills));
+            classes.put(season, new BladeClass(season, packModels ? packModel : vanillaModel, section.readDouble("melee-power", 0, 100), skills));
         }
         return classes;
     }
 
     private static NamespacedKey model(ConfigReader section, String key) {
-        NamespacedKey model = NamespacedKey.fromString(section.text(key));
+        NamespacedKey model = NamespacedKey.fromString(section.readText(key));
         if (model == null) {
             section.reject(key, "must look like 'seasons:spring_blade'");
         }

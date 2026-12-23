@@ -70,7 +70,7 @@ The jars are in `artifacts/`. Gradle needs Java 17 or newer and downloads a JDK 
 | `seasonblades` | combat, skills, levels, skill tree |
 | `seasonquests` | quest rules, NPCs, dialogs, sidebar, arena event |
 
-Good places to start reading: `DamageFormula`, `Stage`, `Telegraphs`, `SpringSkills`, `QuestLog`, `EventRun`.
+Good places to start reading: `DamageFormula`, `DisplaySpawner`, `GroundWarnings`, `SpringSkills`, `QuestLog`, `EventRun`.
 
 Rules without any Bukkit type (`DamageFormula`, `ComboReader`, `LevelCurve`, `SkillTree`, `QuestLog`, `EventRun`,
 `BossPattern`) have plain unit tests. So do storage and the shipped config and language files.

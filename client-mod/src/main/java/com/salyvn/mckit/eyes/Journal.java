@@ -47,7 +47,7 @@ public final class Journal {
         + "Failed to verify authentication|narrator|flite|Ambiguity between arguments|telemetry|Method overwrite conflict|libflite|"
         + "Shader rendertype_entity_translucent_emissive could not find sampler|Reference map .* could not be read|"
         + "@Mixin target .* was not found|Error loading class|GL ERROR ####|^@ Render$|Standard cursor shape|"
-        + "^Existing file .* had mismatched hash", Pattern.CASE_INSENSITIVE);
+        + "^Existing file .* had mismatched hash|post effect does not exist: minecraft:end_of_frame", Pattern.CASE_INSENSITIVE);
 
     private static final Deque<Said> SAID = new ArrayDeque<>();
     private static final Map<String, Trouble> TROUBLES = new LinkedHashMap<>();
@@ -74,6 +74,7 @@ public final class Journal {
         if (kind.equals("actionbar") && newest != null && newest.kind().equals(kind) && newest.text().equals(text)) {
             return;                                             // servers send the action bar again and again to keep it visible
         }
+        Events.said(kind, message, text);
         SAID.addLast(new Said(++number, System.currentTimeMillis(), kind, text));
         if (SAID.size() > KEEP) {
             SAID.removeFirst();
@@ -104,7 +105,7 @@ public final class Journal {
             }
         };
         appender.start();
-        if (Boolean.getBoolean("mckit.eyes.no-sounds")) {
+        if (Eyes.NO_SOUNDS) {
             // Without sound files the game writes 1800 warnings at every loading, one by one to the disk: up to a minute on a busy computer.
             Configurator.setLevel(net.minecraft.client.sounds.SoundEngine.class.getName(), Level.ERROR);
         }
@@ -159,6 +160,7 @@ public final class Journal {
 
     // ------------------------------------------------------------ reading
     static synchronized void action() {
+        Events.action();
         lastAction = number;
     }
 

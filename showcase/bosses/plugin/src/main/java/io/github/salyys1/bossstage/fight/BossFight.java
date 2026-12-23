@@ -107,6 +107,9 @@ public final class BossFight {
             case ENTER, CHANGE, TAUNT -> {
                 body.stand();
                 if (--stateTicks <= 0) {
+                    if (state == State.CHANGE) {
+                        body.puppet().parts(spec.second().hide(), false);        // until now they were part of the show
+                    }
                     state = State.FIGHT;
                     nextSkillAt = tick + 10;
                 }
@@ -180,6 +183,7 @@ public final class BossFight {
             if (health >= spec.health() && phase > 1) {
                 phase = 1;
                 body.puppet().secondPhase(false);
+                look(false);
             }
         }
     }
@@ -208,10 +212,19 @@ public final class BossFight {
         body.stand();
         Location origin = body.location();
         Facing facing = Facing.ofYaw(body.mob().getBodyYaw());
+        if (preview && skill.phase() > 1) {
+            look(true);
+        }
         body.puppet().secondPhase(phase > 1 || preview && skill.phase() > 1);
         body.puppet().play(skill.clip(), false);
         cast = new Cast(skill, origin, facing, rules.warning(), () -> targetSpot(origin, facing), this::land);
         return true;
+    }
+
+    /** The parts of the second form. Its clips show them too, but only the server knows how long they stay. */
+    private void look(boolean second) {
+        body.puppet().parts(spec.second().show(), second);
+        body.puppet().parts(spec.second().hide(), !second);
     }
 
     private Location targetSpot(Location origin, Facing facing) {
@@ -245,6 +258,7 @@ public final class BossFight {
 
     private void tickCast() {
         body.stand();
+        cast.gathering().filter(charge -> tick % 3 == 0).ifPresent(charge -> body.gather(charge, HitApplier.particle(charge.particle())));
         if (!cast.tick()) {
             endCast();
             state = State.FIGHT;
@@ -276,7 +290,7 @@ public final class BossFight {
         }
         if (health <= 0) {
             die();
-        } else if (phase == 1 && health <= spec.health() * spec.phaseTwoAt()) {
+        } else if (phase == 1 && health <= spec.health() * spec.second().at()) {
             changePhase();
         } else if (state == State.FIGHT && tick - hurtAt > HURT_PAUSE) {
             hurtAt = tick;
@@ -291,7 +305,8 @@ public final class BossFight {
     private void changePhase() {
         phase = 2;
         body.puppet().secondPhase(true);
-        enter(State.CHANGE, "phase2", false);
+        body.puppet().parts(spec.second().show(), true);                          // they grow within the clip
+        enter(State.CHANGE, body.puppet().has(spec.second().clip()) ? spec.second().clip() : "phase2", false);
         body.location().getNearbyPlayers(6).forEach(player -> {
             Location at = player.getLocation();
             player.setVelocity(at.toVector().subtract(body.location().toVector()).setY(0).normalize().multiply(1.1).setY(0.4));

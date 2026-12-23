@@ -47,27 +47,27 @@
       "en": "Arrival",
       "vi": "Xuất hiện"
      },
-     "skill_gale": {
+     "wing_gust": {
       "en": "Wing Gale",
       "vi": "Cuồng Phong Song Dực"
      },
-     "skill_lance": {
+     "lightning_breath": {
       "en": "Lightning Lance",
       "vi": "Thương Sét"
      },
-     "skill_rings": {
+     "stomp": {
       "en": "Storm Rings",
       "vi": "Vòng Lôi Chấn"
      },
-     "skill_sweep": {
+     "tail_spin": {
       "en": "Tail Cyclone",
       "vi": "Đuôi Lốc Xoáy"
      },
-     "skill_dive": {
+     "dive": {
       "en": "Skyfall Dive",
       "vi": "Thiên Lôi Giáng"
      },
-     "phase2": {
+     "break_free": {
       "en": "Transformation",
       "vi": "Biến hình"
      },
@@ -75,7 +75,7 @@
       "en": "Second form",
       "vi": "Hình thái hai"
      },
-     "skill_cage": {
+     "lightning_cage": {
       "en": "Thunder Cage",
       "vi": "Lồng Sấm Sét"
      },
@@ -95,7 +95,14 @@
      8
     ],
     "zoom": 1.0,
-    "frame": "idle"
+    "frame": "idle",
+    "second": {
+     "loop": "idle2",
+     "hide": [
+      "collar",
+      "shackle"
+     ]
+    }
    },
    {
     "file": "models/boss_ancient.bbmodel",
@@ -119,35 +126,35 @@
       "en": "Arrival",
       "vi": "Xuất hiện"
      },
-     "skill_slam": {
+     "slam": {
       "en": "Temple Slam",
       "vi": "Đền Sập"
      },
-     "skill_pillars": {
+     "pillars": {
       "en": "Marching Pillars",
       "vi": "Hàng Cột Trỗi Dậy"
      },
-     "skill_sunray": {
+     "beam": {
       "en": "Buried Sun",
       "vi": "Tia Dương Cổ"
      },
-     "skill_hurl": {
+     "fist_throw": {
       "en": "Rocket Fist",
       "vi": "Quyền Đá Phi Thiên"
      },
-     "phase2": {
+     "shell_break": {
       "en": "Transformation",
       "vi": "Biến hình"
      },
-     "idle2": {
+     "idle_burning": {
       "en": "Second form",
       "vi": "Hình thái hai"
      },
-     "skill_orbit": {
+     "rock_spin": {
       "en": "Stone Carousel",
       "vi": "Vòng Xoay Cự Thạch"
      },
-     "skill_nova": {
+     "explode": {
       "en": "Sun Nova",
       "vi": "Nhật Bạo"
      },
@@ -167,7 +174,17 @@
      10
     ],
     "zoom": 0.95,
-    "frame": "idle"
+    "frame": "idle",
+    "second": {
+     "loop": "idle_burning",
+     "hide": [
+      "plate",
+      "plate2",
+      "plate3",
+      "plate4",
+      "plate5"
+     ]
+    }
    },
    {
     "file": "models/boss_yule.bbmodel",
@@ -191,35 +208,35 @@
       "en": "Arrival",
       "vi": "Xuất hiện"
      },
-     "skill_bite": {
+     "bite": {
       "en": "Nut Crack",
       "vi": "Cú Kẹp Vỡ Hạt"
      },
-     "skill_scythe": {
+     "cane_swing": {
       "en": "Candy Scythe",
       "vi": "Lưỡi Hái Kẹo Gậy"
      },
-     "skill_presents": {
+     "gift_throw": {
       "en": "Special Delivery",
       "vi": "Quà Tặng Bất Ngờ"
      },
-     "skill_bell": {
+     "bell_ring": {
       "en": "Midnight Bell",
       "vi": "Chuông Nửa Đêm"
      },
-     "phase2": {
+     "spirit_out": {
       "en": "Transformation",
       "vi": "Biến hình"
      },
-     "idle2": {
+     "idle_frost": {
       "en": "Second form",
       "vi": "Hình thái hai"
      },
-     "skill_icicles": {
+     "ice_spikes": {
       "en": "Icicle Row",
       "vi": "Hàng Băng Nhọn"
      },
-     "skill_blizzard": {
+     "spinning_top": {
       "en": "Runaway Key",
       "vi": "Bão Tuyết Dây Cót"
      },
@@ -239,7 +256,14 @@
      8
     ],
     "zoom": 0.95,
-    "frame": "idle"
+    "frame": "idle",
+    "second": {
+     "loop": "idle_frost",
+     "hide": [
+      "hat",
+      "beard"
+     ]
+    }
    },
    {
     "file": "models/boss_modern.bbmodel",
@@ -263,35 +287,35 @@
       "en": "Entrance",
       "vi": "Xuất hiện"
      },
-     "skill_piledriver": {
+     "pile_driver": {
       "en": "Pile Driver",
       "vi": "Búa Đóng Cọc"
      },
-     "skill_magnet": {
+     "magnet_pull": {
       "en": "Scrap Magnet",
       "vi": "Nam Châm Phế Liệu"
      },
-     "skill_redlight": {
+     "laser": {
       "en": "Red Light",
       "vi": "Đèn Đỏ Quét Ngang"
      },
-     "skill_cones": {
+     "cone_rockets": {
       "en": "Cone Barrage",
       "vi": "Mưa Cọc Tiêu"
      },
-     "skill_greenlight": {
+     "truck_ram": {
       "en": "Green Light, Go!",
       "vi": "Đèn Xanh, Chạy!"
      },
-     "skill_overheat": {
+     "steam_blast": {
       "en": "Overheat",
       "vi": "Quá Nhiệt"
      },
-     "phase2": {
+     "malfunction": {
       "en": "Second phase",
       "vi": "Sang giai đoạn 2"
      },
-     "idle2": {
+     "idle_hot": {
       "en": "Idle, phase 2",
       "vi": "Đứng yên, giai đoạn 2"
      },
@@ -309,7 +333,15 @@
     "view": [
      30,
      12
-    ]
+    ],
+    "second": {
+     "loop": "idle_hot",
+     "hide": [
+      "face_calm",
+      "face_angry",
+      "green_light"
+     ]
+    }
    },
    {
     "file": "models/boss_beast.bbmodel",
@@ -333,35 +365,35 @@
       "en": "Entrance",
       "vi": "Xuất hiện"
      },
-     "skill_reap": {
+     "triple_swing": {
       "en": "Harvest Reap",
       "vi": "Gặt Mùa"
      },
-     "skill_moonfall": {
+     "jump_slash": {
       "en": "Moonfall",
       "vi": "Trăng Rơi"
      },
-     "skill_bellow": {
+     "roar": {
       "en": "War Bellow",
       "vi": "Tiếng Rống Xung Trận"
      },
-     "skill_furrow": {
+     "ground_cut": {
       "en": "Moon Furrow",
       "vi": "Luống Cày Trăng"
      },
-     "skill_drum": {
+     "war_drum": {
       "en": "Bronze War Drum",
       "vi": "Trống Đồng Xuất Trận"
      },
-     "skill_gore": {
+     "horn_charge": {
       "en": "Horn Toss",
       "vi": "Húc Tung"
      },
-     "phase2": {
+     "enrage": {
       "en": "Second phase",
       "vi": "Sang giai đoạn 2"
      },
-     "idle2": {
+     "idle_rage": {
       "en": "Idle, phase 2",
       "vi": "Đứng yên, giai đoạn 2"
      },
@@ -379,7 +411,22 @@
     "view": [
      25,
      10
-    ]
+    ],
+    "second": {
+     "loop": "idle_rage",
+     "hide": [
+      "mane",
+      "armor_chest",
+      "armor_shoulder_right",
+      "armor_shoulder_left",
+      "armor_wrist_right",
+      "armor_wrist_left",
+      "armor_hip_right",
+      "armor_hip_left",
+      "armor_shin_right",
+      "armor_shin_left"
+     ]
+    }
    },
    {
     "file": "models/boss_slime.bbmodel",
@@ -403,15 +450,15 @@
       "en": "Entrance",
       "vi": "Xuất hiện"
      },
-     "skill_flop": {
+     "belly_flop": {
       "en": "Royal Belly Flop",
       "vi": "Hoàng Thượng Giáng Thế"
      },
-     "skill_spit": {
+     "spit": {
       "en": "Three Little Princes",
       "vi": "Phun Ba Hoàng Tử"
      },
-     "skill_crown": {
+     "crown_throw": {
       "en": "Crown Boomerang",
       "vi": "Vương Miện Phi Tiêu"
      },
@@ -441,12 +488,12 @@
  },
  "files": [
   {
-   "file": "downloads/BossStage-1.0.1.jar",
+   "file": "downloads/BossStage-1.1.0.jar",
    "label": {
     "en": "BossStage: the plugin with all five bosses, the slime king and five villagers inside",
     "vi": "BossStage: plugin có sẵn đủ năm boss, Vua Nhầy và năm dân làng"
    },
-   "size": "4.3 MB"
+   "size": "3.3 MB"
   },
   {
    "file": "downloads/BossStage-source.zip",
@@ -454,7 +501,7 @@
     "en": "Source of the plugin",
     "vi": "Mã nguồn của plugin"
    },
-   "size": "4.3 MB"
+   "size": "3.4 MB"
   },
   {
    "file": "models/boss_tempest.bbmodel",
@@ -462,7 +509,7 @@
     "en": "Orzhakar, The Unchained Storm, Blockbench model",
     "vi": "Orzhakar, Cơn Bão Phá Xiềng, model Blockbench"
    },
-   "size": "4.0 MB"
+   "size": "2.5 MB"
   },
   {
    "file": "models/boss_ancient.bbmodel",
@@ -470,7 +517,7 @@
     "en": "Khorundal, Warden of the Buried Sun, Blockbench model",
     "vi": "Khorundal, Kẻ Canh Giữ Mặt Trời Ngủ Quên, model Blockbench"
    },
-   "size": "3.3 MB"
+   "size": "1.9 MB"
   },
   {
    "file": "models/boss_modern.bbmodel",
@@ -478,7 +525,7 @@
     "en": "Red Light, Blockbench model",
     "vi": "Đèn Đỏ, model Blockbench"
    },
-   "size": "2.2 MB"
+   "size": "1.6 MB"
   },
   {
    "file": "models/boss_beast.bbmodel",
@@ -486,7 +533,7 @@
     "en": "Crescent Horn, Blockbench model",
     "vi": "Sừng Trăng, model Blockbench"
    },
-   "size": "3.3 MB"
+   "size": "2.3 MB"
   },
   {
    "file": "models/boss_yule.bbmodel",
@@ -494,7 +541,7 @@
     "en": "Krakemund, The Nutcracker King, Blockbench model",
     "vi": "Krakemund, Vua Kẹp Hạt Dẻ, model Blockbench"
    },
-   "size": "2.5 MB"
+   "size": "1.6 MB"
   },
   {
    "file": "models/boss_slime.bbmodel",
@@ -589,13 +636,13 @@
  "install": {
   "en": [
    "You need Paper 1.21.11. Put [BetterModel](https://modrinth.com/plugin/bettermodel) into `plugins/`: 2.2.0 for Java 21, 3.x for Java 25.",
-   "Put `BossStage-1.0.1.jar` beside it and start the server.",
+   "Put `BossStage-1.1.0.jar` beside it and start the server.",
    "Give players the resource pack that BetterModel writes to `plugins/BetterModel/build.zip`.",
    "Stand on flat ground and type `/boss spawn boss_modern`. `/boss list` shows all of them, `/boss stop` clears the stage."
   ],
   "vi": [
    "Cần Paper 1.21.11. Chép [BetterModel](https://modrinth.com/plugin/bettermodel) vào `plugins/`: bản 2.2.0 cho Java 21, bản 3.x cho Java 25.",
-   "Chép `BossStage-1.0.1.jar` vào cùng chỗ rồi khởi động server.",
+   "Chép `BossStage-1.1.0.jar` vào cùng chỗ rồi khởi động server.",
    "Cho người chơi tải resource pack mà BetterModel tạo ra ở `plugins/BetterModel/build.zip`.",
    "Đứng ở chỗ đất phẳng, gõ `/boss spawn boss_modern`. `/boss list` xem cả danh sách, `/boss stop` dọn sân."
   ]

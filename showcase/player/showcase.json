@@ -1,0 +1,102 @@
+{
+ "id": "player",
+ "skill": "mc-qa",
+ "source": "references/player-with-a-mind.md",
+ "title": {
+  "en": "Strangers play your map before your players do",
+  "vi": "Cho người lạ chơi thử map trước khi mở cửa"
+ },
+ "tagline": {
+  "en": "A hasty child, a talker, a beginner on a phone: they walk into a copy of your world, do what they like, and tell you what they did not understand.",
+  "vi": "Một đứa trẻ nóng vội, một người thích tám, một người mới chơi bằng điện thoại: họ vào bản sao của map, muốn làm gì thì làm, rồi kể lại chỗ nào không hiểu."
+ },
+ "what": {
+  "en": "Most tests check what you thought of. This player was told nothing. He has a name, an age, likes and little patience, sees only what a player can see, and goes where he wants. Afterwards you get one page: what is broken, what nobody understood, what was fun, and whether he would come back tomorrow. A second check compares his sentences with the record before they reach the page.",
+  "vi": "Bài thử thông thường chỉ kiểm được những gì bạn đã nghĩ tới. Người chơi này thì không ai dặn gì. Họ có tên, có tuổi, có sở thích và không kiên nhẫn lắm, chỉ thấy những gì người chơi thấy, thích đi đâu thì đi. Xong buổi bạn có một trang giấy: chỗ nào hỏng, chỗ nào khó hiểu, chỗ nào vui, và mai họ có quay lại không. Câu nào họ nói cũng được đối chiếu với bản ghi trước khi lên trang."
+ },
+ "prompt": {
+  "en": "Let somebody play my map who has never seen it, and tell me what they did not understand.",
+  "vi": "Cho người lạ chơi thử map của mình đi, xem họ không hiểu chỗ nào."
+ },
+ "files": [
+  {
+   "file": "downloads/player-with-a-mind.md",
+   "label": {
+    "en": "The guide the assistant follows",
+    "vi": "Bản hướng dẫn trợ lý làm theo"
+   },
+   "size": ""
+  }
+ ],
+ "media": [
+  {
+   "file": "media/player/page.webp",
+   "alt": {
+    "en": "The page after three evenings on a lantern town, in Vietnamese: three players, six things to repair, five that were fun",
+    "vi": "Trang báo cáo sau ba buổi chơi ở phố đèn lồng: ba người, sáu chỗ cần sửa, năm điều vui"
+   }
+  },
+  {
+   "file": "media/player/thao.webp",
+   "alt": {
+    "en": "Six minutes of Thao, 26, who wanted to talk to somebody and found an empty inn",
+    "vi": "Sáu phút của Thảo, 26 tuổi, muốn tìm người nói chuyện mà quán trọ trống không"
+   }
+  },
+  {
+   "file": "media/player/ti.webp",
+   "alt": {
+    "en": "Ti, 11, finds the first treasure on the bridge",
+    "vi": "Tí, 11 tuổi, nhặt được món kho báu đầu tiên trên cầu"
+   }
+  }
+ ],
+ "install": {
+  "en": [
+   "Nothing by hand: say \"let somebody play it\". The assistant loads the game client once, about 150 MB, after your yes.",
+   "The player without words is free and needs no account. The one with an opinion uses your own Claude plan: the assistant asks once, and it stops by itself at 80 percent of the five-hour window."
+  ],
+  "vi": [
+   "Không phải tự cài gì: cứ nói \"cho người lạ chơi thử\". Trợ lý tải client game một lần, khoảng 150 MB, sau khi bạn đồng ý.",
+   "Người chơi không nói thì miễn phí, không cần tài khoản. Người chơi biết suy nghĩ thì dùng gói Claude của bạn: trợ lý hỏi một lần, và tự dừng khi gói đã dùng 80% trong khung năm tiếng."
+  ]
+ },
+ "how": {
+  "en": [
+   "He plays in a throw-away copy of your world as an ordinary guest without any rights.",
+   "There is no field for a task, on purpose. Whoever is told to try the shop is no stranger any more.",
+   "Eight characters: `player.py list`. Each wants something else and gives up at something else.",
+   "Every finding comes with its place and a small script that repeats it, so the assistant can repair it."
+  ],
+  "vi": [
+   "Họ chơi trong bản sao dùng xong bỏ của thế giới, với quyền của khách thường.",
+   "Cố tình không có chỗ để giao nhiệm vụ. Ai được dặn \"thử cái shop\" thì không còn là người lạ nữa.",
+   "Tám kiểu người: `player.py list`. Mỗi người muốn một thứ khác và bỏ cuộc vì một thứ khác.",
+   "Mỗi lỗi có kèm vị trí và một kịch bản nhỏ để lặp lại, nên trợ lý sửa được ngay."
+  ]
+ },
+ "tested": {
+  "en": [
+   "Three players with a mind on a real client in a lantern town made with one command. Their complaints were right: an inn without people, a treasure without a hint, a figure that did not react. All of it is repaired in this version, for all 25 settings.",
+   "The evenings were cut short because our computer ran out of memory, and the page says so."
+  ],
+  "vi": [
+   "Ba người chơi biết suy nghĩ đã vào một phố đèn lồng tạo bằng một câu lệnh, trên client thật. Họ chê đúng: quán trọ không có ai, kho báu không có gợi ý, nhân vật bị đánh mà không phản ứng. Bản này đã sửa hết cho cả 25 kiểu bối cảnh.",
+   "Các buổi chơi bị ngắt sớm vì máy của chúng tôi hết bộ nhớ, và trang báo cáo có ghi rõ."
+  ]
+ },
+ "limits": {
+  "en": [
+   "They are not people. They find what is hard to understand, not whether your game is loved.",
+   "For 1.21.11 and 26.3. It needs about 3 GB of free memory and a few minutes.",
+   "Each evening meets only a part of the faults. \"Not seen\" is not \"not there\".",
+   "The thinking player was tried with Claude only."
+  ],
+  "vi": [
+   "Họ không phải người thật. Họ tìm ra chỗ khó hiểu, chứ không cho biết game có được yêu thích hay không.",
+   "Dùng cho 1.21.11 và 26.3. Cần khoảng 3 GB RAM trống và vài phút.",
+   "Mỗi buổi chỉ gặp một phần lỗi. \"Không thấy\" không có nghĩa là \"không có\".",
+   "Người chơi biết suy nghĩ mới chỉ được thử với Claude."
+  ]
+ }
+}

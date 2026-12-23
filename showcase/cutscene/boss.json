@@ -18,7 +18,7 @@
      "at": [0, 0, -10],
      "face": 0,
      "stay": true,
-     "do": [{"at": 0, "clip": "spawn"}, {"at": "2+0", "clip": "walk"}, {"at": "2+0", "walk": [[0, 0, -2]], "speed": 2.7}, {"at": "3+0", "clip": "skill_bellow"}]
+     "do": [{"at": 0, "clip": "spawn"}, {"at": "2+0", "clip": "walk"}, {"at": "2+0", "walk": [[0, 0, -2]], "speed": 2.7}, {"at": "3+0", "clip": "roar"}]
     }
    },
    "titles": [

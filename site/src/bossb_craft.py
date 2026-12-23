@@ -19,6 +19,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from bbmodel_writer import CLEAR, Model, h, pick, ramp  # noqa: E402,F401
+from rig import arrange, finish  # noqa: E402,F401
 
 TICK = 0.05
 PAGE = 256
@@ -102,7 +103,7 @@ class Craft(Model):
         textures, number = [], 0
         layers = [s._pages(0), s._pages(1)]
         for layer, pages in enumerate(layers):
-            for page in pages:
+            for count, page in enumerate(pages, 1):
                 tall = next(n for n in (32, 64, 128, 256) if page["y"] <= n)
                 sheet = page["sheet"][:tall]
                 buf = io.BytesIO()
@@ -110,7 +111,7 @@ class Craft(Model):
                 for face in page["faces"]:
                     face["texture"] = number
                 textures.append(dict(
-                    path="", name=f"{s.name}_{number}{'_e' * layer}.png", folder="", namespace="", id=str(number), width=PAGE, height=tall,
+                    path="", name=f"{s.name}{'_glow' * layer}{count if count > 1 else ''}{'_e' * layer}.png", folder="", namespace="", id=str(number), width=PAGE, height=tall,
                     uv_width=PAGE, uv_height=tall, particle=False, layers_enabled=False, render_mode="emissive" if layer else "default",
                     render_sides="auto", frame_time=1, visible=True, internal=True, saved=True, uuid=s.id(),
                     source="data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()))
@@ -551,3 +552,9 @@ def thin(keys, eps):
             keep.add(at)
             stack += [(a, at), (at, b)]
     return [keys[i] for i in sorted(keep)]
+
+
+def fight(name, *made):
+    """The boss file is written by hand; what the tree and the clips decide is brought up to date. made: see rig.finish."""
+    path = HERE.parents[1] / "showcase" / "bosses" / "data" / f"{name}.json"
+    path.write_text(json.dumps(finish(json.loads(path.read_text(encoding="utf-8")), *made), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

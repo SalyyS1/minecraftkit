@@ -7,10 +7,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import io.github.salyys1.seasons.common.text.Messages;
-import io.github.salyys1.seasons.seasonquests.player.Journal;
-import io.github.salyys1.seasons.seasonquests.quest.Objective;
-import io.github.salyys1.seasons.seasonquests.world.Places;
+import io.github.salyys1.seasons.common.text.MessageManager;
+import io.github.salyys1.seasons.seasonquests.player.QuestJournal;
+import io.github.salyys1.seasons.seasonquests.quest.QuestObjective;
+import io.github.salyys1.seasons.seasonquests.world.PlaceManager;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
@@ -33,19 +33,19 @@ final class QuestsCommand {
         this.plugin = plugin;
     }
 
-    LiteralCommandNode<CommandSourceStack> quests() {
+    LiteralCommandNode<CommandSourceStack> buildQuests() {
         return Commands.literal("quests")
                 .requires(source -> source.getSender().hasPermission("seasonquests.use"))
-                .executes(player((game, player) -> game.dialogs().showLog(player)))
-                .then(Commands.literal("track").executes(player(QuestsCommand::toggleTracker)))
+                .executes(asPlayer((game, player) -> game.dialogs().showLog(player)))
+                .then(Commands.literal("track").executes(asPlayer(QuestsCommand::toggleTracker)))
                 .then(Commands.literal("npc").requires(QuestsCommand::isAdmin)
                         .then(Commands.argument("npc", StringArgumentType.word())
-                                .suggests(options(() -> plugin.game().config().npcs().keySet()))
+                                .suggests(suggest(() -> plugin.game().config().npcs().keySet()))
                                 .executes(this::placeNpc)
                                 .then(Commands.literal("remove").executes(this::removeNpc))))
                 .then(Commands.literal("place").requires(QuestsCommand::isAdmin)
                         .then(Commands.argument("place", StringArgumentType.word())
-                                .suggests(options(this::placeNames))
+                                .suggests(suggest(this::placeNames))
                                 .executes(this::setPlace)))
                 .then(Commands.literal("petals").requires(QuestsCommand::isAdmin)
                         .then(Commands.argument("players", ArgumentTypes.players())
@@ -55,24 +55,24 @@ final class QuestsCommand {
                 .build();
     }
 
-    LiteralCommandNode<CommandSourceStack> withering() {
+    LiteralCommandNode<CommandSourceStack> buildWithering() {
         return Commands.literal("withering")
                 .requires(QuestsCommand::isAdmin)
                 .then(Commands.literal("arena").executes(context -> {
-                    plugin.game().places().set(Places.ARENA, context.getSource().getLocation().toBlockLocation().add(0.5, 0, 0.5));
-                    return reply(context, "command.arena-set", Messages.value("radius", plugin.game().config().arena().radius()));
+                    plugin.game().places().set(PlaceManager.ARENA, context.getSource().getLocation().toBlockLocation().add(0.5, 0, 0.5));
+                    return sendReply(context, "command.arena-set", MessageManager.asTag("radius", plugin.game().config().arena().radius()));
                 }))
                 .then(Commands.literal("start").executes(context -> {
-                    Location arena = plugin.game().places().get(Places.ARENA);
+                    Location arena = plugin.game().places().get(PlaceManager.ARENA);
                     if (arena == null) {
-                        return reply(context, "command.arena-missing");
+                        return sendReply(context, "command.arena-missing");
                     }
                     boolean started = plugin.game().withering().start(arena);
-                    return reply(context, started ? "command.withering-started" : "command.withering-running");
+                    return sendReply(context, started ? "command.withering-started" : "command.withering-running");
                 }))
                 .then(Commands.literal("stop").executes(context -> {
                     plugin.game().withering().stop();
-                    return reply(context, "command.withering-stopped");
+                    return sendReply(context, "command.withering-stopped");
                 }))
                 .build();
     }
@@ -81,80 +81,80 @@ final class QuestsCommand {
         return source.getSender().hasPermission(ADMIN);
     }
 
-    private Command<CommandSourceStack> player(BiConsumer<SeasonQuests.Game, Player> action) {
+    private Command<CommandSourceStack> asPlayer(BiConsumer<SeasonQuests.Game, Player> action) {
         return context -> {
             if (context.getSource().getExecutor() instanceof Player player) {
                 action.accept(plugin.game(), player);
                 return Command.SINGLE_SUCCESS;
             }
-            return reply(context, "command.players-only");
+            return sendReply(context, "command.players-only");
         };
     }
 
-    private static SuggestionProvider<CommandSourceStack> options(Supplier<Collection<String>> options) {
+    private static SuggestionProvider<CommandSourceStack> suggest(Supplier<Collection<String>> options) {
         return (context, builder) -> {
             options.get().stream().filter(option -> option.startsWith(builder.getRemainingLowerCase())).forEach(builder::suggest);
             return builder.buildFuture();
         };
     }
 
-    private int reply(CommandContext<CommandSourceStack> context, String key, TagResolver... values) {
+    private int sendReply(CommandContext<CommandSourceStack> context, String key, TagResolver... values) {
         plugin.game().messages().send(context.getSource().getSender(), key, values);
         return Command.SINGLE_SUCCESS;
     }
 
     private static void toggleTracker(SeasonQuests.Game game, Player player) {
-        Journal journal = game.journals().of(player);
+        QuestJournal journal = game.journals().getJournal(player);
         if (journal != null) {
             journal.toggleTracked();
-            game.messages().send(player, journal.tracked() ? "command.tracker-on" : "command.tracker-off");
+            game.messages().send(player, journal.isTracked() ? "command.tracker-on" : "command.tracker-off");
         }
     }
 
     private int placeNpc(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "npc");
         if (!plugin.game().config().npcs().containsKey(id)) {
-            return reply(context, "command.unknown", Messages.value("id", id));
+            return sendReply(context, "command.unknown", MessageManager.asTag("id", id));
         }
-        plugin.game().places().set(Places.npc(id), context.getSource().getLocation());
+        plugin.game().places().set(PlaceManager.npcKey(id), context.getSource().getLocation());
         plugin.game().npcs().removeNow(id);
-        return reply(context, "command.npc-placed", Messages.value("npc", id));
+        return sendReply(context, "command.npc-placed", MessageManager.asTag("npc", id));
     }
 
     private int removeNpc(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "npc");
         plugin.game().npcs().removeNow(id);
-        boolean removed = plugin.game().places().remove(Places.npc(id));
-        return reply(context, removed ? "command.npc-removed" : "command.unknown", Messages.value("npc", id), Messages.value("id", id));
+        boolean removed = plugin.game().places().remove(PlaceManager.npcKey(id));
+        return sendReply(context, removed ? "command.npc-removed" : "command.unknown", MessageManager.asTag("npc", id), MessageManager.asTag("id", id));
     }
 
     /** Every place that a quest wants the player to reach. */
     private List<String> placeNames() {
-        return plugin.game().config().book().all().stream().flatMap(quest -> quest.objectives().stream())
-                .filter(objective -> objective.type() == Objective.Type.REACH).map(Objective::target).distinct().toList();
+        return plugin.game().config().book().getAll().stream().flatMap(quest -> quest.objectives().stream())
+                .filter(objective -> objective.type() == QuestObjective.Type.REACH).map(QuestObjective::target).distinct().toList();
     }
 
     private int setPlace(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "place");
         if (!placeNames().contains(name)) {
-            return reply(context, "command.unknown", Messages.value("id", name));
+            return sendReply(context, "command.unknown", MessageManager.asTag("id", name));
         }
-        plugin.game().places().set(Places.quest(name), context.getSource().getLocation());
-        return reply(context, "command.place-set", Messages.value("place", name));
+        plugin.game().places().set(PlaceManager.questKey(name), context.getSource().getLocation());
+        return sendReply(context, "command.place-set", MessageManager.asTag("place", name));
     }
 
     private int givePetals(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         int amount = IntegerArgumentType.getInteger(context, "amount");
         for (Player player : context.getArgument("players", PlayerSelectorArgumentResolver.class).resolve(context.getSource())) {
-            plugin.game().journals().reward(player, amount, 0, "command");
+            plugin.game().journals().giveReward(player, amount, 0, "command");
         }
-        return reply(context, "command.petals-given", Messages.value("amount", amount));
+        return sendReply(context, "command.petals-given", MessageManager.asTag("amount", amount));
     }
 
     private int reload(CommandContext<CommandSourceStack> context) {
         String problems = plugin.reload();
         return problems == null
-                ? reply(context, "command.reloaded")
-                : reply(context, "command.reload-failed", Messages.value("problems", problems));
+                ? sendReply(context, "command.reloaded")
+                : sendReply(context, "command.reload-failed", MessageManager.asTag("problems", problems));
     }
 }

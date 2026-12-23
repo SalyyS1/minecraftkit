@@ -8,6 +8,7 @@ Colours that may be see-through (glow, clouds) take a percentage: "#ffcf8a 75%".
     haze        blocks until the fog is solid       near         blocks where the fog begins (below 0: mist at the feet)
     light       colour of daylight and moonlight    bright       its strength, 0 to 1
     stars       0 to 1                              cloud_height block height of the clouds
+    lamps       colour of torches and lanterns      dark         what is left where no light reaches; both only since 26.1
     particles   {hour: [[name, chance], ...]}       weather      {hour: "clear" | "rain" | "thunder"}
     music, sound   sound event names                moon         name of a drawn moon in sky_art.MOONS
     grass, leaves, dry_leaves, water, water_fog     only for areas: a biome cannot change them over the day
@@ -30,6 +31,7 @@ MOODS = {
         "near": "04 -10, 07 -12, 10 0, 18 0, 23 -6",
         "light": "04 #86a4d8, 05:40 #ffe3bd, 08 #fff8e2, 12 #ffffff, 16:30 #fff1cf, 18 #ffd3a0, 19:30 #8fa6d6",
         "bright": "04 0.30, 05:40 0.62, 07:30 0.95, 12 1, 17 0.95, 18:30 0.6, 20 0.30",
+        "lamps": "04 #ffd894, 07 #ffecc0, 18 #ffd488", "dark": "04 #0a141c, 08 #0a0f0d, 19 #0a151a",
         "stars": "04 0.45, 05:10 0.1, 05:40 0, 18:30 0, 20 0.45",
         "particles": {"18:20": [["firefly", 0.0016]], "05": []},
         "music": "music.overworld.meadow", "moon": "jade",
@@ -49,6 +51,7 @@ MOODS = {
         "near": "04 -4, 10 0, 13:10 90, 16:50 90, 17:30 0",
         "light": "04 #7f97c8, 06 #ffe9cc, 10 #fdfff0, 13 #dfeae6, 17 #e6e6dc, 18:10 #ffc79c, 19:40 #8394c8",
         "bright": "04 0.27, 06 0.7, 09 1, 13 0.9, 17 0.85, 18:20 0.68, 20 0.27",
+        "lamps": "04 #ffd08a, 09 #ffe4b0, 13:10 #f4ffd8, 17:20 #ffc884", "dark": "04 #0a121a, 13:10 #0e1412, 21 #0a121a",
         "stars": "04 0.25, 05:20 0, 19 0, 21 0.35",
         "particles": {"13": [], "17": [["falling_water", 0.0012]], "19": [["firefly", 0.0022]], "04": []},
         "weather": {"13": "rain", "17": "clear"},
@@ -67,6 +70,7 @@ MOODS = {
         "haze": "04 240, 08 520, 14 560, 18 380, 21 230",
         "light": "04 #c07a8c, 06 #ffc49a, 10 #fff0d8, 14 #ffe6c0, 17 #ffb880, 18:20 #ff8a64, 19:40 #c4708a",
         "bright": "04 0.30, 06 0.7, 10 1, 15 0.96, 17:30 0.8, 18:40 0.55, 20:30 0.32",
+        "lamps": "04 #ff9450, 09 #ffc888, 16 #ffb070, 18:20 #ff8440", "dark": "04 #1c0a12, 10 #100a0a, 18:20 #240e14",
         "stars": "04 0.3, 05:20 0, 19 0, 21 0.35",
         "particles": {"17": [["ash", 0.006]], "19": [["ash", 0.01], ["crimson_spore", 0.002]], "05:30": []},
         "music": "music.overworld.badlands", "sound": {"18": "ambient.crimson_forest.loop", "05:30": ""}, "moon": "blood",
@@ -85,6 +89,7 @@ MOODS = {
         "haze": "00 420, 08 320, 11 460, 16 360, 20 420",
         "light": "00 #7fc4d8, 03 #93a0e8, 07 #a9c0ec, 10 #f2f8ff, 14 #fff4ee, 16 #ffc8c4, 17:30 #8fa6dc, 19:30 #86d8c4, 21:20 #a49cec, 22:20 #82dcc0",
         "bright": "00 0.40, 06 0.34, 08 0.66, 10 0.95, 14 0.92, 16 0.6, 17:30 0.38, 22:20 0.46",
+        "lamps": "00 #ffc878, 12 #ffe0b0, 17 #ffc878", "dark": "00 #0a1c2a, 12 #0a0e16, 17:20 #0c1a2e",
         "stars": "00 0.9, 06 0.75, 07:40 0.12, 08:40 0, 15:20 0, 16:40 0.3, 18 0.8, 22 0.9",
         "particles": {"00": [["snowflake", 0.003]], "09": [["snowflake", 0.0012]], "16": [["snowflake", 0.003]]},
         "music": "music.overworld.snowy_slopes", "moon": "ice_crescent",
@@ -102,6 +107,7 @@ MOODS = {
         "haze": "00 480, 06 360, 10 760, 17 560, 20 480",
         "light": "00 #b8b0f0, 04:30 #a8a8ec, 06 #ffe0b8, 09 #fffaf0, 16 #ffeccc, 17:50 #ffc490, 19 #d8b4d8, 20:30 #c4b8f4",
         "bright": "00 0.46, 04:30 0.36, 06 0.7, 09 1, 16 0.96, 18 0.66, 19:30 0.45, 21 0.48",
+        "lamps": "00 #ffa83c, 08 #ffd894, 18:40 #ffa234, 20:30 #ffaa3e", "dark": "00 #14122e, 09 #0a0a0c, 18:40 #1a1230",
         "stars": "00 0.55, 05 0.2, 05:45 0, 18:20 0, 19:30 0.45, 21 0.55",
         "particles": {"18:30": [["firefly", 0.0018], ["wax_on", 0.0004]], "05": []},
         "music": "music.overworld.cherry_grove", "moon": "festival",
@@ -121,6 +127,7 @@ MOODS = {
         "near": "04 0, 12 0, 12:50 140, 19:40 120, 20:20 0",
         "light": "04 #8090b0, 06 #eee4b8, 09 #fbf8d8, 11:30 #dfe8b8, 12:50 #f4f6ff, 17:50 #e6e6f8, 18:30 #b8c0d4, 20:30 #8494b8",
         "bright": "04 0.24, 06 0.6, 09 0.9, 11:30 0.72, 12:50 1, 17:50 0.92, 18:20 0.68, 19:40 0.48, 20:30 0.26",
+        "lamps": "04 #ffe0a4, 12:50 #e2f2ff, 18 #eef4ff, 20:30 #ffdc9c", "dark": "04 #0a1014, 12:50 #10161c, 20:30 #0a1014",
         "stars": "04 0.1, 05 0, 21 0, 23 0.12",
         "particles": {"09": [["white_ash", 0.003]], "12": [], "20": [["falling_water", 0.0012]], "23": []},
         "weather": {"12:30": "thunder", "18": "rain", "20": "clear"},
@@ -141,6 +148,7 @@ MOODS = {
         "near": "04 -4",
         "light": "04 #9c9aa8, 07 #e8ccac, 12 #f2e2c8, 16 #e8c09c, 18 #c89484, 20 #9890a0",
         "bright": "04 0.24, 07 0.55, 12 0.78, 16 0.66, 18 0.42, 20 0.24",
+        "lamps": "00 #ffb878", "dark": "04 #0c0a0c, 12 #1a120c, 19 #0e0a0c",
         "stars": "04 0.8, 07 0.35, 12 0.2, 16 0.32, 19 0.8",
         "particles": {"00": [["white_ash", 0.005], ["ash", 0.004]]},
         "music": "music.nether.basalt_deltas", "sound": {"00": "ambient.soul_sand_valley.loop"}, "moon": "broken",
@@ -160,6 +168,7 @@ MOODS = {
         "near": "04 -8",
         "light": "04 #5aa8d8, 06 #84d8e0, 09 #a8fff0, 09:40 #98f0f0, 10:20 #b4fff0, 11 #9cf4f0, 11:50 #b8fff4, 12:40 #9cf0f0, 13:30 #b0fff0, 14:20 #98ecf0, 16 #90e0ec, 18:30 #6cb8dc, 20 #5aa8d8",
         "bright": "04 0.34, 06 0.5, 09 0.8, 09:40 0.7, 10:20 0.84, 11 0.74, 11:50 0.88, 12:40 0.75, 13:30 0.84, 14:20 0.72, 16 0.7, 18:30 0.48, 20 0.34",
+        "lamps": "00 #8cf4ff", "dark": "04 #04202e, 11 #0a3038, 20 #04202e",
         "stars": "04 0",
         "particles": {"00": [["bubble_pop", 0.0012], ["glow_squid_ink", 0.00012], ["underwater", 0.006]]},
         "music": "music.under_water", "sound": {"00": "ambient.underwater.loop"}, "moon": "ripple",

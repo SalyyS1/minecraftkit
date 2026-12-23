@@ -24,8 +24,9 @@ def people(project: Project) -> dict[str, dict]:
     for name, page in spec.get("pages", {}).items():
         portrait = next((e.get("character") for e in page.get("elements", []) if e.get("type") == "portrait"), None)
         who = page.get("npc") or (project.text(page.get("title", "")) if portrait and name.split("/")[0] in ("talk", "npc") else None)
-        if who and who not in out:
-            out[who] = {"page": name, "character": spec.get("characters", {}).get(portrait, portrait) if isinstance(portrait, str) else portrait or {}}
+        for person, look in (who if isinstance(who, dict) else {who: portrait}).items():      # {"Rosa": "seller", "Finn": "helper"}: two people open the same page
+            if person and person not in out:
+                out[person] = {"page": name, "character": spec.get("characters", {}).get(look, {} if isinstance(who, dict) else look) if isinstance(look, str) else look or {}}
     return out
 
 
@@ -180,7 +181,7 @@ def dress(project: Project, m) -> list[str]:
         if "mainhand" in tags.get("equipment", {}):
             gear["mainhand"] = tags["equipment"]["mainhand"]
         m.entities[i] = (x, y, z, yaw, kind, {**tags, "equipment": gear})
-        boxes.append((x, y, z, 0, "interaction", {"width": Float(1.3), "height": Float(2.1), "response": Byte(1), "Tags": [f"{project.ns}_npc_{slug(name)}"]}))
+        boxes.append((x, y, z, yaw, "interaction", {"width": Float(1.3), "height": Float(2.1), "response": Byte(1), "Tags": [f"{project.ns}_npc_{slug(name)}"]}))
         found.append(name)
     m.entities += boxes
     return found
@@ -194,7 +195,26 @@ def stand(project: Project, name: str) -> list[str]:
             "profile": {"texture": f"minecraft:entity/player/{SKIN}", "model": SKIN.split("/")[0]}, "equipment": {"head": piece("helmet", "head"), "chest": piece("chestplate", "chest"), "feet": piece("boots", "feet")}}
     return [f"# Puts {name} where you stand, looking where you look. Once more moves the figure; {ns}:npc/{key}/remove takes it away.", f"function {ns}:npc/{key}/remove", f"summon minecraft:mannequin ~ ~ ~ {json.dumps(data, ensure_ascii=False)}",
             f"execute as @n[type=minecraft:mannequin,tag={ns}_new] run rotate @s ~ 0", f"tag @e[type=minecraft:mannequin,tag={ns}_new] remove {ns}_new",
-            f'summon minecraft:interaction ~ ~ ~ {{width:1.3f,height:2.1f,response:1b,Tags:["{ns}_here_{key}","{ns}_npc_{key}"]}}']
+            f'summon minecraft:interaction ~ ~ ~ {{width:1.3f,height:2.1f,response:1b,Tags:["{ns}_here_{key}","{ns}_npc_{key}"]}}', f"execute as @n[type=minecraft:interaction,tag={ns}_here_{key}] run rotate @s ~ 0"]
+
+
+# What a figure says when somebody hits it.
+COMPLAINTS = {"figure.ouch": {"en": "Ow! What was that for?", "vi": "Ui da! Sao lại đánh tôi?"}, "figure.easy": {"en": "Easy! If you want to talk, right-click me.", "vi": "Từ từ nào! Muốn nói chuyện thì bấm chuột phải vào tôi."},
+              "figure.noted": {"en": "I will remember that face.", "vi": "Tôi nhớ mặt bạn rồi đấy."}}
+
+
+def hit_files(project: Project, name: str) -> dict[str, bytes]:
+    """A figure cannot be hurt, but it notices: it turns round, complains, and looks ahead again after three seconds. Until then it does not listen."""
+    ns, key = project.ns, slug(name)
+    box = f"type=minecraft:interaction,tag={ns}_npc_{key}"
+    entity = {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"type": "minecraft:interaction", "nbt": f'{{Tags:["{ns}_npc_{key}"]}}'}}
+    rule = {"criteria": {"hit": {"trigger": "minecraft:player_hurt_entity", "conditions": {"entity": [entity]}}}, "rewards": {"function": f"{ns}:npc/{key}/hit"}}
+    said = [json.dumps([{"text": f"{name}: ", "color": "gold"}, {"translate": f"{ns}.{word}", "fallback": texts["en"], "color": "white"}], ensure_ascii=True, separators=(",", ":")) for word, texts in COMPLAINTS.items()]
+    lines = [f"# {name} was hit.", f"execute at @n[{box},distance=..10] run rotate @n[type=minecraft:mannequin,distance=..1] facing entity @s eyes", f"execute at @n[{box},distance=..10] run particle minecraft:angry_villager ~ ~1.9 ~ 0.3 0.2 0.3 0 3",
+             f"execute at @n[{box},distance=..10] run playsound minecraft:entity.villager.no neutral @a[distance=..16] ~ ~1.6 ~ 1 1.1", f"execute store result score #word {ns}.figure run random value 1..{len(said)}",
+             *(f"execute if score #word {ns}.figure matches {i} run tellraw @s {text}" for i, text in enumerate(said, 1)), f"schedule function {ns}:npc/{key}/calm 3s"]
+    calm = [f"# {name} looks ahead again and notices the next hit.", f"execute as @e[{box}] at @s run rotate @n[type=minecraft:mannequin,distance=..1] ~ 0", f"advancement revoke @a only {ns}:npc/{key}/hit"]
+    return {f"data/{ns}/advancement/npc/{key}/hit.json": (json.dumps(rule, indent=1) + "\n").encode(), f"data/{ns}/function/npc/{key}/hit.mcfunction": ("\n".join(lines) + "\n").encode(), f"data/{ns}/function/npc/{key}/calm.mcfunction": ("\n".join(calm) + "\n").encode()}
 
 
 def click_files(project: Project, names: list[str], greet: dict[str, list[str]] | None = None) -> dict[str, bytes]:
@@ -211,4 +231,5 @@ def click_files(project: Project, names: list[str], greet: dict[str, list[str]] 
         out[f"data/{ns}/advancement/npc/{key}.json"] = (json.dumps(rule, indent=1) + "\n").encode()
         lines = [f"# {name} was clicked.", f"advancement revoke @s only {ns}:npc/{key}", *((greet or {}).get(name, [])), f'function {ns}:ui/open {{page:"{known[name]["page"]}"}}']
         out[f"data/{ns}/function/npc/{key}.mcfunction"] = ("\n".join(lines) + "\n").encode()
+        out.update(hit_files(project, name))
     return out

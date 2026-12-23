@@ -1,4 +1,5 @@
-"""The adventurer who dies in the kill effects: one figure for all of them. Import it: from victim import add_victim."""
+"""The adventurer who dies in the kill effects: one figure for all of them. Import it: from victim import add_victim.
+fit_victim(M) before M.save takes away the joints that the effect does not use."""
 import math
 import sys
 from pathlib import Path
@@ -118,8 +119,8 @@ def flat(ramp_, i, seed="f"):
 
 
 # ---------------------------------------------------------------- rig
-BONES = ("victim", "v_body", "v_chest", "v_head", "v_right_arm", "v_right_forearm", "v_left_arm", "v_left_forearm",
-         "v_right_leg", "v_right_shin", "v_left_leg", "v_left_shin", "v_scarf")
+BONES = ("victim", "victim_body", "victim_chest", "victim_head", "victim_scarf", "victim_left_arm", "victim_left_forearm", "victim_right_arm",
+         "victim_right_forearm", "victim_left_leg", "victim_left_shin", "victim_right_leg", "victim_right_shin")
 
 
 def add_victim(M, parent=None):
@@ -129,32 +130,44 @@ def add_victim(M, parent=None):
     position, the yaw and the size of `victim` count, so tell the story with those three and use the limbs as a bonus.
     """
     M.bone("victim", (0, 0, 0), parent)
-    M.bone("v_body", (0, 12, 0), "victim")
-    M.bone("v_chest", (0, 16, 0), "v_body")
-    M.bone("v_head", (0, 24, 0), "v_chest")
-    M.cube("v_body", "v_pelvis", (-4, 12, -2), (4, 16, 2), torso, skip=("up",))
-    M.cube("v_chest", "v_ribs", (-4, 16, -2), (4, 24, 2), torso, skip=("down",))
-    M.cube("v_head", "v_skull", (-4, 24, -4), (4, 32, 4), head)
-    M.cube("v_head", "v_hair_top", (-4.5, 28, -4.5), (4.5, 32.5, 4.5), fringe(28.8), skip=("down",))
-    M.cube("v_head", "v_hair_back", (-4.5, 24.5, 1), (4.5, 28, 4.5), fringe(24.4), skip=("up", "north"))
+    M.bone("victim_body", (0, 12, 0), "victim")
+    M.bone("victim_chest", (0, 16, 0), "victim_body")
+    M.bone("victim_head", (0, 24, 0), "victim_chest")
+    M.cube("victim_body", "victim_pelvis", (-4, 12, -2), (4, 16, 2), torso, skip=("up",))
+    M.cube("victim_chest", "victim_ribs", (-4, 16, -2), (4, 24, 2), torso, skip=("down",))
+    M.cube("victim_head", "victim_skull", (-4, 24, -4), (4, 32, 4), head)
+    M.cube("victim_head", "victim_hair_top", (-4.5, 28, -4.5), (4.5, 32.5, 4.5), fringe(28.8), skip=("down",))
+    M.cube("victim_head", "victim_hair_back", (-4.5, 24.5, 1), (4.5, 28, 4.5), fringe(24.4), skip=("up", "north"))
     tuft = lambda f, p, u, v, w, hh: CLEAR if v > hh * (.35 + .65 * h("tf", u // 2)) else hair(f, p)
-    M.cube("v_head", "v_hair_tail", (-3.5, 21.5, 4.4), (3.5, 25.5, 4.4), tuft)
-    M.cube("v_chest", "v_scarf_collar", (-3.2, 22.8, -2.8), (3.2, 25, 2.8), flat(SCARF, 2.2, "sc"))
-    M.bone("v_scarf", (2, 23.5, 2.6), "v_chest")
+    M.cube("victim_head", "victim_hair_tail", (-3.5, 21.5, 4.4), (3.5, 25.5, 4.4), tuft)
+    M.cube("victim_chest", "victim_scarf_collar", (-3.2, 22.8, -2.8), (3.2, 25, 2.8), flat(SCARF, 2.2, "sc"))
+    M.bone("victim_scarf", (2, 23.5, 2.6), "victim_chest")
     cloth = lambda f, p, u, v, w, hh: CLEAR if v > hh * (.7 + .3 * h("torn", u // 2)) else pick(SCARF, 1 if p[1] % 3 < .5 else 2 + (math.floor(p[0] * 2) % 3 == 0))
-    M.cube("v_scarf", "v_scarf_tail", (.5, 11, 2.7), (3.5, 24, 2.7), cloth)
+    M.cube("victim_scarf", "victim_scarf_tail", (.5, 11, 2.7), (3.5, 24, 2.7), cloth)
     for side, sx in (("right", 1), ("left", -1)):
         def X(a, b):
             return sorted((sx * a, sx * b))
         (a0, a1), (l0, l1) = X(4, 8), X(0, 4)
-        M.bone(f"v_{side}_arm", (sx * 5, 22, 0), "v_chest")
-        M.bone(f"v_{side}_forearm", (sx * 6, 18, 0), f"v_{side}_arm")
-        M.bone(f"v_{side}_leg", (sx * 2, 12, 0), "v_body")
-        M.bone(f"v_{side}_shin", (sx * 2, 6, 0), f"v_{side}_leg")
-        M.cube(f"v_{side}_arm", "v_upper_arm", (a0, 18, -2), (a1, 24, 2), arm)
-        M.cube(f"v_{side}_forearm", "v_forearm", (a0, 12, -2), (a1, 18, 2), arm)
-        M.cube(f"v_{side}_leg", "v_thigh", (l0, 6, -2), (l1, 12, 2), leg)
-        M.cube(f"v_{side}_shin", "v_shin", (l0, 0, -2), (l1, 6, 2), leg)
-        M.cube(f"v_{side}_shin", "v_cuff", (l0 - .4, 4.5, -2.4), (l1 + .4, 6, 2.4), flat(BOOT, 2.8))
+        M.bone(f"victim_{side}_arm", (sx * 5, 22, 0), "victim_chest")
+        M.bone(f"victim_{side}_forearm", (sx * 6, 18, 0), f"victim_{side}_arm")
+        M.bone(f"victim_{side}_leg", (sx * 2, 12, 0), "victim_body")
+        M.bone(f"victim_{side}_shin", (sx * 2, 6, 0), f"victim_{side}_leg")
+        M.cube(f"victim_{side}_arm", "victim_upper_arm", (a0, 18, -2), (a1, 24, 2), arm)
+        M.cube(f"victim_{side}_forearm", "victim_forearm", (a0, 12, -2), (a1, 18, 2), arm)
+        M.cube(f"victim_{side}_leg", "victim_thigh", (l0, 6, -2), (l1, 12, 2), leg)
+        M.cube(f"victim_{side}_shin", "victim_shin", (l0, 0, -2), (l1, 6, 2), leg)
+        M.cube(f"victim_{side}_shin", "victim_cuff", (l0 - .4, 4.5, -2.4), (l1 + .4, 6, 2.4), flat(BOOT, 2.8))
         if side == "left":                                              # one shoulder guard breaks the symmetry
-            M.cube("v_left_arm", "v_pauldron", (-9, 21.5, -2.6), (-4.2, 24.8, 2.6), lambda f, p, *_: pick(GOLD, 2.6) if p[1] < 22 else tone(BOOT, 2.2, f, p, "pd"))
+            M.cube("victim_left_arm", "victim_pauldron", (-9, 21.5, -2.6), (-4.2, 24.8, 2.6), lambda f, p, *_: pick(GOLD, 2.6) if p[1] < 22 else tone(BOOT, 2.2, f, p, "pd"))
+
+
+def fit_victim(M):
+    """After the last clip: the figure keeps only the joints that this effect bends, everything else becomes one piece with the part
+    that carries it. The parts lose their "victim_" where no other part of the model has the short name."""
+    M.join_still("victim")
+    short = {n: n.removeprefix("victim_") for n in M.bones if n.startswith("victim_")}
+    M.rename({n: s for n, s in short.items() if s not in M.bones})
+    figure = M.bones["victim"]
+    if figure in M.roots:                                               # the effect itself comes first, its stand-in second
+        M.roots.remove(figure)
+        M.roots.insert(1, figure)

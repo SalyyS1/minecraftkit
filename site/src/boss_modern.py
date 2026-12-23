@@ -6,7 +6,7 @@ Run `python3 -B boss_modern.py`; it writes ../models/boss_modern.bbmodel. Units:
 import math
 import os
 
-from bossb_craft import CLEAR, HERE, Craft, Limb, Motion, Spring, ankle, h, pick, ramp
+from bossb_craft import CLEAR, HERE, Craft, Limb, Motion, Spring, ankle, arrange, fight, h, pick, ramp
 
 BLOCKOUT = bool(os.environ.get("BLOCKOUT"))     # one flat colour, to judge the silhouette
 m = Craft("boss_modern", density=2)
@@ -484,6 +484,16 @@ for name, y, colours in (("red", 83, L_RED), ("amber", 73, L_AMB), ("green", 63,
     m.cube(f"lamp_{name}", f"lamp_{name}_glow", (-4.2, y - 4.2, HZ - 5.12), (4.2, y + 4.2, HZ - 5.12), disc((0, y), 4.2, bulb), glow=True, skip=("south",))
 
 
+# In the second form the screen and the lens rest on red. alarm lies on the red lens, go on the green one, for the lorry.
+for name, y, colours in (("alarm", 83, L_RED), ("go", 63, L_GRN)):
+    m.bone(f"{name}_light", (0, y, HZ - 5), "h_head")
+
+    def bulb(d, turn, c=colours):
+        ring = int(d * 9)
+        return pick(c, 4 if d < .3 else 3 if d < .55 else 2.2 if ring % 2 else 1.4)
+    m.cube(f"{name}_light", name, (-4.2, y - 4.2, HZ - 5.12), (4.2, y + 4.2, HZ - 5.12), disc((0, y), 4.2, bulb), glow=True, skip=("south",))
+
+
 # ---------------------------------------------------------------- heat: glowing seams that open in the second phase
 def cracks(seed, dense=1.0):
     """Branching molten cracks; everything else is cut away."""
@@ -596,6 +606,10 @@ for side in ("r", "l"):
     m.bone(f"fx_pipe_{side}", (sx, 82, 20), f"pipe_{side}")
     for turn in (45, -45):
         m.cube(f"fx_pipe_{side}", "pipe_glow", (sx - 5, 81, 20), (sx + 5, 97, 20), flames(side + str(turn)), rot=("y", turn), origin=(sx, 82, 20), glow=True)
+m.bone("fx_exhaust", (0, 82, 20), "chest")            # one puff out of both pipes when he arrives
+for sx in (12, -12):
+    for turn in (45, -45):
+        m.cube("fx_exhaust", "pipe_glow", (sx - 5, 81, 20), (sx + 5, 97, 20), flames(("r" if sx > 0 else "l") + str(turn)), rot=("y", turn), origin=(sx, 82, 20), glow=True)
 for i, (x, z) in enumerate(((-15, 4), (15, 4), (-9.5, 25), (9.5, 25))):
     y = 63 if z < 9 else 50
     m.bone(f"fx_jet_{i}", (x, y, z), f"cone_{i}")
@@ -659,7 +673,7 @@ SPRINGS = [Spring("h_head", (0, -1, 0), 24, stiff=46, damp=4.6, limit=34, gravit
            Spring("pipe_r", (0, 1, 0), 18, stiff=220, damp=11, limit=9), Spring("pipe_l", (0, 1, 0), 18, stiff=220, damp=11, limit=9),
            Spring("plate_r", (0, -1, 0), 14, stiff=130, damp=8, limit=14)]
 SPRINGS += [Spring(c, (0, 1, 0), 8, stiff=260, damp=9, limit=16) for c in RACK]
-HIDDEN = [b for b in m.bones if b.startswith(("fx_", "face_", "lamp_", "heat_"))]
+HIDDEN = [b for b in m.bones if b.startswith(("fx_", "face_", "lamp_")) or b.endswith("_light")]
 mo = Motion(m, LIMBS, hidden=HIDDEN, aims={"h_head": (0, 0, -1), "hand_r": (0, -1, 0)},
             floors=[("arm_l", "fore_l", ["fore_l", "fist_l"]), ("arm_r", "fore_r", ["hand_r"])])
 # The magnet hangs level from its arm like a load on a crane, unless a clip aims it.
@@ -677,12 +691,14 @@ def S(bone, x=0, y=0, z=0):
 
 
 def lamp(t, *on):
-    """Lit lamps and the face on the sign switch hard, like the real thing."""
-    return (t, {f"lamp_{n}@s": 1 if n in on else 0 for n in LAMPS}, "hold")
+    """Lit lamps and the face on the sign switch hard, like the real thing. Wherever green burns, alarm burns too: a server
+    shows green until the second form and alarm from then on."""
+    return (t, {**{f"lamp_{n}@s": 1 if n in on else 0 for n in LAMPS}, "alarm_light@s": 1 if "green" in on else 0, "go_light@s": 1 if "go" in on else 0}, "hold")
 
 
 def face(t, name):
-    return (t, {f"face_{n}@s": 1 if n == name else 0 for n in SCREEN}, "hold")
+    """In the same way the furnace takes the place of the calm and the angry face."""
+    return (t, {f"face_{n}@s": 1 if n == name or n == "hot" and name in ("calm", "angry") else 0 for n in SCREEN}, "hold")
 
 
 def show(bone, t0, t1, a=1, b=1, ease="lin"):
@@ -733,57 +749,56 @@ def flicker(bone, base, amp, rate, seed):
 
 FIRE = {**flicker("fx_pipe_r", .62, .1, 5, 0), **flicker("fx_pipe_l", .62, .1, 5, 2)}
 PHASE1 = {"lamp_green@s": 1, "face_calm@s": 1}
-FIGHT = {"lamp_green@s": 1, "face_angry@s": 1}
-PHASE2 = {"lamp_red@s": 1, "face_hot@s": 1, **HOT, **FIRE}
+FIGHT = {"lamp_green@s": 1, "alarm_light@s": 1, "face_angry@s": 1, "face_hot@s": 1, **FIRE}
+PHASE2 = {"lamp_red@s": 1, "face_hot@s": 1, **FIRE}
 
 
-def both(name, length, keys, layer=None, second=None, extra=None, **kw):
-    """Skills are written twice: `name`, and `name`2 with the look of the second phase."""
-    if not second:
-        mo.clip(name, length, keys, layer=layer, always={**FIGHT, **(extra or {})}, **kw)
-    heated = {**HOT, **FIRE, "lamp_red@s": 1, "face_hot@s": 1, **(extra or {})}
-    late = []
-    for t, pose, *e in keys:                    # the calm faces are replaced by the furnace, the warnings stay
-        pose = dict(pose)
-        if pose.get("face_angry@s") == 1 or pose.get("face_calm@s") == 1:
-            pose.update({"face_angry@s": 0, "face_calm@s": 0, "face_hot@s": 1})
-        if pose.get("lamp_green@s") == 1 and not second:
-            pose.update({"lamp_green@s": 0, "lamp_red@s": 1})
-        late.append((t, pose, *e))
-    mo.clip(name if second else name + "2", length, late, layer=layer, always=heated, **kw)
+def skill(name, length, keys, layer=None, second=False, extra=None, **kw):
+    """One clip for both forms, the server switches screen, lens and glow. second: only the overheated one has it, so red and
+    furnace are its rest."""
+    if second:
+        for _, pose, *_ in keys:
+            if pose.get("alarm_light@s"):
+                pose.update({"lamp_green@s": 0, "alarm_light@s": 0, "lamp_red@s": 1})
+    mo.clip(name, length, keys, layer=layer, always={**(PHASE2 if second else FIGHT), **(extra or {})}, **kw)
 
 
 # ================================================================ clips
 IDLE = 4.0
 mo.clip("idle", IDLE, [], "loop", layer=add(breath(IDLE), engine(5, .12)), always=PHASE1)
-mo.clip("idle2", 2.0, [], "loop", layer=add(breath(2.0, 1, 1.5), engine(5, .3)),
+mo.clip("idle_hot", 2.0, [], "loop", layer=add(breath(2.0, 1, 1.5), engine(5, .3)),
         always={**PHASE2, "chest": S("chest", -8), "hips@p": (0, -2, 0)})
 
 STRIDE, STEP, DUTY = 28, 1.6, .62          # units on the floor per step; the clip is made for 28 / (1.6 * .62) = 28.2 units/s
 
 
-def walker(side, offset, x, turn):
+HASTY = 1.4                                # overheated it takes shorter, quicker steps at the same speed
+
+
+def walker(side, offset, x, turn, beat=STEP):
+    far = STRIDE * beat / STEP
+
     def pitch(t):
-        k = (t / STEP + offset) % 1
+        k = (t / beat + offset) % 1
         q = (k - DUTY) / (1 - DUTY)
         return 0 if k < DUTY - .1 else -26 * (k - DUTY + .1) / .1 if k < DUTY else -26 + 40 * min(1, q * 1.4) if q < .72 else 14 * (1 - (q - .72) / .28)
 
     def spot(t):
-        k = (t / STEP + offset) % 1
+        k = (t / beat + offset) % 1
         floor = ankle(pitch(t), 17, 9, 4)
         if k < DUTY:
-            return (x, floor, -STRIDE / 2 + STRIDE * k / DUTY + 4)
+            return (x, floor, -far / 2 + far * k / DUTY + 4)
         q = (k - DUTY) / (1 - DUTY)
-        return (x, floor + 7 * sin(pi * q), STRIDE / 2 - STRIDE * q * q * (3 - 2 * q) + 4)
+        return (x, floor + 7 * sin(pi * q), far / 2 - far * q * q * (3 - 2 * q) + 4)
 
     def tilt(t):
         return (pitch(t), turn, 0)
     return {f"foot_{side}_at": spot, f"foot_{side}": tilt}
 
 
-def stomp(big=1.0):
+def stomp(big=1.0, beat=STEP):
     def layer(t):
-        k = 2 * pi * t / STEP
+        k = 2 * pi * t / beat
         drop = abs(sin(k + .35)) ** .7
         return {"hips@p": (3 * sin(k + .3), -3.4 + 3.2 * drop, 0), "hips": (0, 7 * cos(k), 3 * sin(k + .3)), "body": (0, -5 * cos(k), -2 * sin(k + .3)),
                 "chest": (-3 + 2.4 * cos(2 * k) * big, -9 * cos(k - .2), -3 * sin(k + .2)), "arm_r": (17 * cos(k - .25), 0, 3), "fore_r": (8 * cos(k - .7), 0, 0),
@@ -793,7 +808,7 @@ def stomp(big=1.0):
 
 WALK = {**walker("r", 0, 13, -6), **walker("l", .5, -13, 6)}
 mo.clip("walk", STEP, [], "loop", layer=add(stomp(), engine(5, .15)), always={**FIGHT, **WALK})
-mo.clip("walk2", STEP, [], "loop", layer=add(stomp(1.6), engine(5, .3)), always={**PHASE2, **WALK, "chest": S("chest", -9)})
+mo.clip("walk_hot", HASTY, [], "loop", layer=add(stomp(1.6, HASTY), engine(5, .3)), always={**PHASE2, **WALK, **walker("r", 0, 13, -6, HASTY), **walker("l", .5, -13, 6, HASTY), "chest": S("chest", -9)})
 
 HOME = {k: v for k, v in STANCE.items()}
 HOME["hips@p"] = (0, 0, 0)
@@ -823,7 +838,7 @@ def quake(t, x=0, z=0, size=1.6, stay=1.0, wide=1.0):
 
 # ---------------------------------------------------------------- 1. pile driver
 PX, PZ = -46, -30
-both("skill_piledriver", 2.7, [
+skill("pile_driver", 2.7, [
     lamp(.1, "amber"), face(.1, "warn"),
     (.45, {"hips@p": (3, -2, 5), "hips": (4, -14, 0), "body": (4, -8, 0), "chest": (10, -16, 4), "arm_l": (120, 0, -26), "fore_l": (62, 0, 10), "fist_l@p": (0, 6, 0), "arm_r": (-14, 0, 34), "fore_r": (34, 0, -10), "jib": S("jib", 10)}, "io5"),
     (.95, {"hips@p": (4, 1, 8), "chest": (17, -22, 6), "arm_l": (172, 0, -18), "fore_l": (46, 0, 6), "fist_l@p": (0, 10, 0), "arm_r": (-24, 0, 38), "foot_l_at": (-15, 4, 9)}, "io"),
@@ -847,7 +862,7 @@ for k in range(7):
 SCRAP = []
 for b, start, t0, stick in (("fx_tyre", (70, 6, -170), 1.05, 1.75), ("fx_lid", (-10, 2, -180), 1.3, 2.0)):
     SCRAP += [(t0, {b + "@p": start, b + "@s": 1, b: (0, 0, 0)}, "hold"), (stick, {b + "@p": (34 if b == "fx_tyre" else 24, 46, -52), b: (400, 160, 90)}, "in"), (stick + .05, {b + "@s": 0}, "hold")]
-both("skill_magnet", 3.3, [
+skill("magnet_pull", 3.3, [
     lamp(.1, "amber"), face(.1, "pull"),
     (.4, {"hips@p": (0, -3, 3), "chest": (-20, 14, 0), "arm_r": (-20, 0, 26), "fore_r": (44, 0, -8), "hand_r": (0, 0, 0), "arm_l": (10, 0, -22)}, "io"),
     (.9, {"hips@p": (0, -4, 8), "hips": (4, 10, 0), "chest": (4, 14, 0), "arm_r": (74, -8, 8), "fore_r": (14, 0, -4), "hand_r": (0, 0, 0), "hand_r@aim": (14, 30, -200), "hand_r@aimw": 1, "arm_l": (-24, 0, -34), "fore_l": (40, 0, 6),
@@ -879,7 +894,7 @@ def beam_size(t):
     return (max(size, .01), max(size, .01), math.dist((x, y, z), (0, 82, -34)) / 96)
 
 
-both("skill_redlight", 3.2, [
+skill("laser", 3.2, [
     lamp(.1, "amber"), face(.1, "warn"),
     (.5, {"hips@p": (0, -5, 5), "chest": (-4, 0, 0), "mast": S("mast", -26), "jib": S("jib", 20), "arm_r": (6, 0, 34), "arm_l": (10, 0, -26), "h_head@aimw": 0}, "io5"),
     lamp(.6, "red"),
@@ -903,7 +918,7 @@ for i, b in enumerate(RACK):
     CONES += [(t0 + q, {b + "@at": at, b + "@turn": turn}, "lin" if n else "hold") for n, (q, at, turn) in enumerate(path)]
     CONES += [(t0 - .12, {f"fx_jet_{i}@s": .4}, "hold"), (t0, {f"fx_jet_{i}@s": 1.1}, "lin"), (t0 + .7, {f"fx_jet_{i}@s": 1}, "lin"), (t0 + .75, {f"fx_jet_{i}@s": 0, b + "@s": 0}, "hold"),
               (t0 + .8, {b + "@free": 0}, "hold"), (2.3 + .07 * i, {b + "@s": 0}, "lin"), (2.5 + .07 * i, {b + "@s": 1}, "back")]
-both("skill_cones", 2.9, [
+skill("cone_rockets", 2.9, [
     lamp(.1, "amber"), face(.1, "warn"),
     (.5, {"hips@p": (0, -8, 2), "hips": (-10, 0, 0), "body": (-14, 0, 0), "chest": (-30, 0, 0), "mast": S("mast", 10), "arm_r": (52, 0, 40), "fore_r": (22, 0, -10), "arm_l": (56, 0, -30), "fore_l": (22, 0, 10)}, "io5"),
     (.9, {"hips@p": (0, -10, 3), "chest": (-36, 0, 0)}, "io"),
@@ -916,12 +931,12 @@ both("skill_cones", 2.9, [
 ], layer=engine(5, .2))
 
 # ---------------------------------------------------------------- 5. green light (second phase): the lorry
-both("skill_greenlight", 3.0, [
+skill("truck_ram", 3.0, [
     lamp(.1, "amber"), face(.1, "warn"),
     (.45, {"hips@p": (0, -4, 4), "chest": (-20, 18, 0), "arm_l": (24, 0, -20), "fore_l": (40, 0, 8), "arm_r": (20, 0, 36), "barrier": (86, 0, 10)}, "io5"),
     (.2, {"fx_lane@s": (.05, 1, 1)}, "hold"), (.6, {"fx_lane@s": 1}, "out3"), (1.95, {"fx_lane@s": 1}, "lin"), (2.15, {"fx_lane@s": (.02, 1, 1)}, "in"), (2.2, {"fx_lane@s": 0}, "hold"),
     (1.2, {"hips@p": (0, -6, 7), "chest": (-10, 26, 0), "arm_l": (30, 0, -24), "barrier": (92, 0, 8)}, "io"),
-    lamp(1.3, "green"), face(1.3, "go"),
+    lamp(1.3, "go"), face(1.3, "go"),
     (1.45, {"hips@p": (0, 1, -3), "chest": (-6, -14, 0), "arm_l": (150, 0, -34), "fore_l": (20, 0, 4), "barrier": (6, 0, 24), "arm_r": (86, 0, 12), "fore_r": (14, 0, 0), "hand_r": (-10, 0, 0)}, "in"),
     (1.3, {"fx_truck@p": (0, 0, 44), "fx_truck@s": (.8, .1, .3)}, "hold"), (1.45, {"fx_truck@p": (0, 0, 10), "fx_truck@s": 1}, "out"), (1.95, {"fx_truck@p": (0, 0, -215), "fx_truck@s": (1, 1, 1.15)}, "in"), (2.1, {"fx_truck@p": (0, 0, -260), "fx_truck@s": (1.3, .02, 1.4)}, "lin"), (2.15, {"fx_truck@s": 0}, "hold"),
     (2.1, {"hips@p": (0, 0, -3), "chest": (-8, -14, 0), "arm_l": (146, 0, -34), "arm_r": (84, 0, 12)}, "io"),
@@ -929,11 +944,11 @@ both("skill_greenlight", 3.0, [
 ], layer=engine(5, .3), second=True)
 
 # ---------------------------------------------------------------- 6. overheat (second phase): vents blow, then it hangs there steaming
-both("skill_overheat", 3.4, [
+skill("steam_blast", 3.4, [
     lamp(.1, "amber"), face(.1, "warn"),
     (.6, {"hips@p": (0, -9, 2), "body": (-14, 0, 0), "chest": (-34, 0, 0), "arm_r": (40, 0, -4), "fore_r": (50, 0, -10), "arm_l": (52, 0, 6), "fore_l": (44, 0, 0), "mast": S("mast", 14), "jib": S("jib", -10)}, "io5"),
     (1.2, {"hips@p": (0, -11, 2), "chest": (-40, 0, 0)}, "io"),
-    lamp(1.25, "red", "amber", "green"), face(1.25, "hot"),
+    lamp(1.25, "red", "amber", "go"), face(1.25, "hot"),
     (1.4, {"hips@p": (0, 3, 0), "body": (4, 0, 0), "chest": (22, 0, 0), "arm_r": (-10, 0, 74), "fore_r": (20, 0, 6), "arm_l": (-10, 0, -70), "fore_l": (20, 0, -6), "mast": S("mast", -20), "jib": S("jib", 30)}, "in"),
     (1.35, {"fx_heat@s": (.5, .4, .5)}, "hold"), (1.75, {"fx_heat@s": (3.6, 1.7, 3.6)}, "out"), (2.1, {"fx_heat@s": (5.4, .05, 5.4)}, "in"), (2.15, {"fx_heat@s": 0}, "hold"),
     *ring(1.4, 0, 0, 4.6, .6), *quake(1.4, 0, 0, 2.2, 1.4, 1.5),
@@ -952,12 +967,12 @@ mo.clip("spawn", 3.6, [
     face(1.7, "warn"), face(2.5, "angry"), face(3.3, "calm"),
     (2.2, {"hips@p": (0, -7, 0), "chest": (-26, -10, 0)}, "io"),
     (2.6, {"hips@p": (0, 3, 0), "chest": (12, 6, 0), "arm_r": (10, 0, 62), "arm_l": (10, 0, -58), "jib": S("jib", 20), "barrier": (0, 0, 20)}, "back"),
-    *show("fx_pipe_r", 2.5, 3.0, 1.3, .5), *show("fx_pipe_l", 2.5, 3.0, 1.3, .5),
+    *show("fx_exhaust", 2.5, 3.0, (1, 1.3, 1), (1, .5, 1)),
     (3.0, {"chest": (10, 4, 0)}, "io"), home(3.55, "io5"),
 ], layer=engine(5, .15), always={"lamp_green@s": 0})
 
 STUTTER = [lamp(.1 + .1 * k, ("red", "green", "amber")[k % 3]) for k in range(12)]
-mo.clip("phase2", 3.4, [
+mo.clip("malfunction", 3.4, [
     face(.05, "hurt"), *STUTTER, lamp(1.4, "red"),
     (.2, {"hips@p": (0, -5, 5), "chest": (8, 16, 6), "arm_l": (10, 0, -40), "arm_r": (0, 0, 44)}, "out"),
     (.45, {"chest": (-30, -20, -6), "hips@p": (4, -9, 0)}, "io"), (.75, {"chest": (-6, 18, 6), "hips@p": (-4, -7, 2)}, "io"), (1.05, {"chest": (-38, -8, 0), "hips@p": (0, -12, 2), "arm_r": (50, 0, 4), "arm_l": (56, 0, -2), "fore_r": (46, 0, 0), "fore_l": (40, 0, 0)}, "io"),
@@ -968,21 +983,16 @@ mo.clip("phase2", 3.4, [
     (1.65, {"fx_pipe_r@s": .3, "fx_pipe_l@s": .3}, "hold"), (1.85, {"fx_pipe_r@s": 2.1, "fx_pipe_l@s": 2.1}, "out3"), (2.7, {"fx_pipe_r@s": 1.7, "fx_pipe_l@s": 1.7}, "lin"), (3.35, {"fx_pipe_r@s": .62, "fx_pipe_l@s": .62}, "io"),
     (2.7, {"hips@p": (0, 3, 0), "chest": (20, 0, 0), "arm_r": (-6, 0, 72), "arm_l": (-6, 0, -68)}, "io"),
     home(3.35, "io", **{"chest": S("chest", -8), "hips@p": (0, -2, 0)}),
-], layer=lambda t: {"chest": (0, 2.5 * sin(t * 70), 2 * sin(t * 57)), "h_head": (0, 14 * sin(t * 30) if t < 1.6 else 6 * sin(t * 52), 0)} if .1 < t < 2.8 else {}, always={"face_hurt@s": 1, "lamp_red@s": 1})
+], layer=lambda t: {"chest": (0, 2.5 * sin(t * 70), 2 * sin(t * 57)), "h_head": (0, 14 * sin(t * 30) if t < 1.6 else 6 * sin(t * 52), 0)} if .1 < t < 2.8 else {}, always={"face_hurt@s": 1, "lamp_red@s": 1, **{k: 0 for k in HOT}})
 
 
-def hurt(name, always, rest):
-    mo.clip(name, .55, [
+mo.clip("hurt", .55, [
         face(0, "hurt"), (.1, {"hips@p": (0, -3, 5), "chest": (4, 8, 5), "body": (0, 0, 0), "arm_r": (30, 0, 32), "arm_l": (40, 0, -22), "jib": S("jib", 8)}, "out3"),
-        (.25, {"hips@p": (0, -4, 4), "chest": (-18, 4, 2)}, "io"), face(.4, rest), home(.55, "io")], always=always)
-
-
-hurt("hurt", {"lamp_red@s": 1}, "angry")
-hurt("hurt2", {"lamp_red@s": 1, **HOT, **FIRE}, "hot")
+        (.25, {"hips@p": (0, -4, 4), "chest": (-18, 4, 2)}, "io"), face(.4, "angry"), home(.55, "io")], always={"lamp_red@s": 1, **FIRE})
 
 DROP = (-3, 54, -53)
 mo.clip("death", 4.0, [
-    face(0, "hurt"), *[lamp(.12 * k, ("red", "amber", "green")[k % 3]) for k in range(9)], lamp(1.1, "red"), lamp(1.3), lamp(1.45, "red"), lamp(1.6),
+    face(0, "hurt"), *[lamp(.12 * k, ("red", "amber", "go")[k % 3]) for k in range(9)], lamp(1.1, "red"), lamp(1.3), lamp(1.45, "red"), lamp(1.6),
     (0, {k: 1 for k in HOT}), (1.6, {k: 1 for k in HOT}, "lin"), (2.4, {k: 0 for k in HOT}, "hold"),
     (.25, {"hips@p": (0, -3, 7), "chest": (10, 14, 8), "arm_r": (20, 0, 50), "arm_l": (30, 0, -44)}, "out3"),
     (.7, {"hips@p": (-2, -8, 4), "hips": (-4, 0, 4), "chest": (-20, -12, -6), "arm_r": (24, 0, 20), "arm_l": (34, 0, -10)}, "io"),
@@ -998,9 +1008,92 @@ mo.clip("death", 4.0, [
     *ring(2.5, 4, -80, 1.4, .4),
     (2.2, {"mast": S("mast", 4), "jib": S("jib", 2)}, "io"), (2.45, {"mast": S("mast", -8), "jib": S("jib", 18)}, "out"), (2.9, {"mast": S("mast", 0), "jib": S("jib", -6)}, "io"),
     (2.6, {"barrier": S("barrier")}, "lin"), (3.0, {"barrier": (100, 0, 16)}, "in"), (3.1, {"barrier": (92, 0, 16)}, "out"), (3.2, {"barrier": (100, 0, 16)}, "in"),
-    lamp(2.7, "green"), lamp(3.2), lamp(3.3, "green"), lamp(3.4),
+    lamp(2.7, "go"), lamp(3.2), lamp(3.3, "go"), lamp(3.4),
     face(3.4, "none"),
 ], loop="hold", loose=.6)
 
 
+# ================================================================ the tree in the file
+# Site equipment bolted together: mast and crane carry the signal, one arm ends in a magnet, the other in a pile driver.
+# screen and signal hold the pictures that a clip switches. ? = overheated: seams, fire, and red instead of green.
+TREE = """
+hitbox [54 86 73]
+hips
+  waist = body
+    chest
+      chest_heat = heat_body ?
+      screen
+        face_calm
+        face_angry
+        face_warning = face_warn
+        face_magnet = face_pull
+        face_truck = face_go
+        face_hurt
+        face_dead
+        face_hot ?
+      mast
+        crane = jib
+          hi_signal = h_head
+            red_light = lamp_red
+            yellow_light = lamp_amber
+            green_light = lamp_green
+            alarm_light ?
+            go_light ?
+            flare = fx_flare
+            laser = fx_beam
+      right_pipe = pipe_r
+        right_pipe_fire = fx_pipe_r ?
+      left_pipe = pipe_l
+        left_pipe_fire = fx_pipe_l ?
+      exhaust = fx_exhaust
+      right_arm = arm_r + ram_r + ram_r_rod
+        shoulder_plate = plate_r
+        right_arm_heat = heat_r ?
+        right_forearm = fore_r
+          magnet = hand_r
+            magnet_ring_1 = fx_pull_0
+            magnet_ring_2 = fx_pull_1
+            magnet_ring_3 = fx_pull_2
+      left_arm = arm_l
+        barrier
+        left_arm_heat = heat_l ?
+        left_forearm = fore_l
+          hammer = fist_l
+          left_forearm_heat = heat_casing ?
+      cones
+        cone_1 = cone_0
+          cone_1_flame = fx_jet_0
+        cone_2 = cone_1
+          cone_2_flame = fx_jet_1
+        cone_3 = cone_2
+          cone_3_flame = fx_jet_2
+        cone_4 = cone_3
+          cone_4_flame = fx_jet_3
+  right_thigh = thigh_r
+    right_shin = shin_r
+      right_foot = foot_r
+  left_thigh = thigh_l
+    left_shin = shin_l
+      left_foot = foot_l
+impact
+  ring = fx_ring
+  dust = fx_dust
+  crack = fx_crack
+  rubble_1 = fx_chunk_0
+  rubble_2 = fx_chunk_1
+  rubble_3 = fx_chunk_2
+  rubble_4 = fx_chunk_3
+  rubble_5 = fx_chunk_4
+  rubble_6 = fx_chunk_5
+road
+  truck = fx_truck
+  burning_lane = fx_lane
+  laser_burn = fx_burn
+  tire = fx_tyre
+  manhole_cover = fx_lid
+fire_wall = fx_heat
+"""
+lengths = arrange(m, TREE, second=("idle_hot", "walk_hot", "truck_ram", "steam_blast", "malfunction", "death"), restless=("right_pipe", "left_pipe", "mast"))
 m.save(HERE.parent / "models" / "boss_modern.bbmodel")
+fight("boss_modern", lengths, "malfunction", "hot", ("chest_heat", "face_hot", "alarm_light", "go_light", "right_pipe_fire", "left_pipe_fire", "right_arm_heat", "left_arm_heat", "left_forearm_heat"),
+      ("face_calm", "face_angry", "green_light"))

@@ -3,7 +3,7 @@
 Two sets of models written by Python with `scripts/model_kit.py`:
 
 - **Five villagers** (`site/src/npc_*.py`): a bear who bakes, a cat who fishes in a washtub, a moon rabbit who paints star lanterns,
-  a toad who drums for rain and a water buffalo who falls asleep on guard. Each has the clips `idle`, `greet`, `work` and `special`.
+  a toad who drums for rain and a water buffalo who falls asleep on guard. Each has `idle` and three clips of his own, such as `knead` or `doze`.
 - **Christmas furniture** (`site/src/xmas_set.py`): twelve pieces with one palette. `build.py` turns the same cubes and the same clips into
   a resource pack and a data pack for vanilla Minecraft 1.21.11.
 

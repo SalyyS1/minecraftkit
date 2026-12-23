@@ -1,44 +1,220 @@
 {
-  "schema_version": 1,
-  "observed_at": "2026-07-15T05:22:11+00:00",
+  "observed_at": "2026-12-23T06:14:25+00:00",
   "releases": [
     {
-      "id": "26.2",
-      "evidence_class": "verified-upstream-artifact-inventory",
-      "client_sha1": "2dc72797acbc1b63fc16a11c4ac393605f453754",
-      "protocol": 776,
-      "java_major": 25,
-      "resource_pack": {
-        "major": 88,
-        "minor": 0
-      },
+      "client_sha1": "ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd",
       "data_pack": {
-        "major": 107,
+        "major": 94,
         "minor": 1
       },
+      "evidence_class": "verified-upstream-artifact-inventory",
+      "id": "1.21.11",
+      "java_major": 21,
+      "obfuscated": true,
+      "protocol": 774,
+      "provenance": {
+        "method": "Read-only in-memory client artifact inventory; no game file persisted or redistributed.",
+        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets.",
+        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/4d5135cf09ae5cffc9af649d7a5ab24934ebca7b/1.21.11.json"
+      },
+      "resource_pack": {
+        "major": 75,
+        "minor": 0
+      },
+      "runtime_mappings": "mojang-mapped",
       "vanilla_inventory": {
-        "core_shader_files": 61,
-        "include_shader_files": 9,
-        "post_shader_files": 10,
-        "item_geometry_entries": 1271,
-        "item_definition_entries": 1537,
         "built_in_dialog_ids": [
           "custom_options",
           "quick_actions",
           "server_links"
         ],
         "built_in_font_json_files": 7,
+        "core_shader_files": 75,
+        "include_shader_files": 8,
+        "item_definition_entries": 1505,
+        "item_geometry_entries": 1283,
         "observed_font_provider_kinds": [
           "bitmap",
           "reference",
           "space"
-        ]
+        ],
+        "post_shader_files": 10
+      }
+    },
+    {
+      "client_sha1": "4e618f09a0c649dde3fdf829df443ce0b8831e65",
+      "data_pack": {
+        "major": 101,
+        "minor": 1
       },
+      "evidence_class": "verified-upstream-artifact-inventory",
+      "id": "26.1.2",
+      "java_major": 25,
+      "obfuscated": false,
+      "protocol": 775,
       "provenance": {
-        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/c8eb00be8a1f9fb9adf70ee415b7e1f746b636e8/26.2.json",
         "method": "Read-only in-memory client artifact inventory; no game file persisted or redistributed.",
-        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets."
+        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets.",
+        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/b3013c0ca7ee49df3f76426290d178dab9bfd01e/26.1.2.json"
+      },
+      "resource_pack": {
+        "major": 84,
+        "minor": 0
+      },
+      "runtime_mappings": "mojang-unobfuscated",
+      "vanilla_inventory": {
+        "built_in_dialog_ids": [
+          "custom_options",
+          "quick_actions",
+          "server_links"
+        ],
+        "built_in_font_json_files": 7,
+        "core_shader_files": 69,
+        "include_shader_files": 9,
+        "item_definition_entries": 1506,
+        "item_geometry_entries": 1284,
+        "observed_font_provider_kinds": [
+          "bitmap",
+          "reference",
+          "space"
+        ],
+        "post_shader_files": 10
+      }
+    },
+    {
+      "client_sha1": "2dc72797acbc1b63fc16a11c4ac393605f453754",
+      "data_pack": {
+        "major": 107,
+        "minor": 1
+      },
+      "evidence_class": "verified-upstream-artifact-inventory",
+      "id": "26.2",
+      "java_major": 25,
+      "obfuscated": false,
+      "protocol": 776,
+      "provenance": {
+        "method": "Read-only in-memory client artifact inventory; no game file persisted or redistributed.",
+        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets.",
+        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/fee09fdb5a5345b3299abdf8c3bf3510ecbb145a/26.2.json"
+      },
+      "resource_pack": {
+        "major": 88,
+        "minor": 0
+      },
+      "runtime_mappings": "mojang-unobfuscated",
+      "vanilla_inventory": {
+        "built_in_dialog_ids": [
+          "custom_options",
+          "quick_actions",
+          "server_links"
+        ],
+        "built_in_font_json_files": 7,
+        "core_shader_files": 61,
+        "include_shader_files": 9,
+        "item_definition_entries": 1537,
+        "item_geometry_entries": 1271,
+        "observed_font_provider_kinds": [
+          "bitmap",
+          "reference",
+          "space"
+        ],
+        "post_shader_files": 10
+      }
+    },
+    {
+      "client_sha1": "e877b6a07acd633fb3bb475002175cec036e7b87",
+      "data_pack": {
+        "major": 121,
+        "minor": 0
+      },
+      "evidence_class": "verified-upstream-artifact-inventory",
+      "id": "26.3",
+      "java_major": 25,
+      "obfuscated": false,
+      "paper_features": [
+        "unobfuscated_mojang_26x_runtime",
+        "native_paper_dialog_api",
+        "native_minecraft_mannequin_entity",
+        "native_player_input_event",
+        "java_25_lts"
+      ],
+      "protocol": 777,
+      "provenance": {
+        "method": "Read-only in-memory client artifact inventory; no game file persisted or redistributed.",
+        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets.",
+        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/8a56e718e635b6285e362744be29149f3402cc6c/26.3.json"
+      },
+      "resource_pack": {
+        "major": 97,
+        "minor": 1
+      },
+      "runtime_mappings": "mojang-unobfuscated",
+      "vanilla_inventory": {
+        "built_in_dialog_ids": [
+          "custom_options",
+          "quick_actions",
+          "server_links"
+        ],
+        "built_in_font_json_files": 7,
+        "core_shader_files": 63,
+        "include_shader_files": 17,
+        "item_definition_entries": 1658,
+        "item_geometry_entries": 1309,
+        "observed_font_provider_kinds": [
+          "bitmap",
+          "reference",
+          "space"
+        ],
+        "post_shader_files": 9
+      }
+    },
+    {
+      "client_sha1": "c51ee711a01fe08367403248f57ab6be85b372ac",
+      "data_pack": {
+        "major": 129,
+        "minor": 0
+      },
+      "evidence_class": "verified-upstream-artifact-inventory",
+      "id": "26.4.1",
+      "java_major": 25,
+      "obfuscated": false,
+      "paper_features": [
+        "unobfuscated_mojang_26x_runtime",
+        "native_paper_dialog_api",
+        "native_minecraft_mannequin_entity",
+        "native_player_input_event",
+        "java_25_lts"
+      ],
+      "protocol": 779,
+      "provenance": {
+        "method": "Read-only in-memory client artifact inventory; no game file persisted or redistributed.",
+        "restrictions": "Counts, paths, discriminators, class names, and original summaries only; no Mojang source or assets.",
+        "version_metadata_url": "https://piston-meta.mojang.com/v1/packages/2e78ccd27d8b41f8450ba452a9d47689ee544578/26.4.1.json"
+      },
+      "resource_pack": {
+        "major": 104,
+        "minor": 0
+      },
+      "runtime_mappings": "mojang-unobfuscated",
+      "vanilla_inventory": {
+        "built_in_dialog_ids": [
+          "custom_options",
+          "quick_actions",
+          "server_links"
+        ],
+        "built_in_font_json_files": 7,
+        "core_shader_files": 66,
+        "include_shader_files": 18,
+        "item_definition_entries": 1686,
+        "item_geometry_entries": 1314,
+        "observed_font_provider_kinds": [
+          "bitmap",
+          "reference",
+          "space"
+        ],
+        "post_shader_files": 9
       }
     }
-  ]
+  ],
+  "schema_version": 1
 }

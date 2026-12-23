@@ -11,6 +11,7 @@ PATH is a datapack folder, a datapack zip or one dialog JSON file. In a datapack
   - commands behind buttons: input names in templates, trigger objectives, functions, and
     commands that make the client ask for confirmation;
   - layout: widths that do not fit a 320 pixel wide GUI and pages that need scrolling.
+A datapack with folders for several versions ("overlays") is checked the way each version sees it.
 With --pack (folder or zip, needs Pillow) it also lays every page out with the fonts of the resource pack:
   - characters without a glyph, fonts the pack does not have, bitmap fonts the game refuses to load;
   - art that the scrolling part clips, skinned lines that wrap, button labels that scroll;
@@ -46,10 +47,10 @@ EXTRA = {"notice": {"action"}, "confirmation": {"yes", "no"}, "multi_action": {"
 OPEN_COMMANDS = {"trigger", "help", "list", "random"}
 SIGNED_COMMANDS = {"msg", "tell", "w", "teammsg", "tm", "me", "say"}
 OPERATOR_COMMANDS = {
-    "advancement", "attribute", "bossbar", "clear", "clone", "damage", "data", "datapack", "dialog", "effect", "enchant",
+    "advancement", "attribute", "bossbar", "clear", "clone", "compute", "damage", "data", "datapack", "dialog", "effect", "enchant",
     "execute", "experience", "fill", "fillbiome", "forceload", "function", "gamemode", "gamerule", "give", "item", "kill",
-    "loot", "particle", "place", "playsound", "recipe", "return", "ride", "rotate", "schedule", "scoreboard", "setblock",
-    "spawnpoint", "spectate", "spreadplayers", "stopsound", "summon", "tag", "team", "teleport", "tellraw", "tick", "time",
+    "loot", "particle", "place", "playsound", "posteffect", "recipe", "return", "ride", "rotate", "schedule", "scoreboard", "setblock",
+    "spawnpoint", "spectate", "spreadplayers", "stopsound", "summon", "swing", "tag", "team", "teleport", "tellraw", "tick", "time",
     "title", "tp", "weather", "worldborder", "xp", "op", "deop", "ban", "kick", "stop", "whitelist"}
 CONTENT_KEYS = {"text", "translate", "score", "selector", "keybind", "nbt", "object", "sprite", "player"}
 VARIABLE = re.compile(r"\$\(([^)]*)\)")
@@ -747,6 +748,23 @@ def read_tree(path: Path) -> dict[str, str]:
     return out
 
 
+def seen_by_versions(files: dict[str, str]) -> list[tuple[str, dict[str, str]]]:
+    """[(version, files that it reads)], newest last; [("", files)] for a pack without folders for versions."""
+    try:
+        entries = json.loads(files["pack.mcmeta"].lstrip("\ufeff"))["overlays"]["entries"]
+    except (KeyError, TypeError, ValueError):
+        entries = None
+    if not entries:
+        return [("", files)]
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mc_versions
+    import pack_port
+    low, high = mc_versions.formats(json.loads(files["pack.mcmeta"].lstrip("\ufeff")))
+    raw = {name: body.encode("utf-8") for name, body in files.items()}
+    return [(v, {name: body.decode("utf-8") for name, body in pack_port.view(raw, "data", v).items()}) for v in map(mc_versions.last_of, mc_versions.forms())
+            if low <= mc_versions.release(v)["data"] <= high] or [("", files)]
+
+
 def inline_dialogs(line: str) -> list[tuple[Any, int]]:
     """Dialogs written inside a command: (value or SnbtError, column)."""
     found = []
@@ -902,7 +920,13 @@ def validate_path(path: str | Path, gui: tuple[int, int] = (427, 240), pack: str
         files = read_tree(path)
         if not any(name.startswith("data/") for name in files):
             raise FileNotFoundError(f"{path} has no data/ folder at its top level")
-        findings = validate_datapack(files, gui, pages)
+        findings, views, found = [], seen_by_versions(files), []
+        for version, seen in views:
+            sheets: list[tuple[str, str, dict]] = []
+            new = [f for f in validate_datapack(seen, gui, sheets) if f not in found]
+            found += new
+            findings += [{**f, "message": f"{f['message']} (Minecraft {version})"} if version and version != views[0][0] else f for f in new]
+            pages += [page for page in sheets if page not in pages]
     if pack is not None:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from dialog_render import Files, Fonts

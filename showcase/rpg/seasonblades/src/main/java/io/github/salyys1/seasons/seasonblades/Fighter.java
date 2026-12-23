@@ -1,68 +1,68 @@
 package io.github.salyys1.seasons.seasonblades;
 
 import io.github.salyys1.seasons.common.storage.PlayerSessions;
-import io.github.salyys1.seasons.common.time.Cooldowns;
+import io.github.salyys1.seasons.common.time.CooldownManager;
 import io.github.salyys1.seasons.seasonblades.combat.ComboReader;
-import io.github.salyys1.seasons.seasonblades.progress.Profile;
+import io.github.salyys1.seasons.seasonblades.progress.PlayerProfile;
 import io.github.salyys1.seasons.seasonblades.progress.SkillTree.Bonus;
 import java.util.Map;
 
 /** One online player in combat: the saved profile plus the state that a relog may reset. */
 public final class Fighter extends PlayerSessions.Session {
     private final BladesConfig config;
-    private final Cooldowns cooldowns = new Cooldowns(System::currentTimeMillis);
+    private final CooldownManager cooldowns = new CooldownManager(System::currentTimeMillis);
     private final ComboReader combo;
-    private Profile profile;
+    private PlayerProfile profile;
     private Map<Bonus, Double> bonuses;
     private double mana;
 
-    public Fighter(BladesConfig config, Profile profile) {
+    public Fighter(BladesConfig config, PlayerProfile profile) {
         this.config = config;
         this.combo = new ComboReader(config.comboWindowMillis(), System::currentTimeMillis);
         this.profile = profile;
         this.bonuses = config.tree().bonuses(profile.ranks());
-        this.mana = maxMana();
+        this.mana = getMaxMana();
     }
 
-    public Profile profile() {
+    public PlayerProfile getProfile() {
         return profile;
     }
 
-    public void update(Profile changed) {
+    public void update(PlayerProfile changed) {
         profile = changed;
         bonuses = config.tree().bonuses(changed.ranks());
         markDirty();
     }
 
-    public Cooldowns cooldowns() {
+    public CooldownManager getCooldowns() {
         return cooldowns;
     }
 
-    public ComboReader combo() {
+    public ComboReader getCombo() {
         return combo;
     }
 
-    public double bonus(Bonus bonus) {
+    public double getBonus(Bonus bonus) {
         return bonuses.getOrDefault(bonus, 0.0);
     }
 
-    public double mana() {
+    public double getMana() {
         return mana;
     }
 
-    public double maxMana() {
-        return config.mana().base() + config.mana().perLevel() * (profile.level() - 1) + bonus(Bonus.MAX_MANA);
+    public double getMaxMana() {
+        return config.mana().base() + config.mana().perLevel() * (profile.level() - 1) + getBonus(Bonus.MAX_MANA);
     }
 
     public void addMana(double amount) {
-        mana = Math.clamp(mana + amount, 0, maxMana());
+        mana = Math.clamp(mana + amount, 0, getMaxMana());
     }
 
     public void regenerate(double seconds) {
-        addMana((config.mana().regenPerSecond() + bonus(Bonus.MANA_REGEN)) * seconds);
+        addMana((config.mana().regenPerSecond() + getBonus(Bonus.MANA_REGEN)) * seconds);
     }
 
     public long cooldownMillis(long base) {
-        return Math.round(base * (1 - Math.min(0.8, bonus(Bonus.COOLDOWN))));
+        return Math.round(base * (1 - Math.min(0.8, getBonus(Bonus.COOLDOWN))));
     }
 }

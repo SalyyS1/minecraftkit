@@ -1,0 +1,249 @@
+{
+ "schema_version": 1,
+ "about": "Names that Mojang changed between Minecraft 1.21.11 and 26.4.1. Tags: compared by their members in the data of the official servers. Pictures: the same picture under another name in the official clients. Read on 2026-12-23.",
+ "tags": {
+  "26.1": {
+   "block": {
+    "bamboo_plantable_on": "supports_bamboo",
+    "big_dripleaf_placeable": "supports_big_dripleaf",
+    "dry_vegetation_may_place_on": "supports_dry_vegetation",
+    "mushroom_grow_block": "overrides_mushroom_light_requirement",
+    "small_dripleaf_placeable": "supports_small_dripleaf",
+    "snow_layer_can_survive_on": "support_override_snow_layer",
+    "snow_layer_cannot_survive_on": "cannot_support_snow_layer",
+    "dirt": "substrate_overworld"
+   },
+   "item": {
+    "dyeable": "cauldron_can_remove_dye"
+   }
+  },
+  "26.2": {
+   "block": {
+    "concrete_powder": "concrete_powders"
+   }
+  },
+  "26.3": {
+   "block": {
+    "convertable_to_mud": "convertible_to_mud"
+   },
+   "worldgen/structure": {
+    "on_jungle_explorer_maps": "on_jungle_pyramid_maps",
+    "on_ocean_explorer_maps": "on_ocean_monument_maps",
+    "on_swamp_explorer_maps": "on_swamp_hut_maps",
+    "on_trial_chambers_maps": "on_buried_trial_chambers_maps",
+    "on_woodland_explorer_maps": "on_woodland_mansion_maps"
+   }
+  },
+  "26.4": {
+   "entity_type": {
+    "freeze_immune_entity_types": "immune_to_freezing",
+    "ignores_poison_and_regen": "immune_to_regeneration"
+   }
+  }
+ },
+ "tags_gone": {
+  "26.3": {
+   "block": [
+    "nether_carver_replaceables",
+    "overworld_carver_replaceables"
+   ],
+   "item": [
+    "brewing_fuel"
+   ]
+  }
+ },
+ "pictures": {
+  "26.1": {
+   "entity/armadillo": "entity/armadillo/armadillo",
+   "entity/armorstand/wood": "entity/armorstand/armorstand",
+   "entity/banner_base": "entity/banner/banner_base",
+   "entity/bat": "entity/bat/bat",
+   "entity/beacon_beam": "entity/beacon/beacon_beam",
+   "entity/blaze": "entity/blaze/blaze",
+   "entity/cat/all_black": "entity/cat/cat_all_black",
+   "entity/cat/black": "entity/cat/cat_black",
+   "entity/cat/british_shorthair": "entity/cat/cat_british_shorthair",
+   "entity/cat/calico": "entity/cat/cat_calico",
+   "entity/cat/jellie": "entity/cat/cat_jellie",
+   "entity/cat/persian": "entity/cat/cat_persian",
+   "entity/cat/ragdoll": "entity/cat/cat_ragdoll",
+   "entity/cat/red": "entity/cat/cat_red",
+   "entity/cat/siamese": "entity/cat/cat_siamese",
+   "entity/cat/tabby": "entity/cat/cat_tabby",
+   "entity/cat/white": "entity/cat/cat_white",
+   "entity/chicken/cold_chicken": "entity/chicken/chicken_cold",
+   "entity/chicken/temperate_chicken": "entity/chicken/chicken_temperate",
+   "entity/chicken/warm_chicken": "entity/chicken/chicken_warm",
+   "entity/copper_golem/exposed_copper_golem": "entity/copper_golem/copper_golem_exposed",
+   "entity/copper_golem/exposed_copper_golem_eyes": "entity/copper_golem/copper_golem_eyes_exposed",
+   "entity/copper_golem/oxidized_copper_golem": "entity/copper_golem/copper_golem_oxidized",
+   "entity/copper_golem/oxidized_copper_golem_eyes": "entity/copper_golem/copper_golem_eyes_oxidized",
+   "entity/copper_golem/weathered_copper_golem": "entity/copper_golem/copper_golem_weathered",
+   "entity/copper_golem/weathered_copper_golem_eyes": "entity/copper_golem/copper_golem_eyes_weathered",
+   "entity/cow/brown_mooshroom": "entity/cow/mooshroom_brown",
+   "entity/cow/cold_cow": "entity/cow/cow_cold",
+   "entity/cow/red_mooshroom": "entity/cow/mooshroom_red",
+   "entity/cow/temperate_cow": "entity/cow/cow_temperate",
+   "entity/cow/warm_cow": "entity/cow/cow_warm",
+   "entity/dolphin": "entity/dolphin/dolphin",
+   "entity/enchanting_table_book": "entity/enchantment/enchanting_table_book",
+   "entity/end_gateway_beam": "entity/end_portal/end_gateway_beam",
+   "entity/end_portal": "entity/end_portal/end_portal",
+   "entity/endermite": "entity/endermite/endermite",
+   "entity/experience_orb": "entity/experience/experience_orb",
+   "entity/fishing_hook": "entity/fishing/fishing_hook",
+   "entity/fox/snow_fox": "entity/fox/fox_snow",
+   "entity/fox/snow_fox_sleep": "entity/fox/fox_snow_sleep",
+   "entity/frog/cold_frog": "entity/frog/frog_cold",
+   "entity/frog/temperate_frog": "entity/frog/frog_temperate",
+   "entity/frog/warm_frog": "entity/frog/frog_warm",
+   "entity/guardian": "entity/guardian/guardian",
+   "entity/guardian_beam": "entity/guardian/guardian_beam",
+   "entity/guardian_elder": "entity/guardian/guardian_elder",
+   "entity/lead_knot": "entity/lead_knot/lead_knot",
+   "entity/llama/brown": "entity/llama/llama_brown",
+   "entity/llama/creamy": "entity/llama/llama_creamy",
+   "entity/llama/gray": "entity/llama/llama_gray",
+   "entity/llama/spit": "entity/llama/llama_spit",
+   "entity/llama/white": "entity/llama/llama_white",
+   "entity/minecart": "entity/minecart/minecart",
+   "entity/panda/aggressive_panda": "entity/panda/panda_aggressive",
+   "entity/panda/brown_panda": "entity/panda/panda_brown",
+   "entity/panda/lazy_panda": "entity/panda/panda_lazy",
+   "entity/panda/playful_panda": "entity/panda/panda_playful",
+   "entity/panda/weak_panda": "entity/panda/panda_weak",
+   "entity/panda/worried_panda": "entity/panda/panda_worried",
+   "entity/phantom": "entity/phantom/phantom",
+   "entity/phantom_eyes": "entity/phantom/phantom_eyes",
+   "entity/pig/cold_pig": "entity/pig/pig_cold",
+   "entity/pig/temperate_pig": "entity/pig/pig_temperate",
+   "entity/pig/warm_pig": "entity/pig/pig_warm",
+   "entity/projectiles/spectral_arrow": "entity/projectiles/arrow_spectral",
+   "entity/projectiles/tipped_arrow": "entity/projectiles/arrow_tipped",
+   "entity/shield_base": "entity/shield/shield_base",
+   "entity/shield_base_nopattern": "entity/shield/shield_base_nopattern",
+   "entity/silverfish": "entity/silverfish/silverfish",
+   "entity/snow_golem": "entity/snow_golem/snow_golem",
+   "entity/spider_eyes": "entity/spider/spider_eyes",
+   "entity/trident": "entity/trident/trident",
+   "entity/trident_riptide": "entity/trident/trident_riptide",
+   "entity/turtle/big_sea_turtle": "entity/turtle/turtle",
+   "entity/wandering_trader": "entity/wandering_trader/wandering_trader",
+   "entity/witch": "entity/witch/witch"
+  },
+  "26.2": {
+   "block/purpur_pillar": "block/purpur_pillar_side",
+   "block/quartz_pillar": "block/quartz_pillar_side"
+  }
+ },
+ "gone": {
+  "26.1": [
+   "textures/entity/rabbit/black.png",
+   "textures/entity/rabbit/brown.png",
+   "textures/entity/rabbit/caerbannog.png",
+   "textures/entity/rabbit/gold.png",
+   "textures/entity/rabbit/salt.png",
+   "textures/entity/rabbit/toast.png",
+   "textures/entity/rabbit/white.png",
+   "textures/entity/rabbit/white_splotched.png",
+   "textures/gui/demo_background.png"
+  ],
+  "26.2": [
+   "atlases/beds.json",
+   "atlases/signs.json",
+   "models/block/acacia_hanging_sign.json",
+   "models/block/acacia_sign.json",
+   "models/block/bamboo_hanging_sign.json",
+   "models/block/bamboo_sign.json",
+   "models/block/bed.json",
+   "models/block/birch_hanging_sign.json",
+   "models/block/birch_sign.json",
+   "models/block/cherry_hanging_sign.json",
+   "models/block/cherry_sign.json",
+   "models/block/crimson_hanging_sign.json",
+   "models/block/crimson_sign.json",
+   "models/block/dark_oak_hanging_sign.json",
+   "models/block/dark_oak_sign.json",
+   "models/block/jungle_hanging_sign.json",
+   "models/block/jungle_sign.json",
+   "models/block/mangrove_hanging_sign.json",
+   "models/block/mangrove_sign.json",
+   "models/block/oak_hanging_sign.json",
+   "models/block/oak_sign.json",
+   "models/block/pale_oak_hanging_sign.json",
+   "models/block/pale_oak_sign.json",
+   "models/block/spruce_hanging_sign.json",
+   "models/block/spruce_sign.json",
+   "models/block/warped_hanging_sign.json",
+   "models/block/warped_sign.json",
+   "models/item/black_bed.json",
+   "models/item/blue_bed.json",
+   "models/item/brown_bed.json",
+   "models/item/cyan_bed.json",
+   "models/item/gray_bed.json",
+   "models/item/green_bed.json",
+   "models/item/light_blue_bed.json",
+   "models/item/light_gray_bed.json",
+   "models/item/lime_bed.json",
+   "models/item/magenta_bed.json",
+   "models/item/orange_bed.json",
+   "models/item/pink_bed.json",
+   "models/item/purple_bed.json",
+   "models/item/red_bed.json",
+   "models/item/template_bed.json",
+   "models/item/white_bed.json",
+   "models/item/yellow_bed.json",
+   "textures/entity/bed/black.png",
+   "textures/entity/bed/blue.png",
+   "textures/entity/bed/brown.png",
+   "textures/entity/bed/cyan.png",
+   "textures/entity/bed/gray.png",
+   "textures/entity/bed/green.png",
+   "textures/entity/bed/light_blue.png",
+   "textures/entity/bed/light_gray.png",
+   "textures/entity/bed/lime.png",
+   "textures/entity/bed/magenta.png",
+   "textures/entity/bed/orange.png",
+   "textures/entity/bed/pink.png",
+   "textures/entity/bed/purple.png",
+   "textures/entity/bed/red.png",
+   "textures/entity/bed/white.png",
+   "textures/entity/bed/yellow.png",
+   "textures/entity/signs/acacia.png",
+   "textures/entity/signs/bamboo.png",
+   "textures/entity/signs/birch.png",
+   "textures/entity/signs/cherry.png",
+   "textures/entity/signs/crimson.png",
+   "textures/entity/signs/dark_oak.png",
+   "textures/entity/signs/hanging/acacia.png",
+   "textures/entity/signs/hanging/bamboo.png",
+   "textures/entity/signs/hanging/birch.png",
+   "textures/entity/signs/hanging/cherry.png",
+   "textures/entity/signs/hanging/crimson.png",
+   "textures/entity/signs/hanging/dark_oak.png",
+   "textures/entity/signs/hanging/jungle.png",
+   "textures/entity/signs/hanging/mangrove.png",
+   "textures/entity/signs/hanging/oak.png",
+   "textures/entity/signs/hanging/pale_oak.png",
+   "textures/entity/signs/hanging/spruce.png",
+   "textures/entity/signs/hanging/warped.png",
+   "textures/entity/signs/jungle.png",
+   "textures/entity/signs/mangrove.png",
+   "textures/entity/signs/oak.png",
+   "textures/entity/signs/pale_oak.png",
+   "textures/entity/signs/spruce.png",
+   "textures/entity/signs/warped.png"
+  ],
+  "26.3": [
+   "atlases/armor_trims.json",
+   "models/block/template_farmland.json",
+   "models/item/light.json",
+   "textures/item/filled_map_markings.png",
+   "textures/item/light.png"
+  ],
+  "26.4": [
+   "models/block/cube_top.json",
+   "textures/gui/sprites/pause_menu/player_reporting.png"
+  ]
+ }
+}

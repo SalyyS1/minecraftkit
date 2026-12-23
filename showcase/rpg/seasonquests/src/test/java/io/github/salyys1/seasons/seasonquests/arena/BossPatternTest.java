@@ -13,19 +13,19 @@ class BossPatternTest {
     @Test
     void repeatsAnOrderThatPlayersCanLearn() {
         for (int round = 0; round < 2; round++) {
-            assertEquals(Attack.SLAM, pattern.next(1));
-            assertEquals(Attack.SCYTHE, pattern.next(0.9));
-            assertEquals(Attack.ROT_RAIN, pattern.next(0.8));
+            assertEquals(Attack.SLAM, pattern.nextAttack(1));
+            assertEquals(Attack.SCYTHE, pattern.nextAttack(0.9));
+            assertEquals(Attack.ROT_RAIN, pattern.nextAttack(0.8));
         }
-        assertFalse(pattern.enraged());
+        assertFalse(pattern.isEnraged());
     }
 
     @Test
     void getsAngryAtHalfHealthAndStaysAngry() {
         int calm = pattern.pauseTicks();
-        pattern.next(1);
-        assertEquals(Attack.SUMMON, pattern.next(0.5));
+        pattern.nextAttack(1);
+        assertEquals(Attack.SUMMON, pattern.nextAttack(0.5));
         assertTrue(pattern.pauseTicks() < calm);
-        assertEquals(Attack.SCYTHE, pattern.next(0.9), "healing does not calm it down");
+        assertEquals(Attack.SCYTHE, pattern.nextAttack(0.9), "healing does not calm it down");
     }
 }

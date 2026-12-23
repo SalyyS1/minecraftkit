@@ -33,7 +33,7 @@ public final class PluginFiles {
         return config;
     }
 
-    public YamlConfiguration bundled(String name) throws IOException, InvalidConfigurationException {
+    public YamlConfiguration loadBundled(String name) throws IOException, InvalidConfigurationException {
         YamlConfiguration config = new YamlConfiguration();
         try (InputStream stream = plugin.getResource(name)) {
             if (stream == null) {

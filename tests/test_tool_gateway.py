@@ -146,6 +146,11 @@ class FindToolTests(unittest.TestCase):
         self.assertEqual(tool_gateway.find("read a crash report", 1)["tools"][0]["run_with"], "mc_run_tool")
 
     def test_nonsense_gives_no_tool_but_a_next_step(self) -> None:
+        for need in ("let somebody play my server", "cho người lạ chơi thử", "is my map fun", "chơi có vui không", "would people like my server"):      # no bot, a player with a mind
+            answer = tool_gateway.find(need)
+            self.assertEqual((answer["tools"], [g["guide"] for g in answer["guides"]]), ([], ["references/player-with-a-mind.md"]), need)
+        for need in ("let bots join", "test my plugin with a fake player", "how many players can it take", "make a fun map"):
+            self.assertNotIn("references/player-with-a-mind.md", [g["guide"] for g in tool_gateway.find(need)["guides"]], need)
         answer = tool_gateway.find("qwrtz plmokn")
         self.assertEqual(answer["tools"], [])
         self.assertIn("other words", answer["note"])

@@ -31,7 +31,7 @@ FORMATS = {"resource": (75, 0), "data": (94, 1)}                 # version.json 
 NEW_META = {"resource": 65, "data": 82}                          # first format that requires min_format/max_format
 PATH_OK = re.compile(r"[a-z0-9/._-]+\Z")
 NAMESPACE_OK = re.compile(r"[a-z0-9._-]+\Z")
-OVERLAY_OK = re.compile(r"[a-z0-9_-]+\Z")
+OVERLAY_OK = re.compile(r"^[-_a-zA-Z0-9.]+$")  # the rule of the game itself (OverlayMetadataSection)
 JUNK = re.compile(r"(^|/)(\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX|\.git)(/|$)|(\.(bak|psd|xcf|bbmodel|aseprite|tmp)|~)$", re.I)
 TEXT_FILES = (".json", ".mcmeta")
 
@@ -178,7 +178,7 @@ class Checker:
             folder = entry.get("directory", "")
             where = f"pack.mcmeta overlay {folder!r}"
             if not OVERLAY_OK.match(folder):
-                self.add("ERROR", "overlay-name", where, "only a-z 0-9 _ - are allowed, and no slashes")
+                self.add("ERROR", "overlay-name", where, "only letters, digits, _ - and . are allowed, and no slashes")
             elif not any(n.startswith(folder + "/") for n in self.names):
                 self.add("ERROR", "overlay-missing", where, "the folder does not exist")
             else:

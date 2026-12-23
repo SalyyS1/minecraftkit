@@ -26,27 +26,27 @@ public final class QuestBook {
 
     public static QuestBook read(ConfigReader root, Set<String> npcs) {
         List<Quest> quests = new ArrayList<>();
-        for (ConfigReader section : root.children("quests")) {
+        for (ConfigReader section : root.getSections("quests")) {
             quests.add(readQuest(section, npcs, quests));
         }
-        return new QuestBook(quests, root.integer("daily-count", 0, 50));
+        return new QuestBook(quests, root.readInt("daily-count", 0, 50));
     }
 
     private static Quest readQuest(ConfigReader section, Set<String> npcs, List<Quest> earlier) {
-        String giver = section.text("giver");
+        String giver = section.readText("giver");
         if (!npcs.contains(giver)) {
             section.reject("giver", "must be an NPC from npcs.yml, found '" + giver + "'");
         }
-        String requires = section.text("requires", "");
+        String requires = section.readText("requires", "");
         if (!requires.isEmpty() && earlier.stream().noneMatch(quest -> quest.id().equals(requires) && !quest.daily())) {
             section.reject("requires", "must be a normal quest that is written above this one, found '" + requires + "'");
         }
-        List<Objective> objectives = new ArrayList<>();
-        for (String line : section.texts("objectives")) {
-            Objective objective = parse(line);
+        List<QuestObjective> objectives = new ArrayList<>();
+        for (String line : section.readTexts("objectives")) {
+            QuestObjective objective = parse(line);
             if (objective == null) {
                 section.reject("objectives", "must look like 'kill zombie 5', found '" + line + "'");
-            } else if (objective.type() == Objective.Type.TALK && !npcs.contains(objective.target())) {
+            } else if (objective.type() == QuestObjective.Type.TALK && !npcs.contains(objective.target())) {
                 section.reject("objectives", "talks to an unknown NPC: '" + line + "'");
             } else {
                 objectives.add(objective);
@@ -55,20 +55,20 @@ public final class QuestBook {
         if (objectives.isEmpty()) {
             section.reject("objectives", "needs at least one line");
         }
-        return new Quest(section.id(), giver, section.flag("daily", false), requires, List.copyOf(objectives),
-                section.integer("petals", 0, 1_000_000), section.integer("experience", 0, 1_000_000));
+        return new Quest(section.getId(), giver, section.readBoolean("daily", false), requires, List.copyOf(objectives),
+                section.readInt("petals", 0, 1_000_000), section.readInt("experience", 0, 1_000_000));
     }
 
     /** Reads {@code "<type> <target> [amount]"}. Returns null when the line makes no sense. */
-    static Objective parse(String line) {
+    static QuestObjective parse(String line) {
         String[] words = line.trim().toLowerCase(Locale.ROOT).split("\\s+");
         if (words.length < 2 || words.length > 3 || words.length == 3 && !words[2].matches("[1-9][0-9]{0,5}")) {
             return null;
         }
-        for (Objective.Type type : Objective.Type.values()) {
+        for (QuestObjective.Type type : QuestObjective.Type.values()) {
             if (type.name().equalsIgnoreCase(words[0])) {
-                boolean unknownItem = type == Objective.Type.COLLECT && Material.matchMaterial(words[1]) == null;
-                return unknownItem ? null : new Objective(type, words[1], words.length == 3 ? Integer.parseInt(words[2]) : 1);
+                boolean unknownItem = type == QuestObjective.Type.COLLECT && Material.matchMaterial(words[1]) == null;
+                return unknownItem ? null : new QuestObjective(type, words[1], words.length == 3 ? Integer.parseInt(words[2]) : 1);
             }
         }
         return null;
@@ -79,11 +79,11 @@ public final class QuestBook {
         return quests.get(id);
     }
 
-    public Collection<Quest> all() {
+    public Collection<Quest> getAll() {
         return quests.values();
     }
 
-    public List<Quest> from(String npc) {
+    public List<Quest> getQuestsFrom(String npc) {
         return quests.values().stream().filter(quest -> quest.giver().equals(npc)).toList();
     }
 

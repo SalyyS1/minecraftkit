@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from bossa_craft import CLEAR, HERE, h, hit, pick, ramp, skill, write_json
+from bossa_craft import CLEAR, HERE, arrange, finish, h, hit, pick, ramp, skill, write_json
 from model_kit import SIDES, VERT, Clip, Kit, arc, art, by_face, cloth, disc, flat, metal, soft, stripes, tone
 
 JELLY = ramp("0f5a4b", "1c8059", "35a862", "62cc6b", "98e67e", "cff7a4")
@@ -229,7 +229,7 @@ c.pos("brows", (0, 0), (1.75, 0), (1.85, (0, 2.5, 0)), (2.2, (0, 2.5, 0)), (2.4,
 c.done()
 
 HIT = 1.55                                                             # royal belly flop
-c = clip("skill_flop", 3.0, fx=("fx_wave", "fx_shadow", "fx_splat_0"), shut=((HIT, HIT + .5),))
+c = clip("belly_flop", 3.0, fx=("fx_wave", "fx_shadow", "fx_splat_0"), shut=((HIT, HIT + .5),))
 c.scale("body", (0, Q(1)), (.35, Q(.72)), (.8, Q(.6)), (.9, Q(.58)), (1.0, Q(1.35), "out"), (1.25, Q(1)), (HIT - .1, Q(1.12)), (HIT + .05, Q(.42, .85), "out"), (HIT + .3, Q(.52, .8)), (HIT + .55, Q(1.18)), (HIT + .8, Q(.9)), (HIT + 1.05, Q(1)), (3, Q(1)))
 CAPE(c, (0, -2), (.9, -2), (1.1, 0), (1.3, -14), (HIT, -26), (HIT + .1, -22), (HIT + .4, -3), (HIT + .7, -8), (HIT + 1, -2))
 c.pos("mover", (0, 0), (.9, 0), (1.25, (0, 78, 0), "out"), (HIT, 0, "in"), (3, 0))
@@ -244,7 +244,7 @@ c.dangle("lunch", tip=(0, 24, 2), stiff=60, damp=6)
 c.done()
 
 SHOTS = (1.05, 1.4, 1.75); FLY = .55; FAN = (24, 0, -24); REACH = 92   # three princes, spat one after another
-c = clip("skill_spit", 3.4, fx=tuple(f"fx_{n}_{k}" for n in ("ball", "splat") for k in range(3)), mouth=True)
+c = clip("spit", 3.4, fx=tuple(f"fx_{n}_{k}" for n in ("ball", "splat") for k in range(3)), mouth=True)
 c.scale("body", (0, Q(1)), (.5, (1.16, 1.06, 1.16)), (.95, (1.24, 1.1, 1.24)), *[k for t in SHOTS for k in ((t + .08, (.94, .92, .94), "out"), (t + .28, (1.12, 1.06, 1.12)))], (2.5, Q(.8)), (2.8, Q(1.04)), (3.1, Q(1)), (3.4, Q(1)))
 c.rot("mover", (0, 0), (.95, (9, 0, 0)), *[k for t in SHOTS for k in ((t + .08, (-9, 0, 0), "out"), (t + .28, (6, 0, 0)))], (2.5, (-3, 0, 0)), (3, 0), (3.4, 0))
 c.rot("h_head", (0, 0), (.95, (0, FAN[0] * .45, 0)), (1.2, (0, FAN[0] * .45, 0)), (1.38, 0), (1.5, 0), (1.73, (0, FAN[2] * .45, 0)), (2.0, (0, FAN[2] * .45, 0)), (2.4, 0), (3.4, 0))
@@ -265,7 +265,7 @@ c.dangle("lunch", tip=(0, 24, 2), stiff=60, damp=6)
 c.done()
 
 OUT, BACK, TURNS, R = 1.1, 2.9, 2, 58                                    # the crown goes round him twice; close to him it is safe
-c = clip("skill_crown", 4.0, fx=("fx_crown",), shut=((3.3, 3.45),))
+c = clip("crown_throw", 4.0, fx=("fx_crown",), shut=((3.3, 3.45),))
 c.scale("body", (0, Q(1)), (.5, Q(.8)), (.85, Q(.74)), (1.05, Q(1.16), "out"), (1.4, Q(.96)), (2.8, Q(1)), (3.25, Q(1.08)), (3.35, Q(.72), "out"), (3.6, Q(1.06)), (3.8, Q(1)), (4, Q(1)))
 c.rot("crown", (0, 0), (.4, (0, 40, 0)), (.95, (0, -300, 0), "in"), (3.3, 0, "linear"), (3.4, (0, 0, -16)), (3.65, (0, 0, 9)), (3.85, 0), (4, 0))
 c.pos("crown", (0, 0), (.4, (0, -1, 0)), (.95, (0, 9, 0), "in"), (3.3, 0, "linear"), (4, 0))
@@ -320,11 +320,46 @@ DATA = {
     "id": "boss_slime", "name": {"en": "King Glup", "vi": "Vua Nhầy"}, "title": {"en": "The Slime King", "vi": "Slime Vua Đội Vương Miện"},
     "scale": 1.0, "hitbox": [2.7, 2.8], "health": 300, "speed": 0.17, "walk_speed": 1.3, "bar": "#4FBF62", "phase2_at": 0,
     "skills": [
-        skill("skill_flop", "Royal Belly Flop", "Hoàng Thượng Giáng Thế", 3.0, 7, (0, 5), 1, [hit(1.7, "circle", 9, "none", GOO, SQUISH, radius=4.5, push=0.9, lift=0.45)]),
-        skill("skill_spit", "Three Little Princes", "Phun Ba Hoàng Tử", 3.4, 8, (3, 9), 1, [hit(t, "cone", 4, "slow", GOO, SPIT, radius=7, angle=75, push=0.3, lift=0.1) for t in (1.75, 2.1, 2.45)]),
-        skill("skill_crown", "Crown Boomerang", "Vương Miện Phi Tiêu", 4.0, 11, (2, 7), 1, [hit(t, "ring", 5, "none", "minecraft:crit", THROW, radius=5, width=2.6, push=0.6, lift=0.2) for t in (1.55, 2.15, 2.75)]),
+        skill("belly_flop", "Royal Belly Flop", "Hoàng Thượng Giáng Thế", "flop", 7, (0, 5), 1, [hit(1.7, "circle", 9, "none", GOO, SQUISH, radius=4.5, push=0.9, lift=0.45)]),
+        skill("spit", "Three Little Princes", "Phun Ba Hoàng Tử", "spit", 8, (3, 9), 1, [hit(t, "cone", 4, "slow", GOO, SPIT, radius=7, angle=75, push=0.3, lift=0.1) for t in (1.75, 2.1, 2.45)]),
+        skill("crown_throw", "Crown Boomerang", "Vương Miện Phi Tiêu", "crown", 11, (2, 7), 1, [hit(t, "ring", 5, "none", "minecraft:crit", THROW, radius=5, width=2.6, push=0.6, lift=0.2) for t in (1.55, 2.15, 2.75)]),
     ]}
 
+# The tree in the file. A slime has no limbs: everything floats in the jelly and is squashed with it. *_corners is the same
+# shape turned by 45 degrees, which makes eight sides out of four.
+TREE = """
+hitbox [43 45 30]
+slime = mover
+  jelly = body
+    jelly_corners = body_45
+    skeleton = lunch
+    cloak = cape
+      cloak_corners = cape_45
+    hi_face = h_head
+      face_corners = h_head_45
+      eyes
+      eyes_shut
+      brows
+      moustache_left = stache_l
+      moustache_right = stache_r
+      mouth
+      crown
+        crown_corners = crown_45
+      sword
+puddle = fx_splat_0
+dark_spot = fx_shadow
+jelly_wave = fx_wave
+flying_crown = fx_crown_spin
+  flying_crown_corners = fx_crown_spin_45
+princes
+  prince = fx_ball_0
+  prince2 = fx_ball_1
+  prince3 = fx_ball_2
+  splat = fx_splat_1
+  splat2 = fx_splat_2
+"""
+
 if __name__ == "__main__":
-    M.save(Path(os.environ.get("OUT", HERE.parent / "models")) / "boss_slime.bbmodel")
-    write_json(Path(os.environ.get("OUT", HERE.parents[1] / "showcase" / "bosses" / "data")) / "boss_slime.json", DATA)
+    lengths = arrange(M, TREE, restless=("skeleton",))
+    M.save(Path(os.environ.get("OUT", HERE.parent / "models")) / "boss_slime.bbmodel", names="keep")
+    write_json(Path(os.environ.get("OUT", HERE.parents[1] / "showcase" / "bosses" / "data")) / "boss_slime.json", finish(DATA, lengths))

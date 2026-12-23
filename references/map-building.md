@@ -44,12 +44,20 @@ Ask only for what you cannot infer: purpose, player count, version, plugins for 
 A plan is data: zones (name, role, place, size, level), routes (points with levels, width), crags, water, small things.
 
 ```
-python scripts/map_plan.py list                      ten layouts, one line each
+python scripts/map_plan.py list                      all layouts, one line each
 python scripts/map_plan.py draw canyon plan.png      drawing of one of them; --seed 1 mirrors it
 python scripts/mckit.py plan                         drawing and rules for the map of this project
 python scripts/mckit.py plan --options               every layout that suits the setting, side by side
 python scripts/mckit.py plan --use ring              start spawn.py again with another layout; the old file is kept
 ```
+
+"A small map", "bản đồ nhỏ", "spawn bến cảng nho nhỏ": the wish gets `yard`, beside water `cove`. Both have everything a spawn needs on about half of the ground.
+A small island carries no tower for a large one: their landmark ends at most 34 degrees above the horizon, so all of it stands in the first view. `keel` in
+the plan is the depth of a broad, lit underside; without it large islands get long spikes, which look like one black thorn below a small one.
+`plan --use yard` makes the map of an existing project small.
+
+What gives small ground life stands in `scripts/map_lively.py`: `quay()` and `square()` wear the paving and set down work and green, `boat()`, `lighthouse()`,
+`beach()`, `fountain()`, `ladders()` out of the water. `map_plan.greeter()` finds the place for the guide beside the arrival, where a guest on a phone can touch him.
 
 Show the drawing to the user before you build. It has the zones in the colour of their role with their level, white bars for
 doors, steps where a route climbs, the view cone of the arrival, and a section from the arrival to the landmark.
@@ -92,6 +100,10 @@ Changing a plan:
 | Remove the lake or river | `water=[]`. The basin becomes a meadow and boats stay away; take out bridges that lost their use |
 | Taller landmark | The height in `landmark()`, and the last number of its zone (`"round", 60`) so that the rules know it. The map grows by itself |
 | Wider street | `width` of the route, and move the houses beside it by half of the difference |
+| Somebody in a room | `d.host(m, "inn/tavern", "Name", "what they do")`: finds a free tile, looks at whoever comes in |
+| Somebody behind a stall | `d.stall_keeper(m, x, z, look, "Name", "what they do", y=...)` at the place of the stall |
+| Animals that live | `d.lively(m, x, y, z, "cat")`: stays there, looks round, makes its noises. `d.creature` is a statue |
+| A way out of the water | `p.ways_out(m, PLAN, site, LAND)` runs after the trees: steps or ladders with two lights, never further than 18 blocks to swim. A pond or wall of your own that comes later: call it again |
 | Another person | A line in `spots["npc"]`: `(x, z, "south", "Coach Bran", "Gym")`: name, then what they do |
 | More trees | `TREES = 2.0` at the top of `spawn.py`; `LAND["tree"]` changes the kind |
 | A fighting ground | `Zone("ring", "arena", x, z, 16, 16, level, "south", "round")` and a route that ends at its edge. It is drawn, lit at the rim, and marked |
@@ -198,7 +210,7 @@ m.save_entities("decor.mcfunction", spawn, "spawn_decor")
 | `scatter(items, density, where, on)` | Clustered plants, two-block plants included |
 | `stamp(other, x, y, z, turn)` | Copy a module; the map grows when it is too low. `Map(..., module=True)` also cuts out the air you wrote |
 | `raise_top(height)` | More room above for something you build by hand |
-| `marks`, `entities`, `data` | Named places, summoned decoration, signs, banners, books, shelves |
+| `marks`, `entities`, `data` | Named places (short words a player can type: `spawn`, `castle`, `crate_daily`), summoned decoration, signs, banners, books, shelves |
 | `sign_text`, `banner_data`, `book_data`, `shelf_data` | Ready content for `data=` |
 | `problems` | Holes into the void, blocks cut off at the top, twins among the figures, leaking water and lava, melting snow and ice, falling blocks, floating plants and lamps, loose signs, half doors and beds |
 | `reach`, `walkable` | Where a player can walk; fences block, ladders, doors and water work |

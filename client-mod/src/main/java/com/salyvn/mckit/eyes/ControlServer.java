@@ -23,7 +23,7 @@ import java.util.concurrent.Semaphore;
 
 /**
  * One JSON object per line in, one per line out, on 127.0.0.1 only. Every request carries the token from the file
- * mckit-eyes.json in the game folder, so a web page or another user of the computer cannot use the port.
+ * mckit-eyes.json in the game folder (or where the launcher wants it), so a web page or another user of the computer cannot use the port.
  */
 final class ControlServer {
     private static final int LONGEST_LINE = 1 << 20;
@@ -38,14 +38,15 @@ final class ControlServer {
         new SecureRandom().nextBytes(random);
         String secret = HexFormat.of().formatHex(random);
         token = secret.getBytes(StandardCharsets.UTF_8);
-        file = gameFolder.toAbsolutePath().normalize().resolve("mckit-eyes.json");
-        JsonObject card = Json.of("port", socket.getLocalPort(), "token", secret, "pid", ProcessHandle.current().pid(), "version", Commands.VERSION);
+        String card = System.getProperty("mckit.eyes.card");        // our launcher has one place for it, whichever version runs
+        file = card != null ? Path.of(card).toAbsolutePath().normalize() : gameFolder.toAbsolutePath().normalize().resolve("mckit-eyes.json");
+        JsonObject content = Json.of("port", socket.getLocalPort(), "token", secret, "pid", ProcessHandle.current().pid(), "version", Commands.VERSION);
         Path draft = file.resolveSibling("mckit-eyes.json.new");
         Files.deleteIfExists(draft);
         if (draft.getFileSystem().supportedFileAttributeViews().contains("posix")) {
             Files.createFile(draft, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         }
-        Files.writeString(draft, card.toString());
+        Files.writeString(draft, content.toString());
         Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING);
         thread("mckit-eyes-port", this::accept);
         Eyes.LOG.info("MCKit Eyes listens on 127.0.0.1:{}", socket.getLocalPort());
@@ -100,6 +101,10 @@ final class ControlServer {
         }
     }
 
+    /** The other side is not there any more, for example a program that listened to the events and ended. */
+    private static final class Gone extends IOException {
+    }
+
     private static String read(BufferedReader in) throws IOException {
         StringBuilder line = new StringBuilder();
         for (int c = in.read(); c != -1; c = in.read()) {
@@ -119,27 +124,35 @@ final class ControlServer {
         if (request.has("id")) {
             reply.add("id", request.get("id"));
         }
-        Eyes.WORKING.incrementAndGet();
+        boolean listens = Json.text(request, "cmd", "").equals("watch");       // it may stay open for hours and is no work
+        (listens ? Eyes.WATCHING : Eyes.WORKING).incrementAndGet();
         Eyes.lastCommand = System.currentTimeMillis();
         try {
             JsonObject args = request.has("args") && request.get("args").isJsonObject() ? request.getAsJsonObject("args") : new JsonObject();
             JsonObject result = Commands.run(Json.text(request, "cmd", ""), args, event -> {
                 JsonObject news = reply.deepCopy();
-                news.addProperty("event", event);
-                send(out, news);
+                Json.put(news, "event", event);
+                try {
+                    send(out, news);
+                } catch (IOException left) {
+                    throw new Gone();
+                }
             });
             reply.addProperty("ok", true);
             reply.add("result", result);
+        } catch (Gone gone) {
+            throw gone;
         } catch (Eyes.Refused refused) {
             reply.addProperty("ok", false);
             reply.addProperty("error", refused.getMessage());
+            Json.put(reply, "why", refused.why);
         } catch (Exception | LinkageError | AssertionError | StackOverflowError error) {
             Eyes.LOG.info("A command failed", error);
             reply.addProperty("ok", false);
             reply.addProperty("error", "the mod failed: " + error);
         } finally {
             Eyes.lastCommand = System.currentTimeMillis();
-            Eyes.WORKING.decrementAndGet();
+            (listens ? Eyes.WATCHING : Eyes.WORKING).decrementAndGet();
         }
         send(out, reply);
     }

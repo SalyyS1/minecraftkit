@@ -235,10 +235,10 @@ rodkeys = [(0, HOLD_R, *UPR(32)), (2, (3.4, 17, -6.4), *UPR(30)), (4, (3.4, 17.7
 c.reach(v.arms["r"], *low(rodkeys)); c.reach(v.arms["l"], *low([(0, *rest_left())]))
 c.scale("mouth", (0, 0)); c.hide("fish", *FX); soft_parts(c); c.sway("small_tail", rot=(0, 24, 0), cycles=4); tackle(c, lambda t: bobbing(t, L)); c.done()
 
-# ---------------------------------------------------------------- work: cast, wait, bite, fight, gone
+# ---------------------------------------------------------------- fishing: cast, wait, bite, fight, gone
 L = 10.0
 CAST, LANDS, BITE, HOOK, SNAP = .75, 1.35, 3.5, 3.9, 7.1
-c = v.clip("work", L, True)
+c = v.clip("fishing", L, True)
 c.bend("body", (0, (2, 0, 0)), (.45, (-6, -8, 0)), (.8, (10, 4, 0)), (1.4, (2, 0, 0)), (BITE, (2, 0, 0)), (3.8, (8, 0, 0)), (4.2, (-9, 0, 0)), (4.8, (4, 6, 0)), (5.4, (-10, -4, 0)), (5.9, (5, -6, 0)), (6.5, (-12, 2, 0)), (SNAP, (-14, 0, 0)), (7.25, (-22, 0, 0)), (7.6, (-15, 0, 0)), (8.2, (0, 0, 0)), (9, (8, 0, 0)), (L, (2, 0, 0)))
 c.bend("chest", (0, (8, 0, 0)), (.45, (-10, -16, -4)), (.8, (16, 8, 0)), (1.4, (8, 0, 0)), (BITE, (10, 0, 0)), (3.8, (16, 0, 0)), (4.2, (-8, 4, 0)), (4.8, (14, 8, 4)), (5.4, (-8, -8, -5)), (5.9, (13, -8, -4)), (6.5, (-9, 6, 4)), (SNAP, (-10, 0, 0)), (7.3, (-16, 0, 0)), (7.7, (-8, 0, 0)), (8.3, (8, 0, 0)), (9, (18, 0, 0)), (L, (8, 0, 0)))
 c.bend("h_head", (0, (6, 0, 0)), (.45, (-6, -10, 0)), (.85, (-2, 0, 0)), (1.3, (-8, 0, 0)), (1.6, (6, 0, 0)), (2.3, (4, 14, 4)), (3.2, (10, 6, 6)), (BITE, (10, 4, 6)), (3.62, (2, 0, 0)), (4.2, (4, 0, 0)), (4.8, (-4, -10, 0)), (5.4, (6, 10, 0)), (5.9, (-4, 8, 0)), (6.5, (8, -6, 0)), (SNAP, (10, 0, 0)), (7.3, (-14, 0, 0)), (7.7, (6, 0, 0)), (8.05, (12, 0, 0)), (8.6, (10, 0, 0)), (9, (22, 0, 0)), (9.4, (18, 0, 0)), (L, (6, 0, 0)))
@@ -295,9 +295,9 @@ c.scale("fx_sweat", (0, 0), (5.2, 0, "hold"), (5.3, 1), (5.9, 1), (6, 0), (L, 0)
 c.rot("tub", (0, (0, 0, 0)), (HOOK, (0, 0, 0)), (4.2, (0, 0, 3)), (4.5, (0, 0, -3)), (4.8, (0, 0, 4)), (5.1, (0, 0, -3)), (5.4, (0, 0, -4)), (5.7, (0, 0, 3)), (5.9, (0, 0, -3)), (6.2, (0, 0, 3)), (6.5, (0, 0, -4)), (6.9, (0, 0, 2)), (7.2, (0, 0, 0)), (L, (0, 0, 0)))
 c.sway("small_tail", rot=(0, 24, 0), cycles=7); c.done()
 
-# ---------------------------------------------------------------- greet: lifts the hat
+# ---------------------------------------------------------------- lift_hat: lifts the hat
 L = 2.8
-c = v.clip("greet", L)
+c = v.clip("lift_hat", L)
 c.bend("body", (0, (2, 0, 0)), (.9, (6, 0, 0)), (1.6, (6, 0, 0)), (L, (2, 0, 0)))
 c.bend("chest", (0, (8, 0, 0)), (.4, (0, 4, 0)), (.95, (18, 4, 0)), (1.6, (16, 4, 0)), (L, (8, 0, 0)))
 c.bend("h_head", (0, (6, 0, 0)), (.4, (-6, 0, 0)), (.95, (6, 0, -6)), (1.6, (4, 0, -6)), (2.2, (0, 0, 0)), (L, (6, 0, 0)))
@@ -310,10 +310,10 @@ c.rot("hat", (0, (0, 0, 0)), (.5, (0, 0, 0)), (.9, (0, 0, 16)), (1.6, (0, 0, 16)
 c.reach(v.arms["l"], *low([(0, *rest_left())]), *[(t, tuple(BRIM(t)), (.8, .5, .2), (.35, .9, .1)) for t in (.5, .6, .75, .9, 1.2, 1.6, 1.75, 1.9, 2.0)], *low([(L, *rest_left())]))
 soft_parts(c); c.hide("fish", *FX); tackle(c, lambda t: bobbing(t, L)); c.done()
 
-# ---------------------------------------------------------------- special: the fish slaps the cat and leaves
+# ---------------------------------------------------------------- fish_slap: the fish slaps the cat and leaves
 L = 5.0
 UPF, SLAP1, SLAP2, DIVE = 1.0, 1.75, 2.15, 2.9
-c = v.clip("special", L)
+c = v.clip("fish_slap", L)
 c.bend("body", (0, (2, 0, 0)), (.6, (12, 0, 0)), (1.1, (10, 0, 0)), (1.3, (-4, 0, 0)), (SLAP1, (-4, 0, 0)), (1.85, (-4, 0, 10)), (SLAP2, (-4, 0, 0)), (2.25, (-4, 0, -10)), (2.7, (0, 0, 0)), (L, (2, 0, 0)))
 c.bend("chest", (0, (8, 0, 0)), (.6, (18, 0, 0)), (1.1, (16, 0, 0)), (1.3, (-4, 0, 0)), (2.7, (4, 0, 0)), (3.6, (6, 0, 0)), (L, (8, 0, 0)))
 c.bend("h_head", (0, (6, 0, 0)), (.6, (16, 0, 0)), (1.0, (14, 0, 0)), (1.3, (-8, 0, 0)), (SLAP1, (-4, 0, 0)), (1.84, (0, 50, 14)), (2.05, (0, 30, 6)), (SLAP2, (0, 20, 0)), (2.24, (0, -52, -14)), (2.6, (0, -20, -6)), (3.0, (4, 0, 0)), (4.2, (8, 0, 0)), (L, (6, 0, 0)))
@@ -331,4 +331,58 @@ c.scale("fish", (0, 0), (.65, 0, "hold"), (.8, (.9, .5, .9)), (1.0, (.85, 1.15, 
 c.scale("fish_tail", (0, 0), (.85, 0), (1.05, 1), (DIVE, 1), (DIVE + .2, 0), (L, 0))
 splash(c, .85, 0, 1); ripple(c, .85, DIVE + .15, 4.1); c.hide("fx_sweat")
 tackle(c, lambda t: bobbing(t, L) - (0, 0, 0) if t < .8 or t > 3.3 else FLOAT + (5, -.2, 2)); c.done()
-v.save()
+# ---------------------------------------------------------------- the tree in the file
+v.save("""
+hitbox [18 44 30]
+hips = body
+  chest
+    hi_head = h_head
+      hat
+      ear_right = ear_r
+      ear_left = ear_l
+      whiskers_right = whisk_r
+      whiskers_left = whisk_l
+      eyelids = lid_r + lid_l
+      eyebrow_right = brow_r
+      eyebrow_left = brow_l
+      mouth
+      sweat = fx_sweat
+    arm_right = arm_r
+      arm_right2 = fore_r
+        paw_right = hand_r
+          rod
+            rod2 = rod_2
+              rod3 = rod_3
+    arm_left = arm_l
+      arm_left2 = fore_l
+        paw_left = hand_l
+    tag_name @ 0 49 0
+  tail = tail_1
+    tail2 = tail_2
+      tail3 = tail_3
+        tail4 = tail_4
+  leg_right = leg_r
+    leg_right2 = shin_r
+      foot_right = foot_r
+  leg_left = leg_l
+    leg_left2 = shin_l
+      foot_left = foot_l
+fishing_line = line
+float = bobber
+fish
+  fin_right = fin_r
+  fin_left = fin_l
+  fish_tail
+tub
+water
+splash
+  drop = fx_drop_1
+  drop2 = fx_drop_2
+  drop3 = fx_drop_3
+  drop4 = fx_drop_4
+  drop5 = fx_drop_5
+  drop6 = fx_drop_6
+  ripple = fx_ring
+crate = crate + bucket
+bucket_fish = small_tail
+""", restless=("tail", "tail2", "tail3", "tail4", "whiskers_right", "whiskers_left", "ear_right", "ear_left", "hat", "rod2", "rod3", "fishing_line", "float", "bucket_fish"))

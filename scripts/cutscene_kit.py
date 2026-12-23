@@ -32,6 +32,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mc_versions  # noqa: E402
+import names_kit  # noqa: E402
 
 RATE = 20                     # ticks per second
 GLIDE = 3                     # teleport_duration of the camera
@@ -50,6 +52,7 @@ VANILLA = frozenset("""advancement attribute bossbar clear clone damage data dat
     fetchprofile fill fillbiome forceload function gamemode gamerule give help item kill list locate loot me msg particle place playsound random recipe reload
     return ride rotate say schedule scoreboard seed setblock setworldspawn spawnpoint spectate spreadplayers stopsound stopwatch summon tag team teammsg teleport
     tell tellraw test time title tm tp trigger version w waypoint weather worldborder xp""".split())
+NEWER = {"swing": "26.1", "compute": "26.3", "posteffect": "26.3"}      # commands that came later, by the reports of the newer servers
 HIGHER = {**dict.fromkeys("ban ban-ip banlist debug deop kick op pardon pardon-ip setidletimeout tick transfer whitelist".split(), 3),
           **dict.fromkeys("jfr perf publish save-all save-off save-on stop".split(), 4)}
 SIDES = {"south": 0, "west": 90, "north": 180, "east": 270}   # where the camera stands, seen from the target
@@ -646,6 +649,9 @@ def read_commands(s):
         for line in command_list(v, f"{s.id}, {name}"):
             word = command_word(line)
             if word in VANILLA: continue
+            if word in NEWER:
+                s.notes.append(f"{name}: \"{word}\" exists since Minecraft {NEWER[word]}. A 1.21.11 server drops the whole function because of it, so use it only when no such server is left")
+                continue
             if word in HIGHER:
                 s.notes.append(f"{name}: \"{word}\" is refused in a data pack unless server.properties says function-permission-level={HIGHER[word]}")
                 continue
@@ -759,7 +765,7 @@ class Writer:
     def common(s):
         ns, fn, me, cam, things = s.ns, s.fn, s.me, s.cam, s.things
         scenes = s.spec.scenes
-        s.files["pack.mcmeta"] = {"pack": {"description": s.spec.raw.get("description", f"Cutscenes: {', '.join(x.id for x in scenes)}"), "min_format": [94, 1], "max_format": 94}}
+        s.files["pack.mcmeta"] = {"pack": {"description": s.spec.raw.get("description", f"Cutscenes: {', '.join(x.id for x in scenes)}"), **mc_versions.drawn("data")}}
         s.files[f"data/{ns}/tags/entity_type/things.json"] = {"values": ["minecraft:item_display", "minecraft:marker", "minecraft:mannequin"]}
         s.files[f"data/{ns}/predicate/sneak.json"] = {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"type_specific": {"type": "minecraft:player", "input": {"sneak": True}}}}
         s.files[f"data/{ns}/loot_table/head.json"] = {"type": "minecraft:command", "pools": [{"rolls": 1, "entries": [{
@@ -1204,7 +1210,7 @@ def build(source, folder=None):
     ns, w = spec.ns, Writer(spec)
     for x in spec.scenes: w.scene(x)
     w.common()
-    resources, merged = {"pack.mcmeta": {"pack": {"description": f"Screens and actors of {ns}", "min_format": [75, 0], "max_format": 75}}}, []
+    resources, merged = {"pack.mcmeta": {"pack": {"description": f"Screens and actors of {ns}", **mc_versions.drawn("resource")}}}, []
     if w.films:
         import clip_pack
         packs = clip_pack.build(list(w.films.values()), f"{ns}_m", shader=bool(spec.raw.get("models_shader")))
@@ -1405,6 +1411,7 @@ def main(argv=None):
     p["preview"].add_argument("--tint", default="", help="biome colours of the map: grass=#A7CE72,leaf=#7FB069,water=#5DB7EF")
     p["pack"].add_argument("out", type=Path); p["pack"].add_argument("scene", type=Path)
     p["pack"].add_argument("--folders", action="store_true", help="folders instead of zip files")
+    p["pack"].add_argument("--names", choices=("auto", "plain", "keep"), default="auto", help="inner names of the pack: auto keeps those of a pack that is there already, plain writes the new ones, keep the old ones")
     for n in ("moves", "check", "preview"):
         p[n].add_argument("--map", help=".schem file of the place")
         p[n].add_argument("--map-at", nargs=3, type=int, metavar=("X", "Y", "Z"), help="world position of its lowest north-west corner")
@@ -1424,7 +1431,9 @@ def main(argv=None):
             packs = build(a.scene)
             for r in packs.report: tell(r)
             a.out.mkdir(parents=True, exist_ok=True)
-            for kind, files in (("datapack", packs.data), ("resourcepack", packs.resources)):
+            ns = packs.spec.ns
+            data, resources = names_kit.export("cutscene", ns, packs.data, packs.resources, a.out / f"{ns}-datapack{'' if a.folders else '.zip'}", a.names, {f"{ns}_m": "clip"})
+            for kind, files in (("datapack", data), ("resourcepack", resources)):
                 target = a.out / f"{packs.spec.ns}-{kind}"
                 if not files:
                     print("no resource pack needed")

@@ -27,7 +27,15 @@ Go on in plain words: "show me", "make it darker", "undo", "add a shop", "let me
 
 Nine first drafts, each from one sentence: "lantern town", "Viking village with longships", "abandoned hospital". The kit knows 25 settings; for everything else the assistant picks what comes closest and builds the rest.
 
-Want a whole server and do not know where to begin? Say "make a survival server for me and 20 friends". [Eleven steps from the idea to the open door](https://salyys1.github.io/minecraftkit/server.html)
+Want a whole server and do not know where to begin? Say "make a survival server for me and 20 friends". The kit knows 67 kinds of servers and says what it cannot make yet. [Eleven steps from the idea to the open door](https://salyys1.github.io/minecraftkit/server.html)
+
+New projects are made for Minecraft 26.3; 1.21.11 works as well. An old server moves over in steps, with a trial on a copy first.
+
+## Let a stranger play it first
+
+[![The page after three evenings: what is broken, what nobody understood, what was fun](site/media/player/ti.webp)](https://salyys1.github.io/minecraftkit/player.html)
+
+Say "let somebody play my map". A hasty child, a talker or a beginner on a phone walks into a copy of your world, does what he likes, and tells you what he did not understand. [How it works](https://salyys1.github.io/minecraftkit/player.html)
 
 ## Skills
 

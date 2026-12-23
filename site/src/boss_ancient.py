@@ -4,7 +4,7 @@ Weight comes from the outline (shoulders four times as wide as the head, fists n
 One shoulder still carries a temple roof with a tree, the other is raw rock with a broken column. The heart is a
 bronze sun disc. The hands float, so their paths are written in world space and the upper arms aim at them.
 """
-from bossa_craft import CLEAR, HERE, Boss, blob, cos, h, hit, math, mc_speed, pi, pick, ramp, sin, skill, stride, sway, timeline, track, write_json
+from bossa_craft import CLEAR, HERE, Boss, arrange, blob, cos, euler, finish, h, hit, mat, math, mc_speed, np, pi, pick, ramp, sin, skill, stride, sway, timeline, track, write_json
 
 STONE = ramp("2a2d33", "42484b", "5d6563", "7c857d", "9da596", "c3c8b3")
 DARK = ramp("16171f", "23252f", "343842", "4a5058", "656d70")
@@ -395,7 +395,19 @@ for s, g in (("r", 1), ("l", -1)):
     m.bone(f"blaze_shin_{s}", (g * 17, 16, 0), f"shin_{s}")
     BLAZES.append(f"blaze_shin_{s}")
 m.pair("blaze_shin_{}", "shin_fire", (7.1, 5, -10.9), (26.9, 28, 10.9), fire_cracks("bs", amount=0.7), glow=True)
-m.only[2] += BLAZES
+
+# The plates of the shell leave the chest and circle around him. They are bones of their own, because the wheel they sit
+# on turns by itself; the plates on the chest are gone from then on.
+ORBIT_R, FACING = 82, {"shell_1": 180, "shell_2": 180, "shell_4": -90, "shell_5": 90}
+m.bone("orbit", (0, 78, 0), "mover")
+CHEST, ROCKS = m.fk({})["chest"][0], []
+for k, (n, (lo, hi, green)) in enumerate(SHELL.items()):
+    a, mid = 2 * pi * k / 5, [(p + q) / 2 for p, q in zip(lo, hi)]
+    m.shift = tuple(p - q for p, q in zip((ORBIT_R * sin(a), 78 + 8 * sin(2 * pi * 0.4 * k), ORBIT_R * cos(a)), mid))
+    ROCKS.append(m.bone(f"rock_{k + 1}", mid, "orbit", euler(mat((14 * sin(a), math.degrees(a) + FACING.get(n, 0), 10 * cos(a))) @ CHEST)))
+    m.cube(ROCKS[-1], n, lo, hi, stone(n, green, course=0, base=2.8, inlay=(("north", "south", "east", "west"), frame(2, 2.6) if n in ("shell_1", "shell_2") else fret(-8))))
+m.shift = (0, 0, 0)
+m.armour += list(SHELL)
 
 
 # ------------------------------------------------------------------ effects
@@ -511,20 +523,34 @@ def alive(length, cycles=1, power=1.0, phase=1):
 cycles_open = False                           # True while clips that start and end at rest are made
 
 
-def orbit(length, turns=1, radius=None, height=None, start=None):
-    """World paths of the shell pieces around the body. radius and height are keys over time."""
-    out = {}
-    radius, height = radius or [(0, (82, 0, 0))], height or [(0, (0, 0, 0))]
-    for k, b in enumerate(SHELLS):
-        def path(t, k=k, b=b):
-            q = track(start, t)[0] if start else t / length
-            a = 2 * pi * (k / 5 + turns * q)
-            r = track(radius, t)[0]
-            goal = (r * sin(a), 78 + 8 * sin(2 * pi * (k * 0.4 + q)) + track(height, t)[0], r * cos(a))
-            home = HOME[b]
-            return (*[g - o for g, o in zip(goal, home)], 14 * sin(a), math.degrees(a) * 1.0 + (180 if b in ("shell_1", "shell_2") else -90 if b == "shell_4" else 90 if b == "shell_5" else 0), 10 * cos(a), 1)
-        out[b] = path
+def carousel(length, turns=1, radius=None, height=None, start=None):
+    """The wheel turns, the plates on it bob. radius and height are keys over time: they move the plates in and out."""
+    way = lambda t: track(start, t)[0] if start else t / length  # noqa: E731
+    out = {"orbit": lambda t: (0, 360 * turns * way(t), 0)}
+    for k, b in enumerate(ROCKS):
+        def place(t, k=k):
+            a, far, up = 2 * pi * k / 5, track(radius, t)[0] - ORBIT_R if radius else 0, track(height, t)[0] if height else 0
+            return (far * sin(a), 8 * (sin(2 * pi * (0.4 * k + way(t))) - sin(2 * pi * 0.4 * k)) + up, far * cos(a))
+        out[b + "@"] = place
     return out
+
+
+def off_the_wheel(k, path):
+    """A world path of plate k that starts on the chest -> the same path for its twin on the wheel."""
+    (R0, o0), (R1, o1) = m.fk({})[SHELLS[k]], m.fk({})[ROCKS[k]]
+
+    def moved(t):
+        x = path(t)
+        return (*(o0 + x[:3] - o1), *euler(mat(x[3:6]) @ R0 @ R1.T), x[6])
+    return moved
+
+
+def circling(k, length, t):
+    """Where plate k is at the time t of an even round, as an offset from its place on the chest."""
+    q = t / length
+    a = 2 * pi * (k / 5 + q)
+    goal = (ORBIT_R * sin(a), 78 + 8 * sin(2 * pi * (k * 0.4 + q)), ORBIT_R * cos(a))
+    return (*[g - o for g, o in zip(goal, HOME[SHELLS[k]])], 14 * sin(a), math.degrees(a) + FACING.get(SHELLS[k], 0), 10 * cos(a), 1)
 
 
 def ring(*waves, at=None):
@@ -550,19 +576,19 @@ ZERO = (0, 0, 0)
 CALM = {k: ZERO for k in ("body@", "body", "chest", "chest@", "h_head", "jaw", "halo", "halo@", "forearm_r@", "forearm_r", "hand_r", "forearm_l@", "forearm_l", "hand_l", "pauldron_r", "pauldron_l", "finger_l0", "finger_l1", "finger_l2", "thumb_l")}
 
 
-def act(name, length, poses, extra=None, feet=None, phases=(1, 2), power=0.5, circle=None, fxs=None):
+def act(name, length, poses, extra=None, feet=None, phase=1, power=0.5, wheel=None):
+    """One clip for both forms: the fire is switched on by the server, and the wheel turns on in the loop below. phase=2: only he on fire has it."""
     global cycles_open
     cycles_open = True
     keys = {**timeline((0, "io", CALM), *poses, (length, "io", CALM)), **(extra or {})}
-    for ph in phases:
-        m.clip(name + ("2" if ph == 2 and len(phases) == 2 else ""), length, "once", keys, alive(length, 1, power, ph), feet, phase=ph,
-               world=(circle or orbit(length)) if ph == 2 else None)
+    m.clip(name, length, "once", keys, {**alive(length, 1, power, phase), **(wheel or {})}, feet, phase=phase)
     cycles_open = False
 
 
 m.clip("idle", 4.8, "loop", {}, alive(4.8))
-m.clip("idle2", 4.8, "loop", timeline((0, "io", {"chest": (7, 0, 0), "chest@": (0, 5, 0), "h_head": (4, 0, 0), "jaw": (-14, 0, 0), "forearm_r@": (6, 6, -4), "forearm_l@": (-6, 10, -4), "forearm_r": (16, 0, 12), "forearm_l": (18, 0, -12), "halo%": (1.15, 1.15, 1)})),
-       alive(4.8, 2, 1.5, 2), phase=2, world=orbit(4.8))
+# The wheel turns once in 4.4 seconds, here and in the walk, so nobody sees a change of speed when he sets off.
+m.clip("idle_burning", 4.4, "loop", timeline((0, "io", {"chest": (7, 0, 0), "chest@": (0, 5, 0), "h_head": (4, 0, 0), "jaw": (-14, 0, 0), "forearm_r@": (6, 6, -4), "forearm_l@": (-6, 10, -4), "forearm_r": (16, 0, 12), "forearm_l": (18, 0, -12), "halo%": (1.15, 1.15, 1)})),
+       {**alive(4.4, 2, 1.5, 2), **carousel(4.4)}, phase=2)
 
 # ---- walk: the body leans over the standing foot and drops when the other one lands
 WALK, REACH, STAND = 2.2, 17, 0.62
@@ -584,12 +610,12 @@ def walk_waves(phase, length):
 
 STEP = {"right": stride(WALK, REACH, 11, 0, STAND, curl=14), "left": stride(WALK, REACH, 11, 0.5, STAND, curl=14)}
 m.clip("walk", WALK, "loop", {}, walk_waves(1, WALK), STEP, springs=0.6)
-m.clip("walk2", WALK * 2, "loop", {}, walk_waves(2, WALK * 2), STEP, phase=2, springs=0.6, world=orbit(WALK * 2))
+m.clip("walk_burning", WALK * 2, "loop", {}, {**walk_waves(2, WALK * 2), **carousel(WALK * 2)}, STEP, phase=2, springs=0.6)
 
 # ---- temple slam: both fists over the head, a held breath, then everything comes down
 OVER = {"forearm_r@": (-22, 66, 18), "forearm_r": (158, 0, -16), "forearm_l@": (22, 62, 18), "forearm_l": (154, 0, 16)}
 DOWN = {"forearm_r@": (-22, -17, -34), "forearm_r": (34, 0, -8), "forearm_l@": (20, -20, -34), "forearm_l": (34, 0, 8)}
-act("skill_slam", 3.4, [
+act("slam", 3.4, [
     (0.95, "io", {"body@": (0, 2, 7), "body": (6, 0, 0), "chest": (20, 0, 0), "chest@": (0, 6, 2), "h_head": (10, 0, 0), "jaw": (-22, 0, 0), **OVER}),
     (1.2, "io", {"body@": (0, 3, 9), "chest": (24, 0, 0), "forearm_r@": (-22, 71, 22), "forearm_l@": (22, 67, 22)}),
     (1.38, "hit", {"body@": (0, -13, -9), "body": (-8, 0, 0), "chest": (-26, 0, 0), "chest@": (0, -5, -4), "h_head": (-6, 0, 0), "jaw": (-6, 0, 0), **DOWN}),
@@ -599,7 +625,7 @@ act("skill_slam", 3.4, [
     {**ring((1.38, 2.15, 165), at=(0, 0, -40)), "fx_rift%": [(0, ZERO), (1.38, (1, 1, 0.2), "hold"), (1.6, (2.2, 1, 2), "out"), (2.4, (2, 1, 2)), (2.7, (0.1, 1, 2), "in"), (2.75, ZERO, "hold")], "fx_rift@": [(0, (0, 0, -46))]})
 
 # ---- marching pillars: one punch into the ground, columns run away from it
-act("skill_pillars", 3.4, [
+act("pillars", 3.4, [
     (0.85, "io", {"body@": (5, -5, 6), "body": (0, -14, 0), "chest": (6, -30, -4), "h_head": (0, 34, 0), "forearm_r@": (16, 34, 46), "forearm_r": (40, 0, 28), "forearm_l@": (8, 10, -26), "forearm_l": (50, 0, 0)}),
     (1.05, "io", {"forearm_r@": (18, 40, 52), "forearm_r": (34, 0, 30), "chest": (8, -34, -4)}),
     (1.2, "hit", {"body@": (-4, -14, -10), "body": (-8, 12, 0), "chest": (-20, 26, 6), "h_head": (4, -26, 0), "forearm_r@": (-34, -18, -52), "forearm_r": (28, 14, -10), "forearm_l@": (-12, 14, 22), "forearm_l": (-20, 0, -26), "jaw": (-20, 0, 0)}),
@@ -612,7 +638,7 @@ act("skill_pillars", 3.4, [
 OPEN = {"forearm_r@": (26, 30, 10), "forearm_r": (20, 0, 62), "forearm_l@": (-26, 28, 10), "forearm_l": (20, 0, -62)}
 AIM = {"body@": (0, -3, 5), "chest": (9, 0, 0), "chest@": (0, 2, 3)}
 BEAM = m.fk({k: v for k, v in AIM.items()})["heart"][1]
-act("skill_sunray", 3.8, [
+act("beam", 3.8, [
     (0.9, "io", {"body@": (0, -7, 2), "chest": (-8, 0, 0), "h_head": (-6, 0, 0), "forearm_r@": (-30, 26, -30), "forearm_r": (70, 0, -44), "forearm_l@": (30, 24, -30), "forearm_l": (70, 0, 44)}),
     (1.3, "back", {**AIM, "h_head": (12, 0, 0), "jaw": (-26, 0, 0), **OPEN}),
     *[(1.45 + 0.15 * k, "lin", {"body@": (0.8 * (-1) ** k, -3, 7), "chest": (9 + 0.8 * (-1) ** k, 0, 0)}) for k in range(8)],
@@ -624,7 +650,7 @@ act("skill_sunray", 3.8, [
      "fx_beam": [(0, (-8, 0, 0)), (2.7, (-8, 0, 120), "lin")], "fx_beam@": [(0, tuple(BEAM - (0, 60, 6)))]})
 
 # ---- rocket fist: the floating hand is thrown and comes back
-act("skill_hurl", 3.0, [
+act("fist_throw", 3.0, [
     (0.85, "io", {"body@": (6, -4, 7), "body": (0, -12, 0), "chest": (4, -34, 0), "h_head": (0, 38, 0), "forearm_r@": (4, 26, 48), "forearm_r": (84, 0, 6), "forearm_l@": (10, 16, -30), "forearm_l": (76, 0, 0), "jaw": (-8, 0, 0)}),
     (1.05, "io", {"forearm_r@": (4, 28, 58), "chest": (4, -38, 0)}),
     (1.18, "in", {"body@": (-5, -6, -10), "body": (-4, 12, 0), "chest": (-10, 30, 0), "h_head": (0, -30, 0), "forearm_r@": (-30, 6, -60), "forearm_r": (82, 0, -4), "forearm_l@": (-14, 16, 26), "forearm_l": (-14, 0, -30), "jaw": (-24, 0, 0)}),
@@ -635,48 +661,48 @@ act("skill_hurl", 3.0, [
     {**ring((1.42, 1.95, 85), at=(0, 0, -325)), "runes_r%": [(0, (1, 1, 1)), (1.0, (1.3, 1, 1.3)), (1.2, (2, 1, 2), "out"), (1.8, (1.2, 1, 1.2)), (2.4, (1, 1, 1))]})
 
 # ---- second phase: stone carousel
-act("skill_orbit", 3.8, [
+act("rock_spin", 3.8, [
     (0.8, "io", {"body@": (0, -8, 0), "chest": (-14, 0, 0), "h_head": (-6, 0, 0), "forearm_r@": (-26, 24, -34), "forearm_r": (80, 0, -40), "forearm_l@": (26, 22, -34), "forearm_l": (80, 0, 40)}),
     (1.15, "back", {"body@": (0, 2, 0), "chest": (12, 0, 0), "h_head": (10, 0, 0), "jaw": (-28, 0, 0), **OPEN}),
     (2.7, "io", {"body@": (0, 0, 0), "chest": (10, 0, 0), "h_head": (8, 0, 0), "jaw": (-22, 0, 0), **OPEN})],
-    {**ring((1.15, 1.8, 150), (2.0, 2.6, 175)), "halo": [(0, ZERO), (0.8, (0, 0, -30)), (2.8, (0, 0, 690), "io"), (3.5, (0, 0, 720), "out")]}, phases=(2,),
-    circle=orbit(3.8, 4, [(0, (82, 0, 0)), (0.85, (44, 0, 0)), (1.3, (112, 0, 0), "back"), (2.4, (150, 0, 0)), (3.1, (70, 0, 0)), (3.8, (82, 0, 0))], [(0, ZERO), (0.85, (26, 0, 0)), (1.3, (-52, 0, 0), "in"), (2.4, (-46, 0, 0)), (3.2, (10, 0, 0)), (3.8, ZERO)],
+    {**ring((1.15, 1.8, 150), (2.0, 2.6, 175)), "halo": [(0, ZERO), (0.8, (0, 0, -30)), (2.8, (0, 0, 690), "io"), (3.5, (0, 0, 720), "out")]}, phase=2,
+    wheel=carousel(3.8, 4, [(0, (82, 0, 0)), (0.85, (44, 0, 0)), (1.3, (112, 0, 0), "back"), (2.4, (150, 0, 0)), (3.1, (70, 0, 0)), (3.8, (82, 0, 0))], [(0, ZERO), (0.85, (26, 0, 0)), (1.3, (-52, 0, 0), "in"), (2.4, (-46, 0, 0)), (3.2, (10, 0, 0)), (3.8, ZERO)],
                  [(0, ZERO), (0.85, (0.06, 0, 0)), (2.6, (0.9, 0, 0), "io"), (3.8, (1, 0, 0), "out")]))
 
 # ---- second phase: sun nova
-act("skill_nova", 4.2, [
+act("explode", 4.2, [
     (1.1, "io", {"body@": (0, -17, 2), "body": (-6, 0, 0), "chest": (-24, 0, 0), "h_head": (-14, 0, 0), "forearm_r@": (-34, 6, -30), "forearm_r": (64, 0, -50), "forearm_l@": (34, 4, -30), "forearm_l": (64, 0, 50)}),
     *[(1.2 + 0.1 * k, "lin", {"body@": (1.1 * (-1) ** k, -18, 2), "chest": (-25 + (-1) ** k, 0, 0)}) for k in range(6)],
     (1.95, "snap", {"body@": (0, 6, 0), "body": (4, 0, 0), "chest": (20, 0, 0), "chest@": (0, 12, 0), "h_head": (16, 0, 0), "jaw": (-34, 0, 0), "forearm_r@": (34, 46, 14), "forearm_r": (30, 0, 96), "forearm_l@": (-34, 44, 14), "forearm_l": (30, 0, -96)}),
     (2.8, "io", {"body@": (0, 3, 0), "chest": (16, 0, 0), "chest@": (0, 9, 0), "h_head": (12, 0, 0), "jaw": (-26, 0, 0), "forearm_r@": (32, 40, 12), "forearm_r": (26, 0, 88), "forearm_l@": (-32, 38, 12), "forearm_l": (26, 0, -88)})],
     {**ring((1.92, 2.8, 240)), **pillars((1.98, 2.9, 96, -96, 45, 1.2), (2.02, 2.95, -96, -96, 45, 1.2), (2.06, 3.0, 96, 96, 45, 1.2), (2.1, 3.05, -96, 96, 45, 1.2)),
      "fx_nova%": [(0, ZERO), (0.6, (0.2, 0.2, 0.2), "hold"), (1.8, (1.6, 1.6, 1.6), "in"), (1.92, (1.2, 1.2, 1.2)), (2.2, (5.4, 5.4, 5.4), "out"), (2.5, (6.4, 6.4, 6.4), "lin"), (2.55, ZERO, "hold")], "fx_nova": [(0, ZERO), (2.55, (60, 420, 30), "in")], "fx_nova@": [(0, (0, 14, -4))],
-     "halo%": [(0, (1, 1, 1)), (1.8, (0.7, 0.7, 1)), (1.98, (1.7, 1.7, 1), "snap"), (3.0, (1.5, 1.5, 1)), (3.8, (1, 1, 1))]}, phases=(2,),
-    circle=orbit(4.2, 2, [(0, (82, 0, 0)), (1.3, (34, 0, 0)), (1.9, (30, 0, 0)), (2.3, (150, 0, 0), "snap"), (2.9, (140, 0, 0)), (3.8, (82, 0, 0))], None, [(0, ZERO), (1.9, (0.6, 0, 0), "in"), (4.2, (1, 0, 0), "out")]))
+     "halo%": [(0, (1, 1, 1)), (1.8, (0.7, 0.7, 1)), (1.98, (1.7, 1.7, 1), "snap"), (3.0, (1.5, 1.5, 1)), (3.8, (1, 1, 1))]}, phase=2,
+    wheel=carousel(4.2, 2, [(0, (82, 0, 0)), (1.3, (34, 0, 0)), (1.9, (30, 0, 0)), (2.3, (150, 0, 0), "snap"), (2.9, (140, 0, 0)), (3.8, (82, 0, 0))], None, [(0, ZERO), (1.9, (0.6, 0, 0), "in"), (4.2, (1, 0, 0), "out")]))
 
 # ---- the shell breaks
-calm_orbit = orbit(4.4, 1)
 bang = {}
 for k, b in enumerate(SHELLS):
     def fly(t, b=b, k=k):
         """Bulges with the trembling, is thrown outward, then the runes catch it."""
-        goal = list(calm_orbit[b](t))
+        goal = circling(k, 4.4, t)
         out = HOME[b] - (0, 0, 0)
         d = math.hypot(out[0], out[2]) or 1
         far = track([(0, ZERO), (1.95, ZERO), (2.35, (1, 0, 0), "out"), (3.0, (0.75, 0, 0)), (4.1, ZERO)], t)[0]
         catch = track([(0, ZERO), (2.35, ZERO), (4.1, (1, 0, 0), "io")], t)[0]
         free = (out[0] / d * 75 * far, (18 + 10 * (k % 3)) * far - 6 * catch, out[2] / d * 75 * far, 160 * far * (1 if k % 2 else -1), 0, 90 * far, 1)
         return tuple(a * (1 - catch) + g * catch for a, g in zip(free[:6], goal[:6])) + (1.0 if t >= 1.95 else 0.0,)
-    bang[b] = fly
+    bang[ROCKS[k]] = off_the_wheel(k, fly)
 shaking = [(1.0 + 0.1 * k, "lin", {"chest": (-14 - 0.6 * k, 0, 1.6 * (-1) ** k), "body@": (1.3 * (-1) ** k, -11 - 0.3 * k, 0), **{b + "@": tuple(((HOME[b] - (0, HOME[b][1], 0)) / 20 * (0.6 + 0.45 * k) * (1 if k % 2 else 0.6))) for b in SHELLS}}) for k in range(9)]
 cycles_open = True
-m.clip("phase2", 4.4, "once", {**timeline(
+m.clip("shell_break", 4.4, "once", {**timeline(
     (0, "io", CALM), (0.9, "io", {"body@": (0, -11, 0), "body": (-4, 0, 0), "chest": (-14, 0, 0), "h_head": (-12, 0, 0), "forearm_r@": (-36, 20, -34), "forearm_r": (84, 0, -52), "forearm_l@": (36, 18, -34), "forearm_l": (84, 0, 52)}), *shaking,
     (2.05, "snap", {"body@": (0, 5, 0), "body": (4, 0, 0), "chest": (22, 0, 0), "chest@": (0, 12, 0), "h_head": (18, 0, 0), "jaw": (-36, 0, 0), "forearm_r@": (36, 52, 12), "forearm_r": (30, 0, 104), "forearm_l@": (-36, 50, 12), "forearm_l": (30, 0, -104)}),
     (3.1, "io", {"body@": (0, 2, 0), "chest": (18, 0, 0), "chest@": (0, 10, 0), "h_head": (14, 0, 0), "jaw": (-28, 0, 0), "forearm_r@": (34, 46, 12), "forearm_r": (26, 0, 96), "forearm_l@": (-34, 44, 12), "forearm_l": (26, 0, -96)}),
     (4.4, "io", CALM)),
     **ring((1.95, 2.8, 220)), "fx_flare%": [(0, ZERO), (1.9, (0.3, 0.3, 0.3), "hold"), (2.1, (3.6, 3.6, 3.6), "out"), (2.5, (3, 3, 3)), (2.7, ZERO, "in")], "fx_flare": [(0, ZERO), (2.7, (0, 0, 120), "lin")], "fx_flare@": [(0, tuple(HEART - (0, 60, 6)))],
-    **{b + "%": [(0, ZERO), (2.0 + 0.05 * j, (0.9, 0.9, 0.9), "hold"), (2.3 + 0.05 * j, (1.1, 1.1, 1.1), "out"), (2.8, (1, 1, 1))] for j, b in enumerate(BLAZES)}},
+    **{b + "%": [(0, ZERO), (2.0 + 0.05 * j, (0.9, 0.9, 0.9), "hold"), (2.3 + 0.05 * j, (1.1, 1.1, 1.1), "out"), (2.8, (1, 1, 1))] for j, b in enumerate(BLAZES)},
+    **{b + "%": [(0, (1, 1, 1)), (1.95, ZERO, "hold")] for b in SHELLS}, **{b + "%": [(0, ZERO), (1.95, (1, 1, 1), "hold")] for b in ROCKS}},
     {k: v for k, v in alive(4.4, 1, 0.3, 1).items() if k[:-1] not in SHELLS}, world=bang)
 
 # ---- arrival: a hill with a tree on it stands up
@@ -711,12 +737,12 @@ def drop(t0, x, y, zz, rx, ry, rz, fall=0.5, hop=5):
 ruin = {"forearm_r": drop(1.5, 14, -50, -44, -84, -24, 0), "forearm_l": drop(1.62, -20, -54, -40, -84, 30, 0), "h_head": drop(2.2, -4, -99, -86, 30, 34, 78, 0.6, 7),
         "rubble_1": drop(1.45, 14, -118, -20, 40, 10, 0), "rubble_2": drop(1.5, -8, -93, -30, 0, 70, 20), "rubble_3": drop(1.55, 16, -146, 40, 60, 0, 0, 0.6), "rubble_4": drop(1.6, -30, -128, 34, 0, 30, 90, 0.6)}
 resting = {"shell_1": (74, -40, -62, 80, 0, 0), "shell_2": (-58, -40, -76, 84, 30, 0), "shell_3": (-20, -38, 52, -82, 12, 0), "shell_4": (70, -38, 34, 0, 20, 84), "shell_5": (-74, -40, 40, 0, -24, -84)}
-last = orbit(4.8)
 for k, b in enumerate(SHELLS):
-    a0 = last[b](1.3 + 0.08 * k)
+    a0 = circling(k, 4.4, 1.3 + 0.08 * k)
     x, y, zz, rx, ry, rz = resting[b]
     goal = (x, 5.5 - HOME[b][1], zz, rx, ry, rz, 1)
-    ruin[b] = [(t, last[b](t), "lin") for t in [0.1 * j for j in range(13)]] + [(1.3 + 0.08 * k, a0, "lin"), (1.85 + 0.08 * k, goal, "in"), (1.98 + 0.08 * k, (*goal[:1], goal[1] + 5, *goal[2:]), "out"), (2.12 + 0.08 * k, goal, "in")]
+    fallen = [(t, circling(k, 4.4, t), "lin") for t in [0.1 * j for j in range(13)]] + [(1.3 + 0.08 * k, a0, "lin"), (1.85 + 0.08 * k, goal, "in"), (1.98 + 0.08 * k, (*goal[:1], goal[1] + 5, *goal[2:]), "out"), (2.12 + 0.08 * k, goal, "in")]
+    ruin[ROCKS[k]] = off_the_wheel(k, lambda t, keys=fallen: track(keys, t))
 out_at = lambda t: [(0, (1, 1, 1)), (t - 0.5, (1, 1, 1)), (t - 0.42, (0.5, 0.5, 0.5), "lin"), (t - 0.34, (1, 1, 1), "lin"), (t - 0.2, (0.4, 0.4, 0.4), "lin"), (t - 0.12, (0.9, 0.9, 0.9), "lin"), (t, ZERO, "lin")]  # noqa: E731
 m.clip("death", 4.4, "once", {**timeline((0, "io", CALM), (0.35, "out", {"body@": (0, -4, 6), "chest": (14, 8, 4), "h_head": (14, -10, 6), "jaw": (-30, 0, 0), "forearm_r@": (12, 14, 10), "forearm_l@": (-12, 10, 10)}),
                                         (1.1, "io", {"body@": (0, -8, -4), "chest": (-16, -6, -4), "h_head": (-16, 6, 0), "jaw": (0, 0, 0), "forearm_r@": (-10, -2, -20), "forearm_l@": (10, -2, -20)}),
@@ -734,14 +760,84 @@ DATA = {
     "id": "boss_ancient", "name": {"en": "Khorundal", "vi": "Khorundal"}, "title": {"en": "Warden of the Buried Sun", "vi": "Kẻ Canh Giữ Mặt Trời Ngủ Quên"},
     "scale": SIZE, "hitbox": [3.4, 5.0], "health": 1200, "speed": mc_speed(REACH, WALK * STAND, SIZE), "bar": "#FFB12E", "phase2_at": 0.5,
     "skills": [
-        skill("skill_slam", "Temple Slam", "Đền Sập", 3.4, 8, (0, 6), 1, [hit(1.38, "circle", 12, "slow", "minecraft:explosion", BOOM, radius=4, push=0.8, lift=0.7), hit(1.75, "ring", 5, "slow", "minecraft:campfire_cosy_smoke", STONE_HIT, radius=5.6, width=2, push=0.6, lift=0.3)]),
-        skill("skill_pillars", "Marching Pillars", "Hàng Cột Trỗi Dậy", 3.4, 9, (3, 11), 1, [hit(1.34, "lane", 6, "none", "minecraft:crit", STONE_HIT, length=6, width=2.4, push=0.4, lift=0.9), hit(1.8, "lane", 8, "none", "minecraft:crit", BOOM, length=11, width=2.6, push=0.4, lift=1.0)]),
-        skill("skill_sunray", "Buried Sun", "Tia Dương Cổ", 3.8, 12, (4, 14), 1, [hit(t, "lane", 5, "burn", "minecraft:flame", "minecraft:entity.blaze.shoot", length=14, width=2, push=0.2) for t in (1.5, 1.85, 2.2, 2.55)]),
-        skill("skill_hurl", "Rocket Fist", "Quyền Đá Phi Thiên", 3.0, 9, (5, 13), 1, [hit(1.32, "lane", 9, "none", "minecraft:cloud", "minecraft:entity.iron_golem.attack", length=11, width=2.2, push=1.6, lift=0.4)]),
-        skill("skill_orbit", "Stone Carousel", "Vòng Xoay Cự Thạch", 3.8, 11, (0, 7), 2, [hit(t, "ring", 6, "none", "minecraft:crit", STONE_HIT, radius=5, width=3, push=1.0, lift=0.3) for t in (1.35, 1.8, 2.25)]),
-        skill("skill_nova", "Sun Nova", "Nhật Bạo", 4.2, 18, (0, 9), 2, [hit(1.98, "circle", 14, "burn", "minecraft:flame", BOOM, radius=5, push=1.4, lift=0.7), hit(2.4, "ring", 8, "burn", "minecraft:lava", BOOM, radius=7.5, width=3, push=0.8, lift=0.4)]),
+        skill("slam", "Temple Slam", "Đền Sập", "slam", 8, (0, 6), 1, [hit(1.38, "circle", 12, "slow", "minecraft:explosion", BOOM, radius=4, push=0.8, lift=0.7), hit(1.75, "ring", 5, "slow", "minecraft:campfire_cosy_smoke", STONE_HIT, radius=5.6, width=2, push=0.6, lift=0.3)]),
+        skill("pillars", "Marching Pillars", "Hàng Cột Trỗi Dậy", "pillars", 9, (3, 11), 1, [hit(1.34, "lane", 6, "none", "minecraft:crit", STONE_HIT, length=6, width=2.4, push=0.4, lift=0.9), hit(1.8, "lane", 8, "none", "minecraft:crit", BOOM, length=11, width=2.6, push=0.4, lift=1.0)]),
+        skill("beam", "Buried Sun", "Tia Dương Cổ", "sunray", 12, (4, 14), 1, [hit(t, "lane", 5, "burn", "minecraft:flame", "minecraft:entity.blaze.shoot", length=14, width=2, push=0.2) for t in (1.5, 1.85, 2.2, 2.55)], charge=("heart", "minecraft:flame")),
+        skill("fist_throw", "Rocket Fist", "Quyền Đá Phi Thiên", "hurl", 9, (5, 13), 1, [hit(1.32, "lane", 9, "none", "minecraft:cloud", "minecraft:entity.breeze.shoot", length=11, width=2.2, push=1.6, lift=0.4)]),
+        skill("rock_spin", "Stone Carousel", "Vòng Xoay Cự Thạch", "orbit", 11, (0, 7), 2, [hit(t, "ring", 6, "none", "minecraft:crit", STONE_HIT, radius=5, width=3, push=1.0, lift=0.3) for t in (1.35, 1.8, 2.25)]),
+        skill("explode", "Sun Nova", "Nhật Bạo", "nova", 18, (0, 9), 2, [hit(1.98, "circle", 14, "burn", "minecraft:flame", BOOM, radius=5, push=1.4, lift=0.7), hit(2.4, "ring", 8, "burn", "minecraft:lava", BOOM, radius=7.5, width=3, push=0.8, lift=0.4)], charge=("heart", "minecraft:flame")),
     ]}
 
+# The tree as it stands in Blockbench. The parts of a temple float around a fire, so fists and legs do not hang on the arms:
+# what holds them is not stone. Everything marked with ? is the fire that shows when half of his health is gone.
+TREE = """
+hitbox [90 133 117]
+golem = mover
+  body
+    spine
+    chest
+      core = core_light
+      heart
+        sun = heart_light
+      plate = shell_1
+      plate2 = shell_2
+      plate3 = shell_3
+      plate4 = shell_4
+      plate5 = shell_5
+      hi_head = h_head
+        jaw
+        burning_eyes = blaze_eye_r + ~blaze_eye_l ?
+      halo
+        halo_fire = blaze_halo ?
+      boulder = pauldron_r
+        boulder_fire = blaze_rock ?
+      right_arm = arm_r
+      shrine = pauldron_l
+        tree
+      left_arm = arm_l
+      rubble = rubble_1
+      rubble2 = rubble_2
+      rubble3 = rubble_3
+      rubble4 = rubble_4
+    left_leg = leg_l
+      left_shin = shin_l
+        left_foot = foot_l
+        left_shin_fire = blaze_shin_l ?
+    right_leg = leg_r
+      right_shin = shin_r
+        right_foot = foot_r
+        right_shin_fire = blaze_shin_r ?
+  right_fist = forearm_r + hand_r
+    right_runes = runes_r
+    right_fist_fire = blaze_forearm + ~blaze_fist ?
+  left_hand = forearm_l + hand_l
+    left_runes = runes_l
+    finger = finger_l0
+    finger2 = finger_l1
+    finger3 = finger_l2
+    thumb = thumb_l
+    palm_fire = blaze_palm ?
+  orbit = orbit ?
+    rock = rock_1
+    rock2 = rock_2
+    rock3 = rock_3
+    rock4 = rock_4
+    rock5 = rock_5
+vfx
+  ring = fx_ring
+  crack = fx_rift
+  explosion = fx_nova
+  beam = fx_beam
+  flash = fx_flare
+pillars
+  pillar = fx_pillar1
+  pillar2 = fx_pillar2
+  pillar3 = fx_pillar3
+  pillar4 = fx_pillar4
+"""
+
 if __name__ == "__main__":
+    lengths = arrange(m, TREE, second=("idle_burning", "walk_burning", "rock_spin", "explode", "shell_break", "death"), restless=("right_runes", "left_runes", "rubble", "rubble2", "rubble3", "rubble4", "orbit", "rock", "rock2", "rock3", "rock4", "rock5"))
     m.save(HERE.parent / "models" / "boss_ancient.bbmodel")
-    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_ancient.json", DATA)
+    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_ancient.json", finish(
+        DATA, lengths, "shell_break", "burning", ("burning_eyes", "halo_fire", "boulder_fire", "left_shin_fire", "right_shin_fire", "right_fist_fire", "palm_fire", "orbit"), ("plate", "plate2", "plate3", "plate4", "plate5")))

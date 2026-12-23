@@ -1,11 +1,19 @@
 package io.github.salyys1.bossstage.model;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.jar.JarFile;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -60,7 +68,61 @@ public final class ModelInstaller {
     }
 
     static String prepare(String model) {
-        return HEAD.matcher(model).replaceAll("\"name\":\"hi_$1\"");
+        return HEAD.matcher(withoutBoxes(model)).replaceAll("\"name\":\"hi_$1\"");
+    }
+
+    /**
+     * Leaves out the bones "hitbox" and "b_...". The hidden golem is the hitbox here. BetterModel 2.2.0 would put an armour
+     * stand beside it, and now and then its data reached a player before BetterModel had disguised it: "Network Protocol Error".
+     */
+    private static String withoutBoxes(String model) {
+        JsonObject root = JsonParser.parseString(model).getAsJsonObject();
+        if (!(root.get("outliner") instanceof JsonArray outliner)) {
+            return model;
+        }
+        Map<String, String> names = new HashMap<>();              // Blockbench 5 keeps the names in a list of their own
+        if (root.get("groups") instanceof JsonArray groups) {
+            groups.forEach(each -> names.put(text(each.getAsJsonObject(), "uuid"), text(each.getAsJsonObject(), "name")));
+        }
+        Set<String> cubes = new HashSet<>();
+        boolean found = dropBoxes(outliner, names, cubes);
+        if (!found) {
+            return model;
+        }
+        JsonArray kept = new JsonArray();
+        for (JsonElement cube : root.getAsJsonArray("elements")) {
+            if (!cubes.contains(cube.getAsJsonObject().get("uuid").getAsString())) {
+                kept.add(cube);
+            }
+        }
+        root.add("elements", kept);
+        return root.toString();
+    }
+
+    private static String text(JsonObject json, String key) {
+        return json.has(key) ? json.get(key).getAsString() : "";
+    }
+
+    private static boolean dropBoxes(JsonArray nodes, Map<String, String> names, Set<String> cubes) {
+        boolean found = false;
+        for (var each = nodes.iterator(); each.hasNext(); ) {
+            if (!(each.next() instanceof JsonObject group)) {
+                continue;
+            }
+            String name = group.has("name") ? text(group, "name") : names.getOrDefault(text(group, "uuid"), "");
+            if (name.equals("hitbox") || name.startsWith("b_")) {
+                group.getAsJsonArray("children").forEach(child -> {
+                    if (child.isJsonPrimitive()) {
+                        cubes.add(child.getAsString());
+                    }
+                });
+                each.remove();
+                found = true;
+            } else if (group.has("children")) {
+                found |= dropBoxes(group.getAsJsonArray("children"), names, cubes);
+            }
+        }
+        return found;
     }
 
     private List<Path> models() throws IOException {

@@ -46,8 +46,8 @@ class QuestBookTest {
 
     @Test
     void readsObjectiveLines() {
-        assertEquals(new Objective(Objective.Type.KILL, "zombie", 5), QuestBook.parse("kill zombie 5"));
-        assertEquals(new Objective(Objective.Type.TALK, "koa", 1), QuestBook.parse(" Talk  koa "));
+        assertEquals(new QuestObjective(QuestObjective.Type.KILL, "zombie", 5), QuestBook.parse("kill zombie 5"));
+        assertEquals(new QuestObjective(QuestObjective.Type.TALK, "koa", 1), QuestBook.parse(" Talk  koa "));
     }
 
     @ParameterizedTest

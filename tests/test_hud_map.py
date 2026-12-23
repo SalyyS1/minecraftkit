@@ -177,7 +177,7 @@ class DataTest(unittest.TestCase):
         self.assertIn("way_quest", self.kit.glyphs)
 
     def test_quotes_in_a_name_stay_inside_the_text(self):
-        row = next(r for r in self.fn("way/arrived/2").splitlines() if "subtitle" in r)
+        row = next(r for r in self.fn(f"way/arrived/{self.places[1]['id']}").splitlines() if "subtitle" in r)
         self.assertEqual(json.loads(re.search(r'text"?:\s*("(?:[^"\\]|\\.)*")', row)[1]), 'Quán "Cũ" \\')
         self.assertFalse(row.startswith("$"))
 
@@ -185,7 +185,7 @@ class DataTest(unittest.TestCase):
         self.assertRegex(self.fn("way/follow"), r"#found hudmap matches 0 run return run function hudmap:way/new")
         self.assertIn("function hudmap:way/check", self.fn("tick"))
         self.assertIn("run kill @s", self.fn("way/check"))
-        born = self.fn("way/born/follow").splitlines()
+        born = self.fn("way/new/follow").splitlines()
         self.assertEqual(born[0], "scoreboard players operation @s hudmap.mark = #last hudmap.mark")
 
     def test_the_chunk_of_the_view_is_never_given_back_by_the_locator(self):
@@ -198,7 +198,7 @@ class DataTest(unittest.TestCase):
     def test_channel(self):
         self.assertIn("hide_hud", self.kit.m["features"])
         self.assertNotIn("actionbar", self.fn("player"))
-        self.assertTrue(self.fn("bar/isle_0").startswith("$bossbar set hudmap:map_$(id) name "))
+        self.assertTrue(self.fn("bar/draw/isle").startswith("$bossbar set hudmap:map_$(id) name "))
         old = hud_map.data_pack(self.kit, {**self.spec, "channel": "actionbar"})
         self.assertIn("title @s actionbar", old["data/hudmap/function/player.mcfunction"])
         self.assertNotIn("data/hudmap/function/bar/show.mcfunction", old)
@@ -206,12 +206,12 @@ class DataTest(unittest.TestCase):
 
 
     def test_bars_of_players_who_left_are_removed(self):
-        self.assertIn("run function hudmap:bar/sweep", self.fn("tick"))
-        self.assertIn("if score #bars hudmap > #on hudmap run function hudmap:bar/next", self.fn("bar/sweep"))   # nothing to do while everybody is here
-        self.assertIn("#steps hudmap 20", self.fn("bar/sweep"))
+        self.assertIn("run function hudmap:bar/cleanup", self.fn("tick"))
+        self.assertIn("if score #bars hudmap > #on hudmap run function hudmap:bar/next", self.fn("bar/cleanup"))   # nothing to do while everybody is here
+        self.assertIn("#steps hudmap 20", self.fn("bar/cleanup"))
         self.assertIn("matches 0 run function hudmap:bar/remove with storage hudmap:v bar", self.fn("bar/next"))
         self.assertIn("bars list append value $(id)", self.fn("bar/show"))
-        self.assertIn("function hudmap:bar/adopt", self.fn("load"))
+        self.assertIn("function hudmap:bar/setup", self.fn("load"))
         self.assertIn("data remove storage hudmap:bars list", self.fn("remove"))
         old = hud_map.data_pack(self.kit, {**self.spec, "channel": "actionbar"})
         self.assertFalse([k for k, v in old.items() if "hudmap:bar" in v])

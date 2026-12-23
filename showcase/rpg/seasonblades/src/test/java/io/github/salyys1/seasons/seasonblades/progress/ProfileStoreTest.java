@@ -23,13 +23,13 @@ class ProfileStoreTest {
     @Test
     void anUnknownPlayerIsNew() throws Exception {
         try (Database database = open()) {
-            assertEquals(Profile.NEW, new ProfileStore(database).load(PLAYER).join());
+            assertEquals(PlayerProfile.NEW, new ProfileStore(database).load(PLAYER).join());
         }
     }
 
     @Test
     void survivesARestart() throws Exception {
-        Profile saved = new Profile(Season.WINTER, new LevelCurve.Progress(7, 123), Map.of("keen_edge", 3, "deep_well", 1));
+        PlayerProfile saved = new PlayerProfile(Season.WINTER, new LevelCurve.Progress(7, 123), Map.of("keen_edge", 3, "deep_well", 1));
         try (Database database = open()) {
             ProfileStore store = new ProfileStore(database);
             store.save(PLAYER, saved.withSeason(Season.SPRING));
@@ -45,7 +45,7 @@ class ProfileStoreTest {
         try (Database database = open()) {
             ProfileStore store = new ProfileStore(database);
             for (int level = 1; level <= 50; level++) {
-                store.save(PLAYER, Profile.NEW.withProgress(new LevelCurve.Progress(level, 0)));
+                store.save(PLAYER, PlayerProfile.NEW.withProgress(new LevelCurve.Progress(level, 0)));
                 assertEquals(level, store.load(PLAYER).join().level());
             }
         }

@@ -18,18 +18,18 @@ public record ArenaConfig(
     public static ArenaConfig read(ConfigReader root) {
         Map<String, MobSpec> mobs = MobSpec.readAll(root);
         List<List<Group>> waves = new ArrayList<>();
-        for (String line : root.texts("waves")) {
+        for (String line : root.readTexts("waves")) {
             waves.add(readWave(root, mobs, line));
         }
         if (waves.isEmpty()) {
             root.reject("waves", "needs at least one line");
         }
         EventRun.Settings schedule = new EventRun.Settings(
-                root.integer("countdown-seconds", 1, 600), waves.size(), root.integer("break-seconds", 1, 600),
-                root.integer("empty-seconds", 1, 600), root.integer("fight-seconds", 10, 3600));
-        return new ArenaConfig(root.number("radius", 6, 64), root.integer("auto-start-minutes", 0, 10_080), schedule,
-                List.copyOf(waves), mob(root, mobs, "boss"), mob(root, mobs, "minion"), mobs,
-                root.integer("petals", 0, 1_000_000), root.integer("experience", 0, 1_000_000));
+                root.readInt("countdown-seconds", 1, 600), waves.size(), root.readInt("break-seconds", 1, 600),
+                root.readInt("empty-seconds", 1, 600), root.readInt("fight-seconds", 10, 3600));
+        return new ArenaConfig(root.readDouble("radius", 6, 64), root.readInt("auto-start-minutes", 0, 10_080), schedule,
+                List.copyOf(waves), getMob(root, mobs, "boss"), getMob(root, mobs, "minion"), mobs,
+                root.readInt("petals", 0, 1_000_000), root.readInt("experience", 0, 1_000_000));
     }
 
     /** Reads {@code "withered_husk 4, rot_archer 2"}. */
@@ -46,8 +46,8 @@ public record ArenaConfig(
         return List.copyOf(groups);
     }
 
-    private static MobSpec mob(ConfigReader root, Map<String, MobSpec> mobs, String key) {
-        MobSpec mob = mobs.get(root.text(key));
+    private static MobSpec getMob(ConfigReader root, Map<String, MobSpec> mobs, String key) {
+        MobSpec mob = mobs.get(root.readText(key));
         if (mob == null) {
             root.reject(key, "must be a mob from this file");
         }

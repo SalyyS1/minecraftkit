@@ -1,6 +1,8 @@
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -8,6 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+os.environ.setdefault("GALLIVM_PERF", "nopt")                        # small pictures: the software renderer need not optimise its programs, that takes longer than drawing
 
 import core_shader_kit as kit
 from core_shader_kit import EFFECTS, FEATURES, KitError, SLOTS, SOURCES, Kit, build, check, compose, trigger
@@ -108,13 +111,13 @@ class DemoTest(unittest.TestCase):
         pack = effects.data_pack()
         base = "data/seasons/function/fx/"
         steps, n = "", 1
-        while f"{base}selftest_{n}.mcfunction" in pack:
-            steps, n = steps + pack[f"{base}selftest_{n}.mcfunction"], n + 1
+        while f"{base}selftest/{n}.mcfunction" in pack:
+            steps, n = steps + pack[f"{base}selftest/{n}.mcfunction"], n + 1
         self.assertGreater(n, 60)
         for name in [f"text/{e}" for e in list(EFFECTS)[1:]] + [f"overlay/{o}" for o in kit.OVERLAYS if o not in ("freeze_break", "wipe_out")] + [f"world/{w}" for w in kit.WORLD] + [f"mood/{m}" for m in kit.MOODS]:
             self.assertIn(f"run function seasons:fx/{name}\n", steps)
             self.assertIn(f"{base}{name}.mcfunction", pack)
-        self.assertNotIn("schedule function seasons:fx/selftest", pack[f"{base}selftest_{n - 1}.mcfunction"])
+        self.assertNotIn("schedule function seasons:fx/selftest", pack[f"{base}selftest/{n - 1}.mcfunction"])
 
 
 class PortabilityTest(unittest.TestCase):
@@ -129,6 +132,12 @@ class PortabilityTest(unittest.TestCase):
         for words in ("b needs flat", "output c is never written", "output color is never written", "reads a as vec3", "sends nothing", "smoothstep(1.0, 0.0", "pow()", "atan(y, x)", "sqrt()",
                       "normalize()", "sample is a reserved word", "derivative inside a branch", "compared exactly"):
             self.assertIn(words, found)
+
+
+def compiled(names, only=None):
+    """For a process of its own: what the driver says about these features."""
+    from core_shader_gl import compile_pack
+    return compile_pack(compose(pick(names))[0], only)
 
 
 class ComposeTest(unittest.TestCase):
@@ -489,8 +498,17 @@ class CompileTest(unittest.TestCase):
             self.skipTest(str(e))
 
     def test_every_feature_alone_and_all_together_compile(self):
-        for names in [*((n,) for n in FEATURES), tuple(FEATURES)]:
-            self.assertEqual(self.gl.compile_pack(compose(pick(names))[0]), [], names)
+        # Without Mesa's cache of earlier runs this is a minute of work, most of it for the four text programs with everything in them. Four processes share it.
+        programs = sorted({p[len(kit.CORE):-4] for p in compose(pick(tuple(FEATURES)))[0] if p.startswith(kit.CORE + "core/")}, key=lambda n: "text" not in n)
+        jobs = [*((list(FEATURES), [n]) for n in programs), *(([n], None) for n in sorted(FEATURES, key=lambda n: n not in ("wardrobe", "overlays", "world_fx")))]
+        run = "import json, sys; sys.path.insert(0, sys.argv[1]); import test_core_shader_kit as t; print(json.dumps([t.compiled(*job) for job in json.loads(sys.argv[2])]))"
+        shares = [jobs[i::4] for i in range(4)]
+        workers = [subprocess.Popen([sys.executable, "-B", "-c", run, str(Path(__file__).parent), json.dumps(share)], stdout=subprocess.PIPE, text=True) for share in shares]
+        for worker, share in zip(workers, shares):
+            said = worker.communicate()[0]
+            self.assertEqual(worker.returncode, 0, "a compiling process ended early")
+            for job, problems in zip(share, json.loads(said), strict=True):
+                self.assertEqual(problems, [], job)
 
     def test_triggers_survive_rounding(self):
         # A driver may hand over 170/255 a little too high or too low. Half a step is the most that can happen.

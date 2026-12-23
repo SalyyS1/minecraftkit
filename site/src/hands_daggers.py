@@ -45,14 +45,14 @@ def dagger(bone, at, s):
 m.bone("right", (0, 0, 0))
 m.bone("right_dagger", (0, .5, 1), "right")
 dagger("right_dagger", (0, 0, 0), 1)
-glove(m, "fp_hand_r", (0, 0, 0), "right", long=34)
+glove(m, "fp_right_hand", (0, 0, 0), "right", long=34)
 m.bone("fp_left", L)
 dagger("fp_left", L, -1)
-glove(m, "fp_hand_l", L, "fp_left", side=-1, long=34)
+glove(m, "fp_left_hand", L, "fp_left", side=-1, long=34)
 
 # the slot shows both, crossed
-m.bone("gui_a", (0, 0, -8), rot=(0, 0, 0)); dagger("gui_a", (0, 0, 0), 1)
-m.bone("gui_b", (0, 0, -8), rot=(0, 90, 0)); dagger("gui_b", (0, -3, 0), -1)
+m.bone("gui_dagger", (0, 0, -8), rot=(0, 0, 0)); dagger("gui_dagger", (0, 0, 0), 1)
+m.bone("gui_dagger2", (0, 0, -8), rot=(0, 90, 0)); dagger("gui_dagger2", (0, -3, 0), -1)
 
 R0, RT = (-1, 2, -7), (38, 30, -8)
 L0, LT = (3, -1, -5), (30, -26, 6)
@@ -63,7 +63,7 @@ def go(name, seconds, right, left, spin=()):
     for b, keys in (("right", right), ("fp_left", left)):
         c.pos(b, *((k[0], k[1], *k[3:]) for k in keys)).rot(b, *((k[0], k[2], *k[3:]) for k in keys))
     if spin: c.rot("right_dagger", *spin)
-    arms(c.hide("gui_a", "gui_b")).done()
+    arms(c.hide("gui_dagger", "gui_dagger2")).done()
 
 
 go("idle", .1, [(0, R0, RT)], [(0, L0, LT)])

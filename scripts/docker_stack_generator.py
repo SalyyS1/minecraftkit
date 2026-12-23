@@ -6,6 +6,31 @@ import re
 from typing import Any
 
 import bot_pool_env
+import mc_versions
+
+LAST_FOR_BOTS = (26, 1, 2)                                              # Mineflayer, the library of the bots, reads no newer Minecraft (4.39.1, December 2026)
+
+
+def java_of(version: str) -> int:
+    """The Java inside the image: 25 for Minecraft 26, 21 for what came before."""
+    return 25 if mc_versions.order(version) >= (26,) else 21
+
+
+def light_players(bots: int) -> list[str]:
+    """For a Minecraft that the bots cannot speak yet: the light test player of the kit, plain Python without anything to build."""
+    return [
+        "",
+        "  mckit-light-players:",
+        "    image: python:3.13-slim",
+        "    init: true",
+        "    volumes:",
+        "      - ./:/kit:ro",
+        f'    command: ["python", "-B", "/kit/scripts/test_player.py", "stay", "Bot", "--server", "mc-server:25565", "--count", "{bots}", "--for", "30"]',
+        '    restart: "no"',
+        "    depends_on:",
+        "      mc-server:",
+        "        condition: service_healthy",
+    ]
 
 
 def generate_full_docker_stack(
@@ -28,6 +53,7 @@ def generate_full_docker_stack(
     bots = max(1, min(int(concurrent_bots), bot_pool_env.MAX_BOTS))
     memory_mb = bot_pool_env.pool_memory_mb(bots)
     environment = bot_pool_env.pool_environment(host="mc-server", port=25565, version=version, bots=bots)
+    java, light = java_of(version), mc_versions.order(version) > LAST_FOR_BOTS
 
     lines = [
         f"# Test server with {bots} bots. For local tests only: the server runs in offline mode.",
@@ -36,7 +62,7 @@ def generate_full_docker_stack(
         "# The bots join, stay two seconds and print a JSON summary. EULA TRUE means you accept https://aka.ms/MinecraftEULA",
         "services:",
         "  mc-server:",
-        "    image: itzg/minecraft-server:java21",
+        f"    image: itzg/minecraft-server:java{java}",
         "    environment:",
         '      EULA: "TRUE"',
         f'      TYPE: "{stype}"',
@@ -60,7 +86,7 @@ def generate_full_docker_stack(
         lines += [
             "",
             "  velocity-proxy:",
-            "    image: itzg/mc-proxy:java21",
+            f"    image: itzg/mc-proxy:java{java}",
             "    environment:",
             '      TYPE: "VELOCITY"',
             '      MEMORY: "512M"',
@@ -72,25 +98,34 @@ def generate_full_docker_stack(
             "      mc-server:",
             "        condition: service_healthy",
         ]
-    lines += [
-        "",
-        "  mckit-protocol-bots:",
-        "    build:",
-        "      context: .",
-        "      dockerfile: docker/Dockerfile.protocol-bot",
-        "    init: true",
-        f"    mem_limit: {memory_mb}m",
-        "    environment:",
-        *[f'      {name}: "{value}"' for name, value in environment.items()],
-        '      BOT_AUTH_PASSWORD: "${BOT_AUTH_PASSWORD:-}"  # only needed with a login plugin',
-        '    restart: "no"',
-        "    depends_on:",
-        "      mc-server:",
-        "        condition: service_healthy",
-        "",
-        "volumes:",
-        "  mc-data:",
-    ]
+    if light:
+        lines[1:4] = [
+            f"# Run from a clone of {bot_pool_env.REPOSITORY_URL}:",
+            "#   docker compose -f docker-compose.mckit-full.yml up --exit-code-from mckit-light-players",
+            f"# The bots of bot/ cannot join Minecraft {version} yet, so light players without a window do: they join, stay 30 seconds and answer.",
+            "# EULA TRUE means you accept https://aka.ms/MinecraftEULA",
+        ]
+        lines += [*light_players(bots), "", "volumes:", "  mc-data:"]
+    else:
+        lines += [
+            "",
+            "  mckit-protocol-bots:",
+            "    build:",
+            "      context: .",
+            "      dockerfile: docker/Dockerfile.protocol-bot",
+            "    init: true",
+            f"    mem_limit: {memory_mb}m",
+            "    environment:",
+            *[f'      {name}: "{value}"' for name, value in environment.items()],
+            '      BOT_AUTH_PASSWORD: "${BOT_AUTH_PASSWORD:-}"  # only needed with a login plugin',
+            '    restart: "no"',
+            "    depends_on:",
+            "      mc-server:",
+            "        condition: service_healthy",
+            "",
+            "volumes:",
+            "  mc-data:",
+        ]
     return {
         "ok": True,
         "filename": "docker-compose.mckit-full.yml",
@@ -98,5 +133,7 @@ def generate_full_docker_stack(
         "mc_version": version,
         "concurrent_bots": bots,
         "bot_pool_mem_limit_mb": memory_mb,
+        "java": java,
+        "players": "light" if light else "bots",
         "yaml": "\n".join(lines) + "\n",
     }

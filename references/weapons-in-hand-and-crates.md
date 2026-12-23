@@ -91,6 +91,7 @@ Copy `site/src/hands_pistol.py` or `hands_halberd.py`; colours, gloves and arms 
 | Weapon points north, right fist on the origin, +X right | The game puts the origin of an item 0.56 right, 0.52 below and 0.72 before the eye. With the scale .62 the eye is at (-14.5, 13.4, 18.6) units |
 | First-person display has only a scale | Then the pose in the clip is the pose on the screen, and `look` shows the truth |
 | 1 texel = 1 unit in the whole set, cube sizes in whole units | One pixel size. At .62 a texel is as large as one of a vanilla sword |
+| Groups | plain words, `barrel`, `left_hand`; cubes stay `cube` ([naming.md](naming.md)). Only the names in the next lines are read by the script |
 | Bones `fp_*` | gloves, muzzle flash, smoke, cartridge: only for the holder |
 | Bones `gui_*` | An own version for the slot: at most 45 units long, shaft at least 4 units, head or lock oversized, one clear brass or red area. Look at it at 16x16 pixels on a dark ground, beside the other weapons. A lance of 90 units is a hair there |
 | `arms(c)` after the fists have moved | Turns both forearms to fixed elbows below the picture. Hand-set forearms pointed at the sky as soon as the weapon was raised |
@@ -117,7 +118,8 @@ Rhythm that reads well at 20 frames a second:
 | `open` | "here": the key opens the crate in front of the player, anywhere. "station": only at a place set with `/function crate:place/ID` |
 | `rarities` | `{"mythic": {"name": "Mythic", "color": "#E0523C", "announce": true}}`; `announce` tells everybody. common, rare, epic, legendary exist |
 | `command` | Runs as and at the winner. Give also `show` and `name` |
-| `model` | Own `.bbmodel` with the clips `open` and `short` and the bones `prize`, `other_1` to `other_4`, `tint_*` |
+| `model` | Own `.bbmodel` with the clips `open` and `short` and the bones `prize`, `other_1` to `other_4`, `tint_*`, in any folder |
+| `clips` | `{"open": "unlock"}` if the clips of your model have other names. Weapons take the same setting: `{"fire": "shoot"}` |
 
 What makes it fair:
 1. Key away, draw, and a note (score `owed`) in one function. Nothing can come between.

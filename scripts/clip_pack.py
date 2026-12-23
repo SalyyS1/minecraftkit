@@ -44,6 +44,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import core_shader_kit  # noqa: E402
+import mc_versions  # noqa: E402
+import names_kit  # noqa: E402
 from mckit_project import slug  # noqa: E402
 from model_kit import RATE, euler, matrix  # noqa: E402
 
@@ -140,6 +142,14 @@ def molang(text):
     return safe
 
 
+def _branches(nodes):
+    """All groups of an outliner, from the outside in."""
+    for n in nodes:
+        if isinstance(n, dict):
+            yield n
+            yield from _branches(n.get("children", []))
+
+
 @dataclass
 class Bone:
     name: str
@@ -165,12 +175,18 @@ class Rig:
         s.notes = [f"whole model: {len(meshes)} mesh{'es stay' if len(meshes) > 1 else ' stays'} out ({', '.join(dict.fromkeys(str(e.get('name')) for e in meshes[:5]))}): Minecraft item models know only cubes. Build these parts from cubes"] if meshes else []
         groups = {g["uuid"]: g for g in raw.get("groups", [])}
         s.bones, s.order = {}, []
+        # the box a server hits is no picture: the group "hitbox", and beside one the boxes of single parts, b_head, ob_tail
+        named = {str({**groups.get(n.get("uuid"), {}), **n}.get("name", "")).lower() for n in _branches(raw.get("outliner", []))}
+
+        def boxes(uuid):
+            name = s.bones[uuid].name.lower() if uuid else ""
+            return name == "hitbox" or "hitbox" in named and name.startswith(("b_", "ob_"))
 
         def walk(nodes, parent):
             for n in nodes:
                 if isinstance(n, str):
                     c = cubes.get(n)
-                    if c and c.get("visibility", True) and c.get("export", True):
+                    if c and c.get("visibility", True) and c.get("export", True) and not boxes(parent):
                         if parent is None and "" not in s.bones:       # cubes outside every group
                             s.bones[""] = Bone("", None, np.zeros(3), np.zeros(3))
                             s.order.append("")
@@ -594,7 +610,7 @@ def bright(png):
 
 
 def resources(films, ns, shader=True):
-    files = {"pack.mcmeta": {"pack": {"description": f"Models of {ns}", "min_format": [75, 0], "max_format": 75}}}
+    files = {"pack.mcmeta": {"pack": {"description": f"Models of {ns}", **mc_versions.drawn("resource")}}}
     for f in films:
         used = set()
         for p in f.parts:
@@ -693,7 +709,7 @@ def show_lines(film, ns):
 
 def data(films, ns, kill=False, most=16):
     """Files of the data pack."""
-    fn, files = {}, {"pack.mcmeta": {"pack": {"description": f"Plays the clips of {ns}", "min_format": [94, 1], "max_format": 94}}}
+    fn, files = {}, {"pack.mcmeta": {"pack": {"description": f"Plays the clips of {ns}", **mc_versions.drawn("data")}}}
     longest = max(ticks_of(f.rig.clips[f.clip]) for f in films) + 60
     loops = [f.number for f in films if f.rig.clips[f.clip]["loop"]]
     for f in films:
@@ -899,6 +915,14 @@ def clip_films(models, clips=None):
     return films
 
 
+def called(rig, clips, what):
+    """Lets a model keep its own clip names: clips = {"fire": "shoot"} plays the clip shoot of the model where this kit plays fire."""
+    if not isinstance(clips, dict): raise ValueError(f"{what}: clips looks like {{\"fire\": \"shoot\"}}, our word first, then the clip of the model")
+    if lost := [c for c in clips.values() if c not in rig.clips]: raise ValueError(f"{what}: the model has no clip named {', '.join(map(str, lost))} (it has {', '.join(rig.clips) or 'none'})")
+    rig.clips = {**{k: v for k, v in rig.clips.items() if k not in clips.values()}, **{ours: rig.clips[own] for ours, own in clips.items()}}
+    return rig
+
+
 def kill_films(models, effects=()):
     """Films of kill effect models. effects: entries of effects.json; a model without an entry plays silently."""
     known, films = {e["id"]: e for e in effects}, []
@@ -906,7 +930,7 @@ def kill_films(models, effects=()):
         e = known.get(short(path), {})
         body = e.get("victim") or {}
         bone = body.get("bone", "victim")
-        films.append(Film(Rig(path), "kill", short(path), e.get("number", 0), e.get("name", {}), e.get("sounds", []), e.get("particles", []), bone, body.get("until"), body.get("min_y"), body.get("pin"),
+        films.append(Film(Rig(path), e.get("clip", "kill"), short(path), e.get("number", 0), e.get("name", {}), e.get("sounds", []), e.get("particles", []), bone, body.get("until"), body.get("min_y"), body.get("pin"),
                           tuple(e.get("skip", [bone])) + ("web_*",), e.get("light", 11)))
     order = list(known)
     return sorted(films, key=lambda f: (order.index(f.id) if f.id in order else 999, f.id))
@@ -934,6 +958,7 @@ def main(argv=None):
         if name != "check": p.add_argument("--namespace", default="kill_effect" if name == "kill" else "clips")
         if name == "kill": p.add_argument("--effects", type=Path, help="names, sounds and particles")
         if name != "check": p.add_argument("--no-shader", action="store_true", help="leave the core shader out: glowing parts get darker sides, but no other shader pack is touched")
+        if name != "check": p.add_argument("--names", choices=("auto", "plain", "keep"), default="auto", help="inner names of the pack: auto keeps those of a pack that is there already, plain writes the new ones, keep the old ones")
         p.add_argument("--tol", type=float, default=TOL, help="units a part may leave its true path (default %(default)s)")
     a = ap.parse_args(argv)
     try:
@@ -948,7 +973,8 @@ def main(argv=None):
         raise SystemExit(f"clip_pack: {e}")
     tell(packs.report)
     a.out.mkdir(parents=True, exist_ok=True)
-    for word, files in (("resourcepack", packs.resources), ("datapack", packs.data)):
+    data, resources = names_kit.export("clip", a.namespace, packs.data, packs.resources, a.out / f"{a.namespace}-datapack.zip", a.names)
+    for word, files in (("resourcepack", resources), ("datapack", data)):
         target = a.out / f"{a.namespace}-{word}.zip"
         target.write_bytes(zipped(files))
         print(target, f"{target.stat().st_size // 1024} KB")

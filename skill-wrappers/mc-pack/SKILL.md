@@ -1,6 +1,6 @@
 ---
 name: mc-pack
-description: "Give a Minecraft server its own item looks, weapons, menus and sounds without mods: resource packs and data packs, textures and pixel art, icons, 2D and 3D weapons, guns and blades that move in first person, crates that open as a 3D scene, armour, wings, hearts, hotbar, HUD bars, chest menus, fonts with Vietnamese accents, sounds, recipes, loot tables, enchantments, advancements. Vietnamese: vũ khí riêng, item thành ô tím đen, thanh máu, mở hòm, cánh cho vip, gộp texture pack. Fix purple-black textures, merge packs, host the pack so players get it on join, update old packs, content for ItemsAdder, Nexo and CraftEngine. Also pack.mcmeta, item model JSON, custom_model_data, atlases, functions. HUD that moves or sits in a screen corner belongs to mc-shader, native dialog windows to mc-dialog."
+description: "Minecraft textures and packs: vũ khí riêng, item tím đen, vẽ thanh máu, gộp texture pack, mở hòm. Pixel art, item looks, armour, chest menus, HUD pictures, fonts, sounds, recipes, loot, enchantments, data packs; repair, merge, host and update packs. Minimap, sky and screen effects: mc-shader. Dialog windows: mc-dialog."
 ---
 
 # Minecraft Resource And Data Packs

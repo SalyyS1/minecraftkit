@@ -27,7 +27,7 @@ PRESETS = {
          "Careful, the bees are working. Pick a path, and I will pick you a flower.", "Đi khẽ thôi, đàn ong đang làm việc. Bạn chọn đường đi, tôi chọn hoa tặng bạn."),
         _land("garden", "sakura", "cherry", "tree", "cherry_grove", "grass_block", "dirt", ("stone", "andesite", "calcite"), ("stone_bricks", "calcite"), ("cobblestone", "andesite"), "stone_brick", "pink", ("pink", "white"), "flowers", {"grass": "#A7CE72", "leaf": "#7FB069"}),
         ("wipe", "wave", "golden_hour"), ("Spring Garden", "Vườn Xuân")),
-    "summer": _p("summer beach tropical island ocean sea coral hè biển đại_dương bãi_biển mùa_hè dừa cây_dừa nắng_vàng sóng_biển đảo_hoang", "summer", "fantasy", "sun", "sand teal coral paper teal",
+    "summer": _p("summer beach tropical island ocean sea coral harbour harbor port ship cảng bến_cảng làng_chài tàu_buồm thuyền_buồm con_tàu hè biển đại_dương bãi_biển mùa_hè dừa cây_dừa nắng_vàng sóng_biển đảo_hoang", "summer", "fantasy", "sun", "sand teal coral paper teal",
         (("tide_trident", "trident", {}, "Tide Trident", "Đinh Ba Thủy Triều"), ("coral_blade", "scimitar", {}, "Coral Blade", "Đao San Hô")),
         ("tide", "scale", "finned", "fin", "Tide", "Thủy Triều"), ("lance", "slash", "drop", "gather"), ("orb", "Tide Pearl", "Ngọc Thủy Triều"),
         ("Koa", dict(skin="tan", hair={"style": "short", "color": "brown"}, headwear="straw_hat", clothes={"style": "plain", "color": "teal", "trim": "sand"}, background="sea"),
@@ -55,7 +55,7 @@ PRESETS = {
          "Water first, then business. The well is free, the stories cost one coin.", "Uống nước đã, rồi hẵng bàn chuyện. Nước giếng miễn phí, chuyện kể một xu."),
         _land("desert", "oriental", "palm", "temple", "desert", "sand", "sandstone", ("sandstone", "smooth_red_sandstone", "sandstone"), ("smooth_sandstone", "smooth_red_sandstone"), ("smooth_red_sandstone", "sandstone"), "smooth_sandstone", "cyan", ("orange", "white"), "cloth", {"grass": "#BFB755", "leaf": "#8FA84A"}, sky="#F0DFC0"),
         ("void", "shine", "golden_hour"), ("Sun Oasis", "Ốc Đảo Mặt Trời")),
-    "pirate": _p("pirate corsair treasure kho_báu harbour harbor port ship cướp_biển hải_tặc one_piece cảng bến_cảng làng_chài tàu_buồm thuyền_buồm con_tàu xác_tàu tàu_đắm đắm_tàu shipwreck shipwrecks", "pirate", "parchment", "skull", "brass burgundy verdigris linen gold",
+    "pirate": _p("pirate corsair treasure kho_báu cướp_biển hải_tặc one_piece xác_tàu tàu_đắm đắm_tàu shipwreck shipwrecks", "pirate", "parchment", "skull", "brass burgundy verdigris linen gold",
         (("captain_cutlass", "scimitar", {}, "Captain's Cutlass", "Đao Thuyền Trưởng"), ("anchor_maul", "anchor", {}, "Anchor Maul", "Búa Mỏ Neo")),
         ("corsair", "cloth", "tricorne", "cape", "Corsair", "Hải Tặc"), ("slash", "smash", "drop", "gather"), ("compass", "Old Compass", "La Bàn Cũ"),
         ("Bess", dict(skin="tan", hair={"style": "wild", "color": "ginger"}, headwear="bandana", clothes={"style": "coat", "color": "burgundy", "trim": "brass"}, extras=["eyepatch"], background="sea"),
@@ -111,7 +111,7 @@ PRESETS = {
          "The stones remember every footstep. Walk kindly, and they may open for you.", "Đá ở đây nhớ từng bước chân. Đi nhẹ thôi, biết đâu chúng sẽ mở lối cho bạn."),
         _land("reed", "ruin", "jungle", "temple", "jungle", "grass_block", "dirt", ("stone", "tuff", "mossy_cobblestone"), ("mossy_stone_bricks", "stone_bricks"), ("mossy_cobblestone", "coarse_dirt"), "mossy_stone_brick", "lime", ("green", "yellow"), "fruit", {"grass": "#59C93C", "leaf": "#30BB0B"}),
         ("wipe", "swing", "storm"), ("Jungle Temple", "Đền Rừng Sâu")),
-    "sakura": _p("sakura japanese anime asian samurai ninja shrine pagoda tea trà hoa_anh_đào võ_sĩ", "royal", "lacquer", "blossom", "gold burgundy blood paper petal",
+    "sakura": _p("sakura japanese anime asian samurai ninja shrine pagoda tea trà hoa_anh_đào cây_anh_đào anh_đào võ_sĩ", "royal", "lacquer", "blossom", "gold burgundy blood paper petal",
         (("blossom_katana", "katana", {}, "Blossom Katana", "Katana Hoa Anh Đào"), ("crane_fan", "fan", {}, "Crane Fan", "Quạt Hạc")),
         ("crane", "scale", "kabuto", "feather", "Crane", "Hạc Trắng"), ("slash", "spin", "petal", "gather"), ("bell", "Shrine Bell", "Chuông Đền"),
         ("Mai", dict(skin="fair", hair={"style": "bun", "color": "black"}, clothes={"style": "kimono", "color": "blood", "trim": "gold"}, background="temple", lashes=True),
@@ -129,7 +129,7 @@ PRESETS = {
         (("bamboo_spear", "spear", {}, "Bamboo Spear", "Giáo Tre"), ("lotus_fan", "fan", {}, "Lotus Fan", "Quạt Hoa Sen")),
         ("lotus", "cloth", "conical", "feather", "Lotus", "Hoa Sen"), ("thrust", "spin", "petal", "gather"), ("firefly_jar", "River Lantern", "Hoa Đăng"),
         ("Lan", dict(skin="fair", hair={"style": "long", "color": "black"}, headwear="straw_hat", clothes={"style": "robe", "color": "blood", "trim": "gold"}, background="rays", lashes=True),
-         "Choose a lantern and make a wish. The river carries it for you, free of charge.", "Chọn một chiếc đèn rồi ước đi. Sông chở điều ước giúp bạn, không lấy tiền."),
+         "Every lantern on this river carries somebody's wish. What will yours be?", "Mỗi chiếc hoa đăng trên sông chở một điều ước. Còn bạn, bạn ước gì?"),
         _land("hoian", "hoian", "palm", "covered bridge", "river", "grass_block", "dirt", ("stone", "andesite", "tuff"), ("stone_bricks", "bricks"), ("bricks", "andesite"), "stone_brick", "yellow", ("red", "yellow"), "fruit", {"grass": "#8FBF55", "leaf": "#5FA04A"}, "shrine", "#F3D9B4", extra=("village",), things=("lanterns",)),
         ("wipe", "wave", "golden_hour"), ("Lantern Quay", "Bến Đèn Lồng")),
     "xianxia": _p("xianxia wuxia cultivation immortal sect chinese dynasty murim tu_tiên tiên_hiệp kiếm_hiệp cổ_trang tam_quốc tông_môn võ_lâm giang_hồ tiên_giới môn_phái", "royal", "lacquer", "moon", "gold night teal paper ice",
@@ -197,6 +197,100 @@ PRESETS = {
         ("fade", "shine", "golden_hour"), ("Wayfarer's Rest", "Trạm Lữ Khách")),
 }
 
+# A working harbour: people, boats and boards, no palms of a holiday island and no pirates nobody asked for. It is the setting "summer" in other
+# clothes; mckit_themes.resolve takes it when the wish names a harbour and none of SUMMER_WORDS.
+HARBOUR = _p("", "summer", "timber", "anchor", "wood royal coral linen gold",
+    (("harbour_trident", "trident", {}, "Harbour Trident", "Đinh Ba Bến Cảng"), ("anchor_maul", "anchor", {}, "Anchor Maul", "Búa Mỏ Neo")),
+    ("tide", "scale", "finned", "fin", "Tide", "Thủy Triều"), ("lance", "smash", "drop", "gather"), ("compass", "Pocket Compass", "La Bàn Bỏ Túi"),
+    ("Marin", dict(skin="tan", hair={"style": "short", "color": "white"}, beard="full", headwear="cap", clothes={"style": "coat", "color": "royal", "trim": "gold"}, background="sea"),
+     "The boats are in and the kettle is on. Take a walk along the quay.", "Thuyền về cả rồi, ấm nước cũng vừa sôi. Dạo một vòng cầu cảng đi!"),
+    _land("harbour", "farm", "birch", "lighthouse", "beach", "grass_block", "sand", ("stone", "andesite", "tuff"), ("smooth_sandstone", "stone_bricks"), ("gravel", "coarse_dirt"), "stone_brick", "light_blue", ("light_blue", "white"), "fish", {"grass": "#86BC62", "leaf": "#6BA550"}),
+    ("wipe", "wave", "golden_hour"), ("Harbour Town", "Phố Cảng"))
+HARBOUR["lost"] = ("bell", "Ship Bell", "Chuông Tàu")
+SUMMER_WORDS = "summer beach tropical coral hè mùa_hè bãi_biển dừa cây_dừa nắng_vàng sóng_biển đảo_hoang"
+
+# What the first quest lets players look for: (drawing of pack_items, English, Vietnamese). Never the thing the shop sells under "trinket":
+# a player who bought four of those wondered why the quest still said 0 of 5.
+LOST = {
+    "spring": ("feather", "Songbird Feather", "Lông Chim Sẻ"), "summer": ("hourglass", "Sand Glass", "Đồng Hồ Cát"), "autumn": ("bell", "Cow Bell", "Chuông Bò"), "winter": ("feather", "Snow Owl Feather", "Lông Cú Tuyết"),
+    "desert": ("gem", "Desert Ruby", "Hồng Ngọc Sa Mạc"), "pirate": ("gem", "Stolen Ruby", "Viên Ngọc Bị Cướp"), "undead": ("hourglass", "Stopped Hourglass", "Đồng Hồ Cát Đã Ngừng"), "infernal": ("rune", "Fire Stone", "Đá Khắc Lửa"),
+    "arcane": ("tome", "Runaway Book", "Sách Bỏ Trốn"), "tech": ("orb", "Power Cell", "Pin Năng Lượng"), "cyberpunk": ("orb", "Data Core", "Lõi Dữ Liệu"), "royal": ("gem", "Crown Jewel", "Ngọc Vương Miện"),
+    "jungle": ("gem", "Temple Jade", "Ngọc Bích Cổ"), "sakura": ("scroll", "Prayer Scroll", "Cuộn Giấy Cầu An"), "undersea": ("compass", "Sunken Compass", "La Bàn Đáy Biển"), "vietnam": ("bell", "Bronze Bell", "Chuông Đồng"),
+    "xianxia": ("scroll", "Torn Sword Manual", "Kiếm Phổ Rách"), "viking": ("feather", "Raven Feather", "Lông Quạ"), "western": ("gem", "Gold Nugget", "Cục Vàng"), "candy": ("heart", "Candy Heart", "Kẹo Trái Tim"),
+    "fairytale": ("bell", "Fairy Bell", "Chuông Tiên"), "heaven": ("feather", "Angel Feather", "Lông Thiên Sứ"), "horror": ("tome", "Patient File", "Bệnh Án"), "holiday": ("globe", "Snow Globe", "Quả Cầu Tuyết"),
+    "neutral": ("tome", "Travel Diary", "Nhật Ký Lữ Khách"),
+}
+
+
+def _host(name, hair, cloth, *line, **more):
+    """hair and cloth as "style colour" and "style colour trim"."""
+    (cut, shade), (style, colour, trim) = hair.split(), cloth.split()
+    return name, dict(hair={"style": cut, "color": shade}, clothes={"style": style, "color": colour, "trim": trim}, **more), *line
+
+
+# Who else lives there: the innkeeper with a line of his own, and two people behind the stalls who open the shop.
+HOSTS = {
+    "spring": (_host("Linnea", "bun blond", "apron leaf paper", "Tea is on the table, beds are up the stairs. The cat sleeps in all of them.", "Trà trên bàn, giường trên lầu. Con mèo nằm giường nào cũng được, bạn thì chọn một thôi."),
+               _host("Basil", "short brown", "apron wood leaf", beard="stubble"), _host("Poppy", "braids ginger", "tunic petal leaf", lashes=True)),
+    "summer": (_host("Lani", "long black", "plain coral sand", "Shoes off, feet up. In the beds upstairs you hear the sea all night.", "Bỏ dép ra, gác chân lên. Ngủ phòng trên lầu nghe sóng cả đêm.", skin="tan", lashes=True),
+               _host("Nalu", "curly black", "plain sand teal", skin="tan"), _host("Finn", "wild blond", "plain teal paper", headwear="cap")),
+    "autumn": (_host("Hazel", "bun chestnut", "apron pumpkin paper", "The soup is on and the bread is cut. Beds are upstairs, mind the third step.", "Súp đang nóng, bánh mì vừa cắt. Giường trên lầu, coi chừng bậc thứ ba.", lashes=True),
+               _host("Alder", "short ginger", "coat wood autumn", beard="full"), _host("Wren", "bob brown", "scarf autumn wood", lashes=True)),
+    "winter": (_host("Halla", "braids blond", "coat blood paper", "Shake off the snow and sit by the fire. The beds upstairs are warm already.", "Phủi tuyết đi rồi ngồi cạnh bếp lửa. Giường trên lầu ấm sẵn rồi.", skin="pale", lashes=True),
+               _host("Eirik", "wild ginger", "coat wood ice", beard="full"), _host("Nils", "short brown", "scarf ice night", headwear="hood")),
+    "desert": (_host("Omar", "short black", "robe sand brass", "Sit. Nobody here talks business before the second cup.", "Ngồi đi. Ở đây chưa cạn chén trà thứ hai thì chưa ai bàn chuyện làm ăn.", skin="tan", beard="full"),
+               _host("Layla", "long black", "robe burgundy brass", skin="tan", lashes=True), _host("Yusuf", "short black", "robe teal sand", skin="deep", beard="goatee")),
+    "pirate": (_host("Ned", "wild white", "apron wood paper", "No swords on the tables, no songs after midnight. Nobody keeps either rule.", "Không để gươm lên bàn, không hát sau nửa đêm. Chẳng ai giữ điều nào cả.", beard="full"),
+               _host("Rosa", "curly black", "coat teal brass", skin="tan", headwear="bandana", lashes=True), _host("Jory", "short ginger", "plain linen blood", headwear="cap")),
+    "undead": (_host("Morwen", "long white", "robe ink bone", "The beds upstairs are quiet. Very quiet. Breakfast is for those who still eat.", "Giường trên lầu yên tĩnh lắm. Rất yên tĩnh. Bữa sáng chỉ dành cho ai còn ăn được.", kind="undead", lashes=True),
+               _host("Silas", "short black", "coat obsidian bone", kind="undead"), _host("Agnes", "bun white", "robe moss bone", kind="undead", lashes=True)),
+    "infernal": (_host("Brakka", "braids black", "apron wood magma", "The stew is hot, the chairs are hotter. Do not lean on the wall.", "Món hầm nóng, ghế còn nóng hơn. Đừng dựa vào tường nhé.", kind="orc", skin="orc", lashes=True),
+                 _host("Dorn", "wild ginger", "apron steel magma", kind="dwarf", beard="full"), _host("Grisha", "short black", "armour obsidian magma", kind="orc", skin="orc")),
+    "arcane": (_host("Fennel", "curly ginger", "apron teal gold", "The kettle fills itself. Do not thank it, it gets proud.", "Ấm trà tự đầy lại. Đừng khen, nó lại làm cao.", headwear="wizard_hat"),
+               _host("Tobias", "short white", "robe night gold", beard="long"), _host("Ivy", "bob black", "robe verdigris paper", lashes=True)),
+    "tech": (_host("Mika", "ponytail black", "suit steel neon", "Real coffee, not the printed kind. The bunks are one deck up.", "Cà phê thật, không phải loại in ra. Giường ở tầng trên.", lashes=True),
+             ("Bolt", dict(kind="robot", skin="steel", clothes={"style": "plain", "color": "steel", "trim": "gold"})), _host("Teo", "short brown", "spacesuit paper autumn", headwear="headset")),
+    "cyberpunk": (_host("Nox", "bob neon", "suit ink violet", "Phones off, hoods down. What is said at this bar stays at this bar.", "Tắt máy, bỏ mũ xuống. Chuyện nói ở quầy này thì ở lại quầy này.", lashes=True),
+                  _host("Rin", "ponytail black", "coat violet neon", headwear="goggles", lashes=True), _host("Dex", "short white", "coat night coral", headwear="visor")),
+    "royal": (_host("Martha", "bun chestnut", "apron burgundy paper", "The guards eat on the left, the gossip sits on the right. Take your pick.", "Lính gác ăn bên trái, chuyện phiếm ngồi bên phải. Bạn chọn đi.", lashes=True),
+              _host("Walter", "short white", "tunic royal gold", beard="moustache"), _host("Elinor", "long blond", "tunic leaf gold", lashes=True)),
+    "jungle": (_host("Nayeli", "long black", "tunic blood gold", "Cocoa, hot and bitter. It keeps even the mosquitoes polite.", "Ca cao nóng và đắng. Uống vào thì muỗi cũng phải lịch sự.", skin="deep", lashes=True),
+               _host("Mateo", "short black", "tunic wood leaf", skin="deep"), _host("Citlali", "braids black", "robe teal gold", skin="deep", lashes=True)),
+    "sakura": (_host("Hana", "bun black", "kimono petal paper", "Shoes by the door, please. When the kettle stops singing, the tea is ready.", "Bạn để giày ngoài cửa nhé. Ấm nước hết reo là có trà.", lashes=True),
+               _host("Kenji", "short black", "kimono night paper", headwear="bandana"), _host("Aki", "ponytail black", "kimono leaf gold", lashes=True)),
+    "undersea": (_host("Marlo", "short white", "apron teal paper", "Everything in here is dry, even my jokes. Sit down.", "Trong này cái gì cũng khô, kể cả chuyện cười của tôi. Ngồi đi.", beard="full"),
+                 _host("Perla", "long violet", "robe coral gold", kind="elf", skin="frost", lashes=True), _host("Dorian", "short teal", "robe royal silver", kind="elf", skin="frost")),
+    "vietnam": (_host("Hạnh", "bun black", "robe leaf paper", "Sit down, the iced tea is free. There is an empty bed upstairs.", "Ngồi đi, trà đá miễn phí. Trên lầu còn giường trống.", lashes=True),
+                _host("Tâm", "short black", "tunic wood paper", headwear="straw_hat"), _host("Thu", "long black", "robe violet paper", headwear="straw_hat", lashes=True)),
+    "xianxia": (_host("Liên", "bun black", "robe petal paper", "Tea first, meditation later. Nobody reaches heaven on an empty stomach.", "Uống trà đã, tu luyện sau. Bụng đói thì chẳng lên được cõi nào.", lashes=True),
+                _host("Trần", "short black", "robe wood gold", beard="moustache"), _host("Yến", "long black", "robe teal silver", lashes=True)),
+    "viking": (_host("Sigrid", "bun blond", "apron wood paper", "Axes on the wall, boots by the fire. Who tells a story eats for free.", "Rìu treo lên tường, giày để cạnh bếp lửa. Ai kể chuyện thì được ăn miễn phí.", skin="pale", lashes=True),
+               _host("Orm", "wild ginger", "coat steel blood", beard="full"), _host("Leif", "short blond", "tunic night wood")),
+    "western": (_host("Mabel", "bun ginger", "apron paper blood", "Beans tonight. Beans tomorrow. There is a bed upstairs, if you like beans.", "Tối nay ăn đậu. Mai cũng đậu. Ai thích đậu thì trên lầu còn giường.", lashes=True),
+                _host("Hank", "short brown", "plain linen wood", beard="full"), _host("Clara", "braids blond", "tunic teal paper", lashes=True)),
+    "candy": (_host("Toffi", "curly ginger", "apron gold paper", "The chairs are biscuit, so sit down gently. The cocoa is real.", "Ghế làm bằng bánh quy, ngồi nhẹ thôi. Ca cao thì thật đấy.", blush="petal"),
+              _host("Bonny", "ponytail blond", "apron coral paper", headwear="cap", lashes=True, blush="petal"), _host("Nugget", "short brown", "tunic violet petal")),
+    "fairytale": (_host("Tilda", "bun white", "apron petal leaf", "The stairs are for small feet, the soup is for large spoons. Come in.", "Cầu thang cho chân nhỏ, súp thì cho thìa to. Vào đi.", kind="dwarf", lashes=True),
+                  _host("Bramble", "wild chestnut", "tunic moss gold", kind="dwarf", beard="full"), _host("Nettle", "braids ginger", "tunic autumn leaf", kind="dwarf", lashes=True)),
+    "heaven": (_host("Aurel", "short blond", "robe gold paper", "Rest as long as you like. Up here nobody rings a bell.", "Bạn nghỉ bao lâu cũng được. Trên này chẳng ai rung chuông giục đâu."),
+               _host("Celeste", "long white", "robe ice silver", lashes=True), _host("Elio", "curly blond", "robe paper teal")),
+    "horror": (_host("Hale", "short white", "apron paper blood", "Dinner is served. Please do not ask what it was.", "Bữa tối dọn rồi. Xin đừng hỏi nó từng là gì.", kind="undead"),
+               _host("Marta", "wild black", "coat bone ink", kind="undead", lashes=True), _host("Otto", "short black", "apron steel blood", kind="undead")),
+    "holiday": (_host("Nora", "curly chestnut", "apron leaf paper", "Cocoa on the left, biscuits on the right, elves under the table. Sit.", "Ca cao bên trái, bánh quy bên phải, yêu tinh dưới gầm bàn. Ngồi đi.", lashes=True),
+                _host("Fritz", "short brown", "scarf blood leaf", headwear="cap", beard="moustache"), _host("Lotte", "braids blond", "coat leaf paper", lashes=True)),
+    "neutral": (_host("Greta", "bun brown", "apron leaf paper", "There is soup, bread and a bed upstairs. Most journeys start better after that.", "Có súp, bánh mì và giường trên lầu. Ăn ngủ xong rồi đi đâu cũng dễ.", lashes=True),
+                _host("Paul", "short brown", "apron wood paper", beard="stubble"), _host("Ella", "ponytail blond", "tunic royal paper", lashes=True)),
+}
+# Two kinds of animals for the market. They stay where they are, look round and make their noises.
+ANIMALS = {"summer": ("parrot", "cat"), "pirate": ("parrot", "cat"), "jungle": ("parrot", "frog"), "undersea": ("turtle", "cat"), "fairytale": ("frog", "rabbit"), "heaven": ("rabbit", "parrot"), "winter": ("rabbit", "cat"), "holiday": ("rabbit", "cat"),
+           "western": ("chicken", "armadillo"), "desert": ("cat", "rabbit"), "candy": ("rabbit", "cat"), "tech": ("cat", "cat"), "cyberpunk": ("cat", "cat"), "infernal": ("cat", "armadillo"), "undead": ("cat", "frog"), "horror": ("cat", "frog"), "xianxia": ("rabbit", "cat")}
+# What people call the landmark on the button that takes them there.
+SIGHTS = {"tree": ("Old tree", "Cây cổ thụ"), "temple": ("Temple", "Ngôi đền"), "tower": ("Tower", "Ngọn tháp"), "lighthouse": ("Lighthouse", "Ngọn hải đăng"), "pagoda": ("Pagoda", "Tháp chùa"), "keep": ("Castle", "Lâu đài"), "ruin": ("Ruined tower", "Tháp hoang"), "arena": ("Arena", "Đấu trường"),
+          "spire": ("High tower", "Tòa tháp cao"), "volcano": ("Volcano", "Núi lửa"), "mushroom": ("Big mushroom", "Cây nấm lớn"), "cake": ("Birthday cake", "Bánh sinh nhật"), "longhouse": ("Longhouse", "Nhà dài"), "saloon": ("Saloon", "Quán rượu"),
+          "covered bridge": ("Covered bridge", "Chùa Cầu"), "sky gate": ("Sky gate", "Cổng trời"), "holiday tree": ("Christmas tree", "Cây thông"), "asylum": ("Old hospital", "Bệnh viện cũ")}
+IN_VIETNAMESE = {"Bai": "Bạch", "The Keeper": "Người Gác Mộ", "Nurse Vey": "Y tá Vey"}      # names that are words, or that Vietnamese write another way
+
+
 # The way each setting lays out its map: the usual one first, then others that suit it. See map_plan.LAYOUTS.
 LAYOUTS_OF = {
     "spring": ("terraces", "ring", "plaza"), "summer": ("harbour", "ring", "islets"), "autumn": ("street", "ring", "terraces"), "winter": ("terraces", "ring", "canyon"),
@@ -244,7 +338,7 @@ ARMS = {"sword": "sword swords kiếm thanh_kiếm", "greatsword": "greatsword �
         "staff": "staff gậy_phép trượng", "wand": "wand đũa_phép", "dagger": "dagger daggers dao_găm", "shield": "shield khiên", "pistol": "gun guns pistol súng", "fan": "quạt", "spellbook": "spellbook sách_phép"}
 SWORDS = ("sword", "greatsword", "katana", "scimitar", "rapier")
 # The kind of server says nothing about its look. It is repeated, so that nobody believes the starter plays that way already.
-KINDS = {"survival": "survival sinh_tồn smp", "RPG": "rpg mmorpg nhập_vai", "PvP": "pvp boxpvp box_pvp 1v1 1v1s 2v2 5v5 lifesteal", "skyblock": "skyblock sky_block", "lobby for several games": "minigame minigames mini_game"}
+KINDS = {"survival": "survival sinh_tồn smp", "RPG": "rpg mmorpg nhập_vai", "PvP": "pvp boxpvp box_pvp 1v1 1v1s 2v2 5v5 lifesteal đánh_nhau", "skyblock": "skyblock sky_block", "lobby for several games": "minigame minigames mini_game"}
 # Things people ask for that no starter has: words, and the guide that has them. A guide that is not installed is not named.
 ELSEWHERE = {
     "kill effect": ("kill_effect kill_effects killeffect killeffects effect_kill hiệu_ứng_kill hiệu_ứng_giết hiệu_ứng_giết_người hiệu_ứng_hạ_gục hiệu_ứng_khi_giết hiệu_ứng_pvp", "references/models-and-animation.md"),
@@ -264,6 +358,9 @@ ELSEWHERE = {
     "larger letters": ("letters text chữ font phông_chữ chữ_to chữ_to_hơn bigger_text larger_text larger_letters bigger_letters", "references/dialog-skins.md"),
     "size of the map": ("bigger larger taller higher wider huge giant to_hơn lớn_hơn cao_hơn rộng_hơn", "references/map-building.md"),
     "music and sounds": ("music sound sounds nhạc âm_thanh tiếng_nhạc nhạc_nền", "references/resource-and-data-packs.md"),
+    "fishing": ("câu_cá fishing", "references/server-from-zero.md"),
+    "waterfall": ("waterfall waterfalls thác_nước thác", "references/map-building.md"),
+    "bridge": ("bridge bridges cây_cầu cầu_gỗ cầu_đá cầu_treo chiếc_cầu", "references/map-building.md"),
     "pine trees": ("cây_thông rừng_thông pine_trees", ""),
     "wings": ("wings cánh đôi_cánh", "references/resource-and-data-packs.md"),
 }

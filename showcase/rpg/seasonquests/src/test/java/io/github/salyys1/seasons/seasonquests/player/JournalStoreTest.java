@@ -25,15 +25,15 @@ class JournalStoreTest {
     @Test
     void anUnknownPlayerIsNew() throws Exception {
         try (Database database = open()) {
-            assertEquals(Journal.Data.NEW, new JournalStore(database).load(PLAYER).join());
+            assertEquals(QuestJournal.Data.NEW, new JournalStore(database).load(PLAYER).join());
         }
     }
 
     @Test
     void theLastSaveReplacesTheOneBefore() throws Exception {
-        Journal.Data first = new Journal.Data(10, new Snapshot(
+        QuestJournal.Data first = new QuestJournal.Data(10, new Snapshot(
                 Map.of("a", List.of(1, 0), "b", List.of(2)), Set.of(), 100, Set.of("daily")));
-        Journal.Data second = new Journal.Data(40, new Snapshot(
+        QuestJournal.Data second = new QuestJournal.Data(40, new Snapshot(
                 Map.of("b", List.of(3)), Set.of("a"), 101, Set.of()));
         try (Database database = open()) {
             JournalStore store = new JournalStore(database);

@@ -7,24 +7,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.state.GuiTextRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
 
 /** Words as a reader sees them: server texts are full of icon characters, colour codes and small capitals. */
 public final class Texts {
     private static final String SMALL_CAPITALS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
-    /** One line of text in the picture. left, right and middle are in interface pixels. */
-    record Drawn(String text, float left, float right, float middle, FormattedCharSequence line, GuiTextRenderState state) {
+    /** One line of text in the picture. left, right and middle are in interface pixels; part says what drew it: hud, window or top. */
+    record Drawn(String text, float left, float right, float middle, FormattedCharSequence line, Font font, Matrix3x2fc pose, int x, int y, String part) {
     }
 
     private static volatile CompletableFuture<List<Drawn>> asked;
     private static CompletableFuture<List<Drawn>> open;
     private static List<Drawn> lines;
+    private static String part = "hud";
 
     private Texts() {
     }
@@ -85,7 +87,7 @@ public final class Texts {
             }
             mine = asked;
         }
-        return Eyes.result(mine, 60);
+        return Eyes.result(mine, Eyes.PATIENCE);
     }
 
     static synchronized boolean wanted() {
@@ -101,29 +103,30 @@ public final class Texts {
             asked = null;
         }
         lines = open == null ? null : new ArrayList<>();
+        part = "hud";
     }
 
-    public static void drawn(GuiTextRenderState state) {
+    /** From here on the game draws the open window, and then what lies above it. */
+    public static void nowDraws(String next) {
+        part = next;
+    }
+
+    /** Called for every text of the interface, whoever draws it. */
+    public static void drawn(Font font, FormattedCharSequence line, Matrix3x2fc pose, int x, int y, ScreenRectangle window) {
         if (lines == null) {
             return;
         }
-        StringBuilder raw = new StringBuilder();
-        state.text.accept((index, style, c) -> {
-            raw.appendCodePoint(c);
-            return true;
-        });
-        String text = clean(raw.toString());
+        String text = plain(line);
         if (text.isEmpty()) {
             return;
         }
-        Vector2f from = state.pose.transformPosition(new Vector2f(state.x, state.y));
-        Vector2f to = state.pose.transformPosition(new Vector2f(state.x + state.font.width(state.text), state.y + 8));
-        ScreenRectangle window = state.scissor;
+        Vector2f from = pose.transformPosition(new Vector2f(x, y));
+        Vector2f to = pose.transformPosition(new Vector2f(x + font.width(line), y + 8));
         float middle = (from.y + to.y) / 2;
         if (window != null && (middle < window.top() || middle > window.bottom() || to.x < window.left() || from.x > window.right())) {
             return;                                             // scrolled out of view
         }
-        lines.add(new Drawn(text, from.x, to.x, middle, state.text, state));
+        lines.add(new Drawn(text, from.x, to.x, middle, line, font, pose, x, y, part));
     }
 
     /** Where in this line the words stand, so that a click hits the link and not its neighbour. Null when they are not in it. */
@@ -147,9 +150,9 @@ public final class Texts {
         while (last > first && fold(piece(codes, first, last - 1)).contains(goal)) {
             last--;
         }
-        float scale = line.state().pose.m00();
-        float before = line.state().font.width(sequence(codes, styles, 0, first)) * scale;
-        float width = line.state().font.width(sequence(codes, styles, first, last)) * scale;
+        float scale = line.pose().m00();
+        float before = line.font().width(sequence(codes, styles, 0, first)) * scale;
+        float width = line.font().width(sequence(codes, styles, first, last)) * scale;
         return new float[] {line.left() + before + width / 2, line.middle()};
     }
 
@@ -167,11 +170,45 @@ public final class Texts {
         return FormattedCharSequence.composite(parts);
     }
 
+    /** The separate pieces of a text as its author wrote them, without icons: a drawn page is one text of many pieces. */
+    static List<String> pieces(Component text) {
+        List<String> out = new ArrayList<>();
+        if (text != null) {
+            Port.pieces(text, piece -> {
+                String words = clean(piece);
+                if (!words.isEmpty()) {
+                    out.add(words);
+                }
+            });
+        }
+        return out;
+    }
+
+    /** Line by line, empty lines left out. */
+    static List<String> lines(Component text) {
+        return text == null ? List.of() : text.getString().lines().map(Texts::clean).filter(line -> !line.isEmpty()).toList();
+    }
+
+    static String plain(FormattedCharSequence line) {
+        StringBuilder raw = new StringBuilder();
+        line.accept((index, style, c) -> {
+            raw.appendCodePoint(c);
+            return true;
+        });
+        return clean(raw.toString());
+    }
+
     static JsonObject json(List<Drawn> lines) {
         JsonArray array = new JsonArray();
         String last = "";
         for (Drawn line : lines) {
-            JsonObject one = Json.of("text", line.text(), "x", Math.round((line.left() + line.right()) / 2), "y", Math.round(line.middle()));
+            boolean[] link = {false};
+            line.line().accept((index, style, c) -> {
+                link[0] |= style.getClickEvent() != null;
+                return !link[0];
+            });
+            JsonObject one = Json.of("text", line.text(), "x", Math.round((line.left() + line.right()) / 2), "y", Math.round(line.middle()), "left", Math.round(line.left()), "right", Math.round(line.right()),
+                "link", link[0] ? true : null);
             String key = one.toString();
             if (!key.equals(last)) {                            // shadows and outlines draw the same words again
                 array.add(one);

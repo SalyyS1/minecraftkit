@@ -1,7 +1,8 @@
 """Shared body, colours and small habits of the five villagers (bear, cat, rabbit, toad, buffalo).
 
-Every villager has the same bone names, two-part arms and legs solved by IK, eyelids, brows and a mouth,
-so clips can be written the same way. Looks and proportions come from each npc_*.py file.
+In the scripts every villager has the same bone names, two-part arms and legs solved by IK, eyelids, brows and a mouth,
+so clips can be written the same way. Looks, proportions and the tree of the finished file (TREE at the end,
+see rig.py) come from each npc_*.py file.
 """
 import math
 import sys
@@ -11,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from model_kit import *  # noqa: E402,F401,F403
 from model_kit import CLEAR, SIDES, Clip, Kit, Limb, art, cloth, flat, pick, ramp, soft, tone  # noqa: E402
+from rig import arrange  # noqa: E402,F401
 
 MODELS = HERE.parent / "models"
 INK = ramp("17121d", "2a2130", "44374a", "655468", "8d7a8c")
@@ -102,8 +104,10 @@ class Villager:
             keys = moved.get(nm) or [(0, (0, 0, 0))]
             c.reach(s.legs[nm], *[(k[0], tuple(a + b for a, b in zip(p, k[1])), None, None, *k[2:3]) for k in keys])
 
-    def save(s):
-        s.m.save(str(MODELS / f"{s.name}.bbmodel"))
+    def save(s, tree, restless=()):
+        """tree: how the file is put together, see rig.py. restless: soft parts that may still swing when a clip is over."""
+        print("  clips:", *(f"{name} {length}" for name, length in arrange(s.m, tree, restless=restless).items()))
+        s.m.save(str(MODELS / f"{s.name}.bbmodel"), names="keep")
 
 
 def paw(fur, pad=None):

@@ -34,39 +34,42 @@ its tick or one tick earlier. "Distance" is in blocks from the middle of the bos
 
 | Boss | Skill | Distance | Planned | Measured |
 |---|---|---|---|---|
-| Khorundal | Temple Slam (`skill_slam`) | 3.8 | 12 + 5 = 17 | 12 + 5 = 17 |
-| Khorundal | Marching Pillars (`skill_pillars`) | 3.7 | 6 + 8 = 14 | 6 + 8 = 14 |
-| Khorundal | Buried Sun (`skill_sunray`) | 4.7 | 5 + 5 + 5 + 5 = 20 | 5 + 5 + 5 + 5 = 20 |
-| Khorundal | Rocket Fist (`skill_hurl`) | 5.7 | 9 | 9 |
-| Khorundal | Stone Carousel (`skill_orbit`) | 2.4 | 6 + 6 + 6 = 18 | 6 + 6 + 6 = 18 |
-| Khorundal | Sun Nova (`skill_nova`) | 4.75 | 14 + 8 = 22 | 14 + 8 = 22 |
-| Crescent Horn | Harvest Reap (`skill_reap`) | 1.5 | 7 + 7 + 11 = 25 | 7 + 7 + 11 = 25 |
-| Crescent Horn | Moonfall (`skill_moonfall`) | 2.7 | 13 | 13 |
-| Crescent Horn | War Bellow (`skill_bellow`) | 1.5 | 4 | 4 |
-| Crescent Horn | Moon Furrow (`skill_furrow`) | 3.7 | 12 | 12 |
-| Crescent Horn | Bronze War Drum (`skill_drum`) | 6.4 | 7 + 10 = 17 | 7 + 10 = 17 |
-| Crescent Horn | Bronze War Drum (`skill_drum`) | 1.5 | 6 | 6 |
-| Crescent Horn | Horn Toss (`skill_gore`) | 1.5 | 13 | 13 |
-| Red Light | Pile Driver (`skill_piledriver`) | 1.5 | 12 | 12 |
-| Red Light | Scrap Magnet (`skill_magnet`) | 4.65 | 2 + 2 + 2 + 10 = 16 | 2 + 2 + 2 + 10 = 16 |
-| Red Light | Red Light (`skill_redlight`) | 3.7 | 4 + 4 + 4 = 12 | 4 + 4 + 4 = 12 |
-| Red Light | Cone Barrage (`skill_cones`) | 5.7 | 6 + 6 + 6 + 6 = 24 | 6 + 6 + 6 + 6 = 24 |
-| Red Light | Green Light, Go! (`skill_greenlight`) | 1.5 | 15 | 15 |
-| Red Light | Overheat (`skill_overheat`) | 1.5 | 8 | 8 |
-| Red Light | Overheat (`skill_overheat`) | 5.5 | 8 | 8 |
-| Orzhakar | Wing Gale (`skill_gale`) | 1.5 | 5 + 4 = 9 | 5 + 4 = 9 |
-| Orzhakar | Lightning Lance (`skill_lance`) | 5.7 | 5 + 5 + 5 = 15 | 5 + 5 + 5 = 15 |
-| Orzhakar | Storm Rings (`skill_rings`) | 3.75 | 6 + 6 = 12 | 6 + 6 = 12 |
-| Orzhakar | Tail Cyclone (`skill_sweep`) | 1.5 | 8 | 8 |
-| Orzhakar | Skyfall Dive (`skill_dive`) | 4.6 | 12 + 5 = 17 | 12 + 5 = 17 |
-| Orzhakar | Thunder Cage (`skill_cage`) | 3 | 7 + 10 = 17 | 7 + 10 = 17 |
-| Orzhakar | Thunder Cage (`skill_cage`) | 5.8 | 7 | 7 |
-| Krakemund | Nut Crack (`skill_bite`) | 1.5 | 8 + 8 = 16 | 8 + 8 = 16 |
-| Krakemund | Candy Scythe (`skill_scythe`) | 1.5 | 9 | 9 |
-| Krakemund | Special Delivery (`skill_presents`) | 3.7 | 6 + 6 = 12 | 6 + 6 = 12 |
-| Krakemund | Midnight Bell (`skill_bell`) | 3.75 | 5 + 5 + 5 = 15 | 5 + 5 + 5 = 15 |
-| Krakemund | Icicle Row (`skill_icicles`) | 3.7 | 7 + 9 = 16 | 7 + 9 = 16 |
-| Krakemund | Runaway Key (`skill_blizzard`) | 1.5 | 5 + 5 + 5 + 5 = 20 | 5 + 5 + 5 + 5 = 20 |
+| Khorundal | Temple Slam (`slam`) | 3.8 | 12 + 5 = 17 | 12 + 5 = 17 |
+| Khorundal | Marching Pillars (`pillars`) | 3.7 | 6 + 8 = 14 | 6 + 8 = 14 |
+| Khorundal | Buried Sun (`beam`) | 4.7 | 5 + 5 + 5 + 5 = 20 | 5 + 5 + 5 + 5 = 20 |
+| Khorundal | Rocket Fist (`fist_throw`) | 5.7 | 9 | 9 |
+| Khorundal | Stone Carousel (`rock_spin`) | 2.4 | 6 + 6 + 6 = 18 | 6 + 6 + 6 = 18 |
+| Khorundal | Sun Nova (`explode`) | 4.75 | 14 + 8 = 22 | 14 + 8 = 22 |
+| Crescent Horn | Harvest Reap (`triple_swing`) | 1.5 | 7 + 7 + 11 = 25 | 7 + 7 + 11 = 25 |
+| Crescent Horn | Moonfall (`jump_slash`) | 2.7 | 13 | 13 |
+| Crescent Horn | War Bellow (`roar`) | 1.5 | 4 | 4 |
+| Crescent Horn | Moon Furrow (`ground_cut`) | 3.7 | 12 | 12 |
+| Crescent Horn | Bronze War Drum (`war_drum`) | 6.4 | 7 + 10 = 17 | 7 + 10 = 17 |
+| Crescent Horn | Bronze War Drum (`war_drum`) | 1.5 | 6 | 6 |
+| Crescent Horn | Horn Toss (`horn_charge`) | 1.5 | 13 | 13 |
+| Red Light | Pile Driver (`pile_driver`) | 1.5 | 12 | 12 |
+| Red Light | Scrap Magnet (`magnet_pull`) | 4.65 | 2 + 2 + 2 + 10 = 16 | 2 + 2 + 2 + 10 = 16 |
+| Red Light | Red Light (`laser`) | 3.7 | 4 + 4 + 4 = 12 | 4 + 4 + 4 = 12 |
+| Red Light | Cone Barrage (`cone_rockets`) | 5.7 | 6 + 6 + 6 + 6 = 24 | 6 + 6 + 6 + 6 = 24 |
+| Red Light | Green Light, Go! (`truck_ram`) | 1.5 | 15 | 15 |
+| Red Light | Overheat (`steam_blast`) | 1.5 | 8 | 8 |
+| Red Light | Overheat (`steam_blast`) | 5.5 | 8 | 8 |
+| Orzhakar | Wing Gale (`wing_gust`) | 1.5 | 5 + 4 = 9 | 5 + 4 = 9 |
+| Orzhakar | Lightning Lance (`lightning_breath`) | 5.7 | 5 + 5 + 5 = 15 | 5 + 5 + 5 = 15 |
+| Orzhakar | Storm Rings (`stomp`) | 3.75 | 6 + 6 = 12 | 6 + 6 = 12 |
+| Orzhakar | Tail Cyclone (`tail_spin`) | 1.5 | 8 | 8 |
+| Orzhakar | Skyfall Dive (`dive`) | 4.6 | 12 + 5 = 17 | 12 + 5 = 17 |
+| Orzhakar | Thunder Cage (`lightning_cage`) | 3 | 7 + 10 = 17 | 7 + 10 = 17 |
+| Orzhakar | Thunder Cage (`lightning_cage`) | 5.8 | 7 | 7 |
+| Krakemund | Nut Crack (`bite`) | 1.5 | 8 + 8 = 16 | 8 + 8 = 16 |
+| Krakemund | Candy Scythe (`cane_swing`) | 1.5 | 9 | 9 |
+| Krakemund | Special Delivery (`gift_throw`) | 3.7 | 6 + 6 = 12 | 6 + 6 = 12 |
+| Krakemund | Midnight Bell (`bell_ring`) | 3.75 | 5 + 5 + 5 = 15 | 5 + 5 + 5 = 15 |
+| Krakemund | Icicle Row (`ice_spikes`) | 3.7 | 7 + 9 = 16 | 7 + 9 = 16 |
+| Krakemund | Runaway Key (`spinning_top`) | 1.5 | 5 + 5 + 5 + 5 = 20 | 5 + 5 + 5 + 5 = 20 |
+
+Since this run some skills have other names, clips end a few ticks earlier, and one clip per attack serves both forms; damage, zones and the moments of the hits are the same.
+The parts that appear and disappear in the second form were seen in the game with a real client, for all five bosses.
 
 How it was measured, and what that means for a real fight:
 

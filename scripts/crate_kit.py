@@ -12,7 +12,7 @@ Sneaking during the show skips to the prize.
 Fair by construction: the prize is drawn and written down in the same moment the key is taken. It is paid 2 seconds after it has
 landed, or, if the player left, died or the server stopped, as soon as he is back. The note is removed before the prize is given.
 
-Model contract (default: hands_crate.bbmodel): clips `open` and `short`; bones `prize`, `other_1` .. `other_4` are replaced by the
+Model contract (default: hands_crate.bbmodel): clips `open` and `short`, or your own words with "clips": {"open": "unlock"} in the crate; bones `prize`, `other_1` .. `other_4` are replaced by the
 real items, bones named tint_* take the colour of the rarity, everything else keeps its own.
 """
 from __future__ import annotations
@@ -29,6 +29,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clip_pack  # noqa: E402
+import mc_versions  # noqa: E402
+import names_kit  # noqa: E402
 from clip_pack import Film, Rig, ticks_of, zipped  # noqa: E402
 from hands_kit import boxed, fitted, frame, matrix, reach, snbt  # noqa: E402
 
@@ -59,11 +61,8 @@ def both(v, what):
 
 
 def block_names():
-    f = KIT / "data" / "block-states-1.21.11.json"
-    try: raw = json.loads(f.read_text(encoding="utf-8"))
-    except OSError: return set()
-    raw = raw.get("blocks", raw) if isinstance(raw, dict) else raw
-    return {str(b).split("[")[0].removeprefix("minecraft:") for b in raw}
+    """Blocks of the newest version, which has all the older ones too: the name of a block is translated under another key than that of an item."""
+    return set(mc_versions.blocks(mc_versions.releases()[-1]))
 
 
 def shares(crate, prizes):
@@ -107,7 +106,7 @@ def settle(settings, folder):
         c = {"open": "here", **raw}
         if not re.fullmatch(r"[a-z0-9_]+", str(c.get("id", ""))): raise Bad(f"crate id {c.get('id')!r}: use a-z, 0-9 and _")
         for k in c:
-            if k not in ("id", "name", "key", "open", "prizes", "model"): raise Bad(f"crate {c['id']}: unknown setting {k!r}")
+            if k not in ("id", "name", "key", "open", "prizes", "model", "clips"): raise Bad(f"crate {c['id']}: unknown setting {k!r}")
         c["name"], c["key"] = both(c.get("name", c["id"]), f"crate {c['id']}"), both(c.get("key", {"en": f"Key: {both(c.get('name', c['id']), '')['en']}", "vi": f"Chìa khóa: {both(c.get('name', c['id']), '')['vi']}"}), "key")
         if c["open"] not in ("here", "station"): raise Bad(f"crate {c['id']}: open is \"here\" (the key works everywhere) or \"station\" (only at a placed station)")
         if not 2 <= len(c.get("prizes", [])) <= 100: raise Bad(f"crate {c['id']}: 2 to 100 prizes, please")
@@ -165,11 +164,13 @@ def landing(rig, clip):
 def films(crates):
     out, land, used = [], {}, {}
     for c in crates:
-        key = str(c["path"])
+        key = str(c["path"]) + json.dumps(c.get("clips", {}), sort_keys=True)
         if key not in used:
             rig = Rig(c["path"])
+            try: clip_pack.called(rig, c.get("clips", {}), f"crate {c['id']}")
+            except ValueError as e: raise Bad(str(e)) from None
             for clip in ("open", "short"):
-                if clip not in rig.clips: raise Bad(f"{c['path'].name}: the model needs a clip named {clip}")
+                if clip not in rig.clips: raise Bad(f"{c['path'].name}: the model needs a clip named {clip}, or say which one it is: \"clips\": {{\"{clip}\": \"its name\"}}")
             if rig.find("prize") is None: raise Bad(f"{c['path'].name}: the model needs a bone named prize")
             base = f"show{len(used) + 1}"
             used[key] = base
@@ -392,6 +393,7 @@ def main(argv=None):
     p = sub.add_parser("new", help="write a working example"); p.add_argument("out", type=Path)
     p = sub.add_parser("check", help="prizes and chances"); p.add_argument("settings", type=Path); p.add_argument("--openings", type=int, default=0, help="also draw this many times")
     p = sub.add_parser("pack", help="settings to resource pack and data pack"); p.add_argument("settings", type=Path); p.add_argument("out", type=Path)
+    p.add_argument("--names", choices=("auto", "plain", "keep"), default="auto", help="inner names of the pack: auto keeps those of a pack that is there already, plain writes the new ones, keep the old ones")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "new":
@@ -405,7 +407,8 @@ def main(argv=None):
     except json.JSONDecodeError as e: raise SystemExit(f"crate_kit: {a.settings} is not valid JSON, line {e.lineno}: {e.msg}")
     except (ValueError, OSError, KeyError) as e: raise SystemExit(f"crate_kit: {e}")
     a.out.mkdir(parents=True, exist_ok=True)
-    for word, files in (("resourcepack", packs["resources"]), ("datapack", packs["data"])):
+    data, resources = names_kit.export("crate", packs["namespace"], packs["data"], packs["resources"], a.out / f"{packs['namespace']}-datapack.zip", a.names)
+    for word, files in (("resourcepack", resources), ("datapack", data)):
         target = a.out / f"{packs['namespace']}-{word}.zip"
         target.write_bytes(zipped(files))
         print(target, f"{target.stat().st_size // 1024} KB")

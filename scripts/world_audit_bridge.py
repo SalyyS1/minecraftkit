@@ -3,10 +3,12 @@
 
 Complements mcstage's JVM WorldIntegrityChecker without requiring Java on the host:
   - WORLD-001: Missing or non-GZIP level.dat (checks level.dat_old recovery presence)
-  - WORLD-002: Stale or malformed session.lock (must be 8-byte big-endian epoch ms)
+  - WORLD-002: Stale or malformed session.lock (3 bytes, a snowman, since 1.16; before that 8 bytes, epoch ms)
   - WORLD-003: Truncated, unaligned, or out-of-bounds Anvil .mca chunk sector pointers
-  - WORLD-004: Zero-byte or non-GZIP playerdata/*.dat files (corrupt player inventory risk)
+  - WORLD-004: Zero-byte or non-GZIP player .dat files (corrupt player inventory risk)
   - WORLD-005: Oversized region file hotspot (> max_region_mb, e.g. chunk-ban / entity bloat)
+
+Since 26.1 a world keeps every dimension in dimensions/<name>/<name> and its players in players/data; world_folders.py knows both forms.
 """
 
 from __future__ import annotations
@@ -14,6 +16,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 from typing import Any
+
+import world_folders
 
 SECTOR_BYTES = 4096
 MIN_MCA_BYTES = 8192
@@ -119,12 +123,12 @@ def audit_world_directory(
     if session_lock_present:
         try:
             lock_size = session_lock.stat().st_size
-            if lock_size != 8:
+            if lock_size not in (3, 8):
                 issues.append({
                     "code": "WORLD-002",
                     "severity": "warning",
                     "path": str(session_lock),
-                    "message": f"session.lock has unexpected size {lock_size} bytes (expected 8-byte timestamp).",
+                    "message": f"session.lock has unexpected size {lock_size} bytes (expected 3, or 8 before 1.16).",
                 })
             elif require_session_lock_cleared:
                 issues.append({
@@ -141,8 +145,10 @@ def audit_world_directory(
     region_sizes: list[tuple[int, str]] = []
     max_region_bytes = int(max(1.0, max_region_mb) * 1024 * 1024)
 
-    for sub in ("region", "entities", "poi"):
-        subdir = root / sub
+    by_dimension = (root / "dimensions" / "minecraft" / "overworld").is_dir()      # the folders since 26.1
+    dimensions = {name: folder for name, folder in world_folders.every(root).items() if by_dimension and folder.is_relative_to(root / "dimensions")} or {world_folders.OVERWORLD: root}
+
+    for subdir in (folder / sub for folder in dimensions.values() for sub in ("region", "entities", "poi")):
         if not subdir.is_dir():
             continue
         for mca in sorted(subdir.glob("*.mca")):
@@ -161,17 +167,15 @@ def audit_world_directory(
                 })
 
     playerdata_scanned = 0
-    playerdata_dir = root / "playerdata"
-    if playerdata_dir.is_dir():
-        for pdat in sorted(playerdata_dir.glob("*.dat")):
-            playerdata_scanned += 1
-            if pdat.stat().st_size == 0 or not _is_gzip_file(pdat):
-                issues.append({
-                    "code": "WORLD-004",
-                    "severity": "error",
-                    "path": str(pdat),
-                    "message": f"Corrupt or empty playerdata file {pdat.name} (missing GZIP NBT header).",
-                })
+    for pdat in world_folders.visitors(root):
+        playerdata_scanned += 1
+        if pdat.stat().st_size == 0 or not _is_gzip_file(pdat):
+            issues.append({
+                "code": "WORLD-004",
+                "severity": "error",
+                "path": str(pdat),
+                "message": f"Corrupt or empty playerdata file {pdat.name} (missing GZIP NBT header).",
+            })
 
     region_sizes.sort(reverse=True)
     top_heavy_regions = [
@@ -192,6 +196,7 @@ def audit_world_directory(
         "level_dat_valid": level_dat_valid,
         "level_dat_old_present": level_dat_old.is_file(),
         "session_lock_present": session_lock_present,
+        **({"dimensions": sorted(dimensions)} if by_dimension else {}),
         "region_files_scanned": region_files_scanned,
         "valid_chunk_headers": valid_chunk_headers,
         "playerdata_files_scanned": playerdata_scanned,

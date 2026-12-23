@@ -141,6 +141,17 @@ class Settings(unittest.TestCase):
         self.assertNotIn("hands_lance.bbmodel", str(e.exception))
         self.assertTrue(hk.build({"weapons": [{"id": "katana", "kind": "melee", "model": "hands_daggers.bbmodel"}]}, ROOT)["report"])
 
+    def test_a_model_may_have_its_own_words_for_its_clips(self):
+        with tempfile.TemporaryDirectory() as folder:
+            m = json.loads((ROOT / "site/models/hands_pistol.bbmodel").read_text(encoding="utf-8"))
+            for clip in m["animations"]: clip["name"] = {"fire": "shoot"}.get(clip["name"], clip["name"])
+            (Path(folder) / "gun.bbmodel").write_text(json.dumps(m), encoding="utf-8")
+            one = {"id": "pistol", "kind": "gun", "model": "gun.bbmodel"}
+            with self.assertRaises(hk.Bad) as e: hk.settle(one, Path(folder))
+            self.assertIn('"clips": {"fire"', str(e.exception))
+            self.assertIn("fire", hk.settle({**one, "clips": {"fire": "shoot"}}, Path(folder))["rig"].clips)
+            with self.assertRaises(hk.Bad): hk.settle({**one, "clips": {"fire": "bang"}}, Path(folder))
+
     def test_every_setting_changes_the_pack(self):
         """A setting that is taken without a word and does nothing is worse than an error."""
         packed = lambda **more: (lambda p: hk.zipped(p["resources"]) + hk.zipped(p["data"]))(hk.build({"weapons": [{"id": "crossbow", "kind": "bow", **more}]}, ROOT))

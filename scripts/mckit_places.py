@@ -260,9 +260,10 @@ VILLAGE = '''    for x, z, look in PLAN.spots.get("tree", []):                  
         scenes.low_table(m, x, z, y=p.plan_feet(site, m, x, z), seed=i)
 '''
 
+BOATS_AT = "((-9, 24), (-14, 14), (-10, 5), (9, 7), (15, 14), (9, 22), (19, 26), (-19, 27), (-20, 18), (12, 33), (-11, 34), (21, 9))"
 # Instead of the ship of a harbour: a market on boats. It lies in the water of the layout "harbour".
 FLOATING_MARKET = '''    goods = (("melon", "pumpkin"), ("hay_block", "melon"), ("orange_wool", "lime_wool"), ("red_wool", "yellow_wool"), ("moss_block", "pumpkin"))
-    for i, (x, z) in enumerate(((-9, 24), (-14, 14), (-10, 5), (9, 7), (15, 14), (9, 22), (19, 26), (-19, 27), (-20, 18), (12, 33), (-11, 34), (21, 9)) if PLAN.water else ()):
+    for i, (x, z) in enumerate(@BOATS@ if PLAN.water else ()):
         look = ("west", "east", "south", "south", "east")[i % 5]
         s = d.Side(m, x, G - 2, z, look)                                     # sellers in their boats, on both sides of the pier
         for o in range(-3, 4):                                               # long narrow hull, both ends raised
@@ -276,4 +277,4 @@ FLOATING_MARKET = '''    goods = (("melon", "pumpkin"), ("hay_block", "melon"), 
             s(0, h, -2, "bamboo_fence")
         s(0, 6, -2, goods[i % 5][0]), s(0, 6, -1, "bamboo_fence"), s(0, 5, -1, "lantern[hanging=true]")
     m.marks["harbour"] = PLAN.at("quay")
-'''
+'''.replace("@BOATS@", BOATS_AT)

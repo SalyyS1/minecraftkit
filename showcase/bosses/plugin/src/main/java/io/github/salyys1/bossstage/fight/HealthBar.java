@@ -18,7 +18,7 @@ final class HealthBar {
     HealthBar(BossSpec spec, String language) {
         Component title = Component.text(spec.name().in(language), TextColor.color(spec.barColor()), TextDecoration.BOLD)
                 .append(Component.text("  " + spec.title().in(language), NamedTextColor.GRAY).decoration(TextDecoration.BOLD, false));
-        bar = BossBar.bossBar(title, 1, nearest(spec.barColor()), spec.phaseTwoAt() > 0 ? BossBar.Overlay.NOTCHED_10 : BossBar.Overlay.PROGRESS);
+        bar = BossBar.bossBar(title, 1, nearest(spec.barColor()), spec.second().at() > 0 ? BossBar.Overlay.NOTCHED_10 : BossBar.Overlay.PROGRESS);
     }
 
     static BossBar.Color nearest(int rgb) {

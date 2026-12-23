@@ -13,7 +13,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from build_site import LICENSE_NOTE  # noqa: E402
 from clip_pack import build, kill_films, short, tell, zipped  # noqa: E402
+from names_kit import plain_pack  # noqa: E402
 
 NS = "kill_effect"
 
@@ -32,9 +34,10 @@ def main():
     if missing: print("no model yet for:", ", ".join(missing))
     packs = build(kill_films(models, effects), NS, kill=True, shader=not a.no_shader)
     tell(packs.report)
-    parts = {"kill-effects-resourcepack": packs.resources, "kill-effects-datapack": packs.data}
+    data, resources = plain_pack("clip", NS, packs.data, packs.resources)
+    parts = {"kill-effects-resourcepack": resources, "kill-effects-datapack": data}
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_bytes(zipped({**{f"{n}.zip": zipped(files) for n, files in parts.items()}, "README.md": (HERE / "README.md").read_bytes()}))
+    a.out.write_bytes(zipped({**{f"{n}.zip": zipped(files) for n, files in parts.items()}, "README.md": (HERE / "README.md").read_bytes(), "LICENSE.txt": LICENSE_NOTE}))
     print(a.out, f"{a.out.stat().st_size // 1024} KB")
     if a.keep:
         for n, files in parts.items():

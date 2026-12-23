@@ -25,7 +25,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clip_pack import AXES, RATE, Rig, num, ticks_of, zipped  # noqa: E402
+import mc_versions  # noqa: E402
+import names_kit  # noqa: E402
+from clip_pack import AXES, RATE, Rig, called, num, ticks_of, zipped  # noqa: E402
 from model_kit import euler, matrix  # noqa: E402
 
 HAND = np.array([.56, -.52, -.72])   # where the game puts the origin of a held item, in blocks from the eye
@@ -207,7 +209,7 @@ KINDS = {
                          "smash": [[0, "entity.player.attack.sweep", .8, .7], [2, "item.mace.smash_ground", .7, 1.1]]}},
     "lance": {"base": {"damage": 4, "attack_speed": .9, "reach": [2, 5], "ready": 1.0, "speed_damage": 1.1, "delay": 2, "hold_seconds": 8, "min_speed": 6.0, "dismount_speed": 9.0},
               "sounds": {"draw": [[1, "item.armor.equip_chain", .5, .9]], "strike": [[0, "item.spear.attack", .8, .9]]}}}
-COMMON = {"id", "kind", "name", "model", "lore", "sounds", "scale", "give", "recolour", "feed", "hud", "reload_at", "smash", "in_hand", "color"}
+COMMON = {"id", "kind", "name", "model", "clips", "lore", "sounds", "scale", "give", "recolour", "feed", "hud", "reload_at", "smash", "in_hand", "color"}
 AWAY = -1.0                          # frame number of a weapon that nobody holds
 NAME = "#E5BC5C"                     # light brass, as on the weapons. Without an own colour the game paints every enchanted item aqua
 SMASH = {"at": 2, "distance": 2.6, "radius": 2.7, "damage": 10, "cooldown": 60}
@@ -259,13 +261,15 @@ def settle(raw, folder):
     path = next((p for p in (folder / file, SHOP / file) if p.is_file()), None)
     if path is None: raise Bad(no_model(name, file, kind))
     w["rig"] = rig = Rig(path)
+    try: called(rig, raw.get("clips", {}), name)
+    except ValueError as e: raise Bad(str(e)) from None
     if w.get("recolour"): recolour(rig, w["recolour"])
     need = list(NEEDS[kind])
     if w.get("charge"):
         need += ["charge", "smash"]
         w["smash"] = {**SMASH, **w.get("smash", {})}
     missing = [c for c in need if c not in rig.clips]
-    if missing: raise Bad(f"{name}: the model has no clip named {', '.join(missing)} (it has {', '.join(rig.clips) or 'none'})")
+    if missing: raise Bad(f"{name}: the model has no clip named {', '.join(missing)} (it has {', '.join(rig.clips) or 'none'}). If it is called otherwise there: \"clips\": {{\"{missing[0]}\": \"its name\"}}")
     if kind in ("gun", "bow"):
         if not 1 <= w["magazine"] <= 12: raise Bad(f"{name}: magazine must be 1 to 12, the row of icons has no more room")
         if w["shot"] not in ("ray", "arrow"): raise Bad(f"{name}: shot is \"ray\" (hits at once) or \"arrow\" (flies)")
@@ -523,7 +527,7 @@ def snbt(v):
 
 def data_of(weapons, scenes, ns, marker=True):
     """All files of the data pack."""
-    fn, files = {}, {"pack.mcmeta": {"pack": {"description": f"Weapons of {ns}", "min_format": [94, 1], "max_format": 94}}}
+    fn, files = {}, {"pack.mcmeta": {"pack": {"description": f"Weapons of {ns}", **mc_versions.drawn("data")}}}
     held = lambda more="": f"items entity @s weapon.mainhand *[custom_data~{{{ns}:{{{more}}}}}]"
     me, slots = f"@a[tag={ns}.me,limit=1]", [f"hotbar.{k}" for k in range(9)] + ["weapon.offhand"]
     play = lambda e: f"playsound minecraft:{e[1].removeprefix('minecraft:')} player @a ~ ~1 ~ {e[2] if len(e) > 2 else 1} {e[3] if len(e) > 3 else 1}"
@@ -714,7 +718,7 @@ def build(settings, folder=Path(".")):
     weapons = [settle(w, Path(folder)) for w in settings["weapons"]]
     if len({w["id"] for w in weapons}) < len(weapons): raise Bad("two weapons have the same id")
     for k, w in enumerate(weapons, 1): w["number"] = k
-    res = {"pack.mcmeta": {"pack": {"description": f"Weapons of {ns}", "min_format": [75, 0], "max_format": 75}}}
+    res = {"pack.mcmeta": {"pack": {"description": f"Weapons of {ns}", **mc_versions.drawn("resource")}}}
     scenes, report = [], []
     en, vi = ({f"{ns}.help.{k}": v[i] for k, v in HELP.items()} for i in (0, 1))
     en[f"{ns}.nothing"], vi[f"{ns}.nothing"] = "Nothing left to load", "Hết đạn trong túi đồ"
@@ -760,6 +764,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("new", help="write a settings file with the five finished weapons"); p.add_argument("out", type=Path)
     p = sub.add_parser("pack", help="settings to resource pack and data pack"); p.add_argument("settings", type=Path); p.add_argument("out", type=Path)
+    p.add_argument("--names", choices=("auto", "plain", "keep"), default="auto", help="inner names of the pack: auto keeps those of a pack that is there already, plain writes the new ones, keep the old ones")
     p = sub.add_parser("look", help="contact sheets of all scenes as the player sees them"); p.add_argument("settings", type=Path); p.add_argument("out", type=Path); p.add_argument("--weapon")
     a = ap.parse_args(argv)
     try:
@@ -782,7 +787,8 @@ def main(argv=None):
     except (ValueError, OSError, KeyError) as e: raise SystemExit(f"hands_kit: {e}")
     print("\n".join(packs["report"]))
     ns = settings.get("namespace", "hands")
-    for word, files in (("resourcepack", packs["resources"]), ("datapack", packs["data"])):
+    data, resources = names_kit.export("hands", ns, packs["data"], packs["resources"], a.out / f"{ns}-datapack.zip", a.names)
+    for word, files in (("resourcepack", resources), ("datapack", data)):
         target = a.out / f"{ns}-{word}.zip"
         target.write_bytes(zipped(files))
         print(target, f"{target.stat().st_size // 1024} KB")

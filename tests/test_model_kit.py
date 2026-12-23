@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from clip_pack import Rig, ticks_of  # noqa: E402
 from model_craft_check import measure  # noqa: E402
 from model_kit import (CLEAR, Clip, Kit, Limb, arc, art, cloth, curve, euler, flat, flipbook, hand, item_model, matrix,  # noqa: E402
                        sheet_png, thin, tone)
@@ -45,6 +47,79 @@ def corners(cube: dict) -> np.ndarray:
     lo, hi, o = (np.array(cube[k], float) for k in ("from", "to", "origin"))
     pts = np.array([[(lo, hi)[i][0], (lo, hi)[j][1], (lo, hi)[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
     return (pts - o) @ matrix(cube["rotation"]).T + o
+
+
+def reached(m: Kit) -> np.ndarray:
+    """Where every cube of the finished file stands, tick by tick, whatever its tree looks like."""
+    with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+        m.save(Path(folder) / "m.bbmodel", names="keep")
+        rig = Rig(Path(folder) / "m.bbmodel")
+    out = []
+    for clip in rig.clips.values():
+        poses = rig.poses(clip)
+        for i in range(ticks_of(clip) + 1):
+            out.append(sorted(tuple(np.round((P + (corners(c) - rig.bones[u].origin) @ M.T).ravel(), 2) + 0.0) for u in rig.order for M, _, P in [poses[u][i]] for c in rig.bones[u].cubes))
+    return np.array(out)
+
+
+class TreeTests(unittest.TestCase):
+    def scene(self) -> Kit:
+        m, limb = puppet()
+        m.bone("root", (0, 0, 0))
+        m.bone("ring", (0, 1, 0), "root")
+        m.cube("ring", "ring", (-4, 1, -4), (4, 1, 4), flat(RED))
+        m.bone("horn", (2, 20, 0), "body", rot=(20, 0, 35))
+        m.cube("horn", "horn", (1, 20, -1), (3, 25, 1), flat(RED), rot=("y", 30))
+        with redirect_stdout(io.StringIO()):
+            c = Clip(m, "slam", 1.0)
+            c.rot("body", (0, 0), (.4, (30, 10, 0)), (.7, 0)).scale("ring", (0, 0), (.3, 1), (.75, 0)).rot("arm", (0, 0), (.5, (0, 0, 60)), (.7, 0))
+            c.done(trim=True)
+        self.length = c.length
+        return m
+
+    def test_tidying_the_tree_changes_nothing_one_sees(self) -> None:
+        m = self.scene()
+        before = reached(m)
+        self.assertEqual(sorted(m.join_still()), ["fore", "hand", "horn", "tail"])
+        m.folder("vfx")
+        m.regroup({"ring": "vfx", "ball": "root"})
+        m.unwrap("root")
+        m.rename({"arm": "right_arm"})
+        self.assertEqual({n: up for n, up in m.parents().items()}, {"body": None, "right_arm": "body", "ball": None, "vfx": None, "ring": "vfx"})
+        np.testing.assert_allclose(reached(m), before, atol=.02)
+
+    def test_a_tidying_that_would_show_is_refused(self) -> None:
+        m = self.scene()
+        for act, words in ((lambda: m.regroup({"ball": "body"}), "moves or is turned"), (lambda: m.regroup({"body": "arm"}), "hangs on it"), (lambda: m.unwrap("body"), "has a job"), (lambda: m.rename({"arm": "tail"}), "same name")):
+            with self.assertRaises(ValueError) as e: act()
+            self.assertIn(words, str(e.exception))
+        self.assertNotIn("horn", m.join_still(keep=["horn"]))
+
+    def test_a_clip_ends_with_its_motion(self) -> None:
+        self.scene()
+        self.assertEqual(self.length, .75)
+        m, _ = puppet()
+        with redirect_stdout(io.StringIO()) as said: Clip(m, "hit", 1.0).rot("body", (0, 0), (.45, (30, 0, 0))).done()
+        self.assertIn("nothing moves after 0.45 s", said.getvalue())
+        self.assertEqual(m.anims[-1]["length"], 1.0)
+
+    def test_hitbox_and_points(self) -> None:
+        m, _ = puppet()
+        m.hitbox(12, 24, eyes=20); m.point("fire_point", (0, 20, -4), "body")
+        with redirect_stdout(io.StringIO()): m.join_still()
+        self.assertEqual(m.bones["hitbox"]["origin"], [0, 20, 0])
+        self.assertIn("fire_point", m.bones)
+        box = m.cubes[-1]
+        self.assertEqual((box["from"], box["to"], {f["texture"] for f in box["faces"].values()}), ([-6, 0, -6], [6, 24, 6], {None}))
+        self.assertEqual(len(item_model(m)[0]["elements"]), 6 + 1)
+
+    def test_a_prop_in_a_folder_is_placed_like_one_at_the_top(self) -> None:
+        m, _ = puppet()
+        m.folder("vfx"); m.bone("coin", (0, 0, 0), "vfx")
+        c = Clip(m, "toss", .5).place("coin", lambda t: ((0, 10 * t, 0), (0, 0, 0)))
+        np.testing.assert_allclose(c.point("coin", (0, 0, 0), .5), (0, 5, 0))
+        c.rot("body", (0, 0), (.5, (20, 0, 0)))
+        with self.assertRaises(AssertionError): c.place("tail", lambda t: ((0, 0, 0), (0, 0, 0)))
 
 
 class ColourTests(unittest.TestCase):
@@ -175,7 +250,7 @@ class ItemModelTests(unittest.TestCase):
         m.cube("root", "back", (-20, 0, -2), (20, 60, 2), flat(RED))
         m.cube("door", "leaf", (10, 0, 0), (20, 30, 1), flat(RED))
         m.cube("door", "lamp", (12, 8, -1), (14, 10, 0), flat(RED), glow=True)
-        model, factor = item_model(m, texture="demo:item/shelf", center=(0, 30, 0))
+        model, factor = item_model(m, texture="demo:item/shelf", center=(0, 30, 0), names="keep")
         flatten = [v for e in model["elements"] for k in ("from", "to") for v in e[k]]
         self.assertGreaterEqual(min(flatten), -16)
         self.assertLessEqual(max(flatten), 32)
@@ -206,12 +281,12 @@ class ItemModelTests(unittest.TestCase):
 
     def test_skipped_bones_stay_out(self) -> None:
         m, _ = puppet()
-        model, _ = item_model(m, skip=["arm", "ball"])
+        model, _ = item_model(m, skip=["arm", "ball"], names="keep")
         self.assertEqual({e["name"] for e in model["elements"]}, {"trunk", "tail"})
 
     def test_part_can_be_exported_alone(self) -> None:
         m, _ = puppet()
-        model, _ = item_model(m, bones=["arm"], center=(4, 20, 0))
+        model, _ = item_model(m, bones=["arm"], center=(4, 20, 0), names="keep")
         self.assertEqual([e["name"] for e in model["elements"]], ["upper", "lower", "palm"])
         self.assertEqual(model["elements"][0]["to"][1], 8)
 

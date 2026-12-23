@@ -26,6 +26,7 @@ Do not calculate glyph positions by hand. If the kit cannot do something, extend
 | Window, header, frame, map, any large still art | `window`, `image`, `panel` ... The kit draws it as glyphs in the dialog **title** | No clicks, no tooltips |
 | Card or picture of any size that can be clicked | `card`, `image`, `hotspot` with `click`, drawn as glyphs in the **body** | Mouse only; Tab does not reach it. Offer a real button for everything important |
 | Real button with your own face, reachable with Tab | `buttons` (`style: art`) | Always 20 px high. The face covers the vanilla sprite except its 1 px border, which still lights up on hover |
+| A picture and its name as ONE thing to click | a `card` without `click`, the `icon` on it, a `hotspot` over both, and the real button right below: `rows_at` is the lower edge of the card, the buttons are as wide as the cards, and the cards stand 2 px apart like buttons do | The first page of `mckit.py new` is made this way. Never a card AND a button with the same words: players take them for two things |
 | All vanilla buttons, sliders, fields restyled | `widgets: THEME` | Changes every screen while the pack is active: options, chat settings, other menus |
 | Number, name, balance | `live` | Needs one free text line of its own; with `"font": "pixel"` it can share the line with tabs or a `state` |
 | Progress bar, locked/open/done, equipped or not | `bar` with `score`, `state` | One picture per step |

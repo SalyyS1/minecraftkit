@@ -84,7 +84,7 @@ def glove(m, bone, at, parent=None, side=1, rot=(0, 0, 0), arm=(52, 6, 0), long=
     m.cube(bone, "fingers", (lo, y - 2, z - 3), (hi, y + 3, z + 1), lambda f, p, u, v, w, hh: pick(LEATHER, [3, 1, 2, 1, 2][v] if f in SIDE else 3 if f == "up" else 0))
     m.cube(bone, "knuckles", (lo, y - 2, z - 4), (x + 2 if side > 0 else hi, y + 3, z - 3), lambda f, p, u, v, w, hh: pick(LEATHER, [3, 1, 2, 1, 2][v] if f in SIDE else 3 if f == "up" else 0))
     if thumb: m.cube(bone, "thumb", (x - 1 - side, y + 3, z - 4), (x + 1 - side, y + 4, z), plain(LEATHER, 3))
-    fore = f"{bone}_arm"
+    fore = bone.replace("hand", "arm")
     m.bone(fore, (x, y, z + 2), bone, rot=(arm[0], arm[1] * side, arm[2]))
     m.cube(fore, "cuff", (x - 3, y - 3, z + 1), (x + 3, y + 3, z + 4), by_row(LEATHER, BRASS))
     m.cube(fore, "sleeve", (x - 2.5, y - 2.5, z + 4), (x + 2.5, y + 2.5, z + 4 + long), folds)
@@ -106,19 +106,27 @@ def folds(f, p, u, v, w, hh):
     return pick(SLEEVE, (2 if f == "up" else 0 if f == "down" else 1) + (1 if k == 0 else -.6 if k == 6 else 0))
 
 
-ELBOW = {"r": (9, -26, 14), "l": (-34, -26, 12)}           # where the arms leave the picture, in units from the origin
+ELBOW = {"right": (9, -26, 14), "left": (-34, -26, 12)}    # where the arms leave the picture, in units from the origin
 
 
-def arms(c, *hands, left=ELBOW["l"]):
+def arms(c, *hands, left=ELBOW["left"]):
     """Turns every forearm towards its elbow, whatever the fist does. Call it after the fists have moved."""
-    for hand in hands or ("fp_hand_r", "fp_hand_l"):
-        bone, out = f"{hand}_arm", []
+    for hand in hands or ("fp_right_hand", "fp_left_hand"):
+        bone, out = hand.replace("hand", "arm"), []
         if bone not in c.m.bones: continue
         rest, near = np.array(c.m.bones[bone]["rotation"], float), np.zeros(3)
         for i in range(c.n + 1):
             _, turn, at = c.world(hand, i)
-            near = euler(between((0, 0, 1), turn.T @ unit(np.array(left if hand[8] == "l" else ELBOW["r"]) - at)), near)
+            near = euler(between((0, 0, 1), turn.T @ unit(np.array(left if "left" in hand else ELBOW["right"]) - at)), near)
             out.append(near - rest)
         c.ch.pop((bone, "rotation"), None)
         c.put(bone, "rotation", np.array(out))
     return c
+
+
+def finish(m, name, root="root"):
+    """After the last clip: the bone that carries the weapon also holds its cubes, and only what moves or is read by its name
+    (fp_, gui_) keeps a bone of its own. Then the file is written."""
+    m.join_still(root, keep=[b for b in m.bones if b.startswith(("fp_", "gui_"))])
+    m.rename({root: name})
+    m.save(MODELS / f"{m.name}.bbmodel")

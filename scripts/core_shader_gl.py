@@ -2,6 +2,7 @@
 
 Uses the system's EGL and OpenGL (Mesa's software renderer is enough) through ctypes, no window, no extra package.
 The vanilla include files are replaced by the kit's own interface stubs, so no client jar is needed.
+Sets for 26.3 and later can be drawn too, which shows whether a translated effect still looks the same; ShaderC (shader_port.py) is their compiler.
 A driver that accepts a shader here can still differ from a player's driver; the real client stays the final test.
 """
 
@@ -86,11 +87,33 @@ class Context:
         types = [C.c_float if isinstance(a, float) else C.c_ssize_t if isinstance(a, int) and abs(a) > 1 << 31 else C.c_int if isinstance(a, int) else C.c_void_p for a in args]
         return C.CFUNCTYPE(restype, *types)(address)(*args)
 
-    def program(self, vertex: str, fragment: str) -> int:
-        """Compile and link, or raise KitError with the driver's message."""
-        p = self("glCreateProgram", restype=C.c_uint)
+    def program(self, vertex: str, fragment: str, keep=True) -> int:
+        """Compile and link, or raise KitError with the driver's message. A program is kept for the next picture: the big ones take a second and
+        many megabytes in a software renderer. keep=False only tries it."""
+        kept = self.__dict__.setdefault("kept", {})
+        if (vertex, fragment) in kept:
+            return kept[vertex, fragment]
+        p, stages = self("glCreateProgram", restype=C.c_uint), []
+        try:
+            self._build(p, stages, vertex, fragment)
+        except kit.KitError:
+            keep = False
+            raise
+        finally:
+            for s in stages:                                          # they live on in the program
+                self("glDeleteShader", s)
+            if not keep:
+                self("glDeleteProgram", p)
+        if keep:
+            while len(kept) > 11:
+                self("glDeleteProgram", kept.pop(next(iter(kept))))
+            kept[vertex, fragment] = p
+        return p
+
+    def _build(self, p: int, stages: list, vertex: str, fragment: str) -> None:
         for kind, source in ((0x8B31, vertex), (0x8B30, fragment)):
             s = self("glCreateShader", kind, restype=C.c_uint)
+            stages.append(s)
             text = C.c_char_p(source.encode())
             self("glShaderSource", s, 1, C.cast(C.pointer(text), C.c_void_p), None)
             self("glCompileShader", s)
@@ -98,7 +121,6 @@ class Context:
             self("glAttachShader", p, s)
         self("glLinkProgram", p)
         self._status(p, "glGetProgramiv", 0x8B82, "glGetProgramInfoLog", "")
-        return p
 
     def _status(self, obj, query, what, log, source):
         ok = C.c_int()
@@ -125,10 +147,43 @@ def _defined(source: str, defines) -> str:
     return source.replace("#version 330\n", "#version 330\n" + "".join(f"#define {d}\n" for d in defines), 1)
 
 
-def compile_pack(files) -> list[str]:
-    """Driver messages for every program of the pack, in every variant the game uses."""
+def game_of(files) -> int:
+    """The number of the game a set was written for, 0 for 1.21.11."""
+    for path, data in files.items():
+        if path.startswith(kit.CORE + "core/"):
+            found = re.search(rb"#define MCK_GAME (\d+)", data)
+            return int(found[1]) if found else 0
+    return 0
+
+
+def sources(files, old: str, new: str, defines=(), late=()) -> tuple[str, str]:
+    """(vertex, fragment) of a program of a set for any version. old, new: its name in 1.21.11 and since 26.3; late: defines that only the new one has."""
+    number = game_of(files)
+    if not number:
+        return tuple(_defined(kit.flatten(files, f"{kit.CORE}core/{old}.{s}"), defines) for s in ("vsh", "fsh"))
+    import shader_port
+    return tuple(shader_port.with_defines(shader_port.flatten(files, f"{kit.CORE}core/{new}.{s}"), ("gl_VertexIndex gl_VertexID", *defines, *late)) for s in ("vsh", "fsh"))
+
+
+def blocks(files, *, view, projection, size, at=(0.0, 0.0, 0.0), seconds=0.0, fog=None, modulator=(1, 1, 1, 1)) -> dict[str, bytes]:
+    """The uniform blocks of the game as bytes. at: the camera. fog: colour and distances, None = no fog."""
+    ident, far = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], 3.4e38
+    block, W, H = [math.floor(v) for v in at], *size
+    offset, now = [b - v for b, v in zip(block, at)], seconds / 1200.0 % 1.0
+    if game_of(files):                                               # the same fields in another order
+        moves = struct.pack("16f16f4f4f", *view, *ident, *modulator, 0, 0, 0, 0)
+        world = struct.pack("3if3ff2f2i", *block, 1.0, *offset, now, W, H, 0, 0)
+    else:
+        moves = struct.pack("16f4f4f16f", *view, *modulator, 0, 0, 0, 0, *ident)
+        world = struct.pack("4i3f4x2f2f2i", *block, 0, *offset, W, H, 1.0, now, 0, 0)
+    return {"DynamicTransforms": moves, "Projection": struct.pack("16f", *projection), "Globals": world,
+            "Fog": struct.pack("10f", *(fog or (0, 0, 0, 0, far, far, far, far, far, far))) + bytes(8), "Lighting": struct.pack("3f4x3f4x", 0.2, 0.7, 0.69, -0.5, 0.5, 0.7)}
+
+
+def compile_pack(files, only=None) -> list[str]:
+    """Driver messages for every program of the pack, in every variant the game uses. only: names such as "core/entity", to share the work."""
     gl, problems = context(), []
-    names = sorted({p[len(kit.CORE):-4] for p in files if p.startswith(kit.CORE + "core/")})
+    names = sorted({p[len(kit.CORE):-4] for p in files if p.startswith(kit.CORE + "core/")} & (set(only) if only else {p[len(kit.CORE):-4] for p in files}))
     for name in names:
         vsh, fsh = (f"{kit.CORE}{name}.{s}" for s in ("vsh", "fsh"))
         if vsh not in files and not name.endswith("lightmap") or fsh not in files:
@@ -136,7 +191,7 @@ def compile_pack(files) -> list[str]:
             continue
         for defines in VARIANTS.get(name.split("/")[1], [()]):
             try:
-                gl.program(_defined(kit.flatten(files, vsh), defines) if vsh in files else SCREENQUAD, _defined(kit.flatten(files, fsh), defines))
+                gl.program(_defined(kit.flatten(files, vsh), defines) if vsh in files else SCREENQUAD, _defined(kit.flatten(files, fsh), defines), keep=False)
             except kit.KitError as e:
                 problems.append(f"{name} {' '.join(defines)}: {e}")
     return problems
@@ -187,11 +242,13 @@ def _view(camera, size, fov=70.0):
     return projection, [rows[r][c] if r < 3 and c < 3 else float(r == c) for c in range(4) for r in range(4)]
 
 
-def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=100.0, size=(1280, 720), gui_scale=3, background=(96, 128, 112), face_on=None, nudge=0.0, daylight=255):
-    """Draw stamped glyphs over each other, first one lowest. items: (glyph id, colour, opacity 0..255). shift: distance by which the server moved the line (minimap). camera: (x, y, z) for the screen; (x, y, z, yaw, pitch)
-    draws the glyphs of a text display at the camera. background: a colour or a PNG of the size of the picture. Returns RGBA bytes, upper row first."""
+def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=100.0, size=(1280, 720), gui_scale=3, background=(96, 128, 112), face_on=None, nudge=0.0, daylight=255, first=0):
+    """Draw stamped glyphs over each other, first one lowest. items: (glyph id, colour, opacity 0..255); a picture (width, height, RGBA) instead of the id is an ordinary letter. shift: distance by which the server moved the line (minimap). camera: (x, y, z) for the screen; (x, y, z, yaw, pitch)
+    draws the glyphs of a text display at the camera. background: a colour or a PNG of the size of the picture. first: number of the first vertex; since
+    26.x a glyph may begin at any number. Returns RGBA bytes, upper row first."""
     manifest, gl = json.loads(files[kit.MANIFEST]), context()
-    p = gl.program(*(kit.flatten(files, f"{kit.CORE}core/rendertype_text.{s}") for s in ("vsh", "fsh")))
+    world, game = bool(face_on) or len(camera) == 5, game_of(files)
+    p = gl.program(*sources(files, "rendertype_text", "text", late=("AFFECTED_BY_FOG_AND_LIGHT",) if world and game >= 2604 else ("IS_GUI",) if not world and game and game < 2604 else ()))
     W, H = size
     gw, gh = math.ceil(W / gui_scale), math.ceil(H / gui_scale)
     ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
@@ -202,14 +259,7 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
         projection, view = _view(camera, size)
     else:
         projection = [2 * gui_scale / W, 0, 0, 0, 0, -2 * gui_scale / H, 0, 0, 0, 0, -0.001, 0, -1, 1, 0, 1]
-    far = 3.4e38
-    block = [math.floor(v) for v in camera[:3]]
-    blocks_ = {
-        "DynamicTransforms": struct.pack("16f", *view) + struct.pack("4f", 1, 1, 1, 1) + struct.pack("4f", 0, 0, 0, 0) + struct.pack("16f", *ident),
-        "Projection": struct.pack("16f", *projection),
-        "Globals": struct.pack("4i3f4x2f2f2i", *block, 0, *(b - v for b, v in zip(block, camera)), W, H, 1.0, seconds / 1200.0 % 1.0, 0, 0),
-        "Fog": struct.pack("10f", 0, 0, 0, 0, far, far, far, far, far, far) + bytes(8),
-    }
+    blocks_ = blocks(files, view=view, projection=projection, size=size, at=camera[:3], seconds=seconds)
     gl("glUseProgram", p)
     made = []
     for i, (name, data) in enumerate(blocks_.items()):
@@ -266,8 +316,7 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
     gl("glBindBuffer", 0x8892, buffer.value)
     made += [("glDeleteBuffers", buffer), ("glDeleteVertexArrays", array)]
     for gid, color, opacity in items:
-        g = manifest["glyphs"][gid]
-        w, h, px = kit.read_png(files[f"assets/{kit.NS}/textures/{g['texture']}"])
+        w, h, px = kit.read_png(gid if isinstance(gid, tuple) else files[f"assets/{kit.NS}/textures/{manifest['glyphs'][gid]['texture']}"])
         sheet = bytearray(256 * 256 * 4)                                # the game packs glyphs into 256 x 256 sheets
         for y in range(h):
             sheet[(y * 256) * 4:(y * 256 + w) * 4] = px[y * w * 4:(y + 1) * w * 4]
@@ -282,6 +331,7 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
             corners = [(x, 10, 0), (x, 10 + h, 0), (x + w, 10 + h, 0), (x + w, 10, 0)]
         uv = [(0.01 / 256, 0.01 / 256), (0.01 / 256, (h - 0.01) / 256), ((w - 0.01) / 256, (h - 0.01) / 256), ((w - 0.01) / 256, 0.01 / 256)]
         data = b"".join(struct.pack("3f4f2f2h", *map(float, corners[i]), *((c + nudge) / 255 for c in (*color, opacity)), *uv[i], 240, 240) for i in range(4))
+        data = bytes(40 * first) + data
         gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
         for name, count, kind, normal, at in (("Position", 3, 0x1406, 0, 0), ("Color", 4, 0x1406, 0, 12), ("UV0", 2, 0x1406, 0, 28), ("UV2", 2, 0x1402, -1, 36)):
             where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
@@ -292,7 +342,7 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
                 gl("glVertexAttribIPointer", where, count, kind, 40, C.c_void_p(at))
             else:
                 gl("glVertexAttribPointer", where, count, kind, normal, 40, C.c_void_p(at))
-        gl("glDrawArrays", 0x0006, 0, 4)
+        gl("glDrawArrays", 0x0006, first, 4)
     pixels = C.create_string_buffer(W * H * 4)
     gl("glPixelStorei", 0x0D05, 1)
     gl("glReadPixels", 0, 0, W, H, 0x1908, 0x1401, C.cast(pixels, C.c_void_p))
@@ -300,7 +350,7 @@ def render_line(files, items, out=None, *, shift=0, camera=(0, 64, 0), seconds=1
     for name, value in made:
         gl(name, 1, C.cast(C.pointer(value), C.c_void_p))
     if error:
-        raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing {', '.join(i[0] for i in items)}")
+        raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing {', '.join(str(i[0])[:40] for i in items)}")
     rows = b"".join(pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1))
     if out is not None:
         Path(out).write_bytes(kit.write_png(W, H, rows))
@@ -335,19 +385,15 @@ def armour_boxes(part, limbs=(), bare=False) -> list[tuple]:
     return out
 
 
-def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), background=(66, 60, 88), limbs=(), body=None) -> bytes:
+def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), background=(66, 60, 88), limbs=(), body=None, first=0) -> bytes:
     """The clothes of wardrobe_kit on a figure, through the real shader for worn armour. colors: dyed_color of head, chest, legs and feet, None = nothing.
-    body: draws the bare figure first in this colour. Returns RGBA bytes, upper row first."""
+    body: draws the bare figure first in this colour. first: number of the first vertex. Returns RGBA bytes, upper row first."""
     gl, (W, H) = context(), size
-    p = gl.program(*(_defined(kit.flatten(files, f"{kit.CORE}core/entity.{s}"), ("ALPHA_CUTOUT 0.1", "NO_OVERLAY", "PER_FACE_LIGHTING")) for s in ("vsh", "fsh")))
+    p = gl.program(*sources(files, "entity", "entity", ("ALPHA_CUTOUT 0.1", "NO_OVERLAY", "PER_FACE_LIGHTING")))
     a, b, unit = math.radians(yaw), math.radians(pitch), 0.05859
     ca, sa, cb, sb, k = math.cos(a), math.sin(a), math.cos(b), math.sin(b), 2 / (38 * unit)
     view = [ca, sa * sb, -sa * cb, 0, 0, cb, sb, 0, sa, -ca * sb, ca * cb, 0, 0, 0, 0, 1]
-    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
-    far = 3.4e38
-    blocks_ = {"DynamicTransforms": struct.pack("16f", *view) + struct.pack("8f", 1, 1, 1, 1, 0, 0, 0, 0) + struct.pack("16f", *ident), "Projection": struct.pack("16f", k * H / W, 0, 0, 0, 0, k, 0, 0, 0, 0, -0.1, 0, 0, 0, 0, 1),
-               "Globals": struct.pack("4i3f4x2f2f2i", 0, 0, 0, 0, 0.0, 0.0, 0.0, W, H, 1.0, 0.0, 0, 0), "Fog": struct.pack("10f", 0, 0, 0, 0, far, far, far, far, far, far) + bytes(8),
-               "Lighting": struct.pack("3f4x3f4x", 0.2, 0.7, 0.69, -0.5, 0.5, 0.7)}
+    blocks_ = blocks(files, view=view, projection=[k * H / W, 0, 0, 0, 0, k, 0, 0, 0, 0, -0.1, 0, 0, 0, 0, 1], size=size)
     made, pointer = [], lambda v: C.cast(C.pointer(v), C.c_void_p)
 
     def make(what, release):
@@ -396,6 +442,7 @@ def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), backgr
         texture(0, sheet[0], sheet[1], sheet[2])
         data = b"".join(struct.pack("3f4f2f2h3f", *(q * unit - (16 * unit if i == 1 else 0) for i, q in enumerate(at)), *(c / 255 for c in color), 1.0, *uv, 240, 240, *normal)
                         for quad, normal in quads for i in (0, 1, 2, 3) for at, uv in (quad[i],))
+        data = bytes(52 * first) + data
         gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
         for name, count, kind, at in (("Position", 3, 0x1406, 0), ("Color", 4, 0x1406, 12), ("UV0", 2, 0x1406, 28), ("UV2", 2, 0x1402, 36), ("Normal", 3, 0x1406, 40)):
             where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
@@ -403,14 +450,17 @@ def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), backgr
                 gl("glEnableVertexAttribArray", where)
                 gl("glVertexAttribIPointer", where, count, kind, 52, C.c_void_p(at)) if name == "UV2" else gl("glVertexAttribPointer", where, count, kind, 0, 52, C.c_void_p(at))
         for i in range(len(quads)):
-            gl("glDrawArrays", 0x0006, 4 * i, 4)
+            gl("glDrawArrays", 0x0006, first + 4 * i, 4)
     if body:
         for part in (0, 1, 3):
             draw(armour_boxes(part, limbs, bare=True), body, (1, 1, b"\xff" * 4))
     for part, color in enumerate(colors):
         if color is not None:
             name = ("head", "chest", "legs", "feet")[part]
-            draw(armour_boxes(part, limbs), (color >> 16, color >> 8 & 255, color & 255), kit.read_png(files[f"assets/{kit.NS}/textures/entity/equipment/{'humanoid_leggings' if part == 2 else 'humanoid'}/wardrobe_{name}.png"]))
+            for layer in ("", "_2"):                                    # since 26.3 the clothes have a layer for each box
+                sheet = f"assets/{kit.NS}/textures/entity/equipment/{'humanoid_leggings' if part == 2 else 'humanoid'}/wardrobe_{name}{layer}.png"
+                if not layer or sheet in files:
+                    draw(armour_boxes(part, limbs), (color >> 16, color >> 8 & 255, color & 255), kit.read_png(files[sheet]))
     pixels = C.create_string_buffer(W * H * 4)
     gl("glPixelStorei", 0x0D05, 1)
     gl("glReadPixels", 0, 0, W, H, 0x1908, 0x1401, C.cast(pixels, C.c_void_p))
@@ -420,6 +470,119 @@ def render_armour(files, colors, *, yaw=25.0, pitch=8.0, size=(330, 480), backgr
         gl(name, 1, pointer(value))
     if error:
         raise kit.KitError(f"OpenGL error 0x{error:04X} while drawing the clothes")
+    return b"".join(pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1))
+
+
+def render_item(files, art, color=(255, 255, 255), *, size=(256, 256), seconds=100.0, background=(66, 60, 88), defines=()) -> bytes:
+    """An item texture on a flat piece of cardboard, through the real shader for items. art: path, PNG or (width, height, RGBA) with stamped pixels.
+    Returns RGBA bytes, upper row first."""
+    gl, (W, H) = context(), size
+    p = gl.program(*sources(files, "rendertype_item_entity_translucent_cull", "item", defines, late=("ALPHA_CUTOUT 0.1",)))
+    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    w, h, px = kit.read_png(art)
+    quad = [(-0.9, 0.9, 0.0, 0.0), (-0.9, -0.9, 0.0, 1.0), (0.9, -0.9, 1.0, 1.0), (0.9, 0.9, 1.0, 0.0)]
+    data = b"".join(struct.pack("3f4f2f2h2h3f", x, y, 0.0, *(c / 255 for c in color), 1.0, u, v, 0, 10, 240, 240, 0.0, 0.0, 1.0) for x, y, u, v in quad)
+    layout = (("Position", 3, 0x1406, 0), ("Color", 4, 0x1406, 12), ("UV0", 2, 0x1406, 28), ("UV1", 2, 0x1402, 36), ("UV2", 2, 0x1402, 40), ("Normal", 3, 0x1406, 44))
+    return _picture(gl, p, blocks(files, view=ident, projection=ident, size=size, seconds=seconds), {"Sampler0": (w, h, px), "Sampler1": (16, 16, b"\xff" * 1024), "Sampler2": (16, 16, b"\xff" * 1024)},
+                    data, 56, layout, size, background)
+
+
+def render_sky(files, fog_end=1024.0, camera=(20.0, -20.0), *, size=(320, 180), seconds=100.0, sky=(0.47, 0.65, 1.0), fog=(0.75, 0.85, 1.0), fog_start=0.0) -> bytes:
+    """The sky disc through the real sky shader. fog_end: the attribute visual/fog_end_distance, which chooses a mood. camera: yaw, pitch. Returns RGBA bytes, upper row first."""
+    gl = context()
+    p = gl.program(*sources(files, "sky", "sky"))
+    projection, view = _view((0, 0, 0, *camera), size)
+    around = [(0.0, 16.0, 0.0)] + [(512.0 * math.cos(math.radians(a)), 16.0, 512.0 * math.sin(math.radians(a))) for a in range(-180, 181, 45)]
+    data = b"".join(struct.pack("3f", *v) for v in around)
+    fogs = (*fog, 1.0, fog_start, fog_end, 180.0, 192.0, 192.0, 2048.0)
+    return _picture(gl, p, blocks(files, view=view, projection=projection, size=size, seconds=seconds, fog=fogs, modulator=(*sky, 1.0)), {}, data, 12, (("Position", 3, 0x1406, 0),), size, [round(c * 255) for c in fog])
+
+
+def render_screen(files, name, picture, blocks_away=None, *, since=99.0, seconds=100.0) -> bytes:
+    """A screen effect of 26.3 and later on a screenshot (path, PNG or (width, height, RGBA)), without the game. blocks_away: distance of every pixel as floats,
+    upper row first; without it everything is 12 blocks away. since: seconds after the effect was switched on. Returns RGBA bytes, upper row first."""
+    import array
+    import shader_port
+    gl, (w, h, px) = context(), kit.read_png(picture)
+    chain = json.loads(files[f"assets/{kit.NS}/post_effect/{name}.json"])["passes"][2]
+    vertex, fragment = (shader_port.with_defines(shader_port.flatten(files, f"assets/{kit.NS}/shaders/post/{f}"), ("gl_VertexIndex gl_VertexID",)) for f in ("screen.vsh", f"{name.removesuffix('_out')}.fsh"))
+    p = gl.program(vertex, fragment)
+    value = {u["name"]: u["value"] for u in chain["uniforms"]["Effect"]}
+    turned = lambda raw, size: b"".join(raw[y * w * size:(y + 1) * w * size] for y in range(h - 1, -1, -1))
+    away = array.array("f", blocks_away) if blocks_away is not None else array.array("f", [12.0]) * (w * h)
+    began = int((seconds - since) / 1200.0 % 1.0 * 16777216)
+    samplers = {"InSampler": (w, h, turned(bytes(px), 4)), "DepthSampler": (w, h, array.array("f", turned(array.array("f", (0.05 / max(d, 0.05) for d in away)).tobytes(), 4))),
+                "StartSampler": (1, 1, bytes((began >> 16, began >> 8 & 255, began & 255, 128 if since < value["Seconds"] else 255)))}
+    for q in chain["inputs"]:
+        if "location" in q:
+            samplers["SheetSampler"] = kit.read_png(files[f"assets/{kit.NS}/textures/effect/{q['location'].split(':')[1]}.png"])
+    ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    uniforms = {"Globals": blocks({kit.CORE + "core/x": b"#define MCK_GAME 2603"}, view=ident, projection=ident, size=(w, h), seconds=seconds)["Globals"],
+                "SamplerInfo": struct.pack("8f", w, h, w, h, 0, 0, 0, 0), "Effect": struct.pack("8f", *value["Tint"], value["Strength"], value["Seconds"], value["Way"], 0)}
+    return _picture(gl, p, uniforms, samplers, bytes(12), 4, (), (w, h), (0, 0, 0))
+
+
+def _picture(gl, p, uniforms, samplers, data, stride, layout, size, background) -> bytes:
+    """One triangle fan with a finished program."""
+    (W, H), made = size, []
+    pointer = lambda v: C.cast(C.pointer(v), C.c_void_p)
+
+    def make(what, release):
+        name = C.c_uint()
+        gl(what, 1, pointer(name))
+        made.append((release, name))
+        return name.value
+
+    def texture(unit, w, h, px):
+        t = make("glGenTextures", "glDeleteTextures")
+        gl("glActiveTexture", 0x84C0 + unit)
+        gl("glBindTexture", 0x0DE1, t)
+        if hasattr(px, "typecode"):                                   # whole numbers would lose the distance
+            gl("glTexImage2D", 0x0DE1, 0, 0x822E, w, h, 0, 0x1903, 0x1406, C.cast(C.c_char_p(px.tobytes()), C.c_void_p))
+        else:
+            gl("glTexImage2D", 0x0DE1, 0, 0x8058, w, h, 0, 0x1908, 0x1401, C.cast(C.c_char_p(bytes(px)), C.c_void_p) if px else None)
+        for key in (0x2800, 0x2801):
+            gl("glTexParameteri", 0x0DE1, key, 0x2600)
+        return t
+    gl("glUseProgram", p)
+    for i, (name, raw) in enumerate(uniforms.items()):
+        index = gl("glGetUniformBlockIndex", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_uint)
+        if index != 0xFFFFFFFF:
+            buffer = make("glGenBuffers", "glDeleteBuffers")
+            gl("glBindBufferBase", 0x8A11, i, buffer)
+            gl("glBufferData", 0x8A11, len(raw), C.cast(C.c_char_p(raw), C.c_void_p), 0x88E4)
+            gl("glUniformBlockBinding", p, index, i)
+    target = texture(7, W, H, None)
+    for unit, (name, art) in enumerate(samplers.items()):
+        texture(unit, *art)
+        where = gl("glGetUniformLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
+        if where >= 0:
+            gl("glUniform1i", where, unit)
+    gl("glBindFramebuffer", 0x8D40, make("glGenFramebuffers", "glDeleteFramebuffers"))
+    gl("glFramebufferTexture2D", 0x8D40, 0x8CE0, 0x0DE1, target, 0)
+    gl("glViewport", 0, 0, W, H)
+    gl("glClearColor", *(c / 255 for c in background), 1.0)
+    gl("glClear", 0x4000)
+    gl("glDisable", 0x0B71)
+    gl("glEnable", 0x0BE2)
+    gl("glBlendFuncSeparate", 0x0302, 0x0303, 1, 0x0303)
+    gl("glBindVertexArray", make("glGenVertexArrays", "glDeleteVertexArrays"))
+    gl("glBindBuffer", 0x8892, make("glGenBuffers", "glDeleteBuffers"))
+    gl("glBufferData", 0x8892, len(data), C.cast(C.c_char_p(data), C.c_void_p), 0x88E4)
+    for name, count, kind, at in layout:
+        where = gl("glGetAttribLocation", p, C.cast(C.c_char_p(name.encode()), C.c_void_p), restype=C.c_int)
+        if where >= 0:
+            gl("glEnableVertexAttribArray", where)
+            gl("glVertexAttribIPointer", where, count, kind, stride, C.c_void_p(at)) if kind == 0x1402 else gl("glVertexAttribPointer", where, count, kind, 0, stride, C.c_void_p(at))
+    gl("glDrawArrays", 0x0006, 0, len(data) // stride)
+    pixels = C.create_string_buffer(W * H * 4)
+    gl("glPixelStorei", 0x0D05, 1)
+    gl("glReadPixels", 0, 0, W, H, 0x1908, 0x1401, C.cast(pixels, C.c_void_p))
+    error = gl("glGetError", restype=C.c_uint)
+    for name, value in made:
+        gl(name, 1, pointer(value))
+    if error:
+        raise kit.KitError(f"OpenGL error 0x{error:04X}")
     return b"".join(pixels.raw[y * W * 4:(y + 1) * W * 4] for y in range(H - 1, -1, -1))
 
 

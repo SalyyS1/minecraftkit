@@ -10,6 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import mc_versions
+import server_setup
+
 
 def generate_systemd_unit(
     *,
@@ -22,8 +25,12 @@ def generate_systemd_unit(
     gc_engine: str = "zgc",
     java_bin: str = "/usr/bin/java",
     include_prestart_backup: bool = True,
+    mc_version: str = "",
 ) -> dict[str, Any]:
-    """Generate a hardened systemd service unit & install commands for a Linux VPS."""
+    """Generate a hardened systemd service unit & install commands for a Linux VPS.
+
+    The Minecraft version decides the Java and its options. Without it the name of the jar is asked, then the version of new servers.
+    """
     safe_name = re.sub(r"[^a-zA-Z0-9._-]", "-", service_name.strip() or "mc-paper")
     safe_user = re.sub(r"[^a-zA-Z0-9._-]", "", user.strip() or "minecraft") or "minecraft"
     safe_dir = work_dir.strip() or "/srv/minecraft/paper"
@@ -32,6 +39,12 @@ def generate_systemd_unit(
     heap = max(1, min(256, int(heap_gb)))
     stype = server_type.strip().lower()
     gc = gc_engine.strip().lower()
+
+    named = re.search(mc_versions.NUMBER, jar_name)
+    version = mc_version.strip() or (named[0] if named else mc_versions.choose("new"))
+    if not re.fullmatch(mc_versions.NUMBER, version):
+        raise ValueError(f"'mc_version' must look like 26.3, got {mc_version!r}.")
+    java = 25 if version.startswith("2") else 21
 
     if stype == "velocity":
         jvm_flags = [
@@ -44,6 +57,12 @@ def generate_systemd_unit(
             "-XX:+AlwaysPreTouch",
         ]
         extra_args = ""
+    elif gc == "zgc" and java >= 25:                                    # generations are the only kind of ZGC there, and the old switch for them is gone
+        jvm_flags = [f"-Xms{heap}G", f"-Xmx{heap}G", "-XX:+UseZGC", "-XX:+UseCompactObjectHeaders", "-XX:+AlwaysPreTouch", "-XX:+DisableExplicitGC", "-XX:+PerfDisableSharedMem"]
+        extra_args = " --nogui"
+    elif java >= 25:
+        jvm_flags = [f"-Xms{heap}G", f"-Xmx{heap}G", *server_setup.flags_for(version)]
+        extra_args = " --nogui"
     elif gc == "zgc":
         jvm_flags = [
             f"-Xms{heap}G",
@@ -113,6 +132,8 @@ def generate_systemd_unit(
         "WantedBy=multi-user.target",
         "",
     ])
+    if java >= 25:
+        lines.insert(0, f"# Minecraft {version} needs Java {java}: check with  {java_bin} -version")
     unit_text = "\n".join(lines)
     unit_file = f"/etc/systemd/system/{safe_name}.service"
     return {
@@ -122,6 +143,7 @@ def generate_systemd_unit(
         "gc_engine": gc,
         "heap_gb": heap,
         "memory_max_gb": mem_max_gb,
+        "java": java,
         "unit_path": unit_file,
         "unit_content": unit_text,
         "install_commands": [

@@ -3,7 +3,7 @@
 Outline first: raised torso on two hind legs, S-shaped neck, horns forked like lightning, ragged wings held
 high, long tail ending in a fork. Copper belly against dark teal scales, dusk-coloured membranes, one glow colour.
 """
-from bossa_craft import CLEAR, HERE, Boss, both, cos, h, hit, math, mc_speed, merge, pi, pick, ramp, show, sin, skill, stride, sway, whip, write_json
+from bossa_craft import CLEAR, HERE, Boss, arrange, both, cos, finish, h, hit, math, mc_speed, merge, pi, pick, ramp, show, sin, skill, stride, sway, whip, write_json
 
 SCALE = ramp("0b1220", "13202f", "1b3343", "28505d", "3f7678", "6fa695")
 BACK = ramp("080d18", "0e1826", "152736", "1f3d4b", "2f5a62", "4c8480")
@@ -303,7 +303,7 @@ for s, g in (("r", 1), ("l", -1)):
     m.bone(f"shin_{s}", (g * 11, 21, 12), f"leg_{s}")
     m.bone(f"foot_{s}", (g * 11, -2, 12), f"shin_{s}")
     m.bone(f"toes_{s}", (g * 11, -16, 12), f"foot_{s}")
-    for k, turn in ((1, 24), (2, 0), (3, -24)):
+    for k, turn in ((1, 22.5), (2, 0), (3, -22.5)):
         m.bone(f"toe_{s}{k}", (g * (11 + 3 * (2 - k)), -16, 9), f"toes_{s}", (0, -g * turn, 0))
 m.pair("leg_{}", "thigh", (4.5, 24, 1), (18.5, 51, 21), scales(base=2.6))
 m.pair("leg_{}", "knee", (5.8, 15.5, 4), (16.2, 28, 17), scales(base=2.9))
@@ -427,7 +427,7 @@ m.bone("seal_shackle", (-15, 14, -21), "forearm_l")
 m.cube("seal_shackle", "shackle", (-19.6, 13, -25.6), (-10.4, 18, -16.4), iron)
 m.bone("seal_shackle_chain", (-15, 15, -16), "seal_shackle", (62, 0, 0))
 m.cube("seal_shackle_chain", "chain_b", (-19, -16, -16), (-11, 16, -16), links)
-m.only[1] += ["seal_collar", "seal_shackle"]
+m.armour += ["seal_collar", "seal_shackle"]
 
 # ------------------------------------------------------------------ second phase: gold fire in veins, wings and horns
 vein("blaze_ribs", "chest", (-14, 36, -30), (14, 63, -5), "blaze ribs", 0.7, r=BLAZE, forks=5)
@@ -466,7 +466,6 @@ for j, name in enumerate("ab"):
     m.pair("blaze_{}_wing_" + name, "wing_bolt_" + name, (W0, WY - 36, WZ - 0.4 * j - 0.25), (W0 + 46, WY, WZ - 0.4 * j - 0.25), wing_bolts(W0, 36, name), glow=True)
 BLAZES = ["blaze_ribs", "blaze_r_pec", "blaze_l_pec", "blaze_neck4", "blaze_r_horn", "blaze_l_horn",
           "blaze_r_wing_a", "blaze_l_wing_a", "blaze_r_wing_b", "blaze_l_wing_b"]
-m.only[2] += BLAZES
 
 
 # ------------------------------------------------------------------ effects
@@ -689,12 +688,11 @@ ROAR = neck(28, 52, 78, 62, 28, 4, -28)
 START = {**CALM, **REST}
 
 
-def act(name, length, poses, cycles, extra=None, feet=None, phases=(1, 2), power=0.6):
-    """A clip from START back to START, plus a second version with the phase 2 look."""
+def act(name, length, poses, cycles, extra=None, feet=None, phase=1, power=0.6):
+    """A clip from START back to START, for both forms. phase=2: only the dragon without chains has it."""
     keys = both(seq((0, "io", START), *poses, (length, "io", START)))
     keys.update(extra or {})
-    for ph in phases:
-        m.clip(name + ("2" if ph == 2 and len(phases) == 2 else ""), length, "once", keys, alive(length, cycles, power, ph), feet, phase=ph)
+    m.clip(name, length, "once", keys, alive(length, cycles, power, phase), feet, phase=phase)
 
 
 # ---- loops
@@ -709,21 +707,19 @@ m.clip("idle2", 3.0, "loop", {**both({k: [(0, v)] for k, v in {
 WALK, REACH, STAND = 1.5, 21, 0.58
 
 
-def walk_waves(phase):
+def walk_waves():
     w = both({"body@": lambda t: (0, -2.6 - 1.8 * cos(4 * pi * t / WALK + 0.5), 0), "wing_{}": sway((0, -4, 5), WALK, 0.1, 2), "wing_{}2": sway((0, 0, 4), WALK, 0.2, 2),
               "wing_{}_a": sway((0, 0, 4), WALK, 0.3, 2), "wing_{}_b": sway((0, 0, 4), WALK, 0.34, 2), "wing_{}_c": sway((0, 0, 4), WALK, 0.38, 2)})
     w.update({"body": sway((0, 6, 4), WALK, 0.02), "chest": sway((0, -9, -5), WALK, 0.05), "neck_1": sway((0, -2, 0), WALK, 0.1), "neck_2": sway((3, 2, 0), WALK, 0.1, 2), "neck_4": sway((-3, 2, 0), WALK, 0.2, 2),
               "h_head": sway((2.4, 3, 3), WALK, 0.12, 1), "arm_r": sway((20, 0, 0), WALK, 0.02), "arm_l": sway((-20, 0, 0), WALK, 0.02),
               "forearm_r": sway((12, 0, 0), WALK, 0.12), "forearm_l": sway((-12, 0, 0), WALK, 0.12), "jaw": sway((3, 0, 0), WALK, 0.2, 2)})
     w.update(whip(TAILS, (0.6, 5.5, 0), WALK, 0.1, 0.1, 1.08))
-    w.update(pulse(WALK, 1 if phase == 1 else 2))
-    return {**w, **(flicker(WALK) if phase == 2 else {})}
+    return {**w, **pulse(WALK, 1)}
 
 
 STEP = {"right": stride(WALK, REACH, 13, 0, STAND, width=3), "left": stride(WALK, REACH, 13, 0.5, STAND, width=-3)}
 LEAN = both({"body": [(0, (-7, 0, 0))], "chest": [(0, (-4, 0, 0))], "neck_1": [(0, (4, 0, 0))], "h_head": [(0, (6, 0, 0))], "jaw": [(0, (6, 0, 0))], **{k: [(0, tuple(a * 0.35 for a in v))] for k, v in FOLD.items()}})
-for ph in (1, 2):
-    m.clip("walk" + "2" * (ph - 1), WALK, "loop", LEAN, walk_waves(ph), STEP, phase=ph, springs=0.5)
+m.clip("walk", WALK, "loop", LEAN, walk_waves(), STEP, springs=0.5)
 
 # ---- arrival: folded under its own wings, then it throws them open, roars and laughs
 CURL = {"body@": (0, -17, 6), "body": (-20, 0, 0), "chest": (-34, 0, 0), **neck(-15, -30, -30, -10, 5, 5, SHUT), "arm_{}": (46, 0, -10), "forearm_{}": (30, 0, 0), "tail_1": (12, 0, 0),
@@ -750,10 +746,10 @@ arrive.update({"mover%": [(0, (0, 0, 0)), (0.3, (0, 0, 0), "hold"), (0.36, (1, 1
 m.clip("spawn", 4.6, "once", arrive, alive(4.6, 1, 0.4))
 
 # ---- taunt used by the plugin between skills and by the web viewer
-act("laugh", 3.0, [(0.5, "io", LAUGH), *ha(0.55, 8, 0.19), (2.4, "io", {k: v for k, v in LAUGH.items() if k not in ("jaw", "neck", "yaw", "chest", "body@")})], 1, phases=(1,), power=0.4)
+act("laugh", 3.0, [(0.5, "io", LAUGH), *ha(0.55, 8, 0.19), (2.4, "io", {k: v for k, v in LAUGH.items() if k not in ("jaw", "neck", "yaw", "chest", "body@")})], 1, power=0.4)
 
 # ---- wing gale: wings swing back and up, one hard beat, the wind leaves as two blades
-act("skill_gale", 2.6, [
+act("wing_gust", 2.6, [
     (0.75, "io", {**UP, "body@": (0, -5, 7), "body": (12, 0, 0), "chest": (10, 0, 0), **neck(40, 85, 126, 122, 62, -4, SHUT), "arm_{}": (-26, 0, 20), "tail_1": (8, 0, 0)}),
     (0.98, "io", {**{k: tuple(a * 1.12 for a in v) for k, v in UP.items()}, "body@": (0, -6, 9), "chest": (13, 0, 0)}),
     (1.18, "hit", {**DOWN, "body@": (0, 2, -9), "body": (-14, 0, 0), "chest": (-14, 0, 0), **neck(12, 36, 62, 52, 22, -4, -22), "arm_{}": (24, 0, 26), "tail_1": (-10, 0, 0)}),
@@ -768,7 +764,7 @@ BEAM_PITCH, BEAM_AT = -7, tuple(MOUTH_AT - (0, 60, 0))
 
 # ---- lightning lance: the neck coils, light gathers in the jaws, a straight beam
 shake = [(1.45 + 0.1 * k, "lin", {"jaw": (-30 + 1.5 * (-1) ** k, 0, 0), "chest": (-8 + 0.8 * (-1) ** k, 0, 0)}) for k in range(9)]
-act("skill_lance", 3.2, [
+act("lightning_breath", 3.2, [
     (0.8, "io", {"body@": (0, -4, 8), "body": (6, 0, 0), "chest": (8, 0, 0), **neck(46, 96, 138, 136, 72, 0, -8), "arm_{}": (-20, 0, 34), "forearm_{}": (-20, 0, 0), **{k: tuple(a * 0.7 for a in v) for k, v in UP.items()}}),
     (1.2, "io", {**neck(48, 100, 144, 142, 76, 2, -14), "body@": (0, -5, 10)}),
     (1.35, "hit", {**THRUST, "arm_{}": (20, 0, 30), **WIDE}),
@@ -779,7 +775,7 @@ act("skill_lance", 3.2, [
      "fx_beam": [(0, (0, 0, 0)), (1.35, (BEAM_PITCH, 0, 0), "hold"), (2.45, (BEAM_PITCH, 0, 200), "lin")], "fx_beam@": [(0, BEAM_AT)]})
 
 # ---- storm rings: right foot high, two stomps, two rings
-act("skill_rings", 2.9, [
+act("stomp", 2.9, [
     (0.8, "io", {"body@": (-7, 1, 5), "body": (12, 0, -7), "chest": (8, 0, -4), **neck(42, 86, 126, 118, 60, 0, -6), "arm_{}": (-34, 0, 48), "forearm_{}": (-30, 0, 0), **{k: tuple(a * 0.8 for a in v) for k, v in UP.items()}}),
     (1.0, "io", {"body@": (-7, 3, 5)}),
     (1.12, "hit", {"body@": (2, -10, -5), "body": (-14, 0, 5), "chest": (-10, 0, 2), **neck(16, 44, 72, 62, 30, -12, -20), "arm_{}": (24, 0, 16), "forearm_{}": (6, 0, 0), **WIDE}),
@@ -791,7 +787,7 @@ act("skill_rings", 2.9, [
      "left": [(0, (0,) * 5), (1.2, (0,) * 5), (1.45, (0, 17, -6, 20, 0)), (1.6, (0, 18, -7, 20, 0)), (1.72, (0, 0, -4, 0, 0), "hit"), (2.9, (0,) * 5)]})
 
 # ---- tail sweep: twist, hop, one full turn with the tail stretched out
-act("skill_sweep", 2.5, [
+act("tail_spin", 2.5, [
     (0.7, "io", {"body@": (0, -9, 0), "body": (-4, -18, 0), "chest": (-4, -22, 0), **neck(26, 62, 100, 92, 46, -8, 6, yaw=-55), **{k: tuple(a * 0.75 for a in v) for k, v in FOLD.items()}, "arm_{}": (-10, 0, 20), "tail_1": (6, -8, 0), "tail_2": (0, -8, 0), "tail_3": (0, -10, 0)}),
     (0.95, "io", {"body@": (0, -11, 0)}),
     (1.15, "out", {"body@": (0, 2, 0), "chest": (-10, 14, 0), "body": (-10, 10, 0), "arm_{}": (0, 0, 56), "tail_1": (-14, 16, 0), "tail_2": (12, 10, 0), "tail_3": (20, 10, 0), **neck(20, 46, 76, 66, 34, -4, -20, yaw=45)}),
@@ -804,7 +800,7 @@ act("skill_sweep", 2.5, [
     {"right": [(0, (0,) * 5), (1.0, (0,) * 5), (1.25, (0, 2, 6, -26, 0)), (1.52, (0,) * 5)], "left": [(0, (0,) * 5), (1.0, (0,) * 5), (1.25, (0, 2, 10, -26, 0)), (1.52, (0,) * 5)]})
 
 # ---- sky dive: leap, three wing beats, a bow in the air, then straight down
-act("skill_dive", 4.0, [
+act("dive", 4.0, [
     (0.55, "io", {"body@": (0, -17, 0), "body": (-12, 0, 0), "chest": (-8, 0, 0), **UP, "arm_{}": (-34, 0, 20), **neck(18, 50, 92, 90, 50, 12, SHUT)}),
     (0.8, "hit", {"body@": (0, 0, 0), "body": (20, 0, 0), "chest": (6, 0, 0), **DOWN, "arm_{}": (10, 0, 10), "tail_1": (16, 0, 0), "tail_2": (10, 0, 0)}),
     (1.1, "io", {**UP}), (1.35, "in", {**DOWN, "body": (26, 0, 0)}),
@@ -825,11 +821,11 @@ for wave_, (t0, far) in enumerate(((1.4, 205), (1.95, 140), (2.5, 78))):
     for k in range(4):
         a = pi / 2 * k + wave_ * pi / 4 + 0.3
         cage.append((t0 + 0.02 * k, far * cos(a), far * sin(a), 40 * k, 3.4))
-act("skill_cage", 3.8, [
+act("lightning_cage", 3.8, [
     (0.9, "io", {"body@": (0, -8, 4), "body": (-4, 0, 0), "chest": (-6, 0, 0), **neck(14, 42, 66, 56, 10, -34, SHUT), "arm_{}": (20, 0, -8), "forearm_{}": (30, 0, 0), **{k: tuple(a * 0.6 for a in v) for k, v in FOLD.items()}}),
     (1.3, "back", CALL), *[(t, e, {"chest": (a, 0, 0), **neck(a + 48, a + 80, 108, 100, 84, b + 22, -30), "body@": (0, c, 2)}) for q in (1.4, 1.95, 2.5) for t, e, a, b, c in ((q, "hit", 6, 24, -3), (q + 0.2, "out", 14, 34, 1))],
     (3.05, "io", {k: v for k, v in CALL.items() if k not in ("chest", "neck", "yaw", "jaw", "body@")})], 1,
-    {**bolts(*cage), **ring((2.5, 3.1, 150))}, phases=(2,))
+    {**bolts(*cage), **ring((2.5, 3.1, 150))}, phase=2)
 
 # ---- the seal breaks
 STRAIN = {"body@": (0, -12, 3), "body": (-12, 0, 0), "chest": (-16, 0, 0), **neck(12, 42, 70, 56, 10, -30, SHUT), "arm_{}": (30, 0, 6), "forearm_{}": (26, 0, 0), **{k: tuple(a * 0.8 for a in v) for k, v in FOLD.items()}}
@@ -843,7 +839,7 @@ burst.update({"seal_collar%": gone(1.85), "seal_shackle%": gone(1.8), "seal_coll
               "seal_collar": burst["seal_collar"] + [(1.85, (0, 0, 0)), (2.3, (160, 30, 50), "lin")], "seal_shackle": [(0, (0, 0, 0)), (1.8, (0, 0, 0)), (2.25, (90, 60, 120), "lin")],
               **{n + "%": [(0, (0, 0, 0)), (1.8 + 0.07 * j, (0.9, 0.9, 0.9), "hold"), (2.0 + 0.07 * j, (1.15,) * 3 if "vein" in n else (1.06,) * 3, "out"), (2.4 + 0.05 * j, (1, 1, 1))] for j, n in enumerate(BLAZES)},
               **ring((1.88, 2.6, 215)), **bolts((1.0, 40, -24, 20, 1.6), (1.4, -44, 10, 60, 2), (1.86, 0, 0, 30, 4), (1.9, 6, 4, 110, 4), (2.2, 70, -40, 30, 3.2), (2.4, -76, -20, 120, 3.2), (2.6, 30, 70, 60, 3))})
-m.clip("phase2", 3.8, "once", burst, alive(3.8, 1, 0.3, 1))
+m.clip("break_free", 3.8, "once", burst, alive(3.8, 1, 0.3, 1))
 
 # ---- hurt, death
 act("hurt", 0.7, [(0.1, "out", {"body@": (0, -4, 7), "body": (8, 6, 0), "chest": (10, 8, 5), **neck(46, 88, 112, 88, 34, 14, -20, yaw=30), "arm_{}": (-20, 0, 26), "wing_{}": (0, -12, -18), "wing_{}2": (0, 0, 12)}),
@@ -863,19 +859,127 @@ m.clip("death", 3.6, "once", fall, {n: (lambda t, f=f: f(t) if t < 1.6 else (-0.
     "right": [(0, (0,) * 5), (1.75, (0,) * 5), (2.25, (6, 0, 4, 0, -14), "in")], "left": [(0, (0,) * 5), (1.75, (0,) * 5), (2.25, (-6, 0, 10, 0, 16), "in")]}, phase=2, springs=0.6)
 
 SIZE = 0.55
-THUNDER, SPARK = "minecraft:entity.lightning_bolt.thunder", "minecraft:electric_spark"
+CRACK, SPARK = "minecraft:item.trident.thunder", "minecraft:electric_spark"
 DATA = {
     "id": "boss_tempest", "name": {"en": "Orzhakar", "vi": "Orzhakar"}, "title": {"en": "The Unchained Storm", "vi": "Cơn Bão Phá Xiềng"},
     "scale": SIZE, "hitbox": [3.0, 4.5], "health": 900, "speed": mc_speed(REACH, WALK * STAND, SIZE), "bar": "#5CC8FF", "phase2_at": 0.5,
     "skills": [
-        skill("skill_gale", "Wing Gale", "Cuồng Phong Song Dực", 2.6, 7, (0, 9), 1, [hit(1.15, "cone", 5, "slow", "minecraft:gust", "minecraft:entity.ender_dragon.flap", radius=6, angle=80, push=1.4, lift=0.35), hit(1.45, "cone", 4, "none", "minecraft:cloud", "minecraft:entity.breeze.wind_burst", radius=9.5, angle=70, push=1.0, lift=0.25)]),
-        skill("skill_lance", "Lightning Lance", "Thương Sét", 3.2, 10, (5, 16), 1, [hit(t, "lane", 5, "none", SPARK, x, length=16, width=2, push=0.3, lift=0.1) for t, x in ((1.45, THUNDER), (1.8, "minecraft:entity.lightning_bolt.impact"), (2.15, "minecraft:entity.lightning_bolt.impact"))]),
-        skill("skill_rings", "Storm Rings", "Vòng Lôi Chấn", 2.9, 9, (0, 7), 1, [hit(1.35, "ring", 6, "slow", SPARK, "minecraft:entity.generic.explode", radius=4, width=2.5, push=0.6, lift=0.5), hit(2.15, "ring", 6, "slow", SPARK, "minecraft:entity.generic.explode", radius=6, width=2.5, push=0.6, lift=0.5)]),
-        skill("skill_sweep", "Tail Cyclone", "Đuôi Lốc Xoáy", 2.5, 6, (0, 5), 1, [hit(1.3, "circle", 8, "none", "minecraft:sweep_attack", "minecraft:entity.player.attack.sweep", radius=4.8, push=1.5, lift=0.3)]),
-        skill("skill_dive", "Skyfall Dive", "Thiên Lôi Giáng", 4.0, 14, (3, 12), 1, [hit(2.42, "circle", 12, "slow", SPARK, THUNDER, radius=5, push=1.0, lift=0.8), hit(2.85, "ring", 5, "none", SPARK, "minecraft:entity.lightning_bolt.impact", radius=6.2, width=2, push=0.5, lift=0.3)]),
-        skill("skill_cage", "Thunder Cage", "Lồng Sấm Sét", 3.8, 16, (0, 9), 2, [hit(1.42, "ring", 7, "slow", SPARK, THUNDER, radius=7, width=2.2, push=-0.6), hit(1.97, "ring", 7, "slow", SPARK, THUNDER, radius=4.8, width=2.2, push=-0.4), hit(2.52, "circle", 10, "none", SPARK, THUNDER, radius=3.6, push=1.2, lift=0.6)]),
+        skill("wing_gust", "Wing Gale", "Cuồng Phong Song Dực", "gale", 7, (0, 9), 1, [hit(1.15, "cone", 5, "slow", "minecraft:gust", "minecraft:entity.ender_dragon.flap", radius=6, angle=80, push=1.4, lift=0.35), hit(1.45, "cone", 4, "none", "minecraft:cloud", "minecraft:entity.breeze.wind_burst", radius=9.5, angle=70, push=1.0, lift=0.25)]),
+        skill("lightning_breath", "Lightning Lance", "Thương Sét", "lance", 10, (5, 16), 1, [hit(t, "lane", 5, "none", SPARK, x, length=16, width=2, push=0.3, lift=0.1) for t, x in ((1.45, CRACK), (1.8, "minecraft:entity.lightning_bolt.impact"), (2.15, "minecraft:entity.lightning_bolt.impact"))], charge=("lightning_ball", SPARK)),
+        skill("stomp", "Storm Rings", "Vòng Lôi Chấn", "rings", 9, (0, 7), 1, [hit(1.35, "ring", 6, "slow", SPARK, "minecraft:entity.generic.explode", radius=4, width=2.5, push=0.6, lift=0.5), hit(2.15, "ring", 6, "slow", SPARK, "minecraft:entity.generic.explode", radius=6, width=2.5, push=0.6, lift=0.5)]),
+        skill("tail_spin", "Tail Cyclone", "Đuôi Lốc Xoáy", "sweep", 6, (0, 5), 1, [hit(1.3, "circle", 8, "none", "minecraft:sweep_attack", "minecraft:entity.player.attack.sweep", radius=4.8, push=1.5, lift=0.3)]),
+        skill("dive", "Skyfall Dive", "Thiên Lôi Giáng", "dive", 14, (3, 12), 1, [hit(2.42, "circle", 12, "slow", SPARK, CRACK, radius=5, push=1.0, lift=0.8), hit(2.85, "ring", 5, "none", SPARK, "minecraft:entity.lightning_bolt.impact", radius=6.2, width=2, push=0.5, lift=0.3)]),
+        skill("lightning_cage", "Thunder Cage", "Lồng Sấm Sét", "cage", 16, (0, 9), 2, [hit(1.42, "ring", 7, "slow", SPARK, "minecraft:entity.lightning_bolt.impact", radius=7, width=2.2, push=-0.6), hit(1.97, "ring", 7, "slow", SPARK, "minecraft:entity.lightning_bolt.impact", radius=4.8, width=2.2, push=-0.4), hit(2.52, "circle", 10, "none", SPARK, CRACK, radius=3.6, push=1.2, lift=0.6)]),
     ]}
 
+# The tree as it stands in Blockbench. Light runs from the tail to the head through the *_glow bones, one after the other.
+# What is marked with ? burns only after he has torn the collar and the shackle off.
+TREE = """
+hitbox [87 131 124]
+dragon = mover
+  body
+    tail = tail_1
+      tail2 = tail_2
+        tail2_glow = vein_tail2
+        tail3 = tail_3
+          tail4 = tail_4
+            tail4_glow = vein_tail4
+            tail5 = tail_5
+              tail6 = tail_6
+                tail7 = tail_7
+                  tail8 = tail_8
+                    tail_fork_left = fork_l
+                      tail_fork_left2 = fork_l2
+                    tail_fork_right = fork_r
+                      tail_fork_right2 = fork_r2
+    leg_left = leg_l
+      leg_left_glow = vein_l_thigh
+      shin_left = shin_l
+        foot_left = foot_l
+          toes_left = toes_l + toe_l1 + toe_l2 + toe_l3
+    leg_right = leg_r
+      leg_right_glow = vein_r_thigh
+      shin_right = shin_r
+        foot_right = foot_r
+          toes_right = toes_r + toe_r1 + toe_r2 + toe_r3
+    chest
+      chest_glow = vein_ribs + ~vein_r_pec + ~vein_l_pec
+      chest_sparks = blaze_ribs + ~blaze_r_pec + ~blaze_l_pec ?
+      neck = neck_1
+        collar = seal_collar
+          chain = seal_chain
+        neck2 = neck_2
+          neck2_glow = vein_neck2
+          neck3 = neck_3
+            neck4 = neck_4
+              neck4_glow = vein_neck4
+              neck_sparks = blaze_neck4 ?
+              mane_left = mane_l4
+              mane_right = mane_r4
+              neck5 = neck_5
+                mane_left2 = mane_l5
+                mane_right2 = mane_r5
+                hi_head = h_head
+                  jaw
+                  lightning_ball = fx_orb
+                  ear_left = ear_l
+                  ear_right = ear_r
+                  horn_left = horn_l1
+                    horn_left2 = horn_l2
+                      horn_left3 = horn_l3
+                        horn_left_fire = blaze_l_horn ?
+                  horn_right = horn_r1
+                    horn_right2 = horn_r2
+                      horn_right3 = horn_r3
+                        horn_right_fire = blaze_r_horn ?
+                  b_head [30 28] @ 0 123 -46
+      wing_left = wing_l
+        wing_left2 = wing_l2
+          wing_left_finger = wing_l_a
+            wing_left_finger_tip = wing_l_a2
+            wing_left_bolt = blaze_l_wing_a ?
+          wing_left_finger2 = wing_l_b
+            wing_left_finger2_tip = wing_l_b2
+            wing_left_bolt2 = blaze_l_wing_b ?
+          wing_left_finger3 = wing_l_c
+            wing_left_finger3_tip = wing_l_c2
+      wing_right = wing_r
+        wing_right2 = wing_r2
+          wing_right_finger = wing_r_a
+            wing_right_finger_tip = wing_r_a2
+            wing_right_bolt = blaze_r_wing_a ?
+          wing_right_finger2 = wing_r_b
+            wing_right_finger2_tip = wing_r_b2
+            wing_right_bolt2 = blaze_r_wing_b ?
+          wing_right_finger3 = wing_r_c
+            wing_right_finger3_tip = wing_r_c2
+      arm_right = arm_r
+        forearm_right = forearm_r
+          hand_right = hand_r
+            claw_right = claw_r1
+            claw_right2 = claw_r2
+            claw_right3 = claw_r3
+      arm_left = arm_l
+        forearm_left = forearm_l
+          shackle = seal_shackle
+            shackle_chain = seal_shackle_chain
+          hand_left = hand_l
+            claw_left = claw_l1
+            claw_left2 = claw_l2
+            claw_left3 = claw_l3
+vfx
+  shockwave = fx_ring
+  breath = fx_beam
+  gust = fx_gust1
+  gust2 = fx_gust2
+  lightning = fx_bolt1
+  lightning2 = fx_bolt2
+  lightning3 = fx_bolt3
+  lightning4 = fx_bolt4
+"""
+
 if __name__ == "__main__":
+    lengths = arrange(m, TREE, second=("idle2", "lightning_cage", "break_free", "death"), restless=("chain", "shackle_chain", "chest_glow", "tail2_glow", "tail4_glow", "neck2_glow", "neck4_glow", "leg_left_glow", "leg_right_glow"))
     m.save(HERE.parent / "models" / "boss_tempest.bbmodel")
-    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_tempest.json", DATA)
+    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_tempest.json", finish(
+        DATA, lengths, "break_free", "unchained", ("chest_sparks", "neck_sparks", "horn_left_fire", "horn_right_fire", "wing_left_bolt", "wing_left_bolt2", "wing_right_bolt", "wing_right_bolt2"), ("collar", "shackle")))

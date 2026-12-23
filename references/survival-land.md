@@ -1,7 +1,7 @@
 # Survival land behind the spawn
 
 A wish for a survival server ("sv sinh tồn", "SMP") needs two things: a beautiful spawn, and a land to live in. This page is about the land.
-It is made by `scripts/mckit_land.py` in plain data packs, for Paper and the Mojang server 1.21.11. No plugin is needed.
+It is made by `scripts/mckit_land.py` in plain data packs, for Paper and the Mojang server, 1.21.11 and 26.3. No plugin is needed.
 
 ## What the player experiences
 
@@ -32,8 +32,8 @@ It is made by `scripts/mckit_land.py` in plain data packs, for Paper and the Moj
 | `minecraft:the_nether`, `minecraft:the_end` | as in the game | |
 | `NAMESPACE:spawn` | the spawn map, empty around it | its own dimension type (hour, sky, beds only for the eye) and its own biome without any creature |
 
-Files on disk: Paper keeps the map in `world_NAMESPACE_spawn/dimensions/NAMESPACE/spawn/region`, beside the main world, and does not look for it anywhere else. When `level-name` is not `world`, that folder starts with the other name.
-The Mojang server keeps it inside the main world: `world/dimensions/NAMESPACE/spawn/region`.
+Files on disk since 26.1: `world/dimensions/NAMESPACE/spawn/region` on every server. Up to 1.21.11 Paper keeps the map in `world_NAMESPACE_spawn/dimensions/NAMESPACE/spawn/region`, beside the main world, and does not look for it anywhere else. When `level-name` is not `world`, that folder starts with the other name.
+The Mojang server had it inside the main world in the old days too: `world/dimensions/NAMESPACE/spawn/region`.
 
 `server.properties`: `level-type=minecraft:normal`, `generate-structures=true`, `gamemode=adventure`. The mode for the land is set by the data pack, for each dimension, every tick, and only for players in survival or adventure. The team in creative or spectator is left alone.
 

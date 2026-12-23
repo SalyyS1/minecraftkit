@@ -1,8 +1,8 @@
 # Core Shader Effects A Server Can Drive
 
-How to give unmodded 1.21.11 players animated text, a placed HUD, screen overlays, boss telegraphs, living items and painted skies, all triggered by things an ordinary server sends. The tool is `scripts/core_shader_kit.py`; it writes every core shader file, so you never have to. For wind, water, light and other scenery see `shaders-and-rendering.md`.
+How to give unmodded players of 1.21.11, 26.3 and 26.4 animated text, a placed HUD, screen overlays, boss telegraphs, living items and painted skies, all triggered by things an ordinary server sends. The tool is `scripts/core_shader_kit.py`; it writes every core shader file, so you never have to. For wind, water, light and other scenery see `shaders-and-rendering.md`.
 
-Facts here were read from the 1.21.11 client and checked in a running vanilla client on Paper 1.21.11, unless a line says otherwise.
+Facts here were read from the 1.21.11 client and checked in a running vanilla client on Paper 1.21.11, unless a line says otherwise. What is different on newer versions stands in section 12.
 
 ## 1. Choose
 
@@ -14,6 +14,7 @@ Facts here were read from the 1.21.11 client and checked in a running vanilla cl
 | Health, mana, boss bar, cooldown dial | `gauges` | a glyph, the fill is in its colour |
 | Low health, low oxygen, frost, fire, sandstorm, fade, wipe, hit direction | `overlays` | a glyph in a title, the title fade is the animation |
 | Telegraph circle, shockwave, portal, dome, force field wall, target frame, slash | `world_fx` | a text display, `text_opacity` is the clock |
+| The whole picture changes: drunk, dream, cold, low health, boss arena, cutscene bars | `screen_effects` (26.3 and later; painted overlays on 1.21.11) | `/posteffect`, or the functions of `screens` |
 | Glowing, flowing, dissolving item or armour | `item_effects` | an item tint or dye, the pixels are marked in the texture |
 | Minimap, world map, waypoints with a guiding path | `minimap`, `waypoints`, made by `hud_map.py` | see `minimap-waypoints-wardrobe.md` |
 | Clothes, hair and skin tone on real players, with a menu | `wardrobe`, made by `wardrobe_kit.py` | see `minimap-waypoints-wardrobe.md` |
@@ -26,9 +27,8 @@ Facts here were read from the 1.21.11 client and checked in a running vanilla cl
 
 **Not a shader job:**
 - Screen shake: `player.sendHurtAnimation(yaw)` two or three times, 4 ticks apart. It is the vanilla hurt tilt and respects the player's Damage Tilt option. A shader cannot move the camera of all render types together, and nothing the server sends reaches all of them.
-- Blur or inversion of the picture: post effects start only in situations the game chooses.
-- Particles, petals, snow: use particles or the biome attribute `visual/ambient_particles`.
-- True shadows, reflections, light sources: Iris packs only.
+- Blur, drunken or dream picture on 1.21.11: post effects start only in situations the game chooses. From 26.3 on the server can start them: `screen_effects`, section 6.
+- Particles, petals, snow: particles or the biome attribute `visual/ambient_particles`. True shadows, reflections, light sources: Iris packs only.
 
 ## 2. Build
 
@@ -55,7 +55,9 @@ python3 $K render PACK freeze out.png --color '#C00000'   # look at an overlay o
 
 From Python: `build(features, out, palette=..., modules=[...])`, then `Kit(out)` gives components: `kit.text`, `kit.hud`, `kit.glyph`, `kit.gauge`, `kit.overlay`, `kit.world`. `snbt(component)` turns one into command text.
 
-- `build` adds to an existing pack folder, replaces only its own files, and refuses when foreign core shaders are present. It needs `pack.mcmeta` with `"min_format": [75, 0], "max_format": [75, 0]` (`--standalone` writes one).
+- **Version.** `--mc 1.21.11` is normal; `--mc 26.3`, `--mc 26.4`; `--mc all` makes one pack that fits every version and writes `pack.mcmeta` itself. Ask for the server's version first: a wrong pack costs the player all his packs (section 12).
+- Take only the features you use. All of them together make one big program, and the game compiles it at every start.
+- `build` adds to an existing pack folder, replaces only its own files, and refuses when foreign core shaders are present. For 1.21.11 it needs `pack.mcmeta` with `"min_format": [75, 0], "max_format": [75, 0]` (`--standalone` writes one).
 - **Several packs, one set.** The game loads one version of each core file, so join everything last, into a folder of its own:
   `core_shader_kit.py build FINAL --features text_effects --merge DIALOGS/resourcepack --merge ITEMS/resourcepack --zip FINAL.zip`
   Parts are folders or zips, with or without shaders, in any order. Their shader features are composed again, all other files are copied; language, font, atlas and sound files are added up; two versions of any other file stop the build with both names. Never build shaders into the folder of another tool: that tool clears it on its next run. After any change run the same line again. Data packs are not joined, put each one into `datapacks/`.
@@ -156,20 +158,35 @@ Functions cannot turn a number into a hex colour or add zero-width spaces. The t
 | `low_health` (brambles), `freeze` (frost ferns), `freeze_break`, `poison` (creeper), `burn` (flames), `speed`, `void`, `cinematic`, `vignette` | `#SS0000`, strength 00 to FF, own colour. With `tint` the last four digits hold it as 5, 6 and 5 bits |
 | `hurt` | `#SSPP00`: PP = angle of the attacker, 00 front, 40 right, 80 behind, C0 left |
 
-| Theme | Recipe |
-|---|---|
-| Low oxygen, blackout | `vignette`, tint `#101828` |
-| Radiation, toxic swamp | `vignette`, tint `#7AC943`; with leaves: `poison` |
-| Sandstorm, dust, smoke | `vignette`, tint `#C8A060` or `#606060` |
-| Low mana or shield, still with a heartbeat | `low_health`, tint `#35D6E8` |
-| Science fiction transition | `wipe_hex` or `wipe_scan`; building game `wipe_blocks`; horror or pirates `wipe_ink`; fantasy or spring `wipe` |
-
+- Recipes: low oxygen `vignette` tint `#101828`; radiation `vignette` `#7AC943`, with leaves `poison`; sandstorm or smoke `vignette` `#C8A060`, `#606060`; low mana with a heartbeat `low_health` `#35D6E8`; transitions `wipe_hex` or `wipe_scan` (science fiction), `wipe_blocks` (building), `wipe_ink` (horror, pirates), `wipe` (fantasy, spring).
 - Two effects end in another way than they begin: `freeze` grows, `freeze_break` lets the feathers fall; `wipe` closes, `wipe_out` moves on. `kit.sequence("freeze")` returns both titles with their ticks. One title alone still works and plays backwards.
 - Teleport behind a wipe: in the tick of the second title of `kit.sequence("wipe")`, or with one title `times 20 10 20` after 22 ticks.
 - Permanent states belong in the boss bar or action bar line, not in a title, because every new title replaces the old one.
 - `cinematic`: strength FF makes each bar a quarter of the screen.
 - Overlays cover the hotbar and lie under chat and open menus. F1 hides them. Keep strengths below about 80 % while the player must act.
 - Nothing flashes fast. The low health pulse runs at 0.9 per second. Offer a setting that turns overlays off.
+
+### Screen effects (26.3 and later)
+
+`/posteffect` changes the finished picture of one player, below the HUD. No title is used, so words can stand over it.
+
+```bash
+python3 $K build PACK --features screen_effects,overlays --mc all      # overlays: the way 1.21.11 shows the same mood
+python3 $K screens PACK DATAPACK                                       # /function screen:NAME/on, NAME/off, screen:off, run as the player
+```
+
+| Name | From 26.3 on | 1.21.11 |
+|---|---|---|
+| `low_health` | colours fade except red, the picture jumps with a heartbeat, brambles at the edge | overlay `low_health` |
+| `cold` | frost feathers bend what is behind them, blue light, breath in the air | overlay `freeze` |
+| `arena` | everything beyond 13 to 43 blocks sinks into the colour of the boss, hard light near, embers | tinted `vignette` |
+| `dream` | far things melt into milk, lamps bloom, everything breathes | pale `vignette` |
+| `drunk` | the picture leans and swims, a second one drifts away from it | the nausea effect |
+| `cutscene` | bars slide in, the picture between them moves together | overlay `cinematic` |
+
+- Options per effect in the JSON: `"screen_effects": {"effects": {"arena": {"tint": "#3E6AD8", "strength": 0.8, "seconds": 2}}}`. The server cannot send numbers, so a second colour is a second pack option, not a command.
+- **Take it away again.** The effect stays through death and teleport until `NAME/off`. Run `screen:off` on death and in the lobby. The functions let it fade; a bare `/posteffect remove` cuts.
+- Two at a time at most. Give players a switch, above all for `drunk`. Mojang warns that the command may still change.
 
 ### Avoiding the generated look
 
@@ -182,12 +199,7 @@ Smooth gradients, a halo around everything, one shape copied in an even grid and
 5. **Timing.** Short wind-up, fast middle, settle, in 8 to 12 drawings a second.
 6. **One family.** HUD parts share wood or metal, corner and light. Suits differ in outline, not only in colour.
 
-| Generated | Drawn |
-|---|---|
-| Voronoi cracks over the whole screen | three frost feathers of different size, bright only on the ribs |
-| flat red disc with a white rim | brushed uneven rim, scorched strokes, a hammer in the middle |
-| purple spiral in a perfect circle | torn edge in the gate's shape, hills and a low sun behind it, colour of the season |
-| four suits in four neon hues | linen with a wreath, brass with a visor, bark with antlers, scales with a hood |
+Not: cracks over the whole screen, a flat red disc, a purple spiral in a perfect circle, four suits in four neon hues. But: three frost feathers of different size; a brushed rim with a hammer in the middle; a torn edge in the gate's shape with hills and a low sun behind it; linen with a wreath, brass with a visor.
 
 **Your own sheets.** Every drawn effect accepts one: overlays `freeze`, `low_health`, `burn`, `poison`, `void`, `wipe`; world effects `circle`, `cone`, `lane`, `shockwave`, `runes`, `portal`, `slash`.
 
@@ -247,7 +259,7 @@ with `"layer0": "my:item/blade", "layer1": "my:item/blade_glow"`. The server cha
 | boss bar `CREATE_WORLD_FOG` + `sky_moods` | yes | yes, at once | fog colour and distance (10 to 96 blocks). **The game draws no sky then**, so add `sky_display` |
 | boss bar `DARKEN_SCREEN` + `arena_light` | yes | yes, 1 s in, 4 s out | light of everything |
 
-- **A dimension with a painted sky in one command:** `core_shader_kit.py dimension DATAPACK orbit:nebula --mood void --floor minecraft:light_gray_concrete` writes dimension, dimension type, biome and `/function orbit:nebula/enter`. Fog, sky colour, light and stars are ordinary attributes in the same colours, so it also looks right without the pack. It has no day cycle; add `"timelines"` for one. Restart the server; a world that has loaded a new dimension needs its data pack from then on.
+- **A dimension with a painted sky in one command:** `core_shader_kit.py dimension DATAPACK orbit:nebula --mood void --floor minecraft:light_gray_concrete` writes dimension, dimension type, biome and `/function orbit:nebula/enter`. Fog, sky colour, light and stars are ordinary attributes in the same colours, so it also looks right without the pack. It has no day cycle; add `"timelines"` for one. `--mc all` writes one data pack for every version; from 26.1 on lamps, darkness and night vision then have the colour of the mood too. Restart the server; a world that has loaded a new dimension needs its data pack from then on.
 - Moods: blood_moon 1, void 2, storm 3, ember 4, aurora 5, golden_hour 6. Attributes: `visual/fog_start_distance` 0, `visual/fog_end_distance` 1152 + 16 x number. `mood_attributes("storm")` returns them. Set `visual/fog_color`, `visual/sky_light_color` and `visual/sky_light_factor` too, for players without the pack and for the light on blocks.
 - The `/bossbar` command cannot set the flags. Paper: `BossBar.bossBar(...).addFlags(BossBar.Flag.DARKEN_SCREEN, BossBar.Flag.CREATE_WORLD_FOG)`.
 - Full boss mood for one player: both flags on a hidden white bar, plus a `sky_blood_moon` display with `setVisibleByDefault(false)`, `player.showEntity(...)`, `setViewRange(50)`, moved to the player once per second.
@@ -274,13 +286,7 @@ Send **one** component with two looks. Only the pack knows the key `mck.skin`, s
 | Item | choose by `custom_model_data` in the vanilla item's definition (`assets/minecraft/items/heart_of_the_sea.json`), not with the component `item_model` | the vanilla item; `item_model` would show purple and black |
 | Text effect | nothing to do | the same words in nearly the same colour |
 
-```java
-static Component either(Component skin, Component plain) {
-    return Component.translatable("mck.skin", "%2$s", skin, plain);
-}
-```
-
-- Put the whole line into one `either`, not every glyph.
+- In Java: `Component.translatable("mck.skin", "%2$s", skin, plain)`. Put the whole line into one `either`, not every glyph.
 - The fallback works in titles, bars, chat, items, dialogs and text displays. It needs no packet and no plugin.
 - Without the pack a boss bar that you hide with `hide_hud` is visible. Let its progress show something true.
 - Important warnings also need a sound or a chat line; never let a player lose because a picture was missing.
@@ -288,20 +294,31 @@ static Component either(Component skin, Component plain) {
 ## 12. Cost, conflicts, other clients
 
 - **Cost.** Text, item and outline features cost next to nothing. An overlay draws every pixel of the screen once; `wipe` and `burn` test the most pieces. Show one at a time.
-- **Conflicts.** Any other pack or plugin that ships `core/rendertype_text*`, `core/entity`, `core/sky` or the item shader. Find them with `check PACK --against OTHER`. A server pack wins over the player's own packs.
-- **Bedrock** through Geyser: nothing of this works.
-- **Other versions.** Core shaders fit one version. 26.x renamed the text shaders and changed the import syntax; this kit builds for 1.21.11 only. Players on another client version through ViaVersion get no pack or a broken one: check the client version before you send it.
+- **Conflicts.** Any other pack or plugin that ships `core/rendertype_text*`, `core/entity`, `core/sky` or the item shader. Find them with `check PACK --against OTHER`. A server pack wins over the player's own packs. Other mods (Sodium, Iris): table in `shaders-and-rendering.md`, section 11.
 
-| Feature | Sodium 0.8.15 | Iris 1.10.8 with Sodium 0.8.14, no shader pack | Iris with a shader pack |
-|---|---|---|---|
-| text, HUD, images, gauges, overlays | works | works | not tested; the shader pack may replace these shaders |
-| world effects, `sky_display` | works | works | not tested, expect them to break |
-| items, armour, glow | works | works | not tested, expect them to break |
-| `sky_moods` | works; Sodium logs "modifies shader include files" | the same | not tested, expect it to break |
-| `arena_light`, fog of a boss bar | not tested | not tested | not tested |
-| A module that replaces `core/terrain` | terrain part ignored, rest works; Sodium logs "replaces terrain shaders" | the same | not tested |
+### Minecraft versions and phones
 
-Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, the steps of the self-test compared with the plain client; `slash` was too short for the screenshots and is not confirmed with the mods. Hardware graphics cards were not tested.
+One source, three sets. `scripts/shader_port.py` translates the effects from 1.21.11; only the thin programs around them are written again. State of 23 December 2026: drawn offline, the sets of 1.21.11, 26.3 and 26.4 give the same picture. In the real client of 26.3 (software graphics) text effects, HUD corners, bars, overlays, wardrobe, minimap, world map, items and worn clothes were looked at beside 1.21.11; in the one of 26.4.1 also skies, moods, world effects, waypoints and the six screen effects. Not tried: graphics cards of the three makers, Vulkan, "Improved Transparency", phones.
+
+| Look | 1.21.11 | 26.3 | 26.4, 26.4.1 | Phones (Geyser) |
+|---|---|---|---|---|
+| 14 text effects, screen and world | yes | same | same | plain words, nearly the same colour |
+| HUD lines, pictures, bars, dials | yes | same | same | no: send phones the plain line (section 11) |
+| 18 overlays | yes | same | same | no |
+| 6 screen effects | overlay instead | **better**: the picture itself | the same as 26.3 | no |
+| 12 world effects, 6 painted skies on a display | yes | same | same | no |
+| 9 item and armour effects, enchanted or not | yes | same; items made from blocks can glow too | the same as 26.3 | the texture without movement, if the pack is converted |
+| Clothes on the body, figure in the menu | yes | same | same | no |
+| Minimap, world map | yes | same picture; night comes from the server (`--mc`, or `daylight=True`), in steps instead of smoothly | the same as 26.3 | no |
+| Waypoint, beam, guiding arrows | yes | same | same | no |
+| 3 glowing outlines | yes | same | same | the ordinary colour of the team |
+| 6 skies of a dimension (`sky_moods`) | yes | sky, stars and fog the same; **sun and moon cannot see the mood**, so `dimension` turns them below the world. A biome alone keeps them in the picture | the same; the game lays fog over the lower sky unless `has_sky_occluder` is false, `dimension` sets it | fog and sky colour only |
+| `arena_light` | yes | same | same | no |
+| Clean sidebar, hidden HUD parts | yes | same | same | no |
+
+- 26.1 and 26.2 get no shaders: a pack made with `--mc all` shows the plain texts there and nothing breaks. The same holds for a version that is newer than the kit. Through ViaVersion each player's own client counts: only `--mc all` serves everybody.
+- **Never send a pack of 1.21.11 to 26.3 or later.** The game compiles shaders with another compiler there and refuses the old language, and one refused file switches off **all** resource packs of the player: menus, letters, weapons, sounds. `check PACK --mc 26.3` says so before it happens, also for packs from elsewhere.
+- A module (`--module`) with files under `core/` needs its own files for each version: `"mc": {"26.3": "for-26.3"}` in `module.json` names the folder. Includes are translated.
 
 ## 13. Pitfalls that really happened
 
@@ -319,6 +336,9 @@ Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, t
 | Two effects start in the wrong order | `/schedule function` replaces an earlier schedule of the same function; use `append` |
 | World effect does nothing, then jumps to its end | The clock started at a positive `text_opacity`. Start at -128 |
 | World effect does not animate | Start and end sent in one tick, or `tick freeze` is on |
+| On 26.x all words on the screen vanish while a HUD, the sidebar or a menu is open | A shader that takes `gl_VertexID % 4` for the corner of a letter. Packs built by the kit before 23 December 2026 had it: build them again |
+| On 26.x a minimap or HUD slips to the side, with small boxes beside it | Text from a storage comes with quotation marks. `pack_port.py` adds `"interpret": true` |
+| After the change to 26.3 menus, letters and weapons are gone too | Shaders of 1.21.11 in the pack. `check PACK --mc 26.3` says it before; build with `--mc all` |
 
 ## 14. Test
 
@@ -326,4 +346,5 @@ Tested in the 1.21.11 client with Fabric Loader 0.20.1 and software rendering, t
 2. Real client: log without `Couldn't compile`, pack still in the `Reloading ResourceManager` line.
 3. `commands PACK` in a function, one after the other. GUI scale 2, 3 and 4 and one window that is not 16:9 for the HUD.
 4. Pack off: is the server still usable? Another texture pack on top?
-5. Say what you did not test: GPU vendors, Iris shader packs, other mods.
+5. For 26.3 and later: `check PACK --mc 26.3 --compile` uses ShaderC, the compiler of the game (`apt install libshaderc1`, or the library of an installed client). `scripts/shader_port.py check PACK --mc 26.4.1 --game CLIENT.jar` tries every program of the game with the pack on top, also for packs from elsewhere.
+6. Say what you did not test: GPU vendors, Iris shader packs, other mods.

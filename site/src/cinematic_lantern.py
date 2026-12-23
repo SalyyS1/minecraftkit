@@ -10,9 +10,11 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
-from bbmodel_writer import CLEAR, Model, h, pick, ramp
+from bbmodel_writer import CLEAR, h, pick, ramp
+from model_kit import Kit
 
-m = Model("cinematic_lantern", density=2)
+m = Kit("cinematic_lantern", density=2)
+SIDE = {-1: "left", 1: "right"}
 END = 18.0
 CUTS = [0, 3.2, 5.8, 8.4, 10.1, 12.3, 14.8, END]
 OUT, EYES, SLAM, TOUCH, RELIT = 5.0, 6.35, 9.45, 13.35, 13.6   # story beats
@@ -159,6 +161,9 @@ def put(bone, name, lo, hi, paint, rot=None, glow=False, skip=(), lit=None, orig
                warmed(paint, lit[1], lit[2], gain=lit[3] if len(lit) > 3 else 1.), rot=rot, origin=o, skip=tuple(skip) + tuple(lit[4] if len(lit) > 4 else ()))
 
 flat = lambda c: (lambda *a: c)
+def nth(word, k):
+    """lamp, lamp2, lamp3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
 tracks = {}
 def key(bone, channel, keys): tracks.setdefault(bone, {}).setdefault(channel, []).extend(keys)
 def show(bone, *spans):
@@ -282,9 +287,9 @@ def fog(seed, tone):
     return f
 for i, (x, y, z, w, t, tone, dx) in enumerate(((-40, -150, 262, 900, 130, 2.4, 40), (60, -130, 112, 900, 140, 2.0, -46), (-90, -150, 58, 860, 128, 1.6, 34),
                                                (40, -160, -62, 860, 92, 1.7, -30), (-60, -160, -130, 900, 96, 1.4, 44), (160, -160, -230, 620, 100, 1.1, -30))):
-    S = far(f"mist_{i}", 4)
+    S = far(nth("mist", i), 4)
     S("mist", (x - w / 2, y, z), (x + w / 2, y + t, z), fog(20 + i * 17, tone), glow=True)
-    tracks[f"mist_{i}"]["position"] = [(0, (-dx, 0, -700), "linear"), (END, (dx, 0, -700), "linear")]
+    tracks[nth("mist", i)]["position"] = [(0, (-dx, 0, -700), "linear"), (END, (dx, 0, -700), "linear")]
 
 # ---------------------------------------------------------------- bridge
 m.bone("bridge", (0, 0, 0))
@@ -337,10 +342,11 @@ S("hanging", (118, 28, -244.5), (162, 68, -244.5), vines(90, ramp("0c1520", "122
 # ---------------------------------------------------------------- lamps
 LAMPS = [(x, 19.5) for x in (-380, -300, -220, -140, -60, 56, 128, 204, 284, 364)] + [(x, -19.5) for x in (-280, -160, 160, 280)]
 def glass(face, p, u, v, w, hh): return FIRE[3 if .2 < u / w < .8 and .25 < v / hh < .85 else 2]
+m.bone("lamps", (0, 0, 0))                             # all posts in one bone; only the lights are switched one by one
 for i, (x, z) in enumerate(LAMPS):
     s = -1 if z > 0 else 1
-    b, l = f"lamp_{i}", f"lamp_{i}_lit"
-    m.bone(b, (x, 0, z)); m.bone(l, (x, 27, z), b)
+    b, l = "lamps", nth("lamp_light", i)
+    m.bone(l, (x, 27, z), b)
     src = (x, 27, z)
     put(b, "base", (x - 4, 0, z - 4), (x + 4, 12, z + 4), wall(.6), skip=("down",), lit=(l, src, 40, 1.3))
     put(b, "post", (x - 1.5, 12, z - 1.5), (x + 1.5, 23, z + 1.5), stone(IRON, -.5, fine=True), skip=("down",), lit=(l, src, 30, 1.2))
@@ -353,14 +359,14 @@ for i, (x, z) in enumerate(LAMPS):
     t = 14.95 + .15 * abs(x + 20) / 40
     key(l, "scale", [(0, (0, 0, 0), "step"), (t, (.2, .2, .2), "linear"), (t + .12, (1.12, 1.12, 1.12), "linear"), (t + .3, (1, 1, 1), "linear")])
 
-# ---------------------------------------------------------------- traveller (faces north at rest)
-m.bone("traveller", (0, 0, 0))
-m.bone("t_body", (0, 4, 0), "traveller")
-m.bone("t_head", (0, 14, 0), "t_body")
-m.bone("t_arm", (4.5, 11.5, -1), "t_body")
-m.bone("t_pole", (4.7, 10.5, -5), "t_arm", (22.5, 0, 0))
-m.bone("t_lantern", (4.7, 10.7, -15.5), "t_pole", (-22.5, 0, 0))
-for b in ("body", "head", "arm", "lantern"): m.bone(f"t_{b}_lit", m.bones[f"t_{b}"]["origin"], f"t_{b}")
+# ---------------------------------------------------------------- traveler (faces north at rest)
+m.bone("traveler", (0, 0, 0))
+m.bone("traveler_body", (0, 4, 0), "traveler")
+m.bone("traveler_head", (0, 14, 0), "traveler_body")
+m.bone("traveler_arm", (4.5, 11.5, -1), "traveler_body")
+m.bone("traveler_pole", (4.7, 10.5, -5), "traveler_arm", (22.5, 0, 0))
+m.bone("traveler_lantern", (4.7, 10.7, -15.5), "traveler_pole", (-22.5, 0, 0))
+for b in ("body", "head", "arm"): m.bone(f"traveler_{b}_lit", m.bones[f"traveler_{b}"]["origin"], f"traveler_{b}")
 FLAME = (4.7, 5.5, -15.5)
 def cloth(r=CLOAK, base=0., hem=False):
     def f(face, p, u, v, w, hh):
@@ -371,78 +377,78 @@ def cloth(r=CLOAK, base=0., hem=False):
         if hem and hh - v == 4: return pick(SCARF, .8 + (u % 4 < 2))
         return pick(r, i)
     return f
-LB, LH, LA = ("t_body_lit", FLAME, 24, 1.25), ("t_head_lit", (4.7, 8, -15), 27, 1.25), ("t_arm_lit", FLAME, 22, 1.3)
-for s, n in ((-1, "l"), (1, "r")):
-    m.bone(f"t_leg_{n}", (s * 2, 5, 0), "traveller")
-    m.cube(f"t_leg_{n}", "leg", (s * 2 - 1, 1, -1), (s * 2 + 1, 6, 1), cloth(WOOD, -.4))
-    m.cube(f"t_leg_{n}", "boot", (s * 2 - 1.5, 0, -2.5), (s * 2 + 1.5, 2, 1.5), stone(WOOD, -.6, fine=True))
-put("t_body", "skirt", (-5, 2, -4), (5, 9, 4.5), cloth(hem=True), skip=("up", "down"), lit=LB)
-put("t_body", "skirt_l", (-5.5, 3, -3.5), (-3.5, 12, 4), cloth(base=-.4), rot=("z", -22.5), lit=LB)
-put("t_body", "skirt_r", (3.5, 3, -3.5), (5.5, 12, 4), cloth(base=-.2), rot=("z", 22.5), lit=LB)
-put("t_body", "chest", (-4, 8, -3), (4, 14, 3.5), cloth(base=.3), lit=LB)
-put("t_body", "back_fold", (-3.5, 2.5, 4), (3.5, 13, 5.5), cloth(base=.1), rot=("x", -22.5), lit=LB)
-put("t_body", "pack", (-3, 6.5, 4), (3, 12, 7), cloth(WOOD, .4), lit=LB)
-put("t_body", "bedroll", (-4.5, 11, 4.5), (4.5, 13.5, 7), cloth(SCARF, -.8), lit=LB)
-put("t_body", "scarf", (-4.5, 12.5, -4), (4.5, 14.8, 4), cloth(SCARF), lit=LB)
-m.bone("t_scarf", (-3, 13.5, 4), "t_body", (0, 0, 0)); m.bone("t_scarf_2", (-3, 13.5, 9), "t_scarf")
-m.cube("t_scarf", "tail", (-3, 11.5, 3.5), (-3, 14.5, 9.2), cloth(SCARF, .2))
-m.cube("t_scarf_2", "tail", (-3, 11.5, 9), (-3, 14.5, 15), lambda f, p, u, v, w, hh: CLEAR if p[2] > 13.4 + 1.6 * h(v) else cloth(SCARF)(f, p, u, v, w, hh))
+LB, LH, LA = ("traveler_body_lit", FLAME, 24, 1.25), ("traveler_head_lit", (4.7, 8, -15), 27, 1.25), ("traveler_arm_lit", FLAME, 22, 1.3)
+for s, n in ((-1, "left"), (1, "right")):
+    m.bone(f"traveler_{n}_leg", (s * 2, 5, 0), "traveler")
+    m.cube(f"traveler_{n}_leg", "leg", (s * 2 - 1, 1, -1), (s * 2 + 1, 6, 1), cloth(WOOD, -.4))
+    m.cube(f"traveler_{n}_leg", "boot", (s * 2 - 1.5, 0, -2.5), (s * 2 + 1.5, 2, 1.5), stone(WOOD, -.6, fine=True))
+put("traveler_body", "skirt", (-5, 2, -4), (5, 9, 4.5), cloth(hem=True), skip=("up", "down"), lit=LB)
+put("traveler_body", "skirt_l", (-5.5, 3, -3.5), (-3.5, 12, 4), cloth(base=-.4), rot=("z", -22.5), lit=LB)
+put("traveler_body", "skirt_r", (3.5, 3, -3.5), (5.5, 12, 4), cloth(base=-.2), rot=("z", 22.5), lit=LB)
+put("traveler_body", "chest", (-4, 8, -3), (4, 14, 3.5), cloth(base=.3), lit=LB)
+put("traveler_body", "back_fold", (-3.5, 2.5, 4), (3.5, 13, 5.5), cloth(base=.1), rot=("x", -22.5), lit=LB)
+put("traveler_body", "pack", (-3, 6.5, 4), (3, 12, 7), cloth(WOOD, .4), lit=LB)
+put("traveler_body", "bedroll", (-4.5, 11, 4.5), (4.5, 13.5, 7), cloth(SCARF, -.8), lit=LB)
+put("traveler_body", "scarf", (-4.5, 12.5, -4), (4.5, 14.8, 4), cloth(SCARF), lit=LB)
+m.bone("traveler_scarf", (-3, 13.5, 4), "traveler_body", (0, 0, 0)); m.bone("traveler_scarf2", (-3, 13.5, 9), "traveler_scarf")
+m.cube("traveler_scarf", "tail", (-3, 11.5, 3.5), (-3, 14.5, 9.2), cloth(SCARF, .2))
+m.cube("traveler_scarf2", "tail", (-3, 11.5, 9), (-3, 14.5, 15), lambda f, p, u, v, w, hh: CLEAR if p[2] > 13.4 + 1.6 * h(v) else cloth(SCARF)(f, p, u, v, w, hh))
 def hood(face, p, u, v, w, hh):
     if face == "north" and 2 <= u < w - 2 and 3 <= v < hh - 1: return (13, 12, 22, 255) if v > 4 else (24, 16, 30, 255)
     return cloth(base=.5)(face, p, u, v, w, hh)
-put("t_head", "hood", (-4.5, 13.5, -4), (4.5, 21, 4.5), hood, lit=LH)
-put("t_head", "hood_brim", (-5, 19.5, -5.5), (5, 21.7, 3), cloth(base=.9), lit=LH)
-put("t_head", "hood_side_l", (-5.2, 14, -5), (-3.8, 20, 0), cloth(base=.4), lit=LH)
-put("t_head", "hood_side_r", (3.8, 14, -5), (5.2, 20, 0), cloth(base=.4), lit=LH)
-put("t_head", "hood_crown", (-3.2, 20, -1), (3.2, 23.5, 5.5), cloth(base=.5), rot=("x", -22.5), lit=LH)
-put("t_head", "hood_tip", (-1.7, 19.5, 5), (1.7, 22.5, 10), cloth(base=.2), rot=("x", 22.5), lit=LH)
-m.bone("t_eyes", (0, 16.5, -4), "t_head")
-for s in (-1, 1): m.cube("t_eyes", "eye", (s * 1.8 - .5, 15.8, -4.2), (s * 1.8 + .5, 17.3, -3.9), flat((255, 226, 160, 255)), glow=True)
-put("t_arm", "sleeve", (3.2, 9.3, -5.5), (6.2, 12.6, 1), cloth(base=.5), lit=LA)
-put("t_arm", "hand", (3.8, 9.6, -7), (5.6, 11.4, -5), flat(WOOD[3]), lit=LA)
-m.cube("t_pole", "pole", (4.3, 10.1, -16), (5.1, 10.9, 0), lambda f, p, u, v, w, hh: pick(WOOD, 2 + (int(p[2]) % 4 == 0) - (f == "down")))
-m.cube("t_lantern", "ring", (4.2, 9, -15.5), (5.2, 11, -15.5), lambda f, p, u, v, w, hh: IRON[3])
+put("traveler_head", "hood", (-4.5, 13.5, -4), (4.5, 21, 4.5), hood, lit=LH)
+put("traveler_head", "hood_brim", (-5, 19.5, -5.5), (5, 21.7, 3), cloth(base=.9), lit=LH)
+put("traveler_head", "hood_side_l", (-5.2, 14, -5), (-3.8, 20, 0), cloth(base=.4), lit=LH)
+put("traveler_head", "hood_side_r", (3.8, 14, -5), (5.2, 20, 0), cloth(base=.4), lit=LH)
+put("traveler_head", "hood_crown", (-3.2, 20, -1), (3.2, 23.5, 5.5), cloth(base=.5), rot=("x", -22.5), lit=LH)
+put("traveler_head", "hood_tip", (-1.7, 19.5, 5), (1.7, 22.5, 10), cloth(base=.2), rot=("x", 22.5), lit=LH)
+m.bone("traveler_eyes", (0, 16.5, -4), "traveler_head")
+for s in (-1, 1): m.cube("traveler_eyes", "eye", (s * 1.8 - .5, 15.8, -4.2), (s * 1.8 + .5, 17.3, -3.9), flat((255, 226, 160, 255)), glow=True)
+put("traveler_arm", "sleeve", (3.2, 9.3, -5.5), (6.2, 12.6, 1), cloth(base=.5), lit=LA)
+put("traveler_arm", "hand", (3.8, 9.6, -7), (5.6, 11.4, -5), flat(WOOD[3]), lit=LA)
+m.cube("traveler_pole", "pole", (4.3, 10.1, -16), (5.1, 10.9, 0), lambda f, p, u, v, w, hh: pick(WOOD, 2 + (int(p[2]) % 4 == 0) - (f == "down")))
+m.cube("traveler_lantern", "ring", (4.2, 9, -15.5), (5.2, 11, -15.5), lambda f, p, u, v, w, hh: IRON[3])
 lx, lz = 4.7, -15.5
-LL = ("t_lantern_lit", (lx, 6, lz), 7, 1.1)
-m.cube("t_lantern", "cap", (lx - 2.5, 8, lz - 2.5), (lx + 2.5, 9, lz + 2.5), lambda f, p, u, v, w, hh: pick(SCARF, .2 + (f == "up") + (u in (0, w - 1))))
-m.cube("t_lantern", "cap_top", (lx - 1.5, 9, lz - 1.5), (lx + 1.5, 10, lz + 1.5), lambda *a: SCARF[1])
-m.cube("t_lantern", "foot", (lx - 2.5, 2.5, lz - 2.5), (lx + 2.5, 3.5, lz + 2.5), lambda f, p, u, v, w, hh: pick(SCARF, .2 + (f == "up")))
+LL = ("traveler_lantern_lit", (lx, 6, lz), 7, 1.1)
+m.cube("traveler_lantern", "cap", (lx - 2.5, 8, lz - 2.5), (lx + 2.5, 9, lz + 2.5), lambda f, p, u, v, w, hh: pick(SCARF, .2 + (f == "up") + (u in (0, w - 1))))
+m.cube("traveler_lantern", "cap_top", (lx - 1.5, 9, lz - 1.5), (lx + 1.5, 10, lz + 1.5), lambda *a: SCARF[1])
+m.cube("traveler_lantern", "foot", (lx - 2.5, 2.5, lz - 2.5), (lx + 2.5, 3.5, lz + 2.5), lambda f, p, u, v, w, hh: pick(SCARF, .2 + (f == "up")))
 for a in (-1, 1):
     for b in (-1, 1):
-        m.cube("t_lantern", "bar", (lx + a * 2 - .25, 3.5, lz + b * 2 - .25), (lx + a * 2 + .25, 8, lz + b * 2 + .25), lambda *a: SCARF[1], skip=("up", "down"))
-m.cube("t_lantern", "wick", (lx - .5, 3.5, lz - .5), (lx + .5, 5, lz + .5), flat(IRON[1]))
-m.bone("t_flame", (lx, 3.8, lz), "t_lantern")
-m.cube("t_flame", "fire", (lx - 1.4, 3.8, lz - 1.4), (lx + 1.4, 7.4, lz + 1.4), lambda f, p, u, v, w, hh: FIRE[min(3, 1 + v // 3 + (0 < u < w - 1))], glow=True)
+        m.cube("traveler_lantern", "bar", (lx + a * 2 - .25, 3.5, lz + b * 2 - .25), (lx + a * 2 + .25, 8, lz + b * 2 + .25), lambda *a: SCARF[1], skip=("up", "down"))
+m.cube("traveler_lantern", "wick", (lx - .5, 3.5, lz - .5), (lx + .5, 5, lz + .5), flat(IRON[1]))
+m.bone("traveler_flame", (lx, 3.8, lz), "traveler_lantern")
+m.cube("traveler_flame", "fire", (lx - 1.4, 3.8, lz - 1.4), (lx + 1.4, 7.4, lz + 1.4), lambda f, p, u, v, w, hh: FIRE[min(3, 1 + v // 3 + (0 < u < w - 1))], glow=True)
 def tongue(face, p, u, v, w, hh):
     x = abs((u + .5) / w * 2 - 1); y = 1 - v / hh
     return CLEAR if x > (1 - y) * 1.15 else FIRE[3 if x < .35 and y < .6 else 2 if y < .75 else 1]
-m.cube("t_flame", "tongue", (lx - 1.7, 3.8, lz), (lx + 1.7, 8, lz), tongue, glow=True, rot=("y", 45))
-m.cube("t_flame", "tongue_b", (lx - 1.7, 3.8, lz), (lx + 1.7, 8, lz), tongue, glow=True, rot=("y", -45))
+m.cube("traveler_flame", "tongue", (lx - 1.7, 3.8, lz), (lx + 1.7, 8, lz), tongue, glow=True, rot=("y", 45))
+m.cube("traveler_flame", "tongue_b", (lx - 1.7, 3.8, lz), (lx + 1.7, 8, lz), tongue, glow=True, rot=("y", -45))
 
 # Light on the ground that travels with the lantern, and one painted for the spot where it is relit.
 def pool(face, p, u, v, w, hh):
     r = math.hypot(p[0] - 2, p[2] + 9) / 30 + .1 * (bayer(u, v) - .5)
     if r > .95 or (r > .7 and bayer(u, v) > .55): return CLEAR
     return pick(ramp("5a3a34", "7d4d33", "a56a38", "cf9248", "eab863"), 4.6 - 5.4 * r)
-m.bone("pool_walk", (2, 0, -9), "traveller")
-m.cube("pool_walk", "pool", (-16, .16, -31), (17, .16, 13), pool, skip=("down",))
+m.bone("floor_light_walk", (2, 0, -9), "traveler")
+m.cube("floor_light_walk", "pool", (-16, .16, -31), (17, .16, 13), pool, skip=("down",))
 # In close shots the pool is painted on the real flagstones, one tile every 4 units of walking.
-CLOSE = [22 - 4 * i for i in range(6)]
+CLOSE = [18 - 4 * i for i in range(5)]
 for i, x in enumerate(CLOSE):
-    m.bone(f"pool_{i}", (x - 15, 0, -4))
-    m.cube(f"pool_{i}", "pool", (x - 47, .13, -22), (x + 17, .13, 17), warmed(deck, (x - 15, 9, -4), 40, floor=.12, gain=1.5), skip=("down",))
+    m.bone(nth("floor_light", i), (x - 15, 0, -4))
+    m.cube(nth("floor_light", i), "pool", (x - 47, .13, -22), (x + 17, .13, 17), warmed(deck, (x - 15, 9, -4), 40, floor=.12, gain=1.5), skip=("down",))
 SPOT = (-3, 9, 9.)
-m.bone("pool_spot", (SPOT[0], 0, SPOT[2]))
-m.cube("pool_spot", "pool", (-44, .14, -22), (36, .14, 22), warmed(deck, SPOT, 46, floor=.12, gain=1.6), skip=("down",))
+m.bone("floor_light_spot", (SPOT[0], 0, SPOT[2]))
+m.cube("floor_light_spot", "pool", (-44, .14, -22), (36, .14, 22), warmed(deck, SPOT, 46, floor=.12, gain=1.6), skip=("down",))
 
 # ---------------------------------------------------------------- guardian (faces north at rest)
 G = stone(base=.1); GM = stone(base=.1, moss=.7); GD = stone(base=-.7); GF = stone(base=.3, fine=True); GFM = stone(base=.3, moss=.4, fine=True)
 m.bone("guardian", (0, -60, 190))
-m.bone("g_torso", (0, -40, 190), "guardian")
-m.bone("g_head", (0, 128, 172), "g_torso")
-m.bone("g_torso_lit", (0, -40, 190), "g_torso"); m.bone("g_head_lit", (0, 128, 172), "g_head")
-LT, LHd = ("g_torso_lit", (0, 48, 104), 74, .85, ("up", "east", "west")), ("g_head_lit", (0, 60, 60), 130, 1.0, ("up",))
-def T(n, lo, hi, p=G, rot=None, skip=("south",), lit=None): put("g_torso", n, lo, hi, p, rot=rot, skip=skip, lit=lit)
+m.bone("guardian_torso", (0, -40, 190), "guardian")
+m.bone("guardian_head", (0, 128, 172), "guardian_torso")
+m.bone("guardian_torso_lit", (0, -40, 190), "guardian_torso"); m.bone("guardian_head_lit", (0, 128, 172), "guardian_head")
+LT, LHd = ("guardian_torso_lit", (0, 48, 104), 74, .85, ("up", "east", "west")), ("guardian_head_lit", (0, 60, 60), 130, 1.0, ("up",))
+def T(n, lo, hi, p=G, rot=None, skip=("south",), lit=None): put("guardian_torso", n, lo, hi, p, rot=rot, skip=skip, lit=lit)
 T("belly", (-62, -100, 150), (62, 30, 225), GD, skip=("south", "up", "down", "east", "west"), lit=LT)
 T("belt", (-72, 10, 141), (72, 28, 232), GM, lit=LT)
 T("chest", (-92, 20, 138), (92, 112, 232), G, skip=("south", "down"), lit=LT)
@@ -453,9 +459,9 @@ for s in (-1, 1):
     x = a(84, 150); T(f"shoulder_{s}", (x[0], 84, 144), (x[1], 128, 222), G)
     x = a(76, 160); T(f"pauldron_{s}", (x[0], 116, 134), (x[1], 136, 230), GM, rot=("z", -s * 22.5), skip=("south",))
     x = a(60, 104); T(f"trapezius_{s}", (x[0], 108, 150), (x[1], 130, 220), GM, rot=("z", -s * 22.5))
-    x = a(108, 156); m.cube("g_torso", f"shoulder_moss_{s}", (x[0], 74, 136), (x[1], 112, 136), vines(50 + s))
+    x = a(108, 156); m.cube("guardian_torso", f"shoulder_moss_{s}", (x[0], 74, 136), (x[1], 112, 136), vines(50 + s))
 T("collar", (-66, 104, 144), (66, 122, 222), GM)
-m.cube("g_torso", "collar_moss", (-64, 80, 137), (64, 112, 137), vines(61))
+m.cube("guardian_torso", "collar_moss", (-64, 80, 137), (64, 112, 137), vines(61))
 T("neck", (-26, 104, 146), (26, 140, 200), GD)
 # Carved lantern sign on the breast; it answers when the flame returns.
 def sign(on):
@@ -464,8 +470,8 @@ def sign(on):
         c = art[min(11, v * 12 // hh)][min(9, u * 10 // w)] == "#"
         return ((FIRE[2] if 3 < v * 12 // hh < 10 and 2 < u * 10 // w < 7 else FIRE[1]) if on else STONE[0]) if c else CLEAR
     return f
-m.cube("g_torso", "sign", (-15, 30, 137.7), (15, 66, 137.7), sign(False), skip=("south",))
-m.bone("g_sign", (0, 48, 137), "g_torso"); m.cube("g_sign", "sign_lit", (-15, 30, 137.2), (15, 66, 137.2), sign(True), glow=True, skip=("south",))
+m.cube("guardian_torso", "sign", (-15, 30, 137.7), (15, 66, 137.7), sign(False), skip=("south",))
+m.bone("guardian_sign", (0, 48, 137), "guardian_torso"); m.cube("guardian_sign", "sign_lit", (-15, 30, 137.2), (15, 66, 137.2), sign(True), glow=True, skip=("south",))
 # Ruins and a dead tree grown over the shoulders.
 T("ruin_a", (-140, 132, 170), (-128, 172, 182), wall(.2, .6)); T("ruin_b", (-108, 128, 170), (-96, 160, 182), wall(.2, .6))
 T("ruin_lintel", (-146, 170, 168), (-112, 178, 184), wall(.6, .5)); T("ruin_stub", (-122, 128, 196), (-104, 142, 212), wall(.1, .5), rot=("y", 22.5))
@@ -478,7 +484,7 @@ def tree(face, p, u, v, w, hh):
     return pick(ramp("131a28", "1f2a38", "33424e"), 1 + (u % 3 == 0)) if hit else CLEAR
 T("tree", (96, 124, 184), (146, 172, 184), tree, skip=()); T("tree_side", (121, 124, 160), (121, 172, 208), tree, skip=())
 
-def H(n, lo, hi, p=G, rot=None, skip=("south",), lit=LHd): put("g_head", n, lo, hi, p, rot=rot, skip=skip, lit=lit)
+def H(n, lo, hi, p=G, rot=None, skip=("south",), lit=LHd): put("guardian_head", n, lo, hi, p, rot=rot, skip=skip, lit=lit)
 face = stone(base=.5)
 H("skull", (-36, 130, 112), (36, 196, 180), stone(base=-.1), skip=("down",))
 H("jaw", (-29, 112, 106), (29, 137, 162), face)
@@ -492,17 +498,17 @@ for s in (-1, 1):
     x = sorted((s * 32, s * 43)); H(f"temple_{s}", (x[0], 144, 110), (x[1], 176, 160), G)
     x = sorted((s * 8, s * 33)); H(f"socket_{s}", (x[0], 150, 110), (x[1], 172, 113), flat((9, 13, 24, 255)), lit=None)
     x = sorted((s * 6, s * 40)); H(f"brow_ridge_{s}", (x[0], 168, 97), (x[1], 177, 108), stone(base=1.1))
-    b = f"g_eye_{s}"
-    m.bone(b, (s * 20, 159, 109), "g_head")
+    b = f"guardian_{SIDE[s]}_eye"
+    m.bone(b, (s * 20, 159, 109), "guardian_head")
     x = sorted((s * 10, s * 30))
-    for tone, r in (("cold", TEAL), ("kind", ramp("d9822e", "f6b446", "ffdf86", "fff6d0"))):
+    for tone, r in (("cold", TEAL), ("warm", ramp("d9822e", "f6b446", "ffdf86", "fff6d0"))):
         m.bone(f"{b}_{tone}", (s * 20, 159, 109), b)
         def iris(face, p, u, v, w, hh, r=r):
             e = min(u, w - 1 - u, v, hh - 1 - v)
             return CLEAR if min(u, w - 1 - u) + min(v, hh - 1 - v) < 3 else r[0 if e < 2 else 1 if e < 4 else 3 if abs(u - w / 2) < 6 and e > 6 else 2]
         m.cube(f"{b}_{tone}", "eye", (x[0], 152, 109.2), (x[1], 167, 109.2), iris, glow=True, skip=("south",))
-    m.bone(f"g_lid_{s}", (s * 20, 168, 109), "g_head")
-    x = sorted((s * 8.5, s * 32.5)); m.cube(f"g_lid_{s}", "lid", (x[0], 150, 107.5), (x[1], 170, 108.8), stone(base=-.3))
+    m.bone(f"guardian_{SIDE[s]}_eyelid", (s * 20, 168, 109), "guardian_head")
+    x = sorted((s * 8.5, s * 32.5)); m.cube(f"guardian_{SIDE[s]}_eyelid", "lid", (x[0], 150, 107.5), (x[1], 170, 108.8), stone(base=-.3))
 # Crown: the broken keep that hides the head while it sleeps.
 H("keep_floor", (-43, 193, 106), (43, 203, 184), wall(.3, 1))
 def tower(face, p, u, v, w, hh):
@@ -512,36 +518,38 @@ for i, (x, z, w, t) in enumerate(((-34, 116, 17, 26), (-10, 112, 13, 12), (12, 1
     H(f"tower_{i}", (x - w / 2, 202, z - w / 2), (x + w / 2, 202 + t, z + w / 2), tower, skip=("down",))
     if t > 24:
         for s in (-1, 1): H(f"merlon_{i}_{s}", (x + s * w * .36 - 3, 202 + t, z - w / 2 - 1), (x + s * w * .36 + 3, 208 + t - 3 * (s > 0), z + w / 2 + 1), wall(.5), skip=("down",), lit=None)
-m.cube("g_head", "beard", (-30, 74, 103), (30, 115, 103), vines(70), skip=("south",))
-m.cube("g_head", "beard_b", (-22, 84, 112), (22, 114, 112), vines(72), skip=("south",))
-m.cube("g_head", "brow_moss", (-41, 162, 98.6), (-12, 180, 98.6), vines(74), skip=("south",))
-for s in (-1,): m.cube("g_head", f"side_moss_{s}", (s * 43.6, 120, 112), (s * 43.6, 196, 176), vines(76 + s))
+m.cube("guardian_head", "beard", (-30, 74, 103), (30, 115, 103), vines(70), skip=("south",))
+m.cube("guardian_head", "beard_b", (-22, 84, 112), (22, 114, 112), vines(72), skip=("south",))
+m.cube("guardian_head", "brow_moss", (-41, 162, 98.6), (-12, 180, 98.6), vines(74), skip=("south",))
+for s in (-1,): m.cube("guardian_head", f"side_moss_{s}", (s * 43.6, 120, 112), (s * 43.6, 196, 176), vines(76 + s))
 
 def centred(paint, x):      # both arms share their tiles
     return lambda f, p, u, v, w, hh: paint(f, (p[0] - x, p[1], p[2]), u, v, w, hh)
 SH, UP, LO = np.array([122., 104, 185]), 98., 100.
-for s, n in ((-1, "l"), (1, "r")):
+for s, n in ((-1, "left"), (1, "right")):
     X = lambda a, b: sorted((s * 122 + a, s * 122 + b))
-    m.bone(f"g_arm_{n}", (s * 122, 104, 185), "g_torso")
-    m.bone(f"g_fore_{n}", (s * 122, 6, 185), f"g_arm_{n}")
-    m.bone(f"g_hand_{n}", (s * 122, -94, 185), f"g_fore_{n}")
-    hl = f"g_hand_lit_{n}"; m.bone(hl, (s * 122, -94, 185), f"g_hand_{n}")
+    m.bone(f"guardian_{n}_arm", (s * 122, 104, 185), "guardian_torso")
+    m.bone(f"guardian_{n}_forearm", (s * 122, 6, 185), f"guardian_{n}_arm")
+    m.bone(f"guardian_{n}_hand", (s * 122, -94, 185), f"guardian_{n}_forearm")
+    hl = "guardian_left_hand_lit"
+    if n == "left": m.bone(hl, (s * 122, -94, 185), "guardian_left_hand")
     c = lambda b, nm, a0, y0, z0, a1, y1, z1, p, rot=None, lit=None: put(b, nm, (s * 122 + a0, y0, 185 + z0), (s * 122 + a1, y1, 185 + z1), centred(p, s * 122) if not lit else p, rot=rot, lit=lit)
-    c(f"g_arm_{n}", "upper", -21, 2, -21, 21, 112, 21, G)
-    c(f"g_arm_{n}", "upper_band", -24, 34, -24, 24, 52, 24, wall(.5, .6))
-    c(f"g_arm_{n}", "elbow", -17, -10, -17, 17, 18, 17, GD, ("x", 45))
-    c(f"g_fore_{n}", "fore", -20, -88, -20, 20, 0, 20, G)
-    c(f"g_fore_{n}", "bracer", -26, -76, -26, 26, -26, 26, GM)
-    c(f"g_fore_{n}", "cuff", -23, -92, -23, 23, -80, 23, wall(.6))
+    c(f"guardian_{n}_arm", "upper", -21, 2, -21, 21, 112, 21, G)
+    c(f"guardian_{n}_arm", "upper_band", -24, 34, -24, 24, 52, 24, wall(.5, .6))
+    c(f"guardian_{n}_arm", "elbow", -17, -10, -17, 17, 18, 17, GD, ("x", 45))
+    c(f"guardian_{n}_forearm", "fore", -20, -88, -20, 20, 0, 20, G)
+    c(f"guardian_{n}_forearm", "bracer", -26, -76, -26, 26, -26, 26, GM)
+    c(f"guardian_{n}_forearm", "cuff", -23, -92, -23, 23, -80, 23, wall(.6))
     L = (s * 122 - s * 12, -172, 187)     # the flame as seen from the resting hand
-    lit = (hl, L, 62, 1.35) if n == "l" else None
-    c(f"g_hand_{n}", "palm", -19, -124, -9, 19, -88, 9, GFM, lit=lit)
-    c(f"g_hand_{n}", "knuckles", -20, -128, -11, 20, -116, 5, GF, lit=lit)
+    lit = (hl, L, 62, 1.35) if n == "left" else None
+    c(f"guardian_{n}_hand", "palm", -19, -124, -9, 19, -88, 9, GFM, lit=lit)
+    c(f"guardian_{n}_hand", "knuckles", -20, -128, -11, 20, -116, 5, GF, lit=lit)
     for k in range(4):    # k = 0 is the index finger, on the inner side
         fx = [-s * 13, -s * 4.3, s * 4.3, s * 13][k]
         wd = 4.6 if k == 0 else 4.1
-        f1, f2 = f"g_finger_{n}{k}", f"g_tip_{n}{k}"
-        m.bone(f1, (s * 122 + fx, -122, 185), f"g_hand_{n}"); m.bone(f2, (s * 122 + fx, -143, 185), f1)
+        f1 = nth("guardian_left_finger", k) if lit else "guardian_right_fingers"; f2 = f1 + "_tip" if lit else "guardian_right_fingertips"
+        if f1 not in m.bones:                          # the right hand lies flat, so its four fingers bend as one
+            m.bone(f1, (s * 122 + fx, -122, 185), f"guardian_{n}_hand"); m.bone(f2, (s * 122 + fx, -143, 185), f1)
         l1 = l2 = None
         if lit:
             for q in (f1, f2): m.bone(q + "_lit", m.bones[q]["origin"], q)
@@ -551,8 +559,8 @@ for s, n in ((-1, "l"), (1, "r")):
         ln = 20 if k == 0 else 16
         c(f2, "seg", fx - wd + .5, -143 - ln, -wd + .5, fx + wd - .5, -142, wd - .5, GF, lit=l2)
         c(f2, "nail", fx - 2.6, -144 - ln, -wd - .3, fx + 2.6, -136 - ln, -wd + 2, stone(base=1.5, fine=True), lit=l2)
-    m.bone(f"g_thumb_{n}", (s * 122 - s * 17, -102, 185), f"g_hand_{n}", (0, 0, -s * 40))
-    c(f"g_thumb_{n}", "seg", *sorted((-s * 17 - 5, -s * 17 - 5))[:1], -126, -5, -s * 17 + 5, -100, 5, GF)
+    m.bone(f"guardian_{n}_thumb", (s * 122 - s * 17, -102, 185), f"guardian_{n}_hand", (0, 0, -s * 40))
+    c(f"guardian_{n}_thumb", "seg", *sorted((-s * 17 - 5, -s * 17 - 5))[:1], -126, -5, -s * 17 + 5, -100, 5, GF)
 
 # ---------------------------------------------------------------- pose maths for the giant's reach
 def sample(keys, t):
@@ -582,7 +590,7 @@ torso_rot = [(0, (-9, 0, 0)), (6.9, (-9, 0, 0)), (7.5, (-7, 0, -1)), (8.4, (-1, 
 torso_pos = [(0, (0, -14, 0)), (6.9, (0, -14, 0)), (8.4, (0, -4, 0)), (9.1, (0, 8, 0)), (9.45, (0, 2, 0)), (9.8, (0, 3, 0)), (12.2, (0, 0, 0)), (14.2, (0, 0, 0)), (16.6, (0, 3, 0)), (18, (0, 1, 0))]
 head_rot = [(0, (-30, 0, 5)), (6.75, (-30, 0, 5)), (7.0, (-27, 0, 4)), (7.15, (-28, 1, 4)), (7.9, (-4, -3, -3)), (8.4, (-2, 0, -2)), (9.1, (3, 0, 0)), (9.5, (-12, 0, -2)),
             (10.4, (-13, 0, 2)), (11.4, (-24, 2, 7)), (12.3, (-25, 2, 8)), (14.4, (-25, 2, 6)), (15.4, (-19, 5, 3)), (16.6, (-18, 12, -3)), (18, (-19, 17, -4))]
-key("g_torso", "rotation", torso_rot); key("g_torso", "position", torso_pos); key("g_head", "rotation", head_rot)
+key("guardian_torso", "rotation", torso_rot); key("guardian_torso", "position", torso_pos); key("guardian_head", "rotation", head_rot)
 def torso(t):
     R = rot(sample(torso_rot, t)); o = np.array([0, -40, 190.])
     return R, lambda p: R @ (np.array(p, float) - o) + o + sample(torso_pos, t)
@@ -607,24 +615,24 @@ def trav(t):
 
 curl = {0: (-6, -10), 1: (-52, -66), 2: (-62, -72), 3: (-70, -70)}
 for k, (a, b) in curl.items():
-    key(f"g_finger_l{k}", "rotation", [(0, (-10, 0, 0)), (11, (-14, 0, 0)), (12, (a, 0, 0)), (14.4, (a, 0, 0)), (16, (-16, 0, 0))])
-    key(f"g_tip_l{k}", "rotation", [(0, (-14, 0, 0)), (11, (-18, 0, 0)), (12, (b, 0, 0)), (14.4, (b, 0, 0)), (16, (-22, 0, 0))])
-    key(f"g_finger_r{k}", "rotation", [(0, (-10, 0, 0)), (9.1, (14, 0, 0)), (9.45, (8, 0, 0)), (9.7, (4 + k, 0, 0)), (14.4, (4 + k, 0, 0)), (15.5, (-14, 0, 0))])
-    key(f"g_tip_r{k}", "rotation", [(0, (-14, 0, 0)), (9.1, (8, 0, 0)), (9.45, (-26, 0, 0)), (14.4, (-28, 0, 0)), (15.5, (-20, 0, 0))])
+    key(nth("guardian_left_finger", k), "rotation", [(0, (-10, 0, 0)), (11, (-14, 0, 0)), (12, (a, 0, 0)), (14.4, (a, 0, 0)), (16, (-16, 0, 0))])
+    key(nth("guardian_left_finger", k) + "_tip", "rotation", [(0, (-14, 0, 0)), (11, (-18, 0, 0)), (12, (b, 0, 0)), (14.4, (b, 0, 0)), (16, (-22, 0, 0))])
+key("guardian_right_fingers", "rotation", [(0, (-10, 0, 0)), (9.1, (14, 0, 0)), (9.45, (8, 0, 0)), (9.7, (5.5, 0, 0)), (14.4, (5.5, 0, 0)), (15.5, (-14, 0, 0))])
+key("guardian_right_fingertips", "rotation", [(0, (-14, 0, 0)), (9.1, (8, 0, 0)), (9.45, (-26, 0, 0)), (14.4, (-28, 0, 0)), (15.5, (-20, 0, 0))])
 BLINK = 16.9
 for s in (-1, 1):
     o = .06 * (s > 0)
-    key(f"g_lid_{s}", "position", [(0, (0, 0, 0), "linear"), (EYES + o, (0, 0, 0), "linear"), (EYES + .12 + o, (0, 5, 0), "linear"), (EYES + .4 + o, (0, 4.5, 0), "linear"), (EYES + .62 + o, (0, 18, 0), "linear"),
+    key(f"guardian_{SIDE[s]}_eyelid", "position", [(0, (0, 0, 0), "linear"), (EYES + o, (0, 0, 0), "linear"), (EYES + .12 + o, (0, 5, 0), "linear"), (EYES + .4 + o, (0, 4.5, 0), "linear"), (EYES + .62 + o, (0, 18, 0), "linear"),
                                    (10.1, (0, 18, 0), "linear"), (12.2, (0, 14, 0), "linear"), (15.4, (0, 15, 0), "linear"), (BLINK, (0, 15, 0), "linear"), (BLINK + .16, (0, 0, 0), "linear"), (BLINK + .26, (0, 0, 0), "linear"), (BLINK + .55, (0, 14, 0), "linear")])
-    show(f"g_eye_{s}_cold", (EYES, RELIT + .1)); show(f"g_eye_{s}_kind", (RELIT + .1, END))
-key("g_sign", "scale", [(0, (0, 0, 0), "step"), (15.5, (1, .1, 1), "linear"), (15.9, (1, 1, 1), "linear")])
-show("g_torso_lit", (15.75, END)); show("g_head_lit", (15.75, END))
-for b in ["g_hand_lit_l"] + [f"g_{q}_l{k}_lit" for q in ("finger", "tip") for k in range(4)]: show(b, (RELIT, CUTS[6]))
+    show(f"guardian_{SIDE[s]}_eye_cold", (EYES, RELIT + .1)); show(f"guardian_{SIDE[s]}_eye_warm", (RELIT + .1, END))
+key("guardian_sign", "scale", [(0, (0, 0, 0), "step"), (15.5, (1, .1, 1), "linear"), (15.9, (1, 1, 1), "linear")])
+show("guardian_torso_lit", (15.75, END)); show("guardian_head_lit", (15.75, END))
+for b in ["guardian_left_hand_lit"] + [nth("guardian_left_finger", k) + q for q in ("_lit", "_tip_lit") for k in range(4)]: show(b, (RELIT, CUTS[6]))
 
 # ---------------------------------------------------------------- acting: traveller
 ts = sorted({0, 3.2, 4.0, 4.35, 4.7, 6.7, 6.85, 7.0, 7.15, 7.3, 9.45, 9.7, 12.0, 14.9, 14.95, 15.2, 15.3, 15.45, 15.7, 16.4, 18})
-key("traveller", "position", [(t, (trav(t)[0], 0, trav(t)[1]), "linear") for t in ts])
-key("traveller", "rotation", [(t, (0, trav(t)[2], 0), "linear") for t in ts])
+key("traveler", "position", [(t, (trav(t)[0], 0, trav(t)[1]), "linear") for t in ts])
+key("traveler", "rotation", [(t, (0, trav(t)[2], 0), "linear") for t in ts])
 def walk(t):
     """Stride strength and phase; feet follow the ground covered."""
     on = np.interp(t, [0, 4.0, 4.6, 15.2, 15.6], [1, 1, 0, 0, 1])
@@ -632,43 +640,43 @@ def walk(t):
 for a, b in ((0, 4.7), (15.1, 18)):
     for i in range(int((b - a) * 10) + 1):
         t = a + i / 10; on, ph = walk(t); q = math.sin(ph) * on
-        key("t_leg_l", "rotation", [(t, (34 * q, 0, 0), "linear")]); key("t_leg_r", "rotation", [(t, (-34 * q, 0, 0), "linear")])
-        key("t_body", "position", [(t, (0, .7 * on * abs(math.cos(ph)), 0), "linear")])
-        key("t_body", "rotation", [(t, (-5 * on, 5 * q, 2.5 * q), "linear")])
-        key("t_lantern", "rotation", [(t, (13 * on * math.sin(ph * 1 - .9), 0, 5 * on * math.sin(ph / 2)), "linear")])
+        key("traveler_left_leg", "rotation", [(t, (34 * q, 0, 0), "linear")]); key("traveler_right_leg", "rotation", [(t, (-34 * q, 0, 0), "linear")])
+        key("traveler_body", "position", [(t, (0, .7 * on * abs(math.cos(ph)), 0), "linear")])
+        key("traveler_body", "rotation", [(t, (-5 * on, 5 * q, 2.5 * q), "linear")])
+        key("traveler_lantern", "rotation", [(t, (13 * on * math.sin(ph * 1 - .9), 0, 5 * on * math.sin(ph / 2)), "linear")])
 def splice(bone, channel, keys):
     """Insert acting keys between the two walks."""
     tracks[bone][channel] = sorted(tracks.get(bone, {}).get(channel, []) + keys, key=lambda k: k[0])
-splice("t_body", "rotation", [(5.2, (-7, 0, 0)), (6.3, (-3, 0, 0)), (6.6, (4, 0, 0)), (7.3, (5, 0, 0)), (9.4, (6, 0, 0)), (9.6, (15, 0, 3)), (10.2, (9, 0, 0)), (12.3, (10, 0, 0)), (12.9, (8, 0, 0)), (13.35, (5, 0, 0)), (13.55, (9, 0, 0)), (14.3, (1, 0, 0)), (14.7, (-9, 0, 0)), (14.95, (-2, 0, 0))])
-key("t_head", "rotation", [(0, (0, 0, 0)), (4.6, (0, 0, 0)), (4.9, (-12, -14, 0)), (5.7, (-14, -14, 4)), (6.5, (-8, -8, 0)), (6.8, (4, 34, 0)), (7.4, (24, 0, 0)), (8.4, (30, 0, 0)), (9.6, (22, 0, 0)), (10.2, (34, 0, 0)),
+splice("traveler_body", "rotation", [(5.2, (-7, 0, 0)), (6.3, (-3, 0, 0)), (6.6, (4, 0, 0)), (7.3, (5, 0, 0)), (9.4, (6, 0, 0)), (9.6, (15, 0, 3)), (10.2, (9, 0, 0)), (12.3, (10, 0, 0)), (12.9, (8, 0, 0)), (13.35, (5, 0, 0)), (13.55, (9, 0, 0)), (14.3, (1, 0, 0)), (14.7, (-9, 0, 0)), (14.95, (-2, 0, 0))])
+key("traveler_head", "rotation", [(0, (0, 0, 0)), (4.6, (0, 0, 0)), (4.9, (-12, -14, 0)), (5.7, (-14, -14, 4)), (6.5, (-8, -8, 0)), (6.8, (4, 34, 0)), (7.4, (24, 0, 0)), (8.4, (30, 0, 0)), (9.6, (22, 0, 0)), (10.2, (34, 0, 0)),
                            (11.8, (30, 6, 0)), (12.4, (16, 12, 0)), (13.3, (2, 0, 0)), (13.55, (8, 0, 0)), (13.9, (-6, -10, 0)), (14.4, (24, 0, 0)), (15.0, (18, 0, 0)), (15.5, (4, 0, 0)), (16.6, (4, -16, 0)), (17.4, (0, 0, 0)), (18, (0, 0, 0))])
-key("t_arm", "rotation", [(0, (0, 0, 0)), (4.6, (0, 0, 0)), (5.0, (6, 6, 0)), (5.5, (12, 8, 0)), (6.6, (4, 0, 0)), (9.4, (0, 0, 0)), (9.65, (22, 0, 0)), (10.4, (-4, 0, 0)), (12.4, (-6, 0, 0)), (12.9, (-6, 0, 0)), (13.35, (-5, 0, 0)), (13.5, (-9, 0, 0)), (13.8, (-5, 0, 0)), (14.4, (2, 0, 0)), (15.2, (0, 0, 0)), (18, (0, 0, 0))])
-splice("t_lantern", "rotation", [(5.1, (-8, 0, 3)), (5.6, (-10, 0, -2)), (6.4, (-4, 0, 0)), (7.0, (12, 0, 8)), (7.6, (-14, 0, -4)), (8.4, (-9, 0, 0)), (9.5, (-6, 0, 0)), (9.75, (-38, 0, 8)), (10.1, (6, 0, -6)), (10.5, (-14, 0, 3)), (11.2, (-4, 0, 0)), (12.4, (-4, 0, 0)), (13.3, (-3, 0, 0)), (13.42, (5, 0, 2)), (13.65, (-8, 0, -2)), (13.95, (-1, 0, 0)), (14.5, (-3, 0, 0))])
-key("t_scarf", "rotation", [(t, (6 * math.sin(t * 4), (-14 if t < 4.4 or t > 15.6 else -4) + 10 * math.sin(t * 3.1), 0)) for t in np.arange(0, 18.01, .4)])
-key("t_scarf_2", "rotation", [(t, (8 * math.sin(t * 4 - 1), 18 * math.sin(t * 3.1 - 1), 0)) for t in np.arange(0, 18.01, .4)])
-show("t_eyes", (0, END))
-tracks["t_eyes"]["scale"] = [(0, (1, 1, 1), "linear"), (5.35, (1, 1, 1), "linear"), (5.42, (1, .1, 1), "linear"), (5.5, (1, 1, 1), "linear"), (6.6, (1, 1, 1), "linear"), (6.75, (1.3, 1.35, 1), "linear"), (13.2, (1.3, 1.35, 1), "linear"),
+key("traveler_arm", "rotation", [(0, (0, 0, 0)), (4.6, (0, 0, 0)), (5.0, (6, 6, 0)), (5.5, (12, 8, 0)), (6.6, (4, 0, 0)), (9.4, (0, 0, 0)), (9.65, (22, 0, 0)), (10.4, (-4, 0, 0)), (12.4, (-6, 0, 0)), (12.9, (-6, 0, 0)), (13.35, (-5, 0, 0)), (13.5, (-9, 0, 0)), (13.8, (-5, 0, 0)), (14.4, (2, 0, 0)), (15.2, (0, 0, 0)), (18, (0, 0, 0))])
+splice("traveler_lantern", "rotation", [(5.1, (-8, 0, 3)), (5.6, (-10, 0, -2)), (6.4, (-4, 0, 0)), (7.0, (12, 0, 8)), (7.6, (-14, 0, -4)), (8.4, (-9, 0, 0)), (9.5, (-6, 0, 0)), (9.75, (-38, 0, 8)), (10.1, (6, 0, -6)), (10.5, (-14, 0, 3)), (11.2, (-4, 0, 0)), (12.4, (-4, 0, 0)), (13.3, (-3, 0, 0)), (13.42, (5, 0, 2)), (13.65, (-8, 0, -2)), (13.95, (-1, 0, 0)), (14.5, (-3, 0, 0))])
+key("traveler_scarf", "rotation", [(t, (6 * math.sin(t * 4), (-14 if t < 4.4 or t > 15.6 else -4) + 10 * math.sin(t * 3.1), 0)) for t in np.arange(0, 18.01, .4)])
+key("traveler_scarf2", "rotation", [(t, (8 * math.sin(t * 4 - 1), 18 * math.sin(t * 3.1 - 1), 0)) for t in np.arange(0, 18.01, .4)])
+show("traveler_eyes", (0, END))
+tracks["traveler_eyes"]["scale"] = [(0, (1, 1, 1), "linear"), (5.35, (1, 1, 1), "linear"), (5.42, (1, .1, 1), "linear"), (5.5, (1, 1, 1), "linear"), (6.6, (1, 1, 1), "linear"), (6.75, (1.3, 1.35, 1), "linear"), (13.2, (1.3, 1.35, 1), "linear"),
                              (13.3, (1, .1, 1), "linear"), (13.6, (1, .1, 1), "linear"), (13.72, (1.35, 1.4, 1), "linear"), (14.4, (1.1, 1.1, 1), "linear")]
 # Flame: steady, gutters, dies, returns with a jump.
 flick = [(t, (1 + .08 * math.sin(t * 17), 1 + .13 * math.sin(t * 13), 1 + .08 * math.sin(t * 17)), "linear") for t in np.arange(0, 4.21, .15)]
 flick += [(4.35, (.7, .5, .7), "linear"), (4.45, (1, 1.1, 1), "linear"), (4.6, (.5, .35, .5), "linear"), (4.7, (.85, .9, .85), "linear"), (4.85, (.4, .3, .4), "linear"), (OUT, (0, 0, 0), "step"),
           (TOUCH + .1, (.2, .2, .2), "linear"), (RELIT - .05, (.35, .5, .35), "linear"), (RELIT + .1, (1.35, 1.9, 1.35), "linear"), (RELIT + .28, (.95, .9, .95), "linear")]
 flick += [(t, (1.05 + .06 * math.sin(t * 17), 1.1 + .12 * math.sin(t * 13), 1.05 + .06 * math.sin(t * 17)), "linear") for t in np.arange(14.05, 18.01, .15)]
-key("t_flame", "scale", flick)
+key("traveler_flame", "scale", flick)
 gutter = [(0, 4.35), (4.42, 4.58), (4.68, 4.82), (RELIT, END)]
-for b in ("body", "head", "arm", "lantern"): show(f"t_{b}_lit", *gutter)
-show("pool_walk", (0, CUTS[1]), (CUTS[6], END))
+for b in ("body", "head", "arm"): show(f"traveler_{b}_lit", *gutter)
+show("floor_light_walk", (0, CUTS[1]), (CUTS[6], END))
 for i, x in enumerate(CLOSE):
     t0, t1 = (np.interp(-q, [-66, -7, -2.2, 0], [0, 4.0, 4.35, 4.7]) for q in (x + 2, x - 1.99))
     t0 = CUTS[1] if i == 0 or t0 < CUTS[1] else t0
     if i == len(CLOSE) - 1 or x == 2: t1 = OUT
-    if t1 <= t0: show(f"pool_{i}")
-    elif t1 < OUT: show(f"pool_{i}", (t0, t1))
-    else: key(f"pool_{i}", "scale", [(0, (0, 0, 0), "step"), (t0, (1, 1, 1), "linear"), (4.36, (1, 1, 1), "linear"), (4.42, (.6, 1, .6), "linear"), (4.48, (1, 1, 1), "linear"), (4.62, (.45, 1, .45), "linear"), (4.7, (.8, 1, .8), "linear"), (4.88, (.3, 1, .3), "linear"), (OUT, (0, 0, 0), "step")])
-key("pool_spot", "scale", [(0, (0, 0, 0), "step"), (RELIT, (.15, 1, .15), "linear"), (RELIT + .25, (1.1, 1, 1.0), "linear"), (RELIT + .45, (1, 1, 1), "step"), (CUTS[6], (0, 0, 0), "step")])
+    if t1 <= t0: show(nth("floor_light", i))
+    elif t1 < OUT: show(nth("floor_light", i), (t0, t1))
+    else: key(nth("floor_light", i), "scale", [(0, (0, 0, 0), "step"), (t0, (1, 1, 1), "linear"), (4.36, (1, 1, 1), "linear"), (4.42, (.6, 1, .6), "linear"), (4.48, (1, 1, 1), "linear"), (4.62, (.45, 1, .45), "linear"), (4.7, (.8, 1, .8), "linear"), (4.88, (.3, 1, .3), "linear"), (OUT, (0, 0, 0), "step")])
+key("floor_light_spot", "scale", [(0, (0, 0, 0), "step"), (RELIT, (.15, 1, .15), "linear"), (RELIT + .25, (1.1, 1, 1.0), "linear"), (RELIT + .45, (1, 1, 1), "step"), (CUTS[6], (0, 0, 0), "step")])
 
 # Fingertip: comes down out of the dark, hesitates, touches the cap, pulls back.
-TIP = world("t_lantern", (4.7, 10.6, -15.5), TOUCH)
+TIP = world("traveler_lantern", (4.7, 10.6, -15.5), TOUCH)
 D_TOUCH = unit((.28, -.62, -.73))
 tip_l = [(9.8, (-128, -60, 150)), (10.8, (-88, 60, 92)), (11.6, (-44, 66, 56)), (12.3, (-15, 38, 38)), (12.7, TIP + (-1, 10, 11)), (12.95, TIP + (-1, 9, 10)), (13.3, TIP), (13.4, TIP + (0, -.4, 0)), (13.95, TIP),
          (14.3, TIP + (-2, 9, 10)), (15.2, (-50, 40, 74)), (16.4, (-104, 4, 66)), (18, (-108, 0, 64))]
@@ -677,8 +685,8 @@ tip_r = [(8.3, (122, -140, 150)), (8.75, (138, 40, 60)), (9.1, (150, 96, 10)), (
 dir_r = [(8.3, (0, -1, -.1)), (9.1, (0, -.2, -1)), (9.45, (0, -.3, -1)), (14.4, (0, -.3, -1)), (16.6, (0, -.8, -.5)), (18, (0, -.8, -.5))]
 def fingertip(n, s, t):
     """Index fingertip relative to the wrist, in the frame of the hand."""
-    if n == "r": return np.array([0, -60., 0])
-    a, b = (rot(sample(tracks[f"g_{q}_{n}0"]["rotation"], t)) for q in ("finger", "tip"))
+    if n == "right": return np.array([0, -60., 0])
+    a, b = (rot(sample(tracks[f"guardian_{n}_finger{q}"]["rotation"], t)) for q in ("", "_tip"))
     return np.array([-s * 13, -28., 0]) + a @ (np.array([0, -21., 0]) + b @ np.array([0, -21., 0]))
 def arm(n, s, tips, dirs, t0, pole):
     """Two-bone reach baked to keys; blends out of the hanging pose at the start."""
@@ -692,61 +700,69 @@ def arm(n, s, tips, dirs, t0, pole):
         p = np.array(pole, float); p = unit(p - v * (p @ v))
         el = sh + UP * (math.cos(a) * v + math.sin(a) * p); wr = sh + L * v
         Ru, Rf = limb(el - sh, p), limb(wr - el, p)
-        for b, R in ((f"g_arm_{n}", Rt.T @ Ru), (f"g_fore_{n}", Ru.T @ Rf), (f"g_hand_{n}", Rf.T @ Rh)):
+        for b, R in ((f"guardian_{n}_arm", Rt.T @ Ru), (f"guardian_{n}_forearm", Ru.T @ Rf), (f"guardian_{n}_hand", Rf.T @ Rh)):
             e = euler(R)
             if b in last: e = last[b] + (e - last[b] + 180) % 360 - 180
             last[b] = e
             if i == 0: key(b, "rotation", [(0, (0, 0, 0), "linear"), (t0 - .5, (0, 0, 0), "linear")])
             key(b, "rotation", [(t, tuple(e), "linear")])
-arm("l", -1, tip_l, dir_l, 9.8, (-1, -.5, .3))
-arm("r", 1, tip_r, dir_r, 8.4, (1, -.2, .5))
+arm("left", -1, tip_l, dir_l, 9.8, (-1, -.5, .3))
+arm("right", 1, tip_r, dir_r, 8.4, (1, -.2, .5))
 # ---------------------------------------------------------------- effects
 def smoke(face, p, u, v, w, hh):
     x, y = (u + .5) / w * 2 - 1, (v + .5) / hh * 2 - 1
     r = math.hypot(x, y) + .25 * h("s", u // 2, v // 2)
     return CLEAR if r > .95 else pick(MIST, 3 - 1.6 * (y > .1) - (r > .7))
-LAMP0 = world("t_lantern", (4.7, 6, -15.5), OUT)
+LAMP0 = world("traveler_lantern", (4.7, 6, -15.5), OUT)
 for i in range(4):
-    b, t = f"smoke_{i}", OUT + .02 + i * .13; o = (LAMP0[0], 13, LAMP0[2])
+    b, t = nth("smoke", i), OUT + .02 + i * .13; o = (LAMP0[0], 13, LAMP0[2])
     m.bone(b, o)
     m.cube(b, "puff", (o[0] - 2, o[1] - 2, o[2]), (o[0] + 2, o[1] + 2, o[2]), smoke, glow=True, rot=("z", 45 if i % 2 else 22.5))
     key(b, "scale", [(0, (0, 0, 0), "step"), (t, (.2, .2, .2), "linear"), (t + .25, (.8, .8, .8), "linear"), (t + .8, (0, 0, 0), "linear")])
     key(b, "position", [(t, (0, 0, 0), "linear"), (t + .4, (1.5 * (-1) ** i, 5, 0), "linear"), (t + .8, (3, 9 + i, 0), "linear")])
-# Sparks at the touch.
-for i in range(12):
-    b, a = f"spark_{i}", i * 2.4; t = (TOUCH + .06 if i < 5 else RELIT + .02) + .01 * i
-    o = TIP + (0, -1, 0) if i < 5 else world("t_lantern", FLAME, RELIT)
-    m.bone(b, o); m.cube(b, "spark", o - .4, o + .4, flat(FIRE[2 + i % 2]), glow=True, rot=("y", 45))
-    q = (5 if i < 5 else 11) * (.6 + .6 * h(i)); v = np.array([math.cos(a) * q, 3 + 6 * h(i, 2), math.sin(a) * q])
-    key(b, "scale", [(0, (0, 0, 0), "step"), (t, (1, 1, 1), "linear"), (t + .35, (.8, .8, .8), "linear"), (t + .65, (0, 0, 0), "linear")])
+# Sparks: a few at the touch, more when the flame jumps up. Three fly together in each bone.
+for i in range(4):
+    b, a = nth("sparks", i), i * 2.1 + .4; t = TOUCH + .06 if i == 0 else RELIT + .02 + .03 * i
+    o = TIP + (0, -1, 0) if i == 0 else world("traveler_lantern", FLAME, RELIT)
+    m.bone(b, o)
+    for k in range(3):
+        at = o + (np.array([h(i, k, x) for x in "xyz"]) - .5) * 5
+        m.cube(b, "spark", at - .4, at + .4, flat(FIRE[2 + k % 2]), glow=True, rot=("y", 45))
+    q = (5 if i == 0 else 11) * (.6 + .6 * h(i)); v = np.array([math.cos(a) * q, 3 + 6 * h(i, 2), math.sin(a) * q])
+    key(b, "scale", [(0, (0, 0, 0), "step"), (t, (.5, .5, .5), "linear"), (t + .35, (1.1, 1.1, 1.1), "linear"), (t + .65, (0, 0, 0), "linear")])
     key(b, "position", [(t, (0, 0, 0), "linear"), (t + .2, v * .6, "linear"), (t + .4, v * .9 + (0, -1.5, 0), "linear"), (t + .65, v + (0, -9, 0), "linear")])
 # Rock and moss that slides off the waking giant.
 def moss_clump(face, p, u, v, w, hh): return CLEAR if h("mc", face, u // 2, v // 2) < .2 and min(u, v, w - 1 - u, hh - 1 - v) < 3 else pick(MOSS, 1.4 + 2 * h(face, u // 3, v // 3))
-fall = [("g_head", x, 200, 103, t, w) for x, t, w in ((-30, 7.02, 9), (22, 7.08, 12), (-6, 7.2, 7), (38, 7.36, 10), (-38, 7.45, 13), (8, 7.62, 8), (-18, 7.75, 10), (30, 7.9, 14), (2, 8.0, 6), (18, 9.0, 9), (-26, 9.15, 10))]
-fall += [("g_torso", x, 130, 132, t, w) for x, t, w in ((104, 8.45, 16), (-110, 8.55, 14), (76, 8.7, 11), (-84, 8.8, 12), (128, 8.95, 10), (-134, 9.1, 13))]
+fall = [("guardian_head", x, 200, 103, t, w) for x, t, w in ((-30, 7.02, 10), (22, 7.1, 12), (38, 7.36, 10), (-38, 7.45, 13), (-10, 7.7, 9), (30, 7.9, 14), (18, 9.0, 9))]
+fall += [("guardian_torso", x, 130, 132, t, w) for x, t, w in ((104, 8.45, 16), (-110, 8.55, 14), (80, 8.75, 11), (-134, 9.1, 13))]
 fall = [(*world(b, (x, y, z), t), t, w) for b, x, y, z, t, w in fall]      # let go exactly where the stone is
-for i, (x, y, z, t, w) in enumerate(fall):
-    b = f"fall_{i}"; m.bone(b, (x, y, z))
-    if i % 3 == 1: m.cube(b, "moss", (x - w * .7, y - w * .3, z - w * .5), (x + w * .7, y + w * .3, z + w * .5), moss_clump)
-    else: m.cube(b, "rock", (x - w / 2, y - w * .4, z - w / 2), (x + w / 2, y + w * .4, z + w / 2), GF, rot=("y", 22.5))
+for i, (x, y, z, t, w) in enumerate(fall):                                    # a stone and the clump of moss that comes off with it
+    b, s = nth("falling_rock", i), (-1) ** i; m.bone(b, (x, y, z))
+    m.cube(b, "rock", (x - w / 2, y - w * .4, z - w / 2), (x + w / 2, y + w * .4, z + w / 2), GF, rot=("y", 22.5))
+    x2, w2 = x + s * w * .95, w * .6
+    m.cube(b, "moss", (x2 - w2 * .7, y - w2 * .1, z - w2 * .5), (x2 + w2 * .7, y + w2 * .5, z + w2 * .5), moss_clump)
     T_ = 1.45
     show(b, (t, t + T_))
-    key(b, "position", [(t + q, (3 * q * (-1) ** i, -125 * q * q - 8 * q, -16 * q), "linear") for q in np.linspace(0, T_, 7)])
-    key(b, "rotation", [(t, (0, 0, 0), "linear"), (t + T_, (-200 + 60 * h(i), 90 * h(i, 1), 120 * (-1) ** i), "linear")])
-# Slam: dust ring and chips where the hand lands.
-for i in range(9):
-    b = f"dust_{i}"; o = np.array([110 + i * 9.5, 4, -10 + 22 * (i % 3) * .6]); m.bone(b, o)
-    m.cube(b, "puff", o + (-7, -6, 0), o + (7, 8, 0), smoke, glow=True, rot=("z", 22.5 * (i % 3 - 1)))
-    t = SLAM + .02 * (i % 3); d = (i - 4) * 5
+    key(b, "position", [(t + q, (3 * q * s, -125 * q * q - 8 * q, -16 * q), "linear") for q in np.linspace(0, T_, 7)])
+    key(b, "rotation", [(t, (0, 0, 0), "linear"), (t + T_, (-200 + 60 * h(i), 90 * h(i, 1), 120 * s), "linear")])
+# Slam: three banks of dust where the hand lands, each runs its own way.
+for i in range(3):
+    b = nth("dust", i); o = np.array([119.5 + i * 28.5, 4, 3]); m.bone(b, o)
+    for k in range(3):
+        at = o + (9.5 * (k - 1), 0, 13 * (k - 1))
+        m.cube(b, "puff", at + (-7, -6, 0), at + (7, 8, 0), smoke, glow=True, rot=("z", 22.5 * (k - 1)))
+    t = SLAM + .02 * i; d = (i - 1) * 15
     key(b, "scale", [(0, (0, 0, 0), "step"), (t, (.4, .4, .4), "linear"), (t + .18, (1.4, 1.3, 1.4), "linear"), (t + .8, (0, 0, 0), "linear")])
     key(b, "position", [(t, (0, 0, 0), "linear"), (t + .18, (d * .7, 5, -6), "linear"), (t + .8, (d, 11, -10), "linear")])
-# Fireflies of light that rise in the finale.
-for i in range(14):
-    b = f"ember_{i}"; o = np.array([-150 + 24 * i, 6 + 10 * h(i), -16 + 34 * h(i, 3)]); m.bone(b, o)
-    m.cube(b, "ember", o - .7, o + .7, flat(FIRE[2]), glow=True, rot=("y", 45))
-    t = 15.3 + 1.2 * h(i, 5)
-    key(b, "scale", [(0, (0, 0, 0), "step"), (t, (.1, .1, .1), "linear"), (t + .4, (1.2, 1.2, 1.2), "linear"), (18, (.7, .7, .7), "linear")])
-    key(b, "position", [(t, (0, 0, 0)), (t + .7, (6 * math.sin(i), 16, 0)), (18, (-6 * math.sin(i), 34 + 30 * h(i, 7), 5))])
+# Fireflies of light that rise in the finale, in four loose swarms.
+for i in range(4):
+    b = nth("embers", i); o = np.array([-114. + 84 * i, 11, 0]); m.bone(b, o)
+    for k in range(4 if i % 2 else 3):
+        at = o + (24 * (k - 1.5), 12 * (h(i, k) - .5), 34 * (h(i, k, 3) - .5)); r = .7 + .3 * h(i, k, 4)
+        m.cube(b, "ember", at - r, at + r, flat(FIRE[2]), glow=True, rot=("y", 45))
+    t = 15.3 + .35 * i
+    show(b, (t, END))
+    key(b, "position", [(t, (0, 0, 0)), (t + .7, (6 * math.sin(i), 16, 0)), (18, (-6 * math.sin(i), 46 + 18 * h(i, 7), 5))])
 
 # ---------------------------------------------------------------- camera
 def shot(i, eye, look, follow=0, curve=ease):
@@ -770,7 +786,25 @@ shot(5, [(48, 21, 36), (36, 17.5, 27)], [(-9, 17, 6), (-7, 14.5, 4)])
 shot(6, [(16, 28, -160), (50, 58, -396)], [(-10, 60, 40), (-8, 56, 60)])
 
 m.clip("film", END, "once", tracks)
+
+def fit(m):
+    """The list of groups in the order of the set: scenery, people, light, dust. A part keeps the name of its owner only where both have one."""
+    m.unwrap("guardian_left_eye", "guardian_right_eye")
+    m.join_still("guardian"); m.join_still("traveler")
+    sets = {"scenery": ("sky", "moon", "clouds", "peaks", "cliffs", "shade", "foreground", "bridge", "lamps"), "fog": [nth("mist", i) for i in range(6)],
+            "floor_lights": [*(nth("floor_light", i) for i in range(len(CLOSE))), "floor_light_spot"],
+            "vfx": [nth(n, i) for n, count in (("smoke", 4), ("sparks", 4), ("falling_rock", len(fall)), ("dust", 3), ("embers", 4)) for i in range(count)]}
+    for name, parts in sets.items():
+        m.folder(name)
+        m.regroup({part: name for part in parts})
+    m.regroup({"camera": None, "camera_target": None})
+    owned = {n: n.split("_", 1)[1] for n in m.bones if n.startswith(("traveler_", "guardian_"))}
+    twice = {s for s in owned.values() if list(owned.values()).count(s) > 1} | set(m.bones)
+    m.rename({n: s for n, s in owned.items() if s not in twice})
+
+
 if __name__ == "__main__":
     out = HERE.parent / "models" / "cinematic_lantern.bbmodel"
+    fit(m)
     m.save(out)
     print(f"{out.stat().st_size / 1e6:.2f} MB, {sum(len(c) for b in tracks.values() for c in b.values())} keys")

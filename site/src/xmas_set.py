@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from model_kit import *  # noqa: E402,F401,F403
 from model_kit import CLEAR, SIDES, Clip, Kit, art, by_face, cloth, disc, edged, flame, flat, fringe, h, metal, pick, ramp, soft, stripes, wood  # noqa: E402
+from names_kit import dress  # noqa: E402
 
 RED = ramp("561426", "86202c", "b83232", "d85540", "f08a62")
 GREEN = ramp("12332e", "1d4d3c", "2f6b47", "4c8c54", "7cae66")
@@ -344,7 +345,7 @@ def presents():
     m.cube("toy", "toy_head", (-4.6, 11, -.4), (-.2, 15.6, 3.8), lambda f, p, u, v, w, hh: pick(INK, 0) if f == "north" and v in (2, 3) and u in (1, w - 2) else soft(LIGHTWOOD, 2.2)(f, p, u, v, w, hh))
     m.cube("toy", "toy_nose", (-3.1, 12.4, -1.4), (-1.7, 13.8, -.2), lambda f, p, u, v, w, hh: pick(RED, 4 if (u, v) == (0, 0) else 2.6), glow=False)
     m.plane("toy", "toy_antlers", (-6.4, 15.2, 1.7), (1.6, 18.8, 1.7), art(["w....w..w....w..", "ww..ww..ww..ww..", ".wwww....wwww...", "...ww....ww.....", "...ww....ww.....", "....w....w......", "....w....w......"], {"w": pick(WOOD, 3)}))
-    c = Clip(m, "idle", 4, True)
+    c = Clip(m, "peek", 4, True)
     c.rot("lid", (0, (0, 0, 0)), (1.0, (0, 0, 0)), (1.1, (4, 0, 0)), (1.2, (0, 0, 0)), (1.35, (6, 0, 0)), (1.5, (0, 0, 0)), (1.8, (48, 0, 0)), (3.0, (44, 0, 0)), (3.15, (0, 0, 0), "in"), (3.25, (6, 0, 0)), (3.4, (0, 0, 0)), (4, (0, 0, 0)))
     c.pos("toy", (0, (0, 0, 0)), (1.55, (0, 0, 0)), (1.9, (0, 5.4, 0)), (2.9, (0, 5, 0)), (3.08, (0, 0, 0)), (4, (0, 0, 0)))
     c.rot("toy", (0, (0, 0, 0)), (1.9, (0, 0, 0)), (2.1, (0, 28, 0)), (2.35, (0, 28, 0)), (2.55, (0, -28, 0)), (2.8, (0, -28, 0)), (3, (0, 0, 0)), (4, (0, 0, 0)))
@@ -376,7 +377,7 @@ def chair():
     knit = lambda f, p, u, v, w, hh: CLEAR if f in ("north", "south") and v >= hh - 3 and u % 3 == 1 else pick(SNOW, 3) if v % 9 in (3, 4) and (u + v) % 4 < 2 else pick(BLUE, 2.4 + ((u + v) % 3 == 0) * .7)
     m.cube("rock", "throw_back", (-1.4, 14, 7), (6.8, 30.4, 7.7), knit, rot=("x", 22.5), origin=(0, 9, 5.8)); m.cube("rock", "throw_top", (-1.4, 28.8, 4.3), (6.8, 30.6, 7.6), knit, rot=("x", 22.5), origin=(0, 9, 5.8)); m.cube("rock", "throw_front", (-1.4, 20, 4.2), (6.8, 30, 4.8), knit, rot=("x", 22.5), origin=(0, 9, 5.8))
     m.cube("rock", "book", (-5.4, 12, -4), (-1, 13.2, .6), lambda f, p, u, v, w, hh: pick(CREAM, 3) if f in ("north", "east") and v == 1 else pick(GREEN, 2.6) if not (f == "up" and 2 < u < w - 3 and v in (3, 4)) else pick(GOLD, 3), rot=("y", 22.5))
-    c = Clip(m, "idle", 2.4, True)
+    c = Clip(m, "rock", 2.4, True)
     c.sway("rock", rot=(7, 0, 0), pos=None); c.sway("rock", pos=(0, 0, .9))
     return done(m, c)
 
@@ -510,7 +511,7 @@ def train():
     for i in range(3):
         m.bone(f"smoke_{i + 1}", (-3.5, 12, Z), "loco"); s = 1.2 + .3 * i
         m.cube(f"smoke_{i + 1}", "smoke", (-3.5 - s, 12 - s, Z - s), (-3.5 + s, 12 + s, Z + s), soft(SNOW, 3)); m.cube(f"smoke_{i + 1}", "smoke_b", (-3.5 - s * .8, 12 - s * 1.2, Z - s * .8), (-3.5 + s * .8, 12 + s * 1.2, Z + s * .8), soft(SNOW, 3.4), rot=("y", 45))
-    c = Clip(m, "idle", 6, True)
+    c = Clip(m, "drive", 6, True)
     c.spin("train", 1)
     for b in ("loco", "wagon_1", "wagon_2"): c.sway(b, pos=(0, .1, 0), cycles=12, phase=h(b))
     for i in range(3):
@@ -632,7 +633,7 @@ def nutcracker():
     # tall hat with a crown band
     m.bevel("base", "hat", (-5.4, 39, -5), (5.4, 45.4, 3.8), 1.6, cloth(BLUE, "hat", 2.2)); m.bevel("base", "hat_band", (-5.9, 38.4, -5.5), (5.9, 40.6, 4.3), 1.8, metal(GOLD, 2.6)); m.bevel("base", "hat_rim", (-5.9, 44.8, -5.5), (5.9, 46.4, 4.3), 1.8, metal(GOLD, 2.8)); m.cube("base", "hat_badge", (-1.6, 40.8, -5.9), (1.6, 44.4, -4.9), art(["..g..", "ggggg", ".ggg.", "gg.gg"], {"g": pick(GOLD, 4)}, flat(RED, 2.4), center=True))
     m.cross("base", "plume", (0, -3.4), 1.8, 44.4, 47.9, fringe(RED, "pm", 3, .4, 3, up=True))
-    c = Clip(m, "idle", 4, True)
+    c = Clip(m, "bite", 4, True)
     c.pos("jaw", (0, (0, 0, 0)), (1.0, (0, 0, 0)), (1.1, (0, -1.8, 0)), (1.25, (0, 0, 0), "in"), (1.4, (0, -1.8, 0)), (1.55, (0, 0, 0), "in"), (1.7, (0, -1.8, 0)), (1.85, (0, 0, 0), "in"), (4, (0, 0, 0)))
     c.pos("arm", (0, (0, 0, 0)), (2.4, (0, 0, 0)), (2.7, (0, 2.6, 0)), (2.85, (0, 0, 0), "in"), (3.1, (0, 2.6, 0)), (3.25, (0, 0, 0), "in"), (4, (0, 0, 0)))
     return done(m, c)
@@ -674,7 +675,7 @@ def advent():
     m.bone("door", (-5, 18.6, -5.5), "base"); m.cube("door", "door_24", (-5, 14.1, -6.9), (5, 23.1, -6.1), lambda f, p, u, v, w, hh: art([" ".join(GLYPH[c][j // 2][k // 2] * 1 for c in "24" for k in range(6)).replace(" ", "").replace("#", "k")[:6] + ".." + "".join(GLYPH["4"][j // 2][k // 2] for k in range(6)).replace("#", "k") for j in range(10)], {"k": pick(GOLD, 4)}, edged(flat(RED, 2.6), GOLD, 3, 1), center=True)(f, p, u, v, w, hh))
     m.cube("door", "door_knob", (3, 18, -7.6), (4.2, 19.2, -6.8), metal(GOLD, 3))
     m.plane("base", "garland", (-12, 1.6, -6.7), (12, 7.4, -6.7), garland())
-    c = Clip(m, "idle", 4, True)
+    c = Clip(m, "open", 4, True)
     c.rot("door", (0, (0, 0, 0)), (.8, (0, 0, 0)), (1.3, (0, 118, 0), "back"), (2.9, (0, 112, 0)), (3.2, (0, 0, 0), "in"), (3.3, (0, 7, 0)), (3.45, (0, 0, 0)), (4, (0, 0, 0)))
     c.pos("treat", (0, (0, 0, 0)), (1.2, (0, 0, 0)), (1.6, (0, .6, -4)), (2.5, (0, .2, -4)), (2.8, (0, 0, 0)), (4, (0, 0, 0))); c.rot("treat", (0, (0, 0, 0)), (1.6, (0, 0, 0)), (1.8, (0, 0, 9)), (2.0, (0, 0, -9)), (2.2, (0, 0, 6)), (2.4, (0, 0, 0)), (4, (0, 0, 0)))
     return done(m, c)
@@ -711,6 +712,35 @@ FILMS = {
     "table": {"flames": (_film(_table_flames), 8, 2)},
 }
 
+# Names in the file. The outermost group is the piece itself; the pack builder reads the names of the script, not these.
+WORDS = {
+    "tree": {"base": "tree", "crown": "branches"},
+    "chair": {"rock": "chair"},
+    "globe": {"base": "globe", "snowfall": "snow"},
+    "train": {"base": "rails", "loco": "engine"},
+    "presents": {"base": "presents"},
+    "advent": {"base": "cupboard"},
+    "lamp": {"base": "pole"},
+}
+
+
+def fit(kit, key):
+    """The file for people who open or spawn the model: still parts belong to the part that carries them, loose pieces hang in the
+    piece, and it brings the boxes and the seat that the pack uses too, for plugins such as ModelEngine."""
+    top = kit.roots[0]["name"]
+    kit.regroup({b["name"]: top for b in kit.roots[1:]})
+    kit.join_still()
+    boxes = sorted(PIECES[key]["hit"], key=lambda b: abs(b[0]) + abs(b[2]))
+    if len(boxes) > 3: boxes = [(0, 0, 0, max(abs(b[0]) + b[3] / 2 for b in boxes) * 2, boxes[0][4])]            # a ring of small ones: one flat box
+    for x, y, z, wide, high in boxes:
+        name = "hitbox" if (x, y, z, wide, high) == boxes[0] else "b_" + ("left" if x < 0 else "right" if x > 0 else "front" if z < 0 else "back")
+        kit.hitbox(wide * 16, high * 16, name=name, at=(x * 16, y * 16, z * 16))
+    if "seat" in PIECES[key]: kit.point("p_seat", [c * 16 for c in PIECES[key]["seat"]], top)
+    dress(kit, {w: n for w, n in {"base": key, **WORDS.get(key, {})}.items() if w in kit.bones})
+
+
 if __name__ == "__main__":
     for key in sys.argv[1:] or PIECES:
-        PIECES[key]["build"]().save(str(HERE.parent / "models" / f"xmas_{key}.bbmodel"))
+        kit = PIECES[key]["build"]()
+        fit(kit, key)
+        kit.save(str(HERE.parent / "models" / f"xmas_{key}.bbmodel"), names="keep")

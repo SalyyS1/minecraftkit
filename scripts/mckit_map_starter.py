@@ -9,7 +9,7 @@ import zlib
 
 import map_details
 import map_plan
-from mckit_presets import LAYOUTS_OF, LAYOUTS_ON
+from mckit_presets import ANIMALS, HOSTS, LAYOUTS_OF, LAYOUTS_ON
 
 import mckit_places as places
 
@@ -49,6 +49,9 @@ LANDMARKS = {
 ''',
     "tower": '''    """Watch tower with furnished floors; its light can be seen from everywhere."""
     d.place(m, d.tower(6, 6, d.style_of(LAND["tower"], **LAND.get("dress", {})), rooms=("guard", "dining", "library", "study", "alchemist", "observatory"), cap="beacon", balcony=True, seed=2), x, z, "south", y=G + 1, name="tower")
+''',
+    "lighthouse": '''    """Lighthouse in white and one colour, furnished; its light can be seen from everywhere."""
+    lively.lighthouse(m, x, G + 1, z, colour="@BANDS@", floors=5, radius=5)
 ''',
     "pagoda": '''    """Pagoda of five stacked roofs with a tea room on the ground floor."""
     d.place(m, d.pagoda(5, 8, d.style_of("sakura", **LAND.get("dress", {})), seed=2), x, z, "south", y=G + 1, name="pagoda")
@@ -138,7 +141,13 @@ LANDMARKS = {
     **places.LANDMARKS,
 }
 
-HIGH = {"tree": 34, "temple": 24, "tower": 48, "pagoda": 40, "keep": 48, "ruin": 26, "arena": 20, "spire": 55, "mushroom": 27, "cake": 26, "longhouse": 22, "saloon": 18, "covered bridge": 24, "sky gate": 26, "volcano": 23, "holiday tree": 36, "asylum": 24}
+HIGH = {"tree": 34, "temple": 24, "tower": 48, "lighthouse": 44, "pagoda": 40, "keep": 48, "ruin": 26, "arena": 20, "spire": 55, "mushroom": 27, "cake": 26, "longhouse": 22, "saloon": 18, "covered bridge": 24, "sky gate": 26, "volcano": 23, "holiday tree": 36, "asylum": 24}
+
+# A small island carries no tower for a large one. For the layouts of map_plan.SMALL: ([(text of the landmark, smaller text)], its height). The whole
+# landmark stands in the first picture of a player who arrives and looks straight ahead.
+SMALLER = {"tree": ([("2.7, lanterns=9", "1.75, lanterns=6")], 24), "tower": ([("d.tower(6, 6, ", "d.tower(4, 3, ")], 31), "pagoda": ([("five stacked", "four stacked"), ("d.pagoda(5, 8, ", "d.pagoda(4, 7, ")], 31),
+           "lighthouse": ([("floors=5, radius=5", "floors=3")], 32), "keep": ([("d.tower(5, 6, ", "d.tower(4, 3, ")], 31), "holiday tree": ([("G + 1, z, 3.0,", "G + 1, z, 2.1,")], 27),
+           "spire": ([("range(46)", "range(27)"), ("y < 30", "y < 20"), ("(5, 29, 45)", "(5, 19, 26)"), ("G + 47, z, x, G + 55", "G + 28, z, x, G + 32")], 33)}
 
 HEAD = '''"""The spawn map of this project. mckit.py calls make(theme) and does the rest: checks, .schem, world folder, pictures.
 
@@ -154,7 +163,7 @@ import numpy as np
 
 import map_carve as c
 import map_details as d
-import map_plan as p
+@LIVELY@import map_plan as p
 import map_scenes as scenes
 from map_builder import fbm, mix
 from map_plan import Plan, Route, Zone
@@ -162,7 +171,10 @@ from map_plan import Plan, Route, Zone
 @PLAN@
 G = PLAN.G
 LAND = @LAND@
-@TREES@SPAWN_YAW = PLAN.yaw                                                   # 180 = players arrive looking north
+@TREES@INNKEEPER = @INNKEEPER@
+SELLERS = @SELLERS@      # behind the first stalls; a click opens the shop
+ANIMALS = @ANIMALS@
+SPAWN_YAW = PLAN.yaw                                                   # 180 = players arrive looking north
 SKY = "@SKY@"                                                        # sky in the pictures only
 VIEWS = [@VIEWS@]      # what `look` draws; "!spawn" = the eyes of a player who arrives
 
@@ -190,6 +202,8 @@ def make(theme):
         for x, z, look in find(m, PLAN, site):
             d.lamp_post(m, x, z, look, LAND["lamp"], post=LAND["wood"] + "_fence", y=p.plan_feet(site, m, x, z))      # on the ground, not on a roof above it
     m.close_traps(m.marks["spawn"], most=60, rounds=1)                     # pits among the crags that nobody could leave
+    p.clear_bridges(m, PLAN), p.close_holes(m, LAND)                       # boughs over the deck, holes at the rim
+    p.ways_out(m, PLAN, site, LAND)                                        # steps and ladders out of the water
     d.seal_water(m), d.firm_ground(m), d.thin_leaves(m), d.sweep(m, m.marks["spawn"], 24)
     m.melt(), d.tidy(m)                                                    # snow that lamps would melt, plants that lost their ground
     m.finish()
@@ -211,13 +225,21 @@ def places(m, site, theme):
         d.portal_gate(m, x, z, look, "@PORTAL@", LAND["floor"][0], LAND["trim"], LAND["glow"], label, y=feet(x, z))
     for i, (x, z, look, *who) in enumerate(PLAN.spots["npc"]):                # (x, z, "south") or (x, z, "south", "Name", "what they do")
         name, role = (*who, None, None)[:2]
-        d.npc_spot(m, x, z, look, name or theme["npc"], color=LAND["wool"][i % 2], role=role, y=feet(x, z))
+        d.npc_spot(m, x, z, look, name or theme["npc"], color=LAND["wool"][i % 2], role=role or (None if name else "@GUIDE@"), y=feet(x, z))
+    d.host(m, "inn/tavern", *INNKEEPER, pet="@PET@")                         # in the taproom; the names are those of the pages in dialog/menu.json
     config = Path(__file__).resolve().parents[1] / "mckit.json"               # the board names the menu only when this project has one
     menu = config.is_file() and "dialog" in json.loads(config.read_text(encoding="utf-8-sig"))["parts"]
     for x, z, look in PLAN.spots["board"]:
-        d.notice_board(m, x, z, look, "@TITLE@", (("@HELLO@",), ("@TYPE@ /trigger", "@NS@.menu") if menu else (@FOLLOW@)), wood=LAND["wood"], y=feet(x, z))
+        lines = ((@TOUCH@), ("@TYPE@ /trigger", "@NS@.menu")) if menu else (("@HELLO@",), (@FOLLOW@))
+        d.notice_board(m, x, z, look, "@TITLE@", lines, wood=LAND["wood"], y=feet(x, z), run="function @NS@:start/menu" if menu else "")      # a touch opens the menu: a phone has no key for it
     for i, (x, z, look) in enumerate(PLAN.spots["stall"]):
         d.market_stall(m, x, z, look, color=LAND["wool"][i % 2], second=LAND["wool"][1 - i % 2], goods=LAND["goods"], wood=LAND["wood"], y=feet(x, z))
+        if i < len(SELLERS):
+            d.stall_keeper(m, x, z, look, *SELLERS[i], y=feet(x, z), robe=(0x5B7A4A, 0x8A5A3A)[i % 2])
+        side = d.Side(m, x, feet(x, z), z, look)                             # an animal beside the counter
+        ax, ay, az = side.at((-4, 4)[i % 2], 0, 1)
+        if i < 4 and m.name(ax, ay, az) == m.name(ax, ay + 1, az) == "air" and m.is_solid(ax, ay - 1, az):
+            d.lively(m, ax, ay, az, ANIMALS[i % 2], yaw=i * 100)
     for x, z, look in PLAN.spots["crate"]:
         d.crate_stand(m, x, z, look, label="@CRATE@", y=feet(x, z))
 
@@ -275,7 +297,7 @@ CITY = '''def buildings(m):
 '''
 CITY_NATURE = '''    """The nature of a city: towers on free ground, lower towards the arrival, and light strips along the kerbs."""
     behind = PLAN.zone("arrival").z
-    far = site.wild & (site.near > 5) & (site.edge > 5) & (site.sight > 13)
+    far = site.wild & p.off_bridges(PLAN, m) & (site.near > 5) & (site.edge > 5) & (site.sight > 13)
     for i, (x, z) in enumerate(d.free_spots(m, far, 34, 9, radius=2, slope=5, clear=8, soil=[LAND["top"], *LAND["rock"]])):
         block(m, x, z, m.ground(x, z) + 9 + round((behind - z) * .22) + i * 7 % 9, i)
     for r in PLAN.routes:
@@ -287,7 +309,7 @@ CITY_NATURE = '''    """The nature of a city: towers on free ground, lower towar
 '''
 NATURE = '''    """Free ground is what the plan leaves over: no road, no house, no water. The view to the landmark stays open."""
     q = PLAN.zone("landmark")
-    wild, alone = site.wild, p.away(q.form, m.gx, m.gz) > 11                 # no tree competes with the landmark
+    wild, alone = site.wild & p.off_bridges(PLAN, m), p.away(q.form, m.gx, m.gz) > 11                 # no tree competes with the landmark
     area = int((wild & (site.near > 3)).sum())
     for i, (x, z) in enumerate(d.free_spots(m, wild & alone & (site.near > 5) & (site.sight > 18), int(area * TREES) // @BIG@, 17, slope=3, clear=9, soil=[LAND["top"]])):        # a few giants
         y = m.ground(x, z)
@@ -373,9 +395,12 @@ def broken_column(m, x, y, z, high, seed):
 
 '''
 HARBOUR = '''    for x, z, look in PLAN.spots.get("ship", []) if PLAN.water else []:       # what makes water a harbour
-        d.ship(m, x, G - 2, z, look, 21, sail=LAND["wool"][1], stripe=LAND["wool"][0])
+        @SHIP@
     for x, z, look in PLAN.spots.get("boat", []) if PLAN.water else []:
         d.rowboat(m, x, G - 2, z, look)
+    lively.ladders(m, PLAN)
+    lively.beach(m, PLAN, site)
+    lively.quay(m, PLAN, site, LAND)                                      # boards, worn stone, nets, fish: a place where people work
     m.marks["harbour"] = PLAN.at("quay")
 '''
 BOATS = '''    for x, z, look in PLAN.spots["boat"] if PLAN.water else []:
@@ -443,13 +468,25 @@ SHRUBS = {"cherry": ("cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"
 
 
 def suits(preset: dict) -> tuple:
-    """Layouts for a setting, the usual one first. The ground decides before the setting does."""
+    """Layouts for a setting, the usual one first. The ground decides before the setting does, and "a small map" before both."""
+    if preset.get("small"):
+        return ("cove",) if "harbour" in preset["land"]["ground"] else ("yard",)
     return next((v for k, v in LAYOUTS_ON.items() if k in preset["land"]["ground"]), None) or LAYOUTS_OF.get(preset.get("name"), LAYOUTS_OF["neutral"])
+
+
+def offers(preset: dict, now: str | None = None) -> list[str]:
+    """Every layout worth showing for this project: the one it has, the usual ones, a lake for a harbour, and the small one."""
+    grounds = preset["land"]["ground"]
+    usual = suits({**preset, "small": False})
+    wet = "harbour" in grounds or usual == ("harbour",)
+    return list(dict.fromkeys([*([now] if now in map_plan.LAYOUTS else []), *suits(preset), *usual, *(("cove", "ring") if wet else ("yard",))]))
 
 
 def choose(preset: dict, key: str) -> str:
     """What the wish names; otherwise one of suits(), by a number made from the project's name, the usual one twice as often."""
     fits, asked = suits(preset), preset["land"].get("layout")
+    if preset.get("small"):
+        return fits[0]
     said = {w.lower() for words in preset.get("heard", {}).values() for w in words}
     if asked == "terraces" and said & {"stairs", "stairway", "bậc thang", "bac thang"}:       # a stair to climb, not a hillside of fields
         return "stairway"
@@ -463,10 +500,12 @@ def plan_of(preset: dict, key: str, layout: str | None = None) -> map_plan.Plan:
     land = preset["land"]
     seed = zlib.crc32(f"{key}/{preset.get('name')}".encode()) % 9973
     plan = map_plan.make(layout or choose(preset, key), seed, mountain="mountain" in land["ground"], closed="undersea" in land["ground"], village="village" in land["extra"], market=bool(land.get("market")))
-    plan.zone("landmark").high = HIGH[land["landmark"]]
+    plan.zone("landmark").high = SMALLER[land["landmark"]][1] if plan.layout in map_plan.SMALL and land["landmark"] in SMALLER else HIGH[land["landmark"]]
     for thing in land.get("things", []):
         if place := places.FEATURES.get(thing, {}).get("PLACE"):
             map_plan.add_place(plan, *place)
+    if plan.spots.get("npc") and (beside := map_plan.greeter(plan)):
+        plan.spots["npc"] = [(*beside, *plan.spots["npc"][0][3:]), *plan.spots["npc"][1:]]
     if land["landmark"] == "spire":                                             # a city has towers where others have crags
         plan.rocks = [(form, round(high * .35)) for form, high in plan.rocks]
     return plan
@@ -477,6 +516,9 @@ def source(preset: dict, namespace: str, title: str, language: str = "en", layou
     grounds, things, name = look.get("ground", []), look.get("things", []), preset.get("name", "")
     preset.setdefault("unused", [])
     plan = plan_of(preset, f"{namespace}/{title}", layout)
+    if preset.get("small") and plan.layout in map_plan.SMALL and look.get("layout"):      # a small map has one shape, so say that the street or the lake is not there
+        gone = preset.setdefault("heard", {}).pop(f"layout {look['layout']}", [])
+        preset["unused"] += [w for w in gone if not any(w in ws for ws in preset["heard"].values())]
     if "village on the map" in preset.setdefault("heard", {}) and plan.layout not in ("village", "plaza") and not {"smith", "farmhouse"} & {q.name for q in plan.zones}:
         preset["unused"] += preset["heard"].pop("village on the map")           # no room for more houses: say so instead of claiming a village
     for t in things:                                                           # the same for a railway or a field without room
@@ -491,10 +533,13 @@ def source(preset: dict, namespace: str, title: str, language: str = "en", layou
     land["wood"] = look.get("wood", {"undersea": "warped", "cloud": "birch", "candy": "cherry", "hoian": "dark_oak", "clinic": "dark_oak", "night": "dark_oak", "castle": "oak", "dwarven": "dark_oak"}.get(look["house"], "spruce"))
     land["tower"] = {"nordic": "night", "harbour": "stone", "reed": "stone", "modern": "scifi", "hoian": "harbour", "western": "stone", "candy": "elven", "mushroom": "stone", "cloud": "elven", "clinic": "ruin"}.get(look["house"], look["house"])
     land["roofs"] = ["flat"] if city else list(ROOFS.get(look["house"], ("gable", "cross", "hip")))
-    land["liquid"] = "water" if plan.layout == "harbour" else LIQUID.get(name, "water")
+    bay = plan.layout in ("harbour", "cove")
+    land["liquid"] = "water" if bay else LIQUID.get(name, "water")
     if land["liquid"] == "water" and "mountain" in grounds and look["top"] == "snow_block":
         land["liquid"] = "ice"
     land["rock"] += {"stone": ["mossy_cobblestone", "cobblestone"], "sandstone": ["smooth_sandstone", "cut_sandstone"], "deepslate": ["cobbled_deepslate", "smooth_basalt"], "blackstone": ["smooth_basalt", "gilded_blackstone"], "terracotta": ["brown_terracotta", "red_sandstone"], "calcite": ["diorite", "smooth_quartz"], "prismarine": ["prismarine_bricks", "tuff"]}.get(land["rock"][0], [])
+    if bay and name != "cyberpunk":
+        land["pier"] = "boards"
     if city or land["liquid"] == "ember":
         land["bridges"] = "stone"                                               # otherwise the narrow ones are of wood
     leafy = look["top"] in ("grass_block", "podzol", "snow_block")
@@ -508,14 +553,16 @@ def source(preset: dict, namespace: str, title: str, language: str = "en", layou
         nature = CITY_NATURE
     late = "".join(places.FEATURES[t].get("ROOFED", "") for t in things if t in places.FEATURES and not (t == "clouds" and {"cave", "undersea"} & set(grounds)))
     late += (CAVE if "cave" in grounds else "") + (UNDERSEA if "undersea" in grounds else "")
-    boats = places.FLOATING_MARKET if "floating market" in things and plan.layout == "harbour" else HARBOUR if plan.layout == "harbour" else BOATS if plan.spots.get("boat") and land["liquid"] == "water" else ""
-    if "harbour" in grounds and plan.layout != "harbour":
+    market = places.FLOATING_MARKET if plan.layout == "harbour" else places.FLOATING_MARKET.replace(places.BOATS_AT, "((-8, 23), (9, 12), (-8, 11), (9, 23))")
+    boats = market if "floating market" in things and bay else HARBOUR if bay else BOATS if plan.spots.get("boat") and land["liquid"] == "water" else ""
+    if "harbour" in grounds and not bay:
         boats += '    m.marks["harbour"] = PLAN.at("north court")\n'
     fall = '''    for x, z, look, top, low in PLAN.spots["fall"]:                           # water from the upper terrace into the pool
         d.waterfall(m, x, z, look, G + top, G + low, 3)
 ''' if plan.spots.get("fall") and land["liquid"] == "water" else ""
     air = max([places.FEATURES[t].get("AIR", 0) for t in things if t in places.FEATURES] or [0])
-    views = ['"25:24:1.2"', '"205:32:1.2"', '"!spawn"', "*p.views(PLAN)", '"top:.85"']
+    zoom = "1" if plan.layout in map_plan.SMALL else "1.2"
+    views = [f'"25:24:{zoom}"', f'"205:32:{zoom}"', '"!spawn"', "*p.views(PLAN)", '"top:.85"']
     if look.get("sky") == "#131B31":                                         # a night of its own: lamps lit, no sun on the houses
         views = ['"25:24:1.2!night"', '"205:32:1.2!night"', '"!spawn!night"', '*[v + "!night" for v in p.views(PLAN)]', '"top:.85!night"']
     if "undersea" in grounds:                                                # look into the dome, and once at it
@@ -525,22 +572,32 @@ def source(preset: dict, namespace: str, title: str, language: str = "en", layou
         views = [f'"25:40!cut={cut}!bright"', f'"205:42!cut={cut}!bright"', '"!spawn!bright"', '*[v + "!bright" for v in p.views(PLAN)]', f'"top!cut={cut}!bright"']
     words = ("Cửa Hàng", "Quán Trọ", "Sinh Tồn", "Đấu Trường", "Chào mừng!", "Gõ", "Kho báu") if language == "vi" else ("Shop", "Tavern", "Survival", "Arena", "Welcome!", "Type", "Vote")
     follow = '"Đi theo", "ánh đèn"' if language == "vi" else '"Follow", "the lamps"'
+    touch = '"Chạm vào đây", "để mở menu"' if language == "vi" else '"Touch here", "for the menu"'
+    vi, (keeper, *sellers), animals = language == "vi", HOSTS.get(name, HOSTS["neutral"]), ANIMALS.get(name, ("cat", "chicken"))
+    pairs = lambda rows: "(" + ", ".join(f"({json.dumps(who, ensure_ascii=False)}, {json.dumps(role, ensure_ascii=False)})" for who, role in rows) + ")"
+    folk = {"INNKEEPER": pairs([(keeper[0], "Chủ quán trọ" if vi else "Innkeeper")])[1:-1], "SELLERS": pairs([(who[0], "Bán hàng" if vi else "Seller") for who in sellers]), "ANIMALS": json.dumps(animals).replace("[", "(").replace("]", ")"), "PET": "cat", "GUIDE": "Người dẫn đường" if vi else "Guide"}
     leaf = SHRUBS.get(tree, ("oak_leaves", "azalea_leaves"))
     bed = f'"{look["top"]}", "{leaf[-1]}"'
     other = {"cherry": "birch", "oak": "birch", "birch": "oak", "maple": "birch", "jungle": "willow", "elder": "willow", "palm": "jungle", "toadstool": "oak"}.get(tree)      # one tree in five is another kind
     nature = nature.replace("@OTHER@", f'''        elif i % 5 == 1:
             d.grand_tree(m, x, y, z, "{other}", size, seed=i)
 ''' if other else "")
-    called = LANDMARKS[look["landmark"]] + late + nature
+    sign = LANDMARKS[look["landmark"]]
+    if plan.layout in map_plan.SMALL and look["landmark"] in SMALLER:
+        for usual, smaller in SMALLER[look["landmark"]][0]:
+            sign = sign.replace(usual, smaller)
+    called = sign + late + nature
     zones = {q.name for q in plan.zones}
     yard = "".join(places.FEATURES[t]["YARD"] for t in things if "YARD" in places.FEATURES.get(t, ()) and places.FEATURES[t]["PLACE"][0] in zones)
     yard += places.VILLAGE if plan.spots.get("tree") else ""
+    square = "    lively.square(m, PLAN, site, LAND)                                     # worn stone, a fountain, what people leave standing about\n" if plan.layout == "yard" else ""
     helpers = "".join(code for key, code in places.HELPERS.items() if key + "(" in called)
     values = {"PLAN": plan.text(), "LAND": "{\n" + "".join(f'    "{k}": {json.dumps(v)},\n' for k, v in land.items()) + "}", "SKY": look["sky"], "VIEWS": ", ".join(views), "HEIGHT": "", "SNOW": ', snow=G + 22' if look["top"] == "snow_block" or "mountain" in grounds and tree == "fir" else "",
               "AIR": "", "WALLS": WALLS if plan.walls else "", "THINGS": boats + fall, "ROOFED": late, "LAST": UNDERSEA_LIGHT if "undersea" in grounds else "", "BIOME": "lukewarm_ocean" if "undersea" in grounds else look["biome"],
-              "LANDMARK": LANDMARKS[look["landmark"]], "BUILDINGS": CITY if city else HOUSES, "ROOF": ', roof="flat", parapet="glass", chimney=False, extras=()' if city else "", "PORTAL": {"torii": "moon", "tamquan": "moon", "beam": "beam"}.get(GATE.get(look["house"]), "arch"), "GATE": GATE.get(look["house"], "arch"),
-              "FURNITURE": "", "EXTRAS": "", "YARD": yard, "TREES": "TREES = 1.0                                                            # 2 = twice as many trees and rocks, .5 = half\n" if "TREES" in nature else "", "FOLLOW": follow, "GARDEN": 'flower_bed(m, q.x + u * q.rx, q.z + v * q.rz, 2.6, 2, seed=i)' if leafy else 'planter(m, round(q.x + u * q.rx), round(q.z + v * q.rz), 2, 2, d.fam(LAND["trim"], "slab"), LAND["top"], "azalea_leaves", seed=i)', "BED": bed, "NATURE": nature, "HELPERS": (REEF if "undersea" in grounds else "") + (BLOCK if city else "") + helpers, "TITLE": title.replace("\\", "").replace('"', "'"), "NS": namespace, **dict(zip(("SHOP", "INN", "SURVIVAL", "ARENA", "HELLO", "TYPE", "CRATE"), words))}
-    for key, name, text, given in (("WALLS", "compound_wall", "The wall round the place, with its gate and towers.", "m"), ("THINGS", "on_the_water", "What makes the water of this map a place of its own.", "m"), ("ROOFED", "only_here", "What only this setting has. It runs after the trees, over everything that stands.", "m, site")):
+              "LANDMARK": sign, "SHIP": 'lively.boat(m, x, G - 2, z, look, sail=LAND["wool"][1], stripe=LAND["wool"][0])' if plan.layout in map_plan.SMALL else 'd.ship(m, x, G - 2, z, look, 21, sail=LAND["wool"][1], stripe=LAND["wool"][0])',
+              "BANDS": {"white": "red", "black": "black"}.get(land["wool"][0], land["wool"][0]) if look.get("dress") else "red", "LIVELY": "import map_lively as lively\n" if "lively." in sign + boats + square else "", "BUILDINGS": CITY if city else HOUSES, "ROOF": ', roof="flat", parapet="glass", chimney=False, extras=()' if city else "", "PORTAL": {"torii": "moon", "tamquan": "moon", "beam": "beam"}.get(GATE.get(look["house"]), "arch"), "GATE": GATE.get(look["house"], "arch"),
+              "FURNITURE": "", "EXTRAS": square, "YARD": yard, "TREES": "TREES = 1.0                                                            # 2 = twice as many trees and rocks, .5 = half\n" if "TREES" in nature else "", "FOLLOW": follow, "TOUCH": touch, "GARDEN": 'flower_bed(m, q.x + u * q.rx, q.z + v * q.rz, 2.6, 2, seed=i)' if leafy else 'planter(m, round(q.x + u * q.rx), round(q.z + v * q.rz), 2, 2, d.fam(LAND["trim"], "slab"), LAND["top"], "azalea_leaves", seed=i)', "BED": bed, "NATURE": nature, "HELPERS": (REEF if "undersea" in grounds else "") + (BLOCK if city else "") + helpers, "TITLE": title.replace("\\", "").replace('"', "'"), "NS": namespace, **folk, **dict(zip(("SHOP", "INN", "SURVIVAL", "ARENA", "HELLO", "TYPE", "CRATE"), words))}
+    for key, name, text, given in (("WALLS", "compound_wall", "The wall round the place, with its gate and towers.", "m"), ("THINGS", "on_the_water", "What makes the water of this map a place of its own.", "m, site"), ("ROOFED", "only_here", "What only this setting has. It runs after the trees, over everything that stands.", "m, site")):
         code = values[key]
         values[key + "?"] = f"    {name}({given})\n" if code else ""
         values[key] = f'def {name}({given}):\n    """{text}"""\n{code}\n\n' if code else ""

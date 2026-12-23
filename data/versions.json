@@ -1,0 +1,584 @@
+{
+  "choose": {
+    "kept": "1.21.11",
+    "new": "26.3",
+    "trial": "26.4.1"
+  },
+  "geyser": {
+    "read_at": "2026-12-23",
+    "speaks": "26.3"
+  },
+  "read_at": "2026-12-23",
+  "releases": {
+    "1.21.10": {
+      "breaks": "",
+      "data": [
+        88,
+        0
+      ],
+      "data_version": 4556,
+      "folia": {
+        "state": "none"
+      },
+      "java": 21,
+      "name": "",
+      "paper": {
+        "build": 130,
+        "built": "2026-01-04",
+        "ended": "2026-01-17",
+        "share": 1.9,
+        "since": "2025-11-14",
+        "state": "stable"
+      },
+      "protocol": 773,
+      "released": "2025-10-07",
+      "resource": [
+        69,
+        0
+      ],
+      "server": {
+        "sha1": "95495a7f485eedd84ce928cef5e223b757d2f764",
+        "size": 58642415,
+        "url": "https://piston-data.mojang.com/v1/objects/95495a7f485eedd84ce928cef5e223b757d2f764/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.11": {
+      "breaks": "",
+      "data": [
+        94,
+        1
+      ],
+      "data_version": 4671,
+      "folia": {
+        "build": 14,
+        "built": "2026-02-22",
+        "ended": "2026-10-14",
+        "since": "2025-12-31",
+        "state": "stable"
+      },
+      "java": 21,
+      "name": "Mounts of Mayhem",
+      "paper": {
+        "build": 133,
+        "built": "2026-12-12",
+        "ended": "2026-06-15",
+        "share": 16.4,
+        "since": "2025-12-30",
+        "state": "stable"
+      },
+      "protocol": 774,
+      "released": "2025-12-09",
+      "resource": [
+        75,
+        0
+      ],
+      "server": {
+        "sha1": "64bb6d763bed0a9f1d632ec347938594144943ed",
+        "size": 56327581,
+        "url": "https://piston-data.mojang.com/v1/objects/64bb6d763bed0a9f1d632ec347938594144943ed/server.jar"
+      },
+      "velocity": "3.4.0",
+      "world": "folders"
+    },
+    "1.21.4": {
+      "breaks": "",
+      "data": [
+        61,
+        0
+      ],
+      "data_version": 4189,
+      "folia": {
+        "build": 6,
+        "built": "2025-06-13",
+        "ended": "2025-07-17",
+        "since": "2024-12-15",
+        "state": "alpha"
+      },
+      "java": 21,
+      "name": "The Garden Awakens",
+      "paper": {
+        "build": 232,
+        "built": "2025-06-09",
+        "ended": "2025-07-17",
+        "share": 2.7,
+        "since": "2025-01-12",
+        "state": "stable"
+      },
+      "protocol": 769,
+      "released": "2024-12-03",
+      "resource": [
+        46,
+        0
+      ],
+      "server": {
+        "sha1": "4707d00eb834b446575d89a61a11b5d548d8c001",
+        "size": 56880250,
+        "url": "https://piston-data.mojang.com/v1/objects/4707d00eb834b446575d89a61a11b5d548d8c001/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.5": {
+      "breaks": "",
+      "data": [
+        71,
+        0
+      ],
+      "data_version": 4325,
+      "folia": {
+        "build": 12,
+        "built": "2025-06-13",
+        "ended": "2025-07-17",
+        "since": "2025-05-26",
+        "state": "alpha"
+      },
+      "java": 21,
+      "name": "Spring to Life",
+      "paper": {
+        "build": 114,
+        "built": "2025-06-18",
+        "ended": "2025-07-17",
+        "share": 0.4,
+        "since": "2025-04-12",
+        "state": "alpha"
+      },
+      "protocol": 770,
+      "released": "2025-03-25",
+      "resource": [
+        55,
+        0
+      ],
+      "server": {
+        "sha1": "e6ec2f64e6080b9b5d9b471b291c33cc7f509733",
+        "size": 57269758,
+        "url": "https://piston-data.mojang.com/v1/objects/e6ec2f64e6080b9b5d9b471b291c33cc7f509733/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.6": {
+      "breaks": "",
+      "data": [
+        80,
+        0
+      ],
+      "data_version": 4435,
+      "folia": {
+        "build": 6,
+        "built": "2025-06-29",
+        "ended": "2025-07-17",
+        "since": "2025-06-28",
+        "state": "stable"
+      },
+      "java": 21,
+      "name": "Chase the Skies",
+      "paper": {
+        "build": 48,
+        "built": "2025-06-30",
+        "ended": "2025-07-17",
+        "share": 0.3,
+        "since": "2025-06-25",
+        "state": "stable"
+      },
+      "protocol": 771,
+      "released": "2025-06-17",
+      "resource": [
+        63,
+        0
+      ],
+      "server": {
+        "sha1": "6e64dcabba3c01a7271b4fa6bd898483b794c59b",
+        "size": 57554576,
+        "url": "https://piston-data.mojang.com/v1/objects/6e64dcabba3c01a7271b4fa6bd898483b794c59b/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.7": {
+      "breaks": "",
+      "data": [
+        81,
+        0
+      ],
+      "data_version": 4438,
+      "folia": {
+        "state": "none"
+      },
+      "java": 21,
+      "name": "",
+      "paper": {
+        "build": 32,
+        "built": "2025-07-16",
+        "ended": "2025-07-17",
+        "share": 0.2,
+        "since": "2025-06-30",
+        "state": "stable"
+      },
+      "protocol": 772,
+      "released": "2025-06-30",
+      "resource": [
+        64,
+        0
+      ],
+      "server": {
+        "sha1": "05e4b48fbc01f0385adb74bcff9751d34552486c",
+        "size": 57556704,
+        "url": "https://piston-data.mojang.com/v1/objects/05e4b48fbc01f0385adb74bcff9751d34552486c/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.8": {
+      "breaks": "",
+      "data": [
+        81,
+        0
+      ],
+      "data_version": 4440,
+      "folia": {
+        "build": 6,
+        "built": "2025-09-30",
+        "ended": "2025-12-31",
+        "since": "2025-08-10",
+        "state": "stable"
+      },
+      "java": 21,
+      "name": "",
+      "paper": {
+        "build": 60,
+        "built": "2025-09-06",
+        "ended": "2025-11-14",
+        "share": 1.7,
+        "since": "2025-07-17",
+        "state": "stable"
+      },
+      "protocol": 772,
+      "released": "2025-07-17",
+      "resource": [
+        64,
+        0
+      ],
+      "server": {
+        "sha1": "6bce4ef400e4efaa63a13d5e6f6b500be969ef81",
+        "size": 57555044,
+        "url": "https://piston-data.mojang.com/v1/objects/6bce4ef400e4efaa63a13d5e6f6b500be969ef81/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "1.21.9": {
+      "breaks": "",
+      "data": [
+        88,
+        0
+      ],
+      "data_version": 4554,
+      "folia": {
+        "state": "none"
+      },
+      "java": 21,
+      "name": "The Copper Age",
+      "paper": {
+        "build": 59,
+        "built": "2025-10-07",
+        "ended": "2025-10-07",
+        "share": 0.2,
+        "since": "2025-09-30",
+        "state": "alpha"
+      },
+      "protocol": 773,
+      "released": "2025-09-30",
+      "resource": [
+        69,
+        0
+      ],
+      "server": {
+        "sha1": "11e54c2081420a4d49db3007e66c80a22579ff2a",
+        "size": 58638725,
+        "url": "https://piston-data.mojang.com/v1/objects/11e54c2081420a4d49db3007e66c80a22579ff2a/server.jar"
+      },
+      "velocity": null,
+      "world": "folders"
+    },
+    "26.1": {
+      "breaks": "Worlds move into new folders and cannot go back; Java 25; plugins that use the inside of the server need a new version; time belongs to clocks; signs and banners without a direction face the other way.",
+      "data": [
+        101,
+        1
+      ],
+      "data_version": 4786,
+      "folia": {
+        "state": "none"
+      },
+      "java": 25,
+      "name": "Tiny Takeover",
+      "paper": {
+        "share": 0,
+        "state": "none"
+      },
+      "protocol": 775,
+      "released": "2026-03-24",
+      "resource": [
+        84,
+        0
+      ],
+      "server": {
+        "sha1": "3872a7f07a1a595e651aef8b058dfc2bb3772f46",
+        "size": 60417588,
+        "url": "https://piston-data.mojang.com/v1/objects/3872a7f07a1a595e651aef8b058dfc2bb3772f46/server.jar"
+      },
+      "velocity": "3.5.1",
+      "world": "dimensions"
+    },
+    "26.1.1": {
+      "breaks": "",
+      "data": [
+        101,
+        1
+      ],
+      "data_version": 4788,
+      "folia": {
+        "state": "none"
+      },
+      "java": 25,
+      "name": "",
+      "paper": {
+        "build": 29,
+        "built": "2026-04-06",
+        "ended": "2026-04-11",
+        "share": 0.2,
+        "since": "2026-04-03",
+        "state": "alpha"
+      },
+      "protocol": 775,
+      "released": "2026-04-01",
+      "resource": [
+        84,
+        0
+      ],
+      "server": {
+        "sha1": "49c8195703ad0ba4f0a4efbccfd85a4a8ca57431",
+        "size": 60417481,
+        "url": "https://piston-data.mojang.com/v1/objects/49c8195703ad0ba4f0a4efbccfd85a4a8ca57431/server.jar"
+      },
+      "velocity": "3.5.1",
+      "world": "dimensions"
+    },
+    "26.1.2": {
+      "breaks": "",
+      "data": [
+        101,
+        1
+      ],
+      "data_version": 4790,
+      "folia": {
+        "build": 8,
+        "built": "2026-05-06",
+        "ended": "2026-10-14",
+        "since": "2026-05-06",
+        "state": "stable"
+      },
+      "java": 25,
+      "name": "",
+      "paper": {
+        "build": 74,
+        "built": "2026-07-06",
+        "ended": "2026-07-26",
+        "share": 5.0,
+        "since": "2026-05-01",
+        "state": "stable"
+      },
+      "protocol": 775,
+      "released": "2026-04-09",
+      "resource": [
+        84,
+        0
+      ],
+      "server": {
+        "sha1": "97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51",
+        "size": 60417480,
+        "url": "https://piston-data.mojang.com/v1/objects/97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51/server.jar"
+      },
+      "velocity": "3.5.1",
+      "world": "dimensions"
+    },
+    "26.2": {
+      "breaks": "Conditions on entities have another form: old data packs load, but their triggers stay silent. Beds and signs are ordinary block models.",
+      "data": [
+        107,
+        1
+      ],
+      "data_version": 4903,
+      "folia": {
+        "build": 7,
+        "built": "2026-08-25",
+        "ended": "2026-11-15",
+        "since": "2026-07-28",
+        "state": "beta"
+      },
+      "java": 25,
+      "name": "Chaos Cubed",
+      "paper": {
+        "build": 135,
+        "built": "2026-10-25",
+        "ended": "2026-11-03",
+        "share": 13.3,
+        "since": "2026-07-26",
+        "state": "stable"
+      },
+      "protocol": 776,
+      "released": "2026-06-16",
+      "resource": [
+        88,
+        0
+      ],
+      "server": {
+        "sha1": "823e2250d24b3ddac457a60c92a6a941943fcd6a",
+        "size": 60894273,
+        "url": "https://piston-data.mojang.com/v1/objects/823e2250d24b3ddac457a60c92a6a941943fcd6a/server.jar"
+      },
+      "velocity": "3.5.1",
+      "world": "dimensions"
+    },
+    "26.3": {
+      "breaks": "The server does not start with old data packs; a resource pack with old shaders switches off every pack of the player; the whitelist is on by default; signs no longer run commands by themselves.",
+      "data": [
+        121,
+        0
+      ],
+      "data_version": 5023,
+      "folia": {
+        "build": 31,
+        "built": "2026-12-12",
+        "ended": null,
+        "since": "2026-11-15",
+        "state": "stable"
+      },
+      "java": 25,
+      "name": "Wilderness Bound",
+      "paper": {
+        "build": 277,
+        "built": "2026-12-12",
+        "ended": null,
+        "share": 42.8,
+        "since": "2026-10-11",
+        "state": "stable"
+      },
+      "protocol": 777,
+      "released": "2026-09-15",
+      "resource": [
+        97,
+        1
+      ],
+      "server": {
+        "sha1": "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
+        "size": 62294556,
+        "url": "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar"
+      },
+      "velocity": "4.2.0",
+      "world": "dimensions"
+    },
+    "26.4": {
+      "breaks": "Paper merged bukkit.yml and spigot.yml into its own files; a sound that is left out is silence; new login, so old proxies and bots do not get in.",
+      "data": [
+        129,
+        0
+      ],
+      "data_version": 5136,
+      "folia": {
+        "state": "none"
+      },
+      "java": 25,
+      "name": "Deep Freeze",
+      "paper": {
+        "build": 71,
+        "built": "2026-12-16",
+        "ended": "2026-12-17",
+        "share": 4.3,
+        "since": "2026-12-08",
+        "state": "alpha"
+      },
+      "protocol": 778,
+      "released": "2026-12-08",
+      "resource": [
+        104,
+        0
+      ],
+      "server": {
+        "sha1": "61082a6d523bb729ae1e775a0c3c74bdee576c27",
+        "size": 64185881,
+        "url": "https://piston-data.mojang.com/v1/objects/61082a6d523bb729ae1e775a0c3c74bdee576c27/server.jar"
+      },
+      "velocity": "4.4.0",
+      "world": "dimensions"
+    },
+    "26.4.1": {
+      "breaks": "Another protocol number than 26.4: players of the two versions cannot meet without ViaVersion.",
+      "data": [
+        129,
+        0
+      ],
+      "data_version": 5141,
+      "folia": {
+        "state": "none"
+      },
+      "java": 25,
+      "name": "",
+      "paper": {
+        "build": 83,
+        "built": "2026-12-22",
+        "ended": null,
+        "share": 4.4,
+        "since": "2026-12-17",
+        "state": "alpha"
+      },
+      "protocol": 779,
+      "released": "2026-12-17",
+      "resource": [
+        104,
+        0
+      ],
+      "server": {
+        "sha1": "20079a472e74225dc17f924ae69eb7710b372f58",
+        "size": 64187408,
+        "url": "https://piston-data.mojang.com/v1/objects/20079a472e74225dc17f924ae69eb7710b372f58/server.jar"
+      },
+      "velocity": "4.4.1",
+      "world": "dimensions"
+    }
+  },
+  "schema_version": 1,
+  "sources": {
+    "breaks": "https://github.com/misode/technical-changes and the change logs on minecraft.net, checked against the official servers",
+    "geyser": "https://geysermc.org/wiki/geyser/supported-versions/",
+    "numbers": "version.json inside each official client, addresses from https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+    "paper and folia": "https://fill.papermc.io/v3/projects/paper",
+    "share": "https://bstats.org/plugin/bukkit/Paper/580, percent of all Paper servers",
+    "velocity": "ProtocolVersion.java in the source of each Velocity release, https://github.com/PaperMC/Velocity"
+  },
+  "velocity": {
+    "java": 25,
+    "read_at": "2026-12-23",
+    "version": "4.4.1"
+  },
+  "worlds": {
+    "dimensions": {
+      "overworld": "dimensions/minecraft/overworld/region",
+      "own": "dimensions/NAMESPACE/NAME/region",
+      "paper": "Paper uses the same folders; world_nether and world_the_end are gone.",
+      "players": "players/data",
+      "the_end": "dimensions/minecraft/the_end/region",
+      "the_nether": "dimensions/minecraft/the_nether/region"
+    },
+    "folders": {
+      "overworld": "region",
+      "own": "dimensions/NAMESPACE/NAME/region",
+      "paper": "Paper keeps the Nether in world_nether, the End in world_the_end and own worlds in world_NAMESPACE_NAME beside the folder world.",
+      "players": "playerdata",
+      "the_end": "DIM1/region",
+      "the_nether": "DIM-1/region"
+    }
+  }
+}

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.salyys1.seasons.common.Season;
-import io.github.salyys1.seasons.common.text.Messages;
+import io.github.salyys1.seasons.common.text.MessageManager;
 import io.github.salyys1.seasons.seasonblades.skill.SkillCaster;
 import io.github.salyys1.seasons.seasonblades.skill.SkillSpec;
 import java.io.InputStreamReader;
@@ -68,8 +68,8 @@ class ShippedFilesTest {
 
     @Test
     void bothLanguagesHaveTheSameTexts() {
-        Map<String, String> english = Messages.flatten(yaml("lang/en.yml"));
-        Map<String, String> vietnamese = Messages.flatten(yaml("lang/vi.yml"));
+        Map<String, String> english = MessageManager.flatten(yaml("lang/en.yml"));
+        Map<String, String> vietnamese = MessageManager.flatten(yaml("lang/vi.yml"));
         assertEquals(english.keySet(), vietnamese.keySet());
         for (Map<String, String> texts : List.of(english, vietnamese)) {
             texts.values().forEach(text -> assertDoesNotThrow(() -> MiniMessage.miniMessage().deserialize(text)));
@@ -78,7 +78,7 @@ class ShippedFilesTest {
 
     @Test
     void everythingInTheConfigHasAName() throws Exception {
-        Map<String, String> texts = Messages.flatten(yaml("lang/en.yml"));
+        Map<String, String> texts = MessageManager.flatten(yaml("lang/en.yml"));
         BladesConfig config = read(yaml("classes.yml"));
         SkillCaster.SKILLS.keySet().forEach(id -> assertTrue(texts.containsKey("skill." + id + ".name"), id));
         config.mobs().keySet().forEach(id -> assertTrue(texts.containsKey("mob." + id), id));

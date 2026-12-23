@@ -1,6 +1,6 @@
 ---
 name: mc-bot
-description: "Run headless Minecraft Java players against your own test server: scripted scenarios for one or many bots (join, login prompts, walk, formations, chat, commands, menus, containers, rejoin), assertions on chat, inventory, position and server replies, join and load tests, JSON or HTML reports, and a real test client that an assistant can look through and click with, for pictures of menus, packs and maps. Vietnamese: cho 30 bot vào thử, test tải, vào game chụp hình thử. Use whenever automated players, bot tests, gameplay checks, in-game screenshots or load tests are requested. Also load it when somebody asks for fake online players or AFK bots on a public server: it says why not and what to do instead. Discord bots belong to mc-build."
+description: "Test players for Minecraft: cho 30 bot vào thử, test tải, vào game chụp hình. Bots that join, walk, chat, click and trade on your own server, load tests, reports, and a real client for screenshots. Fake players on a public server: it says why not. Discord bots: mc-build."
 ---
 
 # Headless Minecraft Bots

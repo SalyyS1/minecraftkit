@@ -71,6 +71,71 @@ class McProtoClientTests(unittest.TestCase):
         self.assertEqual(res["compression_threshold"], 16)
         self.assertEqual(saw_ack, [0x03])
 
+    def test_compression_of_26_4_counts_after_the_answer(self) -> None:
+        """Both probes: the announced limit is used only after login_acknowledged, which itself still goes out in the old form."""
+        def evening(srv: socket.socket, seen: list) -> None:
+            with srv, srv.accept()[0] as conn:
+                conn.settimeout(3)
+                mc_proto_client.read_packet(conn)
+                mc_proto_client.read_packet(conn)
+                conn.sendall(mc_proto_client.frame_packet(0x03, mc_proto_client.encode_varint(16)))
+                conn.sendall(mc_proto_client.frame_packet(0x02, bytes(16) + mc_proto_client.encode_mc_string("Bob") + b"\0" + bytes(16) + b"\x02"))
+                seen.append(mc_proto_client.read_packet(conn))
+                if len(seen) == 2:                                  # the first caller only looks at the login
+                    conn.sendall(mc_proto_client.frame_packet(0x0F, b"\0", compression_threshold=16))
+                    seen.append(mc_proto_client.read_packet(conn, compression_threshold=16))
+                    conn.sendall(mc_proto_client.frame_packet(0x03, b"", compression_threshold=16))
+                    seen.append(mc_proto_client.read_packet(conn, compression_threshold=16))
+                    seen.append(mc_proto_client.read_packet(conn, compression_threshold=16))
+                    conn.sendall(mc_proto_client.frame_packet(0x7D, b"\x08\x00\x05hello\x00", compression_threshold=16))
+
+        seen: list = []
+        for probe, more in ((mc_proto_client.probe_offline_login_handshake, {}), (mc_proto_client.run_offline_play_probe, {"commands": ["/list"]})):
+            srv = socket.create_server(("127.0.0.1", 0))
+            thread = threading.Thread(target=evening, args=(srv, seen), daemon=True)
+            port = srv.getsockname()[1]
+            thread.start()
+            res = probe("127.0.0.1", port, username="Bob", protocol_version=779, timeout_seconds=3.0, **more)
+            thread.join(timeout=3.0)
+            self.assertTrue(res["ok"], res)
+            self.assertEqual(res["compression_threshold"], 16)
+        self.assertEqual(seen, [(0x03, b""), (0x03, b""), (0x07, b"\0"), (0x03, b""), (0x07, b"\x04list")])
+        self.assertEqual(res["chat_messages"], ["hello"])
+
+    def test_a_server_of_another_version_is_asked_again(self) -> None:
+        """Vanilla names its version in a component, Paper in its own sentence. The second try speaks that one."""
+        self.assertEqual(mc_proto_client.protocol_asked_for("Incompatible client! Please use 26.4.1"), 779)
+        self.assertEqual(mc_proto_client.protocol_asked_for('{"translate":"multiplayer.disconnect.incompatible","with":["26.3"]}'), 777)
+        self.assertIsNone(mc_proto_client.protocol_asked_for("You are banned since 26.3"))
+        self.assertIsNone(mc_proto_client.protocol_asked_for("Outdated server! I'm still on 1.8.9"))
+        spoken = []
+
+        def refuse(srv: socket.socket) -> None:
+            with srv:
+                for _ in range(2):
+                    with srv.accept()[0] as conn:
+                        spoken.append(mc_proto_client.decode_varint(mc_proto_client.read_packet(conn)[1])[0])
+                        mc_proto_client.read_packet(conn)
+                        conn.sendall(mc_proto_client.frame_packet(0, mc_proto_client.encode_mc_string("Incompatible client! Please use 26.3")))
+        for probe in (mc_proto_client.probe_offline_login_handshake, mc_proto_client.run_offline_play_probe):
+            srv = socket.create_server(("127.0.0.1", 0))
+            port = srv.getsockname()[1]
+            thread = threading.Thread(target=refuse, args=(srv,), daemon=True)
+            thread.start()
+            res = probe("127.0.0.1", port, username="Bob", timeout_seconds=3.0)
+            thread.join(timeout=3.0)
+            self.assertFalse(res["ok"], "refused twice is refused")
+        self.assertEqual(spoken, [774, 777, 774, 777])
+
+    def test_the_numbers_are_those_of_the_reports(self) -> None:
+        for version in mc_proto_client.versions():
+            lists = mc_proto_client.packets(version)
+            play, protocol = lists["play"], lists["protocol"]
+            into = {name: number for number, name in play["in"].items()}
+            self.assertEqual(mc_proto_client.play_packet_ids(protocol), (play["out"]["chat_command"], play["out"]["keep_alive"], into["keep_alive"], into["system_chat"]), version)
+            self.assertEqual(lists["configuration"]["in"][mc_proto_client.known_packs_id(protocol)], "select_known_packs", version)
+            self.assertEqual("options_applied" in lists["login"]["out"], protocol >= mc_proto_client.OPTIONS_LOGIN, version)
+
     def test_mcp_export_stage_yaml_redacts_secrets(self) -> None:
         import json
         from mcp_server import MinecraftKitMcpServer

@@ -3,7 +3,7 @@
 Funny first, frightening second: goose step, clacking jaw, a sack that grins. Then the hat pops off and the winter
 spirit that lives in the wood looks out: antlers of ice, icicles for a beard, blue fire in every crack.
 """
-from bossa_craft import CLEAR, HERE, Boss, blob, both, cos, h, hit, math, mc_speed, pi, pick, ramp, show, sin, skill, sway, timeline, write_json
+from bossa_craft import CLEAR, HERE, Boss, arrange, blob, both, cos, finish, h, hit, math, mc_speed, pi, pick, ramp, show, sin, skill, sway, timeline, write_json
 
 RED = ramp("4a0c18", "7c1424", "b0202c", "d63a36", "ee6e50")
 BLUE = ramp("12183a", "1c2a5c", "2c4488", "4a6cb4", "7f9fd8")
@@ -256,7 +256,7 @@ m.cube("hat", "drum", (-12, 119, -11), (12, 145, 11), drum)
 m.cube("hat", "crown", (-15.5, 118, -14.5), (15.5, 132, 14.5), spikes)
 m.cube("hat", "crown_in", (15.4, 118, 14.4), (-15.4, 132, -14.4), spikes)
 m.cube("hat", "plume", (0, 143, -10), (0, 166, 12), lambda f, p, u, v, w, hh: CLEAR if abs((p[2] - 1 - (166 - p[1] - 23) * -0.25) / 9) > (0.35 + 0.65 * sin(pi * min(1, (v + 3) / hh))) * (0.75 + 0.25 * ((v // 2) % 2)) else pick(RED, 1.4 + 2.6 * (1 - v / hh) + (0.8 if abs(p[2] - 1) < 1 else 0)))
-m.only[1] += ["hat", "beard"]
+m.armour += ["hat", "beard"]
 
 # ------------------------------------------------------------------ arms
 for s, g in (("r", 1), ("l", -1)):
@@ -412,7 +412,6 @@ def grin(f, p, u, v, w, hh):
 m.cube("blaze_grin", "grin", (-43, 2, -15.3), (-9, 27, -15.3), grin, glow=True)
 grow("blaze_blade", (CX + 26, 84, 0), "cane_rod")
 m.cube("blaze_blade", "ice_blade", (CX + 10, 60, 0.2), (CX + 56, 106, 0.2), lambda f, p, u, v, w, hh: (lambda x, y: CLEAR if math.hypot(x + 10, y) > 25 - 3 * ((v // 3) % 2) or math.hypot(x + 18, y) < 22 else pick(ICE, 1.4 + 0.35 * (math.hypot(x + 18, y) - 22) + ((u + v) % 7 < 2)))(p[0] - CX - 33, p[1] - 83), glow=True)
-m.only[2] += BLAZES
 
 # ------------------------------------------------------------------ effects
 
@@ -601,13 +600,12 @@ CALM = both({k: ZERO for k in ("body@", "body", "chest", "h_head", "jaw", "hat",
 UPRIGHT = (0, 0, 0, 0)
 
 
-def act(name, length, poses, extra=None, feet=None, phases=(1, 2), power=0.5, cane=None, tick=None, start=None):
+def act(name, length, poses, extra=None, feet=None, phase=1, power=0.5, cane=None, tick=None):
+    """One clip for both forms. phase=2: only the winter spirit has it."""
     base = {**CALM}
     keys = timeline((0, "io", base), *[(t, e, both(q)) for t, e, q in poses], (length, "io", base))
     keys.update(extra or {})
-    for ph in phases:
-        m.clip(name + ("2" if ph == 2 and len(phases) == 2 else ""), length, "once", keys, alive(length, ph, power, tick=tick), feet, phase=ph,
-               world={"cane": cane} if cane else None)
+    m.clip(name, length, "once", keys, alive(length, phase, power, tick=tick), feet, phase=phase, world={"cane": cane} if cane else None)
 
 
 # ---- loops
@@ -615,7 +613,7 @@ look = [(0, ZERO), (0.9, ZERO), (1.02, (0, 24, 5), "back"), (1.9, (0, 24, 5)), (
 thump = [(0, ZERO), (2.5, ZERO), (2.72, (0, 9, 0), "out"), (2.84, ZERO, "hit"), (4, ZERO)]
 m.clip("idle", 4.0, "loop", {"h_head": look, "jaw": clack(1.3, 1.5, 3.3), "cane_rod@": thump, "forearm_r": [(0, ZERO), (2.5, ZERO), (2.72, (7, 0, 0), "out"), (2.84, ZERO, "hit"), (4, ZERO)]}, alive(4.0, 1, 1, True))
 crook = [(0, (0, 0, 26)), (1.1, (0, 6, 30)), (1.2, (0, -8, -24), "back"), (2.2, (0, -4, -28)), (2.3, (0, 0, 26), "back"), (3.2, (0, 0, 26))]
-m.clip("idle2", 3.2, "loop", {"h_head": crook, "body@": [(0, (0, -4, 0))], "body": [(0, (-6, 0, 0))], "chest": [(0, (-9, 0, 0))], "jaw": [(0, (-22, 0, 0)), (1.1, (-26, 0, 0)), (1.2, (-6, 0, 0), "hit"), (1.35, (-24, 0, 0), "out"), (2.2, (-20, 0, 0)), (2.3, (-4, 0, 0), "hit"), (2.45, (-22, 0, 0), "out"), (3.2, (-22, 0, 0))],
+m.clip("idle_frost", 3.2, "loop", {"h_head": crook, "body@": [(0, (0, -4, 0))], "body": [(0, (-6, 0, 0))], "chest": [(0, (-9, 0, 0))], "jaw": [(0, (-22, 0, 0)), (1.1, (-26, 0, 0)), (1.2, (-6, 0, 0), "hit"), (1.35, (-24, 0, 0), "out"), (2.2, (-20, 0, 0)), (2.3, (-4, 0, 0), "hit"), (2.45, (-22, 0, 0), "out"), (3.2, (-22, 0, 0))],
                               "arm_l": [(0, (22, 0, -14))], "forearm_l": [(0, (22, 0, 0))], "arm_r": [(0, (8, 0, 10))]}, alive(3.2, 2, 1.8, True, 24), phase=2)
 
 WALK, REACH, STAND = 1.36, 14, 0.56
@@ -635,21 +633,18 @@ def goose(phase):
     return path
 
 
-def march(ph):
+def march():
     c = lambda t, d=0.0, n=1: cos(2 * pi * (n * t / WALK - d))  # noqa: E731
     w = {"body@": lambda t: (1.6 * c(t, 0.28), -1.4 - 1.5 * c(t, 0.06, 2), 0), "body": lambda t: (4, 5 * c(t), 4 * c(t, 0.28)), "chest": lambda t: (5, -11 * c(t, 0.03), -6 * c(t, 0.3)), "h_head": lambda t: (-3 + 2 * c(t, 0.2, 2), 6 * c(t), 5 * c(t, 0.36)),
          "arm_l": lambda t: (20 * c(t, 0.03), 0, -12), "arm_r": lambda t: (-9 * c(t, 0.03), 0, 0), "cane_rod@": lambda t: (0, 5 + 6 * c(t, 0.62), 0), "jaw": lambda t: (-7 * max(0, c(t, 0.3, 2)), 0, 0), "hat": lambda t: (3 * c(t, 0.25, 2), 0, 4 * c(t, 0.4)), "key": ticks(WALK, 6, 60)}
-    if ph == 2:
-        w.update({b + "%": (lambda t, j=j: (0.02 * sin(2 * pi * (2 * t / WALK + 0.29 * j)),) * 3) for j, b in enumerate(BLAZES)})
     return w
 
 
-for ph in (1, 2):
-    m.clip("walk" + "2" * (ph - 1), WALK, "loop", {}, march(ph), {"right": goose(0), "left": goose(0.5)}, phase=ph, springs=0.7)
+m.clip("walk", WALK, "loop", {}, march(), {"right": goose(0), "left": goose(0.5)}, springs=0.7)
 
 # ---- nut crack: the jaw is wound open, a hop forward, two bites
 row = lambda t0: [(0, ZERO), (0.75, (0.4, 0.4, 0.4), "hold"), (1.0, (1.1, 1.1, 1.1), "out"), (1.55, (1.1, 1.1, 1.1)), (1.78, ZERO, "in")]  # noqa: E731
-act("skill_bite", 2.7, [
+act("bite", 2.7, [
     (0.35, "io", {"body@": (0, -4, 4), "chest": (8, 0, 0), "h_head": (4, 0, 0), "jaw": (-14, 0, 0)}), (0.5, "snap", {"jaw": (-26, 0, 0), "h_head": (8, 0, 0)}), (0.7, "snap", {"jaw": (-40, 0, 0), "h_head": (13, 0, 0), "chest": (13, 0, 0)}),
     (0.95, "io", {"body@": (0, -9, 9), "body": (6, 0, 0), "chest": (17, 0, 0), "h_head": (18, 0, 0), "jaw": (-46, 0, 0), "arm_{}": (-24, 0, 22), "hat": (10, 0, 0)}),
     (1.14, "hit", {"body@": (0, -2, -6), "body": (-14, 0, 0), "chest": (-20, 0, 0), "h_head": (-6, 0, 0), "jaw": (-44, 0, 0), "arm_{}": (-46, 0, 14), "hat": (-10, 0, 0)}),
@@ -662,7 +657,7 @@ act("skill_bite", 2.7, [
     cane=[(0, UPRIGHT), (0.95, (6, 0, -8, 1)), (1.2, (-14, 0, -20, 1), "in"), (1.9, (-10, 0, -16, 1)), (2.5, UPRIGHT)])
 
 # ---- candy scythe: the cane slides out to full length and mows
-act("skill_scythe", 2.5, [
+act("cane_swing", 2.5, [
     (0.7, "io", {"body@": (4, -7, 3), "body": (0, -22, 0), "chest": (2, -40, -4), "h_head": (0, 46, 0), "arm_r": (34, 0, 48), "forearm_r": (-44, 0, 0), "arm_l": (-6, 0, -14), "cane_rod@": (0, 42, 0), "jaw": (-10, 0, 0)}),
     (0.95, "io", {"body@": (5, -9, 4), "chest": (3, -46, -4), "arm_r": (36, 0, 54)}),
     (1.2, "in", {"body@": (-3, -8, -6), "body": (-6, 18, 0), "chest": (-10, 44, 4), "h_head": (4, -34, 0), "arm_r": (66, 0, 8), "forearm_r": (-50, 0, 0), "arm_l": (-24, 0, -34), "cane_rod@": (0, 44, 0), "jaw": (-30, 0, 0)}),
@@ -683,7 +678,7 @@ for j, (b, c, (x, zz, t1)) in enumerate(zip(GIFTS, BURSTS, LAND)):
     fly[c + "@"] = [(0, (x, 4, zz - 12))]
     fly[c + "%"] = [(0, ZERO), (t1 + 0.53, (0.8,) * 3, "hold"), (t1 + 0.68, (2.7,) * 3, "out"), (t1 + 0.85, (3.1, 3.1, 3.1), "lin"), (t1 + 0.95, ZERO, "in")]
     fly[c] = [(0, (0, -10 + 20 * j, 0)), (3.4, (0, -10 + 20 * j, 70))]
-act("skill_presents", 3.4, [
+act("gift_throw", 3.4, [
     (0.55, "io", {"body@": (-3, -8, 3), "body": (0, 14, 0), "chest": (-6, 24, 4), "h_head": (4, -26, 0), "arm_l": (-46, 0, -20), "forearm_l": (20, 0, 0), "jaw": (-8, 0, 0)}),
     (0.98, "io", {"body@": (0, 0, 7), "body": (6, 0, 0), "chest": (18, 10, 0), "h_head": (6, -4, 0), "arm_l": (168, 0, 22), "forearm_l": (34, 0, 0), "jaw": (-24, 0, 0)}),
     (1.16, "hit", {"body@": (0, -7, -7), "body": (-10, -8, 0), "chest": (-22, -16, 0), "h_head": (10, 14, 0), "arm_l": (92, 0, 22), "forearm_l": (6, 0, 0), "jaw": (-36, 0, 0)}),
@@ -704,7 +699,7 @@ def rings(*waves):
 
 
 toll = [(0, ZERO), (1.18, ZERO)] + [(1.18 + 0.32 * k, ((-1) ** k * 26 * 0.8 ** k, 0, (-1) ** k * 7 * 0.8 ** k)) for k in range(1, 6)] + [(3.4, ZERO)]
-act("skill_bell", 3.4, [
+act("bell_ring", 3.4, [
     (0.65, "io", {"body@": (3, -8, 4), "chest": (-6, -24, 0), "h_head": (20, 20, 0), "arm_r": (10, 0, 40), "forearm_r": (-30, 0, 0), "arm_l": (-10, 0, -20)}),
     (0.98, "io", {"body@": (3, -10, 5), "chest": (4, -34, 0), "h_head": (24, 26, 0), "arm_r": (30, 0, 52), "forearm_r": (-34, 0, 0), "cane_rod@": (0, 26, 0)}),
     (1.18, "hit", {"body@": (0, 5, -2), "body": (6, 0, 0), "chest": (12, 22, 0), "h_head": (22, -10, 0), "arm_r": (138, 0, 6), "forearm_r": (-30, 0, 0), "cane_rod@": (0, 30, 0), "jaw": (-34, 0, 0)}),
@@ -726,19 +721,19 @@ def spikes(*ups):
 
 
 # ---- second phase: ice lane
-act("skill_icicles", 3.0, [
+act("ice_spikes", 3.0, [
     (0.85, "io", {"body@": (0, 2, 6), "body": (4, 0, 0), "chest": (18, 0, 0), "h_head": (14, 0, 0), "arm_r": (112, 0, -6), "forearm_r": (-16, 0, 0), "arm_l": (96, 0, 30), "forearm_l": (30, 0, 0), "cane_rod@": (0, 16, 0), "jaw": (-30, 0, 0)}),
     (1.05, "io", {"body@": (0, 4, 8), "chest": (22, 0, 0), "arm_r": (120, 0, -6)}),
     (1.2, "hit", {"body@": (0, -12, -8), "body": (-10, 0, 0), "chest": (-26, 0, 0), "h_head": (4, 0, 0), "arm_r": (56, 0, -8), "forearm_r": (-36, 0, 0), "arm_l": (40, 0, 20), "forearm_l": (10, 0, 0), "cane_rod@": ZERO, "jaw": (-44, 0, 0)}),
     (1.9, "io", {"body@": (0, -11, -7), "chest": (-23, 0, 0), "arm_r": (54, 0, -8), "jaw": (-34, 0, 0)})],
-    {**spikes((1.24, 2.2, 6, -82, 10, 1.0), (1.38, 2.3, -8, -128, 200, 1.35), (1.52, 2.4, 10, -180, 40, 1.7), (1.66, 2.5, -4, -244, 170, 2.2)), **rings((1.2, 1.6, 60))}, phases=(2,),
+    {**spikes((1.24, 2.2, 6, -82, 10, 1.0), (1.38, 2.3, -8, -128, 200, 1.35), (1.52, 2.4, 10, -180, 40, 1.7), (1.66, 2.5, -4, -244, 170, 2.2)), **rings((1.2, 1.6, 60))}, phase=2,
     cane=[(0, UPRIGHT), (0.85, (-6, 0, 0, 1)), (1.2, (4, 0, 0, 1), "hit"), (1.9, (4, 0, 0, 1)), (2.6, UPRIGHT)])
 
 # ---- second phase: runaway key, the king becomes a spinning top and gets dizzy
 SPIN = {"body@": (0, 2, 0), "body": ZERO, "chest": (4, 0, 0), "h_head": (8, 0, 0), "arm_r": (6, 0, 74), "forearm_r": (-62, 0, 0), "arm_l": (6, 0, -66), "forearm_l": (-10, 0, 0), "skirt_{}": (30, 0, 0), "cane_rod@": (0, 34, 0), "jaw": (-40, 0, 0)}
 drunk = [(3.15 + 0.22 * k, "io", {"chest": (6 * (-1) ** k * (1 - k / 5), 0, 13 * (-1) ** k * (1 - k / 5)), "h_head": (0, 0, -20 * (-1) ** k * (1 - k / 5)), "body@": (5 * (-1) ** k * (1 - k / 5), -4, 0)}) for k in range(5)]
 turned = [(0, ZERO), (0.6, ZERO), (1.0, (0, -50, 0), "io"), (1.5, (0, 330, 0), "in"), (2.6, (0, 1500, 0), "lin"), (3.05, (0, 1800, 0), "out"), (4.4, (0, 1800, 0))]
-act("skill_blizzard", 4.4, [
+act("spinning_top", 4.4, [
     (0.9, "io", {"body@": (0, -12, 0), "body": (0, -10, 0), "chest": (-10, -30, 0), "h_head": (-6, 20, 0), "arm_r": (30, 0, -10), "arm_l": (34, 0, 10), "jaw": ZERO}),
     (1.35, "out", SPIN), (2.7, "lin", SPIN), (3.05, "out", {"body@": (0, -5, 0), "arm_{}": (-6, 0, 18), "forearm_r": (-20, 0, 0), "forearm_l": ZERO, "cane_rod@": (0, 6, 0), "skirt_{}": ZERO, "jaw": (-16, 0, 0)}), *drunk],
     {"mover": turned, "mover@": [(0, ZERO), (1.1, ZERO), (1.4, (0, 7, 0), "out"), (2.6, (0, 7, 0)), (2.85, ZERO, "in"), (4.4, ZERO)],
@@ -746,19 +741,19 @@ act("skill_blizzard", 4.4, [
      **{b + "%": show(1.4 + 0.05 * j, 2.8, 0.2, 0.2, 0.9) for j, b in enumerate(SPIKES)},
      **{b + "@": [(0, ZERO)] + [(1.4 + 0.05 * k, (104 * cos(0.42 * k + pi / 2 * j), 34 + 14 * sin(0.3 * k + j), 104 * sin(0.42 * k + pi / 2 * j)), "lin" if k else "hold") for k in range(29)] for j, b in enumerate(SPIKES)},
      **{b: [(0, ZERO), (1.4, (40, 90 * j, 0)), (2.85, (400, 90 * j, 300), "lin")] for j, b in enumerate(SPIKES)},
-     **rings((1.4, 2.0, 160), (2.05, 2.7, 190))}, phases=(2,), tick=44)
+     **rings((1.4, 2.0, 160), (2.05, 2.7, 190))}, phase=2, tick=44)
 
 # ---- the spirit breaks out: the key jams, the hat pops, antlers grow
 rattle = [(0.7 + 0.08 * k, "lin", {"h_head": (3 * (-1) ** k, 5 * (-1) ** k, (4 + 0.7 * k) * (-1) ** k), "body@": (0.9 * (-1) ** k, -8 - 0.3 * k, 0), "chest": (-10 - 0.5 * k, 0, 2 * (-1) ** (k + 1)), "jaw": (-6 * (k % 2) - 0.6 * k, 0, 0), "hat": (0, 0, 5 * (-1) ** k), "arm_{}": (24 + (k % 2) * 3, 0, 4)}) for k in range(13)]
 out_ = {b + "%": [(0, ZERO), (1.86 + 0.05 * j, (0.1, 0.1, 0.1), "hold"), (2.2 + 0.05 * j, (1.12, 1.12, 1.12), "back"), (3.0, (1, 1, 1))] for j, b in enumerate(BLAZES)}
-act("phase2", 4.2, [
+act("spirit_out", 4.2, [
     (0.6, "io", {"body@": (0, -8, 0), "chest": (-10, 0, 0), "h_head": (-6, 0, 0), "arm_{}": (24, 0, 4)}), *rattle,
     (1.95, "snap", {"body@": (0, 5, 2), "body": (4, 0, 0), "chest": (22, 0, 0), "h_head": (20, 0, 0), "jaw": (-52, 0, 0), "arm_{}": (-20, 0, 62), "forearm_r": (-50, 0, 0), "forearm_l": (-8, 0, 0)}),
     *[(2.1 + 0.1 * k, "lin", {"h_head": (20 + 2 * (-1) ** k, 0, 3 * (-1) ** k), "jaw": (-50 + 4 * (-1) ** k, 0, 0)}) for k in range(11)],
     (3.2, "io", {"body@": (0, 2, 1), "chest": (16, 0, 0), "arm_{}": (-14, 0, 52), "forearm_r": (-40, 0, 0)}), (3.45, "io", {"h_head": (6, 0, 24), "jaw": (-34, 0, 0)}), (3.6, "hit", {"jaw": ZERO})],
     {"hat%": [(0, (1, 1, 1)), (1.8, (1.06, 0.86, 1.06), "io"), (1.92, (0.95, 1.2, 0.95), "out"), (2.7, (1, 1, 1)), (2.9, ZERO, "in")], "hat@": [(0, ZERO), (1.85, ZERO), (2.35, (18, 88, 30), "out"), (2.9, (40, 40, 78), "in")], "hat": [(0, ZERO), (1.85, ZERO), (2.9, (420, 80, 200), "lin")],
      "beard%": [(0, (1, 1, 1)), (1.85, (1, 1, 1)), (2.05, (1.3, 0.2, 1.3), "in"), (2.1, ZERO, "hold")], **out_, **rings((1.92, 2.8, 210)), "fx_storm1%": show(1.9, 3.0, 0.4, 0.3, (3, 1, 3), (5, 1, 5)), "fx_storm1": [(0, ZERO), (3.0, (0, 500, 0), "lin")]},
-    phases=(1,), power=0.2, tick=9, cane=[(0, UPRIGHT), (1.8, UPRIGHT), (1.98, (-10, 0, -34, 1), "snap"), (3.2, (-8, 0, -30, 1)), (3.9, UPRIGHT)])
+    power=0.2, tick=9, cane=[(0, UPRIGHT), (1.8, UPRIGHT), (1.98, (-10, 0, -34, 1), "snap"), (3.2, (-8, 0, -30, 1)), (3.9, UPRIGHT)])
 
 # ---- arrival: a toy falls out of the sky, stands there dead, then the key begins to click
 LIMP = {"body@": (0, -5, 0), "body": (-6, 0, 0), "chest": (-20, 0, 0), "h_head": (-26, 0, 8), "jaw": (-20, 0, 0), "arm_{}": (18, 0, -8), "hat": (-6, 0, 0)}
@@ -797,14 +792,88 @@ DATA = {
     "id": "boss_yule", "name": {"en": "Krakemund", "vi": "Krakemund"}, "title": {"en": "The Nutcracker King", "vi": "Vua Kẹp Hạt Dẻ"},
     "scale": SIZE, "hitbox": [2.4, 5.2], "health": 800, "speed": mc_speed(REACH, WALK * STAND, SIZE), "bar": "#D63A36", "phase2_at": 0.5,
     "skills": [
-        skill("skill_bite", "Nut Crack", "Cú Kẹp Vỡ Hạt", 2.7, 6, (0, 5), 1, [hit(1.2, "cone", 8, "none", "minecraft:crit", "minecraft:entity.evoker_fangs.attack", radius=5, angle=60, push=0.3), hit(1.5, "cone", 8, "none", "minecraft:crit", "minecraft:entity.evoker_fangs.attack", radius=5, angle=60, push=0.9, lift=0.3)]),
-        skill("skill_scythe", "Candy Scythe", "Lưỡi Hái Kẹo Gậy", 2.5, 7, (0, 5), 1, [hit(1.18, "cone", 9, "none", "minecraft:sweep_attack", "minecraft:entity.player.attack.sweep", radius=5.5, angle=160, push=1.2, lift=0.2)]),
-        skill("skill_presents", "Special Delivery", "Quà Tặng Bất Ngờ", 3.4, 10, (3, 10), 1, [hit(t, "cone", 6, "burn", "minecraft:firework", "minecraft:entity.firework_rocket.large_blast", radius=10, angle=70, push=0.7, lift=0.4) for t in (2.3, 2.6)]),
-        skill("skill_bell", "Midnight Bell", "Chuông Nửa Đêm", 3.4, 12, (0, 8), 1, [hit(t, "ring", 5, "slow", "minecraft:note", CHIME, radius=r, width=2.5, push=0.5, lift=0.2) for t, r in ((1.4, 4), (1.97, 5), (2.52, 6))]),
-        skill("skill_icicles", "Icicle Row", "Hàng Băng Nhọn", 3.0, 8, (3, 10), 2, [hit(1.28, "lane", 7, "freeze", SNOW, "minecraft:block.glass.break", length=5.5, width=2.4, push=0.2, lift=0.8), hit(1.6, "lane", 9, "freeze", SNOW, "minecraft:block.glass.break", length=10.5, width=3, push=0.2, lift=0.9)]),
-        skill("skill_blizzard", "Runaway Key", "Bão Tuyết Dây Cót", 4.4, 15, (0, 7), 2, [hit(t, "circle", 5, "freeze", SNOW, "minecraft:entity.player.hurt_freeze", radius=6, push=0.7, lift=0.2) for t in (1.5, 1.9, 2.3, 2.7)]),
+        skill("bite", "Nut Crack", "Cú Kẹp Vỡ Hạt", "bite", 6, (0, 5), 1, [hit(1.2, "cone", 8, "none", "minecraft:crit", "minecraft:entity.phantom.bite", radius=5, angle=60, push=0.3), hit(1.5, "cone", 8, "none", "minecraft:crit", "minecraft:entity.phantom.bite", radius=5, angle=60, push=0.9, lift=0.3)]),
+        skill("cane_swing", "Candy Scythe", "Lưỡi Hái Kẹo Gậy", "scythe", 7, (0, 5), 1, [hit(1.18, "cone", 9, "none", "minecraft:sweep_attack", "minecraft:entity.player.attack.sweep", radius=5.5, angle=160, push=1.2, lift=0.2)]),
+        skill("gift_throw", "Special Delivery", "Quà Tặng Bất Ngờ", "presents", 10, (3, 10), 1, [hit(t, "cone", 6, "burn", "minecraft:firework", "minecraft:entity.firework_rocket.large_blast", radius=10, angle=70, push=0.7, lift=0.4) for t in (2.3, 2.6)]),
+        skill("bell_ring", "Midnight Bell", "Chuông Nửa Đêm", "bell", 12, (0, 8), 1, [hit(t, "ring", 5, "slow", "minecraft:note", CHIME, radius=r, width=2.5, push=0.5, lift=0.2) for t, r in ((1.4, 4), (1.97, 5), (2.52, 6))]),
+        skill("ice_spikes", "Icicle Row", "Hàng Băng Nhọn", "icicles", 8, (3, 10), 2, [hit(1.28, "lane", 7, "freeze", SNOW, "minecraft:block.glass.break", length=5.5, width=2.4, push=0.2, lift=0.8), hit(1.6, "lane", 9, "freeze", SNOW, "minecraft:block.glass.break", length=10.5, width=3, push=0.2, lift=0.9)]),
+        skill("spinning_top", "Runaway Key", "Bão Tuyết Dây Cót", "blizzard", 15, (0, 7), 2, [hit(t, "circle", 5, "freeze", SNOW, "minecraft:entity.player.hurt_freeze", radius=6, push=0.7, lift=0.2) for t in (1.5, 1.9, 2.3, 2.7)], charge=("key", SNOW)),
     ]}
 
+# The tree as it stands in Blockbench. A toy: everything is turned from wood and sits on one stick, only the key, the jaw and
+# what he carries work by themselves. With ?: the winter spirit in him, which shows after the hat has popped off.
+TREE = """
+hitbox [64 138 104]
+king = mover
+  body
+    chest
+      key
+      frost_chest = blaze_breast ?
+      hi_head = h_head
+        jaw
+          beard
+          ice_beard = blaze_beard ?
+        hat
+        lefthair = hair_l
+        righthair = hair_r
+        ghost_eyes = blaze_eye_l + ~blaze_eye_r ?
+        ghost_fire = blaze_crown ?
+        frost_head = blaze_skull ?
+        leftantler = blaze_antler_l ?
+          leftantler2 = antler_l2
+        rightantler = blaze_antler_r ?
+          rightantler2 = antler_r2
+      rightarm = arm_r
+        frost_rightarm = blaze_sleeve_r ?
+        rightforearm = forearm_r + hand_r
+          cane
+            stick = cane_rod
+              cane_bell
+              ice_blade = blaze_blade ?
+      leftarm = arm_l
+        frost_leftarm = blaze_sleeve_l ?
+        leftforearm = forearm_l + hand_l
+          sack
+            sack_grin = blaze_grin ?
+    rightskirt = skirt_r
+    leftskirt = skirt_l
+    rightcoattail = tail_r
+    leftcoattail = tail_l
+    leftleg = leg_l
+      leftshin = shin_l
+        leftboot = foot_l
+        frost_leftshin = blaze_boot_l ?
+    rightleg = leg_r
+      rightshin = shin_r
+        rightboot = foot_r
+        frost_rightshin = blaze_boot_r ?
+vfx
+  ring = fx_ring
+  slash = fx_slash
+  snowstorm = fx_storm1
+  snowstorm2 = fx_storm2
+  icicle = fx_spike1
+  icicle2 = fx_spike2
+  icicle3 = fx_spike3
+  icicle4 = fx_spike4
+bite_teeth
+  teeth_top = fx_bite_up
+  teeth_bottom = fx_bite_low
+big_bell = fx_bell
+gifts
+  gift = fx_gift1
+  gift2 = fx_gift2
+  gift3 = fx_gift3
+  gift4 = fx_gift4
+  bang = fx_burst1
+  bang2 = fx_burst2
+  bang3 = fx_burst3
+  bang4 = fx_burst4
+"""
+
 if __name__ == "__main__":
+    lengths = arrange(m, TREE, second=("idle_frost", "ice_spikes", "spinning_top", "spirit_out", "death"), restless=("key", "cane_bell", "sack"))
     m.save(HERE.parent / "models" / "boss_yule.bbmodel")
-    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_yule.json", DATA)
+    write_json(HERE.parents[1] / "showcase" / "bosses" / "data" / "boss_yule.json", finish(
+        DATA, lengths, "spirit_out", "frost", ("frost_chest", "ice_beard", "ghost_eyes", "ghost_fire", "frost_head", "leftantler", "rightantler", "frost_rightarm", "frost_leftarm", "ice_blade", "sack_grin", "frost_leftshin", "frost_rightshin"),
+        ("hat", "beard")))

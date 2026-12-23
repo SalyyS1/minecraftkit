@@ -2,7 +2,10 @@
  "id": "cutscene",
  "skill": "mc-client",
  "source": "showcase/cutscene",
- "title": {"en": "Cutscenes from one sentence", "vi": "Cutscene từ một câu nói"},
+ "title": {
+  "en": "Cutscenes from one sentence",
+  "vi": "Cutscene từ một câu nói"
+ },
  "tagline": {
   "en": "A camera that flies, actors who walk and talk, a boss who enters like in a film. Plain Minecraft, to watch alone or together.",
   "vi": "Máy quay bay lượn, nhân vật bước đi và nói chuyện, boss xuất hiện như trong phim. Minecraft gốc, xem một mình hoặc cùng nhau."
@@ -22,7 +25,7 @@
     "en": "Both scenes: data packs, resource packs, JSON files, skin, README",
     "vi": "Cả hai cảnh: datapack, resource pack, file JSON, skin, hướng dẫn"
    },
-   "size": "1.0 MB"
+   "size": "0.9 MB"
   }
  ],
  "media": [

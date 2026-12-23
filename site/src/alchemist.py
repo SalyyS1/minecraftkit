@@ -12,6 +12,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from bbmodel_writer import CLEAR, Model, h, pick, ramp, wave  # noqa: E402
+from rig import arrange  # noqa: E402
 
 m = Model("alchemist", density=2)
 
@@ -803,7 +804,7 @@ arm(T, "r", [(0, *EDGE), (L, *EDGE)], ts, POLE_R)
 arm(T, "l", [(0, *PAGE), (.9, (-13, 18.6, -5.8), *PAGE[1:]), (1.8, (-14.2, 18.2, -5.8), *PAGE[1:]), (2.5, (-12.0, 19.1, -5.2), *PAGE[1:]), (L, *PAGE)], ts, POLE_L)
 m.clip("idle", L, "loop", T)
 
-# ---------------------------------------------------------------- work
+# ---------------------------------------------------------------- brew
 L = 6.6
 LIP = MOUTH + (0, 1.3, -.3)
 POUR_UP = unit((-.92, -.38, 0))
@@ -853,7 +854,7 @@ T["vial"] = {"position": pos + [(4.15, (0, 0, 0), "linear"), (L, (0, 0, 0), "lin
 for n, t0 in zip(DROPS, (2.3, 2.6, 2.9)):  # swell on the lip, fall, vanish in the liquid
     fall = [(t0 + .14 + .3 * k / 5, (0, -7.4 * (k / 5) ** 2, 0), "linear") for k in range(6)]
     T[n] = {"position": [(0, (0, 0, 0), "linear"), (t0 + .1, (0, 0, 0), "linear"), *fall], "scale": lin((0, 0), (t0, 0), (t0 + .12, 1), (t0 + .42, 1), (t0 + .44, 0), (L, 0))}
-m.clip("work", L, "loop", T)
+m.clip("brew", L, "loop", T)
 
 # ---------------------------------------------------------------- eureka
 L, B = 3.2, .5  # B = moment of the blast
@@ -911,4 +912,70 @@ arm(T, "l", [(0, *PAGE), (.35, (-12.2, 19.0, -5.6), *PAGE[1:]), (B, (-12.2, 19.0
                (1.1, (-13.5, 23, -2), UPV, (-.3, -.2, -1)), (1.4, (-12.5, 21, -2), UPV, (0, -.2, -1)), (1.68, (-12, 20, -1.5), UPV, (0, -.2, -1)), (1.9, (-13, 27, -5), (.3, 1, -.3), (.2, .3, -1)), (2.05, (-12.6, 25.4, -4.6), (.3, 1, -.3), (.2, .3, -1)), (2.4, (-12.6, 26, -4.6), (.3, 1, -.3), (.2, .3, -1)), (L, (-12.6, 25.7, -4.6), (.3, 1, -.3), (.2, .3, -1))], ts, POLE_L)
 m.clip("eureka", L, "once", T)
 
+# The tree in the file. A scene in three parts: the bench with the still, the shelf, and the man between them.
+arrange(m, """
+hitbox [30 50 38]
+alchemist
+  torso
+    head
+      goggles
+      hat
+        hat_fold = hat_2
+          hat_fold2 = hat_3
+            hat_tip = hat_4
+              bell = hat_bell
+        feather
+      moustache_right = moustache_r
+      moustache_left = moustache_l
+      hair_right = tuft_r
+      hair_left = tuft_l
+    arm_right = arm_r
+      forearm_right = forearm_r
+        hand_right = hand_r
+    arm_left = arm_l
+      forearm_left = forearm_l
+        hand_left = hand_l
+  apron
+bench = bench + rack + mortar + candle
+  book
+  candle_flame
+  still = apparatus + coil
+    burner_flame = flame
+    drip
+    flask
+      potion_green = liquid_a
+      potion_gold = liquid_b
+      boiling = simmer_1
+      boiling2 = simmer_2
+      boiling3 = simmer_3
+      boiling4 = simmer_4
+shelf = shelf + floor
+vial
+pouring
+  drop = drop_1
+  drop2 = drop_2
+  drop3 = drop_3
+steam
+  bubble = bubble_1
+  bubble2 = bubble_2
+  bubble3 = bubble_3
+  bubble4 = bubble_4
+bang
+  flash
+  smoke = puff_1
+  smoke2 = puff_2
+  smoke3 = puff_3
+  smoke4 = puff_4
+  smoke5 = puff_5
+  smoke6 = puff_6
+  smoke7 = puff_7
+  smoke8 = puff_8
+  spark = spark_1
+  spark2 = spark_2
+  spark3 = spark_3
+  spark4 = spark_4
+  spark5 = spark_5
+  spark6 = spark_6
+  spark7 = spark_7
+""")
 m.save(str(HERE.parent / "models" / "alchemist.bbmodel"))

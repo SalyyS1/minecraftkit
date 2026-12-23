@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Minimap, full-screen world map, waypoints and guiding arrows for vanilla 1.21.11 clients.
+"""Minimap, full-screen world map, waypoints and guiding arrows for vanilla clients of 1.21.11, 26.3 and 26.4.
 
   python hud_map.py example > hud.json            a small configuration to edit
   python hud_map.py picture spawn.schem out.png   the map picture alone (--tint grass=#A7CE72, --scale 4)
-  python hud_map.py build hud.json RESOURCES DATAPACK     resource pack part and data pack
+  python hud_map.py build hud.json RESOURCES DATAPACK     resource pack part and data pack (--mc 26.3, or --mc all for every version)
   python hud_map.py look hud.json out.png         minimap, world map and every marker drawn offline, for judging the art
   python hud_map.py refresh RESOURCES             builds again if a .schem or the configuration changed (check: only says so, exit code 1)
   python hud_map.py strings RESOURCES             characters, colours and Java helpers for a plugin
@@ -712,14 +712,29 @@ def _route_text(kit, gid, count) -> list[dict]:
     return [{"text": kit.glyphs[gid]["char"] + csk.space(-kit.glyphs[gid]["advance"]), "color": f"#0000{i:02X}"} for i in range(count)]
 
 
-def _assemble(kit, map_id, world, before, way, pins, after) -> dict:
+# From 26.3 on the screen has no light table, so the server says how bright the map is: the colour of its picture, for every 1500 ticks of the day.
+# In 1.21.11 the shader reads the light itself and ignores this colour.
+DAYLIGHT = ["#FFFFFF"] * 8 + ["#7E7EA8"] + ["#474780"] * 6 + ["#6A6A9C"]
+
+
+def _tiles(kit, map_id, world, light="#FFFFFF") -> dict:
+    """The picture of a map, for the world map with its sheet below."""
+    kind = lambda k: [i for i, g in kit.glyphs.items() if g.get("map") == map_id and g["kind"] == k]
+    return _line(kit, (kind("sheet") if world else []) + kind("map"), light)
+
+
+def _newer(kit) -> bool:
+    return bool(kit.m.get("daylight")) or csk.versions(kit.m["minecraft"]) != ["1.21.11"]
+
+
+def _assemble(kit, map_id, world, before, way, pins, after, tiles=None) -> dict:
     """Order of drawing: sheet, picture, way, places, frame, moving markers, the player."""
     mine = [i for i, g in kit.glyphs.items() if g.get("map") == map_id]
     kind = lambda k: [i for i in mine if kit.glyphs[i]["kind"] == k]
     named = lambda start: [i for i in kind("pin") if i.startswith(start) and i != f"{map_id}_title"]
     ids = lambda names: _line(kit, names)
     me = named("map_me")
-    parts = [*before, ids((kind("sheet") if world else []) + kind("map")), *way, ids(named("pin_"))]
+    parts = [*before, tiles or _tiles(kit, map_id, world), *way, ids(named("pin_"))]
     parts.append(ids([f"{map_id}_title"] + named("name_")) if world else ids(["map_frame", "map_w", "map_s", "map_e", "map_n"]))
     parts += [*pins, ids(me + ([] if world else ["map_coords"])), *after]
     return {"text": "", "font": csk.FONT, "color": "#FFFFFF", "shadow_color": 0, "extra": [p for p in parts if p.get("text") != ""]}
@@ -730,13 +745,14 @@ def line(kit, spec, map_id, world=False) -> dict:
     way back), pins (moving markers), way (route and target), area and plain (name of the place with and without the pack)."""
     ns = f"{_spec(spec)['namespace']}:v"
     read = lambda key, **more: {"nbt": key, "storage": ns, **more}
-    skin = _assemble(kit, map_id, world, [read(k) for k in ("k0", "k1", "k2")], [read("way[]", interpret=True, separator="")], [read("pins[]", interpret=True, separator="")], [read(k) for k in ("n0", "n1", "n2")])
+    skin = _assemble(kit, map_id, world, [read(k) for k in ("k0", "k1", "k2")], [read("way[]", interpret=True, separator="")], [read("pins[]", interpret=True, separator="")], [read(k) for k in ("n0", "n1", "n2")],
+                     read(f"tiles_{map_id}_{int(world)}", interpret=True) if _newer(kit) else None)
     return kit.either({"text": "", "extra": [skin, *([] if world else [read("area", interpret=True)])]}, read("plain", interpret=True))
 
 
-def component(kit, map_id=None, yaw=180.0, *, turn=0.0, time=0, zoom=1, rotate=False, world=False, pins=(), track=None, area="", plain="") -> dict:
+def component(kit, map_id=None, yaw=180.0, *, turn=0.0, time=0, zoom=1, rotate=False, world=False, pins=(), track=None, area="", plain="", light="#FFFFFF") -> dict:
     """The same line ready to send, for a plugin written in Python, for tests and pictures. pins: (name, x, z) with a name of DYNAMIC.
-    track: id of a place whose route and marker are shown."""
+    track: id of a place whose route and marker are shown. light: from 26.3 on how bright the map is, see DAYLIGHT."""
     maps = list(dict.fromkeys(g["map"] for g in kit.glyphs.values() if g.get("map")))
     map_id = map_id or maps[0]
     if map_id not in maps:
@@ -744,7 +760,7 @@ def component(kit, map_id=None, yaw=180.0, *, turn=0.0, time=0, zoom=1, rotate=F
     end = "" if map_id == maps[0] else "_" + map_id
     before, after = ({"text": t} for t in shift(line_value(yaw, turn, time, zoom, rotate, world)))
     way = [*(_route_text(kit, f"route_{track}", 28) if f"route_{track}" in kit.glyphs else []), _line(kit, [f"track_{track}"])] if track else []
-    skin = _assemble(kit, map_id, world, [before], way, [_line(kit, [f"dot_{name}{end}"], target_color(x, z)) for name, x, z in pins], [after])
+    skin = _assemble(kit, map_id, world, [before], way, [_line(kit, [f"dot_{name}{end}"], target_color(x, z)) for name, x, z in pins], [after], _tiles(kit, map_id, world, light))
     return kit.either({"text": "", "extra": [skin, *([kit.hud(area, "map_text", "bar", align="center")] if area and not world else [])]}, plain or area)
 
 
@@ -786,7 +802,9 @@ def data_pack(kit, spec) -> dict[str, str]:
     for p in places:
         trail = _route_text(kit, f"route_{p['id']}", 28) if f"route_{p['id']}" in kit.glyphs else []
         ways.append([*trail, _line(kit, [f"track_{p['id']}"])])
-    values = ",".join([*(f"{k}:{json.dumps(v)}" for k, v in tables.items()), f"areas:{dump(areas)}", f"plains:{dump(plain)}", f"ways:{dump(ways)}"])
+    light = [(m["id"], w) for m in maps for w in (0, 1)] if _newer(kit) else []
+    values = ",".join([*(f"{k}:{json.dumps(v)}" for k, v in tables.items()), f"areas:{dump(areas)}", f"plains:{dump(plain)}", f"ways:{dump(ways)}",
+                       *(f"tiles_{m}_{w}:{dump([_tiles(kit, m, bool(w), c) for c in DAYLIGHT])}" for m, w in light)])
     bars = spec["channel"] == "bossbar"
     bar = f"{ns}:map_$(id)"
     my_bar = f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get @s {ns}.id"
@@ -796,13 +814,13 @@ def data_pack(kit, spec) -> dict[str, str]:
        f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}.yaw dummy", f"scoreboard objectives add {ns}.turn dummy", f"scoreboard objectives add {ns}.zoom dummy",
        f"scoreboard objectives add {ns}.spin dummy", f"scoreboard objectives add {ns}.world dummy", f"scoreboard objectives add {ns}.way dummy", f"scoreboard objectives add {ns}.id dummy",
        f"scoreboard objectives add {ns}.area dummy", f"scoreboard objectives add {ns}.mark dummy", f"scoreboard objectives add {ns}.do trigger",
-       *(score(f"#{v}", v) for v in (2, 8, 20, 256, 512, 1024, 4096, 65536, 131072, 1048576, 4194304)),
+       *(score(f"#{v}", v) for v in (2, 8, 20, 256, 512, 1024, *([1500] if light else []), 4096, 65536, 131072, 1048576, 4194304)),
        f"data merge storage {ns}:t {{{values}}}",
        f'data merge storage {ns}:v {{k0:"",k1:"",k2:"",n0:"",n1:"",n2:"",pins:[],way:[],area:{{text:""}},plain:{{text:""}}}}',
        "# The view is read from a marker at 0 0, so that chunk stays loaded. Only what this pack loaded itself is given back by remove.",
        f"execute in minecraft:overworld unless score #loaded {ns} matches 1 store success score #loaded {ns} run forceload add 0 0",
        *([score("#old", 0), f"execute unless data storage {ns}:bars list run scoreboard players operation #old {ns} = #last {ns}.id", f"execute unless data storage {ns}:bars list run data modify storage {ns}:bars list set value []",
-          f"function {ns}:bar/adopt"] if bars else []),
+          f"function {ns}:bar/setup"] if bars else []),
        f"schedule function {ns}:ready 2t replace")
     fn("ready", "# A marker turns the view of a player into a number without reading the whole player.",
        f"execute in minecraft:overworld unless entity {marker} positioned 0 0 0 run summon marker ~ ~ ~ {{UUID:{_uuid(marker)},Tags:[\"{ns}.view\"]}}")
@@ -817,7 +835,7 @@ def data_pack(kit, spec) -> dict[str, str]:
         fn("bar/remove", f"$bossbar remove {bar}")
         first = (f"data modify storage {ns}:v bar.id set from storage {ns}:bars list[0]", f"data remove storage {ns}:bars list[0]")
         fn("bar/remove_all", f"execute unless data storage {ns}:bars list[0] run return 0", *first, f"function {ns}:bar/remove with storage {ns}:v bar", f"function {ns}:bar/remove_all")
-        fn("bar/sweep", "# Once a second: more bars than players with a map? Then some belong to players who left. They go; whoever returns gets a new one within a second.",
+        fn("bar/cleanup", "# Once a second: more bars than players with a map? Then some belong to players who left. They go; whoever returns gets a new one within a second.",
            f"execute store result score #bars {ns} run data get storage {ns}:bars list", f"execute store result score #on {ns} if entity @a[tag={ns}.on]", score("#steps", 20),
            f"execute if score #bars {ns} > #on {ns} run function {ns}:bar/next")
         fn("bar/next", "# The first bar of the list: to the end if its player is here, else away. At most 20 a second.", *first,
@@ -825,48 +843,50 @@ def data_pack(kit, spec) -> dict[str, str]:
            f"execute if score #found {ns} matches 1 run data modify storage {ns}:bars list append from storage {ns}:v bar.id",
            f"execute if score #found {ns} matches 0 run function {ns}:bar/remove with storage {ns}:v bar", f"execute if score #found {ns} matches 0 run scoreboard players remove #bars {ns} 1",
            f"scoreboard players remove #steps {ns} 1", f"execute if score #steps {ns} matches 1.. if score #bars {ns} > #on {ns} run function {ns}:bar/next")
-        fn("bar/adopt", "# A world from before there was a list: enter the bars that exist.", f"execute if score #old {ns} matches ..0 run return 0", f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get #old {ns}",
-           f"function {ns}:bar/enter with storage {ns}:v bar", f"scoreboard players remove #old {ns} 1", f"function {ns}:bar/adopt")
+        fn("bar/setup", "# A world from before there was a list: enter the bars that exist.", f"execute if score #old {ns} matches ..0 run return 0", f"execute store result storage {ns}:v bar.id int 1 run scoreboard players get #old {ns}",
+           f"function {ns}:bar/enter with storage {ns}:v bar", f"scoreboard players remove #old {ns} 1", f"function {ns}:bar/setup")
         fn("bar/enter", score("#new", 0), f"$execute store success score #new {ns} run bossbar get {bar} max", f"$execute if score #new {ns} matches 1 run data modify storage {ns}:bars list append value $(id)")
     fn("number", f"scoreboard players add #last {ns}.id 1", op("@s", "=", "#last").replace("@s =", f"@s {ns}.id =") + f" {ns}.id")
     fn("hide", f"tag @s remove {ns}.on", *([my_bar, f"function {ns}:bar/hide with storage {ns}:v bar"] if bars else ['title @s actionbar ""']))
     fn("tick", f"execute store result score #now {ns} run time query gametime", op(f"#stamp {ns}", "=", f"#now {ns}"), op(f"#stamp {ns}", "%=", f"#8 {ns}"),
        op(f"#beat {ns}", "=", f"#now {ns}"), op(f"#beat {ns}", "%=", f"#20 {ns}"),
+       *([f"execute if score #beat {ns} matches 0 store result score #day {ns} run time query daytime", f"execute if score #beat {ns} matches 0 run scoreboard players operation #day {ns} /= #1500 {ns}"] if light else []),
        f"execute as @a[scores={{{ns}.do=1..}}] at @s run function {ns}:do",
        f"execute as @a[tag={ns}.on] at @s run function {ns}:player",
        f"execute as @a[scores={{{ns}.way=1..}}] at @s run function {ns}:way/follow",
        f"execute if score #beat {ns} matches 5 as @e[type=text_display,tag={ns}.way] at @s run function {ns}:way/check",
-       *([f"execute if score #beat {ns} matches 15 run function {ns}:bar/sweep"] if bars else []))
+       *([f"execute if score #beat {ns} matches 15 run function {ns}:bar/cleanup"] if bars else []))
     dims = [f"execute if dimension {m.get('dimension', 'minecraft:overworld')} run scoreboard players set #map {ns} {i + 1}" for i, m in enumerate(maps)]
     fn("player", "# Runs as every player with the map, every tick. Nothing is sent while the player looks in the same direction.",
        score("#map", 0), *dims, f"execute if score #map {ns} matches 0 run return 0",
        f"execute in minecraft:overworld positioned 0.0 0.0 0.0 rotated as @s run tp {marker} ~ ~ ~ ~ ~",
-       f"execute store result score #y {ns} run data get entity {marker} Rotation[0] 2.8444444", op(f"#y {ns}", "%=", f"#1024 {ns}"),
-       op(f"#v {ns}", "=", f"#y {ns}"), op(f"#v {ns}", "-=", f"@s {ns}.yaw"), op(f"@s {ns}.yaw", "=", f"#y {ns}"),
-       f"scoreboard players add #v {ns} 512", op(f"#v {ns}", "%=", f"#1024 {ns}"), f"scoreboard players remove #v {ns} 512",
-       "# still, was still, and no second has passed", f"execute if score #v {ns} matches 0 if score @s {ns}.turn matches 0 unless score #beat {ns} matches 0 unless score #beat {ns} matches 10 run return 0",
-       op(f"@s {ns}.turn", "=", f"#v {ns}"), op(f"#v {ns}", "/=", f"#2 {ns}"), f"scoreboard players add #v {ns} 64",
-       f"execute if score #v {ns} matches ..0 run scoreboard players set #v {ns} 0", f"execute if score #v {ns} matches 128.. run scoreboard players set #v {ns} 127",
-       "# K = yaw + turn * 1024 + time * 131072 + zoom * 1048576 + spin * 4194304", op(f"#k {ns}", "=", f"@s {ns}.zoom"), f"scoreboard players remove #k {ns} 1",
-       f"execute if score @s {ns}.world matches 1 run scoreboard players set #k {ns} 3",
-       op(f"#k {ns}", "*=", f"#8 {ns}"), op(f"#k {ns}", "+=", f"#stamp {ns}"), f"execute if score @s {ns}.spin matches 1 run scoreboard players add #k {ns} 32",
-       f"scoreboard players set #128 {ns} 128", op(f"#k {ns}", "*=", f"#128 {ns}"), op(f"#k {ns}", "+=", f"#v {ns}"), op(f"#k {ns}", "*=", f"#1024 {ns}"), op(f"#k {ns}", "+=", f"#y {ns}"),
-       *(line_ for i in range(3) for line_ in ((op(f"#b {ns}", "=", f"#k {ns}"), op(f"#b {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v args.b{i} int 1 run scoreboard players get #b {ns}", op(f"#k {ns}", "/=", f"#256 {ns}")))),
+       f"execute store result score #yaw {ns} run data get entity {marker} Rotation[0] 2.8444444", op(f"#yaw {ns}", "%=", f"#1024 {ns}"),
+       op(f"#moved {ns}", "=", f"#yaw {ns}"), op(f"#moved {ns}", "-=", f"@s {ns}.yaw"), op(f"@s {ns}.yaw", "=", f"#yaw {ns}"),
+       f"scoreboard players add #moved {ns} 512", op(f"#moved {ns}", "%=", f"#1024 {ns}"), f"scoreboard players remove #moved {ns} 512",
+       "# still, was still, and no second has passed", f"execute if score #moved {ns} matches 0 if score @s {ns}.turn matches 0 unless score #beat {ns} matches 0 unless score #beat {ns} matches 10 run return 0",
+       op(f"@s {ns}.turn", "=", f"#moved {ns}"), op(f"#moved {ns}", "/=", f"#2 {ns}"), f"scoreboard players add #moved {ns} 64",
+       f"execute if score #moved {ns} matches ..0 run scoreboard players set #moved {ns} 0", f"execute if score #moved {ns} matches 128.. run scoreboard players set #moved {ns} 127",
+       "# code = yaw + turn * 1024 + time * 131072 + zoom * 1048576 + spin * 4194304", op(f"#code {ns}", "=", f"@s {ns}.zoom"), f"scoreboard players remove #code {ns} 1",
+       f"execute if score @s {ns}.world matches 1 run scoreboard players set #code {ns} 3",
+       op(f"#code {ns}", "*=", f"#8 {ns}"), op(f"#code {ns}", "+=", f"#stamp {ns}"), f"execute if score @s {ns}.spin matches 1 run scoreboard players add #code {ns} 32",
+       f"scoreboard players set #128 {ns} 128", op(f"#code {ns}", "*=", f"#128 {ns}"), op(f"#code {ns}", "+=", f"#moved {ns}"), op(f"#code {ns}", "*=", f"#1024 {ns}"), op(f"#code {ns}", "+=", f"#yaw {ns}"),
+       *(line_ for i in range(3) for line_ in ((op(f"#byte {ns}", "=", f"#code {ns}"), op(f"#byte {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v args.b{i} int 1 run scoreboard players get #byte {ns}", op(f"#code {ns}", "/=", f"#256 {ns}")))),
        f"execute if score #beat {ns} matches 0 run function {ns}:area", f"execute if score #beat {ns} matches 10 run function {ns}:area",
        f"execute store result storage {ns}:v args.area int 1 run scoreboard players get @s {ns}.area", score("#way", 0),
        f"execute if score @s {ns}.way matches 1.. " + op("run scoreboard players operation #way " + ns, "=", f"@s {ns}.way").replace("scoreboard players operation run scoreboard", "run scoreboard"),
        f"execute store result storage {ns}:v args.way int 1 run scoreboard players get #way {ns}",
+       *([f"execute store result storage {ns}:v args.day int 1 run scoreboard players get #day {ns}"] if light else []),
        f"function {ns}:pick with storage {ns}:v args", f"data modify storage {ns}:v pins set value []", f"function {ns}:pins",
        *([my_bar, f"execute if score #beat {ns} matches 0 run function {ns}:bar/show with storage {ns}:v bar"] if bars else []),
-       *(f"execute if score #map {ns} matches {i + 1} if score @s {ns}.world matches {w} run return run " + (f"function {ns}:bar/{m['id']}_{w} with storage {ns}:v bar" if bars else f"title @s actionbar {dump(line(kit, spec, m['id'], bool(w)))}")
+       *(f"execute if score #map {ns} matches {i + 1} if score @s {ns}.world matches {w} run return run " + (f"function {ns}:bar/draw/{m['id']}{'_world' * w} with storage {ns}:v bar" if bars else f"title @s actionbar {dump(line(kit, spec, m['id'], bool(w)))}")
          for i, m in enumerate(maps) for w in (0, 1)))
     if bars:
         for m in maps:
             for w in (0, 1):
-                fn(f"bar/{m['id']}_{w}", f"$bossbar set {bar} name {dump(line(kit, spec, m['id'], bool(w)))}")
+                fn(f"bar/draw/{m['id']}{'_world' * w}", f"$bossbar set {bar} name {dump(line(kit, spec, m['id'], bool(w)))}")
     fn("pick", *(f"$data modify storage {ns}:v {a}{i} set from storage {ns}:t {b}{i}[$(b{i})]" for i in range(3) for a, b in (("k", "p"), ("n", "n"))),
        f"$data modify storage {ns}:v area set from storage {ns}:t areas[$(area)]", f"$data modify storage {ns}:v plain set from storage {ns}:t plains[$(area)]",
-       f"$data modify storage {ns}:v way set from storage {ns}:t ways[$(way)]")
+       f"$data modify storage {ns}:v way set from storage {ns}:t ways[$(way)]", *(f"$data modify storage {ns}:v tiles_{m}_{w} set from storage {ns}:t tiles_{m}_{w}[$(day)]" for m, w in light))
     boxes = []
     for i, a in enumerate(spec["areas"]):
         x1, z1, x2, z2 = a["box"]
@@ -883,11 +903,11 @@ def data_pack(kit, spec) -> dict[str, str]:
     pins.append(f"execute as @e[type=!player,tag={ns}.quest,distance=0..] run function {ns}:pin/quest")
     fn("pins", *pins)
     for name in DYNAMIC:
-        fn(f"pin/{name}", f"execute store result score #x {ns} run data get entity @s Pos[0] 1", f"execute store result score #z {ns} run data get entity @s Pos[2] 1", f"function {ns}:pin/number",
+        fn(f"pin/{name}", f"execute store result score #pin {ns} run data get entity @s Pos[0] 1", f"execute store result score #pin_z {ns} run data get entity @s Pos[2] 1", f"function {ns}:pin/number",
            *(f"execute if score #map {ns} matches {i + 1} run data modify storage {ns}:v pin.c set value \"{_u(kit.glyphs['dot_' + name + ('' if i == 0 else '_' + m['id'])]['char'] + csk.space(-kit.glyphs['dot_' + name]['advance']))}\"" for i, m in enumerate(maps)),
            f"function {ns}:pin/add with storage {ns}:v pin")
-    fn("pin/number", "# x and z modulo 4096 as three bytes", op(f"#x {ns}", "%=", f"#4096 {ns}"), op(f"#z {ns}", "%=", f"#4096 {ns}"), op(f"#x {ns}", "*=", f"#4096 {ns}"), op(f"#x {ns}", "+=", f"#z {ns}"),
-       *(line_ for i in (2, 1, 0) for line_ in (op(f"#b {ns}", "=", f"#x {ns}"), op(f"#b {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v pin.b{i} int 1 run scoreboard players get #b {ns}", op(f"#x {ns}", "/=", f"#256 {ns}"))))
+    fn("pin/number", "# x and z modulo 4096 as three bytes", op(f"#pin {ns}", "%=", f"#4096 {ns}"), op(f"#pin_z {ns}", "%=", f"#4096 {ns}"), op(f"#pin {ns}", "*=", f"#4096 {ns}"), op(f"#pin {ns}", "+=", f"#pin_z {ns}"),
+       *(line_ for i in (2, 1, 0) for line_ in (op(f"#byte {ns}", "=", f"#pin {ns}"), op(f"#byte {ns}", "%=", f"#256 {ns}"), f"execute store result storage {ns}:v pin.b{i} int 1 run scoreboard players get #byte {ns}", op(f"#pin {ns}", "/=", f"#256 {ns}"))))
     fn("pin/add", *(f"$data modify storage {ns}:v pin.h{i} set from storage {ns}:t h[$(b{i})]" for i in range(3)), f"$data modify storage {ns}:v pin.c set value \"$(c)\"", f"function {ns}:pin/write with storage {ns}:v pin")
     fn("pin/write", f"$data modify storage {ns}:v pins append value {{text:\"$(c)\",color:\"#$(h0)$(h1)$(h2)\"}}")
 
@@ -903,21 +923,21 @@ def data_pack(kit, spec) -> dict[str, str]:
         fn(f"way/to/{pid}", f"# As a player: show the way to {p['label']}.", f"function {ns}:way/stop",
            f"execute unless dimension {dim} run return run title @s actionbar {dump({'text': words.get('elsewhere', '{} is in another world').replace('{}', p['name'])})}",
            f"scoreboard players set @s {ns}.way {i + 1}", f"execute at @s run function {ns}:way/new", "playsound minecraft:block.note_block.chime player @s ~ ~ ~ 0.6 1.4")
-        fn(f"way/carrier/{pid}", f"data merge entity @s {carrier_nbt(kit, pid, ns + '.way')}")
-        fn(f"way/at/{i + 1}", f"execute unless dimension {dim} run return run function {ns}:way/stop",
-           f"execute positioned {x} {y} {z} if entity @s[distance=..{spec['arrive']}] run function {ns}:way/arrived/{i + 1}")
-        fn(f"way/arrived/{i + 1}", f"function {ns}:way/stop", "title @s times 5 30 15", f"title @s subtitle {dump({'text': p['name'], 'color': 'gold'})}", 'title @s title ""', "playsound minecraft:entity.player.levelup player @s ~ ~ ~ 0.5 1.6")
+        fn(f"way/summon/{pid}", f"data merge entity @s {carrier_nbt(kit, pid, ns + '.way')}")
+        fn(f"way/near/{p['id']}", f"execute unless dimension {dim} run return run function {ns}:way/stop",
+           f"execute positioned {x} {y} {z} if entity @s[distance=..{spec['arrive']}] run function {ns}:way/arrived/{p['id']}")
+        fn(f"way/arrived/{p['id']}", f"function {ns}:way/stop", "title @s times 5 30 15", f"title @s subtitle {dump({'text': p['name'], 'color': 'gold'})}", 'title @s title ""', "playsound minecraft:entity.player.levelup player @s ~ ~ ~ 0.5 1.6")
     fn("way/new", "# A display at the eyes of the player, for the place he is guided to.",
        *(f"execute if score @s {ns}.way matches {i + 1} unless dimension {dims_of[p['id']]} run return run function {ns}:way/stop" for i, p in enumerate(places)),
        f"scoreboard players add #last {ns}.mark 1", f"scoreboard players operation @s {ns}.mark = #last {ns}.mark",
-       *(f"execute if score @s {ns}.way matches {i + 1} anchored eyes positioned ^ ^ ^ summon text_display run function {ns}:way/born/{p['id']}" for i, p in enumerate(places)))
+       *(f"execute if score @s {ns}.way matches {i + 1} anchored eyes positioned ^ ^ ^ summon text_display run function {ns}:way/new/{p['id']}" for i, p in enumerate(places)))
     for p in places:
-        fn(f"way/born/{p['id']}", f"scoreboard players operation @s {ns}.mark = #last {ns}.mark", f"function {ns}:way/carrier/{p['id']}")
+        fn(f"way/new/{p['id']}", f"scoreboard players operation @s {ns}.mark = #last {ns}.mark", f"function {ns}:way/summon/{p['id']}")
     fn("way/follow", "# The display stays at the eyes of its player. The shader draws everything at the real place. After a teleport, a death or a new login it is far away: then the player gets a new one.",
        f"scoreboard players operation #id {ns} = @s {ns}.mark", score("#found", 0),
        f"execute store success score #found {ns} anchored eyes positioned ^ ^ ^ as @e[type=text_display,tag={ns}.way,distance=..64] if score @s {ns}.mark = #id {ns} run tp @s ~ ~ ~",
        f"execute if score #found {ns} matches 0 run return run function {ns}:way/new",
-       *(f"execute if score @s {ns}.way matches {i + 1} if score #beat {ns} matches 0 run function {ns}:way/at/{i + 1}" for i in range(len(places))))
+       *(f"execute if score @s {ns}.way matches {i + 1} if score #beat {ns} matches 0 run function {ns}:way/near/{p['id']}" for i, p in enumerate(places)))
     fn("way/check", "# As a display, once a second: does a guided player nearby still remember me?", f"scoreboard players operation #id {ns} = @s {ns}.mark", score("#found", 0),
        f"execute as @a[scores={{{ns}.way=1..}},distance=..64] if score @s {ns}.mark = #id {ns} run scoreboard players set #found {ns} 1", f"execute if score #found {ns} matches 0 run kill @s")
 
@@ -1015,12 +1035,14 @@ def write(folder, files, tool=None) -> None:
         book.write_text(json.dumps(parts, indent=1) + "\n", encoding="utf-8")
 
 
-def build(spec, resources, datapack=None, more=None) -> dict:
-    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack."""
+def build(spec, resources, datapack=None, more=None, mc=None, daylight=False) -> dict:
+    """Write both packs. Parts of other tools in the same folders stay. more: other features of core_shader_kit for the same resource pack.
+    mc: versions of the resource pack, see core_shader_kit.versions(); None keeps those of the folder. The data pack is written for 1.21.11; pack_port.py translates it.
+    daylight: the server also says how bright the map is. Set it when both packs are built for 1.21.11 and translated afterwards, or the map has no night there."""
     spec = _spec(spec)
-    manifest = csk.add("hud_map", features(spec, more), resources, files=locator_styles(spec) if spec["locator"] else None, standalone=True)
+    manifest = csk.add("hud_map", features(spec, more), resources, files=locator_styles(spec) if spec["locator"] else None, standalone=True, mc=mc)
     if datapack:
-        write(datapack, data_pack(csk.Kit(manifest), spec), "hud_map")
+        write(datapack, data_pack(csk.Kit({**manifest, "daylight": daylight}), spec), "hud_map")
     return manifest
 
 
@@ -1036,11 +1058,11 @@ def _prints(config) -> dict[str, str]:
     return {n: hashlib.sha1(f.read_bytes()).hexdigest() if f.is_file() else "missing" for n, f in [("", config), *((n, config.parent / n) for n in sorted(names))]}
 
 
-def build_file(config, resources, datapack=None) -> tuple[dict, list[str]]:
+def build_file(config, resources, datapack=None, mc=None) -> tuple[dict, list[str]]:
     """build() for a configuration file; remembers from which files, for stale() and refresh(). Returns (manifest, notes)."""
     config, resources = Path(config), Path(resources)
     spec = _config(config)
-    manifest = build(spec, resources, datapack)
+    manifest = build(spec, resources, datapack, mc=mc)
     relative = lambda p: Path(os.path.relpath(p, resources)).as_posix()
     (resources / SOURCE).write_text(json.dumps({"config": relative(config), "datapack": relative(datapack) if datapack else None, "files": _prints(config)}, indent=1) + "\n", encoding="utf-8")
     return manifest, replaced(_spec(spec))
@@ -1143,7 +1165,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("picture")
     p.add_argument("map"), p.add_argument("out"), p.add_argument("--tint", default=""), p.add_argument("--scale", type=int, default=4)
     p = sub.add_parser("build")
-    p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?")
+    p.add_argument("config"), p.add_argument("resources"), p.add_argument("datapack", nargs="?"), p.add_argument("--mc", help="1.21.11, 26.3, 26.4 or all")
     for name in ("refresh", "check"):
         p = sub.add_parser(name)
         p.add_argument("resources")
@@ -1160,7 +1182,7 @@ def main(argv=None) -> int:
             Image.fromarray(art[..., :3]).resize((art.shape[1] * a.scale, art.shape[0] * a.scale), 0).save(a.out)
             print(a.out)
         elif a.cmd == "build":
-            m, notes = build_file(a.config, a.resources, a.datapack)
+            m, notes = build_file(a.config, a.resources, a.datapack, a.mc)
             ns = _spec(_config(a.config))["namespace"]
             for note in notes:
                 print(f"note: {note}")

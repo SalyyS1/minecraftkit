@@ -50,7 +50,7 @@ def small_kill(folder: Path) -> Path:
     c.scale("victim", (0, 1), (1.2, 1), (1.4, 0, "in"), (2, 0))
     c.done()
     path = folder / "kill_effect_test.bbmodel"
-    m.save(path)
+    m.save(path, named=("shell",))
     return path
 
 
@@ -243,6 +243,22 @@ class ClipPackTests(unittest.TestCase):
         en = self.packs.resources["assets/kill_effect/lang/en_us.json"]
         self.assertEqual(set(vi), set(en))
         self.assertEqual(vi["kill_effect.effect.test"], "Tóm")
+
+    def test_the_box_of_the_server_is_never_shown_and_costs_nothing(self) -> None:
+        raw = json.loads(self.model.read_text(encoding="utf-8"))
+        face = next(f for e in raw["elements"] for f in e["faces"].values() if f["texture"] is not None)
+        box = {"name": "hitbox", "type": "cube", "uuid": "box", "from": [-90, 0, -90], "to": [90, 90, 90], "faces": {"north": face, "up": face}}
+        head = {**box, "uuid": "head box"}
+        raw["elements"] += [box, head]
+        raw["outliner"].insert(0, {"name": "hitbox", "uuid": "g1", "origin": [0, 20, 0], "children": ["box"]})
+        raw["outliner"][-1]["children"].append({"name": "b_head", "uuid": "g2", "origin": [0, 20, 0], "children": ["head box"]})
+        film = cp.kill_films([self.model], self.effects)[0]
+        film.rig = cp.Rig(raw)
+        self.assertEqual({k: v for k, v in cp.measure(film).items() if k != "notes"}, {k: v for k, v in cp.measure(self.film).items() if k != "notes"})
+        self.assertEqual([p.name for p in film.parts], [p.name for p in self.film.parts])
+
+    def test_a_model_may_call_its_clip_otherwise(self) -> None:
+        self.assertEqual(cp.kill_films([self.model], [{**self.effects[0], "clip": "idle"}])[0].clip, "idle")
 
     def test_plain_clips_loop(self) -> None:
         m = Kit("wheel", density=1)

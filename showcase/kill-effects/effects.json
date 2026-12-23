@@ -69,7 +69,7 @@
   {
     "id": "sword", "number": 5, "name": {"en": "Heaven's Blade", "vi": "Thiên Kiếm"},
     "victim": {"bone": "chest", "until": 3.6, "min_y": 0, "pin": [0, 20, 0]},
-    "skip": ["skull_*", "rib_*", "pelvis_*", "right_arm", "left_arm", "right_leg", "left_leg", "scarf_1", "wound_*", "mote_*"],
+    "skip": ["skull*", "rib*", "hip*", "right_arm", "left_arm", "right_leg", "left_leg", "scarf", "wound_*"],
     "sounds": [
       {"at": 0.1, "sound": "minecraft:block.enchantment_table.use", "volume": 1.0, "pitch": 0.8},
       {"at": 1.2, "sound": "minecraft:block.beacon.power_select", "volume": 0.6, "pitch": 1.5},

@@ -33,4 +33,8 @@ wreath, feast table, nutcracker, advent cupboard. A resource pack and a data pac
 - Without the resource pack the pieces and items show as purple and black cubes. Make the pack required on your server.
 - The seat of the rocking chair stays still while the chair rocks.
 
-`models/` holds the Blockbench files, `source/` the Python code. Inside the MinecraftKit repository the scripts run as they are.
+`models/` holds the Blockbench files, `source/` the Python code. Every piece has one clip. A model engine starts `idle` by itself (tree, fireplace,
+sleigh, lamp, globe, table, wreath); call the others when somebody uses the piece: `rock` (chair), `drive` (train), `peek` (presents),
+`bite` (nutcracker), `open` (advent cupboard). The files bring what ModelEngine and
+BetterModel look for: a `hitbox`, more boxes (`b_left`, `b_front`) on wide pieces, and `p_seat` on the chair and the sleigh.
+Inside the MinecraftKit repository the scripts run as they are.

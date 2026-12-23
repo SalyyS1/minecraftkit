@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -99,6 +100,11 @@ public final class BossStage extends JavaPlugin {
     /** Models that can stand around as characters: those of ours that are not bosses. */
     List<String> characterModels() {
         return BetterModel.modelKeys().stream().filter(name -> name.startsWith("npc_")).sorted().toList();
+    }
+
+    /** Names of the clips of a model, for the suggestions of the command. */
+    Collection<String> clipsOf(String model) {
+        return BetterModel.model(model).map(found -> found.animations().keySet().stream().sorted().toList()).orElse(List.of());
     }
 
     Stage stage() {

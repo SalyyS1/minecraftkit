@@ -1,6 +1,6 @@
 # Project workflow
 
-One folder, one theme, one command line for a whole server look: resource pack, menus, dialogs, HUD, effects, spawn map and plugin. For the assistant that runs it; the user only talks. Works for Minecraft Java 1.21.11 on Paper, Purpur and vanilla.
+One folder, one theme, one command line for a whole server look: resource pack, menus, dialogs, HUD, effects, spawn map and plugin. For the assistant that runs it; the user only talks. Works for Minecraft Java 26.3 and 1.21.11 on Paper, Purpur and vanilla, and as a trial for 26.4.1: see [Which Minecraft version](#which-minecraft-version).
 
 `M` = `python <minecraftkit-root>/scripts/mckit.py`. Every command takes `--help`. Errors end with "What to do": do that yourself.
 
@@ -8,17 +8,17 @@ One folder, one theme, one command line for a whole server look: resource pack, 
 
 1. **Brief.** Theme, name, languages and extras come from the message. "server bán đồ rừng rú cho mấy đứa bạn" is enough: a jungle market, small, Vietnamese. No name given: invent a fitting one. Write in the language of the user: `--languages vi`, or `en,vi` for a mixed community.
 2. **New.** `M new "Neon Market" --theme "cyberpunk market" --languages en,vi`. Words choose the setting, the landmark and the stalls (`M themes` lists them: 25 settings from xianxia sect, lantern town and Viking bay to candy island, ghost hospital and Wild West). Vietnamese works with and without accents, and so do colours ("màu hồng", "black and gold"). When `new` stops and says that the wish is one thing (a boss, furniture, wings, a kill effect, a cutscene), open the guide it names and use the finished piece.
-   **You understand the wish, the list does not.** When `new` stops at words it does not know ("trường học", "a cat cafe"), choose what comes closest yourself and repeat with `--as`: `--theme "sv trường học" --as "royal village red"`. Do the same when it heard the wrong thing. The user never hears about this. Words for the place work with every setting: harbour, mountain, cave, underwater (a glass dome), island; market, village, forest; temple, castle, tower, ruins, pagoda, spire, arena. **Read the lines "heard" and "not in it yet":** what is not in it yet you build yourself in the next round, or you tell the user. Never drop a wish silently. "Điểm danh", "kỹ năng", "nhạc nền", "daily", "skills" and "music" in the wish are made at once. Without a known setting the start is neutral: then set colours and shapes yourself. It builds at once, in about ten seconds.
-   Layouts: plaza, street, terraces, ring (round a lake), harbour, canyon, courtyard, islets. Words of the wish choose one, otherwise the setting and the name do. `M plan` draws the plan with its rules, `M plan --options` shows the alternatives, `M plan --use terraces` changes it; try several, every map script you had stays as `map/spawn-before.py`, `spawn-before-2.py` and so on. For a map the user cares about, show the plan picture before you polish the blocks.
+   **You understand the wish, the list does not.** When `new` stops at words it does not know ("trường học", "a cat cafe"), choose what comes closest yourself and repeat with `--as`: `--theme "sv trường học" --as "royal village red"`. Do the same when it heard the wrong thing. The user never hears about this. Words for the place work with every setting: harbour, mountain, cave, underwater (a glass dome), island; market, village, forest; temple, castle, tower, ruins, pagoda, spire, arena. **Read the lines "heard" and "not in it yet":** what is not in it yet you build yourself in the next round, or you tell the user. Never drop a wish silently. The size of the map ("nho nhỏ", "bé xíu", "vừa thôi", "a small harbour"), the number of quests ("1 nv") and phones ("chơi bằng đt") are understood wherever they stand in the wish. "Điểm danh", "kỹ năng", "nhạc nền", "daily", "skills" and "music" in the wish are made at once. Without a known setting the start is neutral: then set colours and shapes yourself. It builds at once, in about ten seconds.
+   Layouts: plaza, street, terraces, ring (round a lake), harbour, canyon, courtyard, islets, and the small ones yard and cove (with water). Words of the wish choose one, otherwise the setting and the name do. `M plan` draws the plan with its rules, `M plan --options` shows the alternatives with their sizes, the small one always among them, `M plan --use cove` changes it; try several, every map script you had stays as `map/spawn-before.py`, `spawn-before-2.py` and so on. For a map the user cares about, show the plan picture before you polish the blocks.
 3. **Look.** `M look` draws everything in about twenty seconds. Read `look/sheet.jpg`. Then show the user: `M look --open`, or give them `look/preview.html`. Do this before polishing.
 4. **Improve.** Three rounds before you show it as finished: go through the [craft check](craft-check.md), look at the real picture, name the three weakest spots, repair them, `M build`, `M look`. Judge silhouettes, contrast, empty ground, text in every language, the plain menus. The starter is the floor, not the result: give weapons, texts, landmark and shop the idea of this server.
 5. **Check.** `M check`. Fix what BREAKS, then what to LOOK AT. Exit code 1 means it would fail in the game.
-6. **Try.** Get the user's yes to the Minecraft EULA. `M try --smoke --accept-eula` proves that a real server loads it. Then `M try` in the background; when it prints "Ready", tell the user: open Minecraft 1.21.11, Multiplayer, Direct Connection, `localhost`, accept the resource pack. The first player gets operator rights and one of everything. `M try --stop` when they are done.
+6. **Try.** Get the user's yes to the Minecraft EULA. `M try --smoke --accept-eula` starts a real server and lets a pretended newcomer do everything once: arrive, open the menu, jump to a place, buy, follow a quest, talk to the figure, use a gate, die and come back. Then `M try` in the background; when it prints "Ready", tell the user: open Minecraft in the version it names, Multiplayer, Direct Connection, `localhost`, accept the resource pack. The first player gets operator rights and one of everything. `M try --stop` when they are done.
 7. **Ship.** `M ship`. Report what is in the zip and both lists, tested and not tested. "Put it on my server" continues with [hosting](hosting-vps-sftp-ops.md).
 
 | Command | What it does |
 |---|---|
-| `new NAME --theme WORDS` | `--as "royal village red"` (your choice from the list), `--parts pack,dialog,quests,shader,map,plugin` (default without plugin and quests; the word quests in the theme adds them), `--languages`, `--colors "accent,deep,frame,glow,page"`, `--style`, `--platform`, `--folder` |
+| `new NAME --theme WORDS` | `--as "royal village red"` (your choice from the list), `--parts pack,dialog,quests,shader,map,plugin` (default without plugin and quests; the word quests in the theme adds them, "one quest" or "2 nhiệm vụ" that many), `--languages`, `--colors "accent,deep,frame,glow,page"`, `--style`, `--platform`, `--folder`; the version: `--minecraft 26.3`, or `--server FOLDER_OR_ADDRESS` of the server it is for |
 | `add PART` | writes a starter for a missing part; existing files stay |
 | `add daily`, `add skills`, `add scene` | working pages and sounds without a plugin, see below |
 | `get NAME` | a finished piece of our website into the project, see the list at the end; `--from FOLDER` without a download |
@@ -26,19 +26,46 @@ One folder, one theme, one command line for a whole server look: resource pack, 
 | `build` | only what changed, then joins everything in `release/`; `--all` for everything |
 | `plan` | the plan of the map as a picture, with what its rules say; `--options`, `--use LAYOUT` |
 | `look` | `--only map` while you work on the map; `--open` for the user |
-| `check` | `--vanilla client.jar` also checks names of vanilla files; `--json` lists all |
+| `check` | what breaks, and what a visitor would trip over: buttons that do nothing, purchases that give nothing, raw words such as `null` in texts. `--vanilla client.jar` also checks names of vanilla files; `--json` lists all |
+| `version`, `version 26.3` | which Minecraft version the project is for; moves it there, or back |
 | `try` | `--smoke`, `--stop`, `--offline` (no Minecraft login), `--port`, `--fresh`, `--memory 800M`, `--paper JAR` |
+| `try --guest NAME --fresh-copy` | the server as finished ones are, for somebody who only plays: no operator rights, no test kit, worlds nobody has been in. They are deleted at the end; the test world is not touched |
 | `ship` | `INSTALL.md`, `INSTALL.vi.md`, lines for `server.properties`, one zip. `--server`: a finished server that starts with a double click |
 | `undo` | the version before the last change; `--list`, `--to N`; `--only colors`, `--only theme` or `--only PART` brings back one thing and keeps the rest |
 | `deploy` | puts it on the user's server: a plan first, then `--yes CODE`; `--rollback` |
-| `prepare --java` | numpy, Pillow and Java 21 without administrator rights; `--report` only looks |
+| `prepare --java` | numpy, Pillow and Java 25 without administrator rights; it runs servers of both versions. `--report` only looks |
 | `tool find "words"`, `tool run NAME --json '{}'` | every other tool of the kit that reads, checks or writes a new file |
 | `tool change NAME --json '{}'` | tools that change a server, a world or existing files: say what will happen and get a yes first |
+
+## Which Minecraft version
+
+The kit finds it; never ask the user. It is one word in mckit.json: `"minecraft": "26.3"`.
+
+| What you know | The version |
+|---|---|
+| the wish names one: "sv 26.3", "mc 1.21.11", "bản mới nhất" | that one |
+| there is a server: `new ... --server FOLDER`, or `--server play.example.com` | what that server runs, read from its files or from its answer |
+| nothing | 26.3: more Paper servers run it than any other version (43 %, bStats, 23 December 2026) |
+| the project is older and has no such word | 1.21.11, and it stays so |
+
+| Version | Java | State on 23 December 2026 |
+|---|---|---|
+| 26.3 | 25 | supported by PaperMC, stable |
+| 1.21.11 | 21 or newer | no more repairs from PaperMC since June 2026; good while plugins hold a server there |
+| 26.4.1 | 25 | a trial: PaperMC calls its builds alpha. To look at, not for a world people care about |
+| 26.1, 26.2 | 25 | the project is made for 26.3; its packs hold these forms too, nobody tried them |
+| older than 1.21.11 | | cannot show these menus and items: the server has to be updated first, [how](moving-between-versions.md) |
+
+- The parts are drawn in one form. The last step of the build translates both packs; for 26.x one zip holds the forms of all versions from 1.21.11 to 26.4.1. World folders and plugins belong to one version. `release/INSTALL.md` says which.
+- **To another version:** `M version 26.3`. It keeps the present state in the history, builds, and names what is left to do: plugins in `extra/plugins` need the file for that version. `M version 1.21.11` is the way back, `M undo` too. Then `M try --smoke`.
+- The test world goes along, and a copy of it stays in `server/old-worlds`: no older server can open a world that 26.x has rebuilt. Going back brings that copy back. A finished server (`ship --server`) is copied as a whole beside itself first.
+- **A server people play on:** first the server, `python <minecraftkit-root>/scripts/server_setup.py upgrade FOLDER --to 26.3`, then the project, then `M deploy`. `deploy` stops at a server of another version and names the command that is missing. The order that keeps worlds, and what every message means: [moving to another version](moving-between-versions.md).
+- Everything players do is the same in both versions. What the translation cannot do stands in `M check`: on 26.3 the light on worn armour does not wander.
 
 ## The folder
 
 ```
-mckit.json            theme, languages, parts, welcome, gates
+mckit.json            theme, languages, parts, version, welcome, gates
 pack/pack.json        weapons, armour, items, menus, HUD, effects          guide: gui-hud-and-vfx.md
 dialog/menu.json      pages of the server menu; the first page is home     guide: dialog-skins.md
 quests/quests.json    things to find, buy, bring, defeat                   this page, Quests
@@ -54,7 +81,7 @@ The files above the line belong to the project and are never overwritten. Only f
 
 ```json
 {
-  "name": "Neon Market", "namespace": "neon_market", "minecraft": "1.21.11", "platform": "paper",
+  "name": "Neon Market", "namespace": "neon_market", "minecraft": "26.3", "platform": "paper",
   "languages": ["en", "vi"],
   "theme": {
     "name": "cyberpunk market", "base": "tech", "style": "neon", "emblem": "chip",
@@ -79,18 +106,21 @@ The files above the line belong to the project and are never overwritten. Only f
 
 ```json
 {"quests": [
-  {"id": "find", "icon": "gem", "title": {"en": "Lost treasures", "vi": "Kho báu thất lạc"}, "text": {"en": "Find 5: {item:trinket}", "vi": "Tìm 5 món: {item:trinket}"},
-   "goal": {"find": "trinket", "count": 5}, "reward": {"coins": 60}},
+  {"id": "find", "icon": "gem", "title": {"en": "Lost treasures", "vi": "Kho báu thất lạc"}, "text": {"en": "Find 5: {item:old_map}", "vi": "Tìm 5 món: {item:old_map}"},
+   "hint": {"en": "Follow the sparks, reward 60 coins", "vi": "Đi theo đốm sáng, thưởng 60 xu"}, "guide": true, "goal": {"find": "old_map", "count": 5}, "reward": {"coins": 60}},
   {"id": "deal", "title": "First deal", "text": "Buy one thing", "goal": {"buy": 1}, "reward": {"coins": 30}},
   {"id": "bread", "title": "A small favour", "text": "Bring 3 bread", "goal": {"bring": "minecraft:bread", "count": 3}, "reward": {"item": "minecraft:diamond", "count": 2}},
   {"id": "ruin", "title": "Trouble", "text": "Defeat 3 drowned", "goal": {"defeat": "minecraft:drowned", "count": 3, "at": "ruin"}, "reward": {"coins": 90, "item": "pearl_staff"}}]}
 ```
 
 - `find`, `bring` and reward items are ids of pack.json or `minecraft:` ids. Free, reachable places far apart are chosen by the build; name your own with `"places": ["mark 1", ...]` or `"at": "mark"` (marks of the map).
-- The enemies appear when a player with that quest comes near, and the card on the quest page takes players there. The server must not be on peaceful.
+- **Players are shown the way.** A click on a find quest closes the menu, and for twenty seconds sparks fly from the player to the nearest thing he has not found. With `"guide": true` the sparks also come by themselves for four seconds, at the start and every twenty seconds. The card of a fight takes him there. With `"on_click": true` its enemies wait at the loneliest place and come only for who clicked the card; without it they appear when a player with that quest comes near; the server must not be on peaceful.
+- **Say it on the screen.** `hint` is the small line below title and progress: where to look and what it brings, at most about 45 letters. Without it players see "0/5" and do not know of what.
+- What a quest hides is an item of its own in pack.json, never one the shop sells: who buys it wonders why the quest does not count it.
 - At most nine. State: scores `NS.q_ID` (0 running, 1 finished, 2 paid) and `NS.n_ID`. `/function NS:quest/reset` starts over. Quests that branch, repeat daily or save other data need a plugin: [RPG design](rpg-feature-design.md).
 
-**Figures.** A mannequin of the map whose name is the `npc` of a dialog page (`"npc": "{npc}"`) wears a costume drawn from the portrait and opens that page when it is clicked. More of them: a character and a page in menu.json, `d.npc_spot(m, x, z, "south", "Name")` in the map.
+**Figures.** A mannequin of the map whose name is the `npc` of a dialog page (`"npc": "{npc}"`) wears a costume drawn from the portrait and opens that page when it is clicked. More of them: a character and a page in menu.json, `d.npc_spot(m, x, z, "south", "Name")` in the map. Several people for one page: `"npc": {"Rosa": "seller", "Finn": "helper"}`, name and key in `characters`.
+A new map has a guide, an innkeeper in the tavern and two people behind the stalls who open the shop. Whoever is hit turns round and complains (`npc/NAME/hit`); nobody can be hurt.
 **In a world without a map of this project**: stand on the spot, look where the figure shall look, `/function NS:npc/NAME/place`. Again moves it, `npc/NAME/remove` takes it away. NAME is the name in small letters: `aria`, `ong_tu`.
 
 ## Pages without a plugin
@@ -115,7 +145,7 @@ The files above the line belong to the project and are never overwritten. Only f
 {"music": {"tracks": ["market.ogg", "cat"], "volume": 0.35, "pause": 20},
  "sounds": [{"at": "inn", "sound": "minecraft:block.campfire.crackle", "every": 4, "hear": 14}],
  "things": [{"at": "shop", "move": [2, 0, 1], "look": 180, "run": "xmas:set/fireplace"},
-            {"at": "inn", "look": 90, "run": "baker:play/npc_baker/work", "keep": "baker.root"}]}
+            {"at": "inn", "look": 90, "run": "baker:play/npc_baker/knead", "keep": "baker.root"}]}
 ```
 
 - `at` is a mark of the map or `[x, y, z]` as F3 shows it, `move` shifts it, `look` is the direction (0 south, 90 west, 180 north, 270 east).
@@ -199,7 +229,8 @@ Read past the spelling, fill the gaps, do not ask back what you can choose.
 | "make me a cool spwan with lava and a castel" | `new "Lava Keep" --theme "lava castle"`, look, improve, show. Nothing to ask |
 | "lam cho minh server kieu rung ram co den co, co shop ban do nha" | `new` with `--theme "đền rừng rậm" --languages vi`; the shop is in the starter: give it their goods. Answer in Vietnamese |
 | "i want a plugin where u get coins for killing mobs and a shop, i cant code" | `new "Mob Coins" --theme "their server" --parts plugin,pack,dialog`: compiles without Gradle, has coins and a shop. Write the kill reward in the plugin, `try`, let them kill a mob |
-| "my menus are ugly, i have paper 1.21.4" | say in one sentence that this look needs 1.21.11 and offer to make the pictures now and the update with a backup later; go on with the pictures |
+| "my menus are ugly, i have paper 1.21.4" | say in one sentence that this look needs 1.21.11 or newer and offer to make the pictures now and the update with a backup later; go on with the pictures |
+| "sv mình lên 26.3 rồi, menu hỏng hết", "we updated and nothing works" | `M version 26.3`, `M try --smoke`, then `M deploy`; a pack without a project: `scripts/pack_port.py` |
 | "chữ hơi nhỏ", "the letters are too small" | `"text_size": "large"` at the top level of dialog/menu.json, build, look; the player can also raise GUI Scale in the options |
 | "đổi sang tông cam", "make it orange" | an accent such as `#E8641B` in the colours of mckit.json, or the ramp `pumpkin`; build, look |
 | "sv minh bi loi r, vao ko dc" and a log | no project: read the log, `tool find "server log error"`, name the cause in one sentence, repair it when you can reach the server, otherwise give the one step they must do |
@@ -229,7 +260,9 @@ The resource pack needs a web address: a web space, or a release of the user's o
 | Not enough memory | close programs, or `--memory 800M` |
 | Menus look plain in the game | the player declined the resource pack: Edit the server entry, Server Resource Packs: Enabled |
 | The game asks for a login | the user has no account online: `--offline`, for this test server only |
-| Failed to connect | the server is still starting, or another Minecraft version: it must be 1.21.11 |
+| Failed to connect, "Outdated client" or "Outdated server" | the server is still starting, or the game has another version: it must be the one `M version` names |
+| Failed to load registries, the server ends by itself | packs of another version: `M version`, then build and copy the files again |
+| "You are not whitelisted" on a new server of 26.x | since 26.3 a new server lets only listed players in: `whitelist off`, or `whitelist add NAME` |
 | A change is not visible in the game | stop and start `try`; menus and armour effects load at the start |
 | The user wants the old version | `undo`; only the colours: `undo --only colors`; one part: `undo --only map`; further back: `undo --list` and `--to` |
 | "look --open" says that no window could be opened | send the picture `look/sheet.jpg` instead |
@@ -242,21 +275,21 @@ Made with this kit, free to use on servers. `M get christmas-furniture` download
 
 | File | What it is | In a project | SHA-1 |
 |---|---|---|---|
-| `christmas-furniture.zip` | twelve pieces to sit on, light and open: tree, fireplace, sleigh, chair, train, lamp, table | joins; `xmas:set/fireplace` in `things` | `00d9b994bfcf7d9fe5f48c859db390d042ce2e89` |
-| `kill-effects.zip` | five scenes when a player kills a player: shark, gate to hell, lotus, black hole, sword from the sky | joins; players choose with `/trigger kill_effect` | `1a08bd485d49a0c268077580083313cf4d237e53` |
-| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `d2d0d6c48a7115c39f7f374540640ceecdf30cf3` |
-| `moc-font.zip` | pixel letters with all Vietnamese accents | joins; `font: "moc:bold"` in texts | `9ba3bc579fa966c21523b4a5ff4e197e654d48e3` |
-| `five-npcs.zip` | baker bear, fishing cat, lantern rabbit, drumming toad, sleepy guard, each with five clips | Blockbench files in models/; `clip_pack.py` makes packs of them without a plugin | `02dc56ac050413e81164ff16b3daea6bdbde1f1e` |
-| `five-animated-models.zip` | dragon, alchemist at work, sword, triple bow, film lantern | Blockbench files in models/ | `2123bb8c5e2a1e5aafa609a6bc3605bc61fd0550` |
-| `BossStage-1.0.1.jar` | plugin with five boss fights and a slime king as mini boss, arena, phases and rewards | extra/plugins; also needs BetterModel, see [bosses](boss-craft.md) | `a44891ba0602dbcd2263164b3b268710e61f0525` |
-| `wild.zip` | shrine, tower and trader camp that generate in new land and tell one story | for a survival world: one of its two data packs into `datapacks` | `dadd5b8b2d3832d65a1132075c5a46530ae39915` |
-| `mythic-bosses.zip` | five bosses with a second form, marks on the ground, loot | for servers that own MythicMobs Premium and ModelEngine | `c57b170497780de8f2541008f9a0b7ae1253ab8e` |
-| `pixel-interface.zip` | three complete interfaces: wood, crypt, space station | instead of our own menus, for a server without a project | `35deefb7460f6ce429d57b0e97d62b8367f1e378` |
-| `server-effects.zip` | screen, sky, text and world effects with a menu to try them | not needed: the part shader has them | `273e4f0c62deda56773f298bab2264815d5204d7` |
-| `minimap-waypoints.zip` | minimap and waypoints of the four season islands | not needed: `"minimap": true` | `46bcdf555060aae4d7a6f29f3b3151d95a24e2d7` |
-| `wardrobe.zip` | clothes, hair and skin tones in a menu with a turning figure | not needed: `"wardrobe": true` | `4ee4963d44c17b87314357bf2e62b0db423b6638` |
-| `four-seasons-spawns.zip` | four spawn islands: spring, summer, autumn, winter | own worlds; copy as the README says | `217c7aff69417b2d6b9ac460f895a6a9b58f1af5` |
-| `khaz-tharn.zip` | dwarven hall under a mountain | own world; copy as the README says | `a639ae2af6a78a2695eefa80fe55036ae5754ff4` |
+| `christmas-furniture.zip` | twelve pieces to sit on, light and open: tree, fireplace, sleigh, chair, train, lamp, table | joins; `xmas:set/fireplace` in `things` | `3839dc71bae0dde288a5aafdb4a3553bbcbbc986` |
+| `kill-effects.zip` | five scenes when a player kills a player: shark, gate to hell, lotus, black hole, sword from the sky | joins; players choose with `/trigger kill_effect` | `4b7d2dd4a8f201a03236c90ff013e1cb1d133a71` |
+| `sky.zip` | nine skies with a whole day each, sunrise, clouds, stars, weather | joins; `/function sky:menu` for operators | `1c8c9aa2059f86230ae94617601d7cdfc73b13ba` |
+| `moc-font.zip` | pixel letters with all Vietnamese accents | joins; `font: "moc:bold"` in texts | `09c712872962debe7c59a700b7842f820d1a6694` |
+| `five-npcs.zip` | baker bear, fishing cat, lantern rabbit, drumming toad, sleepy guard, each with four clips | Blockbench files in models/; `clip_pack.py` makes packs of them without a plugin | `cbddf7d43ec3b13a80c22f364b80ffcb5256c7ee` |
+| `five-animated-models.zip` | dragon, alchemist at work, sword, triple bow, film lantern | Blockbench files in models/ | `9c70daf545040ca2923b3fac99ec24719f3da991` |
+| `BossStage-1.1.0.jar` | plugin with five boss fights and a slime king as mini boss, arena, phases and rewards | extra/plugins; also needs BetterModel, see [bosses](boss-craft.md) | `80afc7ffe7160e4fe7ca1d5500306e035c653c1f` |
+| `wild.zip` | shrine, tower and trader camp that generate in new land and tell one story | for a survival world: one of its two data packs into `datapacks` | `8e6e0cfb2fd447a049e997c56fb7a9966e134474` |
+| `mythic-bosses.zip` | five bosses with a second form, marks on the ground, loot | for servers that own MythicMobs Premium and ModelEngine | `f940529a5c342ac8e21bab2877b03a47acd346de` |
+| `pixel-interface.zip` | three complete interfaces: wood, crypt, space station | instead of our own menus, for a server without a project | `45a21e3be593055678995dbf04c9747327b5177e` |
+| `server-effects.zip` | screen, sky, text and world effects with a menu to try them | not needed: the part shader has them | `1d30d355db446e5dd59d490ba3202de700a58c59` |
+| `minimap-waypoints.zip` | minimap and waypoints of the four season islands | not needed: `"minimap": true` | `8d3ed081f37d4ba3659eebf58344afc36b063510` |
+| `wardrobe.zip` | clothes, hair and skin tones in a menu with a turning figure | not needed: `"wardrobe": true` | `6a5d2cb6502fa4e598f9a5b41d20cdb2964fcd3e` |
+| `four-seasons-spawns.zip` | four spawn islands: spring, summer, autumn, winter | own worlds; copy as the README says | `c1648d1f5b35e520a845752cb7b1139da70602cf` |
+| `khaz-tharn.zip` | dwarven hall under a mountain | own world; copy as the README says | `472a795b3aa691f8014afbcaea21e95dd96f8bca` |
 
 Look at a piece in the test server before you promise it. Change colours and names where they do not fit the setting: a finished piece in a strange style looks pasted.
 
@@ -265,4 +298,4 @@ Look at a piece in the test server before you promise it. Change colours and nam
 - Pictures are drawn offline: map textures are average colours, the hand and moving letters are missing. The game decides.
 - Everything players see needs the resource pack; without it menus work in plain vanilla style. Chests from `NS:menu/...` are pictures: without a plugin nothing happens on a click and items can be taken out.
 - The menu buttons and gates for places use the coordinates of the installed world files, not of a pasted schematic.
-- 1.21.11 only. Folia, Fabric, NeoForge and Bedrock have no project build: use the single guides.
+- 26.3 and 1.21.11, 26.4.1 as a trial. Folia, Fabric, NeoForge and Bedrock have no project build: use the single guides.

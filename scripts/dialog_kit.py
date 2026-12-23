@@ -34,6 +34,7 @@ from typing import Any
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mc_versions  # noqa: E402
 import pack_art as art  # noqa: E402
 import dialog_styles as styles  # noqa: E402
 import pack_frames as frames  # noqa: E402
@@ -1686,10 +1687,30 @@ class Kit:
                 "fallback": model["fallback"] if isinstance(model["fallback"], dict) else {"type": "minecraft:model", "model": model["fallback"]}}})
         self.assets()
         self.data()
+        self.name_pictures()
         self.verify()
         self.hints()
         self.result.codes = dict(self.codes)
         return self.result
+
+    def name_pictures(self) -> None:
+        """While a page is made, every picture is called by a hash of its content. In the finished files it gets the name of its page."""
+        import names_kit
+        result, pages = self.result, {}
+        for key, dialog in result.dialogs.items():
+            pages[key.split("/", 1)[1]] = pages.get(key.split("/", 1)[1], "") + json.dumps(dialog, ensure_ascii=False)
+        names = names_kit.plain_pictures(result.assets, pages)
+        if not names:
+            return
+        hashes = re.compile("|".join(names))
+        better = lambda text: hashes.sub(lambda m: names[m[0]], text)
+        for files in (result.assets, result.data, result.paper):
+            renamed = {better(k): better(v) if isinstance(v, str) else v for k, v in files.items()}
+            files.clear()
+            files.update(renamed)
+        for made in (result.dialogs, result.samples):
+            for key, dialog in made.items():
+                made[key] = json.loads(better(json.dumps(dialog, ensure_ascii=False)))
 
     def hints(self) -> None:
         if "quiet_chat" not in self.spec:
@@ -1746,7 +1767,7 @@ class Kit:
         self.key = f"{self.ns}.skin.{hashlib.sha1(fonts.encode()).hexdigest()[:8]}"
         out[f"assets/{self.ns}/lang/en_us.json"] = dump({self.key: "%1$s"})
         about = self.spec.get("pack_description", f"{self.ns}: dialog skins")
-        out["pack.mcmeta"] = dump({"pack": {"description": about, "min_format": [75, 0], "max_format": [75, 0]}})
+        out["pack.mcmeta"] = dump({"pack": {"description": about, **mc_versions.drawn("resource"), "max_format": mc_versions.drawn("resource")["min_format"]}})
         self.result.assets = out
 
     def data(self) -> None:
@@ -1827,7 +1848,7 @@ class Kit:
             out[f"data/minecraft/tags/dialog/{tag}.json"] = dump({"values": values})
         for tag in ("load", "tick"):
             out[f"data/minecraft/tags/function/{tag}.json"] = dump({"values": [f"{ns}:ui/{tag}"]})
-        out["pack.mcmeta"] = dump({"pack": {"description": self.spec.get("data_description", f"{ns}: dialogs"), "min_format": [94, 1], "max_format": 94}})
+        out["pack.mcmeta"] = dump({"pack": {"description": self.spec.get("data_description", f"{ns}: dialogs"), **mc_versions.drawn("data")}})
 
     def source(self, e: dict, into: str) -> str:
         """A command that writes the value of a live element to `into` as a whole number."""
@@ -1858,18 +1879,18 @@ class Kit:
         load.append(f'data modify storage {store} states."{name}" set value {compact([{"a": a, "b": b} for a, b in zip(patch["skins"], patch["plains"])])}')
         if "score" not in e and "storage" not in e:
             return []
-        last, out = len(patch["skins"]) - 1, [self.source(e, f"score #i {tmp}")]
+        last, out = len(patch["skins"]) - 1, [self.source(e, f"score #value {tmp}")]
         if e.get("offset"):
-            out.append(f"scoreboard players {'remove' if e['offset'] > 0 else 'add'} #i {tmp} {abs(e['offset'])}")
+            out.append(f"scoreboard players {'remove' if e['offset'] > 0 else 'add'} #value {tmp} {abs(e['offset'])}")
         if e["type"] == "bar":
-            out += [f"execute if score #i {tmp} matches {e['max'] + 1}.. run scoreboard players set #i {tmp} {e['max']}"]
+            out += [f"execute if score #value {tmp} matches {e['max'] + 1}.. run scoreboard players set #value {tmp} {e['max']}"]
             if e["steps"] != e["max"]:
-                out += [f"scoreboard players set #k {tmp} {e['steps']}", f"scoreboard players operation #i {tmp} *= #k {tmp}", f"scoreboard players set #k {tmp} {e['max']}", f"scoreboard players operation #i {tmp} /= #k {tmp}"]
-        out += [f"execute if score #i {tmp} matches ..-1 run scoreboard players set #i {tmp} 0", f"execute if score #i {tmp} matches {last + 1}.. run scoreboard players set #i {tmp} {last}",
-                f'data modify storage {store} m set value {{k:"{name}",a:"{patch["skin"]}",b:"{patch["plain"] or ""}"}}', f"execute store result storage {store} m.i int 1 run scoreboard players get #i {tmp}",
+                out += [f"scoreboard players set #divisor {tmp} {e['steps']}", f"scoreboard players operation #value {tmp} *= #divisor {tmp}", f"scoreboard players set #divisor {tmp} {e['max']}", f"scoreboard players operation #value {tmp} /= #divisor {tmp}"]
+        out += [f"execute if score #value {tmp} matches ..-1 run scoreboard players set #value {tmp} 0", f"execute if score #value {tmp} matches {last + 1}.. run scoreboard players set #value {tmp} {last}",
+                f'data modify storage {store} m set value {{k:"{name}",a:"{patch["skin"]}",b:"{patch["plain"] or ""}"}}', f"execute store result storage {store} m.i int 1 run scoreboard players get #value {tmp}",
                 f"function {ns}:ui/state with storage {store} m"]
         if patch["count"]:
-            out[1:1] = [f"execute store result storage {store} n int 1 run scoreboard players get #i {tmp}", f"data modify storage {store} page.{patch['count']}.text set string storage {store} n"]
+            out[1:1] = [f"execute store result storage {store} n int 1 run scoreboard players get #value {tmp}", f"data modify storage {store} page.{patch['count']}.text set string storage {store} n"]
         if patch["plain"]:
             out.append(f"function {ns}:ui/state_plain with storage {store} m")
         return out
@@ -1892,9 +1913,9 @@ class Kit:
         load.append(f'data modify storage {store} typed."{key}" set value {compact(t["lines"])}')
         out, offset = list(compose), 0
         for j, (line, (a, b)) in enumerate(zip(t["lines"], t["paths"])):
-            out += [f"scoreboard players operation #n {tmp} = @s {ns}.ui_type", *([f"scoreboard players remove #n {tmp} {offset}"] if offset else []),
-                    f"execute if score #n {tmp} matches ..-1 run scoreboard players set #n {tmp} 0", f"execute if score #n {tmp} matches {len(line) + 1}.. run scoreboard players set #n {tmp} {len(line)}",
-                    f'data modify storage {store} m set value {{k:"{key}",j:{j},a:"{a}.text",b:"{b}.text"}}', f"execute store result storage {store} m.n int 1 run scoreboard players get #n {tmp}",
+            out += [f"scoreboard players operation #letters {tmp} = @s {ns}.ui_type", *([f"scoreboard players remove #letters {tmp} {offset}"] if offset else []),
+                    f"execute if score #letters {tmp} matches ..-1 run scoreboard players set #letters {tmp} 0", f"execute if score #letters {tmp} matches {len(line) + 1}.. run scoreboard players set #letters {tmp} {len(line)}",
+                    f'data modify storage {store} m set value {{k:"{key}",j:{j},a:"{a}.text",b:"{b}.text"}}', f"execute store result storage {store} m.n int 1 run scoreboard players get #letters {tmp}",
                     f"function {ns}:ui/cut with storage {store} m"]
             offset += len(line)
         sound = self.spec.get("typing_sound")

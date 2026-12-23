@@ -31,6 +31,10 @@ import qa_smoke_doctor  # noqa: E402
 import server_fingerprint  # noqa: E402
 
 
+# Files of a real server, for those who have one: MCKIT_REAL_FILES=/path/to/them. Without it these parts are left out.
+REAL_FILES = os.environ.get("MCKIT_REAL_FILES", "/nowhere")
+
+
 class Paper263AndDoctorTests(unittest.TestCase):
     def setUp(self) -> None:
         self.server = mcp_server.MinecraftKitMcpServer(ROOT)
@@ -146,12 +150,12 @@ class Paper263AndDoctorTests(unittest.TestCase):
             self.assertEqual(res["expected_pack_format"], 97)
             self.assertEqual(res["finding_count"], 0, res)
 
-    def test_datapack_auditor_accepts_263_pack_format_93_and_min_format(self) -> None:
+    def test_datapack_auditor_accepts_263_range_of_pack_formats(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             dp = Path(td) / "dp_263"
             (dp / "data" / "omnisamp" / "function").mkdir(parents=True)
             (dp / "pack.mcmeta").write_text(
-                json.dumps({"pack": {"min_format": [93, 0], "max_format": [113, 0], "description": "26.3 DP"}}),
+                json.dumps({"pack": {"min_format": [93, 0], "max_format": [121, 0], "description": "26.3 DP"}}),
                 encoding="utf-8",
             )
             (dp / "data" / "omnisamp" / "function" / "tick.mcfunction").write_text(
@@ -191,8 +195,8 @@ class Paper263AndDoctorTests(unittest.TestCase):
                     ))
                     pid_ack, _ = mc_proto_client.read_packet(conn, compression_threshold=16)
                     assert pid_ack == 0x03
-                    # Configuration: send SelectKnownPacks (0x0E), expect 0x07
-                    conn.sendall(mc_proto_client.frame_packet(0x0E, mc_proto_client.encode_varint(0), compression_threshold=16))
+                    # Configuration: send SelectKnownPacks (0x0F since 26.3, says the packet report), expect 0x07
+                    conn.sendall(mc_proto_client.frame_packet(0x0F, mc_proto_client.encode_varint(0), compression_threshold=16))
                     pid_kp, _ = mc_proto_client.read_packet(conn, compression_threshold=16)
                     observed["known_packs_ack_pid"] = pid_kp
                     # Configuration: send FinishConfiguration (0x03), expect 0x03
@@ -204,9 +208,9 @@ class Paper263AndDoctorTests(unittest.TestCase):
                     cmd_txt, _ = mc_proto_client.decode_mc_string(payload_cmd, 0)
                     observed["cmd_pid"] = pid_cmd
                     observed["cmd_txt"] = cmd_txt
-                    # Reply with 26.x SystemChat (0x79)
+                    # Reply with the SystemChat of 26.3 (0x7C)
                     conn.sendall(mc_proto_client.frame_packet(
-                        0x79,
+                        0x7C,
                         b"\x08" + len(b"Paper 26.3 TPS: 20.0").to_bytes(2, "big") + b"Paper 26.3 TPS: 20.0",
                         compression_threshold=16,
                     ))
@@ -379,7 +383,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
                 }
             },
         ]
-        real_mcmeta_path = Path("/root/work/exotic_production/resourcepack/pack.mcmeta")
+        real_mcmeta_path = Path(REAL_FILES + "/resourcepack/pack.mcmeta")
         if os.access(real_mcmeta_path, os.R_OK):
             passing_manifests.append(json.loads(real_mcmeta_path.read_text(encoding="utf-8")))
 
@@ -634,11 +638,11 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertEqual(nms_res["offending_component"]["name"], "legacy")
 
     def test_real_staging_logs_and_configs_replay(self) -> None:
-        latest_log = Path("/root/work/exotic_production/stage_server/logs/latest.log")
-        first_boot_gz = Path("/root/work/exotic_production/stage_server/logs/2026-12-04-1.log.gz")
-        paper_global = Path("/root/work/exotic_production/stage_server/config/paper-global.yml")
-        stage_props = Path("/root/work/exotic_production/stage_server/server.properties")
-        remote_backup_props = Path("/root/work/exotic_production/stage_server/remote_backup/server.properties")
+        latest_log = Path(REAL_FILES + "/stage_server/logs/latest.log")
+        first_boot_gz = Path(REAL_FILES + "/stage_server/logs/2026-12-04-1.log.gz")
+        paper_global = Path(REAL_FILES + "/stage_server/config/paper-global.yml")
+        stage_props = Path(REAL_FILES + "/stage_server/server.properties")
+        remote_backup_props = Path(REAL_FILES + "/stage_server/remote_backup/server.properties")
 
         if os.access(latest_log, os.R_OK):
             latest_text = latest_log.read_text(encoding="utf-8")
@@ -702,7 +706,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
             self.assertEqual(rb_by_rule["PROP-009"]["severity"], "low")
 
     def test_diagnose_server_log_paper_263_nexo_datacomponent_map_color_and_palette(self) -> None:
-        real_excerpt = Path("/root/work/exotic_production/qa_artifacts/nexo_1_28_paper_26_3_log_excerpt.txt")
+        real_excerpt = Path(REAL_FILES + "/qa_artifacts/nexo_1_28_paper_26_3_log_excerpt.txt")
         if os.access(real_excerpt, os.R_OK):
             log_text = real_excerpt.read_text(encoding="utf-8")
         else:
@@ -779,7 +783,7 @@ class Paper263AndDoctorTests(unittest.TestCase):
         self.assertIn("Nexo <= 1.28", res["remediation_steps"][0])
         self.assertIn("v26_R3", res["remediation_steps"][0])
         self.assertIn("DataComponentTypes.ITEM_MODEL", res["remediation_steps"][1])
-        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "14.2.2")
+        self.assertEqual(res["sarif_report"]["runs"][0]["tool"]["driver"]["semanticVersion"], "15.0.0")
 
         generic_dc_crash = "\n".join([
             "---- Minecraft Crash Report ----",

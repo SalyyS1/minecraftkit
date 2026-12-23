@@ -1,6 +1,6 @@
 ---
 name: mc-model
-description: "Make 3D creatures, boss bodies, pets, NPC figures, furniture players can sit on, cosmetics and kill effects for Minecraft, and animate them: walk, attack, idle, death. Finished ones to download: Christmas furniture, animated villagers, kill effects, bosses. Repair a model that is tilted, sunken, flickering or has no animation. Vietnamese: làm con boss, thú cưng, ghế ngồi được, hiệu ứng hạ gục, model bị nghiêng, thêm animation. Blockbench, bbmodel, rigs, bones, keyframes, GeckoLib, AzureLib, Animated Java, display entities, ModelEngine and BetterModel. Boss fight rules belong to mc-rpg, flat icons and held items to mc-pack."
+description: "3D models for Minecraft: con boss, thú cưng, ghế ngồi được, hiệu ứng hạ gục. Creatures, NPC, furniture, kill effects, rigs and animation; repair a tilted, sunken or flickering model. Blockbench, GeckoLib, ModelEngine, BetterModel. Fight rules: mc-rpg. Weapons and icons: mc-pack."
 ---
 
 # Minecraft Models And Animation
@@ -18,7 +18,7 @@ Choose the runtime before the authoring format. A Blockbench project is not itse
    - A creature with phases and several attacks: also load `KIT/references/boss-craft.md`.
    - A clip that plays in plain Minecraft without a plugin, for example a kill effect: `KIT/scripts/clip_pack.py`, example in `showcase/kill-effects/` of the repository.
    - Furniture players can place, sit on or switch without a plugin: section "Furniture In Vanilla" of `models-and-animation.md`.
-4. Define coordinate system, pivots, bone hierarchy, texture atlas, animation controllers/keyframes and export constraints.
+4. Let the bone tree follow from what this model moves; a creature needs a `hitbox`, effect pieces one folder (section "The tree" of `KIT/references/naming.md`). Define coordinate system, pivots, texture atlas, animation controllers/keyframes and export constraints.
 5. Map authored identifiers to runtime assets/code; version and validate both sides together.
 6. Run `KIT/scripts/model_craft_check.py <file> --kind <kind>`, render the model, look at it, and fix the weakest point. Repeat two or three times.
 7. Test culling, interpolation, transforms, hitboxes, LOD/viewer cleanup and fallback visuals.

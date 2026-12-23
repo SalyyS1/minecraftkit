@@ -13,12 +13,21 @@ the creature's own right hand, on the left of a picture taken from the front.
     c.sway("body", rot=(1, 0, 0), cycles=2)                 # layers add up
     c.dangle("hat_tip", tip=(0, 40, 6))                     # lags behind by itself
     c.done()
+    m.hitbox(10, 26, eyes=22)                               # a creature needs one; see also point and folder
     m.save("baker.bbmodel")
+
+The tree follows from what this one thing moves: a bone for every part that a clip turns or a plugin looks up, the rest are cubes
+in it. Several cubes with one motion share one bone. Effect pieces hang where they are used, or together under m.folder("vfx").
 
 Order inside a clip: body and head first, then `reach` (arms and legs by IK, so hands stay on
 props and feet stay on the floor), then `carry` (props that follow a hand), then `dangle`
 (hair, cloth, hats). Each step reads the motion made by the steps before it.
 
+The names in your script are for your script. `save` writes the names people use into the file (see names_kit.py): arm_r becomes
+right_arm, tail_1 becomes tail, tail_2 tail2, and cubes are called cube. m.save(path, named=("blade",)) keeps the name of a cube
+that somebody has to find. Name the clips yourself after what one sees: idle, roar, tail_swipe, hammer.
+
+A clip ends where its motion ends: c.done(trim=True) cuts what stands still at the end, to the tick.
 Clips are sampled at 20 per second and thinned to linear keys, so the game, Blockbench and the
 web viewer show the same motion, and every key sits on a server tick.
 
@@ -30,6 +39,7 @@ import colorsys
 import io
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -37,7 +47,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bbmodel_writer import CLEAR, Model, h, pick, ramp, wave  # noqa: E402,F401
+import names_kit  # noqa: E402
+from bbmodel_writer import CLEAR, FACES, Model, h, pick, ramp, wave  # noqa: E402,F401
 
 RATE = 20                       # samples per second = server ticks
 SIDES = ((1, "r"), (-1, "l"))   # +X is the creature's right hand when it looks north
@@ -233,6 +244,104 @@ def disc(paint, c, r, axis=1, inner=0.0):
 # ================================================================ shapes
 class Kit(Model):
     """Model with shape builders. Every builder takes the bone, a name and a paint."""
+
+    def save(s, path, extra=None, names="auto", named=()):
+        """Write the file. names: "auto" writes plain names, but a file from an earlier run that still has the names of the
+        script keeps them, because configs may call them; "plain" renames it too; "keep" writes the names of the script.
+        named: cubes that keep their name because somebody has to find them."""
+        look = {"outliner": s.roots, "elements": s.cubes, "animations": s.anims}
+        before = [(b, b["name"], list(b["children"])) for b in s.bones.values()], [(c, c["name"]) for c in s.cubes], [(a, a["name"]) for clip in s.anims for a in clip["animators"].values()]
+        renamed = names_kit.plain_model(look, names_kit.pick(names_kit.seed_of(path)), named) if names != "keep" else []
+        kept, hints = names == "auto" and names_kit.old_names(path, renamed), names_kit.check_tree(look)
+        def back():
+            for b, name, children in before[0]: b["name"], b["children"][:] = name, children
+            for thing, name in (*before[1], *before[2]): thing["name"] = name
+        if kept: back()
+        try: super().save(path, extra)
+        finally: back()
+        if kept: print("  the file was there with the names of the script, so they stay; save(..., names=\"plain\") changes them")
+        elif renamed: print("  groups in the file: " + names_kit.some((f"{a} -> {b}" for a, b in renamed), 6))
+        for hint in hints: print(f"  tree: {hint.says} {hint.better}")
+
+    # -------------------------------------------------------- the tree
+    def hitbox(s, width, height, eyes=None, name="hitbox", parent=None, at=(0, 0, 0)):
+        """The box a server hits and bumps into, in units, around `at` (middle of its underside). ModelEngine needs one called
+        `hitbox`; the height of its pivot is the eye height, by default 85 % of the box. Its cube has no picture, so nobody sees it.
+        A large creature may have more: m.hitbox(14, 12, name="b_head", parent="head", at=(0, 40, -20))."""
+        assert width > 0 and height > 0 and (eyes is None or 0 < eyes <= height), "the eyes lie inside the box, above its underside"
+        s.bone(name, (at[0], at[1] + (height * .85 if eyes is None else eyes), at[2]), parent)
+        s.cube(name, name, (at[0] - width / 2, at[1], at[2] - width / 2), (at[0] + width / 2, at[1] + height, at[2] + width / 2), None, skip=tuple(FACES))
+        return name
+
+    def point(s, name, at, parent=None, rot=(0, 0, 0)):
+        """A bone without cubes that a skill or a plugin looks up: fire_point, tag_name, p_seat. It moves with its parent."""
+        return s.bone(name, at, parent, rot)
+
+    def folder(s, name="vfx", parent=None):
+        """A bone that only keeps pieces together, such as the effects. No clip moves it."""
+        return s.bone(name, (0, 0, 0), parent)
+
+    def moved(s):
+        """Names of the bones that a finished clip moves, turns or scales."""
+        names = {b["uuid"]: n for n, b in s.bones.items()}
+        return {names[u] for clip in s.anims for u in clip["animators"]}
+
+    def regroup(s, under):
+        """Hang finished bones somewhere else: {"ring": "vfx", "jaw": "head", "victim": None}. Call it after the last clip. The picture
+        and the motion stay as they are, so every bone between the old and the new place must stand still and straight."""
+        for bone, new in under.items():
+            up, moved, line = s.parents(), s.moved(), lambda b: [b, *line(up[b])] if b else []
+            old, goal = line(up[bone]), line(new)
+            if bone in goal: raise ValueError(f"{bone} cannot hang on {new}, which hangs on it")
+            loose = [b for b in {*old} ^ {*goal} if b in moved or any(s.bones[b]["rotation"])]
+            if loose: raise ValueError(f"{bone} cannot hang on {new or 'the top'}: {', '.join(sorted(loose))} moves or is turned, so {bone} would move with it, or no longer")
+            (s.bones[up[bone]]["children"] if up[bone] else s.roots).remove(s.bones[bone])
+            (s.bones[new]["children"] if new else s.roots).append(s.bones[bone])
+
+    def unwrap(s, *bones):
+        """Take away bones that only hold others and never move: their children go one step up, to the same place in the row."""
+        for name in bones:
+            b, home = s.bones[name], s.parents()[name]
+            if name in s.moved() or any(b["rotation"]) or any(isinstance(c, str) for c in b["children"]): raise ValueError(f"{name} moves, is turned or holds cubes, so it has a job")
+            row = s.bones[home]["children"] if home else s.roots
+            at = row.index(b)
+            row[at:at + 1] = b["children"]
+            del s.bones[name]
+
+    def rename(s, names):
+        """Other names for finished bones, in the tree and in every clip: {"victim_head": "head"}."""
+        if clash := (set(names.values()) & (set(s.bones) - set(names))) or len(set(names.values())) < len(names): raise ValueError(f"two bones would have the same name: {clash}")
+        for name in names: s.bones[name]["name"] = names[name]
+        s.bones = {names.get(n, n): b for n, b in s.bones.items()}
+        for clip in s.anims:
+            for a in clip["animators"].values(): a["name"] = names.get(a["name"], a["name"])
+
+    def join_still(s, under=None, keep=()):
+        """Bones that no clip moves become cubes of the bone that carries them; a turned bone hands its turn on to its cubes. Call it
+        after the last clip. under: only below this bone. keep: names that a plugin looks up. Points stay, and turned bones that
+        carry other bones."""
+        up, moved, done = s.parents(), s.moved(), []
+        full = lambda b: any(isinstance(c, str) or full(c) for c in b["children"])
+        inside = lambda b: under is None or up[b] is not None and (up[b] == under or inside(up[b]))
+        for name in reversed(list(up)):
+            b, home = s.bones[name], up[name]
+            if home is None or not inside(name) or name in moved or name in keep or not full(b) or any(b["rotation"]) and any(isinstance(c, dict) for c in b["children"]) or re.match("hitbox|(h|hi|b|ob|p|tag|seat|mount)_", name): continue
+            if any(b["rotation"]):
+                turn, o = matrix(b["rotation"]), np.array(b["origin"], float)
+                for c in s.cubes:
+                    if c["uuid"] not in b["children"]: continue
+                    now = np.array(c["origin"], float)
+                    move = o + turn @ (now - o) - now
+                    c["rotation"] = [round(float(a), 4) for a in euler(turn @ matrix(c["rotation"]), c["rotation"])]
+                    for k in ("from", "to", "origin"): c[k] = [round(float(a + d), 4) for a, d in zip(c[k], move)]
+            row = s.bones[home]["children"]
+            at = row.index(b)
+            row[at:at + 1] = b["children"]
+            for c in b["children"]:
+                if isinstance(c, dict): up[c["name"]] = home
+            del s.bones[name], up[name]
+            done.append(name)
+        return done[::-1]
 
     def plane(s, bone, name, lo, hi, paint, rot=None, origin=None, glow=False):
         """Cutout plane: one axis of lo and hi must be equal."""
@@ -470,7 +579,7 @@ class Clip:
     """One animation. All rotations are degrees added to the rest pose, positions are offsets in units."""
 
     def __init__(s, model, name, length, loop=False):
-        assert abs(length * RATE - round(length * RATE)) < 1e-6, "clip length must be a multiple of 0.05 s"
+        assert abs(length * RATE - round(length * RATE)) < 1e-6, "clip length must be a multiple of 0.05 s, one tick; give more than enough and let done(trim=True) find the end"
         s.m, s.name, s.length, s.loop = model, name, length, loop
         s.n = round(length * RATE)
         s.times = [i / RATE for i in range(s.n + 1)]
@@ -610,7 +719,8 @@ class Clip:
 
     def place(s, bone, where):
         """Bake a prop on a top-level bone. where(t) -> (world point of the pivot, rotation matrix or degrees)."""
-        assert s.up[bone] is None, f"{bone} must be a top-level bone to be placed in world space"
+        still = lambda b: b is None or not any(s.m.bones[b]["rotation"]) and not any(k[0] == b for k in s.ch) and still(s.up[b])
+        assert still(s.up[bone]), f"{bone} must stand at the top or in a folder that never moves, to be placed in world space"
         o, rest = np.array(s.m.bones[bone]["origin"], float), np.array(s.m.bones[bone]["rotation"], float)
         pos, rot, near = [], [], rest
         for t in s.times:
@@ -677,8 +787,26 @@ class Clip:
         s.put(bone, "rotation", out)
         return s
 
-    def done(s, tol=(.3, .03, .012)):
-        """Thin the samples and store the clip in the model. tol = degrees, units, scale."""
+    def ending(s, tol=(.3, .03, .012)):
+        """Sample after which nothing moves that can be seen."""
+        size = lambda b: (s.ch[b, "scale"].max(axis=1) if (b, "scale") in s.ch else np.ones(s.n + 1)) * (size(s.up[b]) if s.up[b] else 1)
+        last = 0
+        for (bone, channel), data in s.ch.items():
+            off = np.abs(data - data[-1]).max(axis=1) > tol[("rotation", "position", "scale").index(channel)]
+            seen = size(bone) > .004
+            off &= seen | np.append(seen[1:], False) | np.append(False, seen[:-1])          # what is hidden may still jump
+            last = max(last, *(np.flatnonzero(off) + 1), 0)
+        return min(s.n, int(last))
+
+    def done(s, tol=(.3, .03, .012), trim=False):
+        """Thin the samples and store the clip in the model. tol = degrees, units, scale. trim: a clip that plays once ends
+        where its motion ends; s.length is the new length afterwards."""
+        end = s.n if s.loop else s.ending()
+        if trim and 0 < end < s.n:
+            s.n, s.length, s.times = end, round(end / RATE, 2), s.times[:end + 1]
+            s.ch = {k: v[:end + 1] for k, v in s.ch.items()}
+            s.cache.clear()
+        elif 0 < end <= s.n - 5: print(f"  {s.name}: nothing moves after {end / RATE:.2f} s; done(trim=True) ends the clip there")
         tracks, order = {}, {"rotation": 0, "position": 1, "scale": 2}
         for (bone, channel), data in s.ch.items():
             if s.loop:
@@ -706,12 +834,13 @@ def arc(a, b, height, x):
 
 
 # ================================================================ export to a vanilla item model (1.21.6 or newer)
-def item_model(m, bones=None, texture="kit:item/thing", scale=None, center=(0, 0, 0), display=None, skip=()):
+def item_model(m, bones=None, texture="kit:item/thing", scale=None, center=(0, 0, 0), display=None, skip=(), names="plain"):
     """Static cubes of a finished Kit as Java item model JSON.
 
     bones: names to export with their children (None = all). center: model point that becomes the middle
     of the model box, so a display entity turns the part around it. A bone name is matched exactly; `skip` leaves bones out. Returns (json dict, factor): the model
     is shrunk to fit the -16..32 box, so scale the item_display by `factor`. Glow cubes get light_emission.
+    The cubes carry no names, as in most packs; names="keep" writes the names of the script, to find a part again.
     Bone rest rotations are allowed when bone and cube together turn around one axis; anything else is
     written with the x, y, z form that needs 1.21.11.
     """
@@ -741,7 +870,7 @@ def item_model(m, bones=None, texture="kit:item/thing", scale=None, center=(0, 0
     factor = scale or max(1.0, math.ceil(reach / 24 * 1000) / 1000)
     out = []
     for c, lo, hi, o, turn in made:
-        e = {"name": c["name"], "from": [round(float(v) / factor + 8, 4) for v in np.minimum(lo, hi)],
+        e = {**({"name": c["name"]} if names == "keep" else {}), "from": [round(float(v) / factor + 8, 4) for v in np.minimum(lo, hi)],
              "to": [round(float(v) / factor + 8, 4) for v in np.maximum(lo, hi)], "faces": {}}
         ang = euler(turn)
         if np.abs(ang).max() > .01:

@@ -1,6 +1,6 @@
 ---
 name: mc-build
-description: "Write, change, repair and publish a Minecraft server plugin from a plain wish: a command such as /home or /fly, daily reward, protection, coins, or a plugin somebody else or an AI wrote that has to work. Vietnamese: làm plugin, sửa plugin, điểm danh, gộp plugin. Paper, Purpur, Folia, Java or Kotlin, Gradle, plugin.yml, config files, databases (JDBC, Hikari, SQL), shading, tests, CI, checksums, releases on Modrinth, Hangar, SpigotMC and GitHub. Use when new behaviour needs its own code; settings of a finished plugin belong to mc-ops, boss and item files of the Mythic family to mc-mythic."
+description: "Write or repair a Minecraft plugin or Discord bot: làm plugin, sửa plugin, lệnh /fly, điểm danh. Java, Kotlin, Paper, Folia, Gradle, database, tests, CI, release on Modrinth or SpigotMC. Settings of finished plugins: mc-ops. Mythic files: mc-mythic."
 ---
 
 # Minecraft Plugin Build And Shipping

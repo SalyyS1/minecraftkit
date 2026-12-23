@@ -63,6 +63,28 @@ class WorldAndProxyAuditTests(unittest.TestCase):
             self.assertIn("WORLD-003", codes)
             self.assertIn("WORLD-004", codes)
 
+    def test_the_folders_since_26_1_and_the_lock_of_a_real_server(self) -> None:
+        """A world of 26.x has no region/ and no playerdata/ at its top; before, such a world got an A without a single file read."""
+        mca = bytearray(4096 * 3)
+        struct.pack_into(">I", mca, 0, (2 << 8) | 1)
+        with tempfile.TemporaryDirectory() as td:
+            world = Path(td) / "world"
+            for place in ("minecraft/overworld", "minecraft/the_nether", "town/spawn"):
+                (world / "dimensions" / place / "region").mkdir(parents=True)
+                (world / "dimensions" / place / "region/r.0.0.mca").write_bytes(bytes(mca))
+            (world / "players/data").mkdir(parents=True)
+            (world / "players/data/one.dat").write_bytes(b"\x1f\x8b" + b"\x00" * 20)
+            (world / "level.dat").write_bytes(b"\x1f\x8b" + b"\x00" * 30)
+            (world / "session.lock").write_bytes("\u2603".encode())                                  # what every server since 1.16 writes
+            good = self._call("mc_world_audit_integrity", {"world_dir": str(world)})
+            self.assertEqual((good["ok"], good["issues"], good["region_files_scanned"], good["playerdata_files_scanned"]), (True, [], 3, 1))
+            self.assertEqual(good["dimensions"], ["minecraft:overworld", "minecraft:the_nether", "town:spawn"])
+            (world / "dimensions/town/spawn/region/r.0.1.mca").write_bytes(b"\x00" * 512)
+            (world / "players/data/two.dat").write_bytes(b"")
+            (world / "session.lock").write_bytes(b"12345")
+            bad = self._call("mc_world_audit_integrity", {"world_dir": str(world)})
+            self.assertEqual({i["code"] for i in bad["issues"]}, {"WORLD-002", "WORLD-003", "WORLD-004"})
+
     def test_proxy_topology_catches_spoofing_and_redacts_secrets(self) -> None:
         secret = "SuperSecretVelocityToken987654321"
         bad = self._call(

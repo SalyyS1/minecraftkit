@@ -34,7 +34,7 @@ public final class ProfileStore {
         this.database = database;
     }
 
-    public CompletableFuture<Profile> load(UUID player) {
+    public CompletableFuture<PlayerProfile> load(UUID player) {
         return database.submit(connection -> {
             Map<String, Integer> ranks = new HashMap<>();
             try (PreparedStatement select = connection.prepareStatement(
@@ -51,17 +51,17 @@ public final class ProfileStore {
                 select.setString(1, player.toString());
                 try (ResultSet row = select.executeQuery()) {
                     if (!row.next()) {
-                        return Profile.NEW;
+                        return PlayerProfile.NEW;
                     }
                     String season = row.getString("season");
-                    return new Profile(season == null ? null : Season.valueOf(season),
+                    return new PlayerProfile(season == null ? null : Season.valueOf(season),
                             new LevelCurve.Progress(row.getInt("level"), row.getInt("experience")), ranks);
                 }
             }
         });
     }
 
-    public CompletableFuture<Void> save(UUID player, Profile profile) {
+    public CompletableFuture<Void> save(UUID player, PlayerProfile profile) {
         return database.submit(connection -> {
             try (PreparedStatement upsert = connection.prepareStatement("""
                     INSERT INTO profile (player, season, level, experience) VALUES (?, ?, ?, ?)

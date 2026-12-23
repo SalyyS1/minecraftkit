@@ -30,10 +30,26 @@ public final class Eyes implements ClientModInitializer {
     static final AtomicInteger HURRY = new AtomicInteger();
     /** Commands that need pictures at all. Without one an invisible client only counts its ticks, which costs almost nothing. */
     static final AtomicInteger DRAWING = new AtomicInteger();
-    private static final boolean INVISIBLE = Boolean.getBoolean("mckit.eyes.invisible");
+    public static final boolean INVISIBLE = Boolean.getBoolean("mckit.eyes.invisible");
+    /** The game runs without its sound files. Their captions work all the same. */
+    public static final boolean NO_SOUNDS = Boolean.getBoolean("mckit.eyes.no-sounds");
     private static long lastPicture;
+    /** Pictures since the game was loaded. The first ones take long, because the shader of a kit's text is compiled for them. */
+    private static volatile int pictures;
+    private static long loaded;
+    /**
+     * Seconds until a silent game counts as hanging. A client that draws with the processor stands still at the first letter of a pack with
+     * large text shaders; on a crowded computer that took more than a minute.
+     */
+    static final int PATIENCE = INVISIBLE ? 140 : 60;
     private static boolean untidy;
     static final AtomicInteger WORKING = new AtomicInteger();
+    /** Somebody listens to the events: the client stays, and reads the messages of the server ten times a second, but draws nothing for it. */
+    static final AtomicInteger WATCHING = new AtomicInteger();
+    /** Counts the calls of `stop`. Whoever waits or holds a button looks whether it changed. */
+    static volatile long stops;
+    /** Names of the commands that would end now, see {@link #hold}. */
+    static final java.util.Set<String> BUSY = java.util.concurrent.ConcurrentHashMap.newKeySet();
     static volatile long lastCommand = System.currentTimeMillis();
     private static volatile long frame;
     private static volatile long tick;
@@ -41,8 +57,16 @@ public final class Eyes implements ClientModInitializer {
 
     /** A command that cannot be done, with a sentence for whoever asked. */
     static final class Refused extends Exception {
+        /** The same for programs, where there is more to say than the sentence. */
+        final transient com.google.gson.JsonObject why;
+
         Refused(String message) {
+            this(message, null);
+        }
+
+        Refused(String message, com.google.gson.JsonObject why) {
             super(message);
+            this.why = why;
         }
     }
 
@@ -66,6 +90,7 @@ public final class Eyes implements ClientModInitializer {
     // ------------------------------------------------------------ called by the game, on the game thread
     public static void beforeTick() {
         tick++;
+        Events.beforeTick();
         for (BooleanSupplier task : EACH_TICK) {
             if (!task.getAsBoolean()) {
                 EACH_TICK.remove(task);
@@ -73,25 +98,32 @@ public final class Eyes implements ClientModInitializer {
         }
     }
 
+    public static void afterTick() {
+        Events.afterTick();
+    }
+
     public static void afterFrame() {
-        if (!Minecraft.getInstance().noRender) {
+        if (Port.drewSomething()) {
             lastPicture = System.currentTimeMillis();
+            if (pictures < 2 && !Port.loading() && Minecraft.getInstance().isGameLoadFinished()) {
+                pictures++;
+            }
             Texts.afterFrame();
         }
-        Minecraft.getInstance().noRender = nobodyLooks();
+        Port.drawNothing(nobodyLooks());
         Lens.afterFrame();
         synchronized (BEAT) {
             frame++;
             BEAT.notifyAll();
         }
         // Loading packs leaves a few hundred megabytes behind that Java would keep. Give them back when nobody waits.
-        if (Minecraft.getInstance().getOverlay() != null) {
+        if (Port.loading()) {
             untidy = true;
         } else if (untidy && INVISIBLE && WORKING.get() == 0) {
             untidy = false;
             System.gc();
         }
-        if (IDLE_EXIT > 0 && WORKING.get() == 0 && System.currentTimeMillis() - lastCommand > IDLE_EXIT) {
+        if (IDLE_EXIT > 0 && WORKING.get() == 0 && WATCHING.get() == 0 && System.currentTimeMillis() - lastCommand > IDLE_EXIT) {
             LOG.info("No command for a long time: the client closes itself");
             Minecraft.getInstance().stop();
         }
@@ -100,16 +132,16 @@ public final class Eyes implements ClientModInitializer {
     /** Every two seconds a picture is drawn anyway: it builds the chunks that arrived, so the next shot is quick. */
     private static boolean nobodyLooks() {
         Minecraft game = Minecraft.getInstance();
-        return INVISIBLE && HURRY.get() == 0 && DRAWING.get() == 0 && !Texts.wanted() && game.getOverlay() == null && game.isGameLoadFinished()
-            && !(game.screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) && System.currentTimeMillis() - lastPicture < 2000;
+        return INVISIBLE && pictures >= 2 && HURRY.get() == 0 && DRAWING.get() == 0 && !Texts.wanted() && !Port.loading() && game.isGameLoadFinished()
+            && !(Port.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen) && System.currentTimeMillis() - lastPicture < 2000;
     }
 
     public static int frameLimit(int limit) {
         if (HURRY.get() > 0) {
             return 1000;                                        // 260 and more means no limit
         }
-        boolean work = WORKING.get() > 0 || System.currentTimeMillis() - lastCommand < 1500 || Minecraft.getInstance().getOverlay() != null;
-        return server == null ? limit : Math.min(limit, work ? WORK_FRAMES : REST_FRAMES);
+        boolean work = WORKING.get() > 0 || System.currentTimeMillis() - lastCommand < 1500 || Port.loading();
+        return server == null ? limit : Math.min(limit, work ? WORK_FRAMES : WATCHING.get() > 0 ? Math.max(10, REST_FRAMES) : REST_FRAMES);
     }
 
     // ------------------------------------------------------------ called by the command threads
@@ -122,7 +154,32 @@ public final class Eyes implements ClientModInitializer {
                 answer.completeExceptionally(error);
             }
         });
-        return result(answer, 60);
+        long start = System.currentTimeMillis();
+        while (true) {
+            try {
+                return result(answer, PATIENCE);
+            } catch (Refused refused) {
+                if (answer.isDone() || !busy(start)) {
+                    throw refused;                              // the task said no, or the game really hangs
+                }
+            }
+        }
+    }
+
+    /** Loaded, and drawn twice: only then the next command gets its answer soon. After a minute the pictures no longer count. */
+    static boolean ready() {
+        if (Port.loading() || !Minecraft.getInstance().isGameLoadFinished()) {
+            return false;
+        }
+        if (loaded == 0) {
+            loaded = System.currentTimeMillis();
+        }
+        return pictures >= 2 || System.currentTimeMillis() - loaded > 60_000;
+    }
+
+    /** Loading packs blocks the game, on a crowded computer for minutes. That is no reason to give up yet. */
+    private static boolean busy(long since) {
+        return Port.loading() && System.currentTimeMillis() - since < 240_000;
     }
 
     static <T> T result(CompletableFuture<T> answer, int seconds) throws Exception {
@@ -159,6 +216,21 @@ public final class Eyes implements ClientModInitializer {
         waitFor(tick + count, true);
     }
 
+    /** Waits so many ticks, or less when somebody says stop. Returns how many it were. */
+    static int hold(String command, int ticks) throws Exception {
+        long before = stops;
+        long start = tick;
+        BUSY.add(command);
+        try {
+            while (tick < start + ticks && stops == before) {
+                waitFor(tick + 1, true);
+            }
+        } finally {
+            BUSY.remove(command);
+        }
+        return (int) (tick - start);
+    }
+
     /** Waits for pictures that are really drawn. */
     static void waitPictures(int count) throws Exception {
         DRAWING.incrementAndGet();
@@ -170,11 +242,11 @@ public final class Eyes implements ClientModInitializer {
     }
 
     private static void waitFor(long goal, boolean ticks) throws Exception {
-        long end = System.currentTimeMillis() + 60_000;
+        long start = System.currentTimeMillis();
         synchronized (BEAT) {
             while ((ticks ? tick : frame) < goal) {
                 BEAT.wait(500);
-                if (System.currentTimeMillis() > end) {
+                if (System.currentTimeMillis() - start > 60_000 && !busy(start)) {
                     throw new Refused("the game drew no picture for 60 s");
                 }
             }

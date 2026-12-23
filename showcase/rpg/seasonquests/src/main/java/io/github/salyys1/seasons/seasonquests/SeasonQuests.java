@@ -1,25 +1,25 @@
 package io.github.salyys1.seasons.seasonquests;
 
 import io.github.salyys1.seasons.common.config.PluginFiles;
-import io.github.salyys1.seasons.common.fx.Stage;
-import io.github.salyys1.seasons.common.fx.Telegraphs;
-import io.github.salyys1.seasons.common.mob.Mobs;
+import io.github.salyys1.seasons.common.fx.DisplaySpawner;
+import io.github.salyys1.seasons.common.fx.GroundWarnings;
+import io.github.salyys1.seasons.common.mob.MobSpawner;
 import io.github.salyys1.seasons.common.storage.Database;
 import io.github.salyys1.seasons.common.storage.PlayerSessions;
 import io.github.salyys1.seasons.common.storage.SessionListener;
-import io.github.salyys1.seasons.common.task.Tasks;
-import io.github.salyys1.seasons.common.text.Dialogs;
-import io.github.salyys1.seasons.common.text.Messages;
+import io.github.salyys1.seasons.common.task.TaskScheduler;
+import io.github.salyys1.seasons.common.text.DialogHelper;
+import io.github.salyys1.seasons.common.text.MessageManager;
 import io.github.salyys1.seasons.seasonquests.arena.WitheringEvent;
-import io.github.salyys1.seasons.seasonquests.player.Journal;
+import io.github.salyys1.seasons.seasonquests.player.JournalManager;
 import io.github.salyys1.seasons.seasonquests.player.JournalStore;
-import io.github.salyys1.seasons.seasonquests.player.Journals;
-import io.github.salyys1.seasons.seasonquests.quest.Objective;
+import io.github.salyys1.seasons.seasonquests.player.QuestJournal;
 import io.github.salyys1.seasons.seasonquests.quest.Quest;
+import io.github.salyys1.seasons.seasonquests.quest.QuestObjective;
 import io.github.salyys1.seasons.seasonquests.ui.QuestDialogs;
-import io.github.salyys1.seasons.seasonquests.ui.Tracker;
-import io.github.salyys1.seasons.seasonquests.world.Npcs;
-import io.github.salyys1.seasons.seasonquests.world.Places;
+import io.github.salyys1.seasons.seasonquests.ui.QuestSidebar;
+import io.github.salyys1.seasons.seasonquests.world.NpcManager;
+import io.github.salyys1.seasons.seasonquests.world.PlaceManager;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.io.IOException;
@@ -43,18 +43,18 @@ public final class SeasonQuests extends JavaPlugin {
     private static final int PLAYER_PERIOD = 10;
 
     record Game(
-            QuestsConfig config, Messages messages, PlayerSessions<Journal> sessions, Journals journals,
-            QuestDialogs dialogs, Tracker tracker, Places places, Npcs npcs, WitheringEvent withering, Mobs mobs,
-            Stage stage, List<ScheduledTask> timers) {
+            QuestsConfig config, MessageManager messages, PlayerSessions<QuestJournal> sessions, JournalManager journals,
+            QuestDialogs dialogs, QuestSidebar tracker, PlaceManager places, NpcManager npcs, WitheringEvent withering, MobSpawner mobs,
+            DisplaySpawner stage, List<ScheduledTask> timers) {
     }
 
-    private Tasks tasks;
+    private TaskScheduler tasks;
     private Database database;
     private Game game;
 
     @Override
     public void onEnable() {
-        tasks = new Tasks(this);
+        tasks = new TaskScheduler(this);
         try {
             database = Database.open(getDataPath().resolve("journals.db"), "SeasonQuests-database", JournalStore.MIGRATIONS);
             start(readFiles());
@@ -65,8 +65,8 @@ public final class SeasonQuests extends JavaPlugin {
         }
         QuestsCommand command = new QuestsCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            event.registrar().register(command.quests(), "Quest log, daily quests and petals", List.of("quest"));
-            event.registrar().register(command.withering(), "The Withering arena event");
+            event.registrar().register(command.buildQuests(), "Quest log, daily quests and petals", List.of("quest"));
+            event.registrar().register(command.buildWithering(), "The Withering arena event");
         });
     }
 
@@ -101,33 +101,33 @@ public final class SeasonQuests extends JavaPlugin {
         return null;
     }
 
-    private record Loaded(QuestsConfig config, Messages messages, Places places) {
+    private record Loaded(QuestsConfig config, MessageManager messages, PlaceManager places) {
     }
 
     private Loaded readFiles() throws IOException, InvalidConfigurationException {
         PluginFiles files = new PluginFiles(this);
         QuestsConfig config = QuestsConfig.read(
                 files.load("config.yml"), files.load("npcs.yml"), files.load("quests.yml"), files.load("arena.yml"));
-        Places places = Places.load(getDataPath().resolve("places.yml"), getServer(), tasks, getLogger());
-        return new Loaded(config, Messages.load(files, config.language()), places);
+        PlaceManager places = PlaceManager.load(getDataPath().resolve("places.yml"), getServer(), tasks, getLogger());
+        return new Loaded(config, MessageManager.load(files, config.language()), places);
     }
 
     private void start(Loaded loaded) {
         QuestsConfig config = loaded.config();
-        Messages messages = loaded.messages();
-        Places places = loaded.places();
-        Stage stage = new Stage(tasks);
-        Telegraphs telegraphs = new Telegraphs(stage);
-        Mobs mobs = new Mobs(tasks, telegraphs);
+        MessageManager messages = loaded.messages();
+        PlaceManager places = loaded.places();
+        DisplaySpawner stage = new DisplaySpawner(tasks);
+        GroundWarnings telegraphs = new GroundWarnings(stage);
+        MobSpawner mobs = new MobSpawner(tasks, telegraphs);
         JournalStore store = new JournalStore(database);
-        PlayerSessions<Journal> sessions = new PlayerSessions<>(
-                id -> store.load(id).thenApply(Journal::new),
-                (id, journal) -> store.save(id, journal.data()),
+        PlayerSessions<QuestJournal> sessions = new PlayerSessions<>(
+                id -> store.load(id).thenApply(QuestJournal::new),
+                (id, journal) -> store.save(id, journal.getData()),
                 player -> messages.send(player, "journal.failed"), tasks, getLogger());
-        Journals journals = new Journals(sessions, config.book(), messages, BladesBridge.find(getServer()), config.zone());
-        QuestDialogs dialogs = new QuestDialogs(config.book(), journals, messages, new Dialogs(tasks), config.npcs());
-        Tracker tracker = new Tracker(getServer(), journals, messages);
-        Npcs npcs = new Npcs(this, tasks, config.npcs(), places, config.book(), journals, messages);
+        JournalManager journals = new JournalManager(sessions, config.book(), messages, BladesBridge.find(getServer()), config.zone());
+        QuestDialogs dialogs = new QuestDialogs(config.book(), journals, messages, new DialogHelper(tasks), config.npcs());
+        QuestSidebar tracker = new QuestSidebar(getServer(), journals, messages);
+        NpcManager npcs = new NpcManager(this, tasks, config.npcs(), places, config.book(), journals, messages);
         WitheringEvent withering = new WitheringEvent(config.arena(), journals, messages, tasks, stage, telegraphs, mobs);
 
         for (Listener listener : List.of(
@@ -135,12 +135,12 @@ public final class SeasonQuests extends JavaPlugin {
             getServer().getPluginManager().registerEvents(listener, this);
         }
         List<ScheduledTask> timers = new ArrayList<>();
-        timers.add(tasks.global(Npcs.PERIOD_TICKS, npcs::tick));
-        timers.add(tasks.global(config.autosaveTicks(), sessions::saveAll));
-        timers.add(tasks.global(PLAYER_PERIOD, () -> getServer().getOnlinePlayers().forEach(player ->
+        timers.add(tasks.runGlobalTimer(NpcManager.PERIOD_TICKS, npcs::tick));
+        timers.add(tasks.runGlobalTimer(config.autosaveTicks(), sessions::saveAll));
+        timers.add(tasks.runGlobalTimer(PLAYER_PERIOD, () -> getServer().getOnlinePlayers().forEach(player ->
                 tasks.run(player, () -> updatePlayer(player)))));
         if (config.arena().autoStartMinutes() > 0) {
-            timers.add(tasks.global(config.arena().autoStartMinutes() * 60L * 20L, this::autoStart));
+            timers.add(tasks.runGlobalTimer(config.arena().autoStartMinutes() * 60L * 20L, this::autoStart));
         }
         getServer().getOnlinePlayers().forEach(sessions::load);
         game = new Game(config, messages, sessions, journals, dialogs, tracker, places, npcs, withering, mobs, stage, timers);
@@ -159,7 +159,7 @@ public final class SeasonQuests extends JavaPlugin {
     }
 
     private void updatePlayer(Player player) {
-        Journal journal = game == null ? null : game.journals().of(player);
+        QuestJournal journal = game == null ? null : game.journals().getJournal(player);
         if (journal == null) {
             return;
         }
@@ -168,15 +168,15 @@ public final class SeasonQuests extends JavaPlugin {
         game.tracker().update(player);
     }
 
-    private void visitPlaces(Player player, Journal journal) {
+    private void visitPlaces(Player player, QuestJournal journal) {
         double radius = game.config().placeRadius();
-        for (Quest quest : game.journals().active(journal)) {
-            for (Objective objective : quest.objectives()) {
-                if (objective.type() == Objective.Type.REACH) {
-                    Location place = game.places().get(Places.quest(objective.target()));
+        for (Quest quest : game.journals().getActive(journal)) {
+            for (QuestObjective objective : quest.objectives()) {
+                if (objective.type() == QuestObjective.Type.REACH) {
+                    Location place = game.places().get(PlaceManager.questKey(objective.target()));
                     if (place != null && place.getWorld().equals(player.getWorld())
                             && place.distanceSquared(player.getLocation()) <= radius * radius) {
-                        game.journals().count(player, Objective.Type.REACH, Set.of(objective.target()));
+                        game.journals().count(player, QuestObjective.Type.REACH, Set.of(objective.target()));
                     }
                 }
             }
@@ -184,9 +184,9 @@ public final class SeasonQuests extends JavaPlugin {
     }
 
     private void autoStart() {
-        Location arena = game.places().get(Places.ARENA);
+        Location arena = game.places().get(PlaceManager.ARENA);
         if (arena != null && arena.isChunkLoaded()) {
-            tasks.later(arena, 1, () -> {
+            tasks.runLater(arena, 1, () -> {
                 if (game != null && game.withering().hasPlayers(arena)) {
                     game.withering().start(arena);
                 }

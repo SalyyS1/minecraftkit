@@ -21,10 +21,10 @@ class ConfigReaderTest {
     @Test
     void reportsEveryProblemWithItsPath() throws Exception {
         ConfigReader reader = reader("mana: {base: lots, regen: 99}\nsize: medium\n");
-        ConfigReader mana = reader.child("mana");
-        mana.number("base", 0, 10);
-        mana.number("regen", 0, 10);
-        reader.choice("size", Size.class);
+        ConfigReader mana = reader.getSection("mana");
+        mana.readDouble("base", 0, 10);
+        mana.readDouble("regen", 0, 10);
+        reader.readEnum("size", Size.class);
         var failure = assertThrows(InvalidConfigurationException.class, () -> ConfigReader.throwIfInvalid(List.of(reader)));
         assertEquals("""
                 test.yml: mana.base needs a number
@@ -35,9 +35,9 @@ class ConfigReaderTest {
     @Test
     void readsValidValues() throws Exception {
         ConfigReader reader = reader("count: 3\nsize: large\nitems: {a: {n: 1}, b: {n: 2}}\n");
-        assertEquals(3, reader.integer("count", 0, 5));
-        assertEquals(Size.LARGE, reader.choice("size", Size.class));
-        assertEquals(List.of("a", "b"), reader.children("items").stream().map(ConfigReader::id).toList());
+        assertEquals(3, reader.readInt("count", 0, 5));
+        assertEquals(Size.LARGE, reader.readEnum("size", Size.class));
+        assertEquals(List.of("a", "b"), reader.getSections("items").stream().map(ConfigReader::getId).toList());
         assertDoesNotThrow(() -> ConfigReader.throwIfInvalid(List.of(reader)));
     }
 }

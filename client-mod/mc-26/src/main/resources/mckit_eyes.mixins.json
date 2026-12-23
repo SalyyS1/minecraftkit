@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.salyvn.mckit.eyes.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CameraMixin", "ChatMixin", "ChunkMemoryMixin", "ClockMixin", "FramerateMixin", "GuiMixin", "HudMixin", "MinecraftMixin", "PackAnswerMixin", "RendererMixin", "SoundFilesMixin", "SoundMixin", "TextMixin", "ToastMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,6 +1,6 @@
 # A living sky
 
-Sky, fog, sunrise, clouds, stars, light, air particles, weather and music that change over the whole day, in plain Minecraft Java 1.21.11. The tool is `scripts/sky_kit.py`. Data pack plus an optional resource pack with an own sun and eight moons. No mod, no plugin, no shader; works on Paper and vanilla for everybody in the dimension.
+Sky, fog, sunrise, clouds, stars, light, air particles, weather and music that change over the whole day, in plain Minecraft Java 1.21.11, 26.3 and 26.4. The tool is `scripts/sky_kit.py`. Data pack plus an optional resource pack with an own sun and eight moons. No mod, no plugin, no shader; works on Paper and vanilla for everybody in the dimension.
 
 Read this for: "make the sky more beautiful", "morning mist", "red evening", "aurora", "storm when the boss comes", "every day another weather", "a dead / underwater / festival world".
 Painted nebulae, planets or a moving aurora curtain need a core shader: `references/core-shader-effects.md`, `sky_moods`.
@@ -24,6 +24,8 @@ A sky is part of the world registries. **`/reload` never loads or changes it**: 
 2. `sky_kit.py look day.png --moods NAME` draws the day from midnight to midnight, `--at 17:50` the view of a player: towards the sun, at night towards a strong glow or the moon; `--face west` turns him. **Look at it**, then change colours. The preview follows the game's renderer, only the land is a stage set.
 3. `sky_kit.py make OUT --moods NAME`, with `--language vi` when the players are Vietnamese (menu, tooltips, messages). Copy `OUT/sky-datapack.zip` to `world/datapacks`, send `OUT/sky-resourcepack.zip` as server pack, restart.
 4. In the game: `/function sky:menu` opens a menu with all moods and hours.
+
+**Version.** `make` writes for 1.21.11. For another server add `--mc 26.3`, or `--mc all`: one pair of packs for 1.21.11 and everything after it. The old form stops a server of 26.1 or later at the start, because timelines need a clock there. From 26.1 on lamps and the dark have a colour of their own, and every mood uses it: gold lanterns in the festival, cold ones in the storm, blue-green light under water. 1.21.11 does not know this and never sees it.
 
 | Mood | Show hour | What it is |
 |---|---|---|
@@ -79,6 +81,7 @@ An own mood in the short form: `dawn`, `day`, `dusk`, `night`, each `[sky, horiz
 | `haze`, `near` | blocks | where the fog is solid, where it starts. 120 is mist, 300 a soft distance, 1024 none |
 | `light`, `bright` | colour, 0 to 1 | light on all blocks. Below 0.2 nobody sees anything |
 | `stars` | 0 to 1 | the game squares it: 0.5 looks like a quarter |
+| `lamps`, `dark` | colour | **26.1 and later only.** Colour of all torches and lanterns on the screen (one part of it should be `ff`, normal is `#ffd88c`), and what is left where no light reaches (normal `#0a0a0a`; above `#303030` caves are no longer dark) |
 | `particles` | `{"18": [["firefly", 0.002]]}` | chance per tried block; 0.001 to 0.01 |
 | `weather` | `{"13": "rain", "17": "clear"}` | real weather, also wets farmland and puts out fire |
 | `music`, `sound` | sound event | `sound` is a loop such as `ambient.underwater.loop` |
@@ -100,7 +103,7 @@ A curve is `"06:30 #7fc2b4, 12 #63b5c0"`. The last entry blends back into the fi
 
 Read out of the 1.21.11 server and client code. Seen in a running client on Paper: eight moods, four of them through a whole day, the change through the mist, `scene` with the rising moon, a storm with rain called at 21:00, two areas on and off, the menu and one click on it. On the server only: `/reload` during a change, hour kept, day length, `/time set`. **Not yet seen:** Clear Day, the present rain colours of Monsoon, the second menu page, several players at once, the plain Mojang server, a restart during a change; nobody has listened to music and loops. Try these on a copy of the world before you promise them.
 
-- 45 environment attributes exist; `sky_kit.py attributes [word]` prints type, range, default and modifiers. The list was read out of the game's own registry; names, types and defaults agree with minecraft.wiki. According to the wiki, 26.1 adds a `clock` field to timelines and more attributes: this kit writes the 1.21.11 form only.
+- 45 environment attributes exist; `sky_kit.py attributes [word]` prints type, range, default and modifiers. The list was read out of the game's own registry; names, types and defaults agree with minecraft.wiki. 26.1 added three attributes and a `clock` for every timeline, 26.3 three more, 26.4 one; the same command lists them with the version from which they are allowed. A server that does not know a name refuses to start.
 - Order of layers: dimension type, then biome, then timelines in the order of the list, then rain and thunder. So **a timeline without `modifier` covers the biome**. The vanilla day multiplies sky, fog, clouds and light, and therefore darkens an area by itself, but it sets sun, moon and star angle and the sunrise colour outright.
 - Timelines follow the time of day (`/time`), not the age of the world. `period_ticks` may be longer than a day: that is how one pack holds many moods. Mood n owns its own days, a switch is a `/time set` by whole days. Day numbers jump because of that; do not count days with `/time query day`.
 - Between two ticks the client blends all colours and distances, so slow curves are smooth at any frame rate. Near a border between biomes it blends over about ten blocks.

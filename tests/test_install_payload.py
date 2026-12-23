@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import validate_kit  # noqa: E402
 
 MAX_INSTALLED_BYTES = 40_000_000
-MAX_INSTALLED_FILES = 500
+MAX_INSTALLED_FILES = 560  # version 15 adds the test player, its characters and the tables for 26.x
 REPOSITORY_ONLY = {"tests", "site", "showcase", "maintainers", "web", "npm", "bot", "rbxkit"}
 
 

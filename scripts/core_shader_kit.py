@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose server-driven core shaders for a vanilla 1.21.11 resource pack.
+"""Compose server-driven core shaders for a vanilla resource pack: 1.21.11, 26.3, 26.4, or one pack for all of them.
 
 The game loads one version of each core shader file, so two packs that both change text
 overwrite each other. This tool builds one conflict-free set from the features you pick.
@@ -10,13 +10,16 @@ an item tint, a glowing team, a boss bar flag, a dimension attribute. No mod is 
   core_shader_kit.py build OUT --features a,b,c        write the pack part into folder OUT
   core_shader_kit.py build OUT --config kit.json       same, with options (see `list --config`)
   core_shader_kit.py build OUT --merge PACK --merge P2 join whole resource packs (with or without shaders) into one
+  core_shader_kit.py build OUT ... --mc 26.3           for another Minecraft version; --mc all: one pack that fits every version
   core_shader_kit.py check PACK [--compile]            find missing files, conflicts, bad GLSL
+  core_shader_kit.py check PACK --mc 26.3              may this pack, also one from elsewhere, be sent to that version?
   core_shader_kit.py trigger --tint amber --effect wave --slot top_left --source actionbar
   core_shader_kit.py text "Boss" --effect fire [...]   the ready text component as JSON
   core_shader_kit.py commands PACK                     every trigger of a built pack as commands
   core_shader_kit.py hud PACK DATAPACK --config hud.json   data pack that keeps a HUD up to date from scores (`list --hud`)
   core_shader_kit.py overlay void --strength 0.7 --tint '#C8A060' --plain "Sandstorm"      ready title component
   core_shader_kit.py dimension DATAPACK orbit:nebula --mood void     a dimension with a painted sky
+  core_shader_kit.py screens PACK DATAPACK             functions for the screen effects (low health, cold, arena ...), one per player
   core_shader_kit.py render PACK NAME out.png          draw an overlay, effect or bar offline
 Minimap, waypoints: hud_map.py. Clothes and character menu: wardrobe_kit.py. Both write their part through this tool.
 
@@ -29,6 +32,7 @@ All GLSL is original work in data/core-shader-kit. No Mojang file is read, copie
 from __future__ import annotations
 
 import argparse
+import functools
 import itertools
 import json
 import re
@@ -38,7 +42,9 @@ import zlib
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "core-shader-kit"
-VERSIONS = {"1.21.11": {"resource_pack": [75, 0], "data_pack": [94, 1]}}
+VERSIONS = {"1.21.11": {"resource_pack": [75, 0], "data_pack": [94, 1]},      # the source of all shaders; shader_port.py translates them for the others
+            "26.3": {"resource_pack": [97, 1], "data_pack": [121, 0]}, "26.4.1": {"resource_pack": [104, 0], "data_pack": [129, 0]}}
+SAME = {"26.4": "26.4.1"}                                             # these two read the same packs
 NS, FONT = "mck", "mck:hud"
 CORE = "assets/minecraft/shaders/"
 INCLUDE = f"assets/{NS}/shaders/include/"
@@ -241,6 +247,21 @@ FEATURES = {
         "options": {"pieces": ["hearts", "food"]},
         "core": []},
 }
+# Screen effects of 26.3 and later (/posteffect): the picture of the world itself changes, below the HUD, and no title is used.
+# Per effect: what it does, strength, tint, seconds to come in and to go, the drawn overlay it brings along, and the way 1.21.11 gets the same mood.
+SCREENS = {
+    "low_health": ("colours fade except red, the picture jumps with a heartbeat, thorns at the edge", 0.9, "#A3242E", 1.2, "low_health", {"overlay": "low_health", "strength": 0.8}),
+    "cold": ("frost feathers bend the picture behind them, blue light, breath in the air", 0.85, "#9FD0EE", 2.0, "freeze", {"overlay": "freeze", "strength": 0.8}),
+    "arena": ("everything beyond the fight sinks into the colour of the boss, hard light near, embers", 1.0, "#D8402E", 1.5, None, {"overlay": "vignette", "strength": 0.8, "tint": "#5A0A10"}),
+    "dream": ("far things melt into milk, lamps bloom, everything breathes: memories, visions, sleep", 1.0, "#F2CDE4", 1.8, None, {"overlay": "vignette", "strength": 0.6, "tint": "#F2CDE4"}),
+    "drunk": ("the picture leans and swims, a second one drifts away from it", 1.0, "#FFFFFF", 1.5, None, {"effect": "minecraft:nausea"}),
+    "cutscene": ("bars slide in, the picture between them moves together, titles stay free", 0.5, "#08070B", 0.8, None, {"overlay": "cinematic", "strength": 0.5}),
+}
+FEATURES["screen_effects"] = {
+    "about": "26.3 and later: the server changes the whole picture of one player: " + ", ".join(SCREENS) + ". In 1.21.11 the same names use the painted overlays.",
+    "trigger": "/posteffect add PLAYER mck:NAME and /posteffect remove, or the functions of `screens` (NAME/on, NAME/off), which also let it fade out",
+    "limits": "The HUD lies above it. Mojang may still redesign the command. The effect stays until it is taken away. At most two or three at once.",
+    "options": {"effects": {"cold": {"strength": "0..1", "tint": "#RRGGBB", "seconds": "to come in"}}}, "core": []}
 TEXT_FEATURES = {k for k, v in FEATURES.items() if set(TEXT_CORE) <= set(v["core"])}
 
 
@@ -274,7 +295,13 @@ def write_png(width: int, height: int, rgba: bytes) -> bytes:
     def chunk(kind, body):
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", _squeezed(rows)) + chunk(b"IEND", b""))
+
+
+@functools.lru_cache(maxsize=48)
+def _squeezed(rows: bytes) -> bytes:
+    """The same drawing is packed for many sets when all combinations are tried, and that is the slowest step of a build."""
+    return zlib.compress(rows, 9)
 
 
 def read_png(source) -> tuple[int, int, bytearray]:
@@ -373,14 +400,20 @@ def _births(w, h, px, box) -> bytearray:
     return out
 
 
+@functools.lru_cache(maxsize=64)
+def _own_sheet(name: str) -> tuple[int, int, bytes]:
+    return load_sheet(name, {})
+
+
 def load_sheet(name: str, spec=None) -> tuple[int, int, bytes]:
     """The picture of a drawn effect, encoded for the shader. name: frost, petals ... (see SHEET_OF). spec, from JSON:
     {"sheet": "mine.png", "pieces": {"sign": {"box": [x, y, w, h]}}, "tint": "#RRGGBB", "times": "mine-birth.png"}.
     A sheet has at most 256 x 252 pixels. Grey pixels take the tint, coloured ones (at most 16) stay. Pieces you leave out come from the kit's
     own sheet only if you leave out "sheet" as well."""
+    if spec is None:                                                   # the kit's own drawing does not change while a program runs
+        return _own_sheet(name)
     folder = DATA / "sheets"
     base = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
-    spec = spec or {}
     if "built" in spec:
         return spec["built"]
     odd = set(spec) - {"sheet", "pieces", "tint", "times"}
@@ -563,19 +596,32 @@ int mck_find_trigger(vec3 color) {{
 
 def _module(module) -> dict:
     """A user module: {"name", "files": {path: text or bytes}, "sky": "seasons_repaint", "sky_import": "seasons:x.glsl",
-    "overlays": {"dust": {"import": "myns:dust.glsl", "function": "myns_dust"}}}."""
+    "overlays": {"dust": {"import": "myns:dust.glsl", "function": "myns_dust"}}}. Includes are translated for newer versions. Files under core/ are
+    not, because the programs of the game have changed: "mc": {"26.3": "folder"} names a folder of the module whose assets/ are used there."""
     if isinstance(module, (str, Path)):
         root = Path(module)
         spec = json.loads((root / "module.json").read_text(encoding="utf-8"))
-        spec["files"] = {f.relative_to(root).as_posix(): f.read_bytes() for f in sorted((root / "assets").rglob("*")) if f.is_file()}
+        read = lambda top: {f.relative_to(top).as_posix(): f.read_bytes() for f in sorted((top / "assets").rglob("*")) if f.is_file()}
+        spec["files"] = read(root)
+        if "mc" in spec:
+            spec["mc"] = {v: read(root / folder) for v, folder in spec["mc"].items()}
         return spec
     return module
 
 
+def versions(mc) -> list[str]:
+    """The versions a pack is for, oldest first: "26.3", "1.21.11,26.3", a list, or "all"."""
+    wanted = list(VERSIONS) if mc == "all" else re.split(r"[,\s]+", mc.strip()) if isinstance(mc, str) else list(mc)
+    wanted = [SAME.get(v, v) for v in wanted]
+    unknown = [v for v in wanted if v not in VERSIONS]
+    if unknown or not wanted:
+        raise KitError(f"no shaders for {', '.join(unknown) or 'nothing'}; this kit has {', '.join(VERSIONS)}. Core shaders fit exactly one version")
+    return [v for v in VERSIONS if v in wanted]
+
+
 def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files=None) -> tuple[dict[str, bytes], dict]:
-    """The whole pack part in memory: ({path: bytes}, manifest). build() writes it."""
-    if mc not in VERSIONS:
-        raise KitError(f"no shaders for {mc}; this kit has {', '.join(VERSIONS)}. Core shaders fit exactly one version")
+    """The whole pack part in memory: ({path: bytes}, manifest). build() writes it. mc: a version, or several, see versions()."""
+    chosen = versions(mc)
     modules, copied = [_module(m) for m in modules], files or {}
     features = _normalise(features, empty=bool(modules or files))
     own = {}                                                          # slots that the drawn features bring along
@@ -789,7 +835,7 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         spec = own.get(effect) or own.get({"freeze_break": "freeze", "wipe_out": "wipe"}.get(effect))
         key = (SHEET_OF[effect], json.dumps(spec, sort_keys=True, default=str))
         if key not in sheets:
-            sheets[key] = load_sheet(SHEET_OF[effect], spec)
+            sheets[key] = load_sheet(SHEET_OF[effect], spec or None)
         return sheets[key]
     for feature in ("overlays", "world_fx"):
         for effect in features.get(feature, {}).get("sheets", {}):
@@ -868,9 +914,13 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         put(f"assets/{NS}/lang/en_us.json", json.dumps({PLAIN_KEY: "%1$s"}) + "\n")   # every language falls back to en_us
         put(f"assets/{NS}/font/hud.json", json.dumps({"providers": providers}, indent=1) + "\n")
 
+    if "screen_effects" in features:
+        screen_options(features["screen_effects"])                     # a wrong name is an error in every version
+    if chosen != ["1.21.11"]:
+        files = _for_versions(files, chosen, features, modules, {"features": features, "palette": colors, "slots": slots, "glyphs": glyphs, "files": []})
     for path, data in copied.items():
         put(path, data)
-    manifest = {"tool": "core_shader_kit", "minecraft": mc, "font": FONT, "features": {}, "palette": colors,
+    manifest = {"tool": "core_shader_kit", "minecraft": chosen[0] if len(chosen) == 1 else chosen, "font": FONT, "features": {}, "palette": colors,
                 "slots": {k: list(v) for k, v in slots.items()}, "modules": [m["name"] for m in modules], "glyphs": glyphs}
     for name, options in features.items():
         manifest["features"][name] = {k: {e: "in this pack" for e in v} if k == "sheets" else v for k, v in options.items() if k not in ("gauges", "images", "spec")}
@@ -879,6 +929,109 @@ def compose(features, mc="1.21.11", palette=None, modules=(), imported=(), files
         manifest["copied"] = sorted(copied)
     put(MANIFEST, json.dumps(manifest, indent=1, default=list) + "\n")
     return files, json.loads(files[MANIFEST])
+
+
+def screen_options(options: dict) -> dict[str, dict]:
+    """{name: {"strength", "tint", "seconds"}} of the chosen screen effects, with the defaults filled in. Without a choice: all of them."""
+    out = {}
+    for name, own in (options.get("effects") or {n: {} for n in SCREENS}).items():
+        own = own or {}
+        if name not in SCREENS or set(own) - {"strength", "tint", "seconds"}:
+            raise KitError(f"screen effect {name!r}: choose from {', '.join(SCREENS)}, each with strength, tint and seconds")
+        _, strength, tint, seconds, _, _ = SCREENS[name]
+        out[name] = {"strength": float(own.get("strength", strength)), "tint": _hex(_rgb(own.get("tint", tint))), "seconds": float(own.get("seconds", seconds))}
+        if not 0 < out[name]["strength"] <= 1 or not 0 <= out[name]["seconds"] <= 60:
+            raise KitError(f"screen effect {name}: strength lies above 0 and up to 1, seconds between 0 and 60")
+    return out
+
+
+def screen_files(manifest: dict, files: dict[str, bytes]) -> dict:
+    """What the feature screen_effects of a pack needs from 26.3 on: post effects NAME and NAME_out (the same on its way out), shaders and drawings.
+    Empty when the pack does not ask for them. files: the pack, because an own drawing of an overlay is used here too."""
+    if "screen_effects" not in manifest["features"]:
+        return {}
+    folder, out = DATA / "26" / "post", {}
+    chosen = screen_options(manifest["features"]["screen_effects"] or {})
+    if INCLUDE + "palette.glsl" not in files:
+        out[INCLUDE + "palette.glsl"] = _palette_glsl(manifest["palette"], manifest["slots"], manifest["features"])
+    for name in ("base", "sheets_fragment", "overlays_fragment"):
+        out[INCLUDE + name + ".glsl"] = (DATA / "include" / f"{name}.glsl").read_text(encoding="utf-8")
+    for f in ("screen.vsh", "clock.fsh", "keep.fsh", *(f"{n}.fsh" for n in chosen)):
+        out[f"assets/{NS}/shaders/post/{f}"] = (folder / f).read_text(encoding="utf-8")
+    drawn = {n: SCREENS[n][4] for n in chosen if SCREENS[n][4]}
+    for f in ("screen_effect.glsl", *(["screen_drawn.glsl"] if drawn else [])):
+        out[INCLUDE + f] = (folder / f).read_text(encoding="utf-8")
+    for name, overlay in drawn.items():
+        glyph = manifest["glyphs"].get(overlay, {}).get("texture")
+        out[f"assets/{NS}/textures/effect/{name}.png"] = files.get(f"assets/{NS}/textures/{glyph}") or stamp(load_sheet(SHEET_OF[overlay]), "overlay", 0, list(OVERLAYS).index(overlay), (0, 0), (10, 2))[2]
+    for name, o in chosen.items():
+        for end, way in (("", 1.0), ("_out", -1.0)):
+            effect = [{"name": "Tint", "type": "vec4", "value": [round(c / 255, 4) for c in _rgb(o["tint"])] + [1.0]}, {"name": "Strength", "type": "float", "value": o["strength"]},
+                      {"name": "Seconds", "type": "float", "value": o["seconds"] * (1.0 if way > 0 else 0.7)}, {"name": "Way", "type": "float", "value": way}]
+            step = lambda shader, inputs, output, **more: {"vertex_shader": f"{NS}:post/screen", "fragment_shader": f"{NS}:post/{shader}", "inputs": inputs, "output": output, **more}
+            start, main = {"sampler_name": "Start", "target": f"{NS}:start"}, {"sampler_name": "In", "target": "minecraft:main"}
+            sheet = [{"sampler_name": "Sheet", "location": f"{NS}:{name}", "width": 256, "height": 256}] if name in drawn else []
+            out[f"assets/{NS}/post_effect/{name}{end}.json"] = json.dumps({
+                "targets": {f"{NS}:start": {"width": 1, "height": 1, "persistent": True}, f"{NS}:start_next": {"width": 1, "height": 1}, f"{NS}:picture": {}},
+                "passes": [step("clock", [start], f"{NS}:start_next", uniforms={"Effect": effect}), step("keep", [{"sampler_name": "In", "target": f"{NS}:start_next"}], f"{NS}:start"),
+                           step(name, [main, {"sampler_name": "Depth", "target": "minecraft:main", "use_depth_buffer": True}, start, *sheet], f"{NS}:picture", uniforms={"Effect": effect}),
+                           step("keep", [{"sampler_name": "In", "target": f"{NS}:picture"}], "minecraft:main")]}, indent=1) + "\n"
+    return out
+
+
+KNOWN = "mck_known"                                                   # overlay folder with what only versions with shaders may see
+
+
+def _for_versions(files: dict[str, bytes], chosen: list[str], features: dict, modules, manifest: dict) -> dict[str, bytes]:
+    """A finished 1.21.11 set for other versions. One version: its files stand in the usual place. Several: every version has its shaders in
+    an overlay folder of its own, so a game that the pack does not know gets no shaders at all, reads the plain texts and shows its own HUD."""
+    import shader_port as port
+    source = {p: d for p, d in files.items() if port.is_shader(p)}
+    rest = {p: d for p, d in files.items() if p not in source}
+    sets = {}
+    for v in chosen:
+        own, theirs = dict(source), {}
+        for m in modules if v != port.OLD else ():
+            core = [p for p in m.get("files", {}) if p.startswith(CORE + "core/")]
+            if core and v not in m.get("mc", {}):
+                raise KitError(f"module {m['name']} brings {core[0].removeprefix(CORE)}, written for 1.21.11; Minecraft {v} has another program there, and a wrong one "
+                               f'switches off all resource packs. Put its files for {v} into a folder of the module and name it in module.json: "mc": {{"{v}": "for-{v}"}}. '
+                               "An empty folder leaves these files out in that version")
+            for p in core:
+                own.pop(p, None)
+            theirs.update(m.get("mc", {}).get(v, {}))
+        if v != port.OLD:
+            drawings = {p: d for p, d in rest.items() if p.startswith((f"assets/{NS}/textures/font/", f"assets/{NS}/textures/entity/equipment/"))}
+            own = port.port({**own, **drawings, MANIFEST: json.dumps(manifest, default=list).encode()}, v)
+            own.pop(MANIFEST)
+            own.update({p: d.encode() if isinstance(d, str) else d for p, d in theirs.items()})
+        sets[v] = own
+    if len(chosen) == 1:
+        return {**rest, **sets[chosen[0]]}
+    hidden = {f"assets/minecraft/textures/gui/sprites/{sprite}.png" for piece in features.get("hide_hud", {}).get("pieces", []) for sprite in HIDE[piece]}
+    out = {f"{KNOWN}/{p}" if p in hidden or p == f"assets/{NS}/lang/en_us.json" else p: d for p, d in rest.items()}
+    for v, own in sets.items():
+        out.update({f"{port.GAMES[v]['folder']}/{p}": d for p, d in own.items()})
+    return out
+
+
+def pack_mcmeta(chosen: list[str], old: bytes | None = None) -> bytes:
+    """pack.mcmeta for these versions. What an older one says besides the formats stays, also overlay folders of others."""
+    import shader_port as port
+    meta = json.loads(old) if old else {"pack": {"description": "Server effects"}}
+    low, high = port.GAMES[chosen[0]]["formats"][0], port.GAMES[chosen[-1]]["formats"][1]
+    pack = meta.setdefault("pack", {})
+    for key in ("pack_format", "supported_formats"):
+        pack.pop(key, None)
+    pack.update(min_format=low, max_format=high)
+    entries = [e for e in meta.pop("overlays", {}).get("entries", []) if not str(e.get("directory", "")).startswith("mck_")]
+    if len(chosen) > 1:
+        for v in chosen:
+            low, high = port.GAMES[v]["formats"]
+            entries += [{"directory": folder, "min_format": low, "max_format": high} for folder in (KNOWN, port.GAMES[v]["folder"])]
+    if entries:
+        meta["overlays"] = {"entries": entries}
+    return (json.dumps(meta, indent=1, ensure_ascii=False) + "\n").encode()
 
 
 def _join(files: dict[str, bytes], owner: dict[str, str], path: str, data: bytes, part) -> None:
@@ -919,9 +1072,15 @@ def merge(parts, extra=None) -> dict:
         for path, data in sorted(content.items()):
             if path in own:
                 continue
-            if path.startswith(CORE):
+            if re.match(r"(?:[^/]+/)?" + CORE, path):
                 raise KitError(f"{part} contains {path}, which is not from this kit. Turn it into a module and pass it with --module")
             if path in ("pack.mcmeta", "pack.png") and path in files:
+                entries = json.loads(data).get("overlays", {}).get("entries", []) if path == "pack.mcmeta" else []
+                if entries:                                          # folders for single versions, for example from pack_port.py
+                    meta = json.loads(files[path])
+                    there = meta.setdefault("overlays", {}).setdefault("entries", [])
+                    there += [e for e in entries if e not in there]
+                    files[path] = (json.dumps(meta, indent=1, ensure_ascii=False) + "\n").encode()
                 continue
             _join(files, owner, path, data, part)
         if m is None:
@@ -977,7 +1136,8 @@ def build(features, out, mc="1.21.11", *, palette=None, modules=(), imported=(),
 
     features: ["text_effects", ...] or {"hud_anchor": {"slots": {...}}, ...}. palette: extra tints {"brand": "#12AB9F"}.
     modules: your own shader folders with a module.json. Files of an earlier build in `out` are replaced;
-    core shader files that somebody else put there are an error, because only one version can load. tools: see add()."""
+    core shader files that somebody else put there are an error, because only one version can load. tools: see add().
+    mc: "26.3" builds for that version, "all" one pack for every version; then pack.mcmeta is written too, because it names the folders."""
     files, manifest = compose(features, mc, palette, modules, imported, files)
     out = Path(out)
     old = out / MANIFEST
@@ -999,23 +1159,27 @@ def build(features, out, mc="1.21.11", *, palette=None, modules=(), imported=(),
     for rel, data in files.items():
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_bytes(data)
-    if standalone and not (out / "pack.mcmeta").exists():
-        v = VERSIONS[mc]["resource_pack"]
-        (out / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "Server effects", "min_format": v, "max_format": v}}, indent=1) + "\n")
+    chosen, meta = versions(mc), out / "pack.mcmeta"
+    if chosen != ["1.21.11"] or meta.is_file() and f'"{KNOWN}"' in meta.read_text(encoding="utf-8"):
+        meta.write_bytes(pack_mcmeta(chosen, meta.read_bytes() if meta.is_file() else None))     # the folders of the versions are named there
+    elif standalone and not meta.exists():
+        v = VERSIONS["1.21.11"]["resource_pack"]
+        meta.write_text(json.dumps({"pack": {"description": "Server effects", "min_format": v, "max_format": v}}, indent=1) + "\n")
     return manifest
 
 
 _SHARED = {"hud_anchor", "hide_hud"}                                  # several tools may want these at once
 
 
-def add(tool, features, out, *, files=None, standalone=False) -> dict:
+def add(tool, features, out, *, files=None, standalone=False, mc=None) -> dict:
     """build() for a tool that owns only a part of the pack, such as hud_map and wardrobe_kit: what other tools put into the folder `out`
-    stays. The manifest remembers which part belongs to which tool, so the same tool can build again and replace its own."""
+    stays. The manifest remembers which part belongs to which tool, so the same tool can build again and replace its own.
+    mc: None keeps the versions for which the folder was built."""
     import tempfile
     out, features = Path(out), _normalise(features)
     was = json.loads((out / MANIFEST).read_text(encoding="utf-8")) if (out / MANIFEST).is_file() else None
     tools = dict(was.get("tools", {})) if was else {}
-    mine = tools.pop(tool, None)
+    mine, mc = tools.pop(tool, None), mc or (was or {}).get("minecraft", "1.21.11")
     with tempfile.TemporaryDirectory() as tmp:
         parts, order = [], list(was["slots"]) if was else []
         if was:
@@ -1041,12 +1205,12 @@ def add(tool, features, out, *, files=None, standalone=False) -> dict:
         tools[tool] = {"features": sorted(set(alone["features"]) - set(there["features"]) - _SHARED), "glyphs": sorted(alone["glyphs"]), "slots": sorted(set(alone["slots"]) - set(there["slots"]) - set(SLOTS)),
                        "pieces": sorted(set(alone["features"].get("hide_hud", {}).get("pieces", [])) - set(there["features"].get("hide_hud", {}).get("pieces", []))), "files": sorted(alone.get("copied", []))}
         if not parts:
-            return build(features, out, files=files, standalone=standalone, tools=tools)
+            return build(features, out, mc, files=files, standalone=standalone, tools=tools)
         joined = merge([*parts, Path(tmp) / "own"])
     slots = joined["features"].get("hud_anchor", {}).get("slots", {})
     if slots:                                                        # triggers in finished data packs count the slots, so nobody's number may change
         joined["features"]["hud_anchor"]["slots"] = dict(sorted(slots.items(), key=lambda s: order.index(s[0]) if s[0] in order else len(order)))
-    return build(out=out, standalone=standalone, tools=tools, **joined)
+    return build(out=out, mc=mc, standalone=standalone, tools=tools, **joined)
 
 
 # ---------------------------------------------------------------- triggers
@@ -1187,6 +1351,24 @@ class Kit:
         say = lambda a, b, c, text: [f"title {selector} times {a} {b} {c}", f"title {selector} subtitle \"\"", f"title {selector} title {snbt(text)}"]
         return [(0, say(rise, hold + 5, 0, first)), (rise + hold, say(0, 1, fall, last))]
 
+    def screen(self, name: str, on=True, mc=None, selector="@s") -> list[str]:
+        """Commands that switch a screen effect of the feature screen_effects on or off for a player. mc: the version of the server; from 26.3 on the
+        picture itself changes, 1.21.11 gets the painted overlay of the same mood. Off lets it fade; take NAME_out away a second later, or use screens()."""
+        self.need("screen_effects")
+        version = versions(mc or self.m["minecraft"])[-1]
+        if name not in SCREENS or name not in screen_options(self.m["features"]["screen_effects"]):
+            raise KitError(f"no screen effect {name!r} in this pack; it has {', '.join(screen_options(self.m['features']['screen_effects']))}")
+        if version != "1.21.11":
+            if version not in versions(self.m["minecraft"]):
+                raise KitError(f"this pack was not built for Minecraft {version}")
+            first, last = (f"{NS}:{name}", f"{NS}:{name}_out") if on else (f"{NS}:{name}_out", f"{NS}:{name}")
+            return [f"posteffect remove {selector} {last}", f"posteffect add {selector} {first}"]
+        old = SCREENS[name][5]
+        if "effect" in old:
+            return [f"effect give {selector} {old['effect']} infinite 0 true" if on else f"effect clear {selector} {old['effect']}"]
+        text = self.overlay(old["overlay"], old["strength"], tint=old.get("tint"), plain=True)
+        return [f"title {selector} times {'20 1000000 20' if on else '0 1 20'}", f'title {selector} subtitle ""', f"title {selector} title {snbt(text)}"]
+
     def minimap(self, yaw=180.0, map_id=None, **more) -> dict:
         """One picture of the minimap or world map as a component for the action bar or a boss bar, see hud_map.component()."""
         self.need("minimap")
@@ -1259,6 +1441,9 @@ class Kit:
                 out += list(zip((f"{g['kind']} {gid}", f"{g['kind']} {gid} play"), self.world(gid, flat=g["kind"] == "world" and gid not in ("wall", "slash", "portal", "shield"))))
             else:
                 out.append((f"image {gid}", "title @s actionbar " + snbt(self.glyph(gid))))
+        if "screen_effects" in f:
+            newest = versions(self.m["minecraft"])[-1]
+            out += [(f"screen {n}{'' if on else ' off'}", c) for n in screen_options(f["screen_effects"]) for on in (True, False) for c in self.screen(n, on, newest)] if newest != "1.21.11" or "overlays" in f else []
         if "glow_colors" in f:
             for color, look in GLOW_TEAMS.items():
                 out += [(f"glow {look}", f"team add mck_{color}"), (f"glow {look}", f"team modify mck_{color} color {color}"),
@@ -1271,11 +1456,46 @@ def snbt(value) -> str:
     return json.dumps(value, ensure_ascii=True, separators=(",", ":"))
 
 
-def mood_attributes(mood: str) -> dict:
-    """Environment attributes for a dimension type or biome."""
+def screens(kit: "Kit", namespace="screen", out=None, mc=None) -> dict[str, str]:
+    """A data pack with /function NAMESPACE:NAME/on and /off for every screen effect of a built pack, run as the player. mc: the versions of the server,
+    default those of the pack; several give one data pack in which every version finds its own way."""
+    chosen = versions(mc or kit.m["minecraft"])
+    if len(chosen) > 1:
+        return _write_data_pack(layered({v: screens(kit, namespace, None, v) for v in chosen}), out)
+    files, new, fmt = {}, chosen[0] != "1.21.11", VERSIONS[chosen[0]]["data_pack"]
+    files["pack.mcmeta"] = json.dumps({"pack": {"description": "Screen effects", "min_format": fmt, "max_format": fmt}}, indent=1) + "\n"
+    names = list(screen_options(kit.m["features"]["screen_effects"]))
+    for name in names:
+        base, tag = f"data/{namespace}/function/{name}/", f"{namespace}.{name}_out"
+        on, off = kit.screen(name, True, chosen[0]), kit.screen(name, False, chosen[0])
+        if new:                                                      # the way out is an effect of its own; when it is over it goes too
+            on = [f"tag @s remove {tag}", *on]
+            off = [f"execute unless entity @s[tag={tag}] run function {namespace}:{name}/leave"]
+            files[base + "leave.mcfunction"] = "\n".join(["# Only for a player who has the effect: without it nothing fades.", f"execute store success score #was {namespace}.screen run posteffect remove @s {NS}:{name}",
+                                                          f"execute if score #was {namespace}.screen matches 0 run return 0", f"posteffect add @s {NS}:{name}_out", f"tag @s add {tag}",
+                                                          f"schedule function {namespace}:{name}/gone 3s append", ""])
+            files[base + "gone.mcfunction"] = f"posteffect remove @a[tag={tag}] {NS}:{name}_out\ntag @a remove {tag}\n"
+        files[base + "on.mcfunction"] = "\n".join([f"# As a player: {SCREENS[name][0]}.", *on, ""])
+        files[base + "off.mcfunction"] = "\n".join([*off, ""])
+    files[f"data/{namespace}/function/off.mcfunction"] = "\n".join(["# As a player: every screen effect ends at once, for example after a death or in a lobby.",
+                                                                   *(["posteffect clear @s"] if new else ["title @s clear", "title @s reset", "effect clear @s minecraft:nausea"]), ""])
+    if new:
+        files[f"data/{namespace}/function/load.mcfunction"] = f"scoreboard objectives add {namespace}.screen dummy\n"
+        files["data/minecraft/tags/function/load.json"] = json.dumps({"values": [f"{namespace}:load"]}) + "\n"
+    return _write_data_pack(files, out)
+
+
+def mood_attributes(mood: str, mc="1.21.11") -> dict:
+    """Environment attributes for a dimension type or biome. From 26.3 on the shader of sun and moon cannot see the mood, so the attributes put them below the world;
+    26.4 covers the lower sky with fog, which would hide the painted horizon."""
     if mood not in MOODS:
         raise KitError(f"unknown mood {mood!r}; choose from {', '.join(MOODS)}")
-    return {"minecraft:visual/fog_start_distance": 0.0, "minecraft:visual/fog_end_distance": float(MOOD_BASE + MOOD_STEP * MOODS[mood])}
+    out, version = {"minecraft:visual/fog_start_distance": 0.0, "minecraft:visual/fog_end_distance": float(MOOD_BASE + MOOD_STEP * MOODS[mood])}, versions(mc)[0]
+    if version != "1.21.11":
+        out.update({"minecraft:visual/sun_angle": 180.0, "minecraft:visual/moon_angle": 180.0})
+        if version != "26.3":
+            out["minecraft:visual/has_sky_occluder"] = False
+    return out
 
 
 HUD_FIELDS = {"gauge": {"max", "steps", "ghost"}, "number": {"slot", "tint", "effect", "align", "x", "before", "after"}, "glyph": {"color"},
@@ -1387,30 +1607,69 @@ MOOD_LOOK = {  # fog, sky, light colour, light strength, stars, sun angle, moon 
     "storm": ("#4d5761", "#5c6670", "#aab6c8", 0.6, 0.0, 180, 180), "ember": ("#9e3812", "#6b2410", "#ffb48a", 0.7, 0.0, 180, 180),
     "aurora": ("#0a1c2e", "#071426", "#9ad8ff", 0.45, 0.8, 180, 180), "golden_hour": ("#f5ad70", "#c9a7b4", "#ffd9b0", 0.9, 0.0, 70, 180),
 }
+# From 26.1 on the light itself has colours: lamps and torches, the darkness that no light reaches, night vision.
+# The number ambient_light of a dimension type does nothing on the screen any more, without a colour every unlit corner is black.
+MOOD_LIGHT = {"blood_moon": ("#ff8a5c", "#1e0c12", "#c08a88"), "void": ("#d0a8ff", "#150d24", "#9a8ac0"), "storm": ("#ffe0ac", "#12161c", "#9aa2ac"), "ember": ("#ff9c50", "#20120a", "#c09a80"),
+              "aurora": ("#a0ecff", "#0a1722", "#88a8b8"), "golden_hour": ("#ffd68c", "#1e1810", "#b8a890")}
 
 
-def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", spawn=(0.5, 65, 0.5), changes=None) -> dict[str, str]:
+def layered(by_version: dict[str, dict], since=None) -> dict:
+    """One data pack out of the same pack made for several versions: the oldest is the base, each newer one lies in an overlay folder that holds only what differs.
+    since: {version: lowest data format that may read its folder}, where that is older than the version itself."""
+    names = [v for v in VERSIONS if v in by_version]
+    base = dict(by_version[names[0]])
+    last = {"1.21.11": 94, "26.3": 128, "26.4.1": 129}
+    meta = json.loads(base["pack.mcmeta"])
+    entries = [e for e in meta.get("overlays", {}).get("entries", []) if not e["directory"].startswith("mck_")]
+    for v in names[1:]:
+        folder = "mck_" + ("26_3" if v == "26.3" else "26_4")
+        differs = {p: d for p, d in by_version[v].items() if p != "pack.mcmeta" and base.get(p) != d}
+        entry = {"directory": folder, "min_format": (since or {}).get(v, VERSIONS[v]["data_pack"]), "max_format": last[v]}
+        if differs and entries and entries[-1]["directory"].startswith("mck_") and {p: base.get(f"{entries[-1]['directory']}/{p}") for p in differs} == differs and len(differs) == sum(
+                p.startswith(entries[-1]["directory"] + "/") for p in base):
+            entries[-1]["max_format"] = last[v]                       # nothing new in this version: it reads the folder of the one before
+        elif differs:
+            base.update({f"{folder}/{p}": d for p, d in differs.items()})
+            entries.append(entry)
+    meta["pack"].update(min_format=VERSIONS[names[0]]["data_pack"], max_format=last[names[-1]])
+    if entries:
+        meta["overlays"] = {"entries": entries}
+    base["pack.mcmeta"] = json.dumps(meta, indent=1) + "\n"
+    return base
+
+
+def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", spawn=(0.5, 65, 0.5), changes=None, mc="1.21.11") -> dict[str, str]:
     """A complete small dimension as a data pack: dimension, its type, its biome and functions to enter and build a floor.
-    name: namespace:path. changes: attributes to set or replace, for example {"minecraft:visual/fog_color": "#203040"}."""
+    name: namespace:path. changes: attributes to set or replace, for example {"minecraft:visual/fog_color": "#203040"}.
+    mc: from 26.3 on the lamps, the darkness and night vision of the dimension get the colour of the mood too. Several versions: one data pack for all."""
     ns, _, path = name.partition(":")
     if not re.fullmatch(r"[a-z0-9_.-]+:[a-z0-9_./-]+", name):
         raise KitError(f"dimension name {name!r} must look like mynamespace:nebula, lower case")
-    attributes = {**mood_attributes(mood)}
+    chosen = versions(mc)
+    if len(chosen) > 1:
+        files = layered({v: dimension(name, mood, None, floor, spawn, changes, v) for v in chosen}, since={"26.3": [101, 0]})
+        return _write_data_pack(files, out)
+    new = chosen[0] != "1.21.11"
+    attributes = {**mood_attributes(mood, mc)}
     fog, sky, light, strength, stars, sun, moon = MOOD_LOOK[mood]
     v = "minecraft:visual/"
+    if new:
+        torch, dark, sight = MOOD_LIGHT[mood]
+        attributes.update({v + "block_light_tint": torch, v + "ambient_light_color": dark, v + "night_vision_color": sight})
+        sun, moon = 180, 180
     attributes.update({v + "fog_color": fog, v + "sky_color": sky, v + "sky_light_color": light, v + "sky_light_factor": strength,
                        v + "star_brightness": stars, v + "sun_angle": float(sun), v + "moon_angle": float(moon), v + "cloud_color": "#00000000"})
     attributes.update(changes or {})
     x, y, z = spawn
     bx, by, bz = int(x // 1), int(y // 1) - 1, int(z // 1)
-    fmt = VERSIONS["1.21.11"]["data_pack"]
+    fmt = VERSIONS[chosen[0]]["data_pack"]
     here = f"execute in {name} run "
     files = {
         "pack.mcmeta": {"pack": {"description": f"Dimension {name}", "min_format": fmt, "max_format": fmt}},
         f"data/{ns}/dimension/{path}.json": {"type": name, "generator": {"type": "minecraft:flat", "settings": {
             "biome": name, "layers": [{"block": "minecraft:air", "height": 1}], "structure_overrides": []}}},
         f"data/{ns}/dimension_type/{path}.json": {
-            "ambient_light": 0.1, "coordinate_scale": 1.0, "has_ceiling": False, "has_skylight": True, "has_fixed_time": True, "height": 256, "logical_height": 256,
+            **({"has_ender_dragon_fight": False, "default_clock": "minecraft:overworld"} if new else {}), "ambient_light": 0.1, "coordinate_scale": 1.0, "has_ceiling": False, "has_skylight": True, "has_fixed_time": True, "height": 256, "logical_height": 256,
             "min_y": 0, "infiniburn": "#minecraft:infiniburn_overworld", "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0, "attributes": attributes},
         f"data/{ns}/worldgen/biome/{path}.json": {
             "has_precipitation": False, "temperature": 0.5, "downfall": 0.0, "effects": {"water_color": "#3f76e4"}, "attributes": {},
@@ -1423,11 +1682,20 @@ def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", 
             f"execute in {name} unless loaded {bx + 12} {by} {bz + 12} run return run schedule function {ns}:{path}/arrive 5t replace",
             here + f"fill {bx - 12} {by} {bz - 12} {bx + 12} {by} {bz + 12} {floor} keep", here + f"tp @a[tag={ns}.travel] {x} {y} {z}", f"tag @a remove {ns}.travel", ""]),
     }
-    files = {k: d if isinstance(d, str) else json.dumps(d, indent=1) + "\n" for k, d in files.items()}
+    return _write_data_pack({k: d if isinstance(d, str) else json.dumps(d, indent=1) + "\n" for k, d in files.items()}, out)
+
+
+def _write_data_pack(files: dict[str, str], out=None) -> dict[str, str]:
     if out is not None:
         for rel, data in files.items():
             if rel == "pack.mcmeta" and (Path(out) / rel).exists():
-                continue
+                if '"mck_' not in data:
+                    continue
+                there, new = json.loads((Path(out) / rel).read_text(encoding="utf-8")), json.loads(data)      # the folders of the versions must be named
+                entries = there.setdefault("overlays", {}).setdefault("entries", [])
+                entries += [e for e in new["overlays"]["entries"] if e not in entries]
+                there["pack"].update(min_format=new["pack"]["min_format"], max_format=new["pack"]["max_format"])
+                data = json.dumps(there, indent=1, ensure_ascii=False) + "\n"
             (Path(out) / rel).parent.mkdir(parents=True, exist_ok=True)
             (Path(out) / rel).write_text(data, encoding="utf-8")
     return files
@@ -1436,6 +1704,8 @@ def dimension(name: str, mood="void", out=None, floor="minecraft:smooth_stone", 
 # ---------------------------------------------------------------- check
 
 _IMPORT = re.compile(r"^[ \t]*#moj_import\s+<([a-z0-9_.-]+):([^>]+)>[ \t]*$", re.M)
+_DECLARED = re.compile(r"(?:\b(?:vec[234]|ivec[234]|mat[234](?:x[234])?|float|int|bool|void|sampler2D)|#define)\s+(\w+)")
+_LISTED = re.compile(r",\s*(\w+)")
 _DEFINE = re.compile(r"^(?:vec[234]|ivec[234]|mat[234](?:x[234])?|float|int|bool|void)\s+(\w+)\s*\(", re.M)
 _STUBS = {"globals.glsl", "dynamictransforms.glsl", "projection.glsl", "chunksection.glsl", "light.glsl", "fog.glsl"}
 
@@ -1493,18 +1763,55 @@ fvec4 goto half hvec2 hvec3 hvec4 image1D image2D image3D inline input interface
 public readonly resource restrict sample shared short sizeof static subroutine superp template this typedef union unsigned using varying attribute volatile writeonly""".split())
 
 
+@functools.lru_cache(maxsize=512)
+def _expressions(source: str) -> tuple[str, ...]:
+    """Expressions of one file that drivers refuse or answer in different ways. Most files are the same in every set, so each is read once."""
+    out = []
+    number = r"-?\d+\.?\d*(?:e-?\d+)?"
+    code = _plain(source)
+    for a, b in re.findall(rf"\bsmoothstep\(\s*({number})\s*,\s*({number})\s*,", code):
+        if float(a) >= float(b):
+            out.append(f"smoothstep({a}, {b}, ...) is undefined, the first edge must be smaller; use 1.0 - smoothstep({b}, {a}, ...)")
+    body = re.sub(r"\w+ mck_(?:dir|angle|pow)\([^\n]*", "", code)
+    for call, instead in (("normalize", "mck_dir"), ("pow", "mck_pow")):
+        if re.search(rf"\b{call}\((?!\s*(?:max|abs)\(|vec3\([^;]*, 1\.0, |normal\b)", body):
+            out.append(f"{call}() is undefined for zero or negative input; use {instead}()")
+    if re.search(r"\batan\([^()]*(?:\([^()]*\)[^()]*)*,", body):
+        out.append("atan(y, x) is undefined at the middle; use mck_angle()")
+    for call in ("sqrt", "log", "log2", "inversesqrt", "asin", "acos"):
+        if re.search(rf"\b{call}\((?!\s*(?:max|min|clamp|abs|dot)\()", body):
+            out.append(f"{call}() needs max(...), clamp(...) or abs(...) around its input")
+    for left in re.findall(rf"([\w.\[\]]+)\s*[=!]=\s*vec[234]\((?!0\.0\))|(?:[=!]=)\s*{number}(?<=\d)(?=\D)", body):
+        if left:
+            out.append(f"{left} is compared exactly with a decimal colour; round to 0..255 first")
+    for word in sorted(RESERVED & set(re.findall(r"\b(?:float|int|bool|uint|[iu]?vec[234]|mat[234])\s+(\w+)", code))):
+        out.append(f"{word} is a reserved word")
+    if re.search(r"\b(?!GL_)\w*__\w*\b", code):
+        out.append("names with two underscores belong to the compiler")
+    depth = 0
+    for part in re.findall(r"[{}]|\b(?:dFdx|dFdy|fwidth)\(", code):
+        depth += {"{": 1, "}": -1}.get(part, 0)
+        if part[-1] == "(" and depth > 1:
+            out.append("a derivative inside a branch is undefined; take it at the top of the function")
+    return tuple(out)
+
+
+def _plain(source: str) -> str:
+    """Without comments and without the numbers of the newer language."""
+    return re.sub(r"//.*|/\*[\s\S]*?\*/|\blayout\(location = \d+\) ", "", source)
+
+
 def portability(vertex: str | None, fragment: str | None, own=()) -> list[str]:
     """What the lenient Mesa compiler accepts and other drivers may refuse, or answer in another way.
 
     vertex, fragment: complete sources of one program. own: {name: source} of single files whose expressions are checked too."""
-    out, plain = [], lambda s: re.sub(r"//.*|/\*[\s\S]*?\*/", "", s)
-    stages = {}
+    out, stages = [], {}
     for stage, source in (("vertex", vertex), ("fragment", fragment)):
         if source is None:
             continue
         if not source.startswith("#version 330"):
             out.append(f"{stage}: the first line must be #version 330")
-        code = plain(source)
+        code = _plain(source)
         stages[stage] = {(d, n): (q or "", t) for q, d, t, n in re.findall(r"^\s*(flat\s+|noperspective\s+|centroid\s+)?(in|out)\s+(\w+)\s+(\w+)\s*;", code, re.M)}
         for (d, n), (q, t) in stages[stage].items():
             if d == "out" and not re.search(rf"\b{n}(?:\.\w+)?\s*[-+*/]?=[^=]", code):
@@ -1518,71 +1825,95 @@ def portability(vertex: str | None, fragment: str | None, own=()) -> list[str]:
         for (d, n), v in stages["fragment"].items():
             if d == "in" and sent.get(n) != v:
                 out.append(f"fragment reads {n} as {' '.join(v).strip()}, the vertex stage sends {' '.join(sent[n]).strip() if n in sent else 'nothing'}")
-    number = r"-?\d+\.?\d*(?:e-?\d+)?"
     for name, source in dict(own).items():
-        code = plain(source)
-        for a, b in re.findall(rf"\bsmoothstep\(\s*({number})\s*,\s*({number})\s*,", code):
-            if float(a) >= float(b):
-                out.append(f"{name}: smoothstep({a}, {b}, ...) is undefined, the first edge must be smaller; use 1.0 - smoothstep({b}, {a}, ...)")
-        body = re.sub(r"\w+ mck_(?:dir|angle|pow)\([^\n]*", "", code)
-        for call, instead in (("normalize", "mck_dir"), ("pow", "mck_pow")):
-            if re.search(rf"\b{call}\((?!\s*(?:max|abs)\(|vec3\([^;]*, 1\.0, |normal\b)", body):
-                out.append(f"{name}: {call}() is undefined for zero or negative input; use {instead}()")
-        if re.search(r"\batan\([^()]*(?:\([^()]*\)[^()]*)*,", body):
-            out.append(f"{name}: atan(y, x) is undefined at the middle; use mck_angle()")
-        for call in ("sqrt", "log", "log2", "inversesqrt", "asin", "acos"):
-            if re.search(rf"\b{call}\((?!\s*(?:max|min|clamp|abs|dot)\()", body):
-                out.append(f"{name}: {call}() needs max(...), clamp(...) or abs(...) around its input")
-        for left in re.findall(rf"([\w.\[\]]+)\s*[=!]=\s*vec[234]\((?!0\.0\))|(?:[=!]=)\s*{number}(?<=\d)(?=\D)", body):
-            if left:
-                out.append(f"{name}: {left} is compared exactly with a decimal colour; round to 0..255 first")
-        for word in sorted(RESERVED & set(re.findall(r"\b(?:float|int|bool|uint|[iu]?vec[234]|mat[234])\s+(\w+)", code))):
-            out.append(f"{name}: {word} is a reserved word")
-        if re.search(r"\b(?!GL_)\w*__\w*\b", code):
-            out.append(f"{name}: names with two underscores belong to the compiler")
-        depth = 0
-        for part in re.findall(r"[{}]|\b(?:dFdx|dFdy|fwidth)\(", code):
-            depth += {"{": 1, "}": -1}.get(part, 0)
-            if part[-1] == "(" and depth > 1:
-                out.append(f"{name}: a derivative inside a branch is undefined; take it at the top of the function")
+        out += [f"{name}: {m}" for m in _expressions(source)]
     return list(dict.fromkeys(out))
 
 
-def check(pack, compile=False, against=()) -> list[str]:
+def check(pack, compile=False, against=(), mc=None) -> list[str]:
     """Problems in a built pack (folder, zip or {path: bytes}), empty when it is fine.
 
     against: other packs in the stack; core shader files that both contain are reported.
-    compile: also run every program through the OpenGL driver (needs EGL, for example Mesa)."""
+    compile: also run every program through the compiler of its version: the OpenGL driver for 1.21.11 (needs EGL, for example Mesa), ShaderC for 26.3 and later.
+    mc: say whether the pack may be sent to these versions, see versions(). Works for packs from elsewhere too."""
     files = pack if isinstance(pack, dict) else _pack_files(pack)
     problems = []
-    if MANIFEST not in files:
+    if mc:
+        import shader_port
+        for v in versions(mc):
+            problems += shader_port.outdated(files, v)
+        if problems:
+            return problems
+    try:
+        meta = json.loads(files.get("pack.mcmeta", b"{}"))
+    except ValueError as e:
+        return [f"pack.mcmeta is not valid JSON: {e}"]
+    folders = {str(e.get("directory")) for e in meta.get("overlays", {}).get("entries", []) if isinstance(e, dict)}
+    if MANIFEST not in files and not any(f"{d}/{MANIFEST}" in files for d in folders):
+        if mc:                                                       # somebody else's pack: nothing to compare with, but the compiler can judge it
+            return [m for v in versions(mc) if compile and v != "1.21.11" for m in shader_port.check(files, v)]
         return [f"no {MANIFEST}: the pack was not built by this kit"]
-    manifest = json.loads(files[MANIFEST])
-    problems += [f"missing file {f}" for f in manifest["files"] if f not in files]
+    views = {"": files}
+    if folders or json.loads(files.get(MANIFEST, b"{}")).get("minecraft") != "1.21.11":
+        import shader_port
+        views = {v: shader_port.view(files, v) for v in VERSIONS} if folders else {json.loads(files[MANIFEST])["minecraft"]: files} if isinstance(json.loads(files[MANIFEST])["minecraft"], str) else {}
+        if not views:                                                # built for several, but nothing names their folders
+            return ["pack.mcmeta does not name the overlay folders, so no version finds its shaders. Build with --standalone or into the finished folder"]
+    for v, seen in views.items():
+        manifest = json.loads(seen[MANIFEST]) if MANIFEST in seen else None
+        built = versions(manifest["minecraft"]) if manifest else []
+        if v and v not in built:                                     # not made for this version: it must not see shaders of another one
+            problems += [f"{v}: {m}" for m in (shader_port.outdated(files, v) if any(p.startswith(CORE) for p in seen) else [])]
+            continue
+        said = f"{v}: " if len(views) > 1 else ""
+        if len(built) > 1:                                           # one list for all folders
+            problems += [f"missing file {f}" for f in manifest["files"] if f not in files]
+            owned = {p.split("/", 1)[1] if p.startswith("mck_") else p for p in manifest["files"]}
+        else:
+            problems += [f"{said}missing file {f}" for f in manifest["files"] if f not in seen]
+            owned = set(manifest["files"])
+        problems += [said + m for m in _check_shaders(seen, owned, None if v in ("", "1.21.11") else lambda f, p: shader_port.flatten(f, p, once=True))]
+        problems += [said + m for m in _check_pictures(seen, manifest)]
+        for other in against:
+            theirs = _pack_files(other)
+            theirs = shader_port.view(theirs, v) if v else theirs
+            problems += [f"{said}{other} also contains {p}; only one can load. Build both parts together with merge" for p in sorted(p for p in seen if p.startswith(CORE) and p.endswith((".vsh", ".fsh"))) if p in theirs]
+        if compile and v in ("", "1.21.11"):
+            from core_shader_gl import compile_pack
+            problems += compile_pack(seen)
+        elif compile:
+            problems += shader_port.check(files, v)
+    return list(dict.fromkeys(problems))
+
+
+def _check_shaders(files: dict[str, bytes], owned: set[str], flat=None) -> list[str]:
+    """Shader files of one version: everything there, nothing twice, nothing that some compilers refuse."""
+    problems, flat = [], flat or flatten
     shaders = [p for p in files if p.startswith(CORE) and p.endswith((".vsh", ".fsh"))]
-    owned = set(manifest["files"])
     problems += [f"{p} was not made by the kit; it wins or loses by pack order" for p in files if p.startswith(CORE) and p not in owned]
     for path in shaders:
         try:
-            source = flatten(files, path)
+            source = flat(files, path)
         except KitError as e:
             problems.append(str(e))
             continue
         defined, used = symbols(source)
         problems += [f"{path}: {n} is defined twice" for n in sorted({d for d in defined if defined.count(d) > 1})]
         code = re.sub(r"//.*|/\*.*?\*/", "", source)
-        for name in sorted(used):
-            if name in ("MCK_INTENSITY", "MCK_SEE_THROUGH"):
-                continue
-            if not re.search(rf"(?:\b(?:vec[234]|ivec[234]|mat[234](?:x[234])?|float|int|bool|void|sampler2D)\s+|#define\s+|,\s*){name}\b", code):
-                problems.append(f"{path}: {name} is used but never defined")
+        known = {"MCK_INTENSITY", "MCK_SEE_THROUGH", *_DECLARED.findall(code), *_LISTED.findall(code)}
+        problems += [f"{path}: {name} is used but never defined" for name in sorted(used - known)]
     for name in sorted({p[:-4] for p in shaders if p in owned}):
         try:
-            both = [flatten(files, name + end) if name + end in files else None for end in (".vsh", ".fsh")]
+            both = [flat(files, name + end) if name + end in files else None for end in (".vsh", ".fsh")]
         except KitError:
             continue
         problems += [f"{name}: {m}" for m in portability(*both)]
-    problems += portability(None, None, {p.rsplit("/", 1)[1]: files[p].decode() for p in sorted(owned) if p in files and p.endswith((".vsh", ".fsh", ".glsl"))})
+    return problems + portability(None, None, {p.rsplit("/", 1)[1]: files[p].decode() for p in sorted(owned) if p in files and p.endswith((".vsh", ".fsh", ".glsl"))})
+
+
+def _check_pictures(files: dict[str, bytes], manifest: dict) -> list[str]:
+    """Fonts and stamped glyphs."""
+    problems = []
     fonts = [p for p in files if re.fullmatch(r"assets/[^/]+/font/.+\.json", p)]
     for path in fonts:
         chars = {}
@@ -1603,12 +1934,6 @@ def check(pack, compile=False, against=()) -> list[str]:
                 if bytes(px[(y * w + x) * 4:(y * w + x) * 4 + 4]) != bytes((77, 67, 75, 5)):
                     problems.append(f"{path}: marker pixels are gone. An image optimiser that drops hidden colours does this; leave this folder out")
                     break
-    for other in against:
-        theirs = _pack_files(other)
-        problems += [f"{other} also contains {p}; only one can load. Build both parts together with merge" for p in sorted(shaders) if p in theirs]
-    if compile:
-        from core_shader_gl import compile_pack
-        problems += compile_pack(files)
     return problems
 
 
@@ -1681,11 +2006,12 @@ def main(argv=None) -> int:
     p.add_argument("--merge", action="append", default=[], metavar="PACK", help="resource pack (folder or zip) to include completely; repeat it")
     p.add_argument("--zip", metavar="FILE", help="also write the finished pack as a zip")
     p.add_argument("--module", action="append", default=[], metavar="DIR", help="folder with module.json and assets")
-    p.add_argument("--mc", default="1.21.11")
+    p.add_argument("--mc", default="1.21.11", help="1.21.11, 26.3, 26.4, several with commas, or all: one pack that fits every version")
     p.add_argument("--standalone", action="store_true", help="also write pack.mcmeta")
     p = sub.add_parser("check", help="verify a built pack (folder or zip)")
     p.add_argument("pack")
-    p.add_argument("--compile", action="store_true", help="compile with the local OpenGL driver through EGL")
+    p.add_argument("--compile", action="store_true", help="compile with the local OpenGL driver through EGL, for 26.3 and later with ShaderC")
+    p.add_argument("--mc", help="may the pack be sent to this version? Also for packs that this kit did not make")
     p.add_argument("--against", action="append", default=[], metavar="PACK", help="another pack that players load too")
     p = sub.add_parser("trigger", help="the colour to send")
     q = sub.add_parser("text", help="a finished text component")
@@ -1714,6 +2040,12 @@ def main(argv=None) -> int:
     p.add_argument("name", help="namespace:path")
     p.add_argument("--mood", default="void", choices=MOODS)
     p.add_argument("--floor", default="minecraft:smooth_stone", help="block of the 25 x 25 floor")
+    p.add_argument("--mc", default="1.21.11", help="1.21.11, 26.3, 26.4, or all")
+    p = sub.add_parser("screens", help="a data pack with functions that switch the screen effects of a pack on and off")
+    p.add_argument("pack", help="built resource pack with the feature screen_effects")
+    p.add_argument("out", help="data pack folder; other files in it stay")
+    p.add_argument("--namespace", default="screen")
+    p.add_argument("--mc", help="versions of the server; default: those of the pack")
     p = sub.add_parser("commands", help="commands for every effect of a built pack")
     p.add_argument("pack")
     p = sub.add_parser("render", help="draw one glyph effect to a PNG without the game (needs EGL)")
@@ -1738,7 +2070,8 @@ def main(argv=None) -> int:
             config = _load_config(a.config) if a.config else {"features": {}}
             chosen = config["features"] if isinstance(config["features"], dict) else {f: {} for f in config["features"]}
             for f in (x.strip() for x in (a.features or "").split(",") if x.strip()):
-                chosen.update({n: chosen.get(n, {}) for n in FEATURES if n != "hide_hud"} if f == "all" else {f: chosen.get(f, {})})
+                late = {"hide_hud"} | ({"screen_effects"} if versions(a.mc) == ["1.21.11"] else set())
+                chosen.update({n: chosen.get(n, {}) for n in FEATURES if n not in late} if f == "all" else {f: chosen.get(f, {})})
             args = {"features": chosen, "palette": config.get("palette")}
             if a.merge:
                 if any(Path(m).resolve() == Path(a.out).resolve() for m in a.merge):
@@ -1753,7 +2086,7 @@ def main(argv=None) -> int:
             for gid, g in m["glyphs"].items():
                 print(f"  {g['kind']:8}{gid:16}\\u{ord(g['char']):04X}  advance {g['advance']}")
         elif a.cmd == "check":
-            problems = check(a.pack, a.compile, a.against)
+            problems = check(a.pack, a.compile, a.against, a.mc)
             print("\n".join(problems) if problems else f"{a.pack}: ok" + (", every shader compiles" if a.compile else ""))
             return 1 if problems else 0
         elif a.cmd in ("trigger", "text"):
@@ -1776,9 +2109,13 @@ def main(argv=None) -> int:
             print(f"{a.out}: {len(files)} files. /reload, then /function {ns}:{folder}/show and /function {ns}:{folder}/hide as a player.")
             print("Your functions or plugin fill: " + (", ".join(sorted({p["source"][6:] for p in spec["parts"] if p.get("source", "").startswith("score:")})) or "nothing"))
         elif a.cmd == "dimension":
-            dimension(a.name, a.mood, a.out, a.floor)
+            dimension(a.name, a.mood, a.out, a.floor, mc=a.mc)
             ns, _, path = a.name.partition(":")
             print(f"{a.out}: restart the server, then /function {ns}:{path}/enter. The painted sky needs the feature sky_moods in the resource pack.")
+        elif a.cmd == "screens":
+            kit = Kit(a.pack)
+            screens(kit, a.namespace, a.out, a.mc)
+            print(f"{a.out}: /reload, then as a player /function {a.namespace}:NAME/on and NAME/off with NAME = {', '.join(screen_options(kit.m['features'].get('screen_effects', {})))}")
         elif a.cmd == "commands":
             for what, command in Kit(a.pack).commands():
                 print(f"# {what}\n{command}")

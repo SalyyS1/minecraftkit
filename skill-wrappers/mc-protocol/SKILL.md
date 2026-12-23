@@ -1,6 +1,6 @@
 ---
 name: mc-protocol
-description: "Inspect, send and debug Minecraft packets: direction, phase, ids, codecs, bundles, Netty pipeline handlers, ProtocolLib, PacketEvents, ViaVersion family, MCProtocolLib and custom payloads. Use whenever packet, protocol, codec, Netty, ProtocolLib, PacketEvents, ViaVersion, custom payload, or wire format is mentioned."
+description: "Minecraft packets: bắt gói tin, gửi gói giả, lỗi decoder. ProtocolLib, PacketEvents, ViaVersion, custom payloads, codecs, ids, Netty handlers: inspect, send and debug."
 ---
 
 # Minecraft Packets And Protocols

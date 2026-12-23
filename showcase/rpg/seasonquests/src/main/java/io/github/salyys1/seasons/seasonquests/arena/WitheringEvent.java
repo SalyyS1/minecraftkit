@@ -1,15 +1,15 @@
 package io.github.salyys1.seasons.seasonquests.arena;
 
-import io.github.salyys1.seasons.common.fx.Particles;
-import io.github.salyys1.seasons.common.fx.Stage;
-import io.github.salyys1.seasons.common.fx.Telegraphs;
+import io.github.salyys1.seasons.common.fx.DisplaySpawner;
+import io.github.salyys1.seasons.common.fx.GroundWarnings;
+import io.github.salyys1.seasons.common.fx.ParticleEffects;
 import io.github.salyys1.seasons.common.mob.HealthBar;
+import io.github.salyys1.seasons.common.mob.MobSpawner;
 import io.github.salyys1.seasons.common.mob.MobSpec;
-import io.github.salyys1.seasons.common.mob.Mobs;
-import io.github.salyys1.seasons.common.task.Tasks;
-import io.github.salyys1.seasons.common.text.Messages;
+import io.github.salyys1.seasons.common.task.TaskScheduler;
+import io.github.salyys1.seasons.common.text.MessageManager;
 import io.github.salyys1.seasons.seasonquests.arena.EventRun.Phase;
-import io.github.salyys1.seasons.seasonquests.player.Journals;
+import io.github.salyys1.seasons.seasonquests.player.JournalManager;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -37,12 +37,12 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 /** Runs "The Withering": asks {@link EventRun} what happens next and does it in the world. One run at a time. */
 public final class WitheringEvent implements Listener {
     private final ArenaConfig config;
-    private final Journals journals;
-    private final Messages messages;
-    private final Tasks tasks;
-    private final Stage stage;
-    private final Telegraphs telegraphs;
-    private final Mobs mobs;
+    private final JournalManager journals;
+    private final MessageManager messages;
+    private final TaskScheduler tasks;
+    private final DisplaySpawner stage;
+    private final GroundWarnings telegraphs;
+    private final MobSpawner mobs;
 
     private final Map<UUID, BossBar> bars = new HashMap<>();
     private final Set<LivingEntity> enemies = new HashSet<>();
@@ -54,7 +54,7 @@ public final class WitheringEvent implements Listener {
     private int waveSize;
 
     public WitheringEvent(
-            ArenaConfig config, Journals journals, Messages messages, Tasks tasks, Stage stage, Telegraphs telegraphs, Mobs mobs) {
+            ArenaConfig config, JournalManager journals, MessageManager messages, TaskScheduler tasks, DisplaySpawner stage, GroundWarnings telegraphs, MobSpawner mobs) {
         this.config = config;
         this.journals = journals;
         this.messages = messages;
@@ -65,7 +65,7 @@ public final class WitheringEvent implements Listener {
     }
 
     public boolean hasPlayers(Location arena) {
-        return !living(arena).isEmpty();
+        return !getLivingPlayers(arena).isEmpty();
     }
 
     /** Starts a run around the given floor position. Returns false when one is already running. */
@@ -76,9 +76,9 @@ public final class WitheringEvent implements Listener {
         EventRun started = new EventRun(config.schedule());
         run = started;
         center = arena.clone();
-        announce("withering.start", Messages.value("seconds", started.secondsLeft()));
+        announce("withering.start", MessageManager.asTag("seconds", started.getSecondsLeft()));
         // Comparing with this run's own object ends the timer after a stop, even if a new run started in the meantime.
-        tasks.repeat(center, 20, step -> run == started && tick());
+        tasks.runTimer(center, 20, step -> run == started && tick());
         return true;
     }
 
@@ -94,7 +94,7 @@ public final class WitheringEvent implements Listener {
 
     private void clearEnemies() {
         for (LivingEntity enemy : enemies) {
-            Particles.burst(enemy.getLocation().add(0, 1, 0), Particle.LARGE_SMOKE, 12, 0.3, 0.02);
+            ParticleEffects.spawnBurst(enemy.getLocation().add(0, 1, 0), Particle.LARGE_SMOKE, 12, 0.3, 0.02);
             enemy.getPassengers().forEach(Entity::remove);
             enemy.remove();
         }
@@ -103,19 +103,19 @@ public final class WitheringEvent implements Listener {
 
     private boolean tick() {
         enemies.removeIf(enemy -> !enemy.isValid());
-        if (run.phase() == Phase.BOSS && !boss.isValid()) {
+        if (run.getPhase() == Phase.BOSS && !boss.isValid()) {
             // The servants fall with their master, so nobody has to hunt the last one before the victory.
             clearEnemies();
         }
         enemies.forEach(this::keepInside);
-        Phase started = run.tick(living(center).size(), enemies.size());
+        Phase started = run.tick(getLivingPlayers(center).size(), enemies.size());
         if (started != null) {
             begin(started);
         }
         if (run == null) {
             return false;
         }
-        if (run.phase() == Phase.COUNTDOWN && run.secondsLeft() <= 3) {
+        if (run.getPhase() == Phase.COUNTDOWN && run.getSecondsLeft() <= 3) {
             center.getWorld().playSound(center, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 2, 0.8f);
         }
         updateBars();
@@ -125,27 +125,27 @@ public final class WitheringEvent implements Listener {
     private void begin(Phase phase) {
         switch (phase) {
             case WAVE -> {
-                List<ArenaConfig.Group> groups = config.waves().get(run.wave() - 1);
+                List<ArenaConfig.Group> groups = config.waves().get(run.getWave() - 1);
                 waveSize = groups.stream().mapToInt(ArenaConfig.Group::count).sum();
                 groups.forEach(group -> spawn(group.mob(), group.count()));
-                title("withering.wave", Messages.value("wave", run.wave()), Messages.value("waves", config.waves().size()));
+                showTitle("withering.wave", MessageManager.asTag("wave", run.getWave()), MessageManager.asTag("waves", config.waves().size()));
             }
-            case BREAK -> announce("withering.break", Messages.value("seconds", run.secondsLeft()));
+            case BREAK -> announce("withering.break", MessageManager.asTag("seconds", run.getSecondsLeft()));
             case BOSS -> beginBoss();
             case WON -> {
                 Location fallen = center.clone();
                 Set<UUID> paid = Set.copyOf(fighters);
-                title("withering.won");
-                HollowGardener.bloom(fallen, config.radius(), stage, tasks);
+                showTitle("withering.won");
+                HollowGardener.showBloom(fallen, config.radius(), stage, tasks);
                 for (Player player : center.getNearbyPlayers(config.radius() + 10)) {
                     if (paid.contains(player.getUniqueId())) {
-                        journals.reward(player, config.petals(), config.experience(), "withering");
+                        journals.giveReward(player, config.petals(), config.experience(), "withering");
                     }
                 }
                 stop();
             }
             case LOST -> {
-                title("withering.lost");
+                showTitle("withering.lost");
                 stop();
             }
             case COUNTDOWN -> { }
@@ -154,10 +154,10 @@ public final class WitheringEvent implements Listener {
 
     private void beginBoss() {
         waveSize = 1;
-        boss = mobs.spawn(config.boss(), messages.shared("mob." + config.boss().id()), center);
+        boss = mobs.spawn(config.boss(), messages.getShared("mob." + config.boss().id()), center);
         enemies.add(boss);
-        target(boss);
-        title("withering.boss");
+        chooseTarget(boss);
+        showTitle("withering.boss");
         new HollowGardener(boss, config.boss().damage(), center, config.radius(), tasks, stage, telegraphs,
                 () -> spawn(config.minion(), 3)).start(config.schedule().fightSeconds() * 20);
     }
@@ -169,16 +169,16 @@ public final class WitheringEvent implements Listener {
             double angle = turn + 2 * Math.PI * i / count;
             double distance = config.radius() * 0.66;
             Location at = center.clone().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
-            Particles.burst(at.clone().add(0, 1, 0), Particle.LARGE_SMOKE, 20, 0.4, 0.02);
-            Particles.burst(at.clone().add(0, 1, 0), Particle.PALE_OAK_LEAVES, 16, 0.6, 0);
-            LivingEntity enemy = mobs.spawn(mob, messages.shared("mob." + mob.id()), at);
+            ParticleEffects.spawnBurst(at.clone().add(0, 1, 0), Particle.LARGE_SMOKE, 20, 0.4, 0.02);
+            ParticleEffects.spawnBurst(at.clone().add(0, 1, 0), Particle.PALE_OAK_LEAVES, 16, 0.6, 0);
+            LivingEntity enemy = mobs.spawn(mob, messages.getShared("mob." + mob.id()), at);
             enemies.add(enemy);
-            target(enemy);
+            chooseTarget(enemy);
         }
     }
 
-    private void target(LivingEntity enemy) {
-        List<Player> players = living(center);
+    private void chooseTarget(LivingEntity enemy) {
+        List<Player> players = getLivingPlayers(center);
         if (enemy instanceof Mob mob && !players.isEmpty()) {
             mob.setTarget(players.get(ThreadLocalRandom.current().nextInt(players.size())));
         }
@@ -194,11 +194,11 @@ public final class WitheringEvent implements Listener {
             enemy.teleportAsync(center);
         }
         if (enemy instanceof Mob mob && mob.getTarget() == null) {
-            target(enemy);
+            chooseTarget(enemy);
         }
     }
 
-    private List<Player> living(Location arena) {
+    private List<Player> getLivingPlayers(Location arena) {
         return arena.getNearbyPlayers(config.radius()).stream()
                 .filter(player -> !player.isDead() && !player.getGameMode().isInvulnerable()).toList();
     }
@@ -213,9 +213,9 @@ public final class WitheringEvent implements Listener {
     }
 
     private void updateBars() {
-        float progress = switch (run.phase()) {
-            case COUNTDOWN -> (float) run.secondsLeft() / config.schedule().countdownSeconds();
-            case BREAK -> (float) run.secondsLeft() / config.schedule().breakSeconds();
+        float progress = switch (run.getPhase()) {
+            case COUNTDOWN -> (float) run.getSecondsLeft() / config.schedule().countdownSeconds();
+            case BREAK -> (float) run.getSecondsLeft() / config.schedule().breakSeconds();
             case BOSS -> boss == null || boss.isDead() ? 0 : (float) (boss.getHealth() / HealthBar.maxHealth(boss));
             default -> (float) enemies.size() / waveSize;
         };
@@ -224,7 +224,7 @@ public final class WitheringEvent implements Listener {
             near.add(player.getUniqueId());
             BossBar bar = bars.computeIfAbsent(player.getUniqueId(), id ->
                     BossBar.bossBar(Component.empty(), 1, BossBar.Color.RED, BossBar.Overlay.NOTCHED_10));
-            bar.name(barTitle(player));
+            bar.name(getBarTitle(player));
             bar.progress(Math.clamp(progress, 0, 1));
             // Every second, not once: it does nothing for a player who sees it and restores it after a reconnect.
             player.showBossBar(bar);
@@ -245,13 +245,13 @@ public final class WitheringEvent implements Listener {
         }
     }
 
-    private Component barTitle(Player player) {
-        return switch (run.phase()) {
-            case COUNTDOWN -> messages.get(player, "withering.bar.countdown", Messages.value("seconds", run.secondsLeft()));
-            case BREAK -> messages.get(player, "withering.bar.break", Messages.value("seconds", run.secondsLeft()));
+    private Component getBarTitle(Player player) {
+        return switch (run.getPhase()) {
+            case COUNTDOWN -> messages.get(player, "withering.bar.countdown", MessageManager.asTag("seconds", run.getSecondsLeft()));
+            case BREAK -> messages.get(player, "withering.bar.break", MessageManager.asTag("seconds", run.getSecondsLeft()));
             case BOSS -> messages.get(player, "mob." + config.boss().id());
             default -> messages.get(player, "withering.bar.wave",
-                    Messages.value("wave", run.wave()), Messages.value("count", enemies.size()));
+                    MessageManager.asTag("wave", run.getWave()), MessageManager.asTag("count", enemies.size()));
         };
     }
 
@@ -259,7 +259,7 @@ public final class WitheringEvent implements Listener {
         center.getNearbyPlayers(config.radius() + 10).forEach(player -> messages.send(player, key, values));
     }
 
-    private void title(String key, TagResolver... values) {
+    private void showTitle(String key, TagResolver... values) {
         for (Player player : center.getNearbyPlayers(config.radius() + 10)) {
             player.showTitle(Title.title(messages.get(player, key + ".title", values), messages.get(player, key + ".subtitle", values)));
             player.playSound(player, Sound.EVENT_RAID_HORN, 0.5f, 0.8f);

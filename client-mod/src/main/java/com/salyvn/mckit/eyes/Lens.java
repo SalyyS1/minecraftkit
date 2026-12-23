@@ -2,8 +2,8 @@ package com.salyvn.mckit.eyes;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.blaze3d.platform.Window;
 import java.awt.Color;
 import java.awt.Font;
@@ -31,7 +31,6 @@ import javax.imageio.stream.ImageOutputStream;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.client.Screenshot;
 import net.minecraft.util.Mth;
 
 /** Pictures and films. The picture comes from the memory of the game, so no window has to be visible or in front. */
@@ -62,7 +61,7 @@ public final class Lens {
     /** Everything that is changed for a picture and put back afterwards. */
     private static final class View implements AutoCloseable {
         private final Options options = Look.game().options;
-        private final boolean hud = !options.hideGui;
+        private final boolean hud = !Port.hudHidden();
         private final int guiScale = options.guiScale().get();
         private final CameraType camera = options.getCameraType();
         private final int width = Look.game().getWindow().getWidth();
@@ -91,10 +90,10 @@ public final class Lens {
                     });
                 }
                 boolean show = Json.flag(args, "hud", from == null && !args.has("path"));
-                view.options.hideGui = !show;
+                Port.hideHud(!show);
                 noHud = !show;
                 noScreen = !Json.flag(args, "screen", from == null && !args.has("path"));
-                fov = world ? (float) Mth.clamp(Json.number(args, "fov", 0), 0, 170) : 0;
+                fov = world ? (float) Math.clamp(Json.number(args, "fov", 0), 0, 170) : 0;
                 int scale = (int) Json.number(args, "gui_scale", -1);
                 if (size != null || scale >= 0) {
                     view.resized = true;
@@ -111,7 +110,7 @@ public final class Lens {
             Window window = Look.game().getWindow();
             window.setWidth(width);
             window.setHeight(height);
-            Look.game().resizeDisplay();
+            Port.resized();
         }
 
         @Override
@@ -121,7 +120,7 @@ public final class Lens {
                 fov = 0;
                 noHud = false;
                 noScreen = false;
-                options.hideGui = !hud;
+                Port.hideHud(!hud);
                 options.setCameraType(camera);
                 if (resized) {
                     options.guiScale().set(guiScale);
@@ -137,7 +136,7 @@ public final class Lens {
         long end = System.currentTimeMillis() + (long) (seconds * 1000);
         for (int quiet = 0; quiet < 3; ) {
             Eyes.waitFrames(1);
-            boolean ready = Eyes.call(() -> Look.game().level == null || Look.game().levelRenderer.hasRenderedAllSections() && Look.game().getOverlay() == null);
+            boolean ready = Eyes.call(() -> Look.game().level == null || Port.worldDrawn() && !Port.loading());
             quiet = ready ? quiet + 1 : 0;
             if (System.currentTimeMillis() > end) {
                 return false;
@@ -154,8 +153,18 @@ public final class Lens {
             try (View view = View.open(args)) {
                 boolean ready = settle(Json.number(args, "settle", args.has("camera") ? 8 : 4));
                 Eyes.waitFrames(1);
-                CompletableFuture<BufferedImage> picture = Eyes.call(Lens::capture);
-                BufferedImage image = dress(Eyes.result(picture, 60), args);
+                Around.View[] from = {null};
+                CompletableFuture<BufferedImage> picture = Eyes.call(() -> {
+                    from[0] = Around.view();
+                    return capture();
+                });
+                BufferedImage whole = Eyes.result(picture, Eyes.PATIENCE);
+                BufferedImage image = dress(whole, args);
+                double[] cut = cut(whole, args);
+                Eyes.call(() -> {
+                    Around.remember(from[0], file, cut, image.getWidth(), image.getHeight());
+                    return null;
+                });
                 long bytes = write(image, file, (float) Json.number(args, "quality", 0.85));
                 return Json.of("file", file, "width", image.getWidth(), "height", image.getHeight(), "bytes", bytes,
                     "gui_scale", Eyes.call(() -> Look.game().getWindow().getGuiScale()), "unfinished", ready ? null : "some chunks were still being built");
@@ -176,8 +185,7 @@ public final class Lens {
 
     private static CompletableFuture<BufferedImage> capture() {
         CompletableFuture<BufferedImage> answer = new CompletableFuture<>();
-        RenderTarget picture = Look.game().getMainRenderTarget();
-        Screenshot.takeScreenshot(picture, raw -> {
+        Port.capture(raw -> {
             try (NativeImage image = raw) {
                 BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
                 int[] from = image.getPixels();
@@ -192,17 +200,26 @@ public final class Lens {
 
     /** Cuts a part out and changes its size: `crop` in pixels of the picture, `zoom` keeps pixel art sharp. */
     private static BufferedImage dress(BufferedImage image, JsonObject args) throws Eyes.Refused {
-        double[] crop = Json.numbers(args, "crop", 4);
+        double[] crop = cut(image, args);
         if (crop != null) {
-            int x = Mth.clamp((int) crop[0], 0, image.getWidth() - 1);
-            int y = Mth.clamp((int) crop[1], 0, image.getHeight() - 1);
-            image = image.getSubimage(x, y, Mth.clamp((int) crop[2], 1, image.getWidth() - x), Mth.clamp((int) crop[3], 1, image.getHeight() - y));
+            image = image.getSubimage((int) crop[0], (int) crop[1], (int) crop[2], (int) crop[3]);
         }
-        double zoom = Mth.clamp(Json.number(args, "zoom", 1), 0.05, 16);
+        double zoom = Math.clamp(Json.number(args, "zoom", 1), 0.05, 16);
         if (zoom != 1) {
             image = scaled(image, Math.max(1, (int) Math.round(image.getWidth() * zoom)), Math.max(1, (int) Math.round(image.getHeight() * zoom)));
         }
         return image;
+    }
+
+    /** The part that was asked for, kept inside the picture: x, y, width, height; null for all of it. */
+    private static double[] cut(BufferedImage image, JsonObject args) throws Eyes.Refused {
+        double[] crop = Json.numbers(args, "crop", 4);
+        if (crop == null) {
+            return null;
+        }
+        int x = Math.clamp((int) crop[0], 0, image.getWidth() - 1);
+        int y = Math.clamp((int) crop[1], 0, image.getHeight() - 1);
+        return new double[] {x, y, Math.clamp((int) crop[2], 1, image.getWidth() - x), Math.clamp((int) crop[3], 1, image.getHeight() - y)};
     }
 
     private static BufferedImage scaled(BufferedImage image, int width, int height) {
@@ -232,7 +249,7 @@ public final class Lens {
             ImageWriteParam how = writer.getDefaultWriteParam();
             if (!png) {
                 how.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-                how.setCompressionQuality(Mth.clamp(quality, 0.1f, 1f));
+                how.setCompressionQuality(Math.clamp(quality, 0.1f, 1f));
             }
             writer.setOutput(stream);
             writer.write(null, new IIOImage(image, null, null), how);
@@ -329,6 +346,12 @@ public final class Lens {
         return now + clockShift;
     }
 
+    /** The time of the picture that {@link #clock} has just set, for games that ask twice for one picture. */
+    public static long sameClock(long now) {
+        Film rolling = film;
+        return rolling != null && rolling.clock > 0 ? Math.round(rolling.clock) : now + clockShift;
+    }
+
     /**
      * Every picture shows the game exactly 20/fps ticks after the one before. When this computer draws slower than that,
      * the server is asked to run its ticks slower for the time of the film (needs the right to use /tick).
@@ -340,8 +363,8 @@ public final class Lens {
         }
         Film made = new Film();
         made.folder = Files.createDirectories(folder);
-        made.fps = (int) Mth.clamp(Json.number(args, "fps", 20), 1, 60);
-        made.total = (int) Math.max(1, Math.round(Mth.clamp(Json.number(args, "seconds", 3), 0.05, 120) * made.fps));
+        made.fps = (int) Math.clamp(Json.number(args, "fps", 20), 1, 60);
+        made.total = (int) Math.max(1, Math.round(Math.clamp(Json.number(args, "seconds", 3), 0.05, 120) * made.fps));
         if (args.has("path")) {
             made.path = new ArrayList<>();
             for (String part : Json.text(args, "path", "").split(";")) {
@@ -368,7 +391,7 @@ public final class Lens {
                 if (Look.game().level != null) {
                     before = Eyes.call(() -> Look.game().level.tickRateManager().tickrate());
                     rate = before;
-                    float wanted = (float) Mth.clamp(Math.floor(1000.0 * 20 / made.fps / (cost * 1.35) * 10) / 10, 1, 20);
+                    float wanted = (float) Math.clamp(Math.floor(1000.0 * 20 / made.fps / (cost * 1.35) * 10) / 10, 1, 20);
                     if (mayAsk && wanted < before) {
                         asked = true;
                         rate = askTickRate(wanted);
@@ -381,7 +404,7 @@ public final class Lens {
                     news.tell("recording");
                     made.done.get((long) (made.total * made.step / 1000 * 4) + 60, TimeUnit.SECONDS);
                     for (var write : made.writes) {
-                        Eyes.result(write, 60);
+                        Eyes.result(write, Eyes.PATIENCE);
                     }
                 } finally {
                     film = null;
@@ -410,14 +433,14 @@ public final class Lens {
         }
         double each = (System.nanoTime() - start) / 8e6;
         for (var copy : copies) {
-            Eyes.result(copy, 60);
+            Eyes.result(copy, Eyes.PATIENCE);
         }
         return each;
     }
 
     private static boolean mayChangeTicks() {
         Minecraft game = Look.game();
-        var tick = game.player == null ? null : game.player.connection.getCommands().getRoot().getChild("tick");
+        CommandNode<?> tick = game.player == null ? null : Port.commands().getChild("tick");
         return tick != null && tick.getChild("rate") != null;
     }
 
@@ -447,7 +470,7 @@ public final class Lens {
         Path file = target(args);
         List<BufferedImage> pictures = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        int width = (int) Mth.clamp(Json.number(args, "width", 480), 80, 1920);
+        int width = (int) Math.clamp(Json.number(args, "width", 480), 80, 1920);
         if (!args.has("pictures") || !args.get("pictures").isJsonArray()) {
             throw new Eyes.Refused("pictures must be a list of {file, label}");
         }
@@ -462,7 +485,7 @@ public final class Lens {
         if (pictures.isEmpty()) {
             throw new Eyes.Refused("no picture could be read");
         }
-        int columns = (int) Mth.clamp(Json.number(args, "columns", Math.ceil(Math.sqrt(pictures.size()))), 1, 12);
+        int columns = (int) Math.clamp(Json.number(args, "columns", Math.ceil(Math.sqrt(pictures.size()))), 1, 12);
         int gap = 8;
         int band = 22;
         int rows = (pictures.size() + columns - 1) / columns;

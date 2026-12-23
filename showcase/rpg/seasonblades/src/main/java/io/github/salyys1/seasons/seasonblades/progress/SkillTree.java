@@ -31,15 +31,15 @@ public final class SkillTree {
 
     public static SkillTree read(ConfigReader root) {
         Map<String, Node> nodes = new LinkedHashMap<>();
-        for (ConfigReader node : root.children("nodes")) {
-            String requires = node.text("requires", "");
+        for (ConfigReader node : root.getSections("nodes")) {
+            String requires = node.readText("requires", "");
             Node parent = nodes.get(requires);
             if (!requires.isEmpty() && parent == null) {
                 node.reject("requires", "must name a node that is written above this one, found '" + requires + "'");
             }
-            int requiredRank = parent == null ? 0 : node.integer("required-rank", 1, parent.maxRank());
-            nodes.put(node.id(), new Node(node.id(), node.choice("bonus", Bonus.class),
-                    node.number("per-rank", 0, 1000), node.integer("max-rank", 1, 100), requires, requiredRank));
+            int requiredRank = parent == null ? 0 : node.readInt("required-rank", 1, parent.maxRank());
+            nodes.put(node.getId(), new Node(node.getId(), node.readEnum("bonus", Bonus.class),
+                    node.readDouble("per-rank", 0, 1000), node.readInt("max-rank", 1, 100), requires, requiredRank));
         }
         return new SkillTree(nodes);
     }

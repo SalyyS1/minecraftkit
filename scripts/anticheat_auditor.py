@@ -41,16 +41,16 @@ def audit_anticheat_compat(
             "rule_id": "AC-001",
             "severity": "critical",
             "title": f"Multiple anti-cheats stacked ({', '.join(ac_found)}) cause packet cancellation loops and rubberbanding",
-            "remediation": "Run ONE primary packet anti-cheat (e.g. GrimAC) rather than stacking overlapping movement checks.",
+            "remediation": "Run ONE primary packet anti-cheat (e.g. GrimAC) rather than stacking overlapping movement checks. On a new server let it only report for the first days: server_setup.py guard FOLDER watch.",
         })
 
     # AC-002: GrimAC without PacketEvents
     if any("grim" in p for p in ac_found) and not has_packetevents:
         findings.append({
             "rule_id": "AC-002",
-            "severity": "high",
-            "title": "GrimAC requires PacketEvents (shaded or plugin) aligned to your Paper/Folia MC version",
-            "remediation": "Install the matching PacketEvents release for your Minecraft server version (1.21.4–26.3).",
+            "severity": "medium",
+            "title": "No PacketEvents plugin beside GrimAC: fine for the normal Grim file, which carries it inside; a \"lite\" file does not start without it",
+            "remediation": "Take the normal file from Modrinth (server_setup.py add grimac). Only with a lite file: install PacketEvents for the same Minecraft.",
         })
 
     # AC-003: RPG skill plugins + anti-cheat false positive risk

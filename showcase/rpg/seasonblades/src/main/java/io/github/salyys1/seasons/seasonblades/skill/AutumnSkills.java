@@ -1,10 +1,10 @@
 package io.github.salyys1.seasons.seasonblades.skill;
 
 import io.github.salyys1.seasons.common.Season;
-import io.github.salyys1.seasons.common.fx.Particles;
-import io.github.salyys1.seasons.common.fx.Pose;
-import io.github.salyys1.seasons.common.fx.Shapes;
-import io.github.salyys1.seasons.seasonblades.combat.Combat.Impact;
+import io.github.salyys1.seasons.common.fx.DisplayPose;
+import io.github.salyys1.seasons.common.fx.ParticleEffects;
+import io.github.salyys1.seasons.common.fx.ShapeMath;
+import io.github.salyys1.seasons.seasonblades.combat.CombatManager.Impact;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Location;
@@ -27,111 +27,111 @@ final class AutumnSkills {
     private AutumnSkills() {
     }
 
-    static void leafCyclone(Cast cast) {
+    static void leafCyclone(SkillCast cast) {
         Player caster = cast.caster();
         double radius = cast.spec().radius();
         int duration = cast.spec().durationTicks();
         List<ItemDisplay> axes = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            ItemDisplay axe = cast.stage().item(cast.origin(), ItemStack.of(Material.GOLDEN_AXE), axePose(i, 0, radius), duration + 4);
+            ItemDisplay axe = cast.stage().spawnItem(cast.origin(), ItemStack.of(Material.GOLDEN_AXE), axePose(i, 0, radius), duration + 4);
             axe.setTeleportDuration(2);
             axes.add(axe);
         }
-        cast.tasks().repeat(caster, 2, step -> {
+        cast.tasks().runTimer(caster, 2, step -> {
             Location feet = caster.getLocation();
             feet.setRotation(0, 0);
             for (int i = 0; i < axes.size(); i++) {
                 axes.get(i).teleportAsync(feet);
-                cast.stage().glide(axes.get(i), 1, 2, axePose(i, step + 1, radius));
+                cast.stage().moveTo(axes.get(i), 1, 2, axePose(i, step + 1, radius));
             }
-            leaves(feet.clone().add(0, 1, 0), 16, radius / 2);
+            showLeaves(feet.clone().add(0, 1, 0), 16, radius / 2);
             if (step % 5 == 0) {
-                cast.sound(feet, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7);
+                cast.playSound(feet, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1, 0.7);
                 cast.strikeCircle(feet, radius, Impact.LIGHT, 0.25, 0.12);
             }
             return step * 2 < duration;
         });
     }
 
-    private static Pose axePose(int index, int step, double radius) {
+    private static DisplayPose axePose(int index, int step, double radius) {
         double angle = 360.0 * index / 4 + step * 42;
         double radians = Math.toRadians(angle);
-        return Pose.at(Math.sin(radians) * radius * 0.8, 1.1, Math.cos(radians) * radius * 0.8)
+        return DisplayPose.at(Math.sin(radians) * radius * 0.8, 1.1, Math.cos(radians) * radius * 0.8)
                 .turned(0, angle, 0).turned(90, 0, 45).scaled(1.5);
     }
 
-    private static void leaves(Location at, int count, double spread) {
-        Particles.burst(at, Particle.TINTED_LEAVES, count / 2, spread, 0, Season.AUTUMN.primary());
-        Particles.burst(at, Particle.TINTED_LEAVES, count - count / 2, spread, 0, Season.AUTUMN.accent());
+    private static void showLeaves(Location at, int count, double spread) {
+        ParticleEffects.spawnBurst(at, Particle.TINTED_LEAVES, count / 2, spread, 0, Season.AUTUMN.primary());
+        ParticleEffects.spawnBurst(at, Particle.TINTED_LEAVES, count - count / 2, spread, 0, Season.AUTUMN.accent());
     }
 
-    static void harvestCleave(Cast cast) {
+    static void harvestCleave(SkillCast cast) {
         double range = cast.spec().range();
         Location chest = cast.origin().clone().add(0, 1.1, 0);
         ItemStack blade = ItemStack.of(Material.GOLDEN_AXE);
-        ItemDisplay axe = cast.stage().item(chest, blade, cleavePose(cast, -CLEAVE_DEGREES / 2.0, 1.6), WIND_UP + 10);
-        cast.stage().glide(axe, 1, WIND_UP - 1, cleavePose(cast, -CLEAVE_DEGREES / 2.0 - 25, 3));
-        cast.sound(cast.origin(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6, 0.5);
-        cast.tasks().later(cast.origin(), WIND_UP, () -> {
-            cast.stage().glide(axe, 1, 4, cleavePose(cast, 0, 3.2));
-            cast.stage().glide(axe, 5, 3, cleavePose(cast, CLEAVE_DEGREES / 2.0, 2));
-            cast.slashes().arc(chest, cast.forward(), range * 0.8, CLEAVE_DEGREES, 8, Material.ORANGE_CONCRETE, Material.SHROOMLIGHT);
-            cast.slashes().arc(chest.clone().add(0, -0.35, 0), cast.forward(), range * 0.55, CLEAVE_DEGREES - 30, -10,
+        ItemDisplay axe = cast.stage().spawnItem(chest, blade, cleavePose(cast, -CLEAVE_DEGREES / 2.0, 1.6), WIND_UP + 10);
+        cast.stage().moveTo(axe, 1, WIND_UP - 1, cleavePose(cast, -CLEAVE_DEGREES / 2.0 - 25, 3));
+        cast.playSound(cast.origin(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6, 0.5);
+        cast.tasks().runLater(cast.origin(), WIND_UP, () -> {
+            cast.stage().moveTo(axe, 1, 4, cleavePose(cast, 0, 3.2));
+            cast.stage().moveTo(axe, 5, 3, cleavePose(cast, CLEAVE_DEGREES / 2.0, 2));
+            cast.slashes().drawArc(chest, cast.forward(), range * 0.8, CLEAVE_DEGREES, 8, Material.ORANGE_CONCRETE, Material.SHROOMLIGHT);
+            cast.slashes().drawArc(chest.clone().add(0, -0.35, 0), cast.forward(), range * 0.55, CLEAVE_DEGREES - 30, -10,
                     Material.YELLOW_CONCRETE, Material.OCHRE_FROGLIGHT);
-            leaves(cast.ahead(range / 2).add(0, 1.2, 0), 60, range / 3);
-            cast.sound(chest, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.4, 0.5);
-            cast.sound(chest, Sound.ITEM_MACE_SMASH_AIR, 1, 0.8);
+            showLeaves(cast.getAhead(range / 2).add(0, 1.2, 0), 60, range / 3);
+            cast.playSound(chest, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.4, 0.5);
+            cast.playSound(chest, Sound.ITEM_MACE_SMASH_AIR, 1, 0.8);
             for (LivingEntity target : cast.combat().enemiesNear(cast.caster(), cast.origin(), range + 1)) {
                 Vector offset = target.getLocation().toVector().subtract(cast.origin().toVector());
-                if (Shapes.inCone(offset, cast.forward(), range + target.getWidth() / 2, CLEAVE_DEGREES)) {
-                    cast.strike(target, Impact.HEAVY, Shapes.flat(offset).multiply(0.9).setY(0.38));
+                if (ShapeMath.inCone(offset, cast.forward(), range + target.getWidth() / 2, CLEAVE_DEGREES)) {
+                    cast.strike(target, Impact.HEAVY, ShapeMath.flatten(offset).multiply(0.9).setY(0.38));
                 }
             }
         });
     }
 
-    private static Pose cleavePose(Cast cast, double degrees, double size) {
+    private static DisplayPose cleavePose(SkillCast cast, double degrees, double size) {
         Vector out = cast.forward().clone().rotateAroundY(Math.toRadians(-degrees));
-        return Pose.at(out.clone().multiply(size * 0.65)).facing(out).turned(90, 0, 45).scaled(size);
+        return DisplayPose.at(out.clone().multiply(size * 0.65)).facing(out).turned(90, 0, 45).scaled(size);
     }
 
-    static void moltenSlam(Cast cast) {
+    static void moltenSlam(SkillCast cast) {
         Player caster = cast.caster();
         caster.setVelocity(cast.forward().clone().multiply(cast.spec().range() / 11).setY(0.85));
-        cast.sound(cast.origin(), Sound.ENTITY_BREEZE_JUMP, 1, 0.6);
-        cast.tasks().repeat(caster, 1, step -> {
-            Particles.burst(caster.getLocation(), Particle.FLAME, 6, 0.25, 0.02);
+        cast.playSound(cast.origin(), Sound.ENTITY_BREEZE_JUMP, 1, 0.6);
+        cast.tasks().runTimer(caster, 1, step -> {
+            ParticleEffects.spawnBurst(caster.getLocation(), Particle.FLAME, 6, 0.25, 0.02);
             caster.setFallDistance(0);
             if (step == 9) {
                 caster.setVelocity(caster.getVelocity().multiply(0.7).setY(-1.3));
             }
-            boolean landed = step > 10 && cast.ground(caster.getLocation()).distance(caster.getLocation()) < 0.4;
+            boolean landed = step > 10 && cast.findGround(caster.getLocation()).distance(caster.getLocation()) < 0.4;
             if (!landed && step < 40) {
                 return true;
             }
-            shockwave(cast, cast.ground(caster.getLocation()));
+            showShockwave(cast, cast.findGround(caster.getLocation()));
             return false;
         });
     }
 
-    private static void shockwave(Cast cast, Location center) {
+    private static void showShockwave(SkillCast cast, Location center) {
         double radius = cast.spec().radius();
-        cast.sound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.5, 0.7);
-        cast.sound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.7, 0.7);
-        Particles.burst(center.clone().add(0, 0.3, 0), Particle.LAVA, 24, 1, 0);
-        Particles.burst(center, Particle.DUST_PILLAR, 90, radius / 2.4, 0.1, Material.MAGMA_BLOCK.createBlockData());
+        cast.playSound(center, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.5, 0.7);
+        cast.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.7, 0.7);
+        ParticleEffects.spawnBurst(center.clone().add(0, 0.3, 0), Particle.LAVA, 24, 1, 0);
+        ParticleEffects.spawnBurst(center, Particle.DUST_PILLAR, 90, radius / 2.4, 0.1, Material.MAGMA_BLOCK.createBlockData());
         cast.strikeCircle(center, radius, Impact.HEAVY, 0.7, 0.62);
-        cast.tasks().repeat(center, 1, step -> {
+        cast.tasks().runTimer(center, 1, step -> {
             double distance = 1.1 + step * 0.75;
             if (distance > radius) {
                 return false;
             }
-            for (Vector offset : Shapes.ring(distance, (int) (6 + distance * 3))) {
+            for (Vector offset : ShapeMath.getRing(distance, (int) (6 + distance * 3))) {
                 Vector point = offset.rotateAroundY(step * 0.35);
-                double height = Cast.random(0.7, 1.5) * (1.25 - distance / radius * 0.6);
-                Pose rock = Pose.at(point.getX(), height * 0.3, point.getZ()).facing(point)
-                        .turned(Cast.random(18, 40), Cast.random(-20, 20), Cast.random(-14, 14)).scaled(0.6, height, 0.45);
-                cast.stage().sprout(center, Cast.pick(EMBERS), rock, 2, 9);
+                double height = SkillCast.randomBetween(0.7, 1.5) * (1.25 - distance / radius * 0.6);
+                DisplayPose rock = DisplayPose.at(point.getX(), height * 0.3, point.getZ()).facing(point)
+                        .turned(SkillCast.randomBetween(18, 40), SkillCast.randomBetween(-20, 20), SkillCast.randomBetween(-14, 14)).scaled(0.6, height, 0.45);
+                cast.stage().growBlock(center, SkillCast.pickRandom(EMBERS), rock, 2, 9);
             }
             return true;
         });

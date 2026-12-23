@@ -20,13 +20,14 @@
  "phase2_at": 0,
  "skills": [
   {
-   "id": "skill_flop",
+   "id": "belly_flop",
+   "was": "flop",
    "name": {
     "en": "Royal Belly Flop",
     "vi": "Hoàng Thượng Giáng Thế"
    },
-   "clip": "skill_flop",
-   "length": 3.0,
+   "clip": "belly_flop",
+   "length": 2.9,
    "cooldown": 7,
    "range": [
     0,
@@ -48,13 +49,14 @@
    ]
   },
   {
-   "id": "skill_spit",
+   "id": "spit",
+   "was": "spit",
    "name": {
     "en": "Three Little Princes",
     "vi": "Phun Ba Hoàng Tử"
    },
-   "clip": "skill_spit",
-   "length": 3.4,
+   "clip": "spit",
+   "length": 3.3,
    "cooldown": 8,
    "range": [
     3,
@@ -101,13 +103,14 @@
    ]
   },
   {
-   "id": "skill_crown",
+   "id": "crown_throw",
+   "was": "crown",
    "name": {
     "en": "Crown Boomerang",
     "vi": "Vương Miện Phi Tiêu"
    },
-   "clip": "skill_crown",
-   "length": 4.0,
+   "clip": "crown_throw",
+   "length": 3.8,
    "cooldown": 11,
    "range": [
     2,

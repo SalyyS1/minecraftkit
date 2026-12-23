@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
 from model_kit import *  # noqa: E402,F403
-from victim import add_victim  # noqa: E402
+from victim import add_victim, fit_victim  # noqa: E402
 
 BLOCKOUT = bool(os.environ.get("BLOCKOUT"))
 KILL, IDLE = 5.0, 4.0
@@ -101,29 +101,33 @@ def lotus_paint(base, tip, green=.07):
     return paint
 
 
-m.bone("root", (0, 0, 0))
-add_victim(m, "root")
+def nth(word, k):
+    """petal, petal2, petal3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
+
+
+add_victim(m)
 
 # ---------------------------------------------------------------- flower
 BASE = 6.5                                                     # height of the hinge ring
-m.bone("lotus", (0, 0, 0), "root")
+m.bone("lotus", (0, 0, 0))
 OUTER = [(5, 47), (5.5, 75), (6, 99), (6.5, 117), (7, 124)]
 for k in range(8):
     low = k % 2 == 0
     r0, y0 = (4.8, BASE - .5) if low else (3.7, BASE + .4)
     az = 45 * k
     hinge = roty(az) @ np.array((0, y0, r0))
-    m.bone(f"petal_{k}", hinge, "lotus", rot=(0, az, 0))
+    m.bone(nth("petal", k), hinge, "lotus", rot=(0, az, 0))
     # built in the bone's own frame: the bone rest rotation turns it to its place
     paint = flat_petal(3) if BLOCKOUT else lotus_paint(6.3 if low else 6.6, 1.7 if low else 2.2)
-    petal(f"petal_{k}", "petal", 0, 0, y0, OUTER, 6.8 if low else 6.4, 3, 34, paint, centre=(hinge[0], hinge[2]), glow=not BLOCKOUT)
-m.bone("ring_mid", (0, BASE, 0), "lotus")
+    petal(nth("petal", k), "petal", 0, 0, y0, OUTER, 6.8 if low else 6.4, 3, 34, paint, centre=(hinge[0], hinge[2]), glow=not BLOCKOUT)
+m.bone("inner_petals", (0, BASE, 0), "lotus")
 for k in range(8):
-    petal("ring_mid", "petal", 45 * k + 22.5, 3.4, BASE + (k % 2) * .3, [(5, 36), (5.5, 60), (5, 78), (4.5, 92)], 5, 2, 32,
+    petal("inner_petals", "petal", 45 * k + 22.5, 3.4, BASE + (k % 2) * .3, [(5, 36), (5.5, 60), (5, 78), (4.5, 92)], 5, 2, 32,
           flat_petal(4) if BLOCKOUT else lotus_paint(6.7, 2.7), glow=not BLOCKOUT)
-m.bone("ring_top", (0, BASE, 0), "lotus")
+m.bone("center_petals", (0, BASE, 0), "lotus")
 for k in range(6):
-    petal("ring_top", "petal", 60 * k, 3, BASE + .5 + (k % 2) * .3, [(4, 48), (4.5, 74), (4.5, 94)], 3.8, 1.5, 30,
+    petal("center_petals", "petal", 60 * k, 3, BASE + .5 + (k % 2) * .3, [(4, 48), (4.5, 74), (4.5, 94)], 3.8, 1.5, 30,
           flat_petal(5) if BLOCKOUT else lotus_paint(7, 3.4), glow=not BLOCKOUT)
 
 
@@ -139,12 +143,12 @@ def pod_top(f, p, u, v, w, hh):
     return pick(POD, 3.4 if r > 3.4 else 2.8)
 
 
-m.bone("heart", (0, BASE, 0), "lotus")
-m.drum("heart", "pod", (0, 0), 3.9, BASE - 1, BASE + 5.5, by_face(pod_side, up=pod_top), caps=True)
-m.drum("heart", "stalk", (0, 0), 2.2, 0, BASE, flat(LEAF, 2), caps=False)
+m.bone("seed_pod", (0, BASE, 0), "lotus")
+m.drum("seed_pod", "pod", (0, 0), 3.9, BASE - 1, BASE + 5.5, by_face(pod_side, up=pod_top), caps=True)
+m.drum("seed_pod", "stalk", (0, 0), 2.2, 0, BASE, flat(LEAF, 2), caps=False)
 def sepal(outer, x, s, total, wd): return pick(LEAF, 2.4 + 1.6 * s / total + (.8 if abs(x) < .3 else 0))
 for k in range(4):
-    petal("heart", "sepal", 90 * k + 22.5, 1.6, BASE - 2.6, [(3.5, 12), (4, 24)], 2.6, 1.3, 20, sepal)
+    petal("seed_pod", "sepal", 90 * k + 22.5, 1.6, BASE - 2.6, [(3.5, 12), (4, 24)], 2.6, 1.3, 20, sepal)
 def stamen(f, x, y, u, v, w, hh):
     k, up = u // 2, hh - 1 - v
     top = hh - 1 - (k * 5) % 4
@@ -153,7 +157,7 @@ def stamen(f, x, y, u, v, w, hh):
 for k in range(16):
     A = roty(22.5 * k)
     R = A @ rotx(16 + 20 * (k % 2))
-    panel("heart", "stamen", A @ np.array((0, BASE + 1.5, 3.9)), R, -1.5, 1.5, 0, 9 - (k % 2), stamen, glow=not BLOCKOUT)
+    panel("seed_pod", "stamen", A @ np.array((0, BASE + 1.5, 3.9)), R, -1.5, 1.5, 0, 9 - (k % 2), stamen, glow=not BLOCKOUT)
 
 def mirror(f, x, y, u, v, w, hh):
     """Reflection of the flower on the still water: every petal is a few strokes, thinner and darker towards its tip."""
@@ -163,7 +167,7 @@ def mirror(f, x, y, u, v, w, hh):
         if abs(a) < wide and abs(r - bow) < thick * (1 - (a / wide) ** 2) ** .5: return pick(GLIM, 2.6 - .14 * ring)
     return CLEAR
 for k in range(4):                                             # four equal quarters share one tile
-    panel("heart", "mirror", (0, .06, 0), roty(90 * k) @ rotx(-90), 0, 17, 0, 17, mirror, glow=not BLOCKOUT)
+    panel("seed_pod", "mirror", (0, .06, 0), roty(90 * k) @ rotx(-90), 0, 17, 0, 17, mirror, glow=not BLOCKOUT)
 
 # ---------------------------------------------------------------- light: veins of the closed bud. They lie just outside the petals; a little
 # smaller they are hidden inside, so growing by a few percent makes the light come through the skin.
@@ -174,9 +178,9 @@ def vein_light(outer, x, s, total, wd):
     side = .5 * wd * math.sin(math.pi * min(1, u / .74))       # two side veins leave the foot and bend back to the middle
     if q < .5 * (1 - u) + .1 or (abs(q - side) < .34 - .2 * u and u < .72): return pick(WARM, 4.3 - 2.4 * u)
     return CLEAR
-m.bone("light", (0, BASE, 0), "lotus")
+m.bone("glow", (0, BASE, 0), "lotus")
 for k in range(4):                                             # only on the four petals that lie on top
-    petal("light", "vein", 90 * k, 5.1, BASE - .5, OUTER, 6.8, 3, 34, vein_light, glow=True)
+    petal("glow", "vein", 90 * k, 5.1, BASE - .5, OUTER, 6.8, 3, 34, vein_light, glow=True)
 
 # The accent: a second lotus made of light, thrown outwards when the flower opens. Each petal is a solid flame inside a loose outline.
 def bloom(outer, x, s, total, wd):
@@ -186,14 +190,14 @@ def bloom(outer, x, s, total, wd):
     core = 4.7 * float(SHAPE(min(1, u / .58))[0]) if u < .58 else 0     # low enough to leave the lantern free
     if q < core and not (q < .34 and .16 < u < .44): return pick(WARM, 4.4 - 4 * u - .8 * (q / core) ** 2)
     return CLEAR
-m.bone("aura", (0, BASE, 0), "root")
+m.bone("aura", (0, BASE, 0))
 for k in range(8):
     tall = k % 2
     petal("aura", "aura", 45 * k, 4, BASE + 2, [(7, 34), (8, 52 + 10 * tall), (8, 64 + 12 * tall), (7, 70 + 14 * tall)], 7, 3, 24, bloom, glow=True)
 
 # ---------------------------------------------------------------- water: two crests of light and the pads
 def crest(bone, r, tall, seed):
-    m.bone(bone, (0, 0, 0), "root")
+    m.bone(bone, (0, 0, 0), "pond")
     n, half = 24, r * math.tan(math.pi / 24)
     for k in range(n):
         A = roty(360 / n * k)
@@ -203,8 +207,9 @@ def crest(bone, r, tall, seed):
             if y_ > edge: return CLEAR
             return pick(SOUL, .8 + 2.4 * y_ / edge)
         panel(bone, "crest", A @ np.array((0, .05, r + .8)), A @ rotx(-62), -half - .2, half + .2, 0, tall, paint, glow=True)
-crest("wave_far", 24, 3, 0)
-crest("wave_near", 15, 2.5, 1.7)
+m.folder("pond")
+crest("big_wave", 24, 3, 0)
+crest("small_wave", 15, 2.5, 1.7)
 
 def pad(f, p, c, r, notch):
     x, z = p[0] - c[0], p[2] - c[1]
@@ -216,14 +221,14 @@ def pad(f, p, c, r, notch):
     if d > r - .7: return pick(LEAF, 4.6)
     if d < 1: return pick(LEAF, 5)
     return pick(LEAF, 4 if vein < .3 and d < r - 1.6 else 2 if d < r * .45 or (a // 40) % 3 == 1 else 2.8)
-m.bone("pads", (0, 0, 0), "root")
+m.bone("lily_pads", (0, 0, 0), "pond")
 for i, (az, dist, r, tilt) in enumerate(((22, 21, 7.5, 5), (112, 23, 5.5, -6), (202, 21.5, 6.5, 5), (247, 25, 4, -5), (292, 22, 7, 6))):
     c = roty(az) @ np.array((0, .9, dist))
-    m.cube("pads", "pad", (c[0] - r, .9, c[2] - r), (c[0] + r, .9, c[2] + r),
+    m.cube("lily_pads", "pad", (c[0] - r, .9, c[2] - r), (c[0] + r, .9, c[2] + r),
            lambda f, p, u, v, w, hh, c=c, r=r, az=az: pad(f, p, (c[0], c[2]), r, 90 - az + 150), rot=("x" if i % 2 else "z", tilt))
 
 # ---------------------------------------------------------------- lantern: silk belly on eight ribs, wooden caps, soul flame in a window
-m.bone("lantern", (0, 0, 0), "root")
+m.bone("lantern", (0, 0, 0))
 RIB = [(-6, 2.8), (-3.6, 5.4), (0, 6.5), (3.6, 5.4), (6, 2.8)]
 MOTIF = [".....#.....",                                        # a small lotus on every second panel
          "....###....",
@@ -278,23 +283,26 @@ def wing(f, x, y, u, v, w, hh):
     if d > .8: return pick(SOUL, 3.8)
     a = math.degrees(math.atan2(y + .4, x))
     return pick(SOUL, 3 if abs(a % 24 - 12) < 4 else 1.6 + .6 * (x < 1.6))
-FLY = ("butterfly_1", "butterfly_2", "butterfly_3")
+FLY = ("butterfly", "butterfly2", "butterfly3")
 for nm in FLY:
-    m.bone(nm, (0, 0, 0), "root")
+    m.bone(nm, (0, 0, 0))
     for d in (1, -1):
         x0, x1 = sorted((0, 6 * d))
         R = matrix((0, 0, 32 * d)) @ rotx(-90)                 # lies flat, head to the north, wing tip raised
         panel(nm, "wing", (0, 0, 0), R, x0, x1, -4, 3.5, wing, glow=True)
     m.cube(nm, "body", (-.33, -.3, -2.6), (.33, .3, 1.7), flat(SOUL, 0), glow=True)
 
-# ---------------------------------------------------------------- website only: loose petals and motes
-LOOSE, MOTES = [f"web_petal_{i}" for i in range(7)], [f"web_mote_{i}" for i in range(5)]
+# ---------------------------------------------------------------- website only: loose petals that fall in pairs, and lights that gather
+LOOSE = [nth("loose_petal", i) for i in range(4)]
+m.folder("web_petals")
 for i, nm in enumerate(LOOSE):
-    m.bone(nm, (0, 0, 0), "root")
-    petal(nm, "loose", 0, -3, 0, [(3, -14), (3, 16)], 2.2, 1, 24, flat_petal(3) if BLOCKOUT else lotus_paint(6, 2.4, green=0), glow=not BLOCKOUT)
-for i, nm in enumerate(MOTES):
-    m.bone(nm, (0, 0, 0), "root")
-    m.cube(nm, "mote", (-.5, -.5, -.5), (.5, .5, .5), flat(WARM if i % 2 else SOUL, 3), rot=("x", 45), glow=True)
+    m.bone(nm, (0, 0, 0), "web_petals")
+    for az, y0, centre in ((0, 0, (0, 0)), (130 + 40 * i, 4 - 2.5 * i, (6 - i, 5 + 2 * i))):
+        petal(nm, "loose", az, -3, y0, [(3, -14), (3, 16)], 2.2, 1, 24, flat_petal(3) if BLOCKOUT else lotus_paint(6, 2.4, green=0), centre, glow=not BLOCKOUT)
+m.bone("web_lights", (0, 0, 0))
+for i in range(5):
+    x, y, z = roty(72 * i) @ np.array((0, 0, 7 + 1.5 * (i % 3))) + (0, 4 * i - 8, 0)
+    m.cube("web_lights", "light", (x - .5, y - .5, z - .5), (x + .5, y + .5, z + .5), flat(WARM if i % 2 else SOUL, 3), rot=("x", 45), glow=True)
 
 
 # ================================================================ motion
@@ -333,7 +341,7 @@ GONE, BURST = 2.3, 2.9
 c.scale("lotus", (0, 0), (.1, 0), (.15, .1), (.85, 1.05, "out"), (1.15, 1), (1.6, 1), (GONE, 1.0), (2.6, 1.05), (2.85, .93), (3.0, 1.1, "out"), (3.35, 1))
 c.rot("lotus", (0, (0, -50, 0)), (1.2, (0, -8, 0), "out"), (1.6, (0, 0, 0)), (2.85, (0, 62, 0)), (3.2, (0, 95, 0), "out"), (KILL, (0, 112, 0)))
 for k in range(8):
-    low, b = k % 2 == 0, f"petal_{k}"
+    low, b = k % 2 == 0, nth("petal", k)
     o, late, az = OPEN[low], .05 * ((k * 3) % 8), 45 * k
     a = (lambda x: (x, 0, 0))
     leave = 3.95 + .05 * ((k * 3) % 8)
@@ -342,12 +350,12 @@ for k in range(8):
     far = out_dir(az, 9 if low else 13, -(BASE - 1.5 if low else BASE - .5))
     c.pos(b, (0, a(0)), (leave, a(0)), (leave + .35, tuple(far * (.35, .75, .35))), (KILL - .05, tuple(far)))
     c.scale(b, (0, 1), (leave + .1, 1), (KILL - .1, 0, "in"))
-for b, shut, wide, d in (("ring_mid", (.5, 1.2, .5), (1.5, .8, 1.5), 0), ("ring_top", (.42, 1.15, .42), (1.6, .78, 1.6), .06)):
+for b, shut, wide, d in (("inner_petals", (.5, 1.2, .5), (1.5, .8, 1.5), 0), ("center_petals", (.42, 1.15, .42), (1.6, .78, 1.6), .06)):
     over = tuple(np.array(wide) * (1.14, .88, 1.14))
     c.scale(b, (0, shut), (.3, shut), (1 + d, over, "out"), (1.3 + d, wide), (1.55 - d, wide), (2.2 - d, shut), (BURST, shut), (3.1 + d, over, "out"), (3.45 + d, wide),
             (3.95 - d, wide), (4.6 - d, (.6, .35, .6)), (4.75, 0))
-c.scale("heart", (0, 1), (4.1, 1), (4.7, 0))
-c.scale("light", (0, 0), (2.25, 0), (2.3, .93), (2.6, 1), (2.7, .99), (2.85, 1.012), (BURST, 0))
+c.scale("seed_pod", (0, 1), (4.1, 1), (4.7, 0))
+c.scale("glow", (0, 0), (2.25, 0), (2.3, .93), (2.6, 1), (2.7, .99), (2.85, 1.012), (BURST, 0))
 c.scale("aura", (0, 0), (2.85, 0), (BURST, (.45, .95, .45)), (3.05, (1.05, 1.35, 1.05), "out"), (3.3, (1.18, 1.25, 1.18)), (3.65, (1.3, .02, 1.3), "in"), (3.7, 0))
 c.rot("aura", (0, (0, 0, 0)), (BURST, (0, 0, 0)), (3.6, (0, 30, 0), "out"))
 # --- water
@@ -361,23 +369,23 @@ def ripple(c, bone, *spans):
                 return r, max(.02, min(1, x / .15) * (1 - x) ** .8), r
         return 0, 0, 0
     bake(c, bone, "scale", f)
-ripple(c, "wave_near", (0, .8, .1, 1.5), (.9, 1.9, .5, 1.5), (2.05, 2.85, 1.5, .55), (2.95, 3.7, .6, 1.95), (3.9, 4.85, .5, 1.6))
-ripple(c, "wave_far", (.2, 1.3, .1, 1.2), (1.5, 2.4, .5, 1.15), (3.05, 4.1, .4, 1.3))
-c.scale("pads", (0, 0), (.1, 0), (.6, 1.08, "out"), (.85, 1), (2.85, 1), (3.1, 1.07, "out"), (3.5, 1), (4.45, 1), (4.7, 0, "in"))
-c.sway("pads", rot=(0, 3, 0), cycles=1)
+ripple(c, "small_wave", (0, .8, .1, 1.5), (.9, 1.9, .5, 1.5), (2.05, 2.85, 1.5, .55), (2.95, 3.7, .6, 1.95), (3.9, 4.85, .5, 1.6))
+ripple(c, "big_wave", (.2, 1.3, .1, 1.2), (1.5, 2.4, .5, 1.15), (3.05, 4.1, .4, 1.3))
+c.scale("lily_pads", (0, 0), (.1, 0), (.6, 1.08, "out"), (.85, 1), (2.85, 1), (3.1, 1.07, "out"), (3.5, 1), (4.45, 1), (4.7, 0, "in"))
+c.sway("lily_pads", rot=(0, 3, 0), cycles=1)
 # --- victim: lifted on the pod, sinks into the closing flower
 c.pos("victim", (0, (0, 0, 0)), (.15, (0, 0, 0)), (.85, (0, SEAT * 1.05, 0), "out"), (1.15, (0, SEAT, 0)), (1.6, (0, SEAT + 1, 0)), (GONE, (0, SEAT + 3, 0)))
 c.rot("victim", (0, (0, 0, 0)), (1.6, (0, 0, 0)), (GONE, (0, 50, 0)))
 c.scale("victim", (0, 1), (1.45, 1), (1.85, .8), (2.15, .4), (GONE, 0), (KILL, 0))
-c.pos("v_body", (0, (0, 0, 0)), (.7, (0, 0, 0)), (1.25, (0, -8.4, 0)))
-c.rot("v_chest", (0, (0, 0, 0)), (.12, (14, 0, 0), "out"), (.6, (-8, 0, 0)), (1.25, (0, 0, 0)))
-c.rot("v_head", (0, (0, 0, 0)), (.15, (24, 0, 6), "out"), (.7, (-16, 0, 4)), (1.3, (-14, 0, 0)))
+c.pos("victim_body", (0, (0, 0, 0)), (.7, (0, 0, 0)), (1.25, (0, -8.4, 0)))
+c.rot("victim_chest", (0, (0, 0, 0)), (.12, (14, 0, 0), "out"), (.6, (-8, 0, 0)), (1.25, (0, 0, 0)))
+c.rot("victim_head", (0, (0, 0, 0)), (.15, (24, 0, 6), "out"), (.7, (-16, 0, 4)), (1.3, (-14, 0, 0)))
 for side, d in (("right", 1), ("left", -1)):
-    c.rot(f"v_{side}_arm", (0, (0, 0, 0)), (.2, (-20, 0, 28 * d), "out"), (.75, (10, 0, 40 * d)), (1.3, (26, 0, 0)))
-    c.rot(f"v_{side}_forearm", (0, (0, 0, 0)), (.75, (14, 0, 0)), (1.3, (84, 44 * d, 0)))
-    c.rot(f"v_{side}_leg", (0, (0, 0, 0)), (.65, (0, 0, 4 * d)), (1.25, (82, -38 * d, 0)))
-    c.rot(f"v_{side}_shin", (0, (0, 0, 0)), (.65, (-10, 0, 0)), (1.25, (-40, 0, -88 * d)))
-c.rot("v_scarf", (0, (0, 0, 0)), (.4, (-30, 0, 0)), (.9, (24, 0, 0)), (1.3, (4, 0, 0)))
+    c.rot(f"victim_{side}_arm", (0, (0, 0, 0)), (.2, (-20, 0, 28 * d), "out"), (.75, (10, 0, 40 * d)), (1.3, (26, 0, 0)))
+    c.rot(f"victim_{side}_forearm", (0, (0, 0, 0)), (.75, (14, 0, 0)), (1.3, (84, 44 * d, 0)))
+    c.rot(f"victim_{side}_leg", (0, (0, 0, 0)), (.65, (0, 0, 4 * d)), (1.25, (82, -38 * d, 0)))
+    c.rot(f"victim_{side}_shin", (0, (0, 0, 0)), (.65, (-10, 0, 0)), (1.25, (-40, 0, -88 * d)))
+c.rot("victim_scarf", (0, (0, 0, 0)), (.4, (-30, 0, 0)), (.9, (24, 0, 0)), (1.3, (4, 0, 0)))
 # --- lantern and butterflies
 def lift(t): return float(curve([(0, 17), (BURST, 17), (3.2, 29, "out"), (3.5, 30), (4.4, 43), (KILL, 52)])(t)[0])
 bake(c, "lantern", "position", lambda t: (1.6 * math.sin((t - BURST) * 2.6), lift(t), 1.2 * math.sin((t - BURST) * 2)))
@@ -397,7 +405,7 @@ for i, nm in enumerate(FLY):
     fly(c, nm, path, lambda t, leave=leave: ease((t - 3.0) / .25) * (1 - ease((t - 4.45) / .42)), 5, i * .33)
 # --- website extras
 for i, nm in enumerate(LOOSE):
-    a, r = 51 * i + 12, 17 + 9 * h("r", i)
+    a, r = 90 * i + 12, 17 + 9 * h("r", i)
     t0, top, down = 2.95, 24 + 12 * h("top", i), 4.35 + .4 * h("dn", i)
     def drop(t, a=a, r=r, top=top, down=down, i=i):
         x = max(0, min(1, (t - t0) / .45)); y = max(0, min(1, (t - t0 - .45) / (down - t0 - .45)))
@@ -406,24 +414,22 @@ for i, nm in enumerate(LOOSE):
     bake(c, nm, "position", drop)
     bake(c, nm, "rotation", lambda t, a=a, i=i: (34 * math.sin(4.2 * t + i), a + 60 * t, 30 * math.sin(3.6 * t + 2 * i)))
     bake(c, nm, "scale", lambda t, down=down: ease((t - 2.92) / .15) * (1 - ease((t - down + .15) / .25)))
-for i, nm in enumerate(MOTES):
-    def path(t, i=i):
-        if t < 2.4: x = (t - 1.3 - .08 * i) / .9; return out_dir(72 * i + 200 * x, lerp(26, 6, ease(x)), lerp(3 + 4 * i, 20, ease(x)))
-        x = (t - 3.0) / 1.7; return out_dir(72 * i + 120 * x, 5 + 7 * x, 16 + (22 + 5 * i) * ease(x))
-    bake(c, nm, "position", path)
-    bake(c, nm, "scale", lambda t, i=i: 1.1 * max(0, math.sin(math.pi * min(1, max(0, (t - 1.3 - .08 * i) / .95)))) if t < 2.4 else 1.1 * max(0, math.sin(math.pi * min(1, max(0, (t - 3.0) / 1.7)))))
-c.done(tol=(.3, .03, .004))
+# the lights sink into the bud, then climb out of the open flower
+c.rot("web_lights", (0, 0), (1.3, 0, "hold"), (2.4, (0, 210, 0), "linear"), (3.0, (0, 210, 0), "hold"), (4.7, (0, 340, 0), "linear"))
+c.pos("web_lights", (0, (0, 13, 0)), (1.3, (0, 13, 0)), (2.3, (0, 21, 0)), (3.0, (0, 20, 0), "hold"), (4.7, (0, 56, 0)))
+c.scale("web_lights", (0, 0), (1.3, 0), (1.6, 1.9, "out"), (2.3, .3, "in"), (2.35, 0), (3.0, 0), (3.3, 1.1, "out"), (4.2, 1.25), (4.7, 0, "in"))
+c.done(tol=(.3, .03, .004), trim=True)
 
 # ---------------------------------------------------------------- idle: the open flower, the lantern above it, butterflies around it
 c = Clip(m, "idle", IDLE, loop=True)
-c.hide("victim", "light", "aura")
+c.hide("victim", "glow", "aura")
 c.sway("lotus", rot=(0, 5, 0))
 for k in range(8):
-    c.rot(f"petal_{k}", (0, (OPEN[k % 2 == 0] + (2 if k % 2 == 0 else 9), 0, 0)))
-    c.sway(f"petal_{k}", rot=(3.2, 0, 0), phase=.1 * (k % 4))
-for b, wide, ph in (("ring_mid", (1.5, .8, 1.5), .1), ("ring_top", (1.6, .78, 1.6), .2)):
+    c.rot(nth("petal", k), (0, (OPEN[k % 2 == 0] + (2 if k % 2 == 0 else 9), 0, 0)))
+    c.sway(nth("petal", k), rot=(3.2, 0, 0), phase=.1 * (k % 4))
+for b, wide, ph in (("inner_petals", (1.5, .8, 1.5), .1), ("center_petals", (1.6, .78, 1.6), .2)):
     bake(c, b, "scale", lambda t: np.array(wide) + np.array((.05, -.03, .05)) * math.sin(2 * math.pi * (t / IDLE - ph)))
-c.sway("pads", rot=(0, 2, 0), phase=.3)
+c.sway("lily_pads", rot=(0, 2, 0), phase=.3)
 bake(c, "lantern", "position", lambda t: (0, 32 + 1.4 * math.sin(2 * math.pi * t / IDLE), 0))
 c.sway("lantern", rot=(2, 25, 3), phase=.2)
 for i, nm in enumerate(FLY):
@@ -436,20 +442,22 @@ def loop_ripple(c, bone, a, b, phase):
         y = min(1, x / .15) * (1 - x) ** .8
         return (r, y, r) if y > .02 else (0, 0, 0)
     bake(c, bone, "scale", f)
-loop_ripple(c, "wave_near", .6, 1.5, 0)
-loop_ripple(c, "wave_far", .5, 1.25, .5)
+loop_ripple(c, "small_wave", .6, 1.5, 0)
+loop_ripple(c, "big_wave", .5, 1.25, .5)
 for i, nm in enumerate(LOOSE):
-    def x_of(t, i=i): return (t / IDLE + i / 7) % 1
-    bake(c, nm, "position", lambda t, i=i: out_dir(51 * i + 25 * math.sin(6 * x_of(t)), 14 + 10 * x_of(t) + 3 * h("i", i), 1.2 + 34 * (1 - x_of(t))))
-    bake(c, nm, "rotation", lambda t, i=i: (32 * math.sin(2 * math.pi * 2 * x_of(t)), 51 * i + 200 * x_of(t), 28 * math.cos(2 * math.pi * 2 * x_of(t))))
+    def x_of(t, i=i): return (t / IDLE + i / 4) % 1
+    bake(c, nm, "position", lambda t, i=i: out_dir(90 * i + 25 * math.sin(6 * x_of(t)), 14 + 10 * x_of(t) + 3 * h("i", i), 1.2 + 34 * (1 - x_of(t))))
+    bake(c, nm, "rotation", lambda t, i=i: (32 * math.sin(2 * math.pi * 2 * x_of(t)), 90 * i + 200 * x_of(t), 28 * math.cos(2 * math.pi * 2 * x_of(t))))
     bake(c, nm, "scale", lambda t: ease(x_of(t) / .1) * (1 - ease((x_of(t) - .9) / .09)))
-for i, nm in enumerate(MOTES):
-    bake(c, nm, "position", lambda t, i=i: out_dir(72 * i + 90 * ((t / IDLE + i / 5) % 1), 7 + 5 * ((t / IDLE + i / 5) % 1), 14 + 30 * ((t / IDLE + i / 5) % 1)))
-    bake(c, nm, "scale", lambda t, i=i: 1.1 * max(0, math.sin(math.pi * ((t / IDLE + i / 5) % 1))))
+c.spin("web_lights", 1)
+bake(c, "web_lights", "position", lambda t: (0, 30 + 5 * math.sin(2 * math.pi * t / IDLE), 0))
+bake(c, "web_lights", "scale", lambda t: 1.15 + .25 * math.sin(4 * math.pi * t / IDLE))
 c.done()
 
 shown = {b for b in m.bones if any(isinstance(n, str) for n in m.bones[b]["children"])}
-game = [b for b in shown if not b.startswith(("v_", "web_")) and b != "victim"]
-print("bones for the game:", len(game), " website only:", len([b for b in shown if b.startswith("web_")]))
+game = [b for b in shown if not b.startswith(("victim", "web_", "loose_"))]
+print("bones for the game:", len(game))
 assert len(game) <= 20
+fit_victim(m)
+m.hitbox(8, 8)                                                         # small: nobody is meant to hit the flower, but ModelEngine asks for one
 m.save(str(HERE.parent / "models" / "kill_effect_lotus.bbmodel"))

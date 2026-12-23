@@ -1,6 +1,6 @@
 ---
 name: mc-client
-description: "Decide what one Minecraft player sees: cutscenes and first-join camera flights over the spawn, floating text and holograms that show each player something else, fake blocks and houses that differ per player, display entities, particles, weather, what phone (Bedrock, Geyser) players see, or an installed Fabric or NeoForge client mod. Vietnamese: phim cắt cảnh, camera bay quanh spawn, chữ lơ lửng, mỗi người thấy khác nhau. Use for client-side, per-player view, fake block, fake entity, hologram, projection, camera, cinematic and Polymer requests."
+description: "What one Minecraft player sees: phim cắt cảnh, camera bay, chữ lơ lửng, mỗi người thấy khác nhau. Cutscenes, camera flights, holograms, blocks and houses that differ per player, particles, phone players (Geyser), Fabric and NeoForge client mods."
 ---
 
 # Minecraft Client And Projection

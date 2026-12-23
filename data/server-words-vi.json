@@ -1,0 +1,177 @@
+{
+ "note": "Vietnamese for the parts of plugins that have none, or where theirs is wrong. essentials: plugins/Essentials/messages/messages_vi.properties, only these lines. luckperms: what a player reads who types /lp. shop: lines that lang-vi.yml of EconomyShopGUI does not have. phases: plugins/BentoBox/addons/AOneBlock/phases, {file: [name of the phase, name of its guardian]}. challenges: plugins/BentoBox/locales/Challenges/vi.yml; what is not here (the menus of admins) stays English.",
+ "luckperms": {
+  "luckperms.commandsystem.no-permission": "Bạn chưa được dùng lệnh này.",
+  "luckperms.commandsystem.no-permission-subcommands": "Lệnh này chỉ dành cho ban quản trị"
+ },
+ "shop": {
+  "current-page": "&7Trang: %page%/%pages%",
+  "selected-amount": "&aSố lượng",
+  "not-enough-items-to-sell": "&cPhải bán ít nhất %min-sell% món, bạn chỉ có %quantity%"
+ },
+ "phases": {
+  "0_plains": ["Đồng cỏ", "<dark_green>Người Khổng Lồ"],
+  "700_underground": ["Lòng đất", "<dark_gray>Nhện Mẹ"],
+  "2000_winter": ["Mùa đông", "<aqua>Kẻ Băng Giá"],
+  "3000_ocean": ["Đại dương", "<dark_aqua>Vua Biển Sâu"],
+  "4000_jungle": ["Rừng nhiệt đới", "<green>Kẻ Giữ Đền"],
+  "5000_swamp": ["Đầm lầy", "<dark_purple>Phù Thủy Đầm Lầy"],
+  "6000_dungeon": ["Hầm ngục", "<gray>Cai Ngục"],
+  "7000_desert": ["Sa mạc", "<gold>Pha-ra-ông"],
+  "7500_the nether": ["Địa Ngục", "<red>Thủ Lĩnh Địa Ngục"],
+  "8500_plenty": ["Mùa bội thu", "<yellow>Quái Thú Mùa Gặt"],
+  "9500_desolation": ["Vùng đất chết", "<dark_red>Titan Cuối Cùng"],
+  "10500_deep_dark": ["Bóng tối sâu thẳm", "<dark_aqua>Kẻ Canh Bóng Tối"],
+  "11500_the end": ["The End", "<light_purple>Kẻ Đi Trong Hư Không"],
+  "12000_lush_caves": ["Hang xanh tươi", "<green>Quái Lưng Rêu"],
+  "12500_dripstone_caves": ["Hang thạch nhũ", "<gray>Kẻ Đào Hang"],
+  "13000_mangrove_swamp": ["Rừng ngập mặn", "<dark_green>Kẻ Rình Dưới Bùn"],
+  "13500_meadow": ["Thảo nguyên", "<yellow>Kẻ Triệu Hồi"],
+  "14000_cherry_grove": ["Rừng anh đào", "<light_purple>Bóng Ma Cánh Hoa"],
+  "14500_jagged_peaks": ["Đỉnh núi tuyết", "<white>Cuồng Phong"],
+  "15000_sulfur_caves": ["Hang lưu huỳnh", "<gold>Quỷ Lưu Huỳnh"],
+  "15500_dappled_forest": ["Rừng dương đầy nắng", "<dark_green>Tiều Phu"],
+  "16000_goto_0": ["", ""]
+ },
+ "essentials": {
+  "infoPages": "<yellow> ---- <primary>Trang <secondary>{0}<primary>/<secondary>{1} <yellow>----",
+  "infoChapterPages": "<yellow> ---- <primary>Trang <secondary>{1}<primary>/<secondary>{2} <yellow>----",
+  "now": "chưa tới một giây",
+  "timeBeforeTeleport": "<dark_red>Bạn vừa dịch chuyển xong. Chờ thêm<secondary> {0}<dark_red> nữa nhé.",
+  "timeBeforeHeal": "<dark_red>Chờ thêm<secondary> {0}<dark_red> nữa rồi hãy hồi máu.",
+  "unsafeTeleportDestination": "<dark_red>Chỗ đến không an toàn nên chưa dịch chuyển.",
+  "teleportNoAcceptPermission": "<secondary>{0} <dark_red>chưa nhận được lời mời dịch chuyển.",
+  "helpCommandDescription": "Xem danh sách các lệnh.",
+  "helpopCommandDescription": "Nhắn cho ban quản trị đang online.",
+  "motdCommandDescription": "Xem lại lời chào của server.",
+  "rulesCommandDescription": "Xem luật của server.",
+  "listCommandDescription": "Xem ai đang online.",
+  "pingCommandDescription": "Kiểm tra server còn trả lời không.",
+  "afkCommandDescription": "Báo mọi người là bạn đang rời máy.",
+  "ignoreCommandDescription": "Không nhận tin của một người nữa, gõ lại để bỏ chặn.",
+  "msgCommandDescription": "Nhắn riêng cho một người.",
+  "rCommandDescription": "Trả lời người vừa nhắn riêng cho bạn.",
+  "mailCommandDescription": "Gửi và đọc thư, cả khi người kia không online.",
+  "balanceCommandDescription": "Xem số tiền của bạn.",
+  "balancetopCommandDescription": "Xem ai giàu nhất server.",
+  "balancetopCommandUsage1Description": "Hiện trang đầu của bảng xếp hạng giàu nhất, hoặc trang bạn chọn",
+  "payCommandDescription": "Chuyển tiền cho người chơi khác.",
+  "kitCommandDescription": "Nhận một bộ đồ, hoặc xem có những bộ nào.",
+  "backCommandDescription": "Quay lại chỗ bạn đứng trước khi dịch chuyển hoặc chết.",
+  "suicideCommandDescription": "Tự kết liễu, dùng khi bị kẹt.",
+  "suicideCommandUsage": "/<command>",
+  "hatCommandDescription": "Đội món đồ đang cầm lên đầu.",
+  "warpCommandDescription": "Xem các điểm đến, hoặc dịch chuyển tới một điểm.",
+  "warpCommandUsage": "/<command> <trang|điểm đến> [người chơi]",
+  "warpCommandUsage1": "/<command> [trang]",
+  "warpCommandUsage1Description": "Hiện trang đầu của danh sách điểm đến, hoặc trang bạn chọn",
+  "warpCommandUsage2": "/<command> <điểm đến> [người chơi]",
+  "warpCommandUsage2Description": "Đưa bạn, hoặc người bạn chọn, tới điểm đó",
+  "tpaCommandDescription": "Xin dịch chuyển đến chỗ một người.",
+  "tpaCommandUsage": "/<command> <người chơi>",
+  "tpaCommandUsage1": "/<command> <người chơi>",
+  "tpaCommandUsage1Description": "Gửi lời xin dịch chuyển đến chỗ người đó",
+  "tpahereCommandDescription": "Mời một người dịch chuyển đến chỗ bạn.",
+  "tpahereCommandUsage": "/<command> <người chơi>",
+  "tpahereCommandUsage1": "/<command> <người chơi>",
+  "tpahereCommandUsage1Description": "Gửi lời mời người đó đến chỗ bạn",
+  "tpacceptCommandDescription": "Đồng ý lời xin dịch chuyển.",
+  "tpacceptCommandUsage": "/<command> [người chơi]",
+  "tpacceptCommandUsage1": "/<command>",
+  "tpacceptCommandUsage1Description": "Đồng ý lời xin mới nhất",
+  "tpacceptCommandUsage2": "/<command> <người chơi>",
+  "tpacceptCommandUsage2Description": "Đồng ý lời xin của người đó",
+  "tpacceptCommandUsage3": "/<command> *",
+  "tpacceptCommandUsage3Description": "Đồng ý tất cả",
+  "tpdenyCommandDescription": "Từ chối lời xin dịch chuyển.",
+  "tpdenyCommandUsage": "/<command>",
+  "tpdenyCommandUsage1": "/<command>",
+  "tpdenyCommandUsage1Description": "Từ chối lời xin mới nhất",
+  "tpdenyCommandUsage2": "/<command> <người chơi>",
+  "tpdenyCommandUsage2Description": "Từ chối lời xin của người đó",
+  "tpdenyCommandUsage3": "/<command> *",
+  "tpdenyCommandUsage3Description": "Từ chối tất cả",
+  "tpacancelCommandDescription": "Rút lại lời xin dịch chuyển bạn đã gửi.",
+  "tpacancelCommandUsage": "/<command> [người chơi]",
+  "tpacancelCommandUsage1": "/<command>",
+  "tpacancelCommandUsage1Description": "Rút lại tất cả lời xin của bạn",
+  "tpacancelCommandUsage2": "/<command> <người chơi>",
+  "tpacancelCommandUsage2Description": "Rút lại lời xin đã gửi cho người đó"
+ },
+ "challenges": {
+  "meta": {"authors": ["MCKit"]},
+  "challenges": {
+   "commands": {"user": {"main": {"description": "Mở bảng nhiệm vụ đảo.", "parameters": ""}, "complete": {"description": "Hoàn thành một nhiệm vụ.", "parameters": "<tên nhiệm vụ> [số lần]"}}},
+   "gui": {
+    "titles": {"player-gui": "<black><bold>Nhiệm vụ đảo", "gamemode-gui": "<black><bold>Chọn chế độ chơi", "multiple-gui": "<black><bold>Làm mấy lần?"},
+    "buttons": {
+     "free-challenges": {"name": "<white><bold>Nhiệm vụ tự do", "description": "<gray>Xem các nhiệm vụ\n<gray>không thuộc bậc nào"},
+     "return": {"name": "<white><bold>Quay lại", "description": "<gray>Về bảng trước\n<gray>hoặc đóng bảng"},
+     "previous": {"name": "<white><bold>Trang trước", "description": "<gray>Sang trang <yellow>[number]"},
+     "next": {"name": "<white><bold>Trang sau", "description": "<gray>Sang trang <yellow>[number]"},
+     "reduce": {"name": "<white><bold>Bớt", "description": "<gray>Bớt <yellow>[number]"},
+     "increase": {"name": "<white><bold>Thêm", "description": "<gray>Thêm <yellow>[number]"},
+     "accept": {"name": "<white><bold>Hoàn thành", "description": "<gray>Hoàn thành <yellow>[number] <gray>lần"},
+     "quit": {"name": "<white><bold>Đóng", "description": "<gray>Đóng bảng này."}
+    },
+    "tips": {
+     "click-to-select": "<yellow>Bấm <gray>để xem.", "click-to-choose": "<yellow>Bấm <gray>để chọn.", "click-to-complete": "<yellow>Bấm <gray>để hoàn thành.",
+     "right-click-multiple-open": "<yellow>Chuột phải <gray>để chọn số lần.", "shift-left-click-to-complete-all": "<yellow>Shift và bấm <gray>để làm hết một lượt.",
+     "left-click-to-accept": "<yellow>Chuột trái <gray>để hoàn thành.", "right-click-to-write": "<yellow>Chuột phải <gray>để gõ số.", "click-to-reduce": "<yellow>Bấm <gray>để bớt.", "click-to-increase": "<yellow>Bấm <gray>để thêm.",
+     "click-to-return": "<yellow>Bấm <gray>để quay lại.", "click-to-quit": "<yellow>Bấm <gray>để đóng.", "click-to-previous": "<yellow>Bấm <gray>để xem trang trước.", "click-to-next": "<yellow>Bấm <gray>để xem trang sau.", "click-to-toggle": "<yellow>Bấm <gray>để bật tắt."
+    },
+    "descriptions": {
+     "challenge": {
+      "team-requirement": "<gold>Nhóm: <yellow>[online] <gold>người online (cần <yellow>[number]<gold>)",
+      "team-required": "<red>Cần có nhóm mới làm được",
+      "status": {"completed": "<dark_green><bold>Đã xong", "completed-times": "<dark_green>Đã làm <gray><bold>[number] <reset><dark_green>lần", "completed-times-of": "<dark_green>Đã làm <gray><bold>[number] <reset><dark_green>trên <gray><bold>[max] <reset><dark_green>lần", "completed-times-reached": "<dark_green><bold>Đã làm đủ <gray>[max] <dark_green>lần"},
+      "cooldown": {"timeout": "<gray><bold>Chờ giữa hai lần: <reset><gray>[time]", "wait-time": "<red><bold>Làm lại được sau: <reset><red>[time]", "in-days": "[number] ngày ", "in-hours": "[number] giờ ", "in-minutes": "[number] phút ", "in-seconds": "[number] giây"},
+      "requirements": {
+       "environment-single": "<gray>Chỉ làm ở: [environment]", "environment-title": "<gray>Chỉ làm ở: ", "permission-single": "<red>Cần quyền [permission].", "permissions-title": "<red>Cần các quyền: ",
+       "island": {"biomes-title": "<gray><bold>Cần đứng ở vùng:", "blocks-title": "<gray><bold>Cần có quanh bạn:", "entities-title": "<gray><bold>Cần có quanh bạn:", "search-radius": "<gray>Cách bạn không quá <yellow>[number] <gray>ô", "warning-block": "<yellow>Các khối này sẽ <red>bị lấy đi", "warning-entity": "<yellow>Các con này sẽ <red>bị lấy đi"},
+       "inventory": {"item-title": "<gray><bold>Cần mang theo:", "warning": "<yellow>Đồ này sẽ <red>được lấy đi"},
+       "other": {"experience": "<gray><bold>Cần kinh nghiệm: <reset><yellow>[number]", "experience-warning": "<yellow>Kinh nghiệm sẽ <red>bị trừ", "money": "<gray><bold>Cần có tiền: <reset><yellow>[number]", "money-warning": "<yellow>Tiền sẽ <red>bị trừ", "level": "<gray><bold>Cần đảo cấp: <reset><yellow>[number]"},
+       "statistic": {"warning": "<yellow>Số đếm sẽ <red>bị trừ"}
+      },
+      "rewards": {"lore": "<gray><bold>Phần thưởng:\n[text]\n[items]\n[experience]\n[money]\n[commands]", "item-title": "<gray>Đồ:", "experience": "<gray>Kinh nghiệm: <reset><yellow>[number]", "money": "<gray>Tiền: <reset><yellow>[number]", "commands-title": "<gray>Lệnh:"}
+     },
+     "level": {
+      "status": {"completed": "<dark_green><bold>Đã xong", "completed-challenges-of": "<dark_green>Đã xong <gray><bold>[number] <reset><dark_green>trên <gray><bold>[max] <reset><dark_green>việc.", "locked": "<red><bold>Chưa mở", "missing-challenges": "<gray>Còn phải xong [number] việc ở bậc trước\n<gray>thì bậc này mới mở."},
+      "waiver": "<gray><bold>[number] việc có thể bỏ qua\n<gray>mà vẫn mở được bậc sau.",
+      "rewards": {"lore": "<gray><bold>Phần thưởng:\n[text]\n[items]\n[experience]\n[money]\n[commands]", "item-title": "<gray>Đồ:", "experience": "<gray>Kinh nghiệm: <reset><yellow>[number]", "money": "<gray>Tiền: <reset><yellow>[number]", "commands-title": "<gray>Lệnh:"}
+     }
+    }
+   },
+   "titles": {"challenge-title": "Xong rồi!", "level-title": "Xong cả bậc!"},
+   "conversations": {"prefix": "<bold><gold>Nhiệm vụ: <reset>", "cancelled": "<red>Đã hủy!", "input-number": "<yellow>Gõ một con số vào chat.", "numeric-only": "<red>[value] không phải là số!", "not-valid-value": "<red>Số [value] không hợp lệ. Hãy chọn từ [min] đến [max]."},
+   "messages": {
+    "you-completed-challenge": "<dark_green>Bạn đã hoàn thành: [value]", "you-repeated-challenge": "<dark_green>Bạn đã làm lại: [value]", "you-repeated-challenge-multiple": "<dark_green>Bạn đã làm lại [count] lần: [value]", "no-reward-this-time": "<gray>Lần này chưa may, chưa có quà!",
+    "you-completed-level": "<dark_green>Bạn đã xong cả bậc: [value]", "name-has-completed-challenge": "<dark_purple>[name] đã hoàn thành: [value]", "name-has-completed-level": "<dark_purple>[name] đã xong cả bậc: [value]"
+   },
+   "errors": {
+    "no-name": "<red>Thiếu tên nhiệm vụ", "unknown-challenge": "<red>Không có nhiệm vụ này", "not-deployed": "<red>Nhiệm vụ này chưa mở!", "not-on-island": "<red>Bạn phải đứng trên đảo của mình!",
+    "challenge-level-not-available": "<red>Bậc này chưa mở với bạn.", "not-repeatable": "<red>Nhiệm vụ này chỉ làm một lần!", "wrong-environment": "<red>Phải làm ở thế giới khác!", "wrong-biome": "<red>Bạn phải đứng ở vùng [biome]!",
+    "not-enough-items": "<red>Bạn chưa đủ [items]!", "not-close-enough": "<red>Bạn phải đứng cách những thứ cần có không quá [number] ô.", "you-still-need": "<red>Còn thiếu [amount] x [item]", "missing-addon": "<red>Thiếu một plugin nên chưa làm được.", "incorrect": "<red>Chưa đủ điều kiện.",
+    "not-enough-money": "<red>Bạn cần có [value] trong tài khoản.", "not-enough-experience": "<red>Bạn cần có [value] kinh nghiệm.", "island-level": "<red>Đảo của bạn phải đạt ít nhất cấp [number]!", "no-rank": "<red>Bạn chưa được phép làm việc này trên đảo.", "cannot-remove-items": "<red>Có món không lấy ra khỏi túi được!",
+    "no-challenges": "<red>Ở đây chưa có nhiệm vụ nào!", "no-challenges-admin": "<red>Ở đây chưa có nhiệm vụ nào! Thêm bằng <dark_purple>/[command]", "no-multiple-permission": "<red>Mỗi lần chỉ làm được một lượt.", "timeout": "<red>Phải chờ [timeout] giữa hai lần. Còn [wait-time] nữa.",
+    "no-team": "<red>Việc này dành cho nhóm. Hãy mời bạn vào đảo trước!", "insufficient-team": "<red>Việc này cần [number] người trong nhóm online. Giờ mới có [online].", "member-missing-share": "<red>[name] chưa có phần của mình ([amount] x [item])."
+   },
+   "materials": {
+    "any": "Bất kỳ ",
+    "apple": "Táo", "beacon": "Hải đăng", "birch_sapling": "Cây bạch dương non", "blaze_rod": "Que quỷ lửa", "blue_wool": "Len lam", "bone": "Xương", "bone_meal": "Bột xương", "book": "Sách", "bookshelf": "Kệ sách", "bread": "Bánh mì", "bucket": "Xô", "cactus": "Xương rồng", "cake": "Bánh kem", "carrot": "Cà rốt",
+    "chicken_spawn_egg": "Trứng sinh ra gà", "coal": "Than", "cobblestone": "Đá cuội", "cod": "Cá tuyết", "cooked_cod": "Cá tuyết nướng", "cow_spawn_egg": "Trứng sinh ra bò", "crafting_table": "Bàn chế tạo", "diamond": "Kim cương", "diamond_block": "Khối kim cương", "diamond_boots": "Giày kim cương", "diamond_chestplate": "Áo giáp kim cương",
+    "diamond_helmet": "Mũ kim cương", "diamond_leggings": "Quần kim cương", "dirt": "Đất", "egg": "Trứng gà", "emerald": "Ngọc lục bảo", "enchanting_table": "Bàn phù phép", "end_stone": "Đá End", "experience_bottle": "Bình kinh nghiệm", "flint_and_steel": "Bật lửa", "furnace": "Lò nung", "glass": "Kính", "golden_apple": "Táo vàng",
+    "golden_carrot": "Cà rốt vàng", "gold_block": "Khối vàng", "gravel": "Sỏi", "green_wool": "Len lục", "gunpowder": "Thuốc súng", "iron_block": "Khối sắt", "iron_chestplate": "Áo giáp sắt", "iron_ingot": "Thỏi sắt", "iron_pickaxe": "Cúp sắt", "iron_sword": "Kiếm sắt", "item_frame": "Khung treo đồ", "lantern": "Đèn lồng",
+    "lapis_lazuli": "Lưu ly", "lava": "Dung nham", "lead": "Dây dắt", "melon_slice": "Miếng dưa hấu", "milk_bucket": "Xô sữa", "name_tag": "Thẻ tên", "netherite_ingot": "Thỏi netherite", "netherrack": "Đá Địa Ngục", "nether_star": "Sao Địa Ngục", "nether_wart": "Bướu Địa Ngục", "oak_log": "Gỗ sồi", "oak_sapling": "Cây sồi non",
+    "obsidian": "Hắc diện thạch", "orange_wool": "Len cam", "painting": "Tranh", "pink_wool": "Len hồng", "potato": "Khoai tây", "pumpkin": "Bí ngô", "purple_wool": "Len tím", "red_wool": "Len đỏ", "rotten_flesh": "Thịt thối", "salmon": "Cá hồi", "sand": "Cát", "sheep_spawn_egg": "Trứng sinh ra cừu", "shulker_shell": "Vỏ shulker",
+    "spruce_sapling": "Cây vân sam non", "stone_bricks": "Gạch đá", "string": "Sợi chỉ", "sugar_cane": "Mía", "torch": "Đuốc", "water": "Nước", "wheat": "Lúa mì", "wheat_seeds": "Hạt lúa mì", "white_bed": "Giường trắng", "white_wool": "Len trắng", "yellow_wool": "Len vàng"
+   },
+   "entities": {"cow": "Bò", "sheep": "Cừu", "chicken": "Gà", "villager": "Dân làng", "iron_golem": "Golem sắt"},
+   "environments": {"nether": "Địa Ngục", "the_end": "The End", "normal": "Thế giới thường"}
+  },
+  "protection": {"flags": {
+   "CHALLENGES_ISLAND_PROTECTION": {"name": "Làm nhiệm vụ", "description": "<dark_purple><italic>Ai được làm\n<dark_purple><italic>nhiệm vụ trên đảo này"},
+   "CHALLENGES_WORLD_PROTECTION": {"name": "Nhiệm vụ chỉ làm trên đảo", "description": "<dark_purple><italic>Bật hoặc tắt việc phải đứng\n<dark_purple><italic>trên đảo của mình khi làm nhiệm vụ.", "hint": "Phải về đảo mới làm nhiệm vụ được"}
+  }}
+ }
+}

@@ -39,6 +39,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import map_builder as mb  # noqa: E402
+import mc_versions  # noqa: E402
 from map_builder import DIRS, OPP, Byte, Float, Int, Map  # noqa: E402
 
 DATE = (2025, 12, 1, 0, 0, 0)
@@ -621,7 +622,8 @@ class Kit:
             raise PlaceError("there are no places in this kit")
         ns, out = self.ns, {}
         d = f"data/{ns}"
-        out["pack.mcmeta"] = {"pack": {"description": self.t(self.title), "min_format": [94, 0], "max_format": [94, 1]}}
+        low = mc_versions.drawn("data")["min_format"]
+        out["pack.mcmeta"] = {"pack": {"description": self.t(self.title), "min_format": [low[0], 0], "max_format": low}}
         for p in self.places.values():
             names = set()
             for pool, pieces in p.pools.items():
@@ -703,16 +705,21 @@ class Kit:
         load = [f"scoreboard objectives add {ns} dummy", f"scoreboard objectives add {ns}_find trigger", f"schedule function {ns}:loop 10t replace"]
         loop = [f"schedule function {ns}:loop 10t replace", f"scoreboard players add #beat {ns} 1"]
         locks = {k: v for p in self.places.values() for pieces in p.pools.values() for q in pieces for k, v in getattr(q.m, "locks", {}).items()}
+        doors = {}                                                             # a function is called like the piece with the door; the tag in the world keeps its key
+        for k, piece in sorted(((k, q.name) for p in self.places.values() for pieces in p.pools.values() for q in pieces for k in getattr(q.m, "locks", {})), key=lambda x: (x[1], x[0])):
+            if k not in doors:
+                same = sum(name == piece or name.startswith(f"{piece}_door") for name in doors.values())
+                doors[k] = piece + (f"_door{same + 1}" if same or piece in ("look", "open", "row") else "")
         if locks:
             loop.append(f"execute as @e[type=marker,tag={ns}.lock] at @s if entity @a[distance=..32] run function {ns}:lock/look")
-            out[f"{d}/lock/look.mcfunction"] = [f"execute if entity @s[tag={ns}.lock.{k}] run return run function {ns}:lock/{k}" for k in sorted(locks)]
+            out[f"{d}/lock/look.mcfunction"] = [f"execute if entity @s[tag={ns}.lock.{k}] run return run function {ns}:lock/{doors[k]}" for k in sorted(locks)]
         for k, v in sorted(locks.items()):
             test = " ".join(f"if block ^{a} ^{b} ^{c} minecraft:lever[powered={'true' if r == '1' else 'false'}]" for (a, b, c), r in zip(v["levers"], v["right"]))
             x1, y1, z1, x2, y2, z2 = v["door"]
             lines = [f"execute if entity @s[tag=!{ns}.open] {test} run function {ns}:lock/open", f"execute unless entity @s[tag={ns}.open] run return 0", f"scoreboard players add @s {ns} 1"]
             for i, y in enumerate(range(y1, y2 + 1), 2):                      # one row for each beat, from the ground up
                 lines += [f"execute if score @s {ns} matches {i} positioned ^{(x1 + x2) / 2:g} ^{y} ^{z1} run function {ns}:lock/row", f"execute if score @s {ns} matches {i} run fill ^{x1} ^{y} ^{z1} ^{x2} ^{y} ^{z2} air"]
-            out[f"{d}/lock/{k}.mcfunction"] = [*lines, f"execute if score @s {ns} matches {y2 - y1 + 3}.. run kill @s"]
+            out[f"{d}/lock/{doors[k]}.mcfunction"] = [*lines, f"execute if score @s {ns} matches {y2 - y1 + 3}.. run kill @s"]
         if locks:
             out[f"{d}/lock/open.mcfunction"] = [f"tag @s add {ns}.open", f"scoreboard players set @s {ns} 0", "playsound minecraft:block.iron_door.open block @a ~ ~ ~ 1.2 0.5", "playsound minecraft:block.trial_spawner.open_shutter block @a ~ ~ ~ 1 0.6"]
             out[f"{d}/lock/row.mcfunction"] = ["playsound minecraft:block.piston.extend block @a ~ ~ ~ 1.2 0.5", "playsound minecraft:block.grindstone.use block @a ~ ~ ~ 0.8 0.5", "particle minecraft:falling_dust{block_state:\"minecraft:tuff_bricks\"} ~ ~1 ~ 1 0.2 0.3 0 24"]
@@ -735,24 +742,24 @@ class Kit:
         for p in self.places.values():
             ask.append(f"function {ns}:find/{p.id}")
             where, score = f"run locate structure {ns}:{p.id}", lambda n: {"score": {"name": n, "objective": ns}, "color": "white"}  # noqa: E731
-            lines = [f"scoreboard players set #a {ns} 0", f"execute store result score #a {ns} {where}",
-                     f"execute if score #a {ns} matches ..0 run return run tellraw @s {say(['', {'text': '  ' + self.t(p.name) + '  '}, {'text': words['none'], 'color': 'gray'}])}",
+            lines = [f"scoreboard players set #east {ns} 0", f"execute store result score #east {ns} {where}",
+                     f"execute if score #east {ns} matches ..0 run return run tellraw @s {say(['', {'text': '  ' + self.t(p.name) + '  '}, {'text': words['none'], 'color': 'gray'}])}",
                      f"execute positioned ~64 ~ ~ store result score #x {ns} {where}", f"execute positioned ~ ~ ~64 store result score #z {ns} {where}"]
-            lines += [f"scoreboard players operation #d {ns} = #a {ns}", *(f"scoreboard players operation #{v} {ns} *= #{v} {ns}" for v in "axz"), f"scoreboard players operation #e {ns} = #a {ns}",
-                      f"scoreboard players operation #a {ns} -= #x {ns}", f"scoreboard players operation #e {ns} -= #z {ns}", f"scoreboard players add #a {ns} 4096", f"scoreboard players add #e {ns} 4096", f"function {ns}:find/side"]
+            lines += [f"scoreboard players operation #distance {ns} = #east {ns}", *(f"scoreboard players operation #{v} {ns} *= #{v} {ns}" for v in ("east", "x", "z")), f"scoreboard players operation #south {ns} = #east {ns}",
+                      f"scoreboard players operation #east {ns} -= #x {ns}", f"scoreboard players operation #south {ns} -= #z {ns}", f"scoreboard players add #east {ns} 4096", f"scoreboard players add #south {ns} 4096", f"function {ns}:find/side"]
             for i, name in enumerate(words["dirs"]):
-                lines.append(f"execute if score #s {ns} matches {i} run return run tellraw @s {say(['', {'text': '  ' + self.t(p.name) + '  '}, score('#d'), {'text': ' ' + words['blocks'] + ', ' + name, 'color': 'gray'}])}")
+                lines.append(f"execute if score #direction {ns} matches {i} run return run tellraw @s {say(['', {'text': '  ' + self.t(p.name) + '  '}, score('#distance'), {'text': ' ' + words['blocks'] + ', ' + name, 'color': 'gray'}])}")
             out[f"{d}/find/{p.id}.mcfunction"] = lines
         out[f"{d}/find/ask.mcfunction"] = ask
-        # #a = east, #e = south. A side counts as slanted when the smaller part is above 2/5 of the larger one.
-        out[f"{d}/find/side.mcfunction"] = [f"scoreboard players set #five {ns} 5", f"scoreboard players set #two {ns} 2", f"scoreboard players set #less {ns} -1", f"scoreboard players set #s {ns} 0"] + [
-            line for v, w in (("a", "u"), ("e", "v")) for line in (f"scoreboard players operation #{w} {ns} = #{v} {ns}", f"execute if score #{w} {ns} matches ..-1 run scoreboard players operation #{w} {ns} *= #less {ns}",
-                                                                   f"scoreboard players operation #{w}2 {ns} = #{w} {ns}", f"scoreboard players operation #{w} {ns} *= #two {ns}", f"scoreboard players operation #{w}2 {ns} /= #two {ns}",
-                                                                   f"scoreboard players operation #{w} {ns} /= #five {ns}", f"scoreboard players operation #{w}2 {ns} *= #two {ns}")] + [
-            f"execute if score #u2 {ns} > #v {ns} if score #v2 {ns} > #u {ns} run return run function {ns}:find/slant", f"execute if score #u2 {ns} >= #v2 {ns} if score #a {ns} matches 0.. run return run scoreboard players set #s {ns} 6",
-            f"execute if score #u2 {ns} >= #v2 {ns} run return run scoreboard players set #s {ns} 2", f"execute if score #e {ns} matches ..-1 run scoreboard players set #s {ns} 4"]
-        out[f"{d}/find/slant.mcfunction"] = [f"execute if score #e {ns} matches 0.. if score #a {ns} matches 0.. run scoreboard players set #s {ns} 7", f"execute if score #e {ns} matches 0.. if score #a {ns} matches ..-1 run scoreboard players set #s {ns} 1",
-                                             f"execute if score #e {ns} matches ..-1 if score #a {ns} matches ..-1 run scoreboard players set #s {ns} 3", f"execute if score #e {ns} matches ..-1 if score #a {ns} matches 0.. run scoreboard players set #s {ns} 5"]
+        # #east and #south say how far the place lies that way. A side counts as slanted when the smaller part is above 2/5 of the larger one.
+        out[f"{d}/find/side.mcfunction"] = [f"scoreboard players set #five {ns} 5", f"scoreboard players set #two {ns} 2", f"scoreboard players set #less {ns} -1", f"scoreboard players set #direction {ns} 0"] + [
+            line for v in ("east", "south") for line in (f"scoreboard players operation #{v}_part {ns} = #{v} {ns}", f"execute if score #{v}_part {ns} matches ..-1 run scoreboard players operation #{v}_part {ns} *= #less {ns}",
+                                                                   f"scoreboard players operation #{v}_size {ns} = #{v}_part {ns}", f"scoreboard players operation #{v}_part {ns} *= #two {ns}", f"scoreboard players operation #{v}_size {ns} /= #two {ns}",
+                                                                   f"scoreboard players operation #{v}_part {ns} /= #five {ns}", f"scoreboard players operation #{v}_size {ns} *= #two {ns}")] + [
+            f"execute if score #east_size {ns} > #south_part {ns} if score #south_size {ns} > #east_part {ns} run return run function {ns}:find/slant", f"execute if score #east_size {ns} >= #south_size {ns} if score #east {ns} matches 0.. run return run scoreboard players set #direction {ns} 6",
+            f"execute if score #east_size {ns} >= #south_size {ns} run return run scoreboard players set #direction {ns} 2", f"execute if score #south {ns} matches ..-1 run scoreboard players set #direction {ns} 4"]
+        out[f"{d}/find/slant.mcfunction"] = [f"execute if score #south {ns} matches 0.. if score #east {ns} matches 0.. run scoreboard players set #direction {ns} 7", f"execute if score #south {ns} matches 0.. if score #east {ns} matches ..-1 run scoreboard players set #direction {ns} 1",
+                                             f"execute if score #south {ns} matches ..-1 if score #east {ns} matches ..-1 run scoreboard players set #direction {ns} 3", f"execute if score #south {ns} matches ..-1 if score #east {ns} matches 0.. run scoreboard players set #direction {ns} 5"]
         out[f"{d}/remove.mcfunction"] = [f"# run this before you take the pack out of the world", f"schedule clear {ns}:loop", f"kill @e[type=marker,tag={ns}.lock]", f"kill @e[type=marker,tag={ns}.place]",
                                          f"scoreboard objectives remove {ns}", f"scoreboard objectives remove {ns}_find"]
         for name, body in self.functions.items():

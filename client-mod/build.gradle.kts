@@ -1,36 +1,35 @@
+// Fabric Loom has two plugins: until 1.21.11 the names in the game are hidden and the finished mod is translated ("remap"),
+// from 26.1 on they are readable and it is not.
 plugins {
     java
-    id("net.fabricmc.fabric-loom-remap") version "1.20.2"
-}
-
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    id("net.fabricmc.fabric-loom-remap") version "1.20.2" apply false
+    id("net.fabricmc.fabric-loom") version "1.20.2" apply false
 }
 
 layout.buildDirectory = layout.projectDirectory.dir("out")
 
-loom {
-    accessWidenerPath = file("src/main/resources/mckit_eyes.accesswidener")
-}
+subprojects {
+    apply(plugin = "java")
+    layout.buildDirectory = rootProject.layout.projectDirectory.dir("out/$name")
 
-dependencies {
-    minecraft("com.mojang:minecraft:1.21.11")
-    mappings(loom.officialMojangMappings())
-    modImplementation("net.fabricmc:fabric-loader:0.20.1")
-}
+    // Everything but the names of the game is common.
+    the<SourceSetContainer>()["main"].apply {
+        java.srcDir(rootProject.file("src/main/java"))
+        resources.srcDir(rootProject.file("src/main/resources"))
+    }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.encoding = "UTF-8"
-    options.release = 21
-}
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+    }
 
-tasks.withType<AbstractArchiveTask>().configureEach {
-    isPreserveFileTimestamps = false
-    isReproducibleFileOrder = true
-}
+    tasks.withType<AbstractArchiveTask>().configureEach {
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
 
-tasks.processResources {
-    val values = mapOf("version" to project.version.toString())
-    inputs.properties(values)
-    filesMatching("fabric.mod.json") { expand(values) }
+    tasks.named<ProcessResources>("processResources") {
+        val values = mapOf("version" to project.version.toString(), "minecraft" to project.property("minecraft").toString(), "java" to project.property("java_version").toString())
+        inputs.properties(values)
+        filesMatching("fabric.mod.json") { expand(values) }
+    }
 }

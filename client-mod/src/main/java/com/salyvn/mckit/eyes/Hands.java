@@ -18,9 +18,6 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
@@ -30,8 +27,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Mouse and keyboard, through the same methods of the game that the real ones use. Methods run on command threads. */
 final class Hands {
-    private static final int PRESS = 1;
-    private static final int RELEASE = 0;
     private static final Map<String, String> KEYS = Map.ofEntries(Map.entry("esc", "escape"), Map.entry("return", "enter"), Map.entry("shift", "left.shift"),
         Map.entry("ctrl", "left.control"), Map.entry("alt", "left.alt"), Map.entry("up", "up"), Map.entry("pageup", "page.up"), Map.entry("pagedown", "page.down"),
         Map.entry("/", "slash"), Map.entry(".", "period"), Map.entry(",", "comma"), Map.entry("-", "minus"), Map.entry("=", "equal"));
@@ -92,7 +87,7 @@ final class Hands {
     }
 
     private static Spot slot(int number) throws Eyes.Refused {
-        if (!(Look.game().screen instanceof AbstractContainerScreen<?> container)) {
+        if (!(Port.screen() instanceof AbstractContainerScreen<?> container)) {
             throw new Eyes.Refused("no container is open. " + Look.where());
         }
         if (number >= container.getMenu().slots.size()) {
@@ -107,7 +102,7 @@ final class Hands {
 
     /** Controls first, then items by name, then items by lore. An exact text wins over a text that only contains the words. */
     private static Spot find(String words, int nth) throws Eyes.Refused, SwitchedOff {
-        Screen screen = Look.game().screen;
+        Screen screen = Port.screen();
         if (screen == null) {
             throw new Eyes.Refused("no screen is open, so there is nothing to click. Use `use` or `attack` for the world");
         }
@@ -194,8 +189,8 @@ final class Hands {
         Window window = game.getWindow();
         game.mouseHandler.xpos = x * window.getScreenWidth() / window.getGuiScaledWidth();
         game.mouseHandler.ypos = y * window.getScreenHeight() / window.getGuiScaledHeight();
-        if (game.screen != null) {
-            game.screen.mouseMoved(x, y);
+        if (Port.screen() != null) {
+            Port.screen().mouseMoved(x, y);
         }
     }
 
@@ -211,17 +206,17 @@ final class Hands {
         Eyes.waitPictures(1);                                   // some parts react to the mouse only after they were drawn under it
         Journal.action();
         for (int i = 0; i < (twice ? 2 : 1); i++) {
-            mouse(button, PRESS, shift);
+            mouse(button, true, shift);
             Eyes.waitTicks(1);
-            mouse(button, RELEASE, shift);
+            mouse(button, false, shift);
         }
         lastClick = System.currentTimeMillis();
     }
 
-    private static void mouse(int button, int action, boolean shift) throws Exception {
+    private static void mouse(int button, boolean down, boolean shift) throws Exception {
         Eyes.call(() -> {
-            Minecraft game = Look.game();
-            game.mouseHandler.onButton(game.getWindow().handle(), new MouseButtonInfo(button, shift ? 1 : 0), action);
+            Events.touched();
+            Port.mouse(button, down, shift ? Port.SHIFT : 0);
             return null;
         });
     }
@@ -249,7 +244,7 @@ final class Hands {
             Minecraft game = Look.game();
             if (at != null) {
                 moveTo(at[0], at[1]);
-            } else if (game.screen != null) {
+            } else if (Port.screen() != null) {
                 moveTo(game.getWindow().getGuiScaledWidth() / 2.0, game.getWindow().getGuiScaledHeight() / 2.0);
             }
             for (int i = 0; i < Math.min(100, Math.abs(amount)); i++) {
@@ -264,8 +259,7 @@ final class Hands {
         String text = Json.text(args, "text", "");
         String field = Json.text(args, "field", null);
         JsonObject out = Eyes.call(() -> {
-            Minecraft game = Look.game();
-            Screen screen = game.screen;
+            Screen screen = Port.screen();
             if (screen == null) {
                 throw new Eyes.Refused("no screen is open to type into. For a message use `chat`, for a command `command`");
             }
@@ -298,12 +292,11 @@ final class Hands {
                     }
                 }
             }
-            long window = game.getWindow().handle();
             text.codePoints().forEach(c -> {
                 if (c == '\n') {
-                    game.keyboardHandler.keyPress(window, PRESS, new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                    Port.newLine();
                 } else {
-                    game.keyboardHandler.charTyped(window, new CharacterEvent(c, 0));
+                    Port.letter(c);
                 }
             });
             return Json.of("field", chosen == null ? null : Texts.plain(chosen.getMessage()), "value", chosen == null ? null : Look.value(chosen));
@@ -342,27 +335,23 @@ final class Hands {
             }
             throw new Eyes.Refused("no key \"" + name + "\". Use letters, f1 to f12, esc, enter, tab, space, shift, up, down, or a name like inventory, drop, swapOffhand");
         });
-        int modifiers = (Json.flag(args, "shift", false) ? 1 : 0) | (Json.flag(args, "ctrl", false) ? 2 : 0) | (Json.flag(args, "alt", false) ? 4 : 0);
+        int held = (Json.flag(args, "shift", false) ? Port.SHIFT : 0) | (Json.flag(args, "ctrl", false) ? Port.CTRL : 0) | (Json.flag(args, "alt", false) ? Port.ALT : 0);
         Journal.action();
-        keyboard(key, PRESS, modifiers);
+        keyboard(key, true, held);
         if (seconds > 0) {
-            Eyes.waitTicks((int) Math.ceil(seconds * 20));
+            Eyes.hold("key", (int) Math.ceil(seconds * 20));
         } else {
             Eyes.waitTicks(1);
         }
-        keyboard(key, RELEASE, modifiers);
+        keyboard(key, false, held);
         Eyes.waitTicks(1);
         return Json.of("key", key.getName(), "screen", Eyes.call(Look::screenName));
     }
 
-    private static void keyboard(InputConstants.Key key, int action, int modifiers) throws Exception {
+    private static void keyboard(InputConstants.Key key, boolean down, int held) throws Exception {
         Eyes.call(() -> {
-            Minecraft game = Look.game();
-            if (key.getType() == InputConstants.Type.MOUSE) {
-                game.mouseHandler.onButton(game.getWindow().handle(), new MouseButtonInfo(key.getValue(), modifiers), action);
-            } else {
-                game.keyboardHandler.keyPress(game.getWindow().handle(), action, new KeyEvent(key.getValue(), 0, modifiers));
-            }
+            Events.touched();
+            Port.key(key, down, held);
             return null;
         });
     }
@@ -371,10 +360,11 @@ final class Hands {
         return Eyes.call(() -> {
             Minecraft game = Look.game();
             String before = Look.screenName();
-            if (game.screen instanceof AbstractContainerScreen<?>) {
+            Events.touched();
+            if (Port.screen() instanceof AbstractContainerScreen<?>) {
                 game.player.closeContainer();
-            } else if (game.screen != null && game.level != null) {
-                game.setScreen(null);
+            } else if (Port.screen() != null && game.level != null) {
+                Port.open(null);
             }
             return Json.of("closed", before);
         });
@@ -414,7 +404,7 @@ final class Hands {
 
     static void turn(LocalPlayer me, float yaw, float pitch) {
         me.setYRot(me.getYRot() + Mth.wrapDegrees(yaw - me.getYRot()));
-        me.setXRot(Mth.clamp(pitch, -90, 90));
+        me.setXRot(Math.clamp(pitch, -90, 90));
         me.yRotO = me.getYRot();
         me.xRotO = me.getXRot();
     }
@@ -427,7 +417,7 @@ final class Hands {
         double seconds = Math.min(60, Json.number(args, "seconds", 0));
         JsonObject target = Eyes.call(() -> {
             Look.player();
-            if (Look.game().screen != null) {
+            if (Port.screen() != null) {
                 throw new Eyes.Refused("a screen covers the world. " + Look.where());
             }
             JsonObject seen = Look.target();
@@ -450,14 +440,14 @@ final class Hands {
             KeyMapping.click(key.key);
             return before;
         });
-        Eyes.waitTicks(Math.max(1, (int) Math.ceil(seconds * 20)));
+        int held = Eyes.hold(attack ? "attack" : "use", Math.max(1, (int) Math.ceil(seconds * 20)));
         Eyes.call(() -> {
             key.setDown(false);
-            Look.game().mouseHandler.mouseGrabbed = grabbed && Look.game().screen == null;
+            Look.game().mouseHandler.mouseGrabbed = grabbed && Port.screen() == null;
             return null;
         });
         Eyes.waitTicks(2);
-        return Json.of(attack ? "attacked" : "used", target == null ? "the air" : target, "screen", Eyes.call(Look::screenName));
+        return Json.of(attack ? "attacked" : "used", target == null ? "the air" : target, "screen", Eyes.call(Look::screenName), "held_seconds", held < seconds * 20 ? held / 20.0 : null);
     }
 
     static JsonObject select(JsonObject args) throws Exception {

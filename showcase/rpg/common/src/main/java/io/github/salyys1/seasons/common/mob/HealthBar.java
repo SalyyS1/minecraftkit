@@ -1,6 +1,6 @@
 package io.github.salyys1.seasons.common.mob;
 
-import io.github.salyys1.seasons.common.task.Tasks;
+import io.github.salyys1.seasons.common.task.TaskScheduler;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -21,7 +21,7 @@ public final class HealthBar {
     private HealthBar() {
     }
 
-    static void attach(Tasks tasks, LivingEntity mob, Component name) {
+    static void attach(TaskScheduler tasks, LivingEntity mob, Component name) {
         TextDisplay bar = mob.getWorld().spawn(mob.getLocation(), TextDisplay.class, display -> {
             display.setPersistent(false);
             display.setBillboard(Display.Billboard.CENTER);
@@ -33,7 +33,7 @@ public final class HealthBar {
         mob.addPassenger(bar);
         double[] shown = {-1};
         // The loop belongs to the bar, not to the mob: it must outlive the mob by one step to remove itself.
-        tasks.repeat(bar, 2, step -> {
+        tasks.runTimer(bar, 2, step -> {
             if (!mob.isValid()) {
                 bar.remove();
                 return false;

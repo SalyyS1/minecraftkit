@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "scripts")]
 from bbmodel_writer import CLEAR, h, pick, ramp  # noqa: E402
 from model_kit import Clip, Kit, arc, between, curve, euler, matrix, unit  # noqa: E402
-from victim import add_victim  # noqa: E402
+from victim import add_victim, fit_victim  # noqa: E402
 
 OUT = Path(os.environ.get("OUT", HERE.parent / "models" / "kill_effect_void.bbmodel"))
 KILL, IDLE = 4.6, 4.0
@@ -54,8 +54,12 @@ class VoidKit(Kit):
 
 M = VoidKit("kill_effect_void", density=2)
 one = lambda c: lambda *_: c
-M.bone("root", (0, 0, 0))
-add_victim(M, "root")
+def nth(word, k):
+    """dirt, dirt2, dirt3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
+
+
+add_victim(M)
 
 
 # ================================================================ shapes
@@ -132,22 +136,22 @@ def shard(bone, y, r, a, length, thick, colour, high=.8):
 
 # ================================================================ the hole
 C = (0, HY, 0)
-M.bone("hole", C, "root")
-M.bone("core", C, "hole")
+M.bone("black_hole", C)
+M.bone("core", C, "black_hole")
 ball("core", "dark", C, R0, BLACK)
 for a, b, d in ((4.4, 4.4, 4.4), (2.2, 5.2, 5.2), (5.2, 2.2, 5.2), (5.2, 5.2, 2.2)):      # nothing shines through the hollow ball
     M.cube("core", "dark_fill", (-a, HY - b, -d), (a, HY + b, d), one(BLACK), glow=True)
 ball("core", "photon_ring", C, R0 + .6, FIRE[4], inside=True)
-M.bone("halo", C, "hole")
+M.bone("glow", C, "black_hole")
 # light bent round the hole: shells that get redder and more torn outwards, so the disc has a crown even when it is seen from its edge
-ball("halo", "halo_hot", C, R0 + 1.4, FIRE[2:4], inside=True)
-ball("halo", "halo_torn", C, R0 + 2.5, ROSE[2:4], inside=True, keep=.72)
-ball("halo", "halo_rose", C, R0 + 3.4, ROSE[1:3], inside=True, keep=.36)
+ball("glow", "halo_hot", C, R0 + 1.4, FIRE[2:4], inside=True)
+ball("glow", "halo_torn", C, R0 + 2.5, ROSE[2:4], inside=True, keep=.72)
+ball("glow", "halo_rose", C, R0 + 3.4, ROSE[1:3], inside=True, keep=.36)
 
 TILT = {"inner": (-25, 0, 9), "mid": (-28, 0, 3), "outer": (-20, 0, 17)}
 for name in TILT:
-    M.bone(f"tilt_{name}", C, "hole", rot=TILT[name])
-    M.bone(f"ring_{name}", C, f"tilt_{name}")
+    M.bone(f"{name}_ring_tilt", C, "black_hole", rot=TILT[name])
+    M.bone(f"{name}_ring", C, f"{name}_ring_tilt")
 
 waver = lambda r, a, n, amp: r + amp * math.sin(math.radians(a * n))
 
@@ -167,11 +171,11 @@ def outer_base(r, a):
     return 2 if 22 < r < 22.8 else 1 if 22.8 <= r < 24.4 else 0 if 25.4 < r < 26.6 else None
 
 
-sheet("ring_inner", "streaks", HY, 17.5, streaks(FIRE, 10.4, 17.4, comets(((11.2, 1, 80, 1.1, 4.4), (12.5, 2, 75, 1.1, 5), (13.9, 2, 60, 1, 4.3),
+sheet("inner_ring", "streaks", HY, 17.5, streaks(FIRE, 10.4, 17.4, comets(((11.2, 1, 80, 1.1, 4.4), (12.5, 2, 75, 1.1, 5), (13.9, 2, 60, 1, 4.3),
       (15.2, 1, 90, 1, 3.6), (16.4, 2, 48, .9, 3)), 180, "in"), inner_base, 180), 2)
-sheet("ring_mid", "streaks", HY, 24, streaks(ROSE, 15.8, 24, comets(((17, 2, 70, 1.1, 5), (18.6, 2, 80, 1.2, 4.4), (20.1, 2, 95, 1.1, 4), (21.4, 3, 45, 1, 3.2),
+sheet("mid_ring", "streaks", HY, 24, streaks(ROSE, 15.8, 24, comets(((17, 2, 70, 1.1, 5), (18.6, 2, 80, 1.2, 4.4), (20.1, 2, 95, 1.1, 4), (21.4, 3, 45, 1, 3.2),
       (22.7, 2, 60, 1, 2.6)), 180, "mid"), mid_base, 180), 2, bend=-6)
-sheet("ring_outer", "streaks", HY, 30, streaks(VIOLET, 21.6, 30, comets(((22.6, 2, 70, 1.1, 4.6), (24.2, 2, 90, 1.3, 4), (25.6, 3, 50, 1.1, 4.4), (27, 2, 85, 1.2, 3.4),
+sheet("outer_ring", "streaks", HY, 30, streaks(VIOLET, 21.6, 30, comets(((22.6, 2, 70, 1.1, 4.6), (24.2, 2, 90, 1.3, 4), (25.6, 3, 50, 1.1, 4.4), (27, 2, 85, 1.2, 3.4),
       (28.4, 3, 40, 1, 2.8), (29.2, 1, 60, .9, 2.4)), 180, "out"), outer_base, 180), 2, bend=9)
 
 
@@ -186,25 +190,26 @@ def arc_(bone, r, a, sweep, thick, high, ramp_, light, bend=0.0, bits=4):
 
 
 for i in range(5):
-    arc_("ring_inner", 11.8 + 1.7 * (i % 3), 72 * i + 25, (46, 34, 40)[i % 3], 1.3, (2.2, 1.7, 1.3)[i % 3], FIRE, 4.4)
+    arc_("inner_ring", 11.8 + 1.7 * (i % 3), 72 * i + 25, (46, 34, 40)[i % 3], 1.3, (2.2, 1.7, 1.3)[i % 3], FIRE, 4.4)
 for i in range(6):
-    arc_("ring_mid", (17.6, 20.4, 22.6)[i % 3], 60 * i + 14 * (i % 3), (34, 28, 20)[i % 3], 1.3, (1.9, 1.6, 1.2)[i % 3], ROSE, (4.4, 4, 3.4)[i % 3], bend=-6)
+    arc_("mid_ring", (17.6, 20.4, 22.6)[i % 3], 60 * i + 14 * (i % 3), (34, 28, 20)[i % 3], 1.3, (1.9, 1.6, 1.2)[i % 3], ROSE, (4.4, 4, 3.4)[i % 3], bend=-6)
 for i in range(8):
-    arc_("ring_outer", (23.4, 26.4, 28.6, 25)[i % 4], 45 * i + 17 * (i % 3), (26, 20, 13, 22)[i % 4], 1.3, (1.8, 1.5, 1.1, 1.6)[i % 4], VIOLET, (4.4, 4, 3.6, 4)[i % 4], bend=9)
+    arc_("outer_ring", (23.4, 26.4, 28.6, 25)[i % 4], 45 * i + 17 * (i % 3), (26, 20, 13, 22)[i % 4], 1.3, (1.8, 1.5, 1.1, 1.6)[i % 4], VIOLET, (4.4, 4, 3.6, 4)[i % 4], bend=9)
 
 # the comet he drags behind him: three strands of torn light that part from one head, sink and cool; the head lies at (20, 0, 0) of this bone
-M.bone("wake", C, "root")
+M.bone("comet_tail", C)
 for strand, (sweep, out_r, sink, thick) in enumerate(((190, 6, -9, 2.4), (140, 2, -4, 1.5), (105, 9, -14, 1.1))):
     bits = round(sweep / 13)
     for j in range(bits):
         q = (j + .5) / bits
         r = 20 + out_r * q
-        shard("wake", HY + sink * q ** 1.2, r, -6 - sweep * q, r * math.radians(sweep / bits) * (1.12 - (.6 * q if strand else 0)),
+        shard("comet_tail", HY + sink * q ** 1.2, r, -6 - sweep * q, r * math.radians(sweep / bits) * (1.12 - (.6 * q if strand else 0)),
               thick * (1 - q) ** .7 + .35, pick(FIRE, 4.3 - 3.6 * q) if q < .45 else pick(ROSE, 3.6 - 2 * q) if q < .7 else pick(VIOLET, 5 - 3.4 * q), thick * .75 * (1 - q) + .5)
 
 # ================================================================ the burst
-M.bone("star", C, "root", rot=TILT["inner"])
-ball("star", "heart", C, 4.2, NOVA[4], around=8)
+M.folder("burst")                                              # the end: star, two jets, a wave and the one spark that falls
+M.bone("flash", C, "burst", rot=TILT["inner"])
+ball("flash", "heart", C, 4.2, NOVA[4], around=8)
 
 
 def needle(y0, length):
@@ -219,9 +224,9 @@ needle_fire = lambda y0, length: lambda f, p, *_: pick(FIRE, 4.4 - 3 * (p[1] - y
 for i in range(8):
     a = math.radians(45 * i)
     long = (32, 13, 27, 16, 31, 13, 26, 15)[i]
-    spike("star", "ray", C, (math.cos(a), 0, math.sin(a)), long, 3.6 if i % 2 == 0 else 2.2, needle if i % 2 == 0 else needle_fire)
+    spike("flash", "ray", C, (math.cos(a), 0, math.sin(a)), long, 3.6 if i % 2 == 0 else 2.2, needle if i % 2 == 0 else needle_fire)
     a += math.radians(22.5)
-    spike("star", "ray", C, (math.cos(a), (.9, -.7, .6, -1)[i % 4], math.sin(a)), (18, 24, 16, 21)[i % 4], (2.4, 1.6)[i % 2], (needle, needle_fire)[(i // 2 + i) % 2])
+    spike("flash", "ray", C, (math.cos(a), (.9, -.7, .6, -1)[i % 4], math.sin(a)), (18, 24, 16, 21)[i % 4], (2.4, 1.6)[i % 2], (needle, needle_fire)[(i // 2 + i) % 2])
 
 
 def beam(up, tall):
@@ -239,12 +244,12 @@ def beam(up, tall):
     return paint_
 
 
-M.bone("jet", C, "root", rot=(6, 0, -8))
+M.bone("beam", C, "burst", rot=(6, 0, -8))
 for up, tall in ((1, 32), (-1, 48)):
-    spike("jet", "thread", C, (0, up, 0), tall, 2.6, needle)
+    spike("beam", "thread", C, (0, up, 0), tall, 2.6, needle)
     lo, hi = sorted((HY, HY + up * tall))
     for turn in (22.5, 112.5):
-        M.cube("jet", "beam", (-4, lo, 0), (4, hi, 0), beam(up, tall), turn=(0, turn, 0), glow=True)
+        M.cube("beam", "beam", (-4, lo, 0), (4, hi, 0), beam(up, tall), turn=(0, turn, 0), glow=True)
 
 
 def front(r1, deep, cut, ramp_, fold=90):
@@ -266,19 +271,20 @@ def front(r1, deep, cut, ramp_, fold=90):
 
 # the disc that was swallowed comes back as the wave, therefore in its colours
 WAVE = ramp("7a1f6e", "d23a5c", "ff7a3a", "ffc261", "fff1cf")
-M.bone("wave", C, "root", rot=TILT["mid"])
-sheet("wave", "wave", HY, 28, front(28, 9, 3.75, WAVE), 4)
+M.bone("shockwave", C, "burst", rot=TILT["mid"])
+sheet("shockwave", "shockwave", HY, 28, front(28, 9, 3.75, WAVE), 4)
 for i in range(24):                                            # splinters that stand up from the front: a crown from the edge, not a line
     a, up_ = math.radians(15 * i + 5 * h("cr", i)), (.55, -.45, .2)[i % 3]
     at = (24.5 * math.cos(a), HY, -24.5 * math.sin(a))
-    spike("wave", "splinter", at, (math.cos(a), up_, -math.sin(a)), (7, 5, 9)[i % 3], (1.6, 1.4, 1.2)[i % 3],
+    spike("shockwave", "splinter", at, (math.cos(a), up_, -math.sin(a)), (7, 5, 9)[i % 3], (1.6, 1.4, 1.2)[i % 3],
           lambda y0, length: lambda f, p, *_: pick(WAVE, 4.4 - 3 * (p[1] - y0) / length), steps=((0, .5, 1), (.42, 1, .5)))
-M.bone("ping", (0, .2, 0), "root")
-sheet("ping", "ping", .2, 12, front(12, 5, 7.5, NOVA), 4, skip=("down",))
-M.bone("well", (0, .12, 0), "root")
-sheet("well", "well", .12, 24, streaks(VIOLET, 3, 24, comets(((5, 1, 85, 1.8, 3.8), (9, 2, 66, 1.9, 3.4), (13, 2, 46, 1.7, 2.9), (17, 2, 40, 1.4, 2.3)), 90, "well"), None, 90, .13), 4, skip=("down",))
+M.folder("ground")
+M.bone("ground_ring", (0, .2, 0), "ground")
+sheet("ground_ring", "ground_ring", .2, 12, front(12, 5, 7.5, NOVA), 4, skip=("down",))
+M.bone("ground_swirl", (0, .12, 0), "ground")
+sheet("ground_swirl", "ground_swirl", .12, 24, streaks(VIOLET, 3, 24, comets(((5, 1, 85, 1.8, 3.8), (9, 2, 66, 1.9, 3.4), (13, 2, 46, 1.7, 2.9), (17, 2, 40, 1.4, 2.3)), 90, "well"), None, 90, .13), 4, skip=("down",))
 
-M.bone("spark", (0, 0, 0), "root")                            # the last ember: a small star with a broken trail
+M.bone("spark", (0, 0, 0), "burst")                            # the last ember: a small star with a broken trail
 for turn in ((45, 0, 45), (0, 45, 0), (45, 45, 0)):
     M.cube("spark", "ember", (-1.1, -1.1, -1.1), (1.1, 1.1, 1.1), one(FIRE[4]), turn=turn, glow=True)
 for up, long in (((1, .5, 0), 3.4), ((-1, .3, .2), 2.6), ((.2, .5, 1), 3), ((0, .3, -1), 3.6), ((0, -1, 0), 2.6)):
@@ -311,15 +317,16 @@ def earth(seed):
 
 
 CLODS = (((-13, 0, -9), 1.0), ((17, 0, 2), .85), ((-9, 0, 14), .75), ((6, 0, -16), .6))
+M.folder("debris")                                             # everything that circles and falls in
 for i, (_, k) in enumerate(CLODS):
-    b = M.bone(f"clod_{i + 1}", (0, 0, 0), "root")
+    b = M.bone(nth("dirt", i), (0, 0, 0), "debris")
     M.cube(b, "turf", (-3.5, -.5, -3), (3.5, 3, 3), soil(i))
     M.cube(b, "earth", (-2.5, -3, -2), (2, .2, 2.5), earth(i), turn=(0, 22.5, 0))
     M.cube(b, "root", (-1, -4.5, -1), (1.5, -2, 1), earth(i + 9), turn=(0, 0, 22.5))
     if i < 2:
         M.cube(b, "side", (2, -1.5, -2.2), (5, 2, 1.2), soil(i + 4), turn=(0, 22.5, 0))
 
-M.bone("sword", (0, 0, 0), "root")                            # blade along +Y, balanced at the pivot
+M.bone("sword", (0, 0, 0), "debris")                            # blade along +Y, balanced at the pivot
 
 
 def blade(f, p, u, v, w, hh):
@@ -342,7 +349,7 @@ for s in (1, -1):
 M.cube("sword", "grip", (-.7, -8, -.7), (.7, -4, .7), lambda f, p, u, v, *_: pick(GRIP, (0, 2, 1)[(u + v) % 3]))
 M.cube("sword", "pommel", (-1, -9.6, -1), (1, -7.6, 1), trim, turn=(0, 0, 45))
 
-M.bone("helmet", (0, 0, 0), "root")
+M.bone("helmet", (0, 0, 0), "debris")
 
 
 def plate(f, p, u, v, w, hh):
@@ -361,11 +368,13 @@ M.cube("helmet", "comb", (-.6, 5, -4), (.6, 7, 4), lambda f, p, u, v, w, hh: pic
 M.cube("helmet", "plume", (0, 5, -5), (0, 10, 7), lambda f, p, u, v, w, hh: CLEAR if (p[1] - 5) > (2.6 + 2.2 * math.sin((p[2] + 5) / 12 * math.pi)) * (.72 + .28 * h("pl", math.floor(p[2])))
        else pick(PLUME, .6 + (p[1] - 5) * .5 + (math.floor(p[2]) % 2) * .7))
 
-WEB = 12
+WEB = 4                                                       # handfuls of three, only for the website
+M.folder("web_sparks")
 for i in range(WEB):
-    r = .45 + .3 * h("web", i)
-    M.bone(f"web_{i:02d}", (0, 0, 0), "root")
-    M.cube(f"web_{i:02d}", "mote", (-r, -r, -r), (r, r, r), one((FIRE[4], FIRE[3], VIOLET[3], NOVA[3])[i % 4]), glow=True, turn=(45, 0, 45) if i % 2 else None)
+    M.bone(nth("sparks", i), (0, 0, 0), "web_sparks")
+    for q in range(3):
+        r, at = .45 + .3 * h("web", i, q), np.array([(h("wo", i, q, x) - .5) * 6 for x in "xyz"])
+        M.cube(nth("sparks", i), "mote", at - r, at + r, one((FIRE[4], FIRE[3], VIOLET[3], NOVA[3])[(i + q) % 4]), glow=True, turn=(45, 0, 45) if q % 2 else None)
 
 # ================================================================ motion
 TOP = np.array(C, float)
@@ -384,7 +393,7 @@ ease = lambda x: (lambda q: q * q * (3 - 2 * q))(max(0, min(1, x)))
 
 
 def fly(c, bone, f):
-    """Bake a bone that hangs on `root`: f(t) -> (point of its pivot, rotation matrix or None, uniform size)."""
+    """Bake a bone at the top or in a folder that stands still: f(t) -> (point of its pivot, rotation matrix or None, uniform size)."""
     o, near, P, R, S = np.array(M.bones[bone]["origin"], float), np.zeros(3), [], [], []
     for t in c.times:
         p, r, s = f(t)
@@ -400,29 +409,29 @@ axis_turn = lambda n, deg: matrix((deg * (n == 0), deg * (n == 1), deg * (n == 2
 k = Clip(M, "kill", KILL)
 
 # the hole: a bead in front of the chest, up over the head, open
-k.pos("hole", (0, (0, 21 - HY, -7)), (.5, (0, 22 - HY, -7)), (.95, (0, 0, 0)), (KILL, (0, 0, 0)))
-k.put("hole", "rotation", k._grid(lambda t: (0, drift_yaw(t), 0)))
-SWALLOW = {"clod_4": 1.9, "clod_2": 2.05, "clod_3": 2.2, "clod_1": 2.3, "helmet": 2.42, "sword": 2.55, "victim": GONE}
+k.pos("black_hole", (0, (0, 21 - HY, -7)), (.5, (0, 22 - HY, -7)), (.95, (0, 0, 0)), (KILL, (0, 0, 0)))
+k.put("black_hole", "rotation", k._grid(lambda t: (0, drift_yaw(t), 0)))
+SWALLOW = {"dirt4": 1.9, "dirt2": 2.05, "dirt3": 2.2, "dirt": 2.3, "helmet": 2.42, "sword": 2.55, "victim": GONE}
 k.scale("core", (0, 0), (.05, 0), (.2, .3, "back"), (.3, .2), (.5, .24), (.7, .3), (.88, .3), (.95, .14, "in"), (OPEN + .1, 1.2, "out"), (OPEN + .25, .95), (OPEN + .4, 1),
         (GONE, 1), (GONE + .1, 1.22, "out"), (GONE + .22, 1.12), (SHUT - .05, .1, "in"), (SHUT, 0, "linear"), (KILL, 0))
 gulp = lambda amp: lambda t: [1 + amp * sum(max(0, 1 - abs(t - a - .05) / .1) for a in list(SWALLOW.values())[:-1])] * 3
 k.put("core", "scale", k._grid(gulp(.09)))
-k.scale("wake", (0, 0), (1.35, 0), (1.65, 1, "out"), (2.5, 1), (2.65, 0, "in"), (KILL, 0))
-k.scale("halo", (0, 0), (.15, 0), (.25, .22), (.88, .3), (.95, .1, "in"), (OPEN + .1, 1.3, "out"), (OPEN + .25, .96), (OPEN + .4, 1), (GONE, 1), (GONE + .1, 1.4, "out"),
+k.scale("comet_tail", (0, 0), (1.35, 0), (1.65, 1, "out"), (2.5, 1), (2.65, 0, "in"), (KILL, 0))
+k.scale("glow", (0, 0), (.15, 0), (.25, .22), (.88, .3), (.95, .1, "in"), (OPEN + .1, 1.3, "out"), (OPEN + .25, .96), (OPEN + .4, 1), (GONE, 1), (GONE + .1, 1.4, "out"),
         (GONE + .25, 1.12), (SHUT - .05, 0, "in"), (KILL, 0))
-k.put("halo", "scale", k._grid(gulp(.2)))
-k.rot("halo", (0, (0, 0, 0)), (KILL, (200, 300, 0), "linear"))
+k.put("glow", "scale", k._grid(gulp(.2)))
+k.rot("glow", (0, (0, 0, 0)), (KILL, (200, 300, 0), "linear"))
 for i, (name, turns) in enumerate((("inner", 2.9), ("mid", 1.75), ("outer", 1.05))):
     a, b = OPEN + .05 * i, SHUT - .3 + .1 * (2 - i)
     mini = [(.15, 0), (.3, .44, "back"), (.5, .38), (.75, .36), (.85, .42), (.95, 0, "in")] if i == 0 else []        # a small whirl round the bead
-    k.scale(f"ring_{name}", (0, 0), *mini, (max(a - .05, .96), 0), (a + .15, 1.07, "out"), (a + .3, .97), (a + .4, 1), (b - .2, 1), (b - .1, 1.07), (b + .07, 0, "in"), (KILL, 0))
+    k.scale(f"{name}_ring", (0, 0), *mini, (max(a - .05, .96), 0), (a + .15, 1.07, "out"), (a + .3, .97), (a + .4, 1), (b - .2, 1), (b - .1, 1.07), (b + .07, 0, "in"), (KILL, 0))
     # the rings swing into their places, waver, and spin faster and faster as they are drawn in
-    k.rot(f"tilt_{name}", (0, ((-62, 0, -9), (-55, 0, 30), (45, 0, 60))[i]), (.55, ((-62, 0, -9), (-55, 0, 30), (45, 0, 60))[i]), (a - .05, ((50, 0, -40), (-55, 0, 30), (45, 0, 60))[i]), (a + .3, (0, 0, 0), "back"),
+    k.rot(f"{name}_ring_tilt", (0, ((-62, 0, -9), (-55, 0, 30), (45, 0, 60))[i]), (.55, ((-62, 0, -9), (-55, 0, 30), (45, 0, 60))[i]), (a - .05, ((50, 0, -40), (-55, 0, 30), (45, 0, 60))[i]), (a + .3, (0, 0, 0), "back"),
           (1.8, (3, 0, -3)), (2.4, (-3, 0, 2)), (SHUT, (0, 0, 0)))
-    k.rot(f"ring_{name}", (0, (0, -360, 0)), (a - .05, (0, 0, 0), "linear"), (a + .35, (0, 200 - 40 * i, 0), "out"), (GONE - .2, (0, 200 - 40 * i + 360 * turns * .85, 0), "linear"),
+    k.rot(f"{name}_ring", (0, (0, -360, 0)), (a - .05, (0, 0, 0), "linear"), (a + .35, (0, 200 - 40 * i, 0), "out"), (GONE - .2, (0, 200 - 40 * i + 360 * turns * .85, 0), "linear"),
           (SHUT + .1, (0, 200 - 40 * i + 360 * turns * 1.5, 0), "in"))
-k.scale("well", (0, 0), (.25, 0), (.6, .45), (.95, .4), (OPEN + .2, 1.1, "out"), (OPEN + .4, 1), (GONE, .95), (SHUT, 0, "in"), (KILL, 0))
-k.rot("well", (0, (0, 0, 0)), (OPEN, (0, 120, 0)), (SHUT, (0, 620, 0), "linear"))
+k.scale("ground_swirl", (0, 0), (.25, 0), (.6, .45), (.95, .4), (OPEN + .2, 1.1, "out"), (OPEN + .4, 1), (GONE, .95), (SHUT, 0, "in"), (KILL, 0))
+k.rot("ground_swirl", (0, (0, 0, 0)), (OPEN, (0, 120, 0)), (SHUT, (0, 620, 0), "linear"))
 
 # the victim: lifted by the chest, swung round once under the disc, then up into the hole from below. That space is empty, so everybody sees it
 way = num((OPEN, 45), (1.35, 62), (1.65, 120), (1.95, 215), (2.2, 315), (2.4, 425), (GONE, 700))
@@ -442,7 +451,7 @@ def wake_at(t):
     return centre(t) * (0, 1, 0), axis_turn(1, way(t)), max(8 if t > 2 else 0, dist(t)) / 20      # at the end a tight whirl round him
 
 
-fly(k, "wake", wake_at)
+fly(k, "comet_tail", wake_at)
 HIP = 12
 fly(k, "victim", lambda t: (centre(t) - np.array((0, HIP * size(t), 0)), matrix((0, yaw(t), 0)), size(t)))
 near, tilt = np.zeros(3), []
@@ -454,20 +463,20 @@ for t in k.times:                                             # his head leads: 
     Y = matrix((0, yaw(t), 0))
     near = euler(Y.T @ between((0, 1, 0), lead) @ Y, near)
     tilt.append(near)
-k.put("v_body", "rotation", np.array(tilt))
-k.rot("v_body", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.15, (-13, 0, 0), "out"), (.5, (14, 0, 2)), (.95, (24, 0, 0)), (OPEN + .1, (-6, 0, 0), "out"), (1.4, (8, 0, 0)), (1.85, (-8, 0, 4)), (2.3, (0, 0, 0)))
-k.scale("v_body", (0, 1), (2.4, 1), (2.5, (.9, 1.25, .9)), (2.6, (.68, 1.8, .68)), (GONE, (.5, 2.4, .5)))
-k.rot("v_chest", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.15, (-15, 0, 0), "out"), (.55, (18, 0, 0)), (.95, (26, 0, 0)), (OPEN + .1, (-14, 0, 0), "out"), (1.4, (14, 0, 0)), (1.85, (-16, 0, 6)), (2.3, (0, 0, 0)))
-k.rot("v_head", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.17, (-26, 0, 0), "out"), (.5, (-16, 0, 0)), (.95, (30, 0, 0)), (OPEN + .1, (10, 14, 0), "out"), (1.4, (24, -10, 0)), (1.85, (-18, 12, 0)), (2.3, (0, 0, 0)))
+k.put("victim_body", "rotation", np.array(tilt))
+k.rot("victim_body", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.15, (-13, 0, 0), "out"), (.5, (14, 0, 2)), (.95, (24, 0, 0)), (OPEN + .1, (-6, 0, 0), "out"), (1.4, (8, 0, 0)), (1.85, (-8, 0, 4)), (2.3, (0, 0, 0)))
+k.scale("victim_body", (0, 1), (2.4, 1), (2.5, (.9, 1.25, .9)), (2.6, (.68, 1.8, .68)), (GONE, (.5, 2.4, .5)))
+k.rot("victim_chest", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.15, (-15, 0, 0), "out"), (.55, (18, 0, 0)), (.95, (26, 0, 0)), (OPEN + .1, (-14, 0, 0), "out"), (1.4, (14, 0, 0)), (1.85, (-16, 0, 6)), (2.3, (0, 0, 0)))
+k.rot("victim_head", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.17, (-26, 0, 0), "out"), (.5, (-16, 0, 0)), (.95, (30, 0, 0)), (OPEN + .1, (10, 14, 0), "out"), (1.4, (24, -10, 0)), (1.85, (-18, 12, 0)), (2.3, (0, 0, 0)))
 for side, s in (("right", 1), ("left", -1)):
     late = .04 * (s < 0)
-    k.rot(f"v_{side}_arm", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.18, (38, 0, 26 * s), "out"), (.55 + late, (-38, 0, 24 * s)), (.95, (-58, 0, 34 * s)),
+    k.rot(f"victim_{side}_arm", (0, (0, 0, 0)), (.05, (0, 0, 0)), (.18, (38, 0, 26 * s), "out"), (.55 + late, (-38, 0, 24 * s)), (.95, (-58, 0, 34 * s)),
           (OPEN + .12 + late, (40, 0, 70 * s), "out"), (1.4 + late, (110, 0, 24 * s)), (1.85 + late, (118 + 20 * s, 0, 52 * s)), (2.3, (180, 0, 0)))
-    k.rot(f"v_{side}_forearm", (0, (0, 0, 0)), (.24, (40, 0, 0)), (.6 + late, (10, 0, 0)), (.95, (-6 + 12, 0, 0)), (OPEN + .12, (35, 0, 0)), (1.5, (20, 0, 0)), (1.85, (38 - 16 * s, 0, 0)), (2.3, (0, 0, 0)))
-    k.rot(f"v_{side}_leg", (0, (0, 0, 0)), (.35, (0, 0, 0)), (.6 + late, (-14 - 8 * s, 0, 3 * s)), (.95, (-28 - 10 * s, 0, 6 * s)), (OPEN + .12 + late, (16 + 14 * s, 0, 12 * s), "out"),
+    k.rot(f"victim_{side}_forearm", (0, (0, 0, 0)), (.24, (40, 0, 0)), (.6 + late, (10, 0, 0)), (.95, (-6 + 12, 0, 0)), (OPEN + .12, (35, 0, 0)), (1.5, (20, 0, 0)), (1.85, (38 - 16 * s, 0, 0)), (2.3, (0, 0, 0)))
+    k.rot(f"victim_{side}_leg", (0, (0, 0, 0)), (.35, (0, 0, 0)), (.6 + late, (-14 - 8 * s, 0, 3 * s)), (.95, (-28 - 10 * s, 0, 6 * s)), (OPEN + .12 + late, (16 + 14 * s, 0, 12 * s), "out"),
           (1.4 + late, (-16 - 10 * s, 0, 5 * s)), (1.85 + late, (4 + 30 * s, 0, 12 * s)), (2.3, (0, 0, 0)))
-    k.rot(f"v_{side}_shin", (0, (0, 0, 0)), (.35, (0, 0, 0)), (.65 + late, (-18, 0, 0)), (.95, (-30, 0, 0)), (OPEN + .15 + late, (-50 + 20 * s, 0, 0)), (1.45, (-24, 0, 0)), (1.85, (-34 + 14 * s, 0, 0)), (2.3, (0, 0, 0)))
-k.rot("v_scarf", (0, (0, 0, 0)), (.2, (-10, 0, 0)), (.6, (-46, 0, 0)), (.95, (-60, 0, 10)), (OPEN + .15, (-100, 0, 0)), (1.45, (-40, 0, 12)), (1.85, (-54, 0, -10)), (2.3, (0, 0, 0)))
+    k.rot(f"victim_{side}_shin", (0, (0, 0, 0)), (.35, (0, 0, 0)), (.65 + late, (-18, 0, 0)), (.95, (-30, 0, 0)), (OPEN + .15 + late, (-50 + 20 * s, 0, 0)), (1.45, (-24, 0, 0)), (1.85, (-34 + 14 * s, 0, 0)), (2.3, (0, 0, 0)))
+k.rot("victim_scarf", (0, (0, 0, 0)), (.2, (-10, 0, 0)), (.6, (-46, 0, 0)), (.95, (-60, 0, 10)), (OPEN + .15, (-100, 0, 0)), (1.45, (-40, 0, 12)), (1.85, (-54, 0, -10)), (2.3, (0, 0, 0)))
 
 
 def infall(start, t0, t1, turns, wide, spin_, big=1.0, pop=.12, spill=None, lie=np.eye(3)):
@@ -493,33 +502,33 @@ def infall(start, t0, t1, turns, wide, spin_, big=1.0, pop=.12, spill=None, lie=
 
 
 for i, (at, big) in enumerate(CLODS):
-    name = f"clod_{i + 1}"
+    name = nth("dirt", i)
     fly(k, name, infall((at[0], 4.9 * big, at[2]), .8 + .07 * i, SWALLOW[name], 1.25 + .15 * i, (22, 25, 20, 26)[i], ((200, 300, 90), (-260, 200, 60), (180, -320, 0), (300, 90, 200))[i], big))
 fly(k, "helmet", infall((8, 4, 17), .7, SWALLOW["helmet"], 1.15, 22, (-420, 300, 160), .85, spill=((2, 22, -3), .1, .5), lie=matrix((0, -35, 0))))
 fly(k, "sword", infall((-15, 1.1, -2), .65, SWALLOW["sword"], 1.6, 25, (260, 200, -620), spill=((-3, 20, -3), .1, .45), lie=matrix((90, 130, 0))))
 
 # the burst: star, two jets, a wave, one spark that falls
-k.pos("star", (0, (0, 21 - HY, -7)), (1, (0, 21 - HY, -7)), (1.05, (0, 0, 0)), (KILL, (0, 0, 0)))                          # the flash of the bead, later the burst
-k.scale("star", (0, 0), (.05, .12, "linear"), (.1, .6, "linear"), (.15, .46), (.3, 0, "in"), (BURST - .05, 0), (BURST, .55, "linear"), (BURST + .05, 1.12, "linear"), (BURST + .15, 1), (BURST + .3, .92), (BURST + .55, 0, "in"), (KILL, 0))
-k.rot("star", (0, (0, 0, 0)), (BURST, (0, 0, 0)), (BURST + .5, (0, 50, 0), "out"))
-k.scale("jet", (0, 0), (BURST - .05, 0), (BURST, (1.5, .3, 1.5), "linear"), (BURST + .1, (1.15, 1, 1.15), "linear"), (BURST + .35, (.75, 1.02, .75)), (BURST + .6, (0, 1.05, 0), "in"), (KILL, 0))
-k.scale("wave", (0, 0), (BURST, 0), (BURST + .05, .3, "linear"), (BURST + .3, 1.05, "out"), (BURST + .4, 1.1), (BURST + .6, 0, "in"), (KILL, 0))      # falls back into one spark
-k.rot("wave", (0, (0, 0, 0)), (BURST, (0, 0, 0)), (BURST + .5, (0, 40, 0)))
-k.scale("ping", (0, 0), (OPEN + .05, 0), (OPEN + .1, .5, "linear"), (OPEN + .3, 1.9, "out"), (OPEN + .35, 1.95), (OPEN + .5, 0, "in"), (BURST + .05, 0), (BURST + .1, .5, "linear"), (BURST + .3, 1.7, "out"), (BURST + .4, 1.8), (BURST + .6, 0, "in"),
+k.pos("flash", (0, (0, 21 - HY, -7)), (1, (0, 21 - HY, -7)), (1.05, (0, 0, 0)), (KILL, (0, 0, 0)))                          # the flash of the bead, later the burst
+k.scale("flash", (0, 0), (.05, .12, "linear"), (.1, .6, "linear"), (.15, .46), (.3, 0, "in"), (BURST - .05, 0), (BURST, .55, "linear"), (BURST + .05, 1.12, "linear"), (BURST + .15, 1), (BURST + .3, .92), (BURST + .55, 0, "in"), (KILL, 0))
+k.rot("flash", (0, (0, 0, 0)), (BURST, (0, 0, 0)), (BURST + .5, (0, 50, 0), "out"))
+k.scale("beam", (0, 0), (BURST - .05, 0), (BURST, (1.5, .3, 1.5), "linear"), (BURST + .1, (1.15, 1, 1.15), "linear"), (BURST + .35, (.75, 1.02, .75)), (BURST + .6, (0, 1.05, 0), "in"), (KILL, 0))
+k.scale("shockwave", (0, 0), (BURST, 0), (BURST + .05, .3, "linear"), (BURST + .3, 1.05, "out"), (BURST + .4, 1.1), (BURST + .6, 0, "in"), (KILL, 0))      # falls back into one spark
+k.rot("shockwave", (0, (0, 0, 0)), (BURST, (0, 0, 0)), (BURST + .5, (0, 40, 0)))
+k.scale("ground_ring", (0, 0), (OPEN + .05, 0), (OPEN + .1, .5, "linear"), (OPEN + .3, 1.9, "out"), (OPEN + .35, 1.95), (OPEN + .5, 0, "in"), (BURST + .05, 0), (BURST + .1, .5, "linear"), (BURST + .3, 1.7, "out"), (BURST + .4, 1.8), (BURST + .6, 0, "in"),
         (LAND - .05, 0), (LAND, .2, "linear"), (LAND + .2, .75, "out"), (LAND + .35, 0, "in"), (KILL, 0))
 fall = curve([(0, C), (BURST + .45, C), (BURST + .55, (1, HY + 1, -2)), (LAND, (4, 3.6, -9), "in"), (KILL, (4, 3.6, -9))])
 glint = num((0, 0), (BURST + .4, 0), (BURST + .55, 1.7), (LAND - .05, 1.15), (LAND, 1.5), (LAND + .1, .9), (LAND + .3, 0), (KILL, 0))
 fly(k, "spark", lambda t: (fall(t), None, glint(t)))
-foot = matrix(M.bones["jet"]["rotation"]) @ (0, -1.0, 0)
+foot = matrix(M.bones["beam"]["rotation"]) @ (0, -1.0, 0)
 foot = foot * (HY / -foot[1]) * (1, 0, 1)
-k.put("ping", "position", k._grid(lambda t: (4, 0, -9) if t > 3.9 else (0, 0, 0) if t < 2 else tuple(foot)))          # under the opening, the jet, the spark
+k.put("ground_ring", "position", k._grid(lambda t: (4, 0, -9) if t > 3.9 else (0, 0, 0) if t < 2 else tuple(foot)))          # under the opening, the jet, the spark
 
 # motes for the website: breathed in by the bead, carried round, thrown out
 for i in range(WEB):
-    a0, r0, y0 = 137.5 * i, 13 + 9 * h("r", i), 6 + 30 * h("y", i)
-    s0, e0, s1 = .1 + .03 * i, .5 + .03 * i, 1.1 + .04 * i
+    a0, r0, y0 = 90 * i, 13 + 9 * h("r", i), 6 + 30 * h("y", i)
+    s0, e0, s1 = .1 + .09 * i, .5 + .09 * i, 1.1 + .12 * i
     out_ = unit((h("ox", i) - .5, h("oy", i) - .35, h("oz", i) - .5)) * (22 + 12 * h("ol", i))
-    bead = lambda t: TOP + k.ch[("hole", "position")][round(t * 20)]
+    bead = lambda t: TOP + k.ch[("black_hole", "position")][round(t * 20)]
     def mote(t, a0=a0, r0=r0, y0=y0, s0=s0, e0=e0, s1=s1, out_=out_, i=i):
         if t < e0:
             x = max(0, (t - s0) / (e0 - s0))
@@ -533,31 +542,31 @@ for i in range(WEB):
             return (px, HY + plane_y(px, pz, t) + 3 * math.sin(i) * (1 - x), pz), None, min(1, 6 * x) * (0 < x < 1)
         x = (t - BURST) / (.55 + .3 * h("life", i))
         return TOP + out_ * (1 - (1 - min(1, x)) ** 2.5) + np.array((0, -9 * x * x, 0)), None, 1.2 * max(0, 1 - x)
-    fly(k, f"web_{i:02d}", mote)
-k.done()
+    fly(k, nth("sparks", i), mote)
+k.done(trim=True)
 
 # ---------------------------------------------------------------- idle: the open hole, the victim hanging below, his things in orbit
 d = Clip(M, "idle", IDLE, loop=True)
 for name, turns in (("inner", 3), ("mid", 2), ("outer", 1)):
-    d.spin(f"ring_{name}", turns)
-    d.sway(f"tilt_{name}", rot=(2, 0, 2), phase={"inner": 0, "mid": .15, "outer": .35}[name])
-d.sway("hole", pos=(0, .8, 0), cycles=2)
+    d.spin(f"{name}_ring", turns)
+    d.sway(f"{name}_ring_tilt", rot=(2, 0, 2), phase={"inner": 0, "mid": .15, "outer": .35}[name])
+d.sway("black_hole", pos=(0, .8, 0), cycles=2)
 d.put("core", "scale", d._grid(lambda t: [1 + .025 * math.sin(math.tau * t)] * 3))
-d.put("halo", "scale", d._grid(lambda t: [1 + .05 * math.sin(math.tau * t - .8)] * 3))
-d.spin("halo", 1)
-d.spin("well", 1)
-d.hide("wake", "star", "jet", "wave", "ping", "spark")
+d.put("glow", "scale", d._grid(lambda t: [1 + .05 * math.sin(math.tau * t - .8)] * 3))
+d.spin("glow", 1)
+d.spin("ground_swirl", 1)
+d.hide("comet_tail", "burst", "ground_ring")
 d.pos("victim", (0, (0, 2, 0)), (2, (0, 4, 0)), (4, (0, 2, 0)))
 d.sway("victim", rot=(0, 10, 0))
-d.rot("v_body", (0, (16, 0, 3))); d.rot("v_chest", (0, (20, 0, 0))); d.rot("v_head", (0, (30, -8, 0)))
-d.sway("v_chest", rot=(4, 0, 0), phase=.1); d.sway("v_head", rot=(4, 0, 2), phase=.2)
+d.rot("victim_body", (0, (16, 0, 3))); d.rot("victim_chest", (0, (20, 0, 0))); d.rot("victim_head", (0, (30, -8, 0)))
+d.sway("victim_chest", rot=(4, 0, 0), phase=.1); d.sway("victim_head", rot=(4, 0, 2), phase=.2)
 for side, s in (("right", 1), ("left", -1)):
-    d.rot(f"v_{side}_arm", (0, (-34 - 6 * s, 0, 34 * s))); d.sway(f"v_{side}_arm", rot=(8, 0, 5 * s), phase=.25)
-    d.rot(f"v_{side}_forearm", (0, (12, 0, 0))); d.sway(f"v_{side}_forearm", rot=(7, 0, 0), phase=.35)
-    d.rot(f"v_{side}_leg", (0, (-18 - 12 * s, 0, 5 * s))); d.sway(f"v_{side}_leg", rot=(5, 0, 0), phase=.3)
-    d.rot(f"v_{side}_shin", (0, (-26, 0, 0))); d.sway(f"v_{side}_shin", rot=(7, 0, 0), phase=.42)
-d.rot("v_scarf", (0, (-48, 0, 8))); d.sway("v_scarf", rot=(10, 0, 4), phase=.4)
-for j, (name, a0, r, low, big) in enumerate((("clod_1", 20, 24, 16, 1), ("clod_2", 150, 27, 10, .85), ("clod_3", 250, 21, 20, .75), ("clod_4", 320, 26, 7, .6), ("helmet", 85, 23, 9, .85), ("sword", 205, 25, 14, 1))):
+    d.rot(f"victim_{side}_arm", (0, (-34 - 6 * s, 0, 34 * s))); d.sway(f"victim_{side}_arm", rot=(8, 0, 5 * s), phase=.25)
+    d.rot(f"victim_{side}_forearm", (0, (12, 0, 0))); d.sway(f"victim_{side}_forearm", rot=(7, 0, 0), phase=.35)
+    d.rot(f"victim_{side}_leg", (0, (-18 - 12 * s, 0, 5 * s))); d.sway(f"victim_{side}_leg", rot=(5, 0, 0), phase=.3)
+    d.rot(f"victim_{side}_shin", (0, (-26, 0, 0))); d.sway(f"victim_{side}_shin", rot=(7, 0, 0), phase=.42)
+d.rot("victim_scarf", (0, (-48, 0, 8))); d.sway("victim_scarf", rot=(10, 0, 4), phase=.4)
+for j, (name, a0, r, low, big) in enumerate((("dirt", 20, 24, 16, 1), ("dirt2", 150, 27, 10, .85), ("dirt3", 250, 21, 20, .75), ("dirt4", 320, 26, 7, .6), ("helmet", 85, 23, 9, .85), ("sword", 205, 25, 14, 1))):
     def orbit(t, j=j, a0=a0, r=r, low=low, big=big):
         a = math.radians(a0 + 360 * t / IDLE)
         x, z = r * math.cos(a), -r * math.sin(a)
@@ -568,9 +577,11 @@ for j, (name, a0, r, low, big) in enumerate((("clod_1", 20, 24, 16, 1), ("clod_2
 for i in range(WEB):
     def drift(t, i=i):
         x = (t / IDLE + i / WEB) % 1
-        a, r = math.radians(137.5 * i + 540 * x), 27 - 21 * x
+        a, r = math.radians(90 * i + 540 * x), 27 - 21 * x
         px, pz = r * math.cos(a), -r * math.sin(a)
         return (px, HY + plane_y(px, pz) - 26 * (1 - x) ** 2.5, pz), None, 1.1 * math.sin(math.pi * x)
-    fly(d, f"web_{i:02d}", drift)
+    fly(d, nth("sparks", i), drift)
 d.done()
+fit_victim(M)
+M.hitbox(8, 8)                                                # small: nobody is meant to hit the hole, but ModelEngine asks for one
 M.save(str(OUT))

@@ -41,7 +41,8 @@ public final class BossReader {
         return new BossSpec(id, words(json, "name", id), words(json, "title", ""), positive(json, "scale", 1),
                 box.get(0).getAsDouble(), box.get(1).getAsDouble(), positive(json, "health", 300), speed,
                 positive(json, "walk_speed", naturalSpeed(speed)), color(text(json, "bar", "#D9422B")),
-                number(json, "phase2_at", 0), skills);
+                new SecondForm(number(json, "phase2_at", 0),
+                text(json, "phase2_clip", "phase2"), text(json, "phase2_clips", "rage"), texts(json, "phase2_show"), texts(json, "phase2_hide")), skills);
     }
 
     /** Blocks per second of a vanilla mob with this speed attribute on normal ground. */
@@ -65,8 +66,15 @@ public final class BossReader {
         if (!hits.isEmpty() && hits.getLast().at() > length) {
             throw new IllegalArgumentException(id + ": a hit at " + hits.getLast().at() + " s is later than the end of the clip");
         }
-        return new SkillSpec(id, words(json, "name", id), text(json, "clip", id), length, number(json, "cooldown", 6),
-                range.get(0).getAsDouble(), range.get(1).getAsDouble(), (int) number(json, "phase", 1), hits);
+        return new SkillSpec(id, text(json, "was", ""), words(json, "name", id), text(json, "clip", id), length, number(json, "cooldown", 6),
+                range.get(0).getAsDouble(), range.get(1).getAsDouble(), (int) number(json, "phase", 1), charge(json.get("charge")), hits);
+    }
+
+    private static Charge charge(JsonElement value) {
+        if (value == null) {
+            return null;
+        }
+        return new Charge(text(value.getAsJsonObject(), "from", null), text(value.getAsJsonObject(), "particle", null));
     }
 
     private static HitSpec hit(JsonObject json) {
@@ -116,6 +124,10 @@ public final class BossReader {
             throw new IllegalArgumentException("\"" + key + "\" is missing");
         }
         return fallback;
+    }
+
+    private static List<String> texts(JsonObject json, String key) {
+        return json.has(key) ? array(json, key).asList().stream().map(JsonElement::getAsString).toList() : List.of();
     }
 
     private static double number(JsonObject json, String key, double fallback) {

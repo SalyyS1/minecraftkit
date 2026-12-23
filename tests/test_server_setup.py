@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+import shutil
 import signal
 import socket
 import struct
@@ -25,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import server_setup as s  # noqa: E402
 
-DATA = s.table()
+DATA = s.table()                                                        # that of a new server
+OLD = s.table("1.21.11")
 
 
 def plan(*argv: str) -> dict:
@@ -122,6 +124,258 @@ class Wish(unittest.TestCase):
         self.assertIn("miễn phí", text)
 
 
+class Versions(unittest.TestCase):
+    def test_a_new_server_is_26_3_and_the_words_can_say_otherwise(self):
+        self.assertEqual(plan("survival for 20 players")["minecraft"], "26.3")
+        self.assertEqual(plan("sv sinh tồn bản mới nhất")["minecraft"], "26.3")
+        self.assertNotIn("minecraft", plan("mở sv sinh tồn 1.21.11"), "a plan for 1.21.11 looks as it always did")
+        self.assertNotIn("minecraft", plan("survival", "--minecraft", "1.21.11"))
+        trial = plan("survival 26.4.1")
+        self.assertEqual(trial["minecraft"], "26.4.1")
+        self.assertTrue(any("for trying only" in n for n in trial["notes"]))
+        self.assertTrue(any("CoreProtect" in n and "left out" in n for n in trial["notes"]), "a plugin without a file for it is named")
+        self.assertNotIn("coreprotect", trial["plugins"])
+
+    def test_players_with_another_game(self):
+        older = plan("sinh tồn cho 10 người, client 1.20.1")
+        self.assertEqual(older["minecraft"], "26.3")
+        self.assertIn("viabackwards", older["plugins"])
+        self.assertEqual(run("plan", "survival", "--minecraft", "abc")[0], 2)
+
+    def test_one_file_per_version(self):
+        raw = s.raw_table()
+        self.assertEqual(list(raw["versions"]), ["26.3", "1.21.11", "26.4.1"])
+        for ident, p in raw["plugins"].items():
+            versions = [v for f in p["files"] for v in f["for"]]
+            self.assertEqual(len(versions), len(set(versions)), ident)
+            self.assertLessEqual(set(versions), set(raw["versions"]), ident)
+            for f in p["files"]:
+                self.assertRegex(f["day"], r"^20\d\d-\d\d-\d\d$", ident)
+        for ident in ("worldguard", "griefprevention", "chunky", "viaversion"):
+            self.assertNotEqual(OLD["plugins"][ident]["hash"], DATA["plugins"][ident]["hash"], ident)
+        self.assertNotEqual(OLD["paper"]["file"], DATA["paper"]["file"])
+
+    def test_every_kind_can_be_made_for_26_3(self):
+        for kind in DATA["kinds"]:
+            p = plan("--kind", kind)
+            self.assertFalse([n for n in p["notes"] if "left out" in n], kind)
+
+    def test_what_1_21_11_gets_is_what_it_always_got(self):
+        """Checksums of everything the tool wrote for 1.21.11 before it knew other versions."""
+        want = json.loads((ROOT / "tests" / "fixtures" / "server_setup_1_21_11.json").read_text(encoding="utf-8"))
+        for key, sums in want.items():
+            kind, language = key.split()
+            p = plan("--kind", kind, "--language", language, "--minecraft", "1.21.11", "--name", "Làng: 'Trăng' \"x\"", "--owner", "Boss")
+            texts = {**s.own_files(p), **s.start_scripts(p, 25), "server.properties": repr(s.server_properties(p)), "paper": repr(s.paper_settings(p)), "settings": repr(s.settings(p)), "plugins": repr(p["plugins"])}
+            self.assertEqual({n: hashlib.sha256(x.encode()).hexdigest()[:16] for n, x in texts.items()}, sums, key)
+
+    def test_the_door_of_26_3_is_open_only_when_meant(self):
+        self.assertIs(s.server_properties(plan("survival for 20"))["white-list"][0], False)
+        self.assertIs(s.server_properties(plan("--kind", "smp"))["white-list"][0], True)
+        self.assertNotIn("white-list", s.server_properties(plan("survival", "--minecraft", "1.21.11")))
+
+    def test_hidden_ores_fit_the_computer(self):
+        mode = lambda *a: s.paper_settings(plan("survival for 20", *a))["anticheat/anti-xray/engine-mode"][0]      # noqa: E731
+        self.assertEqual((mode(), mode("--memory", "16"), mode("--memory", "16", "--minecraft", "1.21.11")), (1, 2, 1))
+
+    def test_flags_and_java(self):
+        new, old = (s.start_scripts(plan("survival", "--minecraft", v), 25)["start.sh"] for v in ("26.3", "1.21.11"))
+        self.assertIn("UseCompactObjectHeaders", new)
+        self.assertNotIn("UseCompactObjectHeaders", old)
+
+    def test_a_folder_says_which_table_it_needs(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(s.table_of(Path(t))["minecraft"], "1.21.11")
+            s.write(Path(t) / s.MARK, json.dumps({"plan": {"minecraft": "26.3"}}))
+            self.assertEqual(s.table_of(Path(t))["minecraft"], "26.3")
+            s.write(Path(t) / "version_history.json", json.dumps({"currentVersion": "1.20.4-497 (MC: 1.20.4)"}))
+            foreign = s.table_of(Path(t))
+            self.assertEqual((foreign["minecraft"], foreign["state"]), ("1.20.4", "foreign"))
+
+
+class WhoComesIn(unittest.TestCase):
+    def test_friends_get_a_list_and_strangers_an_open_door(self):
+        for words, closed in {"oneblock cho 15 đứa bạn": True, "sv one block cho 15 dua ban choi bang dt": True, "skyblock for me and my friends": True, "survival for 20 players": False,
+                              "public skyblock, friends and strangers": False, "skyblock, not only for friends": False, "sv oneblock còn bán rank": False}.items():
+            p = plan(words)
+            props = s.server_properties(p)
+            self.assertIs(props["white-list"][0], closed, words)
+            self.assertEqual("enforce-whitelist" in props, closed, words)
+            said = " ".join(p["notes"])
+            self.assertIn("whitelist add", said, words)
+            self.assertRegex(said, r"Cửa đang khóa|door is closed" if closed else r"Cửa đang mở|door is open", words)
+        self.assertIn("fwhitelist add", " ".join(plan("oneblock cho đứa bạn", "--bedrock")["notes"]))
+        self.assertIs(s.server_properties(plan("oneblock for my friends", "--door", "all"))["white-list"][0], False, "the user decides")
+        self.assertIs(s.server_properties(plan("smp for 8 friends", "--door", "all"))["white-list"][0], False)
+        self.assertIs(s.server_properties(plan("survival for 20 players", "--door", "friends"))["white-list"][0], True)
+
+    def test_an_old_version_stays_as_it_was(self):
+        p = plan("oneblock cho 15 đứa bạn", "--minecraft", "1.21.11")
+        self.assertFalse(p.keys() & {"door", "islands", "team", "ask"})
+        self.assertNotIn("white-list", s.server_properties(p))
+        self.assertNotIn("aoneblock", s.settings(p))
+
+
+class KindsOfServers(unittest.TestCase):
+    """The words are read by server_kinds; this tool builds on what it says and is honest about the rest."""
+
+    def test_the_kind_decides_plugins_and_what_is_missing(self):
+        life = plan("lifesteal smp cho 30 người")
+        self.assertEqual((life["wish"], life["kind"]), ("lifesteal", "smp"))
+        self.assertNotIn("griefprevention", life["plugins"])
+        self.assertIn("lifestealz", life["plugins"])
+        self.assertTrue(any("Chưa có sẵn" in x for x in life["open"]))
+        self.assertFalse(any("cướp tim" in x for x in life["open"]), "what an installed plugin does is not missing")
+        self.assertIn("(lifesteal)", run("plan", "lifesteal smp cho 30 người")[1].splitlines()[0])
+
+    def test_unknown_and_impossible_wishes_are_not_answered_with_survival(self):
+        code, text = run("plan", "xin chào")
+        self.assertEqual(code, 2)
+        self.assertIn("--kind survival", text)
+        code, text = run("plan", "mở server pixelmon")
+        self.assertEqual(code, 2)
+        self.assertNotIn("GriefPrevention", text)
+
+    def test_first_protection_without_punishing(self):
+        p = plan("survival for 20")
+        self.assertLessEqual({"grimac", "word-guard"}, set(p["plugins"]))
+        grim = s.settings(p)["grimac"][0][2]
+        self.assertEqual(grim["Simulation/immediate-setback-threshold"][0], -1)
+        self.assertIs(grim["Reach/block-impossible-hits"][0], False)
+        self.assertNotIn("grimac", plan("smp for me and 8 friends")["plugins"], "friends need no police")
+        self.assertNotIn("grimac", plan("survival for 20", "--without", "grimac")["plugins"])
+
+
+class MorePlugins(unittest.TestCase):
+    def test_each_has_words_a_licence_and_one_job(self):
+        jobs: dict = {}
+        for ident, p in s.raw_table()["plugins"].items():
+            jobs.setdefault(p["job"], []).append(ident)
+            self.assertTrue(p["licence"] and p["why"]["vi"] and p["why"]["en"], ident)
+        self.assertEqual({job: ids for job, ids in jobs.items() if len(ids) > 1}, {}, "one plugin per job")
+        self.assertGreaterEqual(len(s.raw_table()["plugins"]), 60)
+
+    def test_rights_of_the_new_ones(self):
+        everything = plan("survival", *(x for i in ("invsee", "quickshop", "betterrtp", "lifestealz", "evenmorefish", "imageframe", "multiverse", "skinsrestorer", "smartspawner", "catamines", "maintenance") for x in ("--add", i)))
+        groups = s.rights(everything)
+        names = {g: {n for n in nodes if isinstance(n, str)} for g, nodes in groups.items()}
+        self.assertLessEqual({"quickshop.player", "betterrtp.use", "lifestealz.withdraw", "emf.shop"}, names["default"])
+        self.assertIn("grim.alerts", names["mod"])
+        self.assertIn("invseeplusplus.invsee.view", names["mod"])
+        self.assertIn("invseeplusplus.invsee.edit", names["admin"])
+        for group in ("default", "vip"):
+            self.assertFalse([n for n in names[group] if s.SHARP.match(n) or s.BROAD.match(n) or "admin" in n])
+
+    def test_the_shop_is_written_whole_in_the_layout_of_its_version(self):
+        """Half a folder, or the names of the other layout, and the plugin refuses to run at the second start."""
+        def files(minecraft):
+            return {target.split("EconomyShopGUI/")[1]: (source, values) for target, source, values in s.settings(plan("sv sinh tồn", "--minecraft", minecraft))["economyshopgui"]}
+        new, old = files("26.3"), files("1.21.11")
+        sections = [f for f in new if f.startswith("sections/")]
+        self.assertEqual(len(sections), 28)
+        for file in sections:
+            source, values = new[file]
+            self.assertEqual(source, "2-" + file)
+            self.assertEqual(new[file.replace("sections/", "shops/")][0], "261-" + file.replace("sections/", "shops/"))
+            self.assertEqual(values["enable"][0], not re.search("(?i)magic|enchant|potion|spawner|spawn_egg|music|Everything", file), file)
+        self.assertEqual(new["sections/building.yml"][1]["item/displayname"][0], "&a&lKhối xây dựng")
+        self.assertIsNone(new["shops/mobs.yml"][1]["pages/page1/items/spawner"][0], "no button that leads to a closed page")
+        self.assertEqual({v[0].split("/")[0] for f, v in old.items() if f != "config.yml"}, {"1-sections"})
+        self.assertEqual(len(old), 17)
+        with tempfile.TemporaryDirectory() as tmp:                          # None takes a setting out of the file
+            table = {"plugins": {"x": {"file": "x.jar"}}}
+            jar(Path(tmp) / "plugins" / "x.jar", None, **{"a.yml": "items:\n  one:\n    material: DIRT\n    slot: 1\n  two:\n    slot: 2\nlast: 1\n"})
+            with mock.patch.object(s, "settings", lambda plan: {"x": [("plugins/X/a.yml", "a.yml", {"items/one": (None, ""), "last": (3, "")})]}):
+                self.assertEqual(s.configure(Path(tmp), table, {}), {"plugins/X/a.yml": {"last": [3, ""]}})
+            self.assertEqual((Path(tmp) / "plugins/X/a.yml").read_text(encoding="utf-8"), "items:\n  two:\n    slot: 2\nlast: 3\n")
+
+    def test_a_line_that_a_language_file_does_not_have(self):
+        """lang-vi.yml of the shop has no "Page: 1/2", so players read it in English. The line is added, and set when a later version brings it."""
+        file, source, values = s.settings(plan("sv sinh tồn"))["economyshopgui"][1]
+        self.assertEqual((file, source), ("plugins/EconomyShopGUI/LanguageFiles/lang-vi.yml", "LanguageFiles/lang-vi.yml"))
+        self.assertIn("+current-page", values)
+        self.assertFalse(any("LanguageFiles" in f for f, _, _ in s.settings(plan("survival"))["economyshopgui"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            for shipped in ("next: Sau\n", "current-page: 'Page %page%'\nnext: Sau\n"):
+                jar(Path(tmp) / "plugins" / "x.jar", None, **{"a.yml": shipped})
+                with mock.patch.object(s, "settings", lambda plan: {"x": [("plugins/X/a.yml", "a.yml", {"+current-page": ("&7Trang: %page%", "")})]}):
+                    kept = s.configure(Path(tmp), {"plugins": {"x": {"file": "x.jar"}}}, {})
+                self.assertEqual(kept, {"plugins/X/a.yml": {"current-page": ["&7Trang: %page%", ""]}})
+                self.assertEqual(s.not_kept(Path(tmp), kept), [])
+                text = (Path(tmp) / "plugins/X/a.yml").read_text(encoding="utf-8")
+                self.assertEqual((text.count("current-page"), s.yaml_problems(text)), (1, []))
+
+    def test_everybody_may_use_the_random_place(self):
+        self.assertIn("betterrtp.world.world", s.rights(plan("lifesteal smp", "--add", "betterrtp"))["default"])
+
+    def test_settings_in_two_languages(self):
+        for language in ("en", "vi"):
+            p = plan("survival", "--language", language, *(x for i in s.raw_table()["plugins"] if i in DATA["plugins"] and i not in ("towny", "plotme") for x in ("--add", i)))
+            for ident, files in s.settings(p).items():
+                for _, _, values in files:
+                    for name, (_, why) in values.items():
+                        self.assertTrue(not why or why in s.WHY_VI, f"{ident} {name}: {why}")
+        self.assertEqual(s.settings(p)["maintenance"][0][2]["language"][0], "vi")
+        self.assertIs(s.settings(p)["betterrtp"][0][2]["Settings/Respect/GriefPrevention"][0], True)
+
+
+class Guard(unittest.TestCase):
+    def test_watch_act_and_the_list(self):
+        with tempfile.TemporaryDirectory() as t:
+            folder = Path(t)
+            default = "\n".join(s.to_yaml(s.nest({k: (True if k.startswith("Reach") else 0.1 if "immediate" in k else 5) for k in s.GRIM_WATCH}))) + "\n"
+            jar(folder / "plugins" / "grim.jar", "name: GrimAC\nversion: 2\nmain: a.Main\n", config__en_yml=default)
+            file = folder / "plugins" / "GrimAC" / "config.yml"
+            self.assertEqual(run("guard", t, "watch")[0], 0)
+            self.assertEqual(s.read_yaml(file.read_text())["Phase/setbackvl"], "-1")
+            code, text = run("guard", t, "act")
+            self.assertIn("throws nobody out", text)
+            self.assertEqual(s.read_yaml(file.read_text()), s.read_yaml(default))
+            s.write(folder / "logs" / "latest.log", "[10:00:00 INFO]: Grim » Kid failed Simulation (x12) 0.4\n[10:00:01 INFO]: Grim » Kid failed Timer (x1)\n[10:00:02 INFO]: Grim » Bob failed Timer (x1)\n")
+            (folder / "logs" / "2026-12-22-1.log.gz").write_bytes(gzip.compress(b"[10:00:00 INFO]: Grim \xc2\xbb Kid failed Simulation (x3) 0.4\n"))
+            code, text = run("guard", t)
+            self.assertRegex(text, r"Kid: 3 +\(Simulation 2x, Timer 1x\)")
+            self.assertLess(text.index("Kid"), text.index("Bob"))
+            (folder / "plugins" / "grim.jar").unlink()
+            self.assertEqual(run("guard", t)[0], 2)
+
+
+JAVA = shutil.which("java")
+WORDS = next((p for p in (ROOT / "site" / "downloads" / "WordGuard-1.0.0.jar", ROOT.parent / "wg" / "WordGuard-1.0.0.jar") if p.is_file()), None)
+
+
+@unittest.skipUnless(JAVA and WORDS and s.java_version(JAVA) >= 21, "needs Java 21 and the plugin, which lies in the repository only")
+class Words(unittest.TestCase):
+    """The filter itself, taken out of the plugin that servers get."""
+    LINES = json.loads((ROOT / "tests" / "fixtures" / "word_guard_lines.json").read_text(encoding="utf-8"))
+
+    def read(self, lines: list[str], *more: str) -> list[list[str]]:
+        with tempfile.TemporaryDirectory() as t:
+            with zipfile.ZipFile(WORDS) as z:
+                (Path(t) / "words.txt").write_bytes(z.read("words.txt"))
+            done = subprocess.run([JAVA, "-XX:TieredStopAtLevel=1", "-cp", str(WORDS), "io.github.salyys1.wordguard.Filter", str(Path(t) / "words.txt"), *more], input="\n".join(lines) + "\n", capture_output=True, encoding="utf-8")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        return [x.split("\t") for x in done.stdout.splitlines()]
+
+    def test_harmless_sentences_stay_and_bad_ones_are_found(self):
+        free = [*self.LINES["free_vi"], *(s.plain(x) for x in self.LINES["free_vi"]), *self.LINES["free_en"]]
+        bad = self.LINES["bad"]
+        out = self.read(free + bad)
+        wrong = [x for x, o in zip(free, out) if o[0] == "BAD"]
+        missed = [x for x, o in zip(bad, out[len(free):]) if o[0] == "ok"]
+        self.assertGreaterEqual(len(free), 300)
+        self.assertGreaterEqual(len(bad), 100)
+        self.assertLess(len(wrong), len(free) / 100, wrong)
+        self.assertLess(len(missed), len(bad) / 20, missed)
+
+    def test_only_the_word_is_hidden(self):
+        clean = [o[1] for o in self.read(["các bạn ơi, đ.ị.t mẹ nó", "you are a b1tch, my friend", "mua lon nước"])]
+        self.assertEqual(clean, ["các bạn ơi, ***** mẹ nó", "you are a *****, my friend", "mua lon nước"])
+
+    def test_weak_words_only_when_asked(self):
+        self.assertEqual([o[0] for o in self.read(["wtf is this"]) + self.read(["wtf is this"], "mild")], ["ok", "BAD"])
+
+
 class Table(unittest.TestCase):
     def test_every_plugin_can_be_checked(self):
         self.assertRegex(DATA["checked"], r"^\d{4}-\d\d-\d\d$")
@@ -134,20 +388,20 @@ class Table(unittest.TestCase):
             self.assertLessEqual(set(p.get("needs", [])), set(DATA["plugins"]), ident)
 
     def test_the_boss_plugins_are_there(self):
-        self.assertEqual(s.with_needs(DATA, [s.find_plugin(DATA, "BossStage")]), ["bettermodel", "bossstage"])
-        self.assertEqual(DATA["plugins"]["bettermodel"]["version"], DATA["plugins"]["bettermodel"]["pin"], "newer ones need Java 25")
+        self.assertEqual(s.with_needs(OLD, [s.find_plugin(OLD, "BossStage")]), ["bettermodel", "bossstage"])
+        self.assertEqual(OLD["plugins"]["bettermodel"]["version"], OLD["plugins"]["bettermodel"]["pin"]["1.21.11"], "newer ones need Java 25")
         for ident in ("bettermodel", "bossstage"):
-            self.assertIn("Java 21", DATA["plugins"][ident]["note"])
-        own = DATA["plugins"]["bossstage"]
+            self.assertIn("Java 21", OLD["plugins"][ident]["note"])
+        own = OLD["plugins"]["bossstage"]
         file = ROOT / "site" / "downloads" / own["file"]
         if file.is_file():                                              # only in the repository; after a new build: server_setup.py refresh
             self.assertEqual("sha256:" + hashlib.sha256(file.read_bytes()).hexdigest(), own["hash"])
-            self.assertEqual(s.newest(own, DATA["minecraft"])["size"], own["size"])
+            self.assertEqual(s.newest(s.raw_table()["plugins"]["bossstage"], "1.21.11")["size"], own["size"])
 
     def test_refresh_keeps_a_pinned_version(self):
-        version = lambda n: {"version_number": n, "version_type": "release", "files": [{"primary": True, "filename": f"a-{n}.jar", "size": 1, "url": "https://x/a", "hashes": {"sha512": "0"}}]}      # noqa: E731
+        version = lambda n: {"version_number": n, "version_type": "release", "date_published": "2026-12-01T00:00:00Z", "files": [{"primary": True, "filename": f"a-{n}.jar", "size": 1, "url": "https://x/a", "hashes": {"sha512": "0"}}]}      # noqa: E731
         with mock.patch.object(s, "ask", return_value=[version("3.0.0"), version("2.2.0")]):
-            self.assertEqual(s.newest(DATA["plugins"]["bettermodel"], "1.21.11")["version"], "2.2.0")
+            self.assertEqual(s.newest(OLD["plugins"]["bettermodel"], "1.21.11")["version"], "2.2.0")
             self.assertEqual(s.newest({"name": "A", "source": "modrinth:a"}, "1.21.11")["version"], "3.0.0")
 
     def test_kinds_have_one_plugin_per_job(self):
@@ -195,6 +449,18 @@ class Yaml(unittest.TestCase):
     def test_good_files_are_silent(self):
         good = "a: 'it''s fine' # x\nurl: http://x.y:80/z\nt: |\n  any: thing: here\n\tx\nl:\n- k: 1\n  v: 2\n- k: 3\n  v: 4\nm: {a: 1, b: 2}\nlong: \"one\n  two\"\ntime: 12:30\nplain: word\n  goes on\nfrench: Bonus\u00a0:\u00a0[number]\n"
         self.assertEqual(s.yaml_problems(good), [])
+
+    def test_lists_in_braces_over_several_lines(self):
+        """The way WorldGuard and every other program with SnakeYAML saves: the line ends where 80 letters are full."""
+        good = ("flags: {deny-message: §eChỗ này không xây hay phá được., creeper-explosion: deny,\n    fall-damage: deny, use: allow,\n    tnt: deny}\nowners: {}\ntype: global\n",
+                "a: [one, 'two: three',\n  \"four, # no: comment\", it's]      # a: b: c\nb: 1\n", "l:\n- {a: 1,\n   b: [x: 1, y]}\n- {}\n", 'j: {"a":"b: c: d", "e":[1,\n2]}\n',
+                "k: [Server] hello\nt: {time: 12:30, page: http://x.y:80/z}\n", "v: '<green>Giai đoạn\n    Khối: </green>'\nw: 1\n")
+        for text in good:
+            self.assertEqual(s.yaml_problems(text), [], text)
+        for text, line, word in (("a:\n  b: {c: d,\n    e: f\n  g: h\n", 4, "second colon"), ("a: [x,\n  y\nb\n", 1, "never closed"), ("a: {b: c,\n  d: e: f}\n", 2, "second colon"), ("a: {b: 1]\n", 1, "closed with"),
+                                 ("a: {b: 1,\n  c: 2}\nd: x: y\n", 3, "second colon"), ("a:\n  t: 'x\n  b: 2\n", 2, "never closed")):
+            found = s.yaml_problems(text)
+            self.assertTrue(found and found[0][0] == line and word in found[0][1], (text, found))
 
     def test_every_reason_exists_in_vietnamese(self):
         for kind in DATA["kinds"]:
@@ -344,10 +610,29 @@ class Check(unittest.TestCase):
         jar(self.plugins / "lp.jar", "name: LuckPerms\nversion: 5\nmain: a.Main\napi-version: 1.13\n")
 
     def look(self, java: int = 25) -> str:
-        return titles(s.check(DATA, self.folder, java))
+        return titles(s.check(self.folder, java))
 
     def test_a_good_folder_is_silent(self):
         self.assertEqual(self.look(), "")
+
+    def test_a_new_server_is_healthy_before_and_after_its_first_start(self):
+        """make for every kind, then the files that WorldGuard writes at the first start: nothing BREAKS, exit code 0. One broken line in them is found."""
+        region = "regions:\n    {name}:\n        members: {{}}\n        flags: {{deny-message: §eQuanh spawn không xây hay phá được, creeper-explosion: deny,\n            use: allow, interact: allow, enderman-grief: deny,\n            tnt: deny, pvp: deny}}\n        owners: {{}}\n        type: {kind}\n        priority: 0\n"
+        for kind in DATA["kinds"]:
+            for language in ("en", "vi"):
+                with tempfile.TemporaryDirectory() as t, mock.patch.object(s, "fetch"), mock.patch.object(s, "configure", return_value={}):
+                    folder = Path(t) / "server"
+                    self.assertEqual(run("make", str(folder), "--kind", kind, "--language", language)[0], 0)
+                    (folder / "plugins").mkdir(exist_ok=True)
+                    self.assertEqual(run("check", str(folder))[0], 0, f"{kind} after make")
+                    saved = folder / "plugins/WorldGuard/worlds/world/regions.yml"
+                    s.write(saved, region.format(name="spawn", kind="cuboid") if kind == "survival" else region.format(name="__global__", kind="global"))
+                    code, text = run("check", str(folder))
+                    self.assertEqual(code, 0, f"{kind} after start: {text}")
+                    saved.write_text(saved.read_text(encoding="utf-8").replace("pvp: deny}", "pvp: deny"), encoding="utf-8")
+                    code, text = run("check", str(folder))
+                    self.assertEqual(code, 1, kind)
+                    self.assertIn("regions.yml, line", text)
 
     def test_jars(self):
         jar(self.plugins / "chat.jar", "name: EssentialsChat\nversion: 2\nmain: a.Main\ndepend: [Essentials]\n")
@@ -394,6 +679,12 @@ class Check(unittest.TestCase):
             self.assertIn(part, text)
         jar(self.plugins / "am.jar", "name: AuthMe\nversion: 6\nmain: a.Main\n")
         self.assertNotIn("without a login plugin", self.look())
+
+    def test_files_that_paper_26_4_does_not_read(self):
+        s.write(self.folder / "spigot.yml", "settings:\n  bungeecord: false\n")
+        self.assertNotIn("not read any more", self.look())
+        s.write(self.folder / "version_history.json", json.dumps({"currentVersion": "26.4.1-83 (MC: 26.4.1)"}))
+        self.assertIn("NOTE spigot.yml: not read any more", self.look())
 
     def test_log(self):
         log = self.folder / "x.log"
@@ -454,15 +745,48 @@ class Check(unittest.TestCase):
             wait, stop, type = (lambda *_: True), (lambda *_: True), (lambda *_: None)
         s.write(self.folder / s.MARK, json.dumps({"plan": {"plugins": [], "heap_mb": 900}, "kept": {}, "first_start": True}))
         s.write(self.folder / "eula.txt", "eula=true\n")
-        for more, errors in (("", "0 errors"), ("\n[10:00:03 ERROR]: Could not pass event A to B v1", "1 errors")):
+        for more, errors in (("", "0 errors"), ("\n[10:00:03 ERROR]: Could not pass event A to B v1", "1 error,")):
             Pretend.lines = ["[10:00:00 INFO]: Done (3.1s)!", *(watchdog() + more).splitlines()]
-            with mock.patch.object(s, "Server", lambda *_: Pretend()), mock.patch.object(s, "java_version", return_value=99), mock.patch.object(s, "java_for", return_value="java"), mock.patch.object(s.time, "sleep"):
+            with mock.patch.object(s, "Server", lambda *_: Pretend()), mock.patch.object(s, "java_version", return_value=99), mock.patch.object(s, "java_for", return_value="java"), mock.patch.object(s, "free_memory", return_value=0), mock.patch.object(s.time, "sleep"):
                 code, text = run("start", str(self.folder), "--port", "1")
             self.assertEqual(code, 1)
             self.assertIn(errors, text)
             self.assertIn("BAD this computer was too busy", text)
             self.assertIn("run the same command again", text)
             self.assertNotIn("PID", text)
+
+    def test_which_plugins_never_woke_up(self):
+        log = ["[LuckPerms] Enabling LuckPerms v5.5.95", "[BentoBox] Enabling AOneBlock (1.30.0)...", "[Vault] Enabling Vault v2.21.1", "[InvSeePlusPlus] Enabling InvSeePlusPlus v0.31", "[Floodgate] was enabled in 200 ms"]
+        self.assertEqual(s.not_enabled(["LuckPerms", "BentoBox-AOneBlock", "Vault", "InvSeePlusPlus", "Floodgate", "TAB"], log), ["TAB"])
+
+    def test_a_world_that_was_made_only_half(self):
+        import world_folders
+        with tempfile.TemporaryDirectory() as tmp:
+            world = Path(tmp) / "world"
+            self.assertEqual(world_folders.heal(world), [])
+            for name in ("minecraft/overworld", "minecraft/the_nether", "minecraft/the_end", "town/spawn"):
+                (world / "dimensions" / name / "data").mkdir(parents=True)
+            land = world / "dimensions" / "town" / "spawn" / "region" / "r.0.0.mca"
+            land.parent.mkdir()
+            land.write_bytes(b"land")
+            self.assertEqual(world_folders.heal(world), ["minecraft:the_end", "minecraft:the_nether"])
+            self.assertEqual(sorted(p.name for p in (world / "dimensions/minecraft").iterdir()), ["overworld"], "empty ones are made anew by the server")
+            good = world / "dimensions" / "minecraft" / "overworld" / world_folders.GEN_FILE
+            good.parent.mkdir()
+            good.write_bytes(b"seed")
+            self.assertEqual(world_folders.heal(world), ["town:spawn"], "land is never taken away")
+            self.assertEqual((land.read_bytes(), (world / "dimensions/town/spawn" / world_folders.GEN_FILE).read_bytes()), (b"land", b"seed"))
+            (world / "dimensions/minecraft/the_nether/data").mkdir(parents=True)
+            (world / "level.dat").touch()
+            self.assertEqual(world_folders.heal(world), [], "a world that was finished is not touched")
+        said = s.read_log("[11:06:25 ERROR]: Encountered an unexpected exception\njava.lang.IllegalStateException: Unable to read or access the world gen settings file for dimension minecraft:the_nether. ./world/dimensions/minecraft/the_nether/data/minecraft/world_gen_settings.dat\n\tat io.papermc.paper.world.PaperWorldLoader.loadInitialWorld(PaperWorldLoader.java:151)\n")
+        self.assertIn("made only half", titles(said))
+
+    def test_a_plugin_that_died_while_waking_up_is_not_enabled(self):
+        log = ["[EconomyShopGUI] Enabling EconomyShopGUI v7.4.0", "Error occurred while enabling EconomyShopGUI v7.4.0 (Is it up to date?)", "[TAB] Enabling TAB v6.3.0"]
+        self.assertEqual(s.not_enabled(["EconomyShopGUI", "TAB"], log), ["EconomyShopGUI"])
+        for line, red in (("[EconomyShopGUI] [ERROR]: Không thể tạo mục", True), ("[Foo] ERROR: x", True), ("[Foo] [WARN]: x", False), ("[Foo] No errors found", False), ("[Foo] Error log is off", False)):
+            self.assertEqual(bool(s.OWN_ERROR.match(line)), red, line)
 
     def test_watchdog_report_is_one_finding(self):
         busy = s.read_log(watchdog())
@@ -499,9 +823,9 @@ class Check(unittest.TestCase):
 
 
 class Join(unittest.TestCase):
-    def answer(self, protocol: int) -> int:
+    def answer(self, protocol: int, name: str = "Paper 1.21.11") -> int:
         """A pretend server that answers the server list once per connection."""
-        body = json.dumps({"version": {"name": "Paper 1.21.11", "protocol": protocol}, "players": {"online": 1, "max": 20}}).encode()
+        body = json.dumps({"version": {"name": name, "protocol": protocol}, "players": {"online": 1, "max": 20}}).encode()
         packet = s.number(0) + s.number(len(body)) + body
         listener = socket.create_server(("127.0.0.1", 0))
         self.addCleanup(listener.close)
@@ -521,7 +845,7 @@ class Join(unittest.TestCase):
             self.assertEqual(s.address_kind(ip), kind)
 
     def test_server_answers_but_carrier_nat(self):
-        port = self.answer(s.PROTOCOL)
+        port = self.answer(s.protocol_of("1.21.11"))
         with mock.patch.object(s, "firewall", return_value=("ok", "no firewall", "")):
             code, text = run("join-help", "--port", str(port), "--router-ip", "100.70.1.2")
         self.assertEqual(code, 1)
@@ -529,13 +853,18 @@ class Join(unittest.TestCase):
         self.assertRegex(text, r"Most likely reason: .*carrier NAT")
 
     def test_other_version_whitelist_and_house_address(self):
-        port = self.answer(999)
+        port = self.answer(s.protocol_of("26.3"), "Paper 26.3")
         with tempfile.TemporaryDirectory() as t, mock.patch.object(s, "firewall", return_value=("ok", "no firewall", "")):
             (Path(t) / "server.properties").write_text(f"server-port={port}\nwhite-list=true\n")
             code, text = run("join-help", "--folder", t, "--address", f"127.0.0.1:{port}")
         self.assertIn("only nobody may join", text)
-        self.assertIn("not 1.21.11", text)
+        self.assertIn("runs 26.3, but this folder is for 1.21.11", text)
+        self.assertIn("Players need exactly Minecraft 26.3", text)
         self.assertIn("works only inside one house", text)
+
+    def test_the_version_of_a_server_comes_from_name_or_number(self):
+        for name, protocol, want in (("Paper 26.3", 777, "26.3"), ("My Network 1.8 - 26.4", 779, "26.4.1"), ("Velocity 1.7.2-26.4.1", 774, "1.21.11"), ("odd", 1, "")):
+            self.assertEqual(s.runs_version({"version": {"name": name, "protocol": protocol}}), want, name)
 
     def test_nothing_answers(self):
         with socket.create_server(("127.0.0.1", 0)) as free:

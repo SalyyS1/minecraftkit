@@ -1,0 +1,163 @@
+# Wishes as Vietnamese teenagers and parents type them on a phone, with what has to be understood. Read by test_wish_words.py.
+# size: small, large, - (none is said), ? (small, or named as a thing the starter does not follow); phone: 0 or 1; q: number of quests or -; hear: labels of `new`;
+# not: labels that would be wrong; left: words that have to be named as not in it yet; kind: kind of server; stop=ok: the wish names no setting, so `new` may ask.
+mo sv ben cang nho cho dua ban choi bang dt | size=small phone=1 q=- hear=harbour not=winter
+lam cai spawn ben cang nho nho, co 1 nhiem vu va 1 cua hang, cho may dua em choi | size=small phone=0 q=1 hear=harbour,market
+spawn bến cảng nhỏ nhỏ màu xanh dương, có 1 nv thôi | size=small phone=0 q=1 hear=harbour,colours
+lm giúp e cái lobby rừng nhỏ xíu vs 2 nv | size=small phone=0 q=2 hear=forest
+map đền cổ bé bé thôi, chơi bằng điện thoại | size=small phone=1 q=- hear=temple not=winter
+cho con trai 8 tuổi chơi, làm cái đảo nhỏ nhỏ xinh xinh, con chơi trên ipad | size=small phone=1 q=- hear=island
+sv skyblock nho thoi cho 5 dua, choi = dt | size=? phone=1 q=- kind=skyblock not=winter
+tạo sv sinh tồn có spawn làng quê nho nhỏ, có chợ, bạn em chơi đt | size=small phone=1 q=- hear=market kind=survival
+spawn lâu đài tuyết nhỏ, có rồng | size=small phone=0 q=- hear=winter,keep left=rồng
+làm map băng tuyết nhỏ thôi ạ | size=small phone=0 q=- hear=winter
+lobby dao bang be be | size=small phone=0 q=- hear=winter
+mở sv bang hội đánh nhau, spawn lâu đài to to | size=large phone=0 q=- hear=keep not=winter
+sv bằng tiếng việt, spawn chùa nhỏ | size=small phone=0 q=- hear=pagoda not=winter
+làm spawn bằng gỗ nhỏ nhỏ, có quán ăn | size=small phone=0 q=- hear=food not=winter stop=ok
+spawn choi bang dien thoai, nui cao co thac nuoc | size=- phone=1 q=- hear=mountain not=winter
+cho e cai sanh nho mau hong, co 1 shop | size=small phone=0 q=- hear=colours,market
+sảnh màu tím nhỏ xinh cho 10 bạn | size=small phone=0 q=- hear=colours
+map pvp nho gon cho 4 nguoi danh nhau | size=small phone=0 q=-
+đấu trường bé tí 1v1 | size=? phone=0 q=-
+dau truong sa mac nho, choi tren dt | size=? phone=1 q=- hear=desert,arena
+spawn 2 tầng nhỏ thôi, có npc bán đồ | size=small phone=0 q=- left=tầng stop=ok
+một cái làng chài nhỏ ven biển cho bé nhà mình | size=small phone=0 q=- hear=harbour
+lam map cho be choi, co lau dai cong chua | size=- phone=0 q=- hear=keep left=cong chua
+làm map cho bé gái 6 tuổi, vườn hoa màu hồng | size=- phone=0 q=- hear=spring,colours
+sv cho bé và ba chơi chung, bến cảng | size=- phone=0 q=- hear=harbour
+map bé thôi, cho bé nhà em chơi | size=small phone=0 q=- stop=ok
+lam spawn cyberpunk nho nho choi bang dthoai | size=small phone=1 q=- hear=cyberpunk not=winter
+spawn thanh pho tuong lai be xiu | size=small phone=0 q=-
+ban do dao hai tac nho thoi, 3 nv | size=small phone=0 q=3 hear=pirate,island
+đảo hải tặc nhỏ, ba nhiệm vụ, hai cửa hàng | size=small phone=0 q=3 hear=pirate left=hai cửa hàng
+spawn rừng nấm hơi nhỏ nhỏ chút | size=small phone=0 q=- hear=mushroom
+làm spawn to đùng cho 100 người, thành cổ | size=large phone=0 q=-
+spawn rộng rãi, có hồ nước | size=large phone=0 q=- hear=ring
+lam cai map bu bu kieu trung co | size=large phone=0 q=- hear=medieval
+map siêu to khổng lồ kiểu ai cập | size=large phone=0 q=- hear=desert
+spawn đừng to quá, kiểu nhật | size=? phone=0 q=- hear=japan
+map không cần to đâu, làng nhật bản thôi | size=? phone=0 q=- hear=japan
+map vừa thôi, kiểu trung quốc cổ | size=small phone=0 q=-
+spawn vừa vừa thôi nha, kiểu tiên hiệp | size=small phone=0 q=- hear=xianxia
+spawn vừa đẹp vừa ngầu, kiểu địa ngục | size=- phone=0 q=- hear=infernal
+mini map nho goc man hinh, spawn rung | size=- phone=0 q=- hear=forest
+có bản đồ nhỏ ở góc màn hình với spawn đền thờ | size=- phone=0 q=- hear=temple
+làm map vườn nho màu tím | size=- phone=0 q=- hear=colours left=nho
+spawn nhỏ thôi, có cầu trượt với bập bênh | size=small phone=0 q=- left=cầu trượt,bập bênh stop=ok
+lobby nho, co ho ca koi va cay anh dao | size=small phone=0 q=- hear=japan
+map nhỏ có tàu hoả chạy vòng quanh | size=small phone=0 q=- hear=railway stop=ok
+spawn bien nho, co tau cuop bien | size=small phone=0 q=- hear=pirate
+spawn dưới biển nho nhỏ, chơi đt đc | size=small phone=1 q=- hear=undersea
+mo sv cho lop 7a choi bang dt, spawn truong hoc nho | size=small phone=1 q=- not=winter
+sv towny nho cho 15 dua, co dua xai dt | size=? phone=1 q=- kind=towny
+bedwars 4 đội map nhỏ, bạn em chơi pe | size=small phone=1 q=- kind=bedwars
+sv choi dc ca dt lan pc, spawn lau dai | size=- phone=1 q=- hear=keep
+cho con choi tren may tinh bang, spawn lau dai | size=- phone=1 q=- hear=keep not=winter
+sv sinh tồn chơi bằng đt vs pc, spawn nho nhỏ, 1 nhiệm vụ | size=small phone=1 q=1 kind=survival not=winter
+1 nv thoi, map nho, kieu halloween | size=small phone=0 q=1 hear=halloween
+mot nhiem vu la du roi, spawn ben cang | size=- phone=0 q=1 hear=harbour
+duy nhất 1 nhiệm vụ, spawn thung lũng | size=- phone=0 q=1 hear=canyon
+cho em 5 nv đi, spawn đảo trời | size=- phone=0 q=5 hear=island left=5 nv
+hai nv với một shop, làng nhỏ | size=small phone=0 q=2 hear=market
+nv thi 1 cai thoi, spawn nui | size=- phone=0 q=1 hear=mountain
+nhiệm vụ 2 cái, spawn lâu đài bé | size=small phone=0 q=2 hear=keep
+small harbour, a single quest, friends play on phones | size=small phone=1 q=1 hear=harbour
+a smol spawn with one quest pls | size=small phone=0 q=1
+tiny little viking village, just one quest | size=small phone=0 q=1 hear=viking
+harbor spawn, small one, blue and white | size=small phone=0 q=- hear=harbour,colours
+map hoi an nho, den long, choi tren ipad | size=small phone=1 q=- hear=lanterns
+spawn chợ nổi miền tây nho nhỏ | size=small phone=0 q=- hear=floating market
+phố cổ hội an thu nhỏ | size=small phone=0 q=-
+spawn mini kiểu lâu đài phù thuỷ | size=small phone=0 q=- hear=keep
+map mini thôi, giáng sinh, có ông già noel | size=small phone=0 q=- hear=holiday
+lam cai lang que viet nam nho, co trau, co ao sen | size=small phone=0 q=- hear=vietnam left=trau
+spawn vũ trụ nhỏ bằng nửa sv hypixel | size=small phone=0 q=- hear=space not=winter
+làm bằng tay hay ai cũng dc, spawn rung ram nho | size=small phone=0 q=- hear=jungle not=winter
+công bằng cho mọi người, sv kitpvp spawn nhỏ | size=small phone=0 q=- not=winter kind=kitpvp
+co bang xep hang, spawn nho | size=small phone=0 q=- not=winter stop=ok
+spawn hang rong be | size=small phone=0 q=- hear=cave
+spawn ngoi den nho tren nui tuyet | size=small phone=0 q=- hear=mountain,temple
+co cai ao nho voi cay cau, spawn lang | size=- phone=0 q=- left=cau
+spawn bến cảng to, có 1 con tàu nhỏ | size=large phone=0 q=- hear=harbour
+đảo nhỏ màu đỏ đen, 10 người chơi, dt cx đc | size=small phone=1 q=- hear=island,colours
+con gai minh 7 tuoi me ngua, lam cho be 1 trang trai nho, be choi bang ipad | size=small phone=1 q=- left=ngua
+spawn thi tran cao boi be be, 1 nv thoi nha | size=small phone=0 q=1 hear=western
+mấy bác làm hộ cái lobby bến tàu nhỏ gọn, màu trắng xanh, chơi đt được | size=small phone=1 q=- hear=harbour,colours
+e muon lam sv bedwars map be xiu cho 2 dua, 1 dua xai dien thoai | size=small phone=1 q=- kind=bedwars
+lam map ho nuoc nho xiu xiu voi cay hoa anh dao | size=small phone=0 q=- hear=japan
+sv lifesteal cho 20 dua, spawn dia nguc vua phai thoi, dung lam to qua | size=small phone=0 q=- hear=infernal kind=lifesteal
+spawn kiểu đấu trường la mã cỡ nhỏ | size=small phone=0 q=- hear=arena
+spawn cảng biển cỡ bé, chỉ một nhiệm vụ thôi ạ | size=small phone=0 q=1 hear=harbour
+ban em toan choi mcpe, lam spawn dao nho nha | size=small phone=1 q=- hear=island
+map nho nho mau vang, kieu ai cap, co xac uop | size=small phone=0 q=- hear=desert,colours
+spawn nui bang tuyet, choi bang may tinh | size=- phone=0 q=- hear=winter
+đứa nào cũng chơi bằng đt hết á, spawn chùa nhật bản nho nhỏ | size=small phone=1 q=- hear=japan not=winter
+spawn đảo bay, 4 nhiệm vụ, map to vô | size=large phone=0 q=4 hear=island left=4 nhiệm vụ
+làm cho vợ chồng mình cái spawn vườn hoa nhỏ thôi, có chỗ ngồi uống cà phê | size=small phone=0 q=- hear=spring left=cà phê
+cho xin 1 cai spawn be ti teo, tone den do | size=small phone=0 q=- hear=colours
+sv rpg spawn lang nho, 3 nhiem vu, co boss | size=small phone=0 q=3 kind=rpg
+sv prison spawn nho, con em no choi = dt | size=small phone=1 q=- kind=prison not=winter
+lobby lâu đài nhỏ nhắn xinh xắn cho nhóm 6 người | size=small phone=0 q=- hear=keep
+spawn hang dong nho, toi toi, co 2 nhiem vu | size=small phone=0 q=2 hear=cave
+map noel nho xinh cho be nha minh, be xai dt cua me | size=small phone=1 q=- hear=holiday
+bến cảng, map cỡ vừa vừa thôi | size=small phone=0 q=- hear=harbour
+trường học ma ám nhỏ thôi, kinh dị, 1 nhiệm vụ | size=small phone=0 q=1
+spawn thanh pho ban dem, lon lon chut, co tau dien | size=large phone=0 q=-
+làm spawn bằng đá, to bằng cái sân bóng thôi | size=? phone=0 q=- not=winter stop=ok
+lam lang chai nho mau xanh, 5 dua choi, 2 dua dt | size=small phone=1 q=- hear=harbour,colours
+sv oneblock choi tren dien thoai dc ko ad | size=- phone=1 q=- kind=oneblock
+em muốn spawn đền rừng rậm hơi bé thôi, có 1 nhiệm vụ tìm kho báu | size=small phone=0 q=1 hear=jungle
+con mình thích khủng long, làm cái đảo bé xíu cho con | size=small phone=0 q=- hear=island left=khủng long
+spawn vien tay nho, co quan ruou, ban em choi bang tablet | size=small phone=1 q=- hear=western not=winter
+sv bang hoi chien nhau 50 nguoi, spawn thanh lon | size=large phone=0 q=- not=winter
+tiny pirate cove with one quest, my kid plays on an ipad | size=small phone=1 q=1 hear=pirate
+smallish japanese garden lobby, no quests | size=small phone=0 q=- hear=japan
+can you make a harbour but keep it small, two quests max | size=small phone=0 q=2 hear=harbour
+spawn cung dien duoi nuoc nho nho thoi mn | size=small phone=0 q=- hear=undersea
+nho thoi nhe, kieu lang phu thuy, 1 nhiem vu 1 cua hang | size=small phone=0 q=1 hear=market
+map nhà cây trong rừng, nhỏ thôi, chơi cả đt cả pc | size=small phone=1 q=- hear=forest
+sân bay nhỏ có máy bay với đường băng | size=? phone=0 q=- not=winter left=máy bay stop=ok
+spawn hồ băng nhỏ, có 2 cửa hàng | size=small phone=0 q=- hear=winter left=2 cửa hàng
+làm spawn biển xanh cát trắng nho nhỏ, có 1 nv câu cá | size=small phone=0 q=1
+sv sinh ton cho gia dinh, spawn nha que nho, con choi dt ba me choi pc | size=small phone=1 q=-
+anh oi lam cho em cai spawn lau dai cong chua be be mau tim, em choi dt | size=small phone=1 q=- hear=keep,colours
+spawn làng elf trong rừng, cỡ nhỏ thôi, 2 nv | size=small phone=0 q=2 hear=forest
+mình cần 1 lobby siêu nhỏ cho sv bedwars, kiểu tuyết | size=small phone=0 q=- hear=winter kind=bedwars
+sv cho 4 anh em, spawn ben tau nho, mot nhiem vu thoi | size=small phone=0 q=1 hear=harbour
+map kieu ai cap nho nho co kim tu thap | size=small phone=0 q=- hear=desert
+con trai em choi bang iphone, lam spawn cuop bien be xiu | size=small phone=1 q=- hear=pirate
+spawn thien duong tren may, nho xinh, co cho cau ca | size=small phone=0 q=- hear=heaven left=cau ca
+làm spawn đảo dừa bé tẹo, 3 nhiệm vụ dễ dễ | size=small phone=0 q=3 hear=island
+bản đồ cỡ to, kiểu viking, 40 người | size=large phone=0 q=- hear=viking
+lam sv sinh ton spawn nho gon, dua em choi bang pe | size=small phone=1 q=- kind=survival
+spawn hội chợ nhỏ, có vòng đu quay | size=small phone=0 q=- left=đu quay stop=ok
+mê cung nhỏ kiểu halloween | size=? phone=0 q=- hear=halloween
+nha em ngheo xai dt cui, lam map nho thoi cho do lag, kieu rung | size=small phone=1 q=- hear=forest|jungle
+sảnh chờ nho nhỏ phong cách nhật, bằng gỗ | size=small phone=0 q=- hear=japan not=winter
+1 spawn trung thu nhỏ có đèn lồng, một nhiệm vụ rước đèn | size=small phone=0 q=1 hear=lanterns
+spawn bang tuyet to vai, 100 dua choi | size=large phone=0 q=- hear=winter
+lam lai spawn nho hon ti nua nha, kieu sa mac | size=small phone=0 q=- hear=desert
+spawn sieu thi nho, choi tren may tinh bang | size=small phone=1 q=- not=winter stop=ok
+spawn núi lửa bé thôi mà chất | size=small phone=0 q=- hear=volcano
+thêm giúp mình 2 nhiệm vụ, làng chài nhỏ xinh, chơi trên điện thoại được luôn | size=small phone=1 q=2 hear=harbour
+map khong can lon, ben cang, 1 nhiem vu | size=small phone=0 q=1 hear=harbour
+em gái mình thích tiên cá, làm spawn dưới nước nhỏ | size=small phone=0 q=- hear=undersea left=tiên cá
+tạo map trường học cho lớp em 40 đứa, map lớn chút | size=large phone=0 q=-
+spawn chua mot cot nho, ba me em choi bang dien thoai | size=small phone=1 q=- hear=pagoda not=winter
+con bé nhà mình muốn cái vườn cổ tích nho nhỏ | size=small phone=0 q=-
+lobby da nang nho, choi dc tren dt voi may tinh | size=small phone=1 q=- hear=vietnam
+spawn mini thoi, kieu cyberpunk, co 2 cua hang | size=small phone=0 q=- hear=cyberpunk left=2 cua hang
+spawn đồng quê nhỏ với con trâu và cánh diều | size=small phone=0 q=- left=diều
+sv dt choi dc, ben cang nho nho mau do | size=small phone=1 q=- hear=harbour,colours
+làm cái đền maya bé bé trong rừng rậm, đứa bạn chơi mcpe | size=? phone=1 q=- hear=jungle,temple
+small cozy harbour with a lighthouse, my cousin is on mobile | size=small phone=1 q=- hear=harbour
+make a little snowy village, nothing big, 1 quest | size=small phone=0 q=1 hear=winter
+a compact spawn, medieval, three quests | size=small phone=0 q=3 hear=medieval
+big desert city for 80 players | size=large phone=0 q=- hear=desert
+kids server, tiny island spawn, they use tablets | size=small phone=1 q=- hear=island
+lam map giong lang la nho, 1 nv, choi = dt nha | size=small phone=1 q=1
+spawn thác nước nhỏ trong rừng nhiệt đới | size=? phone=0 q=- hear=jungle
+spawn cổng trời, vừa phải thôi, đừng quá to | size=small phone=0 q=- stop=ok
+mo cai sv be be cho 3 dua ban, spawn nha tren cay | size=? phone=0 q=- stop=ok
+bến thuyền nhỏ ở quê, hai nhiệm vụ, máy yếu nên nhẹ thôi | size=small phone=0 q=2 hear=harbour stop=ok

@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.github.salyys1.seasons.common.Season;
 import io.github.salyys1.seasons.common.mob.MobSpec;
-import io.github.salyys1.seasons.common.text.Messages;
+import io.github.salyys1.seasons.common.text.MessageManager;
 import io.github.salyys1.seasons.seasonblades.skill.SkillSpec;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
@@ -39,23 +39,23 @@ final class BladesCommand {
         return Commands.literal("blades")
                 .requires(source -> source.getSender().hasPermission("seasonblades.use"))
                 .then(Commands.literal("class")
-                        .executes(player((game, player) -> game.menus().showClasses(player)))
+                        .executes(asPlayer((game, player) -> game.menus().showClasses(player)))
                         .then(Commands.argument("season", StringArgumentType.word())
-                                .suggests(options(() -> List.of(Season.values()).stream().map(Season::id).toList()))
+                                .suggests(suggest(() -> List.of(Season.values()).stream().map(Season::id).toList()))
                                 .executes(this::chooseClass)))
-                .then(Commands.literal("tree").executes(player((game, player) -> game.menus().showTree(player))))
-                .then(Commands.literal("stats").executes(player(BladesCommand::stats)))
+                .then(Commands.literal("tree").executes(asPlayer((game, player) -> game.menus().showTree(player))))
+                .then(Commands.literal("stats").executes(asPlayer(BladesCommand::showStats)))
                 .then(Commands.literal("cast")
                         .then(Commands.argument("skill", StringArgumentType.word())
-                                .suggests(options(() -> plugin.game().config().classes().values().stream()
+                                .suggests(suggest(() -> plugin.game().config().classes().values().stream()
                                         .flatMap(type -> type.skills().stream()).map(SkillSpec::id).toList()))
-                                .executes(this::cast)))
+                                .executes(this::castSkill)))
                 .then(Commands.literal("spawn").requires(BladesCommand::isAdmin)
                         .then(Commands.argument("mob", StringArgumentType.word())
-                                .suggests(options(() -> plugin.game().config().mobs().keySet()))
-                                .executes(context -> spawn(context, 1))
+                                .suggests(suggest(() -> plugin.game().config().mobs().keySet()))
+                                .executes(context -> spawnMob(context, 1))
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 20))
-                                        .executes(context -> spawn(context, IntegerArgumentType.getInteger(context, "count"))))))
+                                        .executes(context -> spawnMob(context, IntegerArgumentType.getInteger(context, "count"))))))
                 .then(Commands.literal("xp").requires(BladesCommand::isAdmin)
                         .then(Commands.argument("players", ArgumentTypes.players())
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1_000_000))
@@ -69,7 +69,7 @@ final class BladesCommand {
     }
 
     /** Runs for the player the command is about, which {@code /execute as} may have changed. */
-    private Command<CommandSourceStack> player(BiConsumer<SeasonBlades.Game, Player> action) {
+    private Command<CommandSourceStack> asPlayer(BiConsumer<SeasonBlades.Game, Player> action) {
         return context -> {
             if (context.getSource().getExecutor() instanceof Player player) {
                 action.accept(plugin.game(), player);
@@ -80,7 +80,7 @@ final class BladesCommand {
         };
     }
 
-    private static SuggestionProvider<CommandSourceStack> options(Supplier<Collection<String>> options) {
+    private static SuggestionProvider<CommandSourceStack> suggest(Supplier<Collection<String>> options) {
         return (context, builder) -> {
             options.get().stream().filter(option -> option.startsWith(builder.getRemainingLowerCase())).forEach(builder::suggest);
             return builder.buildFuture();
@@ -91,35 +91,35 @@ final class BladesCommand {
         String id = StringArgumentType.getString(context, "season");
         for (Season season : Season.values()) {
             if (season.id().equals(id)) {
-                return player((game, player) -> game.menus().choose(player, season)).run(context);
+                return asPlayer((game, player) -> game.menus().chooseSeason(player, season)).run(context);
             }
         }
-        return unknown(context, id);
+        return sendUnknown(context, id);
     }
 
-    private int cast(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    private int castSkill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String id = StringArgumentType.getString(context, "skill");
         SkillSpec skill = plugin.game().config().skill(id);
         return skill == null
-                ? unknown(context, id)
-                : player((game, player) -> game.caster().cast(player, skill)).run(context);
+                ? sendUnknown(context, id)
+                : asPlayer((game, player) -> game.caster().cast(player, skill)).run(context);
     }
 
-    private int spawn(CommandContext<CommandSourceStack> context, int count) {
+    private int spawnMob(CommandContext<CommandSourceStack> context, int count) {
         String id = StringArgumentType.getString(context, "mob");
         SeasonBlades.Game game = plugin.game();
         MobSpec spec = game.config().mobs().get(id);
         if (spec == null) {
-            return unknown(context, id);
+            return sendUnknown(context, id);
         }
         Location center = context.getSource().getLocation();
         for (int i = 0; i < count; i++) {
             double angle = 2 * Math.PI * i / count;
             Location at = count == 1 ? center : center.clone().add(Math.cos(angle) * 2.5, 0, Math.sin(angle) * 2.5);
-            game.mobs().spawn(spec, game.messages().shared("mob." + id), at);
+            game.mobs().spawn(spec, game.messages().getShared("mob." + id), at);
         }
         game.messages().send(context.getSource().getSender(), "command.spawned",
-                Messages.value("count", count), Messages.value("mob", game.messages().shared("mob." + id)));
+                MessageManager.asTag("count", count), MessageManager.asTag("mob", game.messages().getShared("mob." + id)));
         return count;
     }
 
@@ -128,23 +128,23 @@ final class BladesCommand {
         int amount = IntegerArgumentType.getInteger(context, "amount");
         long given = players.stream().filter(player -> plugin.game().fighters().addExperience(player, amount, COMMAND)).count();
         plugin.game().messages().send(context.getSource().getSender(), "command.experience",
-                Messages.value("amount", amount), Messages.value("count", given));
+                MessageManager.asTag("amount", amount), MessageManager.asTag("count", given));
         return (int) given;
     }
 
-    private static void stats(SeasonBlades.Game game, Player player) {
-        Fighter fighter = game.fighters().of(player);
+    private static void showStats(SeasonBlades.Game game, Player player) {
+        Fighter fighter = game.fighters().getFighter(player);
         if (fighter == null) {
             game.messages().send(player, "profile.loading");
             return;
         }
-        int level = fighter.profile().level();
+        int level = fighter.getProfile().level();
         game.messages().send(player, "command.stats",
-                Messages.value("level", level),
-                Messages.value("experience", fighter.profile().progress().experience()),
-                Messages.value("next", game.config().levels().toNext(level)),
-                Messages.value("mana", Math.round(fighter.maxMana())),
-                Messages.value("points", game.config().tree().freePoints(level, fighter.profile().ranks())));
+                MessageManager.asTag("level", level),
+                MessageManager.asTag("experience", fighter.getProfile().progress().experience()),
+                MessageManager.asTag("next", game.config().levels().toNext(level)),
+                MessageManager.asTag("mana", Math.round(fighter.getMaxMana())),
+                MessageManager.asTag("points", game.config().tree().freePoints(level, fighter.getProfile().ranks())));
     }
 
     private int reload(CommandContext<CommandSourceStack> context) {
@@ -154,12 +154,12 @@ final class BladesCommand {
             plugin.game().messages().send(sender, "command.reloaded");
             return Command.SINGLE_SUCCESS;
         }
-        plugin.game().messages().send(sender, "command.reload-failed", Messages.value("problems", problems));
+        plugin.game().messages().send(sender, "command.reload-failed", MessageManager.asTag("problems", problems));
         return 0;
     }
 
-    private int unknown(CommandContext<CommandSourceStack> context, String id) {
-        plugin.game().messages().send(context.getSource().getSender(), "command.unknown", Messages.value("id", id));
+    private int sendUnknown(CommandContext<CommandSourceStack> context, String id) {
+        plugin.game().messages().send(context.getSource().getSender(), "command.unknown", MessageManager.asTag("id", id));
         return 0;
     }
 }

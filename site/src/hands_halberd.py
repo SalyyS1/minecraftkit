@@ -5,17 +5,17 @@ Run: python3 -B hands_halberd.py  ->  ../models/hands_halberd.bbmodel
 from hands_craft import *
 
 m = Kit("hands_halberd", density=1)
-m.bone("rig", (0, 0, 0))
-m.bone("pole", (0, 0, 0), "rig")
-m.bone("gui_short", (0, 0, 0))                             # the slot shows this one: same head, short shaft
-m.cube("gui_short", "shaft", (-2, -1.5, -39), (2, 2.5, -29), plain(LACQUER, 3))
-m.cube("gui_short", "foot", (-3, -2.5, -29), (3, 3.5, -25), plain(BRASS, 3))
-m.cube("gui_short", "ring", (-3.5, -2, -43), (3.5, 3, -39), plain(BRASS, 3))
-m.cube("gui_short", "neck", (-2.5, -1.5, -55), (2.5, 2.5, -43), plain(STEEL, 2))
-m.cube("gui_short", "point", (-1.5, -1, -62), (1.5, 2, -55), plain(STEEL, 4))
-m.cube("pole", "shaft", (-1.5, -1, -40), (1.5, 2, 12), bar(LACQUER, 2, [(-34, -33), (-30, -29), (8, 9)], BRASS))
-m.cube("pole", "grip", (-2, -1.5, -24), (2, 2.5, -12), cord(TEAL, 2))
-m.cube("pole", "foot", (-2, -1.5, 11), (2, 2.5, 14), plain(BRASS, 2))
+m.bone("root", (0, 0, 0))
+m.bone("halberd", (0, 0, 0), "root")
+m.bone("gui_halberd", (0, 0, 0))                             # the slot shows this one: same head, short shaft
+m.cube("gui_halberd", "shaft", (-2, -1.5, -39), (2, 2.5, -29), plain(LACQUER, 3))
+m.cube("gui_halberd", "foot", (-3, -2.5, -29), (3, 3.5, -25), plain(BRASS, 3))
+m.cube("gui_halberd", "ring", (-3.5, -2, -43), (3.5, 3, -39), plain(BRASS, 3))
+m.cube("gui_halberd", "neck", (-2.5, -1.5, -55), (2.5, 2.5, -43), plain(STEEL, 2))
+m.cube("gui_halberd", "point", (-1.5, -1, -62), (1.5, 2, -55), plain(STEEL, 4))
+m.cube("halberd", "shaft", (-1.5, -1, -40), (1.5, 2, 12), bar(LACQUER, 2, [(-34, -33), (-30, -29), (8, 9)], BRASS))
+m.cube("halberd", "grip", (-2, -1.5, -24), (2, 2.5, -12), cord(TEAL, 2))
+m.cube("halberd", "foot", (-2, -1.5, 11), (2, 2.5, 14), plain(BRASS, 2))
 def head(bone):
     m.cube(bone, "collar", (-2.5, -2, -42), (2.5, 3, -38), plain(BRASS, 2))
     m.cube(bone, "socket", (-2, -1.5, -52), (2, 2.5, -42), plain(STEEL, 1))
@@ -54,16 +54,16 @@ def blades(bone):
     m.cube(bone, "hook2", (9, 0, -46), (11, 1, -43), plain(STEEL, 4))
 
 
-head("pole")
-for b in ("pole", "gui_short"): blades(b)
+head("halberd")
+for b in ("halberd", "gui_halberd"): blades(b)
 # tassel under the collar
-m.bone("tassel", (0, -2, -38), "pole")
+m.bone("tassel", (0, -2, -38), "halberd")
 m.cube("tassel", "knot", (-1.5, -4, -39), (1.5, -2, -36), plain(BRASS, 3))
 m.cube("tassel", "silk", (-1, -11, -38.5), (1, -4, -36.5), lambda f, p, u, v, w, hh: pick(TEAL, 1 + (u + (f in ("east", "west"))) % 2 + (v < 2) + (0 if v < hh - 1 else -1)))
 
-glove(m, "fp_hand_r", (0, 0, 0), "rig", long=30)
+glove(m, "fp_right_hand", (0, 0, 0), "root", long=30)
 F = (0, 0, -18)
-glove(m, "fp_hand_l", F, "rig", side=-1, long=46)
+glove(m, "fp_left_hand", F, "root", side=-1, long=46)
 
 REST, LEAN = (-1, -2, -9), (46, 12, 0)
 
@@ -71,9 +71,9 @@ REST, LEAN = (-1, -2, -9), (46, 12, 0)
 def go(name, seconds, *keys, turn=()):
     """keys = (t, place, turn[, ease]); turn = keys of the shaft turning in the fists"""
     c = Clip(m, name, seconds)
-    c.pos("rig", *((k[0], k[1], *k[3:]) for k in keys)).rot("rig", *((k[0], k[2], *k[3:]) for k in keys))
-    c.hide("gui_short")
-    if turn: c.rot("pole", *turn)
+    c.pos("root", *((k[0], k[1], *k[3:]) for k in keys)).rot("root", *((k[0], k[2], *k[3:]) for k in keys))
+    c.hide("gui_halberd")
+    if turn: c.rot("halberd", *turn)
     arms(c)
     c.dangle("tassel", (0, -11, -38), stiff=70, damp=6, limit=70)
     c.done()

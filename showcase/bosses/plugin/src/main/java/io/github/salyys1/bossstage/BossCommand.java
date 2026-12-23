@@ -44,7 +44,7 @@ final class BossCommand {
                                 .then(word("skill", this::skillsOf).executes(this::skill))))
                 .then(Commands.literal("npc")
                         .then(word("model", context -> plugin.characterModels()).executes(this::npc)
-                                .then(word("clip", context -> List.of("greet", "special")).executes(this::npcClip))))
+                                .then(word("clip", context -> plugin.clipsOf(StringArgumentType.getString(context, "model"))).executes(this::npcClip))))
                 .build();
     }
 
@@ -126,7 +126,8 @@ final class BossCommand {
         String model = StringArgumentType.getString(context, "model");
         return guarded(context, () -> {
             plugin.stage().add(new NpcActor(model, context.getSource().getLocation(),
-                    plugin.getConfig().getDouble("npc.greet-distance", 5), plugin.getConfig().getDouble("npc.greet-pause", 15)));
+                    plugin.getConfig().getDouble("npc.greet-distance", 5), plugin.getConfig().getDouble("npc.greet-pause", 15),
+                    job -> plugin.getConfig().getString("npc.clips." + model + "." + job)));
             return model + " is at work.";
         });
     }

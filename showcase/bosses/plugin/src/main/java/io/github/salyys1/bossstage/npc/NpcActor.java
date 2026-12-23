@@ -1,6 +1,8 @@
 package io.github.salyys1.bossstage.npc;
 
+import io.github.salyys1.bossstage.data.ClipNames;
 import io.github.salyys1.bossstage.model.Puppet;
+import java.util.function.UnaryOperator;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.tracker.DummyTracker;
@@ -22,23 +24,26 @@ public final class NpcActor {
     private final int greetPause;
     private final DummyTracker tracker;
     private final Puppet puppet;
+    private final UnaryOperator<String> clips;
     private long tick;
     private long greetAt;
     private boolean visited;
 
-    public NpcActor(String model, Location place, double greetDistance, double greetPause) {
+    /** @param clips gives the clip that config.yml names for a job (work, greet, special), or null */
+    public NpcActor(String model, Location place, double greetDistance, double greetPause, UnaryOperator<String> clips) {
         var renderer = BetterModel.modelOrNull(model);
         if (renderer == null) {
             throw new IllegalStateException("BetterModel has not loaded the model " + model);
         }
         this.model = model;
+        this.clips = clips;
         this.place = place.clone();
         this.greetDistance = greetDistance;
         this.greetPause = (int) Math.round(greetPause * 20);
         this.place.setPitch(0);
         tracker = renderer.create(BukkitAdapter.adapt(this.place), TrackerModifier.builder().sightTrace(false).build());
-        puppet = new Puppet(tracker);
-        puppet.loop(puppet.has("work") ? "work" : "idle", () -> 1);
+        puppet = new Puppet(tracker, "");
+        puppet.loop(puppet.has(clip("work")) ? clip("work") : "idle", () -> 1);
     }
 
     public String model() {
@@ -55,9 +60,9 @@ public final class NpcActor {
         }
         showAndHide();
         boolean near = !place.getNearbyPlayers(greetDistance).isEmpty();
-        if (near && !visited && tick >= greetAt && puppet.has("greet")) {
+        if (near && !visited && tick >= greetAt && puppet.has(clip("greet"))) {
             greetAt = tick + greetPause;
-            puppet.play("greet", false);
+            puppet.play(clip("greet"), false);
         }
         visited = near;
     }
@@ -74,8 +79,13 @@ public final class NpcActor {
         }
     }
 
-    /** Plays any clip of the model once. */
-    public boolean play(String clip) {
+    private String clip(String job) {
+        return ClipNames.job(job, clips.apply(job), puppet::has);
+    }
+
+    /** Plays any clip of the model once. "greet" and "special" find the clip that has this job. */
+    public boolean play(String clipOrJob) {
+        String clip = puppet.has(clipOrJob) ? clipOrJob : clip(clipOrJob);
         if (!puppet.has(clip)) {
             return false;
         }

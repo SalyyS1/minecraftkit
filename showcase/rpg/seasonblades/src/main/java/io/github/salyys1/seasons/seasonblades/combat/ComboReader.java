@@ -36,7 +36,7 @@ public final class ComboReader {
      * @return the finished combo, or an empty string while it is incomplete or matches nothing in {@code known}
      */
     public String click(char button, boolean touched, Collection<String> known) {
-        String next = typed() + button;
+        String next = getTyped() + button;
         long now = clockMillis.getAsLong();
         boolean echo = !touched && button == echoOf && now - lastClick < ECHO_MILLIS;
         echoOf = touched ? button : 0;
@@ -55,7 +55,7 @@ public final class ComboReader {
     }
 
     /** What the HUD shows: the clicks so far, or an empty string once the window has passed. */
-    public String typed() {
+    public String getTyped() {
         if (clockMillis.getAsLong() - lastClick > windowMillis) {
             typed = "";
         }

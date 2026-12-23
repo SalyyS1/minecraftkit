@@ -1,6 +1,7 @@
 """The survival land behind the spawn: which wishes get it, where the map goes, and what the functions say."""
 import json
 import re
+import shutil
 import struct
 import sys
 import tempfile
@@ -157,6 +158,26 @@ class LandTest(unittest.TestCase):
         with self.assertRaises(Stop):
             land.install_world(self.project, folder, "land 2", False, True)
         self.assertTrue((folder / "world" / "playerdata" / "a.dat").is_file())
+
+    def test_a_dimension_since_26_1_brings_the_file_that_paper_asks_for(self):
+        import gzip
+        import map_builder
+        file = "dimensions/test/spawn/data/minecraft/world_gen_settings.dat"
+        new, old = self.root / "new", self.root / "old"
+        project = self.of(land=True)
+        project.config["minecraft"] = "1.21.11"
+        land.write_world(project, old)
+        self.assertFalse(list(self.root.rglob("world_gen_settings.dat")), "older servers do not know it")
+        project.config["minecraft"] = "26.3"
+        land.write_world(project, new)
+        told = map_builder.read_nbt(gzip.decompress((new / file).read_bytes()))
+        self.assertEqual((told["DataVersion"], told["data"]["seed"]), (5023, 0))
+        self.assertIn("minecraft:overworld", told["data"]["dimensions"])
+        folder = self.root / "server"                                       # and the test server gets it with the map
+        folder.mkdir()
+        shutil.copytree(new, project.root / project.results / "map" / "test_spawn")
+        land.install_world(project, folder, "land 1", False, True)
+        self.assertTrue((folder / "world" / file).is_file())
 
     def test_mojang_layout(self):
         world = self.root / "w"

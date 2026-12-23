@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "scripts")]
 from bbmodel_writer import CLEAR, h, pick, ramp  # noqa: E402
 from model_kit import Clip, Kit, curve, euler, matrix, unit  # noqa: E402
-from victim import add_victim  # noqa: E402
+from victim import add_victim, fit_victim  # noqa: E402
 
 FLAT = bool(os.environ.get("FLAT"))
 OUT = Path(os.environ.get("OUT", HERE.parent / "models" / "kill_effect_shark.bbmodel"))
@@ -236,28 +236,32 @@ def skin(gills=False):
 
 
 # ---------------------------------------------------------------- rig
-M.bone("root", (0, 0, 0))
-add_victim(M, "root")
-M.bone("shark", (0, 0, 0), "root")
+def nth(word, k):
+    """dirt, dirt2, dirt3: the way Blockbench counts copies."""
+    return f"{word}{k + 1}" if k else word
+
+
+add_victim(M)
+M.bone("shark", (0, 0, 0))
 NECK, HIPS, STEM, FLUKE = 60, 41, 25, 12
 HINGE = (0, 61, 0)
 M.bone("neck", (0, NECK, 0), "shark")
 M.bone("head", HINGE, "neck")
 M.bone("jaw", HINGE, "neck")
 M.bone("cheeks", (0, NECK + 5, -2), "shark")
-M.bone("spine", (0, HIPS, 0), "shark")
-M.bone("chest", (0, HIPS, 0), "spine")
-for s, nm in ((1, "right"), (-1, "left")): M.bone(f"{nm}_fin", (s * 10, 55, -4), "spine")
-M.bone("rear", (0, STEM, 0), "shark")
+M.bone("back", (0, HIPS, 0), "shark")
+M.bone("chest", (0, HIPS, 0), "back")
+for s, nm in ((1, "right"), (-1, "left")): M.bone(f"{nm}_fin", (s * 10, 55, -4), "back")
+M.bone("hips", (0, STEM, 0), "shark")
 M.bone("tail", (0, FLUKE, 0), "shark")
-M.bone("fluke", (0, FLUKE, 0), "shark")
+M.bone("tail_fin", (0, FLUKE, 0), "shark")
 
 # body: each part ends in a narrower plug that sits inside its neighbour, so a bend shows no gap
 loft("chest", "chest", [ring8(NECK + 3, 8.2, 7.2, -7.2, 3.4), ring8(NECK - 1, 10.2, 9, -9, 4), ring8(51, 11, 10, -10.4, 4.5), ring8(HIPS - 1.5, 9.8, 9.2, -9.6, 4.2)], skin(True))
-loft("rear", "rear", [ring8(HIPS + 7, 7, 6.6, -6.8, 3), ring8(HIPS + 2.5, 8.9, 8.4, -8.7, 3.8), ring8(HIPS - .5, 9.8, 9.2, -9.5, 4.2), ring8(STEM - 1.5, 6.4, 6.8, -6.6, 2.8)], skin())
+loft("hips", "hips", [ring8(HIPS + 7, 7, 6.6, -6.8, 3), ring8(HIPS + 2.5, 8.9, 8.4, -8.7, 3.8), ring8(HIPS - .5, 9.8, 9.2, -9.5, 4.2), ring8(STEM - 1.5, 6.4, 6.8, -6.6, 2.8)], skin())
 loft("tail", "tail", [ring8(STEM + 5, 4.8, 5.2, -5, 2.2), ring8(STEM + 1.5, 5.8, 6.2, -6, 2.6), ring8(STEM - .5, 6.4, 6.8, -6.6, 2.8), ring8(FLUKE - 1, 2.4, 3.6, -3.4, 1)], skin())
 # lids of the plugs, seen in a tight bend; whole boxes of one colour cost one texel each
-for at, y, w, d in (("rear", HIPS + 6.9, 5.6, 5.2), ("tail", STEM + 4.9, 3.8, 4)):
+for at, y, w, d in (("hips", HIPS + 6.9, 5.6, 5.2), ("tail", STEM + 4.9, 3.8, 4)):
     for z0, z1, c in ((0, d, SLATE[1]), (-d, 0, CHALK[1])): M.cube(at, "plug", (-w, y - .5, z0), (w, y, z1), lambda *_, c=c: c)
 M.cube("chest", "throat", (-6, NECK + 1.5, -5), (6, NECK + 2, 5), lambda *_: CORAL[0])
 
@@ -373,11 +377,11 @@ for s in (1, -1):
     M.cube("head", "eye", (x - .7, EYE[0] - 2.5, EYE[1] - 1.5), (x + .7, EYE[0] + 2.5, EYE[1] + 1.5), eye, rot=("z", s * SIDE))
     R = matrix((0, 0, s * SIDE)) @ matrix((26, 0, 0))
     block("head", "brow", (s * 9, EYE[0] + .1, EYE[1] + 1.7), (2.6, 7.6, 1.3), R, lambda f, p, *_: pick(SLATE, .8 if f in ("east", "west") else 2.6))
-M.bone("lid", (-9.2, EYE[0], EYE[1] + 1.8), "neck")
+M.bone("eyelid", (-9.2, EYE[0], EYE[1] + 1.8), "neck")
 def shut(f, p, *_):
     y, z = p[1] - EYE[0], p[2] - EYE[1]
     return pick(INK, 0) if f in ("east", "west") and abs(z - .8 + .28 * y * y) < .7 else pick(SLATE, 3)
-M.cube("lid", "lid", (-10, EYE[0] - 2.75, EYE[1] - 1.7), (-8.8, EYE[0] + 2.75, EYE[1] + 1.8), shut, rot=("z", -SIDE), origin=(-9.2, *EYE))
+M.cube("eyelid", "eyelid", (-10, EYE[0] - 2.75, EYE[1] - 1.7), (-8.8, EYE[0] + 2.75, EYE[1] + 1.8), shut, rot=("z", -SIDE), origin=(-9.2, *EYE))
 
 # cheeks: hidden in the head until the mouth is full
 for s in (1, -1):
@@ -391,8 +395,8 @@ for s in (1, -1):
 # fins
 finskin = lambda p, rim=False: SLATE[1] if FLAT else pick(SLATE, 3 if rim else 1.6 + .9 * (math.floor((abs(p[0]) + p[2]) * .9 + p[1] * .25) % 5 == 0 and h("f", math.floor(p[1] / 3)) > .35))
 fin("chest", "dorsal", [(7, 57), (13, 53.5), (18.5, 47.5), (22, 40), (18, 42.2), (16.4, 41.8), (15.4, 43.2), (7, 42.6)], "yz", 0, (3.4, (8, 50), .6, (22, 41)), finskin)
-fin("rear", "dorsal_2", [(5, 33), (9, 28.5), (5, 28)], "yz", 0, (1.8, (5, 30), .5, (9, 29)), finskin)
-fin("fluke", "fluke", [(2.6, 13), (7, 8), (12, 0), (15, -8), (10, -4), (4.5, 1.6), (.5, 3.4), (-4, 1), (-9.5, -3.5), (-7.5, 3), (-2.6, 13)], "yz", 0, (3, (0, 12), .7, (0, -8)), finskin)
+fin("hips", "dorsal_2", [(5, 33), (9, 28.5), (5, 28)], "yz", 0, (1.8, (5, 30), .5, (9, 29)), finskin)
+fin("tail_fin", "tail_fin", [(2.6, 13), (7, 8), (12, 0), (15, -8), (10, -4), (4.5, 1.6), (.5, 3.4), (-4, 1), (-9.5, -3.5), (-7.5, 3), (-2.6, 13)], "yz", 0, (3, (0, 12), .7, (0, -8)), finskin)
 for s, nm in ((1, "right"), (-1, "left")):
     fin(f"{nm}_fin", "pectoral", [(s * 9, 58), (s * 15, 55), (s * 21, 48), (s * 25, 38.5), (s * 19, 43), (s * 13, 46.5), (s * 9, 48)], "xy", -4, (3.2, (s * 9, 53), .6, (s * 25, 39)), finskin)
 
@@ -438,27 +442,28 @@ def flat_disc(bone, r, y, paint, glow=False, parts=4):
         M.cube(bone, bone, (0, y, 0 if parts == 4 else -r), (r, y, r), paint, rot=("y", 360 * i / parts), origin=(0, y, 0), glow=glow, skip=("down",))
 
 
-M.bone("pool", (0, 0, 0), "root")
+M.folder("water")
+M.bone("pool", (0, 0, 0), "water")
 flat_disc("pool", 27, .1, pool)
-M.bone("maw", (0, 0, 0), "root")
-flat_disc("maw", 16, .35, maw, True)
-for nm, y in (("ripple_a", .5), ("ripple_b", .6)):
-    M.bone(nm, (0, 0, 0), "root")
+M.bone("mouth_shadow", (0, 0, 0), "water")
+flat_disc("mouth_shadow", 16, .35, maw, True)
+for nm, y in (("ripple", .5), ("ripple2", .6)):
+    M.bone(nm, (0, 0, 0), "water")
     flat_disc(nm, 18, y, ripple, True)
 
 # the fin that hunts, with the dark body under the surface and two sheets of spray
-M.bone("prowl", (0, 0, 0), "root")
-M.bone("hunter", (0, 0, 0), "prowl")
-fin("hunter", "hunter", [(-8, 0), (-4.5, 7.5), (.5, 13), (7.5, 17), (5.4, 12), (6, 10.2), (4.8, 8.6), (5.6, 0)], "yz", 0, (5, (0, 0), .7, (0, 17)), finskin)
-fin("hunter", "tail_tip", [(16, 0), (18, 4), (21, 7.5), (20.4, 3.6), (21, 0)], "yz", 0, (2, (0, 0), .5, (0, 7.5)), finskin)
+M.bone("fin_circle", (0, 0, 0))
+M.bone("fin", (0, 0, 0), "fin_circle")
+fin("fin", "fin", [(-8, 0), (-4.5, 7.5), (.5, 13), (7.5, 17), (5.4, 12), (6, 10.2), (4.8, 8.6), (5.6, 0)], "yz", 0, (5, (0, 0), .7, (0, 17)), finskin)
+fin("fin", "tail_tip", [(16, 0), (18, 4), (21, 7.5), (20.4, 3.6), (21, 0)], "yz", 0, (2, (0, 0), .5, (0, 7.5)), finskin)
 BODY = [(0, -13), (2.2, -10), (3.2, -5), (8.5, 1), (3.2, .5), (2.4, 7), (1, 12), (4, 17), (0, 15)]
-for s in (1, -1): panel("hunter", "body", [(s * x, .75, z) for x, z in BODY], lambda p: pick(INK, 1), away=(0, -9, 0), along=(0, 0, 1), glow=True)
+for s in (1, -1): panel("fin", "body", [(s * x, .75, z) for x, z in BODY], lambda p: pick(INK, 1), away=(0, -9, 0), along=(0, 0, 1), glow=True)
 def spray(p):
     q = (p[2] + 7) / 17
     top = 5.5 * math.sin(math.pi * min(1, q * .8 + .12)) * (.55 + .45 * h("sp", math.floor(p[2] / 1.5)))
     return CLEAR if p[1] > top else pick(WATER, 5 if p[1] > top - 1.6 else 3)
 for s in (1, -1):
-    panel("hunter", "spray", [(s * 1, 0, -7), (s * 6, 0, 10), (s * 8.5, 5.5, 11), (s * 2, 5.5, -7)], spray, both=True, glow=True)
+    panel("fin", "spray", [(s * 1, 0, -7), (s * 6, 0, 10), (s * 8.5, 5.5, 11), (s * 2, 5.5, -7)], spray, both=True, glow=True)
 
 # splash: foam tongues that lean outwards, a tall ring and a low one
 def tongues(base, high, seed):
@@ -481,13 +486,13 @@ def tongues(base, high, seed):
     return paint
 
 
-M.bone("crown", (0, 0, 0), "root")
+M.bone("splash", (0, 0, 0), "water")
 for base, high, lean, n, turn, seed in ((14, 15, .45, 8, 0, "tall"), (19, 8, .8, 8, .5, "low")):
     for i in range(n):
         a0, a1 = (i + turn) * math.tau / n, (i + 1 + turn) * math.tau / n
         P = lambda a, r, y: (r * math.cos(a), y, r * math.sin(a))
         paint = tongues(base, high, seed + str(i % 4))
-        panel("crown", "foam", [P(a0, base, 0), P(a1, base, 0), P(a1, base + lean * high, high), P(a0, base + lean * high, high)],
+        panel("splash", "foam", [P(a0, base, 0), P(a1, base, 0), P(a1, base + lean * high, high), P(a0, base + lean * high, high)],
               lambda p, a=(a0 + a1) / 2, f=paint: f((p[0] * math.cos(a) + p[2] * math.sin(a), p[1], p[2] * math.cos(a) - p[0] * math.sin(a))), both=True, glow=True)
 
 
@@ -531,26 +536,27 @@ def min_edge(poly, x, y):
     return out
 
 
-M.bone("crust", (0, 0, 0), "root")
+M.folder("ground")
+M.bone("broken_ground", (0, 0, 0), "ground")
 PLATE = ([(-5, -3), (-3.2, 3.6), (1, 5.5), (4.2, 2.4), (4.8, -2.6), (1, -5)], [(-4.4, -4.6), (-5.2, 1), (-1.5, 4.8), (3.6, 3.4), (3.8, -3.4)], [(-3.4, -2), (-2.4, 2.6), (2.6, 2.9), (3, -2.8)])
 for i in range(10):                                                 # the inner edge is torn up, the outer one still touches the ground
     a, tilt = (i + .5 * h("ca", i)) * math.tau / 10, 24 + 26 * h("cl", i)
     edge = PLATE[i % 3]
     r = 20.5 + 2.5 * h("cr", i)
     low = max(x for x, _ in edge) * math.sin(math.radians(tilt)) + 1
-    slab("crust", np.array((r * math.cos(a), low, r * math.sin(a))), matrix((0, -math.degrees(a), 0)) @ matrix((16 * h("ct", i) - 8, 0, -tilt)), edge, (2.4, 3, 2)[i % 3], "plate" + str(i % 3))
-for nm, n, r0, top in (("clods_a", 9, 15, 15), ("clods_b", 8, 21, 9)):
-    M.bone(nm, (0, 0, 0), "root")
+    slab("broken_ground", np.array((r * math.cos(a), low, r * math.sin(a))), matrix((0, -math.degrees(a), 0)) @ matrix((16 * h("ct", i) - 8, 0, -tilt)), edge, (2.4, 3, 2)[i % 3], "plate" + str(i % 3))
+for nm, seed, n, r0, top in (("dirt", "clods_a", 9, 15, 15), ("dirt2", "clods_b", 8, 21, 9)):
+    M.bone(nm, (0, 0, 0), "ground")
     for i in range(n):
-        a, size = (i + .7 * h(nm, i)) * math.tau / n, (2, 1.5, 3, 4)[i % 4]
-        r = r0 + 5 * h(nm, i, "r")
-        R = matrix([90 * h(nm, i, k) for k in "xyz"])
-        c = (r * math.cos(a), 3 + top * h(nm, i, "y"), r * math.sin(a))
+        a, size = (i + .7 * h(seed, i)) * math.tau / n, (2, 1.5, 3, 4)[i % 4]
+        r = r0 + 5 * h(seed, i, "r")
+        R = matrix([90 * h(seed, i, k) for k in "xyz"])
+        c = (r * math.cos(a), 3 + top * h(seed, i, "y"), r * math.sin(a))
         block(nm, "clod", c, (size * 1.2, size * .8, size), R, earth("clod"))
         if size > 1.5: block(nm, "clod", c, (size * .8, size * 1.05, size * .85), R @ matrix((40, 0, 35)), earth("clod"))
 
 # the boot that comes back, with a bite in the shaft
-M.bone("boot", (0, 0, 0), "root")
+M.bone("boot", (0, 0, 0))
 HIDE = ramp("2b1b22", "503330", "7a4e39", "a37147", "cd9f64")
 leather = lambda f, p, u, v, w, hh: pick(HIDE, 3 if v == 0 or f == "up" and 1 < u < w - 2 else 1 if p[1] < 2 else 2)
 def bitten(f, p, *a):
@@ -565,26 +571,27 @@ M.cube("boot", "shaft", (-2.2, 3.5, -1.4), (2.2, 11, 2.7), bitten, skip=("up", "
 M.cube("boot", "lining", (-2.1, 7.2, -1.3), (2.1, 7.2, 2.6), lambda *_: pick(HIDE, .6))
 
 # small things that only the website shows
-WEB = []
-for i in range(9):
-    nm = f"web_drop_{i + 1}"
-    M.bone(nm, (0, 0, 0), "root"); WEB.append(nm)
-    q = .5 + .25 * (i % 3)
-    M.cube(nm, "drop", (-q, -q, -q), (q, q, q), lambda f, *_: pick(WATER, 5 if f == "up" else 4), glow=True)
+DROPS, BURPS = [nth("drops", i) for i in range(3)], ["burp", "burp2"]
+M.folder("web_drops")
+for i, nm in enumerate(DROPS):                                      # drops that fly the same way share a bone
+    M.bone(nm, (0, 0, 0), "web_drops")
+    for k in range(4 if i < 2 else 3):
+        q, at = .5 + .25 * (k % 3), np.array([(h("wo", i, k, x) - .5) * 9 for x in "xyz"])
+        M.cube(nm, "drop", at - q, at + q, lambda f, *_: pick(WATER, 5 if f == "up" else 4), glow=True)
 for i in range(2):                                                  # a small cloud: rounded lumps, lit from above
-    nm = f"web_burp_{i + 1}"
-    M.bone(nm, (0, 0, 0), "root"); WEB.append(nm)
+    nm = BURPS[i]
+    M.bone(nm, (0, 0, 0), "web_drops")
     puff_ = lambda f, p, *_: pick(CHALK, {"up": 4, "down": 1}.get(f, 2.8 if p[1] > -.4 else 1.8))
     for x, y, z, q in ((0, 0, 0, 3), (2.2, .5, .4, 2.2), (-2, .7, -.3, 2.4), (.3, 1.7, .5, 2.2), (.6, .2, 1.9, 2)):
         M.cube(nm, "puff", (x - q / 2, y - q / 2, z - q / 2), (x + q / 2, y + q / 2, z + q / 2), puff_, rot=("y", 45 * (q < 2.3)))
 
 # ---------------------------------------------------------------- motion: the body follows one path like a train
-LEN = {"neck": 91 - NECK, "spine": 91 - HIPS, "rear": 91 - STEM, "tail": 91 - FLUKE}
-SPAN = {"head": (-8, 30), "jaw": (-4, 19.5), "chest": (-1, 21), "rear": (-1, 23), "tail": (-2, 18), "fluke": (-20, 1),
+LEN = {"neck": 91 - NECK, "back": 91 - HIPS, "hips": 91 - STEM, "tail": 91 - FLUKE}
+SPAN = {"head": (-8, 30), "jaw": (-4, 19.5), "chest": (-1, 21), "hips": (-1, 23), "tail": (-2, 18), "tail_fin": (-20, 1),
         "right_fin": (-17, 4), "left_fin": (-17, 4)}
 
 UPPER = .42                                                       # share of the gape that the upper jaw takes
-DEPTH = {"head": 7.5, "jaw": 7.5, "fluke": 10, "chest": 3.5, "rear": 2.5}
+DEPTH = {"head": 7.5, "jaw": 7.5, "tail_fin": 10, "chest": 3.5, "hips": 2.5}
 
 
 def path(s, up, r):
@@ -598,13 +605,13 @@ def path(s, up, r):
 def swim(c, nose, up, r, gape, tilt=None):
     """nose, up, r, gape = curves over time. Sets the joints, the jaws and hides what is under the ground."""
     last = {}
-    rows = {b: ([], []) for b in ("neck", "spine", "rear", "tail", "fluke")}
+    rows = {b: ([], []) for b in ("neck", "back", "hips", "tail", "tail_fin")}
     for t in c.times:
         s, u, q = nose(t)[0], up(t)[0], r(t)[0]
         at = lambda d: path(s - d, u, q)
-        ahead = {"neck": 0, "spine": LEN["neck"], "rear": LEN["spine"], "tail": LEN["rear"], "fluke": LEN["rear"]}
+        ahead = {"neck": 0, "back": LEN["neck"], "hips": LEN["back"], "tail": LEN["hips"], "tail_fin": LEN["hips"]}
         for b, (P, R) in rows.items():
-            p = at(LEN["tail"] if b == "fluke" else LEN[b])
+            p = at(LEN["tail"] if b == "tail_fin" else LEN[b])
             d = at(ahead[b]) - p
             a = math.degrees(math.atan2(d[2], d[1]))
             a -= 360 * round((a - last.get(b, 0)) / 360)
@@ -646,7 +653,7 @@ def keys(*k): return curve([(a[0], (a[1], 0, 0), *a[2:]) for a in k])
 
 
 SWEEP = -24                                                       # the fins point backwards a little, so they show their face from the side
-SMALL = ("lid", "cheeks", "boot", "hunter", "maw", *WEB)
+SMALL = ("eyelid", "cheeks", "boot", "fin", "mouth_shadow")
 
 
 def fly(c, bone, start, speed, t0, t1, pull=170.0, size=1.0):
@@ -670,19 +677,19 @@ for s, nm in ((1, "right_fin"), (-1, "left_fin")): c.rot(nm, (0, (0, s * SWEEP, 
 sink(c)
 c.put("victim", "position", c._grid(lambda t: (0, 25 + 1.8 * math.sin(tau * t - .5), 0)))
 c.rot("victim", (0, (0, -10, 0))).sway("victim", rot=(3, 5, 3), cycles=1, phase=.1)
-FLAIL = {"v_right_arm": (20, 0, 142), "v_left_arm": (-12, 0, -150), "v_right_leg": (28, 0, 8), "v_left_leg": (-22, 0, -10), "v_left_shin": (-40, 0, 0), "v_head": (-14, 0, 0)}
+FLAIL = {"victim_right_arm": (20, 0, 142), "victim_left_arm": (-12, 0, -150), "victim_right_leg": (28, 0, 8), "victim_left_leg": (-22, 0, -10), "victim_left_shin": (-40, 0, 0), "victim_head": (-14, 0, 0)}
 for b, r in FLAIL.items():
-    c.rot(b, (0, r)).sway(b, rot=[a * .09 for a in r], cycles=2, phase=h(b))
-c.sway("v_scarf", rot=(16, 0, 0), cycles=2)
-c.scale("crown", (0, .97), (1.5, 1.05), (3, .97))
-c.scale("ripple_a", (0, 1.5), (1.5, 1.58), (3, 1.5)); c.scale("ripple_b", (0, 1.74), (1.5, 1.66), (3, 1.74))
-c.rot("ripple_a", (0, (0, 0, 0), "linear")).spin("ripple_b", -1)
-for nm, turns, lag in (("clods_a", 1, 0), ("clods_b", -1, .4)):
+    c.rot(b, (0, r)).sway(b, rot=[a * .09 for a in r], cycles=2, phase=h(b.replace("victim", "v")))
+c.sway("victim_scarf", rot=(16, 0, 0), cycles=2)
+c.scale("splash", (0, .97), (1.5, 1.05), (3, .97))
+c.scale("ripple", (0, 1.5), (1.5, 1.58), (3, 1.5)); c.scale("ripple2", (0, 1.74), (1.5, 1.66), (3, 1.74))
+c.rot("ripple", (0, (0, 0, 0), "linear")).spin("ripple2", -1)
+for nm, turns, lag in (("dirt", 1, 0), ("dirt2", -1, .4)):
     c.spin(nm, turns); c.sway(nm, pos=(0, 1.6, 0), phase=lag)
-for i, nm in enumerate(WEB[:9]):
-    a, r = i * 2.4, 15 + 5 * h("wd", i)
-    c.pos(nm, (0, (r * math.cos(a), 14 + 26 * h("wy", i), r * math.sin(a)))).sway(nm, pos=(1, 3, 1), phase=i / 9)
-c.hide(*SMALL[:5], *WEB[9:])
+for i, nm in enumerate(DROPS):
+    a, r = i * 2.1 + .8, 15 + 5 * h("wd", i)
+    c.pos(nm, (0, (r * math.cos(a), 14 + 26 * h("wy", i), r * math.sin(a)))).sway(nm, pos=(1, 3, 1), phase=i / 3)
+c.hide(*SMALL, *BURPS)
 c.done()
 
 # ---- the story
@@ -694,20 +701,20 @@ def hunter(t):
     a = math.radians(turn(t)[0])                                    # 180 degrees = north, in front of the victim
     r = R0(t)[0]
     return np.array((math.sin(a) * r, 0, math.cos(a) * r))
-c.put("prowl", "position", c._grid(hunter))
+c.put("fin_circle", "position", c._grid(hunter))
 face = curve([(0, 0), (1.25, 0), (1.45, 90), (2, 90)])
-c.put("prowl", "rotation", c._grid(lambda t: (0, turn(t)[0] - 90 - face(t)[0], 0)))
-c.rot("hunter", (0, (0, 0, 0)), (.3, (0, 0, 13)), (1.0, (0, 0, 15)), (1.35, (0, 0, -7)), (1.5, (0, 0, 0)))
-c.pos("hunter", (0, (0, .4, 0)), (.3, (0, 1.6, 0)), (1.2, (0, 1.6, 0)), (1.5, (0, .4, 0)))
-c.scale("hunter", (0, (.7, 0, .7)), (.05, (.8, .1, .8), "linear"), (.25, (1, 1.12, 1), "out"), (.35, (1, 1, 1)), (1.5, (1, 1, 1)), (1.57, (1, 1.12, 1)), (1.72, (.6, 0, .6), "in"), (1.75, 0, "linear"))
+c.put("fin_circle", "rotation", c._grid(lambda t: (0, turn(t)[0] - 90 - face(t)[0], 0)))
+c.rot("fin", (0, (0, 0, 0)), (.3, (0, 0, 13)), (1.0, (0, 0, 15)), (1.35, (0, 0, -7)), (1.5, (0, 0, 0)))
+c.pos("fin", (0, (0, .4, 0)), (.3, (0, 1.6, 0)), (1.2, (0, 1.6, 0)), (1.5, (0, .4, 0)))
+c.scale("fin", (0, (.7, 0, .7)), (.05, (.8, .1, .8), "linear"), (.25, (1, 1.12, 1), "out"), (.35, (1, 1, 1)), (1.5, (1, 1, 1)), (1.57, (1, 1.12, 1)), (1.72, (.6, 0, .6), "in"), (1.75, 0, "linear"))
 c.scale("pool", (0, 0), (.35, 1, "back"), (1.5, .97), (1.95, .9), (2.15, 1.08, "out"), (2.6, 1), (4.2, 1.0), (4.4, 1.12), (4.62, .97), (4.9, 0, "in"))
 c.pos("pool", (0, (0, 0, 0)), (3.85, (0, 0, 0)), (4.2, (0, 0, -18)), (4.6, (0, 0, -27)), (5.0, (0, 0, -28)))
-c.scale("maw", (0, 0), (1.55, 0), (2.0, 1, "inout"), (2.1, 1.1), (2.2, 0, "linear"))
-c.spin("maw", .5)
+c.scale("mouth_shadow", (0, 0), (1.55, 0), (2.0, 1, "inout"), (2.1, 1.1), (2.2, 0, "linear"))
+c.spin("mouth_shadow", .5)
 rings = lambda bone, *spans: [c.put(bone, "scale", c._grid(curve([(0, 0)] + [k for a, b, lo, hi in spans for k in ((a, 0), (a + .05, lo, "linear"), (b - .1, hi, "out"), (b, 0, "linear"))])))]
-rings("ripple_a", (.0, .55, .3, 1.0), (1.55, 2.05, .3, 1.1), (2.05, 2.7, .7, 1.7), (3.05, 3.75, .45, 1.15), (4.25, 4.8, .4, 1.5))
-rings("ripple_b", (.45, 1.1, .4, 1.15), (1.75, 2.15, .3, .9), (2.2, 2.95, .8, 1.6), (3.4, 4.0, .45, 1.1), (4.4, 4.95, .5, 1.3))
-for b in ("ripple_a", "ripple_b"): c.pos(b, (0, (0, 0, 0)), (4.0, (0, 0, 0)), (4.2, (0, 0, -28), "hold"), (5.0, (0, 0, -28)))
+rings("ripple", (.0, .55, .3, 1.0), (1.55, 2.05, .3, 1.1), (2.05, 2.7, .7, 1.7), (3.05, 3.75, .45, 1.15), (4.25, 4.8, .4, 1.5))
+rings("ripple2", (.45, 1.1, .4, 1.15), (1.75, 2.15, .3, .9), (2.2, 2.95, .8, 1.6), (3.4, 4.0, .45, 1.1), (4.4, 4.95, .5, 1.3))
+for b in ("ripple", "ripple2"): c.pos(b, (0, (0, 0, 0)), (4.0, (0, 0, 0)), (4.2, (0, 0, -28), "hold"), (5.0, (0, 0, -28)))
 
 # 2 burst, bite, hang with full cheeks, chew, swallow, spit, wink; 3 arc back into the ground
 up = curve([(0, 92), (2.48, 92), (2.74, 25), (3.85, 25), (3.97, 22), (4.2, 34)])
@@ -723,8 +730,8 @@ c.scale("cheeks", (0, 0), (2.45, 0), (2.5, .6, "linear"), (2.64, 1.16, "out"), (
 gulp = curve([(0, 0), (3.12, 0), (3.42, 1, "inout"), (5.0, 1)])
 def lump(i):
     """The mouthful sits in the cheeks, then slides down the throat inside the chest."""
-    q, (_, S, _), (_, N, _), (_, C, _) = gulp(c.times[i])[0], *(c.world(b, i) for b in ("shark", "neck", "spine"))
-    p = c.point("neck", (0, NECK + 5, -2), c.times[i]) * (1 - q) + c.point("spine", (0, 45, -1), c.times[i]) * q
+    q, (_, S, _), (_, N, _), (_, C, _) = gulp(c.times[i])[0], *(c.world(b, i) for b in ("shark", "neck", "back"))
+    p = c.point("neck", (0, NECK + 5, -2), c.times[i]) * (1 - q) + c.point("back", (0, 45, -1), c.times[i]) * q
     return S.T @ p - (0, NECK + 5, -2), euler(S.T @ N) * (1 - q) + euler(S.T @ C) * q
 way = [lump(i) for i in range(c.n + 1)]
 c.put("cheeks", "position", np.array([p for p, _ in way])); c.put("cheeks", "rotation", np.array([a for _, a in way]))
@@ -732,9 +739,9 @@ c.pos("cheeks", (0, (0, 0, 0)), (2.74, (0, 0, 0)), (2.86, (2, 0, 0)), (3.0, (-2,
 for s, nm in ((1, "right_fin"), (-1, "left_fin")):
     c.rot(nm, (0, (0, s * SWEEP, s * -30)), (2.0, (0, s * SWEEP, s * -30)), (2.2, (0, s * SWEEP, s * 46), "out"), (2.45, (0, s * SWEEP, s * 40)), (2.55, (0, s * SWEEP, s * -22), "in"), (2.8, (0, s * SWEEP, s * 26)), (3.0, (0, s * SWEEP, s * 4)),
           (3.2, (0, s * SWEEP, s * -8)), (3.36, (0, s * SWEEP, s * 2)), (3.47, (0, s * SWEEP, s * 34), "out"), (3.65, (0, s * SWEEP, s * 8)), (3.95, (0, s * SWEEP, s * 40)), (4.2, (0, s * SWEEP, s * -28)), (5.0, (0, s * SWEEP, s * -28)))
-c.rot("fluke", (0, (0, 0, 0)), (3.95, (0, 0, 0)), (4.2, (24, 0, 0)), (4.4, (-24, 0, 0)), (4.55, (30, 0, 0)))
+c.rot("tail_fin", (0, (0, 0, 0)), (3.95, (0, 0, 0)), (4.2, (24, 0, 0)), (4.4, (-24, 0, 0)), (4.55, (30, 0, 0)))
 sink(c)
-c.scale("lid", (0, 0), (3.6, 0, "hold"), (3.65, (1, 1, 1), "linear"), (3.88, (1, 1, 1)), (3.93, 0, "linear"), (5.0, 0))
+c.scale("eyelid", (0, 0), (3.6, 0, "hold"), (3.65, (1, 1, 1), "linear"), (3.88, (1, 1, 1)), (3.93, 0, "linear"), (5.0, 0))
 
 # 4 the victim: only place, yaw and size tell the story, the limbs add to it
 hinge = lambda t: c.point("neck", HINGE, t)
@@ -748,21 +755,21 @@ c.rot("victim", (0, (0, -40, 0)), (.2, (0, -30, 0)), (.75, (0, 140, 0)), (1.2, (
 c.scale("victim", (0, 1), (2.42, 1), (2.5, 0, "linear"), (5.0, 0))
 A = lambda b, r: c.rot(b, (0, (0, 0, 0)), (.2, [a * .25 for a in r]), (.5, (0, 0, 0)), (1.75, (0, 0, 0)), (2.05, [a * .2 for a in r]), (2.25, r, "out"), (2.45, [a * 1.1 for a in r]))
 for b, r in FLAIL.items():
-    if b != "v_head": A(b, r)
-c.rot("v_head", (0, (0, 0, 0)), (.18, (10, 0, 0)), (.4, (-6, 0, 0)), (1.6, (-8, 0, 0)), (1.8, (-38, 0, 0)), (2.05, (-34, 0, 0)), (2.2, (20, 0, 0)))
-c.rot("v_scarf", (0, (0, 0, 0)), (.7, (26, 0, 0)), (1.3, (22, 0, 0)), (1.6, (0, 0, 0)), (2.1, (0, 0, 0)), (2.25, (-20, 0, 0)), (2.45, (60, 0, 0)))
+    if b != "victim_head": A(b, r)
+c.rot("victim_head", (0, (0, 0, 0)), (.18, (10, 0, 0)), (.4, (-6, 0, 0)), (1.6, (-8, 0, 0)), (1.8, (-38, 0, 0)), (2.05, (-34, 0, 0)), (2.2, (20, 0, 0)))
+c.rot("victim_scarf", (0, (0, 0, 0)), (.7, (26, 0, 0)), (1.3, (22, 0, 0)), (1.6, (0, 0, 0)), (2.1, (0, 0, 0)), (2.25, (-20, 0, 0)), (2.45, (60, 0, 0)))
 
 # 5 splashes, earth, the boot
 far = (0, 0, -32)
-for b in ("crown", "crust", "clods_a", "clods_b"): c.pos(b, (0, (0, 0, 0)), (4.05, (0, 0, 0)), (4.1, far, "hold"), (5.0, far))
+for b in ("splash", "broken_ground", "dirt", "dirt2"): c.pos(b, (0, (0, 0, 0)), (4.05, (0, 0, 0)), (4.1, far, "hold"), (5.0, far))
 # after the burst the splash falls back and stays as a collar of foam around the body
-c.scale("crown", (0, 0), (2.0, 0), (2.05, (.7, .5, .7), "linear"), (2.25, (1, 1.2, 1), "out"), (2.4, (1.08, 1.02, 1.08)), (2.7, (.9, .4, .9), "in"), (2.85, (.54, .32, .54), "out"), (3.0, (.58, .5, .58)),
+c.scale("splash", (0, 0), (2.0, 0), (2.05, (.7, .5, .7), "linear"), (2.25, (1, 1.2, 1), "out"), (2.4, (1.08, 1.02, 1.08)), (2.7, (.9, .4, .9), "in"), (2.85, (.54, .32, .54), "out"), (3.0, (.58, .5, .58)),
         (3.3, (.62, .3, .62)), (3.5, (.55, .46, .55)), (3.75, (.62, .3, .62)), (3.95, (.7, 0, .7), "in"), (4.0, 0, "linear"),
         (4.2, 0), (4.25, (.45, .4, .45), "linear"), (4.4, (.86, 1.15, .86), "out"), (4.52, (.92, .9, .92)), (4.78, (1.05, 0, 1.05), "in"), (4.85, 0, "linear"), (5.0, 0))
-c.scale("crust", (0, 0), (2.0, 0), (2.05, .7, "linear"), (2.2, 1.08, "out"), (2.35, 1), (3.55, 1), (3.9, 0, "in"), (5.0, 0))
-c.rot("clods_a", (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.8, (0, 50, 0)), (4.2, (0, 0, 0)), (4.9, (0, -50, 0)))
-c.rot("clods_b", (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.8, (0, -35, 0)), (4.2, (0, 0, 0)), (4.9, (0, 40, 0)))
-for b, big, high in (("clods_a", 1.25, 26), ("clods_b", 1.15, 13)):
+c.scale("broken_ground", (0, 0), (2.0, 0), (2.05, .7, "linear"), (2.2, 1.08, "out"), (2.35, 1), (3.55, 1), (3.9, 0, "in"), (5.0, 0))
+c.rot("dirt", (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.8, (0, 50, 0)), (4.2, (0, 0, 0)), (4.9, (0, -50, 0)))
+c.rot("dirt2", (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.8, (0, -35, 0)), (4.2, (0, 0, 0)), (4.9, (0, 40, 0)))
+for b, big, high in (("dirt", 1.25, 26), ("dirt2", 1.15, 13)):
     c.scale(b, (0, 0), (2.0, 0), (2.05, .35, "linear"), (2.35, big, "out"), (2.6, big), (2.9, 0, "in"), (4.23, 0), (4.28, .3, "linear"), (4.45, big * .72, "out"), (4.6, big * .7), (4.85, 0, "in"), (5.0, 0))
     c.pos(b, (0, (0, 0, 0)), (2.0, (0, 0, 0)), (2.4, (0, high, 0), "out"), (2.9, (0, 0, 0), "in"), (4.2, (0, 0, 0)), (4.45, (0, high * .6, 0), "out"), (4.85, (0, 0, 0), "in"))
 lips = c.point("jaw", (0, Y(17), 0), 3.45)
@@ -777,14 +784,15 @@ c.put("boot", "position", c._grid(boot))
 c.rot("boot", (0, (0, 0, 0)), (3.45, (100, 40, 0)), (3.85, (-360, 40, 0), "linear"), (3.97, (-375, 60, 10)), (4.09, (-360, 60, 0)), (4.5, (-360, 60, 0)), (4.8, (-385, 60, 0)))
 c.scale("boot", (0, 0), (3.4, 0), (3.45, .6, "linear"), (3.55, 1.4, "out"), (3.85, 1.35), (3.9, (1.5, 1, 1.5), "linear"), (4.0, 1.35), (4.5, 1.35), (4.75, 0, "in"), (5.0, 0))
 
-for i in range(9):                                                  # drops: six at the burst, three at the dive
-    a = i * 2.4 + .4
-    if i < 6: fly(c, WEB[i], (9 * math.cos(a), 6, 9 * math.sin(a)), (22 * math.cos(a), 95 + 40 * h("vy", i), 22 * math.sin(a)), 2.05, 2.05 + 1.15 + .3 * h("vy", i))
-    else: fly(c, WEB[i], (7 * math.cos(a), 3, -32 + 7 * math.sin(a)), (24 * math.cos(a), 60 + 14 * i - 70, 24 * math.sin(a)), 4.2, 4.9)
-for nm, side, t0 in ((WEB[9], 4, 3.5), (WEB[10], -3, 3.6)):                   # the burp drifts up and away
+for i, a in enumerate((.6, 3.5)):                                    # drops: two handfuls at the burst, one at the dive
+    fly(c, DROPS[i], (9 * math.cos(a), 6, 9 * math.sin(a)), (22 * math.cos(a), 95 + 40 * h("vy", i), 22 * math.sin(a)), 2.05, 2.05 + 1.15 + .3 * h("vy", i))
+fly(c, DROPS[2], (5, 3, -27), (20, 48, 8), 4.2, 4.9)
+for nm, side, t0 in (("burp", 4, 3.5), ("burp2", -3, 3.6)):                   # the burp drifts up and away
     c.pos(nm, (0, lips + (0, 1, -4)), (t0, lips + (0, 1, -4)), (t0 + .6, lips + (side, 11, -15), "out"), (5.0, lips + (side, 11, -15)))
     c.rot(nm, (0, (0, 0, 0)), (t0, (0, 0, 0)), (t0 + .6, (0, side * 12, side * 3), "out"))
     c.scale(nm, (0, 0), (t0, 0), (t0 + .05, .5, "linear"), (t0 + .3, 1.35, "out"), (t0 + .6, 0, "in"), (5.0, 0))
-c.done()
+c.done(trim=True)
+fit_victim(M)
+M.hitbox(8, 8)                                                     # small: nobody is meant to hit the shark, but ModelEngine asks for one
 M.save(OUT)
-print("bones with cubes:", sum(any(isinstance(x, str) for x in b["children"]) for n, b in M.bones.items() if not n.startswith(("v_", "web_", "victim"))))
+print("bones with cubes:", sum(any(isinstance(x, str) for x in b["children"]) for n, b in M.bones.items() if not n.startswith(("web_", "victim"))))

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""A living sky for plain Minecraft Java 1.21.11: sky, fog, sunrise, clouds, stars, light, particles, music over the whole day.
+"""A living sky for plain Minecraft Java (1.21.11, 26.3, 26.4): sky, fog, sunrise, clouds, stars, light, particles, music over the whole day.
 
     sky_kit.py list                                        the finished moods
     sky_kit.py make OUT --moods ember_dusk                 one mood for the overworld
     sky_kit.py make OUT --moods jade_morning,storm_front   several, switched in the game with /function sky:mood/NAME
     sky_kit.py make OUT --config sky.json                  own colours, day length, areas, another dimension
     sky_kit.py make OUT --moods ... --language vi          menu and messages in Vietnamese
+    sky_kit.py make OUT --moods ... --mc all               packs that fit 1.21.11, 26.3 and 26.4 (or --mc 26.3 for one version); from
+                                                           26.1 on lamps and the dark have a colour of their own too
     sky_kit.py look OUT.png --moods jade_morning,monsoon   picture of the day without the game, one strip per mood
     sky_kit.py look OUT.png --moods ember_dusk --at 17:50  what a player sees at that hour (--face west to turn)
     sky_kit.py check sky.json                              mistakes in a config, in plain words
@@ -110,6 +112,13 @@ CURVES = {                       # curve of a mood -> attribute, kind, lowest, h
     "haze": (V + "fog_end_distance", "float", 8, 4096), "near": (V + "fog_start_distance", "float", -256, 4096),
     "light": (V + "sky_light_color", "rgb"), "bright": (V + "sky_light_factor", "float", 0, 1), "stars": (V + "star_brightness", "float", 0, 1),
 }
+# From 26.1 on the light itself has colours that no earlier version knows: lamps and torches, and the darkness that no light reaches. These two
+# curves go only into packs for those versions. Without them the game keeps its own colours.
+LATER = {"lamps": (V + "block_light_tint", "rgb", "00 #ffd88c"), "dark": (V + "ambient_light_color", "rgb", "00 #0a0a0a")}
+# Attributes that came after 1.21.11: (type, default, since).
+NEWER = {V + "block_light_tint": ("rgb", "#FFD88C", "26.1"), V + "ambient_light_color": ("rgb", "#0A0A0A in the overworld", "26.1"), V + "night_vision_color": ("rgb", "#999999", "26.1"),
+         "minecraft:gameplay/natural_mob_spawns": ("spawner list", "none", "26.3"), "minecraft:gameplay/creature_world_gen_spawn_probability": ("float", "0.1", "26.3"),
+         "minecraft:gameplay/straw_bed_rule": ("bed_rule", "none", "26.3"), V + "has_sky_occluder": ("boolean", "true in the overworld", "26.4")}
 DEFAULTS = {"clouds": "00 #ffffff 80%", "cloud_height": "00 192", "haze": "00 1024", "near": "00 0", "stars": "00 0", "glow": "00 #000000 0%",
             "light": "00 #ffffff", "bright": "04:50 0.24, 06:45 1, 17:15 1, 19:10 0.24"}
 BIOME_COLOURS = {"grass": "grass_color", "leaves": "foliage_color", "dry_leaves": "dry_foliage_color", "water": "water_color"}
@@ -205,7 +214,7 @@ class Mood:
         self.title = title if title and title != ident else ident.replace("_", " ").title()
         self.about = said(spec.get("about")) or self.title
         self.hour = hour(spec.get("hour", "12"))
-        self.curves = {}
+        self.curves, self.later = {}, {name: sorted((ticks(h), colour(v)) for h, v in entries(spec.get(name, default))) for name, (_, _, default) in LATER.items()}
         for name, (_, kind, *limits) in CURVES.items():
             try:
                 raw = entries(spec.get(name, DEFAULTS.get(name)))
@@ -226,7 +235,7 @@ class Mood:
 
     def at(self, name: str, tick: float):
         """The value of a curve at a tick, as the game computes it."""
-        return sample(self.curves[name], tick, DAY)
+        return sample(self.curves[name] if name in self.curves else self.later[name], tick, DAY)
 
     def step(self, name: str, tick: float, default):
         keys = self.steps.get(name)
@@ -307,9 +316,9 @@ def read_mood(entry, own: dict, language="en") -> Mood:
         return Mood(entry, own.get(entry) or MOODS[entry], language)
     if not isinstance(entry, dict) or not re.fullmatch(r"[a-z0-9_]{1,32}", str(entry.get("name", ""))):
         raise SkyError("an own mood needs a \"name\" of small letters, digits and _")
-    unknown = set(entry) - set(CURVES) - set(BIOME_COLOURS) - EXTRA
+    unknown = set(entry) - set(CURVES) - set(LATER) - set(BIOME_COLOURS) - EXTRA
     if unknown:
-        raise SkyError(f"mood {entry['name']}: unknown {', '.join(sorted(unknown))}. Curves are: {', '.join(CURVES)}")
+        raise SkyError(f"mood {entry['name']}: unknown {', '.join(sorted(unknown))}. Curves are: {', '.join([*CURVES, *LATER])}")
     like = entry.get("like")
     if like and like not in MOODS:
         raise SkyError(f"mood {entry['name']}: \"like\" names {like!r}, there are: {', '.join(MOODS)}")
@@ -430,16 +439,16 @@ def step_value(mood: Mood, name: str, tick: float):
     return ambient_sound(mood.step("sound", tick, ""))
 
 
-def mood_timeline(plan: Plan) -> dict:
+def mood_timeline(plan: Plan, curves=None) -> dict:
     """Two days per mood: the day itself, and the first hours of the next one so that nobody sees the clock being set back.
-    A single mood needs no such pair: it simply repeats every day."""
-    tracks = {}
+    A single mood needs no such pair: it simply repeats every day. curves: only these, for example LATER."""
+    tracks, only = {}, curves is not None
     many = len(plan.moods) > 1
     period = 2 * DAY * len(plan.slots) if many else DAY
-    for name, (attribute, kind, *_) in CURVES.items():
+    for name, (attribute, kind, *_) in (CURVES if curves is None else curves).items():
         keys = []
         for i, mood in enumerate(plan.slots):
-            curve, base = mood.curves[name], i * 2 * DAY
+            curve, base = (mood.later if only else mood.curves)[name], i * 2 * DAY
             if not many:
                 keys = curve
                 continue
@@ -450,6 +459,8 @@ def mood_timeline(plan: Plan) -> dict:
             day.update({DAY + t: v for t, v in curve if t < SPILL})
             keys += [(base + t, v) for t, v in sorted(day.items())]
         tracks[attribute] = {"keyframes": [{"ticks": t, "value": tone(v, kind)} for t, v in thin([(t, tone(v, kind), v) for t, v in keys])]}
+    if only:
+        return {"period_ticks": period, "tracks": tracks}
     for name, attribute in (("particles", V + "ambient_particles"), ("sound", "minecraft:audio/ambient_sounds")):
         keys = []
         for i, mood in enumerate(plan.slots):
@@ -618,7 +629,7 @@ def clock_functions(plan: Plan, obj: str, here: str, say) -> dict[str, list[str]
                  f"scoreboard players set #rate {obj} {round(20000 / plan.minutes)}",
                  *(f"scoreboard players set #{n} {obj} {n}" for n in (1000, 24000)), f"scoreboard players set #step {obj} {step}"],
         "first_start": [f"scoreboard players set #mood {obj} {plan.moods.index(plan.by_id[plan.start])}",
-                        *(f"scoreboard players set #{n} {obj} 0" for n in ("version", "blend", "part", "wx")), f"scoreboard players set #goal {obj} -1",
+                        *(f"scoreboard players set #{n} {obj} 0" for n in ("version", "blend", "part", "weather")), f"scoreboard players set #goal {obj} -1",
                         f"scoreboard players set #daily {obj} {int(plan.every_day)}",
                         *([here + "gamerule advance_weather false"] if plan.weather else []), f"function {ns}:go"],
         # the mist of a blend needs the clock: a word to stop or go counts from its end on
@@ -722,7 +733,7 @@ def switch_functions(plan: Plan, obj: str, here: str, say) -> dict[str, list[str
 
 
 def weather_functions(plan: Plan, obj: str, here: str) -> dict[str, list[str]]:
-    """The mood's weather by the clock. #wx: 1 clear, 2 rain, 3 thunder; a command is sent only when it changes.
+    """The mood's weather by the clock. #weather: 1 clear, 2 rain, 3 thunder; a command is sent only when it changes.
     Rain needs five seconds to come. So while the sun is on its way to an hour, the weather of that hour starts at once."""
     code = {"clear": 1, "rain": 2, "thunder": 3}
     ns, ask, early = plan.ns, [f"scoreboard players set #sky {obj} 1"], [f"scoreboard players set #sky {obj} 1"]
@@ -733,11 +744,11 @@ def weather_functions(plan: Plan, obj: str, here: str) -> dict[str, list[str]]:
             spans = [(t, keys[k + 1][0] - 1)] if k + 1 < len(keys) else [(t, DAY - 1)] + ([(0, keys[0][0] - 1)] if keys[0][0] else [])
             for lines, who in ((ask, "#mood"), (early, "#next")):
                 lines += [f"execute if score {who} {obj} matches {i} if score #at {obj} matches {lo}..{hi} run scoreboard players set #sky {obj} {code[w]}" for lo, hi in spans if w != "clear"]
-    ends = [f"execute unless score #sky {obj} = #wx {obj} run function {ns}:weather_change"]
+    ends = [f"execute unless score #sky {obj} = #weather {obj} run function {ns}:weather_change"]
     return {"weather": [f"execute if score #blend {obj} matches 2 run return 0", *when, *ask, *ends],
             "next_weather": [when[0], when[1].replace(f" unless score #blend {obj} matches 1", ""), *early, *ends],
-            "weather_change": [f"scoreboard players operation #wx {obj} = #sky {obj}",
-                               *(f"execute if score #wx {obj} matches {n} run {here}weather {w} 1000000" for w, n in code.items())]}
+            "weather_change": [f"scoreboard players operation #weather {obj} = #sky {obj}",
+                               *(f"execute if score #weather {obj} matches {n} run {here}weather {w} 1000000" for w, n in code.items())]}
 
 
 def area_id(plan: Plan, a: dict) -> str:
@@ -794,6 +805,34 @@ def build(config: dict) -> tuple[Plan, dict, dict]:
     for i, slot in enumerate(PHASES):
         pack[art + f"moon/{slot}.png"] = png(sky_art.moon(moons[slot]) if slot in moons else sky_art.phase(i))
     return plan, data, pack
+
+
+def for_versions(plan: Plan, data: dict, pack: dict, mc: str) -> tuple[dict, dict]:
+    """Both packs of build() for other versions: "26.3" for one, "all" for packs that fit every version. pack_port.py translates them; the colours
+    of lamps and darkness, which 1.21.11 does not know, are added here."""
+    if mc == "1.21.11":
+        return data, pack
+    import mc_versions
+    import pack_port
+    if mc != "all" and mc not in mc_versions.releases():
+        raise SkyError(f"no Minecraft {mc!r}. Write one of {', '.join(mc_versions.releases())}, or all")
+    raw = lambda files: {k: v if isinstance(v, bytes) else (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, separators=(",", ":"))).encode() for k, v in files.items()}
+    data, pack = ((pack_port.bundle(raw(f), kind) if mc == "all" else pack_port.port(raw(f), kind, mc))[0] for f, kind in ((data, "data"), (pack, "resource")))
+    if any(name in m.spec for m in [*plan.moods, *(a["mood"] for a in plan.areas)] for name in LATER):
+        area = {area_id(plan, a).split(":")[1]: a for a in plan.areas}
+        for path, body in list(data.items()):
+            line, biome = path.endswith(f"data/{plan.ns}/timeline/mood.json"), re.search(rf"data/{plan.ns}/worldgen/biome/(\w+)\.json$", path)
+            if line and '"clock"' in body.decode() or biome and "gameplay/natural_mob_spawns" in body.decode():       # both signs stand only in files of the newer versions
+                new = json.loads(body)
+                if line:
+                    new["tracks"].update(mood_timeline(plan, LATER)["tracks"])
+                    if weight(new) > .9 * QUOTA:
+                        raise SkyError(f"{len(plan.moods)} moods are too much for one pack: players could not join any more. Use fewer moods, or fewer entries in the curves.")
+                else:
+                    a = area[biome[1]]
+                    new["attributes"].update({key: tone(a["mood"].at(n, ticks(a["hour"])), kind) for n, (key, kind, _) in LATER.items()})
+                data[path] = json.dumps(new, ensure_ascii=False, separators=(",", ":")).encode()
+    return data, pack
 
 
 def menus(plan: Plan) -> dict[str, dict]:
@@ -910,6 +949,7 @@ def main(argv=None) -> int:
     p.add_argument("--namespace")
     p.add_argument("--create", choices=("void", "flat"), help="make a new dimension")
     p.add_argument("--language", choices=LANGUAGES, help="menu and messages, en is normal")
+    p.add_argument("--mc", default="1.21.11", help="version of the server, or all: packs that fit 1.21.11 and every later version")
     look = sub.add_parser("look", help="a picture without the game")
     look.add_argument("out")
     look.add_argument("--at", help="hour, for example 17:50: the view of a player instead of the whole day")
@@ -934,6 +974,9 @@ def main(argv=None) -> int:
                 if a.word in k:
                     span = f"{'any' if d['min'] is None else format(d['min'], 'g')} to {'any' if d['max'] is None else format(d['max'], 'g')}" if d["type"] == "float" else ""
                     print(f"{k:45} {d['type']:17} {span:10} default {json.dumps(d['default'])}  modifiers: {MODIFIERS.get(d['type'], 'override')}")
+            for k, (kind, default, since) in NEWER.items():
+                if a.word in k:
+                    print(f"{k:45} {kind:17} {'':10} default {default}  since {since}: older servers do not start with it")
         elif a.cmd == "check":
             plan = Plan(read_config(a))
             print("\n".join(advice(plan) or [f"good: {len(plan.moods)} moods, {len(plan.areas)} areas"]))
@@ -951,6 +994,7 @@ def main(argv=None) -> int:
                 print(", ".join(f"{m.title} faces {a.face or sky_art.facing(m, ticks(hour(a.at)))[1]}" for m in moods))
         else:
             plan, data, pack = build(read_config(a))
+            data, pack = for_versions(plan, data, pack, a.mc)
             out = Path(a.out)
             out.mkdir(parents=True, exist_ok=True)
             for kind, files in (("datapack", data), ("resourcepack", pack)):

@@ -1,6 +1,6 @@
 package io.github.salyys1.seasons.common.storage;
 
-import io.github.salyys1.seasons.common.task.Tasks;
+import io.github.salyys1.seasons.common.task.TaskScheduler;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -37,14 +37,14 @@ public final class PlayerSessions<S extends PlayerSessions.Session> {
     private final Function<UUID, CompletableFuture<S>> loader;
     private final BiFunction<UUID, S, CompletableFuture<Void>> saver;
     private final Consumer<Player> onLoadFailure;
-    private final Tasks tasks;
+    private final TaskScheduler tasks;
     private final Logger logger;
     private final Map<UUID, S> online = new ConcurrentHashMap<>();
 
     /** @param saver must copy what it needs before it returns, because the session keeps changing afterwards */
     public PlayerSessions(
             Function<UUID, CompletableFuture<S>> loader, BiFunction<UUID, S, CompletableFuture<Void>> saver,
-            Consumer<Player> onLoadFailure, Tasks tasks, Logger logger) {
+            Consumer<Player> onLoadFailure, TaskScheduler tasks, Logger logger) {
         this.loader = loader;
         this.saver = saver;
         this.onLoadFailure = onLoadFailure;
@@ -53,7 +53,7 @@ public final class PlayerSessions<S extends PlayerSessions.Session> {
     }
 
     /** The session, or null while it is not available. */
-    public S of(Player player) {
+    public S getSession(Player player) {
         return online.get(player.getUniqueId());
     }
 

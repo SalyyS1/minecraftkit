@@ -18,7 +18,7 @@ If you already have a server resource pack, merge the folders. The pack brings i
 | `/execute positioned X Y Z rotated YAW 0 run function kill_effect:play/shark` | operator | plays one without a kill and without a body |
 | `/function kill_effect:mobs/on`, `mobs/off` | operator | effects for killed mobs too, off by default |
 | `/function kill_effect:stop_all` | operator | takes everything away at once |
-| `/scoreboard players set #most kill_effect.t 16` | operator | how many effects may play at the same time |
+| `/scoreboard players set #most kill_effect.time 16` | operator | how many effects may play at the same time |
 
 Numbers: 1 Ground Shark, 2 Gate of the Damned, 3 Lotus Farewell, 4 Black Hole, 5 Heaven's Blade, 6 Giant Cat. To hand an effect to a player yourself: `/scoreboard players set NAME kill_effect.pick 3`.
 
@@ -74,7 +74,8 @@ Rules for a model:
 2. A bone `victim`, 32 units tall, feet at the origin, looking north. Only its place, its turn and its even size reach the game. Scale it to 0 when it is gone.
 3. At most 20 bones with cubes that move. Bones that never move on their own cost nothing: they join the bone that carries them.
 4. No uneven scale above a turned bone. Displays cannot shear.
-5. Bones for the website only are called `web_...`.
+5. Bones for the website only are called `web_...`. A folder with such a name leaves out everything in it.
+6. A clip with another name works too: `"clip": "devour"` in `effects.json`. A bone `hitbox` never shows; it is there for servers that play the file with ModelEngine or BetterModel.
 
 `python3 -B scripts/clip_pack.py check MODEL.bbmodel` prints the cost of every clip and warns about all of this. `clip_pack.py pack OUT MODEL.bbmodel` exports ordinary clips, for example a looping statue, without the kill part.
 

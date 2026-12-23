@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Short ways to write and read JSON. A null value leaves its key out, so answers stay short. */
 final class Json {
@@ -71,6 +73,22 @@ final class Json {
     static boolean flag(JsonObject object, String key, boolean otherwise) {
         JsonElement value = object.get(key);
         return value == null || !value.isJsonPrimitive() ? otherwise : value.getAsBoolean();
+    }
+
+    /** Words from "a, b c" or ["a", "b"]; empty when the key is missing. */
+    static List<String> words(JsonObject object, String key) {
+        JsonElement value = object.get(key);
+        List<String> out = new ArrayList<>();
+        if (value != null && value.isJsonArray()) {
+            value.getAsJsonArray().forEach(one -> out.add(one.getAsString()));
+        } else if (value != null && value.isJsonPrimitive()) {
+            for (String word : value.getAsString().trim().split("[\\s,]+")) {
+                if (!word.isEmpty()) {
+                    out.add(word);
+                }
+            }
+        }
+        return out;
     }
 
     /** Numbers from "1 2 3" or [1, 2, 3]; null when the key is missing. */

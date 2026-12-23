@@ -28,6 +28,9 @@ import sys
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import names_kit  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 REFERENCE = ROOT / "data" / "mythic-reference.json"
 MAX_HEALTH = 1024              # attribute.maxHealth.max in spigot.yml until the owner raises it
@@ -335,6 +338,14 @@ def check_boss(data, clips):
         raise KitError("\n".join(problems))
 
 
+def _bones(nodes, groups):
+    """Every bone of a model. Blockbench 5 keeps the names in a list of their own."""
+    for node in nodes:
+        if isinstance(node, dict):
+            yield {**groups.get(node.get("uuid"), {}), **node}
+            yield from _bones(node.get("children", []), groups)
+
+
 def blueprint(model, data) -> dict:
     """Our .bbmodel for ModelEngine: a hitbox bone (required), the head tag that takes jaw and horns along, death stays down."""
     out = json.loads(json.dumps(model))
@@ -366,6 +377,8 @@ def blueprint(model, data) -> dict:
         out["outliner"].append({"name": "hitbox", "uuid": uid("hitbox bone"), "origin": [0, high * 0.85, 0], "rotation": [0, 0, 0], "color": 0,
                                 "export": True, "mirror_uv": False, "isOpen": False, "locked": False, "visibility": True, "autouv": 0,
                                 "children": [cube["uuid"]]})
+    for thing in (*names.values(), *out["elements"], *out.get("groups", [])):
+        thing.pop("visibility", None)                   # parts that wait for the second form are hidden by a line at the spawn, see boss()
     for clip in out.get("animations", []):
         if clip["name"] == "death":
             clip["loop"] = "hold"
@@ -443,8 +456,20 @@ def timeline(events) -> list[str]:
     return out
 
 
-def boss_skill(prefix, model, skill, clips, marks: Marks, warn=1.0, pause=1.6, hold=None) -> dict:
-    """One skill of the contract -> metaskills: the cast with its warnings, and one small skill per hit. hold = seconds it stands still."""
+def second_clip(clip, clips, own=(), word="rage"):
+    """The clip of the second form: walk_rage, or walk2 as in older models. attack2 is no second form if a skill uses it by itself.
+    word: the boss's own ending, "phase2_clips" in his file: "burning" for walk_burning."""
+    return next((c for c in (f"{clip}_{word}", f"{clip}_rage", f"{clip}2") if c in clips and c not in own), None)
+
+
+def part_lines(mid, parts, visible) -> list[str]:
+    """Shows or hides bones of a model, each with everything below it."""
+    return [f"partvisibility{{mid={mid};pid={part};exactmatch=true;child=true;v={'true' if visible else 'false'}}} @self" for part in parts]
+
+
+def boss_skill(prefix, model, skill, clips, marks: Marks, warn=1.0, pause=1.6, hold=None, own=(), word="rage") -> dict:
+    """One skill of the contract -> metaskills: the cast with its warnings, and one small skill per hit. hold = seconds it stands still.
+    own: clips that skills use by themselves. word: see second_clip."""
     name = f"{prefix}_{identifier(skill['id'].removeprefix('skill_'))}"
     length, lead = ticks(skill["length"]), ticks(warn)
     clip = skill["clip"]
@@ -454,11 +479,14 @@ def boss_skill(prefix, model, skill, clips, marks: Marks, warn=1.0, pause=1.6, h
     play = f"state{{mid={model};s=%s;li=2;lo=4;priority={PRIORITY_SKILL}}} @self"
     if not model or not clip:
         pass                                                        # a mob without a model of its own, or without a clip for this
-    elif clip + "2" in clips:
-        start += [play % clip + " ?!stance{s=second}", play % (clip + "2") + " ?stance{s=second}"]
+    elif other := second_clip(clip, clips, own, word):
+        start += [play % clip + " ?!stance{s=second}", play % other + " ?stance{s=second}"]
     else:
         start.append(play % clip)
     events = [(0, line) for line in start]
+    if model and (charge := skill.get("charge")) and skill["hits"]:             # light gathers on a part of the body until the first hit
+        particle, first = str(charge["particle"]).removeprefix("minecraft:"), ticks(min(h["at"] for h in skill["hits"]))
+        events += [(at, f"particles{{p={particle};a=5;hs=0.35;vs=0.35;s=0.01}} @modelpart{{mid={model};pid={charge['from']}}}") for at in range(4, first, 4)]
     hits = sorted(skill["hits"], key=lambda h: h["at"])
     metas, i = {}, 0
     plan = []                                                       # (first hit, warn tick, tick the mark goes away)
@@ -509,10 +537,14 @@ def boss(data, model, lang="en", pack="MCKitBosses", marks=None, warn=1.0, healt
     prefix, mid = identifier(words(data["name"], "en")), data["id"].lower()
     name, title = words(data["name"], lang), words(data.get("title", ""), lang)
     colour, half = data.get("bar", "#E53935"), int(round(100 * float(data.get("phase2_at", 0.5))))
-    second = "phase2" in clips
+    change_clip, word = data.get("phase2_clip", "phase2"), data.get("phase2_clips", "rage")
+    second = change_clip in clips
+    bones = {b.get("name") for b in _bones(model.get("outliner", []), {g["uuid"]: g for g in model.get("groups", [])})}
+    if strange := [p for p in (*data.get("phase2_show", ()), *data.get("phase2_hide", ())) if p not in bones]:
+        raise KitError(f"{mid}: the model has no bone called {', '.join(strange)}, but phase2_show or phase2_hide names it")
     skills, chances = {}, []
     for skill in data["skills"]:
-        skills.update(boss_skill(prefix, mid, skill, clips, marks, warn))
+        skills.update(boss_skill(prefix, mid, skill, clips, marks, warn, own={s["clip"] for s in data["skills"]}, word=word))
         weight = (1 + skill["cooldown"] / 10) * (2 if skill.get("phase", 1) > 1 else 1)
         chances.append(f"{prefix}_{identifier(skill['id'].removeprefix('skill_'))} {number(weight)}")
     # nobody can hurt the boss while it arrives or changes; the clink tells players why their hits do nothing
@@ -522,20 +554,24 @@ def boss(data, model, lang="en", pack="MCKitBosses", marks=None, warn=1.0, healt
     skills[f"{prefix}_Enter"] = {"Skills": [
         "gcd{ticks=%d}" % (enter + 10), stand % (prefix, enter)]}
     if second:
-        change = ticks(clips["phase2"]["length"])
+        change = ticks(clips[change_clip]["length"])
         lines = ["setstance{s=second} @self", "gcd{ticks=%d}" % (change + 10), stand % (prefix, change),
-                 f"state{{mid={mid};s=phase2;li=2;lo=4;priority={PRIORITY_SKILL + 10}}} @self",
+                 *part_lines(mid, data.get("phase2_show", ()), True),
+                 f"state{{mid={mid};s={change_clip};li=2;lo=4;priority={PRIORITY_SKILL + 10}}} @self",
                  "sound{s=minecraft:entity.warden.emerge;v=2.5;p=0.8} @self"]
-        lines += [f"defaultstate{{mid={mid};t={kind};s={kind}2;li=4;lo=4}} @self" for kind in ("idle", "walk") if kind + "2" in clips]
+        lines += [f"defaultstate{{mid={mid};t={kind};s={other};li=4;lo=4}} @self" for kind in ("idle", "walk") if (other := second_clip(kind, clips, word=word))]
+        if gone := part_lines(mid, data.get("phase2_hide", ()), False):
+            lines += [f"delay {change}", *gone]                                 # until then they are part of the show
         skills[f"{prefix}_SecondForm"] = {"Conditions": ["offgcd true", "stance{s=second} false"], "Skills": lines}
     if "hurt" in clips:
         play = f"state{{mid={mid};s=%s;li=1;lo=3;priority={PRIORITY_SKILL - 10}}} @self"
-        lines = [play % "hurt" + " ?!stance{s=second}", play % "hurt2" + " ?stance{s=second}"] if "hurt2" in clips else [play % "hurt"]
+        other = second_clip("hurt", clips, word=word)
+        lines = [play % "hurt" + " ?!stance{s=second}", play % other + " ?stance{s=second}"] if other else [play % "hurt"]
         skills[f"{prefix}_Hurt"] = {"Cooldown": 1.5, "Conditions": ["offgcd true"], "Skills": lines}
     health = float(data["health"])
     near = data["hitbox"][0] / 2 + 2
     trigger = [f"model{{mid={mid};scale={number(data.get('scale', 1))};usestatemachine=true;damagetint=true;radius=96}} @self ~onSpawn", NO_CULL,
-               "bodyrotation{playermode=true} @self ~onSpawn",
+               "bodyrotation{playermode=true} @self ~onSpawn", *(f"{line} ~onSpawn" for line in part_lines(mid, data.get("phase2_show", ()), False)),
                f"skill{{s={prefix}_Enter}} @self ~onSpawn",
                f"randomskill{{skills={','.join(chances)}}} @target ~onTimer:10"]
     if second:
@@ -591,7 +627,7 @@ KIND_KEYS = {"kind", "id", "damage", "effect", "cooldown", "range", "radius", "a
              "chance", "speed", "mob", "amount", "limit", "share", "below", "clip", "strikes"}
 
 
-def plain_skill(mob, spec, taken, marks, mid=None, clips=()) -> tuple[dict, str]:
+def plain_skill(mob, spec, taken, marks, mid=None, clips=(), own=()) -> tuple[dict, str]:
     """One line of the description -> metaskills and the line for the mob."""
     kind = spec.get("kind")
     if kind not in SKILL_KINDS:
@@ -618,7 +654,7 @@ def plain_skill(mob, spec, taken, marks, mid=None, clips=()) -> tuple[dict, str]
                                                                                       "charge": "minecraft:entity.ravager.attack"}[kind])} for i in range(strikes)]
         far = area.get("length", area.get("radius"))
         skill = {"id": name[len(mob) + 1:], "clip": spec.get("clip", ""), "length": hits[-1]["at"] + 0.4, "cooldown": cooldown, "range": spec.get("range", [0, far]), "hits": hits}
-        metas = boss_skill(mob, mid, skill, clips, marks, warn=wind, pause=0.8, hold=wind if kind == "charge" else None)
+        metas = boss_skill(mob, mid, skill, clips, marks, warn=wind, pause=0.8, hold=wind if kind == "charge" else None, own=own)
         if kind == "charge":                              # the run itself: free again and pushed forward on the tick of the hit
             metas[f"{name}_Zone1"]["Skills"].append("lunge{v=%s;vy=2} @self" % number(float(area["length"]) * 1.6))
         return metas, f"skill{{s={name}}} @target ~onTimer:20"
@@ -706,7 +742,7 @@ def mobs(spec, lang="en", models=None) -> dict:
         if mid:
             lines.append(f"model{{mid={mid};scale={number(entry.get('scale', 1))};usestatemachine=true}} @self ~onSpawn")
         for skill in entry.get("skills", []):
-            metas, line = plain_skill(mob, skill, out_skills, marks, mid, clips)
+            metas, line = plain_skill(mob, skill, out_skills, marks, mid, clips, {s.get("clip") for s in entry["skills"]})
             for name in metas:
                 if name in out_skills:
                     raise KitError(f"mob {mob}: two skills are called {name}, give one of them an 'id'")
@@ -2321,7 +2357,7 @@ def report(files: dict, out: Path):
     write(files, out)
     print(f"{len(files)} files in {out}")
     for name in sorted(files):
-        if not name.endswith(".bbmodel") or "/marks/" not in name:
+        if not name.endswith(".bbmodel") or "/marks/" not in name and "/warnings/" not in name:
             print("  " + name)
     checker = Checker([out])
     for finding in checker.found:
@@ -2347,6 +2383,8 @@ def main(argv=None) -> int:
     for q in (p, p2, p3):
         q.add_argument("--out", type=Path, required=True)
         q.add_argument("--lang", default="en")
+    for q in (p, p2):
+        q.add_argument("--names", choices=("auto", "plain", "keep"), default="auto", help="auto keeps the names of a pack that is there already, plain writes the new ones (Reap_Damage), keep the old ones (Reap_Hit1)")
     p4 = sub.add_parser("example", help="print a small description")
     p4.add_argument("kind", choices=EXAMPLES)
     p5 = sub.add_parser("check", help="find typos, missing skills, models, animations, loops")
@@ -2370,9 +2408,13 @@ def main(argv=None) -> int:
             for data, model in zip(a.data[::2], a.data[1::2]):
                 files.update(boss(json.loads(data.read_text(encoding="utf-8")), json.loads(model.read_text(encoding="utf-8")), a.lang, a.pack, marks, a.warn, a.max_health))
             base = f"plugins/MythicMobs/packs/{a.pack}"
-            return report({**files, **marks.files(base), f"{base}/packinfo.yml": pack_info(a.pack, "Bosses made with MCKit")}, a.out)
+            files.update({**marks.files(base), f"{base}/packinfo.yml": pack_info(a.pack, "Bosses made with MCKit")})
+            first = json.loads(a.data[0].read_text(encoding="utf-8"))
+            return report(names_kit.export_mythic(files, identifier(words(first["name"], "en")) if len(a.data) == 2 else identifier(a.pack), a.out, wish=a.names), a.out)
         if a.command == "mobs":
-            return report(mobs(json.loads(a.spec.read_text(encoding="utf-8")), a.lang, model_clips(a.models) if a.models else None), a.out)
+            spec = json.loads(a.spec.read_text(encoding="utf-8"))
+            pack = identifier(spec.get("pack", "MCKitMobs"))
+            return report(names_kit.export_mythic(mobs(spec, a.lang, model_clips(a.models) if a.models else None), pack, a.out, f"{pack}Mark", a.names), a.out)
         if a.command == "items":
             return report(MAKERS[a.target](json.loads(a.spec.read_text(encoding="utf-8")), Pack(a.resource_pack), a.lang), a.out)
         if a.command == "example":

@@ -1,14 +1,47 @@
 {
- "minecraft": "1.21.11",
- "checked": "2026-12-22",
- "java": 25,
- "note": "Versions, addresses and checksums come from the official services (Modrinth, GitHub, GeyserMC, PaperMC). Renew with: python scripts/server_setup.py refresh",
- "paper": {
-  "build": 133,
-  "file": "paper-1.21.11-133.jar",
-  "size": 54844192,
-  "url": "https://fill-data.papermc.io/v1/objects/2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1/paper-1.21.11-133.jar",
-  "hash": "sha256:2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
+ "minecraft": "26.3",
+ "checked": "2026-12-23",
+ "note": "Versions, days, addresses and checksums come from the official services (Modrinth, Hangar, GitHub, GeyserMC, PaperMC). files: one entry per file, for: the Minecraft versions its author names, near: he names only the version just before. Renew with: python scripts/server_setup.py refresh",
+ "versions": {
+  "26.3": {
+   "java": 25,
+   "state": "normal",
+   "paper": {
+    "build": 277,
+    "channel": "stable",
+    "day": "2026-12-12",
+    "file": "paper-26.3-277.jar",
+    "size": 55327850,
+    "url": "https://fill-data.papermc.io/v1/objects/7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425/paper-26.3-277.jar",
+    "hash": "sha256:7b1ede07ecd07adea3b6fa1f6438a4e05c9ad7884306f9f91529e702be66c425"
+   }
+  },
+  "1.21.11": {
+   "java": 25,
+   "state": "choice",
+   "paper": {
+    "build": 133,
+    "channel": "stable",
+    "day": "2026-12-12",
+    "file": "paper-1.21.11-133.jar",
+    "size": 54844192,
+    "url": "https://fill-data.papermc.io/v1/objects/2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1/paper-1.21.11-133.jar",
+    "hash": "sha256:2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
+   }
+  },
+  "26.4.1": {
+   "java": 25,
+   "state": "trial",
+   "paper": {
+    "build": 83,
+    "channel": "alpha",
+    "day": "2026-12-22",
+    "file": "paper-26.4.1-83.jar",
+    "size": 55726858,
+    "url": "https://fill-data.papermc.io/v1/objects/ae8dee266402b69e05b4487ad6ffc184353ff190856be009f80e39af1892143e/paper-26.4.1-83.jar",
+    "hash": "sha256:ae8dee266402b69e05b4487ad6ffc184353ff190856be009f80e39af1892143e"
+   }
+  }
  },
  "plugins": {
   "luckperms": {
@@ -23,11 +56,24 @@
     "en": "ranks: member, VIP, mod, admin, and what each may do",
     "vi": "cấp bậc: thành viên, VIP, mod, admin và quyền của từng cấp"
    },
-   "version": "v5.5.95-bukkit",
-   "file": "LuckPerms-Bukkit-5.5.95.jar",
-   "size": 1509558,
-   "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
-   "hash": "sha512:4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "v5.5.95-bukkit",
+     "day": "2026-12-10",
+     "file": "LuckPerms-Bukkit-5.5.95.jar",
+     "size": 1509558,
+     "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar",
+     "hash": "sha512:4d9fab157dafa710fb3277b2b5ade1d01590e14cef17e0210acc36360aa3d5a0987d5878424c8c4f643ea1922870c63e2026180092a49cf33d6eaa0db111648f",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "vault": {
    "name": "VaultUnlocked",
@@ -42,17 +88,27 @@
     "vi": "cầu nối để shop, chat và cấp bậc hiểu nhau"
    },
    "note": "Maintained continuation of Vault. It reports itself as Vault, so never install both.",
-   "version": "2.21.1",
-   "file": "VaultUnlocked-2.21.1.jar",
-   "size": 216887,
-   "url": "https://cdn.modrinth.com/data/ayRaM8J7/versions/PekMzpZA/VaultUnlocked-2.21.1.jar",
-   "hash": "sha512:0ae5ffb3dd6e5adfb0e98791d8c28a2e2e3f9a380ac775f0affa8aade681c08ec34be5f9a150ba43cea343b2d40faf9402830769b0b85817fdeda883bf76f62e"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.21.1",
+     "day": "2026-12-21",
+     "file": "VaultUnlocked-2.21.1.jar",
+     "size": 216887,
+     "url": "https://cdn.modrinth.com/data/ayRaM8J7/versions/PekMzpZA/VaultUnlocked-2.21.1.jar",
+     "hash": "sha512:0ae5ffb3dd6e5adfb0e98791d8c28a2e2e3f9a380ac775f0affa8aade681c08ec34be5f9a150ba43cea343b2d40faf9402830769b0b85817fdeda883bf76f62e"
+    }
+   ]
   },
   "essentials": {
    "name": "EssentialsX",
    "plugin": "Essentials",
    "job": "basics",
-   "source": "github:EssentialsX/Essentials",
+   "source": "modrinth:essentialsx",
    "page": "https://essentialsx.net/downloads.html",
    "licence": "GPL-3.0-only",
    "price": "free",
@@ -60,21 +116,30 @@
     "en": "/home, /tpa, /spawn, /kit, /msg, money",
     "vi": "/home, /tpa, /spawn, /kit, /msg, tiền"
    },
-   "pick": "^EssentialsX-[\\d.]+\\.jar$",
    "needs": [
     "vault"
    ],
-   "version": "2.22.1",
-   "file": "EssentialsX-2.22.1.jar",
-   "size": 4825842,
-   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsX-2.22.1.jar",
-   "hash": "sha256:0ca91cd8bdc0f05cdfa38f3d891bb51638f499ed02448259d5d677f566e0347f"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.22.1",
+     "day": "2026-12-21",
+     "file": "EssentialsX-2.22.1.jar",
+     "size": 4825842,
+     "url": "https://cdn.modrinth.com/data/hXiIvTyT/versions/B0EYVC8h/EssentialsX-2.22.1.jar",
+     "hash": "sha512:fcba6507224594fe50113675878ec0fcbf22eb9bc9d2aac4187fab29c87fae67774df34a6963152a83fc166e48927ea3fce117a7980992b355d31a0ef636d829"
+    }
+   ]
   },
   "essentials-chat": {
    "name": "EssentialsX Chat",
    "plugin": "EssentialsChat",
    "job": "chat",
-   "source": "github:EssentialsX/Essentials",
+   "source": "modrinth:essentialsx-chat-module",
    "page": "https://essentialsx.net/downloads.html",
    "licence": "GPL-3.0-only",
    "price": "free",
@@ -82,22 +147,31 @@
     "en": "shows the rank in front of the name in chat",
     "vi": "hiện cấp bậc trước tên trong khung chat"
    },
-   "pick": "^EssentialsXChat-[\\d.]+\\.jar$",
    "needs": [
     "essentials",
     "vault"
    ],
-   "version": "2.22.1",
-   "file": "EssentialsXChat-2.22.1.jar",
-   "size": 21980,
-   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXChat-2.22.1.jar",
-   "hash": "sha256:8df0c8bcc070cf0595938c5097454f2eeb394edcb1de862c8bba6177997d9de8"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.22.1",
+     "day": "2026-12-21",
+     "file": "EssentialsXChat-2.22.1.jar",
+     "size": 21980,
+     "url": "https://cdn.modrinth.com/data/2qgyQbO1/versions/z6rp0f2m/EssentialsXChat-2.22.1.jar",
+     "hash": "sha512:b3213a2ddf048c676db9580aaef9ab9a2a90108b4af488292c42286dde5a83fe2c8f7fec65f9f0f5c392f712cd2156d0428af0d43dee5cc1b989e6f72fcce623"
+    }
+   ]
   },
   "essentials-spawn": {
    "name": "EssentialsX Spawn",
    "plugin": "EssentialsSpawn",
    "job": "spawn",
-   "source": "github:EssentialsX/Essentials",
+   "source": "modrinth:essentialsx-spawn",
    "page": "https://essentialsx.net/downloads.html",
    "licence": "GPL-3.0-only",
    "price": "free",
@@ -105,15 +179,24 @@
     "en": "/spawn and the place where players arrive",
     "vi": "/spawn và nơi người chơi xuất hiện"
    },
-   "pick": "^EssentialsXSpawn-[\\d.]+\\.jar$",
    "needs": [
     "essentials"
    ],
-   "version": "2.22.1",
-   "file": "EssentialsXSpawn-2.22.1.jar",
-   "size": 18670,
-   "url": "https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsXSpawn-2.22.1.jar",
-   "hash": "sha256:3b11106ea6d0ef1d977676df9a780e0be378302154a997c7da4aefa3691da064"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.22.1",
+     "day": "2026-12-21",
+     "file": "EssentialsXSpawn-2.22.1.jar",
+     "size": 18670,
+     "url": "https://cdn.modrinth.com/data/sYpvDxGJ/versions/FLW2BHfp/EssentialsXSpawn-2.22.1.jar",
+     "hash": "sha512:95c7c68de0984a66b14ca261cac36d13146bf9faae23b1b5e9f94dbcb08fc919aa9dd6ed69f1b914611b99134c613ff6b32927e10b930e8543c17246ca28d4cc"
+    }
+   ]
   },
   "placeholderapi": {
    "name": "PlaceholderAPI",
@@ -127,11 +210,24 @@
     "en": "fills values such as names and money into menus and tab",
     "vi": "điền tên, tiền... vào menu và danh sách Tab"
    },
-   "version": "2.12.3",
-   "file": "PlaceholderAPI-2.12.3.jar",
-   "size": 1160690,
-   "url": "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar",
-   "hash": "sha512:f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.12.3",
+     "day": "2026-07-03",
+     "file": "PlaceholderAPI-2.12.3.jar",
+     "size": 1160690,
+     "url": "https://cdn.modrinth.com/data/lKEzGugV/versions/pIvQcXW8/PlaceholderAPI-2.12.3.jar",
+     "hash": "sha512:f048d55b633fd816c08e2e4472bd54a75fc4d13534682e6e7745408253d2f393706efdc389d12ca2cf28d4dc035a9afdda3eed9ecde51c7e332831391d9b6479",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "tab": {
    "name": "TAB",
@@ -145,11 +241,21 @@
     "en": "rank, title and ping in the player list",
     "vi": "hiện cấp bậc, tiêu đề và ping trong danh sách Tab"
    },
-   "version": "6.3.0",
-   "file": "TAB-v6.3.0.jar",
-   "size": 8344558,
-   "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/mhcHVbI0/TAB%20v6.3.0.jar",
-   "hash": "sha512:dd2c7a13341760c362af382fa14015118fdff51766bbc8866977a432421c95ecc07432ce4f0294eecdc0d8b5bd567473d0c3faa732b4ba272dab3d022d99504b"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "6.3.0",
+     "day": "2026-12-17",
+     "file": "TAB-v6.3.0.jar",
+     "size": 8344558,
+     "url": "https://cdn.modrinth.com/data/gG7VFbG0/versions/mhcHVbI0/TAB%20v6.3.0.jar",
+     "hash": "sha512:dd2c7a13341760c362af382fa14015118fdff51766bbc8866977a432421c95ecc07432ce4f0294eecdc0d8b5bd567473d0c3faa732b4ba272dab3d022d99504b"
+    }
+   ]
   },
   "viaversion": {
    "name": "ViaVersion",
@@ -163,11 +269,41 @@
     "en": "players with a newer Minecraft can join too",
     "vi": "người dùng Minecraft mới hơn vẫn vào được"
    },
-   "version": "5.13.2",
-   "file": "ViaVersion-5.13.2.jar",
-   "size": 6612292,
-   "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar",
-   "hash": "sha512:0d296ca31012ebe50d35c34a218be10291d1f670c7ae2b63a5adcb817fdb2607b0a6e3a880c6c7da3ce59e6ebfae5e8fc0649a0e5a8953046ecba3a4e1da0db2"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "5.13.3-SNAPSHOT+1176",
+     "day": "2026-12-22",
+     "file": "ViaVersion-5.13.3-SNAPSHOT.jar",
+     "size": 6629342,
+     "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/VRQXFyYe/ViaVersion-5.13.3-SNAPSHOT.jar",
+     "hash": "sha512:c2f211df296b58752e4b7e68985b764b97ec9658a3d7bd2d849a0a4dd2709e289a133d18be15869d027eab61688975ae580bbc5d66eeb897b9833c270891c04e",
+     "beta": true,
+     "note": "A snapshot on purpose: the newest release does not know 26.4.1 yet."
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "5.13.2",
+     "day": "2026-12-16",
+     "file": "ViaVersion-5.13.2.jar",
+     "size": 6612292,
+     "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/kKCCUxhD/ViaVersion-5.13.2.jar",
+     "hash": "sha512:0d296ca31012ebe50d35c34a218be10291d1f670c7ae2b63a5adcb817fdb2607b0a6e3a880c6c7da3ce59e6ebfae5e8fc0649a0e5a8953046ecba3a4e1da0db2"
+    }
+   ],
+   "newest": [
+    "26.3",
+    "26.4.1"
+   ],
+   "notes": {
+    "26.3": "A snapshot on purpose: only it knows players with 26.4.1.",
+    "26.4.1": "A snapshot on purpose: the newest release does not know 26.4.1 yet."
+   }
   },
   "viabackwards": {
    "name": "ViaBackwards",
@@ -184,11 +320,36 @@
    "needs": [
     "viaversion"
    ],
-   "version": "5.13.2",
-   "file": "ViaBackwards-5.13.2.jar",
-   "size": 1442227,
-   "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar",
-   "hash": "sha512:6ac2e023ece0e9b2d4a5400fe2ca48a899a5049b5a446e2bdcc0b4e3b9d5f7167b47e546f5ca755e54dbb3ae1265ecf85f75350c5da915bd7ff38fde3749c33b"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "5.13.3-SNAPSHOT+690",
+     "day": "2026-12-22",
+     "file": "ViaBackwards-5.13.3-SNAPSHOT.jar",
+     "size": 1442403,
+     "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/OuxCt8zN/ViaBackwards-5.13.3-SNAPSHOT.jar",
+     "hash": "sha512:4b53a004c1a316a69a9089df28c6b5a8664e36edbde85a3a6cd2a3f5f9f0833f0e3bde2c0def162932af440f488e4a20dcd898c0367eb9b86abf8044bbbe0289",
+     "beta": true
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "5.13.2",
+     "day": "2026-12-16",
+     "file": "ViaBackwards-5.13.2.jar",
+     "size": 1442227,
+     "url": "https://cdn.modrinth.com/data/NpvuJQoq/versions/dEwi3U1a/ViaBackwards-5.13.2.jar",
+     "hash": "sha512:6ac2e023ece0e9b2d4a5400fe2ca48a899a5049b5a446e2bdcc0b4e3b9d5f7167b47e546f5ca755e54dbb3ae1265ecf85f75350c5da915bd7ff38fde3749c33b"
+    }
+   ],
+   "newest": [
+    "26.3",
+    "26.4.1"
+   ]
   },
   "coreprotect": {
    "name": "CoreProtect",
@@ -202,11 +363,20 @@
     "en": "records who broke or took what, and undoes griefing",
     "vi": "ghi lại ai phá, ai lấy gì và hoàn tác khi bị phá"
    },
-   "version": "25.0",
-   "file": "CoreProtect-CE-25.0.jar",
-   "size": 14177875,
-   "url": "https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar",
-   "hash": "sha512:b133bc0b06f267928a8ba0ce2e7ac8fea657db234b06185fa6ab620b5366f2688eaff7ba2a88d64c418d86c0fe1f7ce0211bc0cd38dd522288aa03010b17b911"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "25.0",
+     "day": "2026-12-09",
+     "file": "CoreProtect-CE-25.0.jar",
+     "size": 14177875,
+     "url": "https://cdn.modrinth.com/data/Lu3KuzdV/versions/PTDli43x/CoreProtect-CE-25.0.jar",
+     "hash": "sha512:b133bc0b06f267928a8ba0ce2e7ac8fea657db234b06185fa6ab620b5366f2688eaff7ba2a88d64c418d86c0fe1f7ce0211bc0cd38dd522288aa03010b17b911"
+    }
+   ]
   },
   "griefprevention": {
    "name": "GriefPrevention",
@@ -220,11 +390,34 @@
     "en": "players protect their own land with a golden shovel",
     "vi": "người chơi tự giữ đất bằng xẻng vàng"
    },
-   "version": "16.18.7",
-   "file": "GriefPrevention.jar",
-   "size": 380232,
-   "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/dGfCZHqk/GriefPrevention.jar",
-   "hash": "sha512:c9bc692253ba3860327e5c38767ce3dc66c798264fe650a08b4ae888337ff75bc16e9bd1db7b39a514a275bf2cc2a3f1f8cd95cf080b89ae42a0f684fc2bfc66"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "16.18.8",
+     "day": "2026-11-01",
+     "file": "GriefPrevention.jar",
+     "size": 384582,
+     "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/MtwPHMAS/GriefPrevention.jar",
+     "hash": "sha512:248edc681e94fe333aa4262b4e8858e9e8f79e7e4872a76348ff6df213cc56e6069eea9916c5c4e6476b1513575f0d45db76c91526f5dc032e02b8806341b9e9",
+     "near": [
+      "26.4.1"
+     ]
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "16.18.7",
+     "day": "2026-03-05",
+     "file": "GriefPrevention.jar",
+     "size": 380232,
+     "url": "https://cdn.modrinth.com/data/O4o4mKaq/versions/dGfCZHqk/GriefPrevention.jar",
+     "hash": "sha512:c9bc692253ba3860327e5c38767ce3dc66c798264fe650a08b4ae888337ff75bc16e9bd1db7b39a514a275bf2cc2a3f1f8cd95cf080b89ae42a0f684fc2bfc66"
+    }
+   ]
   },
   "economyshopgui": {
    "name": "EconomyShopGUI",
@@ -241,11 +434,24 @@
    "needs": [
     "vault"
    ],
-   "version": "7.4.0",
-   "file": "EconomyShopGUI-7.4.0.jar",
-   "size": 1948801,
-   "url": "https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar",
-   "hash": "sha512:b313e0a046d5ca64e9238f78d16f1bc9f87657f8140329e47187314387bba789229441c7e002f3bbf55559f01c444398aea6a12a8ede4d5714a62fc96edc1914"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "7.4.0",
+     "day": "2026-12-09",
+     "file": "EconomyShopGUI-7.4.0.jar",
+     "size": 1948801,
+     "url": "https://cdn.modrinth.com/data/khsXZqla/versions/hgq1ZuDM/EconomyShopGUI-7.4.0.jar",
+     "hash": "sha512:b313e0a046d5ca64e9238f78d16f1bc9f87657f8140329e47187314387bba789229441c7e002f3bbf55559f01c444398aea6a12a8ede4d5714a62fc96edc1914",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "deluxemenus": {
    "name": "DeluxeMenus",
@@ -259,11 +465,24 @@
     "en": "/menu: one window with buttons for everything",
     "vi": "/menu: một bảng có nút bấm cho mọi thứ"
    },
-   "version": "1.14.1-Release",
-   "file": "DeluxeMenus-1.14.1-Release.jar",
-   "size": 4075217,
-   "url": "https://cdn.modrinth.com/data/kKZkPgJ7/versions/PNKQ6RMs/DeluxeMenus-1.14.1-Release.jar",
-   "hash": "sha512:c6f01e85ee5b96bba4e65571db133c45fbf157baec4160ecc83eb9f744cbc914e31079bb70cecd9b64fa329564b2e8c842e43c9976a365a54ccc5eb719ff8b65"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.14.1-Release",
+     "day": "2025-08-13",
+     "file": "DeluxeMenus-1.14.1-Release.jar",
+     "size": 4075217,
+     "url": "https://cdn.modrinth.com/data/kKZkPgJ7/versions/PNKQ6RMs/DeluxeMenus-1.14.1-Release.jar",
+     "hash": "sha512:c6f01e85ee5b96bba4e65571db133c45fbf157baec4160ecc83eb9f744cbc914e31079bb70cecd9b64fa329564b2e8c842e43c9976a365a54ccc5eb719ff8b65",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "fancynpcs": {
    "name": "FancyNpcs",
@@ -277,11 +496,21 @@
     "en": "a guide at the spawn; a click opens the menu",
     "vi": "nhân vật hướng dẫn ở spawn, bấm vào là mở menu"
    },
-   "version": "2.13.0",
-   "file": "FancyNpcs-2.13.0.jar",
-   "size": 7470871,
-   "url": "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar",
-   "hash": "sha512:6d020627056fd77efffa98e14d8022364708e56f20cb41c44fb1d54d9fb5cca092c0cb92b04125b419f507b1d3710d963c7dc46a76c472eda88c53515518538f"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.13.0",
+     "day": "2026-12-19",
+     "file": "FancyNpcs-2.13.0.jar",
+     "size": 7470871,
+     "url": "https://cdn.modrinth.com/data/EeyAn23L/versions/dUW8LoKR/FancyNpcs-2.13.0.jar",
+     "hash": "sha512:6d020627056fd77efffa98e14d8022364708e56f20cb41c44fb1d54d9fb5cca092c0cb92b04125b419f507b1d3710d963c7dc46a76c472eda88c53515518538f"
+    }
+   ]
   },
   "decentholograms": {
    "name": "DecentHolograms",
@@ -295,11 +524,20 @@
     "en": "floating text at the spawn",
     "vi": "chữ nổi ở spawn"
    },
-   "version": "2.10.2",
-   "file": "DecentHolograms-2.10.2.jar",
-   "size": 4014227,
-   "url": "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar",
-   "hash": "sha512:f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "2.10.2",
+     "day": "2026-10-18",
+     "file": "DecentHolograms-2.10.2.jar",
+     "size": 4014227,
+     "url": "https://cdn.modrinth.com/data/w02MKsTg/versions/fbE7wARc/DecentHolograms-2.10.2.jar",
+     "hash": "sha512:f2247802a175cf0c71f0e069ab4c3b2ff2aba683051e474ff54f2ad3ea08da5156de7e11f768087fadbf7bdeac491b5935b2ebb2f4d8fc9f48b3df41558936ce"
+    }
+   ]
   },
   "worldedit": {
    "name": "WorldEdit",
@@ -313,11 +551,32 @@
     "en": "builds and pastes large areas",
     "vi": "xây và dán công trình lớn"
    },
-   "version": "7.4.6",
-   "file": "worldedit-bukkit-7.4.6.jar",
-   "size": 7870216,
-   "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar",
-   "hash": "sha512:1fe3975132857093f971fed9efc601299bfa76fa7885f52a542fee41e7a0165ca9cb3cbcf5ae244474887d774d650b0db6f8f79aa80f98b245dea44f1c1b4152"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "7.4.6",
+     "day": "2026-10-15",
+     "file": "worldedit-bukkit-7.4.6.jar",
+     "size": 7870216,
+     "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/YFnqiUlL/worldedit-bukkit-7.4.6.jar",
+     "hash": "sha512:1fe3975132857093f971fed9efc601299bfa76fa7885f52a542fee41e7a0165ca9cb3cbcf5ae244474887d774d650b0db6f8f79aa80f98b245dea44f1c1b4152"
+    },
+    {
+     "for": [
+      "26.4.1"
+     ],
+     "version": "7.4.7-beta-01",
+     "day": "2026-12-13",
+     "file": "worldedit-bukkit-7.4.7-beta-01.jar",
+     "size": 8028931,
+     "url": "https://cdn.modrinth.com/data/1u6JkXh5/versions/zKJ4fmA9/worldedit-bukkit-7.4.7-beta-01.jar",
+     "hash": "sha512:396ec07991e948eac2f49408640a7bc58a77e54ba2edd5321995623398b155f7ff7db8f012a576e720a3de384d2f97f7d83a940f4d40ae7251012735de6647e1",
+     "beta": true
+    }
+   ]
   },
   "worldguard": {
    "name": "WorldGuard",
@@ -334,11 +593,31 @@
    "needs": [
     "worldedit"
    ],
-   "version": "7.0.17",
-   "file": "worldguard-bukkit-7.0.17.jar",
-   "size": 1177934,
-   "url": "https://cdn.modrinth.com/data/DKY9btbd/versions/pI4UHLJL/worldguard-bukkit-7.0.17.jar",
-   "hash": "sha512:5da539cf8618079f9e7f5a0ab578c62d31ebd88e35b39ca047a2f9115e397e0d4dd781a94ca373e93333fce3371f7eaf503cd0b6abb6363085e3f4968ea51e4b"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "7.0.22",
+     "day": "2026-12-13",
+     "file": "worldguard-bukkit-7.0.22.jar",
+     "size": 1201738,
+     "url": "https://cdn.modrinth.com/data/DKY9btbd/versions/dsmlZDF4/worldguard-bukkit-7.0.22.jar",
+     "hash": "sha512:958173e572baccbad007232b9894ef91a2e18c4c3a7703ec690e1d8e7be973c76be5c4f9022455536cc3e7fff92e4a70b9cbcaefb00eebe46b4559e989d429ca"
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "7.0.17",
+     "day": "2026-05-30",
+     "file": "worldguard-bukkit-7.0.17.jar",
+     "size": 1177934,
+     "url": "https://cdn.modrinth.com/data/DKY9btbd/versions/pI4UHLJL/worldguard-bukkit-7.0.17.jar",
+     "hash": "sha512:5da539cf8618079f9e7f5a0ab578c62d31ebd88e35b39ca047a2f9115e397e0d4dd781a94ca373e93333fce3371f7eaf503cd0b6abb6363085e3f4968ea51e4b"
+    }
+   ]
   },
   "chunky": {
    "name": "Chunky",
@@ -352,11 +631,31 @@
     "en": "makes the world ahead of time, so exploring does not lag",
     "vi": "tạo sẵn thế giới để đi khám phá không bị lag"
    },
-   "version": "1.4.40",
-   "file": "Chunky-Bukkit-1.4.40.jar",
-   "size": 296244,
-   "url": "https://cdn.modrinth.com/data/fALzjamp/versions/P3y2MXnd/Chunky-Bukkit-1.4.40.jar",
-   "hash": "sha512:b017fd180141b5c14c38dfb10128d5f5a1072a68ff93ee486d4465953331f5851f09a09b4a159364837a95d192198d8e9885ce39c46eed32dacbf1fd65c6f30f"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "1.5.123",
+     "day": "2026-12-18",
+     "file": "Chunky-Paper-1.5.123.jar",
+     "size": 405400,
+     "url": "https://cdn.modrinth.com/data/fALzjamp/versions/OHR5NWjD/Chunky-Paper-1.5.123.jar",
+     "hash": "sha512:d2ee350960d494c1f58e4469aae2fef9cb5ee8f4649440ad1bff7e39c06666d6e246a5f06726264314fb07d5afdcf84de46a2d9809974a54403fba29be4a8fdc"
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "1.4.40",
+     "day": "2025-06-21",
+     "file": "Chunky-Bukkit-1.4.40.jar",
+     "size": 296244,
+     "url": "https://cdn.modrinth.com/data/fALzjamp/versions/P3y2MXnd/Chunky-Bukkit-1.4.40.jar",
+     "hash": "sha512:b017fd180141b5c14c38dfb10128d5f5a1072a68ff93ee486d4465953331f5851f09a09b4a159364837a95d192198d8e9885ce39c46eed32dacbf1fd65c6f30f"
+    }
+   ]
   },
   "geyser": {
    "name": "Geyser",
@@ -374,11 +673,26 @@
     "viaversion",
     "floodgate"
    ],
-   "version": "2.12.2-b1351",
-   "file": "Geyser-Spigot.jar",
-   "size": 53846581,
-   "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1351/downloads/spigot",
-   "hash": "sha256:302b347622749147abbce5741e550a72cbd52801c529a6d0f56ba10665b0da55"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.12.2-b1351",
+     "day": "2026-12-21",
+     "file": "Geyser-Spigot.jar",
+     "size": 53846581,
+     "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1351/downloads/spigot",
+     "hash": "sha256:302b347622749147abbce5741e550a72cbd52801c529a6d0f56ba10665b0da55"
+    }
+   ],
+   "says": [
+    "1.21.11",
+    "26.3",
+    "26.4.1"
+   ]
   },
   "floodgate": {
    "name": "Floodgate",
@@ -392,17 +706,32 @@
     "en": "Bedrock players need no Java account",
     "vi": "người chơi Bedrock không cần tài khoản Java"
    },
-   "version": "2.2.5-b143",
-   "file": "floodgate-spigot.jar",
-   "size": 11561378,
-   "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot",
-   "hash": "sha256:139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.2.5-b143",
+     "day": "2026-12-16",
+     "file": "floodgate-spigot.jar",
+     "size": 11561378,
+     "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot",
+     "hash": "sha256:139e2cf7fbe5cc58f2533c1fc560395cbf1b7cd304667c6b19537e1486c628f1"
+    }
+   ],
+   "says": [
+    "1.21.11",
+    "26.3",
+    "26.4.1"
+   ]
   },
   "authme": {
    "name": "AuthMe Reloaded",
    "plugin": "AuthMe",
    "job": "login",
-   "source": "github:AuthMe/AuthMeReloaded",
+   "source": "modrinth:authmereloaded",
    "page": "https://github.com/AuthMe/AuthMeReloaded",
    "licence": "GPL-3.0-only",
    "price": "free",
@@ -411,11 +740,21 @@
     "vi": "mật khẩu cho mỗi tên, bắt buộc khi tắt đăng nhập Minecraft"
    },
    "pick": "^AuthMe-[\\d.]+-Paper\\.jar$",
-   "version": "6.1.0",
-   "file": "AuthMe-6.1.0-Paper.jar",
-   "size": 1185493,
-   "url": "https://github.com/AuthMe/AuthMeReloaded/releases/download/6.1.0/AuthMe-6.1.0-Paper.jar",
-   "hash": "sha256:5fcab1fe8c3bc367880c7d4c2d10788c5e654963f51e3e807acb3ada0d60ce07"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "6.1.0",
+     "day": "2026-12-21",
+     "file": "AuthMe-6.1.0-Paper.jar",
+     "size": 1185493,
+     "url": "https://cdn.modrinth.com/data/9js4IEHC/versions/KsbSNRYB/AuthMe-6.1.0-Paper.jar",
+     "hash": "sha512:630ab8d7753e7382b4e09557a98ad37cd3425084a3310ed7ecec712742bafc8a13491a42eb8e2c55ba2fdc990c2ac8a5d1c94d5dffbb6a4165537c8c8c19fd56"
+    }
+   ]
   },
   "bentobox": {
    "name": "BentoBox",
@@ -429,11 +768,24 @@
     "en": "the engine for island worlds",
     "vi": "nền tảng cho thế giới đảo"
    },
-   "version": "3.26.0",
-   "file": "BentoBox-3.26.0.jar",
-   "size": 2786562,
-   "url": "https://cdn.modrinth.com/data/aBVLHiAW/versions/l7UigVr6/BentoBox-3.26.0.jar",
-   "hash": "sha512:a45c83676b31634235897cb1b723378ada62b14da73e2894b08437ba7cdd80e5a2ebba0f7db5222a7f4afd69653271a2700456961194403c5edae8c2877c0728"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "3.26.0",
+     "day": "2026-12-12",
+     "file": "BentoBox-3.26.0.jar",
+     "size": 2786562,
+     "url": "https://cdn.modrinth.com/data/aBVLHiAW/versions/l7UigVr6/BentoBox-3.26.0.jar",
+     "hash": "sha512:a45c83676b31634235897cb1b723378ada62b14da73e2894b08437ba7cdd80e5a2ebba0f7db5222a7f4afd69653271a2700456961194403c5edae8c2877c0728",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "bskyblock": {
    "name": "BSkyBlock",
@@ -451,11 +803,24 @@
     "bentobox"
    ],
    "folder": "plugins/BentoBox/addons",
-   "version": "1.21.0",
-   "file": "BSkyBlock-1.21.0.jar",
-   "size": 59878,
-   "url": "https://cdn.modrinth.com/data/ASGn77Qd/versions/d89vegYp/BSkyBlock-1.21.0.jar",
-   "hash": "sha512:f57ec783cb8fc2e3e15d7c6558a21666b2a44d37f2c20fe2da5e9359f90e9e2b373efb038cb39a94ae17cf48887a07acaed5bebc6bf1e8e83beb85e54b9456b6"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.21.0",
+     "day": "2026-12-12",
+     "file": "BSkyBlock-1.21.0.jar",
+     "size": 59878,
+     "url": "https://cdn.modrinth.com/data/ASGn77Qd/versions/d89vegYp/BSkyBlock-1.21.0.jar",
+     "hash": "sha512:f57ec783cb8fc2e3e15d7c6558a21666b2a44d37f2c20fe2da5e9359f90e9e2b373efb038cb39a94ae17cf48887a07acaed5bebc6bf1e8e83beb85e54b9456b6",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "level": {
    "name": "Level",
@@ -473,11 +838,24 @@
     "bentobox"
    ],
    "folder": "plugins/BentoBox/addons",
-   "version": "2.33.0",
-   "file": "Level-2.33.0.jar",
-   "size": 349247,
-   "url": "https://cdn.modrinth.com/data/OWzL9XSJ/versions/L2ZtB0GY/Level-2.33.0.jar",
-   "hash": "sha512:28d2707c6a0638c4eece216690f3da13533714a8b615a8e00dae4f7ba99a54909b222ce2caca372adc695fa3cabf70d6032242af7638cb88bd33e87993800fea"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.33.0",
+     "day": "2026-12-20",
+     "file": "Level-2.33.0.jar",
+     "size": 349247,
+     "url": "https://cdn.modrinth.com/data/OWzL9XSJ/versions/L2ZtB0GY/Level-2.33.0.jar",
+     "hash": "sha512:28d2707c6a0638c4eece216690f3da13533714a8b615a8e00dae4f7ba99a54909b222ce2caca372adc695fa3cabf70d6032242af7638cb88bd33e87993800fea",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "bedwars": {
    "name": "Screaming BedWars",
@@ -491,11 +869,24 @@
     "en": "BedWars rounds; you still build the arena",
     "vi": "trận BedWars; bạn vẫn phải xây đấu trường"
    },
-   "version": "0.2.45",
-   "file": "BedWars-0.2.45.jar",
-   "size": 1722386,
-   "url": "https://cdn.modrinth.com/data/8sg1aj4I/versions/ThENOq4a/BedWars-0.2.45.jar",
-   "hash": "sha512:69d943e9b3c92343e28024a84f7967a117c7ad95338abbeb0b258d735b97bb43c14a00d63fe0cd10ad1e721a5353b42ce04fc4ab11dd26cf8f461b24e5a2b925"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "0.2.45",
+     "day": "2026-12-08",
+     "file": "BedWars-0.2.45.jar",
+     "size": 1722386,
+     "url": "https://cdn.modrinth.com/data/8sg1aj4I/versions/ThENOq4a/BedWars-0.2.45.jar",
+     "hash": "sha512:69d943e9b3c92343e28024a84f7967a117c7ad95338abbeb0b258d735b97bb43c14a00d63fe0cd10ad1e721a5353b42ce04fc4ab11dd26cf8f461b24e5a2b925",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
   },
   "mythicmobs": {
    "name": "MythicMobs",
@@ -509,11 +900,20 @@
     "en": "own monsters and bosses",
     "vi": "quái và boss tự làm"
    },
-   "version": "5.14.0",
-   "file": "MythicMobs-5.14.0.jar",
-   "size": 21836163,
-   "url": "https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar",
-   "hash": "sha512:34f17aedf998bde81145bcb8698b1fb5ba0a25b3e0909962376c29883fe3ed1c185671c2ae5f6944f2aa43f1916e7445a0a8a2b3cf1ba1d8704e292082d82ce9"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "5.14.0",
+     "day": "2026-10-30",
+     "file": "MythicMobs-5.14.0.jar",
+     "size": 21836163,
+     "url": "https://cdn.modrinth.com/data/NLuc7Jjh/versions/ionz4v5c/MythicMobs-5.14.0.jar",
+     "hash": "sha512:34f17aedf998bde81145bcb8698b1fb5ba0a25b3e0909962376c29883fe3ed1c185671c2ae5f6944f2aa43f1916e7445a0a8a2b3cf1ba1d8704e292082d82ce9"
+    }
+   ]
   },
   "bettermodel": {
    "name": "BetterModel",
@@ -527,19 +927,43 @@
     "en": "shows animated Blockbench models: bosses, figures, pets",
     "vi": "hiện model Blockbench có chuyển động: boss, nhân vật, thú cưng"
    },
-   "pin": "2.2.0",
-   "note": "2.2.0 is the last version for Java 21; from 3.0.0 on it needs Java 25 and Minecraft 26. At the first start it writes plugins/BetterModel/build.zip: players need this resource pack to see the models.",
-   "version": "2.2.0",
-   "file": "BetterModel-2.2.0-paper.jar",
-   "size": 2086790,
-   "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/5KpBpSYO/BetterModel-2.2.0-paper.jar",
-   "hash": "sha512:68ce35b3b9ff486004c8e3d1ef9debb34edf76470fed11add39c0f61f4dcd90668b8e6949ca05396e7d4506c4e4d3d6b01b4e2b51e9f88f64672cf07fac75f1f"
+   "pin": {
+    "1.21.11": "2.2.0"
+   },
+   "notes": {
+    "1.21.11": "2.2.0 is the last version for Java 21; from 3.0.0 on it needs Java 25 and Minecraft 26. At the first start it writes plugins/BetterModel/build.zip: players need this resource pack to see the models."
+   },
+   "files": [
+    {
+     "for": [
+      "26.3"
+     ],
+     "version": "3.8.0",
+     "day": "2026-11-29",
+     "file": "bettermodel-3.8.0-spigot.jar",
+     "size": 3290923,
+     "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/faFsBLW1/bettermodel-3.8.0-spigot.jar",
+     "hash": "sha512:078a7ea3bb5c3822bcf492cc9e8a4f48f55c91617974ac20371d0a4a8989ef84ae5022685050109037bfdde9ef93f57fa26e01e11dd0d1bce3f9fc0fd7637474"
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "2.2.0",
+     "day": "2026-03-04",
+     "file": "BetterModel-2.2.0-spigot.jar",
+     "size": 2090995,
+     "url": "https://cdn.modrinth.com/data/4h8rX3rt/versions/96RWpAP2/BetterModel-2.2.0-spigot.jar",
+     "hash": "sha512:1db1388229d24eea663f0ae3fc321d831da50ff7f0fb87b619d5411f2957c66565813ab28a3263a6ebf6798e9665c67d32836ef95469c71b72d4cfcdce13d14b",
+     "note": "2.2.0 is the last version for Java 21; from 3.0.0 on it needs Java 25 and Minecraft 26. At the first start it writes plugins/BetterModel/build.zip: players need this resource pack to see the models."
+    }
+   ]
   },
   "bossstage": {
    "name": "BossStage",
    "plugin": "BossStage",
    "job": "boss fights",
-   "source": "mckit:BossStage-1.0.1.jar",
+   "source": "mckit:BossStage-1.1.0.jar",
    "page": "https://salyys1.github.io/minecraftkit/",
    "licence": "PolyForm Noncommercial 1.0.0 with the additional permission in the LICENSE of MCKit",
    "price": "free",
@@ -551,11 +975,25 @@
     "bettermodel"
    ],
    "note": "Java 21 or newer. Only operators may use /boss. Players need the resource pack of BetterModel, or the boss is invisible.",
-   "version": "1.0.1",
-   "file": "BossStage-1.0.1.jar",
-   "size": 4394269,
-   "url": "https://salyys1.github.io/minecraftkit/downloads/BossStage-1.0.1.jar",
-   "hash": "sha256:32f47aecc69c1054ff9055bd583d14edf51762025cc27a850c46fab85f3429a7"
+   "files": [
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "1.1.0",
+     "day": "2026-12-23",
+     "file": "BossStage-1.1.0.jar",
+     "size": 3338973,
+     "url": "https://salyys1.github.io/minecraftkit/downloads/BossStage-1.1.0.jar",
+     "hash": "sha256:2353fd070ddd60fb84c70fe63c57c44283a2521987cb8e6ebb8e5ddc4af241b0"
+    }
+   ],
+   "version": "1.1.0",
+   "url": "https://salyys1.github.io/minecraftkit/downloads/BossStage-1.1.0.jar",
+   "day": "2026-12-23",
+   "says": [
+    "1.21.11"
+   ]
   },
   "auraskills": {
    "name": "AuraSkills",
@@ -569,11 +1007,21 @@
     "en": "levels for mining, fighting, farming",
     "vi": "cấp kỹ năng đào, đánh, trồng trọt"
    },
-   "version": "2.4.2",
-   "file": "AuraSkills-2.4.2.jar",
-   "size": 3884429,
-   "url": "https://cdn.modrinth.com/data/uDdZAVls/versions/SBBKhB53/AuraSkills-2.4.2.jar",
-   "hash": "sha512:378671a5529b8a294aa000291b5004e3e31af6da4738b6fb0f377e1cf1d13f687082758afc8ea66595a406b43f907aa0073027c671a3e6ca510d00961dec2e41"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.4.2",
+     "day": "2026-12-19",
+     "file": "AuraSkills-2.4.2.jar",
+     "size": 3884429,
+     "url": "https://cdn.modrinth.com/data/uDdZAVls/versions/SBBKhB53/AuraSkills-2.4.2.jar",
+     "hash": "sha512:378671a5529b8a294aa000291b5004e3e31af6da4738b6fb0f377e1cf1d13f687082758afc8ea66595a406b43f907aa0073027c671a3e6ca510d00961dec2e41"
+    }
+   ]
   },
   "quests": {
    "name": "Quests",
@@ -587,12 +1035,21 @@
     "en": "quests with steps and rewards",
     "vi": "nhiệm vụ nhiều bước có thưởng"
    },
-   "version": "5.3.2",
-   "file": "Quests-5.3.2.jar",
-   "size": 5304165,
-   "url": "https://cdn.modrinth.com/data/T8iZG3U1/versions/fD1cWOQu/Quests-5.3.2.jar",
-   "hash": "sha512:9e901852419a3a1ac3fbcd120022d27936f35bece7692a5895e958e64ad844e75bb7d41edd139769a0e71f2800d7dfd5d3c623b17fcbbc6e3a6a126dc1265d71",
-   "note": "Switches on Paper's support for very old item names at every start: 30 seconds and more on a slow machine."
+   "note": "Switches on Paper's support for very old item names at every start: 30 seconds and more on a slow machine.",
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "5.3.2",
+     "day": "2026-08-03",
+     "file": "Quests-5.3.2.jar",
+     "size": 5304165,
+     "url": "https://cdn.modrinth.com/data/T8iZG3U1/versions/fD1cWOQu/Quests-5.3.2.jar",
+     "hash": "sha512:9e901852419a3a1ac3fbcd120022d27936f35bece7692a5895e958e64ad844e75bb7d41edd139769a0e71f2800d7dfd5d3c623b17fcbbc6e3a6a126dc1265d71"
+    }
+   ]
   },
   "voicechat": {
    "name": "Simple Voice Chat",
@@ -606,11 +1063,32 @@
     "en": "talk to players nearby; each player needs the mod",
     "vi": "nói chuyện với người ở gần; mỗi người cần cài mod"
    },
-   "version": "bukkit-2.6.25",
-   "file": "voicechat-bukkit-2.6.25.jar",
-   "size": 939410,
-   "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar",
-   "hash": "sha512:2d756e38825428e5bcb00b4dd87773bff6d07ffb4c54d33b9f34de46bf517cc1951ffa0ef3732611753f9b1f9e17add3bec1cec5c113a4e903a0fbd10be2fcd6"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "bukkit-2.6.25",
+     "day": "2026-10-22",
+     "file": "voicechat-bukkit-2.6.25.jar",
+     "size": 939410,
+     "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/5OqsnSs7/voicechat-bukkit-2.6.25.jar",
+     "hash": "sha512:2d756e38825428e5bcb00b4dd87773bff6d07ffb4c54d33b9f34de46bf517cc1951ffa0ef3732611753f9b1f9e17add3bec1cec5c113a4e903a0fbd10be2fcd6"
+    },
+    {
+     "for": [
+      "26.4.1"
+     ],
+     "version": "bukkit-2.6.28",
+     "day": "2026-12-12",
+     "file": "voicechat-bukkit-2.6.28.jar",
+     "size": 899751,
+     "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/D1HSyonS/voicechat-bukkit-2.6.28.jar",
+     "hash": "sha512:bda63475d160b985beff48593efe4cb24d156109785a58abd91983e850f237e0283ffb9c122be73cef770787ee50065b06442b15381c3d83c9d2e1a2aa6d86e4",
+     "beta": true
+    }
+   ]
   },
   "votifier": {
    "name": "azuvotifier",
@@ -624,11 +1102,19 @@
     "en": "receives votes from server lists",
     "vi": "nhận phiếu bầu từ các trang xếp hạng server"
    },
-   "version": "3.3.6",
-   "file": "nuvotifier-bukkit-3.3.6-dist.jar",
-   "size": 4559178,
-   "url": "https://cdn.modrinth.com/data/YbRigZrU/versions/tlCVriD3/nuvotifier-bukkit-3.3.6-dist.jar",
-   "hash": "sha512:913f62da2f8d6867799e806cacc57a5f7386671c01df69feabe8aecf5b23e35cc703db5ac5071a5d55f037c9e79212c8019ac5fc9a13141d6e8ffd8fe41b4f1f"
+   "files": [
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "3.3.6",
+     "day": "2025-11-29",
+     "file": "nuvotifier-bukkit-3.3.6-dist.jar",
+     "size": 4559178,
+     "url": "https://cdn.modrinth.com/data/YbRigZrU/versions/tlCVriD3/nuvotifier-bukkit-3.3.6-dist.jar",
+     "hash": "sha512:913f62da2f8d6867799e806cacc57a5f7386671c01df69feabe8aecf5b23e35cc703db5ac5071a5d55f037c9e79212c8019ac5fc9a13141d6e8ffd8fe41b4f1f"
+    }
+   ]
   },
   "plotme": {
    "name": "PlotMe",
@@ -643,11 +1129,958 @@
     "vi": "mỗi người xây có một lô đất riêng"
    },
    "note": "A small project. The well-known PlotSquared costs 15 EUR.",
-   "version": "2.0.1",
-   "file": "PlotMe-2.0.1.jar",
-   "size": 353144,
-   "url": "https://cdn.modrinth.com/data/qhghrXgb/versions/oSW5zUXz/PlotMe-2.0.1.jar",
-   "hash": "sha512:d9c1d958fe9f75c22e72ba4ee57fdee2b862cb656d22268d4941aad51ec2ccce01a8b66d173736af5b222596fbded08f2c9559773b89b292c0d936dace1fc598"
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.0.1",
+     "day": "2026-12-09",
+     "file": "PlotMe-2.0.1.jar",
+     "size": 353144,
+     "url": "https://cdn.modrinth.com/data/qhghrXgb/versions/oSW5zUXz/PlotMe-2.0.1.jar",
+     "hash": "sha512:d9c1d958fe9f75c22e72ba4ee57fdee2b862cb656d22268d4941aad51ec2ccce01a8b66d173736af5b222596fbded08f2c9559773b89b292c0d936dace1fc598",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "grimac": {
+   "name": "GrimAC",
+   "plugin": "GrimAC",
+   "job": "anti-cheat",
+   "source": "modrinth:grimac",
+   "page": "https://modrinth.com/plugin/grimac",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "notices flying, speed and reach; in the first week it only reports",
+    "vi": "phát hiện bay, chạy nhanh, đánh xa; tuần đầu chỉ báo, chưa phạt"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "2.3.74",
+     "day": "2026-10-21",
+     "file": "grimac-bukkit-2.3.74.jar",
+     "size": 13190550,
+     "url": "https://cdn.modrinth.com/data/LJNGWSvH/versions/baDrVvfo/grimac-bukkit-2.3.74.jar",
+     "hash": "sha512:3ac8793dccccc05b6ed671cdaea0fdc3309240ceb9fd6d6dee1c35a6aa8ea58be95e0e929278e56a604a6ce3dd1db4ac882510d473b09a91e9635fdb934b424a"
+    },
+    {
+     "for": [
+      "26.4.1"
+     ],
+     "version": "2.3.75-1e291a3",
+     "day": "2026-12-23",
+     "file": "grimac-bukkit-2.3.75-1e291a3.jar",
+     "size": 13297271,
+     "url": "https://cdn.modrinth.com/data/LJNGWSvH/versions/FKP4whAx/grimac-bukkit-2.3.75-1e291a3.jar",
+     "hash": "sha512:8e5a05df67c7c8b96d9ca67f6c03ceec48957289c0aeb8cf05df79a6cdfb45ec4b53fa2bc211773b1d2fb2881479bbae9f8209a9a942dfb9aeda1231d63985a5",
+     "beta": true
+    }
+   ]
+  },
+  "minertrack": {
+   "name": "MinerTrack",
+   "plugin": "MinerTrack",
+   "job": "x-ray alarm",
+   "source": "modrinth:minertrack",
+   "page": "https://modrinth.com/plugin/minertrack",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "tells the team who digs straight from ore to ore",
+    "vi": "báo cho ban quản trị ai đào thẳng từ quặng này sang quặng khác"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.1.2.0",
+     "day": "2026-10-04",
+     "file": "MinerTrack-2.1.2.0+bukkit.jar",
+     "size": 2207755,
+     "url": "https://cdn.modrinth.com/data/O3VQnhG2/versions/Iv7993pf/MinerTrack-2.1.2.0%2Bbukkit.jar",
+     "hash": "sha512:d3e9141d099bc97fd3053e0f1a755506f3f81cdb4cace420876184ecf8fdc9e24be5bcf4a284485cac12facdcbc79b650158c8afef7f06435a32c2d553449778"
+    }
+   ]
+  },
+  "word-guard": {
+   "name": "WordGuard",
+   "plugin": "WordGuard",
+   "job": "word filter",
+   "source": "mckit:WordGuard-1.0.0.jar",
+   "page": "https://salyys1.github.io/minecraftkit/",
+   "licence": "PolyForm Noncommercial 1.0.0 with the additional permission in the LICENSE of MCKit",
+   "price": "free",
+   "why": {
+    "en": "hides swearing in chat, on signs and in books, Vietnamese and English, also when it is disguised",
+    "vi": "che lời chửi bậy trong chat, trên biển và trong sách, tiếng Việt lẫn tiếng Anh, kể cả khi viết lách"
+   },
+   "note": "Try a sentence in the server window: words test SENTENCE. Too strict: words free WORDS. Something missing: words add WORD.",
+   "version": "1.0.0",
+   "day": "2026-12-23",
+   "url": "https://salyys1.github.io/minecraftkit/downloads/WordGuard-1.0.0.jar",
+   "says": [
+    "1.21.11",
+    "26.3",
+    "26.4.1"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.0.0",
+     "day": "2026-12-23",
+     "file": "WordGuard-1.0.0.jar",
+     "size": 19134,
+     "url": "https://salyys1.github.io/minecraftkit/downloads/WordGuard-1.0.0.jar",
+     "hash": "sha256:09354f429597051a7d44cbaf8edcacd5e4fd1d05977054855ab7dcbeb6e82ec1"
+    }
+   ]
+  },
+  "sonar": {
+   "name": "Sonar",
+   "plugin": "Sonar",
+   "job": "bot attacks",
+   "source": "modrinth:sonar",
+   "page": "https://modrinth.com/plugin/sonar",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "stops floods of fake players",
+    "vi": "chặn hàng loạt người chơi giả tràn vào"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.1.55",
+     "day": "2026-12-21",
+     "file": "Sonar-Paper.jar",
+     "size": 1686530,
+     "url": "https://cdn.modrinth.com/data/I2qO6xbc/versions/XahHHNpY/Sonar-Paper.jar",
+     "hash": "sha512:e643d87bffbdc536b90267e3b51cd4a283ea5d07e1902231a7aede66ac0e3da6c1f99e057acc75eb462790b5327444a99f608cc6bfe2a6ce73d5ace77cb98b67"
+    }
+   ]
+  },
+  "maintenance": {
+   "name": "Maintenance",
+   "plugin": "Maintenance",
+   "job": "closed door",
+   "source": "modrinth:maintenance",
+   "page": "https://modrinth.com/plugin/maintenance",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "closes the server with a message while you work on it: /maintenance on",
+    "vi": "tạm đóng server kèm lời nhắn khi đang sửa: /maintenance on"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "5.1.1",
+     "day": "2026-10-17",
+     "file": "Maintenance-Paper-5.1.1.jar",
+     "size": 235953,
+     "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/n4mZg8uE/Maintenance-Paper-5.1.1.jar",
+     "hash": "sha512:89da2f45e0eafa0682896f6296195208a4f52dfc70f79aaabb05517fcadefdf3e6d8dda4644373df905380bb83c3ba57f30129b1711f7b95e9197cac91ffe796"
+    }
+   ]
+  },
+  "gsit": {
+   "name": "GSit",
+   "plugin": "GSit",
+   "job": "sitting",
+   "source": "modrinth:gsit",
+   "page": "https://modrinth.com/plugin/gsit",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "sit on stairs, lie down, crawl: /sit, /lay, /crawl",
+    "vi": "ngồi lên bậc thang, nằm, bò: /sit, /lay, /crawl"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "3.9.0",
+     "day": "2026-12-09",
+     "file": "GSit-3.9.0.jar",
+     "size": 861357,
+     "url": "https://cdn.modrinth.com/data/GOHbQGyX/versions/qANr4L2u/GSit-3.9.0.jar",
+     "hash": "sha512:482d2efdd861cb61e3917c5a0a7c8d05b710177c2d3a95003f4ecdd625db44e08437cf6b92e008457ad6f1e4cefe21565cdf251a82152db89973ad58198f4ee7"
+    }
+   ]
+  },
+  "axgraves": {
+   "name": "AxGraves",
+   "plugin": "AxGraves",
+   "job": "graves",
+   "source": "modrinth:axgraves",
+   "page": "https://modrinth.com/plugin/axgraves",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "after a death the things wait in a grave",
+    "vi": "chết thì đồ nằm trong mộ, chờ quay lại lấy"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.34.0",
+     "day": "2026-12-18",
+     "file": "AxGraves-1.34.0.jar",
+     "size": 3977700,
+     "url": "https://cdn.modrinth.com/data/Cz6msz34/versions/QWxqif3j/AxGraves-1.34.0.jar",
+     "hash": "sha512:e4a6b36cd1ea055c14233a91afd12f1bbe0895c9dd74c0f834a625ebf9a4fc2c10c647c18ace0ff4fb6f6bd825004bb462e2adce858690cd1de1168a74c56b8f"
+    }
+   ]
+  },
+  "axtrade": {
+   "name": "AxTrade",
+   "plugin": "AxTrade",
+   "job": "trade",
+   "source": "modrinth:axtrade",
+   "page": "https://modrinth.com/plugin/axtrade",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "/trade NAME: both put things and money into one window, nobody can cheat",
+    "vi": "/trade TÊN: hai bên bỏ đồ và tiền vào chung một bảng, không ai lừa được ai"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.30.0",
+     "day": "2026-12-18",
+     "file": "AxTrade-1.30.0.jar",
+     "size": 4130673,
+     "url": "https://cdn.modrinth.com/data/nZSk44a8/versions/NiL8QhSH/AxTrade-1.30.0.jar",
+     "hash": "sha512:1573aa7e393967e04acccd0d765537bd6eae484496a0a5c35d17b165d04a8041e6569a049a47e969474ecb55dccc840d381ea3ea257ffae0ae37737e0ec58e17"
+    }
+   ]
+  },
+  "betterrtp": {
+   "name": "BetterRTP",
+   "plugin": "BetterRTP",
+   "job": "random teleport",
+   "source": "github:SuperRonanCraft/BetterRTP",
+   "page": "https://github.com/SuperRonanCraft/BetterRTP",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "/rtp: to a random free place far away",
+    "vi": "/rtp: đến một chỗ trống ngẫu nhiên ở xa"
+   },
+   "pick": "^BetterRTP-[\\d.]+\\.jar$",
+   "says": [
+    "1.21.11",
+    "26.3"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "3.7.6",
+     "day": "2026-12-22",
+     "file": "BetterRTP-3.7.6.jar",
+     "size": 612702,
+     "url": "https://github.com/RonanPlugins/BetterRTP/releases/download/v3.7.6/BetterRTP-3.7.6.jar",
+     "hash": "sha256:ed47fc813e4f6b5f4ea665f6ff36155e1421495e7e47981244b88b8b25dcac94"
+    }
+   ]
+  },
+  "veinminer": {
+   "name": "Veinminer",
+   "plugin": "Veinminer",
+   "job": "vein miner",
+   "source": "modrinth:veinminer",
+   "page": "https://modrinth.com/plugin/veinminer",
+   "licence": "AGPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "one ore breaks the whole vein, one log the whole tree",
+    "vi": "đập một quặng được cả mạch, chặt một khúc được cả cây"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3"
+     ],
+     "version": "2.14.1",
+     "day": "2026-11-30",
+     "file": "veinminer-paper-2.14.1.jar",
+     "size": 1320121,
+     "url": "https://cdn.modrinth.com/data/OhduvhIc/versions/br3NnBxO/veinminer-paper-2.14.1.jar",
+     "hash": "sha512:c980dc8880548ceb50c5b60466b26d7a0647d56d5c2a208c49ab67b315a772dffb86de9adbe97eaeaaa594718c630c0e4096a3179863911c3f1872af422857b3"
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "2.14.1",
+     "day": "2026-12-01",
+     "file": "veinminer-paper-2.14.1+1.21.11.jar",
+     "size": 1320640,
+     "url": "https://cdn.modrinth.com/data/OhduvhIc/versions/U7kXnGq2/veinminer-paper-2.14.1%2B1.21.11.jar",
+     "hash": "sha512:fd8db2cf40355ba769828637f69e0e024fe190c8ea39c8ff7b828974bba6fcaab3ea9c4d75d070c7ade60a21652c403f9376fdd628ec8038abf8cff49bc4d756"
+    },
+    {
+     "for": [
+      "26.4.1"
+     ],
+     "version": "2.14.1",
+     "day": "2026-12-08",
+     "file": "veinminer-paper-2.14.1.jar",
+     "size": 1320322,
+     "url": "https://cdn.modrinth.com/data/OhduvhIc/versions/SFHXVWPw/veinminer-paper-2.14.1.jar",
+     "hash": "sha512:5c8a26ce5563f0ec3f20f317ca60f514defb083da05bbb32f2203f8e868220cdadc4d8af6db0ee2ccb5413b572381f86b079c9926162a59370fc82d7778fc830",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "invsee": {
+   "name": "InvSee++",
+   "plugin": "InvSeePlusPlus",
+   "job": "bags for the team",
+   "source": "modrinth:invsee++",
+   "page": "https://modrinth.com/plugin/invsee++",
+   "licence": "LGPL-2.1-only",
+   "price": "free",
+   "why": {
+    "en": "the team looks into bags and ender chests, also of players who are away",
+    "vi": "ban quản trị xem túi đồ và rương ender, kể cả của người đang offline"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "0.31.25",
+     "day": "2026-12-17",
+     "file": "InvSee++.jar",
+     "size": 2535195,
+     "url": "https://cdn.modrinth.com/data/bYazc7fd/versions/VXT4oXVP/InvSee%2B%2B.jar",
+     "hash": "sha512:91c1e10906b0b4be2c9e0a81d03174358a7b4545064a4f521fe9d496ba92fe277b9dd3ad51d6195e36504fc71047e731ca353a70def5085dccb33bb4f3c075a0"
+    }
+   ]
+  },
+  "imageframe": {
+   "name": "ImageFrame",
+   "plugin": "ImageFrame",
+   "job": "pictures",
+   "source": "modrinth:imageframe",
+   "page": "https://modrinth.com/plugin/imageframe",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "own pictures on the walls",
+    "vi": "treo ảnh của mình lên tường"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2026.1.7",
+     "day": "2026-12-17",
+     "file": "ImageFrame-2026.1.7.0.jar",
+     "size": 4792485,
+     "url": "https://cdn.modrinth.com/data/lJFOpcEj/versions/mrtB9T1R/ImageFrame-2026.1.7.0.jar",
+     "hash": "sha512:64df8e91d359b9ade4dc2342d201a49afaf0c47a440eba6c4cab59172c768ca79d724d65c9357e10b45a55281f7b714585a9821e57c733c2f173d42c27809601"
+    }
+   ]
+  },
+  "multiverse": {
+   "name": "Multiverse-Core",
+   "plugin": "Multiverse-Core",
+   "job": "worlds",
+   "source": "modrinth:multiverse-core",
+   "page": "https://modrinth.com/plugin/multiverse-core",
+   "licence": "BSD-3-Clause",
+   "price": "free",
+   "why": {
+    "en": "more worlds on one server: one to build, one to dig",
+    "vi": "nhiều thế giới trong một server: một để xây, một để đào"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "5.9.0",
+     "day": "2026-12-18",
+     "file": "multiverse-core-5.9.0.jar",
+     "size": 4648725,
+     "url": "https://cdn.modrinth.com/data/3wmN97b8/versions/2KFzaPNh/multiverse-core-5.9.0.jar",
+     "hash": "sha512:ffac44429f64e68a5dea9b0463e2ac70daedbe0e13bb2f7285355a94c30cfbb67c0076a6a9c5cbdeda647523b4f140f0f61d051f1ddfc71ffbb665c384fa4760",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "multiverse-inventories": {
+   "name": "Multiverse-Inventories",
+   "plugin": "Multiverse-Inventories",
+   "job": "bags per world",
+   "source": "modrinth:multiverse-inventories",
+   "page": "https://modrinth.com/plugin/multiverse-inventories",
+   "licence": "BSD-3-Clause",
+   "price": "free",
+   "why": {
+    "en": "a bag of its own for each world, so nothing gets out of creative into survival",
+    "vi": "mỗi thế giới một túi đồ riêng, đồ sáng tạo không lọt sang sinh tồn"
+   },
+   "needs": [
+    "multiverse"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "5.3.7",
+     "day": "2026-12-13",
+     "file": "multiverse-inventories-5.3.7.jar",
+     "size": 1805114,
+     "url": "https://cdn.modrinth.com/data/qvdtDX3s/versions/HfOi4VU9/multiverse-inventories-5.3.7.jar",
+     "hash": "sha512:817617ee4d81af7ee8313b1965aa386e02a98972ee5128d3bd1e08211a7e4e67ca73c05666d437d8a8046d5a8cdc60c28ae742a1fc6b4302f7f7ed3d33d56e21",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "skinsrestorer": {
+   "name": "SkinsRestorer",
+   "plugin": "SkinsRestorer",
+   "job": "skins",
+   "source": "modrinth:skinsrestorer",
+   "page": "https://modrinth.com/plugin/skinsrestorer",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "skins for players without a bought account, and /skin for all",
+    "vi": "có skin cho người chưa mua game, thêm lệnh /skin cho mọi người"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "15.12.7",
+     "day": "2026-12-10",
+     "file": "SkinsRestorer.jar",
+     "size": 8127194,
+     "url": "https://cdn.modrinth.com/data/TsLS8Py5/versions/kDI5xf0m/SkinsRestorer.jar",
+     "hash": "sha512:d1c94139236f5a436502fd0fe4f28418b6971d92d5dec957776ecaeb49ad279bdc39820c54b89e1a79ba40aaee1a0716e3ff4f56127f4fbf205002f66f159628",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "minimotd": {
+   "name": "MiniMOTD",
+   "plugin": "MiniMOTD",
+   "job": "server list text",
+   "source": "modrinth:minimotd",
+   "page": "https://modrinth.com/plugin/minimotd",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "colourful lines in the server list",
+    "vi": "dòng chữ nhiều màu trong danh sách server"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "2.2.5",
+     "day": "2026-09-18",
+     "file": "minimotd-paper-2.2.5.jar",
+     "size": 758777,
+     "url": "https://cdn.modrinth.com/data/16vhQOQN/versions/Ch5nDFAs/minimotd-paper-2.2.5.jar",
+     "hash": "sha512:8516f9c92cb549984110d68270ebafee389fc25598a88431fb483677b675bf382f71f17bbef45f601f741a2333861472c96a3e8801a9c6c1dcb4e27af5923c19"
+    }
+   ]
+  },
+  "bluemap": {
+   "name": "BlueMap",
+   "plugin": "BlueMap",
+   "job": "map in the browser",
+   "source": "modrinth:bluemap",
+   "page": "https://modrinth.com/plugin/bluemap",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "a 3D map of the world in the browser",
+    "vi": "bản đồ 3D của thế giới, xem bằng trình duyệt"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "26.4.1"
+     ],
+     "version": "5.31-paper",
+     "day": "2026-12-09",
+     "file": "bluemap-5.31-paper.jar",
+     "size": 6421490,
+     "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/wTJt3v7t/bluemap-5.31-paper.jar",
+     "hash": "sha512:ddec861d90aabb375e88d5a646670d1a6a4c823e9c47ead5b973b9b62f4a4401bd23953c410f62c448e0beaf458cb839a268f88f11e17787bb400ca97a3d23f5"
+    },
+    {
+     "for": [
+      "1.21.11"
+     ],
+     "version": "5.16-paper",
+     "day": "2026-02-13",
+     "file": "bluemap-5.16-paper.jar",
+     "size": 5710626,
+     "url": "https://cdn.modrinth.com/data/swbUV1cr/versions/Vb2ZE8bR/bluemap-5.16-paper.jar",
+     "hash": "sha512:4336174ede66d4c2f14d1830c068b7a8229afd0dd5e736526246486c1e3ff28eeed6c8044e74ddc81b5067a055a153189006389f5d3e70f434138fe7753628f2"
+    }
+   ],
+   "pick": "-paper\\.jar$"
+  },
+  "discordsrv": {
+   "name": "DiscordSRV",
+   "plugin": "DiscordSRV",
+   "job": "Discord",
+   "source": "modrinth:discordsrv",
+   "page": "https://modrinth.com/plugin/discordsrv",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "joins the chat of the game and a Discord channel",
+    "vi": "nối chat trong game với một kênh Discord"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "1.30.6",
+     "day": "2026-12-22",
+     "file": "DiscordSRV-Build-1.30.6.jar",
+     "size": 10656522,
+     "url": "https://cdn.modrinth.com/data/UmLGoGij/versions/nUzWjRTx/DiscordSRV-Build-1.30.6.jar",
+     "hash": "sha512:bbaa0098636ee39a1fadd260f504c1411057c143111aa53666fa178d2f457ad769aafa9f444bf2a02ba651af37ac3e37c7ad43537cbddb3bef5457ff4fb6a7d5"
+    }
+   ]
+  },
+  "ajleaderboards": {
+   "name": "ajLeaderboards",
+   "plugin": "ajLeaderboards",
+   "job": "top lists",
+   "source": "modrinth:ajleaderboards",
+   "page": "https://modrinth.com/plugin/ajleaderboards",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "top lists: richest, most kills, longest played",
+    "vi": "bảng xếp hạng: giàu nhất, hạ gục nhiều nhất, chơi lâu nhất"
+   },
+   "needs": [
+    "placeholderapi"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.11.0",
+     "day": "2026-04-20",
+     "file": "ajLeaderboards-2.11.0.jar",
+     "size": 2417750,
+     "url": "https://cdn.modrinth.com/data/C9BKEl8Y/versions/6nwpDKtA/ajLeaderboards-2.11.0.jar",
+     "hash": "sha512:5742b2d974874db0f61b65f97fc14a4b1701146f7fd977699366bc0c26b0ed11c2a38bb8f4c9bad9383012aeb6e85e6c969388c6f98f8b78edb126b036dfab12",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "plan": {
+   "name": "Plan",
+   "plugin": "Plan",
+   "job": "numbers about players",
+   "source": "modrinth:plan",
+   "page": "https://modrinth.com/plugin/plan",
+   "licence": "LGPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "who comes back, when it is full, how long people stay",
+    "vi": "ai quay lại chơi, giờ nào đông, mọi người chơi bao lâu"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "5.9+build.3983",
+     "day": "2026-12-21",
+     "file": "Plan-5.9-build-3983.jar",
+     "size": 18904162,
+     "url": "https://cdn.modrinth.com/data/wJQfHhxh/versions/5jaABBb6/Plan-5.9-build-3983.jar",
+     "hash": "sha512:30278fe2c55e3d1d4cf18d8bd6ad298705ebd2ba75295fb936d75eb2968e6fc45599efdcd4488e24a34a06e385ee9a2c7f285f8e40d64d0c3ea29815656cf007"
+    }
+   ]
+  },
+  "quickshop": {
+   "name": "QuickShop-Hikari",
+   "plugin": "QuickShop-Hikari",
+   "job": "shops of players",
+   "source": "modrinth:quickshop-hikari",
+   "page": "https://modrinth.com/plugin/quickshop-hikari",
+   "licence": "AGPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "players sell from their own chests",
+    "vi": "người chơi tự bán đồ từ rương của mình"
+   },
+   "needs": [
+    "vault"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "6.3.0.6",
+     "day": "2026-12-21",
+     "file": "QuickShop-Hikari-6.3.0.6.jar",
+     "size": 4713949,
+     "url": "https://cdn.modrinth.com/data/ijC5dDkD/versions/dJg44Cdr/QuickShop-Hikari-6.3.0.6.jar",
+     "hash": "sha512:01b6c27a03a6e5d5affc4398ec09e028667fbbe852c1d98cf707c3a529f7fa8496dde5e27c99172643af033cfa7c48d3bc5e57857a951d0d0433dc284d942710"
+    }
+   ]
+  },
+  "smartspawner": {
+   "name": "SmartSpawner",
+   "plugin": "SmartSpawner",
+   "job": "spawners",
+   "source": "modrinth:smartspawner",
+   "page": "https://modrinth.com/plugin/smartspawner",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "spawners that collect their loot in a window instead of making a hundred monsters",
+    "vi": "lồng quái tự gom đồ vào một bảng, không đẻ ra cả trăm con"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "1.9.0",
+     "day": "2026-10-28",
+     "file": "SmartSpawner-1.9.0.jar",
+     "size": 1954120,
+     "url": "https://cdn.modrinth.com/data/9tQwxSFr/versions/1DHK0j7H/SmartSpawner-1.9.0.jar",
+     "hash": "sha512:7c66405096acb5c08c3c1121a70f150bdbbade3a1dc1ad10ee9ea040d41e0110c55c64d17f67cd8702d26cf97539aaff072f50b5011dd2ceddf696b914230ab6"
+    }
+   ]
+  },
+  "lifestealz": {
+   "name": "LifeStealZ",
+   "plugin": "LifeStealZ",
+   "job": "hearts",
+   "source": "modrinth:lifestealz",
+   "page": "https://modrinth.com/plugin/lifestealz",
+   "licence": "GPL-3.0-only",
+   "price": "free",
+   "why": {
+    "en": "who kills a player takes a heart",
+    "vi": "hạ ai thì cướp được một tim của người đó"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "2.21.1",
+     "day": "2026-05-14",
+     "file": "lifestealz-2.21.1.jar",
+     "size": 1555504,
+     "url": "https://cdn.modrinth.com/data/l8Uv7FzS/versions/DqixaESV/lifestealz-2.21.1.jar",
+     "hash": "sha512:89c5986faf16b1fe4a5fb85c20c5af4533d86974fed6762a369502627c0070129735e1a286e11ec59bd73b6651bae9a4fc6ba1cb559fe6c63c7ce6af219d41c8"
+    }
+   ]
+  },
+  "towny": {
+   "name": "Towny",
+   "plugin": "Towny",
+   "job": "towns",
+   "source": "modrinth:towny",
+   "page": "https://modrinth.com/plugin/towny",
+   "licence": "CC-BY-NC-ND-3.0",
+   "price": "free",
+   "why": {
+    "en": "towns and nations with land, mayor and taxes",
+    "vi": "thị trấn và quốc gia có đất, thị trưởng và thuế"
+   },
+   "needs": [
+    "vault"
+   ],
+   "note": "The licence allows running it, not changing it or passing it on. Its author forbids commercial use of the plugin itself.",
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "0.103.3.0",
+     "day": "2026-12-07",
+     "file": "Towny-0.103.3.0.jar",
+     "size": 3691003,
+     "url": "https://cdn.modrinth.com/data/Vs77PB2W/versions/6DqICdX3/Towny-0.103.3.0.jar",
+     "hash": "sha512:86d1cbaf805ad6589a2491d5ce973f152f109e79988bfadc54bc030b90dcab5c0bf5d7d20e9a77b854f0bdb5082f58637b5d09e476de2ef43c2bb8c4cae5ba99"
+    }
+   ]
+  },
+  "aoneblock": {
+   "name": "AOneBlock",
+   "plugin": "BentoBox-AOneBlock",
+   "job": "one block",
+   "source": "modrinth:aoneblock",
+   "page": "https://modrinth.com/plugin/aoneblock",
+   "licence": "EPL-2.0",
+   "price": "free",
+   "why": {
+    "en": "OneBlock: everything comes out of a single block, /ob",
+    "vi": "OneBlock: mọi thứ mọc ra từ một khối duy nhất, /ob"
+   },
+   "needs": [
+    "bentobox"
+   ],
+   "folder": "plugins/BentoBox/addons",
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "1.30.0",
+     "day": "2026-11-22",
+     "file": "AOneBlock-1.30.0.jar",
+     "size": 337318,
+     "url": "https://cdn.modrinth.com/data/qq7CK8U4/versions/Dru0BSdC/AOneBlock-1.30.0.jar",
+     "hash": "sha512:4873d4ba566132bb858ed650155bf369cc0ddb6e75edca2dfa13b9fda4c5766e569fe0795357d0a821383a0f7a92770eac7195d1f644b6b00e1ca767167b70de"
+    }
+   ]
+  },
+  "challenges": {
+   "name": "Challenges",
+   "plugin": "BentoBox-Challenges",
+   "job": "island tasks",
+   "source": "github:BentoBoxWorld/Challenges",
+   "page": "https://github.com/BentoBoxWorld/Challenges",
+   "licence": "EPL-2.0",
+   "price": "free",
+   "why": {
+    "en": "tasks for islands with rewards",
+    "vi": "thử thách cho đảo, có thưởng"
+   },
+   "needs": [
+    "bentobox"
+   ],
+   "folder": "plugins/BentoBox/addons",
+   "pick": "^Challenges-[\\d.]+\\.jar$",
+   "says": [
+    "1.21.11",
+    "26.3"
+   ],
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "1.9.0",
+     "day": "2026-12-17",
+     "file": "Challenges-1.9.0.jar",
+     "size": 676977,
+     "url": "https://github.com/BentoBoxWorld/Challenges/releases/download/1.9.0/Challenges-1.9.0.jar",
+     "hash": "sha256:4a6f7656b8fcfa32762fac7e4489632eb6ca2721961f1c09f7dda7be204e0c33"
+    }
+   ]
+  },
+  "evenmorefish": {
+   "name": "EvenMoreFish",
+   "plugin": "EvenMoreFish",
+   "job": "fishing",
+   "source": "modrinth:evenmorefish",
+   "page": "https://modrinth.com/plugin/evenmorefish",
+   "licence": "MIT",
+   "price": "free",
+   "why": {
+    "en": "own kinds of fish and fishing contests",
+    "vi": "nhiều loại cá riêng và giải câu cá"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11",
+      "26.4.1"
+     ],
+     "version": "2.6.0",
+     "day": "2026-12-14",
+     "file": "EvenMoreFish-2.6.0.jar",
+     "size": 2888243,
+     "url": "https://cdn.modrinth.com/data/vlh7rLCf/versions/YBuU2wq7/EvenMoreFish-2.6.0.jar",
+     "hash": "sha512:121a905731f57f502327c2e68c618c4fabb49bae56317d9be3863606c8221a2085175ca2c13a0ad618331b3605980c8c111dd5930b82599c18668965500c3042",
+     "near": [
+      "26.4.1"
+     ]
+    }
+   ]
+  },
+  "pvpmanager": {
+   "name": "PvPManager",
+   "plugin": "PvPManager",
+   "job": "fair fights",
+   "source": "modrinth:pvpmanager",
+   "page": "https://modrinth.com/plugin/pvpmanager",
+   "licence": "all rights reserved, free to run",
+   "price": "free",
+   "why": {
+    "en": "nobody leaves the game to escape a fight; newcomers are protected",
+    "vi": "không ai thoát game để trốn đánh nhau; người mới được bảo vệ"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "4.0.30",
+     "day": "2026-10-31",
+     "file": "PvPManager.jar",
+     "size": 1221890,
+     "url": "https://cdn.modrinth.com/data/1Ffl2uIq/versions/eKgXGdO2/PvPManager.jar",
+     "hash": "sha512:6c8300c37976131871ab1b9aa9a4de7c13849a5e64f2b98b598483d473faa61f8f989779754be75bcc814f410a5a1d00b42cdadd74557bef3c41e0c5dbe40f7e"
+    }
+   ]
+  },
+  "skript": {
+   "name": "Skript",
+   "plugin": "Skript",
+   "job": "own small rules",
+   "source": "modrinth:skript",
+   "page": "https://modrinth.com/plugin/skript",
+   "licence": "GPL-3.0-or-later",
+   "price": "free",
+   "why": {
+    "en": "small own rules as readable sentences, without programming",
+    "vi": "tự viết luật nhỏ bằng câu chữ dễ đọc, không cần lập trình"
+   },
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "2.17.2",
+     "day": "2026-12-02",
+     "file": "Skript-2.17.2.jar",
+     "size": 5486335,
+     "url": "https://cdn.modrinth.com/data/xFNYAvMk/versions/Wd3A3JB4/Skript-2.17.2.jar",
+     "hash": "sha512:a127b3147dbc7cd8ab355deed24f89f319b9c83e0d977ab308b50ef9c400e44f2f3e6ad72094a9d668f7c98833af7424a58876ea0383b387cf24cfa4e6b78797"
+    }
+   ]
+  },
+  "catamines": {
+   "name": "CataMines",
+   "plugin": "CataMines",
+   "job": "mines",
+   "source": "hangar:Catalysm/CataMines",
+   "page": "https://hangar.papermc.io/Catalysm/CataMines",
+   "licence": "GPL-3.0",
+   "price": "free",
+   "why": {
+    "en": "mines that fill up again by themselves",
+    "vi": "mỏ tự đầy lại"
+   },
+   "needs": [
+    "worldedit"
+   ],
+   "note": "The continued edition; few servers run it yet.",
+   "files": [
+    {
+     "for": [
+      "26.3",
+      "1.21.11"
+     ],
+     "version": "3.3.0",
+     "day": "2026-12-21",
+     "file": "catamines-3.3.0.jar",
+     "size": 1411490,
+     "url": "https://hangarcdn.papermc.io/plugins/Catalysm/CataMines/versions/3.3.0/PAPER/catamines-3.3.0.jar",
+     "hash": "sha256:f40c415483a6ee54e26814763611dc6914acf3960e0ef0238f91295fdd577c50"
+    }
+   ]
   }
  },
  "same_job": {
@@ -676,7 +2109,8 @@
    "GriefPrevention",
    "Lands",
    "HuskClaims",
-   "Residence"
+   "Residence",
+   "Towny"
   ],
   "shop menu": [
    "EconomyShopGUI",
@@ -706,6 +2140,117 @@
   "big building": [
    "WorldEdit",
    "FastAsyncWorldEdit"
+  ],
+  "anti-cheat": [
+   "GrimAC",
+   "Vulcan",
+   "Matrix",
+   "Spartan",
+   "Polar",
+   "Intave",
+   "Negativity",
+   "NoCheatPlus",
+   "Themis"
+  ],
+  "x-ray alarm": [
+   "MinerTrack",
+   "Orebfuscator"
+  ],
+  "bot attacks": [
+   "Sonar",
+   "EpicGuard",
+   "nAntiBot",
+   "BotSentry"
+  ],
+  "sitting": [
+   "GSit",
+   "Chairs",
+   "SimpleSit"
+  ],
+  "graves": [
+   "AxGraves",
+   "Graves",
+   "GravesX",
+   "DeadChest",
+   "AngelChest"
+  ],
+  "trade": [
+   "AxTrade",
+   "TradeSystem",
+   "TradePlus"
+  ],
+  "random teleport": [
+   "BetterRTP",
+   "LeafRTP",
+   "WildRTP",
+   "JakesRTP"
+  ],
+  "vein miner": [
+   "Veinminer",
+   "VeinMiner"
+  ],
+  "bags for the team": [
+   "InvSeePlusPlus",
+   "OpenInv"
+  ],
+  "worlds": [
+   "Multiverse-Core",
+   "MyWorlds",
+   "MultiWorld"
+  ],
+  "bags per world": [
+   "Multiverse-Inventories",
+   "PerWorldInventory"
+  ],
+  "server list text": [
+   "MiniMOTD",
+   "ServerListPlus",
+   "AdvancedServerList"
+  ],
+  "map in the browser": [
+   "BlueMap",
+   "dynmap",
+   "squaremap",
+   "Pl3xMap"
+  ],
+  "Discord": [
+   "DiscordSRV",
+   "EssentialsDiscord"
+  ],
+  "shops of players": [
+   "QuickShop-Hikari",
+   "QuickShop",
+   "ChestShop"
+  ],
+  "spawners": [
+   "SmartSpawner",
+   "SilkSpawners",
+   "RoseStacker"
+  ],
+  "fair fights": [
+   "PvPManager",
+   "CombatLogX",
+   "DeluxeCombat"
+  ],
+  "mines": [
+   "CataMines",
+   "MineResetLite",
+   "JetsPrisonMines"
+  ],
+  "fishing": [
+   "EvenMoreFish",
+   "CustomFishing",
+   "PyroFishingPro"
+  ],
+  "islands of one block": [
+   "BentoBox-AOneBlock",
+   "OneBlock"
+  ],
+  "word filter": [
+   "WordGuard",
+   "ChatGuard",
+   "ChatSentry",
+   "ChatFilter"
   ]
  },
  "paid": [
@@ -782,9 +2327,25 @@
     "decentholograms",
     "chunky"
    ],
+   "guard": [
+    "grimac",
+    "word-guard",
+    "worldguard"
+   ],
    "heap_mb": 3000,
    "mb_per_player": 60,
-   "open": []
+   "open": [
+    {
+     "needs": "catamines",
+     "en": "The mines: CataMines refills them, but you mark each one with /cm after the map is there and choose its ores. Until then players only have the natural land.",
+     "vi": "Các mỏ: CataMines tự làm đầy lại, nhưng có map rồi mới khoanh từng mỏ bằng /cm và chọn quặng được. Trước đó người chơi chỉ có đất tự nhiên."
+    },
+    {
+     "needs": "towny",
+     "en": "Found the first town yourself at the arrival point, for the team: /t new Spawn. Otherwise somebody else may claim the land there.",
+     "vi": "Tự lập thị trấn đầu tiên ngay chỗ người chơi đến, để cho ban quản trị: /t new Spawn. Nếu không, người khác có thể nhận mất khu đó."
+    }
+   ]
   },
   "smp": {
    "title": {
@@ -803,6 +2364,7 @@
     "griefprevention",
     "chunky"
    ],
+   "guard": [],
    "heap_mb": 2500,
    "mb_per_player": 80,
    "open": []
@@ -830,6 +2392,11 @@
     "fancynpcs",
     "decentholograms"
    ],
+   "guard": [
+    "grimac",
+    "word-guard",
+    "worldguard"
+   ],
    "heap_mb": 2500,
    "mb_per_player": 60,
    "open": []
@@ -856,12 +2423,17 @@
     "decentholograms",
     "bedwars"
    ],
+   "guard": [
+    "grimac",
+    "word-guard"
+   ],
    "heap_mb": 2000,
    "mb_per_player": 40,
    "open": [
     {
-     "en": "An arena for BedWars: build it, then register it with /bw admin.",
-     "vi": "Đấu trường BedWars: xây xong rồi đăng ký bằng /bw admin."
+     "needs": "bedwars",
+     "en": "An arena for BedWars: build it, register it with /bw admin, and open it for building, because everything else is closed: a region of WorldGuard over it with  build allow  and  pvp allow. Until then the button BedWars finds no round.",
+     "vi": "Đấu trường BedWars: xây xong thì đăng ký bằng /bw admin, rồi mở riêng chỗ đó cho xây và đánh nhau, vì mọi nơi khác đang khóa: khoanh vùng WorldGuard với  build allow  và  pvp allow. Chưa có đấu trường thì nút BedWars chưa có trận nào."
     }
    ]
   },
@@ -889,12 +2461,17 @@
     "fancynpcs",
     "decentholograms"
    ],
+   "guard": [
+    "grimac",
+    "word-guard"
+   ],
    "heap_mb": 4500,
    "mb_per_player": 80,
    "open": [
     {
      "en": "Your own bosses: MythicMobs starts with examples only.",
-     "vi": "Boss riêng: MythicMobs lúc đầu chỉ có mẫu ví dụ."
+     "vi": "Boss riêng: MythicMobs lúc đầu chỉ có mẫu ví dụ.",
+     "needs": "mythicmobs"
     },
     {
      "en": "Quests: the project of this kit has quests without a plugin; for long quest lines add Quests.",
@@ -924,6 +2501,10 @@
     "fancynpcs",
     "decentholograms"
    ],
+   "guard": [
+    "grimac",
+    "word-guard"
+   ],
    "heap_mb": 2000,
    "mb_per_player": 50,
    "open": [
@@ -932,8 +2513,14 @@
      "vi": "Chính cái box: map có khu mỏ và khu đánh nhau."
     },
     {
-     "en": "Mines that refill: no free plugin was checked for this. The assistant writes a small data pack for your map.",
-     "vi": "Mỏ tự hồi: chưa có plugin miễn phí nào được kiểm tra cho việc này. Trợ lý sẽ viết một data pack nhỏ theo map của bạn."
+     "needs": "catamines",
+     "en": "The mines: CataMines refills them, but you mark each one after the map is there. Digging is closed everywhere, so every mine also needs a region of WorldGuard with  block-break allow.",
+     "vi": "Các mỏ: CataMines tự làm đầy lại, nhưng có map rồi mới khoanh từng mỏ được. Cả thế giới đang khóa đào, nên mỗi mỏ cần thêm một vùng WorldGuard với  block-break allow."
+    },
+    {
+     "unless": "catamines",
+     "en": "Mines that refill: add catamines, then mark each one after the map is there.",
+     "vi": "Mỏ tự hồi: thêm catamines, có map rồi thì khoanh từng mỏ."
     }
    ]
   },
@@ -955,10 +2542,14 @@
     "worldedit",
     "worldguard"
    ],
+   "guard": [
+    "word-guard"
+   ],
    "heap_mb": 3000,
    "mb_per_player": 80,
    "open": [
     {
+     "unless": "plotme",
      "en": "Own plots: add PlotMe (free, small project) or buy PlotSquared.",
      "vi": "Lô đất riêng: thêm PlotMe (miễn phí, dự án nhỏ) hoặc mua PlotSquared."
     }

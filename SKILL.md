@@ -1,6 +1,6 @@
 ---
 name: minecraftkit
-description: "Make, fix and run anything for Minecraft Java from plain words. Load this first for a whole server look, for two or more parts in one style (map, items, menus, dialogs, HUD, effects), for vague or misspelled wishes, and for trouble without a known cause: lag, low TPS, a crash, red console text, a pasted log, nobody can join, a plugin that does not load. Reads Vietnamese with or without accents and slang: làm sv, spawn, menu, vũ khí, sv lag, lỗi đỏ, ko vào được. Also covers new servers with ready-made plugins, plugins (Paper, Folia, Purpur), mods (Fabric, NeoForge, Forge), bosses, MythicMobs, RPG systems, cutscenes, skies, shaders, resource and data packs, Blockbench models, packets, NMS, bots, QA and hosting. Sends one clear task to one focused mc-* guide and checks facts against pinned version data."
+description: "Minecraft, any wish or trouble: làm sv, sv lag, lỗi đỏ, ko biết làm gì. Load this first for a server of any kind (survival, prison, towny, tu tiên), for a look with several parts (map, menu, items), for vague or misspelled wishes, and for lag, a crash or a log without a known cause. It knows which kind of server is meant, builds projects, and leads to the right mc-* guide."
 ---
 
 # MCKit
@@ -15,10 +15,12 @@ Most users know what they want and nothing about commands, JSON, Python or tools
 - Answer in their language, in plain words, without file names and tool names unless they use them. Read through bad spelling.
 - At most one round of questions, only about things that change the result and cannot be found or chosen. Otherwise choose, say what you chose in one line, and show it.
 - **Look at every picture yourself before you show it**, at real size, and fix the weakest thing first: [Craft check](references/craft-check.md). For textures and menus run `scripts/pixel_lint.py PACK --sheet worst.png` before that.
-- Say what is there now, show the picture, then offer one next step. Not a list of options.
+- Hand over in this order: the picture or the way in, what it is, what was tested and what was not, one next step. Not a list of options.
 - When something is missing on the computer, ask one plain question ("May I download Java, 200 MB, for the test server?"), then fix it: `prepare --java`.
 
 ## 2. The workflow
+
+**A server comes before its look.** When they want a server ("op prison", "sv giống donut", "sv tu tiên", "for my class", "ko biết làm sv gì"), first run `M plan "their words"`. It says which kind is meant and how sure that is, what the kit makes, what it does **not** make, and what to ask. Tell them the honest sentence it prints before you build. A famous name says how a server plays; it is never a theme and never the name of the new one. Guide: [Which server](references/which-server.md).
 
 For a server look, a spawn with its menus, or any request with two or more of map, items, menus, dialogs, HUD, effects: make a **project**. One theme, one build, one resource pack. Details, all fields and recipes: [Project workflow](references/project-workflow.md).
 
@@ -26,13 +28,13 @@ For a server look, a spawn with its menus, or any request with two or more of ma
 
 | Step | You do | The user gets |
 |---|---|---|
-| Brief | Take theme, purpose and extras from the message. Version 1.21.11 and Paper unless they say otherwise | one sentence: what you will make |
+| Brief | Take kind, theme, purpose and extras from the message. Paper, and the version `new` chooses: the one they name, the one of their server (`--server`), else the one most servers run | one sentence: what you will make, and what is not made yet |
 | Plan | Choose palette, landmark, two weapons, one voice for the texts | nothing, unless they asked for a plan |
-| Build | `M new "Name" --theme "their words" --languages en,vi`; later `M build`. You understand the wish, the kit only knows a list. Read what it `heard`: when that is wrong, or it stops at unknown words, repeat with `--as "xianxia keep mountain"` from the list it prints. What it calls "not in it yet" you build next, with the guide it names, or say so. "You do not want" must not be in the pictures either | |
+| Build | `M new "Name" --theme "their words" --languages en,vi`; later `M build`. You understand the wish, the kit only knows a list. Read what it `heard`: when that is wrong, or it stops at unknown words, repeat with `--as "xianxia keep mountain"` from the list it prints. What it calls "missing" or "not in it yet" you build next, with the guide it names, or say so. "You do not want" must not be in the pictures either | |
 | Plan the map | `M plan` draws arrival, zones, levels and sight line; `M plan --options` shows other layouts | the plan picture, when the map matters to them |
 | Look | `M look`, then read `look/sheet.jpg` yourself | the pictures, early, before you polish: `M look --open` |
-| Fix | Take the weakest thing you see, change it, build, look. Three rounds | the better picture |
-| Try | `M check`, `M try --smoke`, then `M try` in the background | "Open Minecraft 1.21.11, Multiplayer, Direct Connection, type localhost" |
+| Fix | Take the weakest thing you see, change it, build, look. Three rounds; one for "nhanh thôi" / "quick", eight for "làm kỹ" / "polished", sixteen for "hết sức" / "your very best" | the better picture |
+| Try | `M check`, `M try --smoke`, then `M try` in the background | "Open Minecraft in the version `new` named, Multiplayer, Direct Connection, type localhost" |
 | Ship | `M ship` | what is in the package, what was tested and what was not |
 
 `M status` tells you the next sensible step at any time. `M undo` goes back.
@@ -54,7 +56,8 @@ For a server look, a spawn with its menus, or any request with two or more of ma
 | "add a shop", "another weapon" / "thêm shop", "thêm vũ khí" | `add PART` or edit the part, `build`, `look` |
 | "put it on my server" / "đưa lên server của mình" | `ship`, then `deploy`: ask only for the web address where they manage the server, let them put the key into the private file, tell them the plan, get a yes, do it |
 | "nobody can join", "my rank is not shown" / "bạn em không vào được", "không hiện rank" | [A server from zero](references/server-from-zero.md): `scripts/server_setup.py join-help` or `check` |
-| "it's laggy" / "server lag quá" | get the log or a spark report from the server yourself if you can reach it, else ask for that one file; tool search "server lag" |
+| "update my server", "I want 26.3" / "nâng cấp sv lên bản mới", "sv lên 26.3" | a server folder: `scripts/server_setup.py upgrade FOLDER --to 26.3` shows a table and changes nothing; with `--accept-eula` it tries a copy with a test player; after a yes `--swap`, and `--back` undoes it. A project: `M version 26.3` |
+| "it's laggy" / "server lag quá" | `scripts/server_setup.py lag FOLDER` measures for a minute while it lags, names the plugin, farm or setting, changes one thing with `--fix` and compares. Only a link to a spark report: `lag LINK`. No access: ask for that link |
 | "it's broken" with a log / "bị lỗi rồi" | read the log first, name the cause in one sentence, fix it |
 | "is it finished" / "xong chưa" | `check` and `status`; say honestly what was not tested |
 
@@ -68,6 +71,8 @@ First what they say, then where it goes. Two or more of these in one look are a 
 
 | They want | Guide | Tool in `scripts/` |
 |---|---|---|
+| a kind of server, or no idea yet: prison, towny, skyblock, lifesteal, tu tiên, "like Donut" / "sv giống ...", "ko biết làm gì" | [Which server](references/which-server.md) | `mckit.py plan "their words"`, `server_kinds.py` |
+| a game in rounds and its arena: BedWars, SkyWars, spleef, parkour, hide and seek, murder / "trốn tìm", "ma sói", "map bedwars" | [Minigames](references/minigames.md) | measures and plans |
 | "open a server for my friends", ranks, homes, claims, login, ready-made plugins / "mở sv sinh tồn", "cần plugin gì" | [A server from zero](references/server-from-zero.md) | `server_setup.py` |
 | a survival land behind the spawn map / "sv sinh tồn", "map đẹp mà có chỗ sinh tồn" | [Survival land](references/survival-land.md) | `mckit.py new`, then `"land": true` |
 | a finished thing at once: kill effects, Christmas furniture, animated villagers, bosses / "hiệu ứng hạ gục", "lò sưởi", "thợ bánh" | [Models and animation](references/models-and-animation.md), first table | download |
@@ -79,8 +84,10 @@ First what they say, then where it goes. Two or more of these in one look are a 
 | minimap, way to a place, wardrobe / "bản đồ nhỏ", "tủ đồ" | [Minimap, waypoints, wardrobe](references/minimap-waypoints-wardrobe.md) | `hud_map.py`, `wardrobe_kit.py` |
 | ruins, camps, dungeons that appear in new land / "công trình tự sinh" | [Wild structures](references/wild-structures.md) | `structure_kit.py` |
 | own letters, Vietnamese accents, larger titles / "font tiếng Việt" | [Craft check](references/craft-check.md) | `pixel_font.py` |
+| "the names look generated", rename bones, cubes, clips, files / "đặt lại tên cho giống người làm" | [Naming](references/naming.md) | `names_kit.py` |
 | "does it look made by AI?", a last check of art / "nhìn như AI làm" | [Craft check](references/craft-check.md) | `pixel_lint.py` |
 | walk through it yourself, click, take real pictures | [AI test client](references/ai-test-client.md) | `ai_client.py` |
+| let a stranger play it, "is it fun", "what do new players not understand" / "cho người lạ chơi thử" | [Test player with a mind of its own](references/player-with-a-mind.md) | `player.py` |
 | a second player to hit, kill or reward while you test | [Bots](references/autonomous-bot-qa.md) | `test_player.py stay NAME --server localhost --respawn 6` |
 | sounds that come late, are too loud or missing / "âm thanh lệch" | names, timing to the visible hit, loudness between neighbours | `sound_check.py` |
 

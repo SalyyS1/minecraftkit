@@ -1,6 +1,6 @@
 ---
 name: mc-ops
-description: "Open, host and run a Minecraft server: a survival or other server from zero with ready-made plugins chosen, installed and configured (ranks and rights with LuckPerms, homes, chat, tab, claims, shop, login, phone players through Geyser), how much RAM, which VPS or panel, why friends cannot join, rank not shown, put finished work on the live server, back up, restore after griefing or lost items, take an old world to a new version, sell ranks, updates, passwords, firewall. Vietnamese: mở sv cho bạn bè, cần plugin gì, tạo rank vip, bạn em không vào được, thuê vps bao nhiêu ram, sao lưu, map cũ lên bản mới, mất đồ, bán rank nạp thẻ. Docker Compose or systemd for Paper, JVM flags, SFTP and panels (Pterodactyl, Pelican, Crafty, PufferPanel, Multicraft) with TOTP login. For lag, a crash or a log without a known cause start with minecraftkit."
+description: "Open and run a Minecraft server: mở sv, cài plugin có sẵn, rank, bạn không vào được, map cũ lên bản mới. Ready plugins and their settings, VPS and RAM, hosting panels, SFTP, backups, restore after grief, selling ranks. Lag or a log without a cause: minecraftkit."
 ---
 
 # Minecraft Server Operations
@@ -11,6 +11,8 @@ You run every command yourself. The user hears results in plain words, in their 
 Every change to a live server needs a way back that was tried before.
 
 ## Workflow
+
+Which server do they mean? `python KIT/scripts/mckit.py plan "their words"` names the kind, what is ready, what is missing and what to ask: `KIT/references/which-server.md`. Say what is missing before you install anything.
 
 A new server, ready-made plugins, ranks and rights, or "nobody can join": follow `KIT/references/server-from-zero.md`; `KIT/scripts/server_setup.py` chooses, installs and checks them. For a server that runs already:
 

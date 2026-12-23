@@ -83,8 +83,9 @@ def find(need: str, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
         raise ValueError(f"'limit' must be between 1 and {MAX_LIMIT}.")
     hidden = {*tool_groups.SUPERSEDED, *tool_groups.GATEWAY}
     import mckit_themes
-    guides = mckit_themes.guides_for(need)
-    ranked = tool_finder.rank((tool for tool in mcp_server.TOOL_DEFINITIONS if tool["name"] not in hidden), need)[:limit]
+    scripts = tool_finder.guides(need)                                     # a guide with a script that does the whole need: no bot of the list may stand before it
+    guides = [*scripts, *mckit_themes.guides_for(need)]
+    ranked = [] if scripts else tool_finder.rank((tool for tool in mcp_server.TOOL_DEFINITIONS if tool["name"] not in hidden), need)[:limit]
     return {
         "tools": [
             {

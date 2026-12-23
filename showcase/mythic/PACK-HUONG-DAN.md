@@ -27,8 +27,8 @@ Dọn sân: `/mm mobs killall`.
 
 - **Máu, tốc độ, thanh boss:** `Mobs/boss_*.yml`. Khorundal vốn có 1200 máu, nhưng game chỉ cho tối đa 1024 cho đến khi bạn tăng
   `settings.attribute.maxHealth.max` trong `spigot.yml`.
-- **Sát thương, độ đẩy, hiệu ứng:** các skill nhỏ có đuôi `..._Hit` trong `Skills/boss_*.yml`. **Bao lâu ra một lần:** `Cooldown`. **Khoảng nghỉ giữa các skill:** `gcd{ticks=...}`.
-- **Kích thước vùng đánh:** phải sửa ở hai chỗ là vệt báo (`summon{type=MCKitMark_...}`) và targeter của đòn đánh. Hoặc sửa số trong file boss của
+- **Sát thương, độ đẩy, hiệu ứng:** các skill nhỏ có đuôi `..._Damage` trong `Skills/boss_*.yml`. **Bao lâu ra một lần:** `Cooldown`. **Khoảng nghỉ giữa các skill:** `gcd{ticks=...}`.
+- **Kích thước vùng đánh:** phải sửa ở hai chỗ là vệt báo (`summon{type=MCKitBosses_Warning_...}`) và targeter của đòn đánh. Hoặc sửa số trong file boss của
   bộ kit rồi cho `mythic_kit.py boss` xuất lại cả gói.
 - **Đồ rơi:** `DropTables/boss_*.yml`. Dùng được đồ của plugin khác: `mmoitems{type=SWORD;id=TEN} 1 0.1`, `nexo TEN 1 0.1`.
 - **Cho boss đứng cố định một phòng:** `/mm spawners create BossRoom Khorundal`, rồi `/mm spawners set BossRoom cooldown 3600` và `leashrange 24`.

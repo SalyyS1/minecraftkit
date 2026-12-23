@@ -15,19 +15,19 @@ public record SkillSpec(
         double power, double range, double radius, int durationTicks) {
 
     public static SkillSpec read(ConfigReader skill) {
-        String combo = skill.text("combo");
+        String combo = skill.readText("combo");
         if (!combo.matches("R[LR]{2}")) {
             skill.reject("combo", "must be R followed by two of L or R, found '" + combo + "'");
         }
         return new SkillSpec(
-                skill.id(),
+                skill.getId(),
                 combo,
-                skill.integer("unlock-level", 1, 1000),
-                skill.number("mana", 0, 10_000),
-                Math.round(skill.number("cooldown", 0, 3600) * 1000),
-                skill.number("power", 0, 1000),
-                skill.number("range", 0, 48),
-                skill.number("radius", 0, 16),
-                (int) Math.round(skill.number("duration", 0, 60) * 20));
+                skill.readInt("unlock-level", 1, 1000),
+                skill.readDouble("mana", 0, 10_000),
+                Math.round(skill.readDouble("cooldown", 0, 3600) * 1000),
+                skill.readDouble("power", 0, 1000),
+                skill.readDouble("range", 0, 48),
+                skill.readDouble("radius", 0, 16),
+                (int) Math.round(skill.readDouble("duration", 0, 60) * 20));
     }
 }

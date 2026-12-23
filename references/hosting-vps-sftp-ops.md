@@ -1,6 +1,6 @@
 # Running A Minecraft Server
 
-How to host, update, back up and restore a Paper server. The facts were checked with Paper 1.21.11 (build 133) in Docker 29 on Linux. The complete example is `showcase/ops/` in the kit's repository; `seasons.py` there does everything below with one command each.
+How to host, update, back up and restore a Paper server. A new server runs Minecraft 26.3 on Java 25; what is different on 1.21.11 stands beside it. The container example was run with Paper 1.21.11 (build 133) in Docker 29 on Linux; for 26.3 only image, flags and jar change (part 11). The complete example is `showcase/ops/` in the kit's repository; `seasons.py` there does everything below with one command each.
 
 ## 1. Choose
 
@@ -14,7 +14,7 @@ How to host, update, back up and restore a Paper server. The facts were checked 
 | Garbage collector | When |
 |---|---|
 | G1 with the flags below | Heap up to about 12 GB. The normal case |
-| Generational ZGC (`-XX:+UseZGC -XX:+ZGenerational` on Java 21) | Larger heaps and spare CPU cores. Not tested here |
+| ZGC: `-XX:+UseZGC` on Java 25, with `-XX:+ZGenerational` on Java 21 only (25 does not know that switch any more) | Larger heaps and spare CPU cores. Not tested here |
 
 ## 2. Container rules
 
@@ -26,12 +26,12 @@ How to host, update, back up and restore a Paper server. The facts were checked 
 6. **Health = server list ping.** An open port is not enough: a frozen server keeps its port open.
 7. **Keep patched files out of the data folder** with `-DbundlerRepoDir=/cache`. The server writes `libraries`, `versions` and `cache` there, about 150 MB that no backup needs.
 8. **Publish RCON on 127.0.0.1 only.**
-9. **Use a glibc image** (`eclipse-temurin:21-jre`; servers made with `server_setup.py` need `25-jre`). On Alpine the profiler inside spark does not run.
+9. **Use a glibc image**: `eclipse-temurin:25-jre` for Minecraft 26 and for every server made with `server_setup.py`, `21-jre` for a plain 1.21.11. On Alpine the profiler inside spark does not run.
 
 ```yaml
 services:
   paper:
-    image: eclipse-temurin:21-jre
+    image: eclipse-temurin:25-jre                # 21-jre for a plain 1.21.11
     entrypoint: ["/opt/paper/server/start.sh"]   # ends with: exec java ... -jar paper.jar --nogui
     working_dir: /data
     user: "1000:1000"
@@ -58,9 +58,9 @@ head -c 40 <&3 | grep -aq '{"'
 
 ## 3. Download Paper safely
 
-`https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds` lists builds with URL and SHA-256; the newest stable one is 133. The address without `/builds` also gives the minimum Java version and the JVM flags PaperMC recommends for that version. Take the flags from there instead of from an old forum post. They need `-XX:+UnlockExperimentalVMOptions`; without it Java refuses to start.
+`https://fill.papermc.io/v3/projects/paper/versions/26.3/builds` lists builds with URL and SHA-256; on 23 December 2026 the newest stable one was 277 (1.21.11: 133). The address without `/builds` also gives the minimum Java version and the JVM flags PaperMC recommends for that version. Take the flags from there instead of from an old forum post. They need `-XX:+UnlockExperimentalVMOptions`; without it Java refuses to start.
 
-**1.21.11 gets no more updates.** PaperMC lists it as unsupported since 15 June 2026. It stays usable, but tell the user, and plan the move to a supported version for a server that is open to the internet. Pin URL and checksum, download to a temporary name, compare, then rename. Send a User-Agent that names your tool.
+**1.21.11 gets no more support** since 15 June 2026. It stays usable, but tell the user, and plan the move for a server that is open to the internet: `server_setup.py upgrade`, part 11. Pin URL and checksum, download to a temporary name, compare, then rename. Send a User-Agent that names your tool.
 
 ## 4. Backup that restores
 
@@ -100,6 +100,9 @@ Restore: check the checksum, unpack beside the live folder, stop, rename the liv
 - `--keep-world` puts only data pack and plugins into the world the server already has. Take it for a survival server that people play on; without it the spawn of the project becomes the main world, and the old world stays in its folder but is not loaded.
 - `--rollback` takes out what `deploy` brought. Settings folders that a new plugin made by itself at its first start stay in `plugins/`; without the jar they do nothing.
 - After the start: `server_setup.py check FOLDER` reads settings and log.
+- **A server with plugins has a menu, a greeting and money already.** The plan says what is joined: one button in its `/menu` for the menu of the project (`plugins/DeluxeMenus/gui_menus/menu.yml`, taken back by `--rollback`), one greeting in the chat, the coin bar of the project off. Two kinds of money stay; say it to the user.
+- Then `server_setup.py visit FOLDER`: a test newcomer on a copy, who opens the menu and clicks the new button (`--do "/menu" --do "click NAME"`).
+- A server made by server_setup.py: run server_setup.py start FOLDER once after deploy. It protects the new spawn, and on island servers it gives players the survival mode back.
 - The resource pack still needs a web address (`--pack-url`), also for a server on this computer.
 
 ## 6. Settings worth changing
@@ -109,7 +112,7 @@ Keep the defaults unless you have a reason. The example changes these; `showcase
 | Setting | Default | Example |
 |---|---|---|
 | `view-distance` / `simulation-distance` | 10 / 10 | 8 / 5 |
-| `white-list`, `enforce-whitelist` | false | true until opening day |
+| `white-list`, `enforce-whitelist` | false; **true since 26.3** when the line is missing | true until opening day, then write `white-list=false`; a server for friends keeps it on |
 | spigot `restart-on-crash` | true | false when Docker or systemd restarts |
 | paper-global `player-max-chunk-generate-rate` | -1.0 | 10.0 |
 | paper-world `despawn-ranges.monster` hard/soft | 128 / 32 | 72 / 30 with simulation distance 5 |
@@ -118,7 +121,22 @@ Keep the defaults unless you have a reason. The example changes these; `showcase
 | paper-world `optimize-explosions` | false | true |
 | paper-world `anti-xray.enabled` | false | true on survival worlds |
 
-Write only the changed lines. Paper adds the rest at the first start and keeps your values. Files have `_version: 31` in 1.21.11; an old file without the right key is migrated, so compare after an update.
+Write only the changed lines. Paper adds the rest at the first start and keeps your values. Files have `_version: 31` in 1.21.11 and 26.3, 32 and 33 in 26.4.1; an old file is migrated, so compare after an update.
+
+**Paper 26.4 has no `bukkit.yml` and no `spigot.yml` any more.** Their settings moved into the two files of `config/`, some under new names:
+
+| Before | Since 26.4 |
+|---|---|
+| bukkit `spawn-limits.monsters`, `.animals` | paper-world `entities.spawning.spawn-limits.monster`, `.creature` |
+| spigot `entity-activation-range.*` | paper-world `entities.activation-range.*` |
+| spigot `merge-radius.item`, `.exp` | paper-world `entities.behavior.merge-radius.item`, `.experience` |
+| spigot `ticks-per.hopper-transfer`, `.hopper-check` | paper-world `tick-rates.hopper-transfer`, `.hopper-check` |
+| spigot `view-distance` per world | paper-world `chunks.view-distance` |
+| spigot `restart-on-crash`, `timeout-time` | paper-global `watchdog.restart-on-crash`, `.timeout-seconds` |
+| spigot `bungeecord` | paper-global `proxies.bungee-cord.enabled` |
+| bukkit `connection-throttle` | paper-global `misc.connection-throttle` |
+
+The whole list, 135 settings compared with the files both versions write: `MOVED` in `scripts/spigot_bukkit_auditor.py`. `mc_ops_audit_paper_config` reads both forms and names the place that is right for the text it got.
 
 ## 7. Firewall and secrets
 
@@ -161,4 +179,14 @@ These kit tools were not run against a real panel here. Start with the dry run.
 
 ## 11. Minecraft 26.x
 
-Read from PaperMC's API on 22 December 2026, not run here: 26.3 and 26.4.1 are supported and need **Java 25** or newer. Their recommended flags add `-XX:+UseCompactObjectHeaders` and drop `ParallelRefProcEnabled`. So an upgrade means a new image tag (`eclipse-temurin:25-jre`), new flags, and a new checksum. Upgrade a copy of the world first; a world that was opened in a newer version does not go back.
+| What | 1.21.11 | 26.3 and later |
+|---|---|---|
+| Java, image | 21, `eclipse-temurin:21-jre` | 25, `eclipse-temurin:25-jre`; `itzg/minecraft-server:java25` |
+| flags of PaperMC | `ParallelRefProcEnabled`, pause 200 ms | without those, with `-XX:+UseCompactObjectHeaders` |
+| worlds | `world`, `world_nether`, `world_the_end` | everything in `world/dimensions/minecraft/...`, players in `world/players/data` |
+| proxy | Velocity 3.4 and later | Velocity 4.2 for 26.3, 4.4.1 for 26.4.1, on Java 25 |
+| world and data packs of before | | converted at the first start, **never back**; an old data pack stops the server |
+
+**Moving a server:** `server_setup.py upgrade FOLDER --to 26.3` looks, tries it on a copy with a test player, and swaps after a yes; the old folder stays beside it ([a server from zero](server-from-zero.md), part "To a newer Minecraft"). In a container do the same with the data folder, then change image, flags and jar together. A backup from before the move restores only into the old version: keep the old jar with it.
+
+A backup that names folders has to know the new ones: `world/` alone holds all three dimensions now, `world_nether` and `world_the_end` do not exist any more. Backing up the whole data folder without the leave-outs of part 4 works for both.

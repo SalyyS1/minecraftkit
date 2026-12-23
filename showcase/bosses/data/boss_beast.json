@@ -18,14 +18,36 @@
  "walk_speed": 2.4,
  "bar": "#8FE9F4",
  "phase2_at": 0.5,
+ "phase2_clips": "rage",
+ "phase2_clip": "enrage",
+ "phase2_show": [
+  "warpaint",
+  "mane_raised",
+  "glowing_eyes",
+  "glowing_horn_right",
+  "glowing_horn_left"
+ ],
+ "phase2_hide": [
+  "mane",
+  "armor_chest",
+  "armor_shoulder_right",
+  "armor_shoulder_left",
+  "armor_wrist_right",
+  "armor_wrist_left",
+  "armor_hip_right",
+  "armor_hip_left",
+  "armor_shin_right",
+  "armor_shin_left"
+ ],
  "skills": [
   {
-   "id": "skill_reap",
+   "id": "triple_swing",
+   "was": "reap",
    "name": {
     "en": "Harvest Reap",
     "vi": "Gặt Mùa"
    },
-   "clip": "skill_reap",
+   "clip": "triple_swing",
    "length": 3.2,
    "cooldown": 6,
    "range": [
@@ -73,12 +95,13 @@
    ]
   },
   {
-   "id": "skill_moonfall",
+   "id": "jump_slash",
+   "was": "moonfall",
    "name": {
     "en": "Moonfall",
     "vi": "Trăng Rơi"
    },
-   "clip": "skill_moonfall",
+   "clip": "jump_slash",
    "length": 3.1,
    "cooldown": 11,
    "range": [
@@ -86,6 +109,10 @@
     12
    ],
    "phase": 1,
+   "charge": {
+    "from": "glaive",
+    "particle": "minecraft:end_rod"
+   },
    "hits": [
     {
      "at": 1.8,
@@ -101,13 +128,14 @@
    ]
   },
   {
-   "id": "skill_bellow",
+   "id": "roar",
+   "was": "bellow",
    "name": {
     "en": "War Bellow",
     "vi": "Tiếng Rống Xung Trận"
    },
-   "clip": "skill_bellow",
-   "length": 3.0,
+   "clip": "roar",
+   "length": 2.9,
    "cooldown": 18,
    "range": [
     0,
@@ -139,13 +167,14 @@
    ]
   },
   {
-   "id": "skill_furrow",
+   "id": "ground_cut",
+   "was": "furrow",
    "name": {
     "en": "Moon Furrow",
     "vi": "Luống Cày Trăng"
    },
-   "clip": "skill_furrow",
-   "length": 3.0,
+   "clip": "ground_cut",
+   "length": 2.85,
    "cooldown": 8,
    "range": [
     3,
@@ -168,13 +197,14 @@
    ]
   },
   {
-   "id": "skill_drum",
+   "id": "war_drum",
+   "was": "drum",
    "name": {
     "en": "Bronze War Drum",
     "vi": "Trống Đồng Xuất Trận"
    },
-   "clip": "skill_drum",
-   "length": 4.0,
+   "clip": "war_drum",
+   "length": 3.95,
    "cooldown": 16,
    "range": [
     0,
@@ -220,12 +250,13 @@
    ]
   },
   {
-   "id": "skill_gore",
+   "id": "horn_charge",
+   "was": "gore",
    "name": {
     "en": "Horn Toss",
     "vi": "Húc Tung"
    },
-   "clip": "skill_gore",
+   "clip": "horn_charge",
    "length": 2.8,
    "cooldown": 8,
    "range": [

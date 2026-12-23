@@ -201,7 +201,7 @@ class AssemblyTest(unittest.TestCase):
         m.set(0, 6, -2, "lever[face=wall,facing=south]")
         sk.lock(m, 0, 5, 0, [(-1, 6, -2), (0, 6, -2)], "10", (0, 5, 3, 0, 6, 3))
         files = kit_with([sk.Piece("door", m, feet=5)]).files()
-        lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/l[0-9a-f]{8}\.", k))
+        lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/(?!look|open|row)", k))
         self.assertIn("if block ^-1 ^1 ^-2 minecraft:lever[powered=true] if block ^0 ^1 ^-2 minecraft:lever[powered=false]", lines)
         self.assertEqual(2, lines.count(" run fill "))
 
@@ -213,7 +213,7 @@ class AssemblyTest(unittest.TestCase):
         sk.lock(m, 0, 5, 0, [(-1, 6, -2), (1, 6, -1)], "01", (0, 5, 3, 1, 6, 3), "bricks")
         files = kit_with([sk.Piece("door", m, feet=5)]).files()
         body = read(files["data/test/structure/spot/door.nbt"])
-        lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/l[0-9a-f]{8}\.", k))
+        lines = next("\n".join(v) for k, v in files.items() if re.search(r"/lock/(?!look|open|row)", k))
         number = r"\^(-?[\d.]+)"
         levers = [tuple(map(float, v)) for v in re.findall(rf"if block {number} {number} {number} minecraft:lever", lines)]
         corners = [tuple(map(float, v)) for v in re.findall(rf"run fill {number} {number} {number} {number} {number} {number} air", lines)]

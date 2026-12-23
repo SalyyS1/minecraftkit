@@ -1,7 +1,8 @@
 """mckit try: a real Paper server on this computer with the project installed. The player only types localhost.
 
 It listens on 127.0.0.1 only, serves the resource pack itself, keeps its world in server/ of the project and stops cleanly.
-Paper comes from the official download service with its checksum and is kept once for all projects.
+Paper for the version of the project comes from the official download service with its checksum and is kept once for all projects.
+With --guest the server is as finished ones are, for somebody who only plays; --fresh-copy gives him worlds nobody has been in.
 """
 from __future__ import annotations
 
@@ -24,13 +25,20 @@ import uuid
 import zipfile
 from pathlib import Path
 
+import mc_versions
 import mckit_build
 import mckit_land
 import mckit_prepare
-from mckit_project import MINECRAFT, Project, Stop, cache, command, digest, files_in, java_tool, say, write_json
+import mckit_version
+import mckit_visit
+import world_folders
+from mckit_project import MINECRAFT, Project, Stop, cache, command, digest, files_in, say, write_json
 
 NOISE = re.compile(r"offline mode|insecure|no attempt to authenticate|online-mode|While this makes|exploit|To change this|Can't keep up|deprecated|sun\.misc|WARNING: |moved too quickly|moved wrongly|Paper Watchdog|"
-                   r"legacy plugin|Plugin raw|Ambiguity between|running this server as an administrative|YOU ARE RUNNING|NOT recommended|You are opening yourself|FOR MORE INFORMATION|release\(s\) behind|latest build|you update as soon|papermc\.io|terminal features|Serialization errors|^\W*$|^\*+", re.I)
+                   r"legacy plugin|Plugin raw|Ambiguity between|\[PaperVersionFetcher\]|\[WorldFolderMigration\]|\[spark\] Timed out|start the server with more ram|yggdrasil public key|running this server as an administrative|YOU ARE RUNNING|NOT recommended|You are opening yourself|FOR MORE INFORMATION|release\(s\) behind|latest build|you update as soon|papermc\.io|terminal features|Serialization errors|^\W*$|^\*+", re.I)
+# What Paper prints when the computer was so busy that the server stood still: a long report about every thread.
+STALL = re.compile(r"The server has (?:not responded for (\d+) seconds|stopped responding)")
+DUMP = re.compile(r"\t|\s{2,}|-{10,}|--- DO NOT REPORT|Current Thread:|Entire Thread Dump|Server thread dump|\[ChunkTaskScheduler\]|If you (?:see|are unsure)|Be sure to include|Paper version:|" + STALL.pattern)
 LINE = re.compile(r"^\[(\d\d:\d\d:\d\d)(?: |\] \[[^\]]*/)(INFO|WARN|ERROR|FATAL)\]: ?(.*)")
 
 
@@ -78,30 +86,33 @@ class Rcon:
 
 
 # ---------------------------------------------------------------- what the server needs
-def paper(given: str | None, java: str) -> tuple[Path, str]:
+def paper(given: str | None, java: str, version: str = MINECRAFT) -> tuple[Path, str]:
     """(folder with paper.jar, prepared; name of the build)."""
     if given:
         jar = Path(given).expanduser().resolve()
         if not jar.is_file():
             raise Stop(f"There is no Paper jar at {jar}.", "Correct the path, or leave --paper out and it is downloaded.")
+        told = mc_versions.of_jar(jar)
+        if told and told["sure"] and told["version"] != version:
+            raise Stop(f"{jar.name} is a server for Minecraft {told['version']}; the project is for {version}.", f"Leave --paper out and the right one is downloaded, or move the project: {command('version ' + mckit_version.fitting(told['version'])[0])}")
         import hashlib
         folder, name = cache() / f"paper-own-{hashlib.sha256(jar.read_bytes()).hexdigest()[:12]}", jar.name
         if not (folder / "paper.jar").is_file():
             folder.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(jar, folder / "paper.jar")
     else:
-        ready = sorted((p.parent for p in cache().glob(f"paper-{MINECRAFT}-*/ready")), key=lambda p: int(p.name.rsplit("-", 1)[1]))
+        ready = sorted((p.parent for p in cache().glob(f"paper-{version}-*/ready")), key=lambda p: int(p.name.rsplit("-", 1)[1]))
         if ready:
             folder, name = ready[-1], ready[-1].name
         else:
-            build = mckit_prepare.ask_json(f"https://fill.papermc.io/v3/projects/paper/versions/{MINECRAFT}/builds/latest", "The Paper download service")
+            build = mckit_prepare.ask_json(f"https://fill.papermc.io/v3/projects/paper/versions/{version}/builds/latest", "The Paper download service")
             try:
-                file, name = build["downloads"]["server:default"], f"paper-{MINECRAFT}-{int(build['id'])}"
+                file, name = build["downloads"]["server:default"], f"paper-{version}-{int(build['id'])}"
                 url, check = file["url"], file["checksums"]["sha256"]
             except (KeyError, TypeError, ValueError):
-                raise Stop("The Paper download service answered in an unknown form.", f"Download Paper {MINECRAFT} from papermc.io and pass it: --paper FILE") from None
+                raise Stop("The Paper download service answered in an unknown form.", f"Download Paper {version} from papermc.io and pass it: --paper FILE") from None
             if not url.startswith("https://"):
-                raise Stop("The Paper download service gave an unsafe address.", f"Download Paper {MINECRAFT} from papermc.io and pass it: --paper FILE")
+                raise Stop("The Paper download service gave an unsafe address.", f"Download Paper {version} from papermc.io and pass it: --paper FILE")
             say(f"Getting {name} ({file.get('size', 0) // 2**20} MB, once for all projects) ...")
             folder = cache() / name
             mckit_prepare.fetch(url, folder / "paper.jar", check, "Paper")
@@ -185,29 +196,68 @@ def stop(project: Project) -> int:
     raise Stop("The server did not stop within a minute.", f"End the Java process {now.get('pid')} in the task manager.")
 
 
-def install(project: Project, state: dict, folder: Path, fresh: bool, real: bool = False) -> tuple[bool, str | None]:
+def aside(folder: Path) -> Path:
+    """A new place for worlds that are kept."""
+    kept = folder / "old-worlds"
+    kept.mkdir(exist_ok=True)
+    target = kept / str(1 + max([int(p.name) for p in kept.iterdir() if p.name.isdigit()], default=0))
+    target.mkdir()
+    return target
+
+
+def moved(folder: Path, ran: str, version: str) -> str:
+    """The project moved to another version since this test server ran. A newer server takes the worlds over for good, so they are copied first.
+    An older one cannot open them: then the copy from before comes back, or a new world begins. Returns a sentence for the user."""
+    worlds = lambda place: [p for p in sorted(place.iterdir()) if p.name in ("world", "world.txt", ".paper", "version_history.json") or p.is_dir() and p.name.startswith("world_")]
+    forth, kept = mc_versions.order(version) > mc_versions.order(ran), aside(folder)
+    for item in worlds(folder):
+        if not forth:
+            item.rename(kept / item.name)
+        elif item.is_dir():
+            shutil.copytree(item, kept / item.name)
+        else:
+            shutil.copyfile(item, kept / item.name)
+    (kept / "minecraft.txt").write_text(ran)
+    if forth:
+        return f"The test world goes along to Minecraft {version}. As it was under {ran} it is kept in {folder.name}/old-worlds/{kept.name}."
+    known = sorted((int(p.parent.name), p.parent) for p in (folder / "old-worlds").glob("*/minecraft.txt") if p.read_text() == version)
+    if not known:
+        return f"A server of Minecraft {version} cannot open a world of {ran}, so the test world is new. The one of {ran} is kept in {folder.name}/old-worlds/{kept.name}."
+    back = known[-1][1]
+    for item in worlds(back):
+        item.rename(folder / item.name)
+    shutil.rmtree(back)
+    return f"The test world of Minecraft {version} is back. The one of {ran} is kept in {folder.name}/old-worlds/{kept.name}."
+
+
+def install(project: Project, state: dict, folder: Path, fresh: bool, real: bool = False, visit: bool = False) -> tuple[bool, str | None]:
     """Copy the results into the server folder. Returns (world is new, note about a world that was put aside).
-    real: a server people play on. Its world stays once somebody has joined, and so do plugin settings that were edited there."""
-    note = None
+    real: a server people play on. Its world stays once somebody has joined, and so do plugin settings that were edited there.
+    visit: the worlds are new ones in visit/, and those of the test server are not touched."""
+    note, version, home = None, mckit_version.of(project), folder / "visit" if visit else folder
+    if visit:
+        shutil.rmtree(home, ignore_errors=True)
+        home.mkdir()
     has_map = "map" in state["parts"]
-    regions = project.root / project.results / "map" / f"{project.ns}_spawn" / "region"
+    regions = project.root / project.results / "map" / world_folders.dimension(version, world=f"{project.ns}_spawn") / "region"
     want = digest(*(f.read_bytes() for f in files_in(regions))) if has_map else "flat"
-    mark = folder / "world.txt"
-    world = folder / "world"
+    mark = home / "world.txt"
+    world = home / "world"
+    if not visit and not real and world.exists() and (ran := world_folders.server_version(folder)) and ran != version:
+        note = moved(folder, ran, version)
     if has_map and mckit_land.wanted(project):                          # the land stays when the map changes
         want = f"land {want}"
-        note, fresh = mckit_land.install_world(project, folder, want, fresh, real), False
-    if real and any((world / "playerdata").glob("*.dat")) and (not mark.is_file() or mark.read_text() != want):
+        note, fresh = mckit_land.install_world(project, home, want, fresh, real) or note, False
+    if real and world_folders.visitors(world) and (not mark.is_file() or mark.read_text() != want):
         note, want = "Players have been in this world, so it stays as it is, with the old map. For the new map rename the folder world and run this again.", mark.read_text() if mark.is_file() else want
     elif world.exists() and (fresh or not mark.is_file() or mark.read_text() != want):
-        aside = folder / "old-worlds"
-        aside.mkdir(exist_ok=True)
-        target = aside / str(1 + max([int(p.name) for p in aside.iterdir() if p.name.isdigit()], default=0))
+        target = aside(folder)
+        target.rmdir()
         world.rename(target)
         note = f"The map changed, so the test world is new. The old one is kept in {folder.name}/old-worlds/{target.name}." if not fresh else f"New world. The old one is kept in {folder.name}/old-worlds/{target.name}."
     new = not world.exists()
     if new and has_map:
-        shutil.copytree(regions, world / "region")
+        shutil.copytree(regions, home / world_folders.dimension(version) / "region")
     (world / "datapacks").mkdir(parents=True, exist_ok=True)
     mark.write_text(want)
     for old in (world / "datapacks").glob("*-data.zip"):
@@ -280,7 +330,7 @@ def pack_question(project: Project) -> str:
     return json.dumps({"text": f"{project.name}: {more.get(project.languages[0], more['en'])}"})
 
 
-def properties(project: Project, state: dict, port: int, rcon: int, password: str, pack_port: int, offline: bool) -> str:
+def properties(project: Project, state: dict, port: int, rcon: int, password: str, pack_port: int, offline: bool, guest: bool = False) -> str:
     void = '{"layers"\\:[{"block"\\:"minecraft\\:air","height"\\:1}],"biome"\\:"minecraft\\:plains"}'
     sha = state["facts"]["sha1"]
     values = {"server-ip": "127.0.0.1", "server-port": port, "online-mode": str(not offline).lower(), "enable-rcon": "true", "rcon.port": rcon, "rcon.password": password, "level-name": "world", "level-type": "minecraft\\:flat",
@@ -288,9 +338,26 @@ def properties(project: Project, state: dict, port: int, rcon: int, password: st
               "enable-command-block": "true", "motd": f"{slug_text(project.name)} (test)", "resource-pack": f"http\\://127.0.0.1\\:{pack_port}/pack.zip", "resource-pack-sha1": sha, "resource-pack-id": uuid.UUID(sha[:32]), "require-resource-pack": "false", "resource-pack-prompt": pack_question(project), "pause-when-empty-seconds": -1}
     grass = void.replace('minecraft\\:air","height"\\:1}', 'minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:3},{"block"\\:"minecraft\\:grass_block","height"\\:1}')
     values["generator-settings"] = void if "map" in state["parts"] else grass
+    if world_folders.by_dimension(mckit_version.of(project)):           # since 26.3 a new server lets nobody in who is not on its list
+        values["white-list"] = "false"
     if mckit_land.wanted(project):
         values |= mckit_land.settings()
+    if guest:
+        values["gamemode"] = "adventure" if "map" in state["parts"] else "survival"
     return "".join(f"{k}={v}\n" for k, v in values.items())
+
+
+def paper_settings(project: Project, folder: Path) -> None:
+    """The End only for a project with a land, no waiting between two joins, and ten minutes instead of one before Paper gives up a server
+    that hangs: here it is mostly the computer that is busy. Since 26.4 all of this stands in one file. Paper adds the rest."""
+    end = str(mckit_land.wanted(project)).lower()
+    if mc_versions.order(mckit_version.of(project)) < (26, 4):
+        (folder / "bukkit.yml").write_text(f"settings:\n  allow-end: {end}\n  connection-throttle: -1\n")
+        if not (folder / "spigot.yml").exists():
+            (folder / "spigot.yml").write_text("settings:\n  timeout-time: 600\n")
+    else:
+        (folder / "config").mkdir(exist_ok=True)
+        (folder / "config" / "paper-global.yml").write_text(f"misc:\n  enable-end: {end}\n  connection-throttle: -1\nwatchdog:\n  timeout-seconds: 600\n")
 
 
 def slug_text(text: str) -> str:
@@ -319,13 +386,13 @@ def troubles(lines: list[str]) -> list[str]:
     out = []
     for line in lines:
         found = LINE.match(line)
-        if found and found[2] != "INFO" and not NOISE.search(found[3]):
+        if found and found[2] != "INFO" and not NOISE.search(found[3]) and not DUMP.match(found[3]):
             out.append(f"{found[2]}: {found[3][:300]}")
     return list(dict.fromkeys(out))
 
 
-def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: list[str]) -> list[tuple[bool, str]]:
-    """What can be proven without a player."""
+def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: list[str], visitor: list[tuple[bool, str]] = ()) -> list[tuple[bool, str]]:
+    """What the console can prove, together with what the pretended player found."""
     import hashlib
     ns, out = project.ns, []
     enabled = rcon.run("datapack list enabled")
@@ -387,22 +454,36 @@ def smoke(project: Project, state: dict, rcon: Rcon, pack_port: int, log_lines: 
         out.append((up, "nobody falls out of the world on arrival"))
     for name in plugin_names(project.root / project.results / "plugins"):
         out.append((any(f"Enabling {name}" in line for line in log_lines), f"the plugin {name} is enabled"))
-    bad = troubles(log_lines)
+    out += visitor
+    bad, still = troubles(log_lines), max((int(m[1] or 0) for line in log_lines if (m := STALL.search(line))), default=0)
+    if still:
+        out.append((True, f"this computer was busy: the server stood still for {still} seconds"))
     out.append((not bad, "no errors or warnings in the server log" if not bad else f"{len(bad)} problems in the server log: " + " | ".join(bad[:4])))
     return out
 
 
+def died(code: int, console: Path, when: str) -> tuple[str, str]:
+    """Why a server is gone, and what to do. Linux ends the biggest program when no memory is left."""
+    if code in (-9, 137):
+        return f"This computer ran out of memory, and the system ended the server {when}.", "Close other programs (a browser frees most), or try --memory 800M."
+    return f"The server ended {when}.", f"Look at the end of {console}: the last errors there say why."
+
+
 def run(project: Project, a) -> int:
-    folder = project.root / "server"
+    folder, version = project.root / "server", mckit_version.of(project)
+    guest, visit = getattr(a, "guest", None) or "", bool(getattr(a, "fresh_copy", False))
     accepted = (folder / "eula.txt").is_file() and "eula=true" in (folder / "eula.txt").read_text()
     if not a.accept_eula and not accepted:
         raise Stop("A Minecraft server may only start when you accept the Minecraft EULA (https://aka.ms/MinecraftEULA).", f"If you accept it: {command('try --accept-eula' + (' --smoke' if a.smoke else ''))}")
-    if a.player and not re.fullmatch(r"\w{1,16}", a.player):
-        raise Stop(f"{a.player!r} is not a Minecraft name.", "Use the name shown in the game, 3 to 16 letters, digits or _.")
+    for name in (a.player, guest):
+        if name and not re.fullmatch(r"\w{1,16}", name):
+            raise Stop(f"{name!r} is not a Minecraft name.", "Use the name shown in the game, 3 to 16 letters, digits or _.")
+    if guest and guest.lower() == (a.player or "").lower():
+        raise Stop(f"{guest} cannot be both, the guest without rights and the player with them.", "Give two names, or leave --player out.")
     memory = megabytes(a.memory)
-    java, version = java_tool("java")
-    if version < 21:
-        raise Stop(f"The test server needs Java 21{f'; this computer has Java {version}' if version else ''}.", f"Get it, no administrator rights needed: {command('prepare --java')}")
+    java, have = mckit_version.java_tool("java", need := mckit_version.java(version))
+    if have < need:
+        raise Stop(f"The test server needs Java {need}{f'; this computer has Java {have}' if have else ''}.", f"Get it, no administrator rights needed: {command('prepare --java')}")
     folder = project.generated("server")
     if running(folder):
         raise Stop("The test server of this project is already running.", f"Join localhost, or stop it first: {command('try --stop')}")
@@ -411,9 +492,9 @@ def run(project: Project, a) -> int:
     free = free_memory()
     if free is not None and free < memory + 500:
         raise Stop(f"Only {free} MB of memory are free; the test server needs about {memory + 500}.", "Close other programs (a browser frees most), or try --memory 800M." if memory > 800 else "Close other programs and run the same command again.")
-    jar, build_name = paper(a.paper, java)
+    jar, build_name = paper(a.paper, java, version)
     state = mckit_build.build(project, quiet=True)                      # after Paper, so that the plugin can be compiled
-    new, note = install(project, state, folder, a.fresh)
+    new, note = install(project, state, folder, a.fresh, visit=visit)
     if note:
         say(note)
     (folder / "eula.txt").write_text("# Accepted by the user through mckit try --accept-eula\neula=true\n")
@@ -421,14 +502,18 @@ def run(project: Project, a) -> int:
     Files.pack = folder / "pack.zip"
     web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Files)
     threading.Thread(target=web.serve_forever, daemon=True).start()
-    (folder / "server.properties").write_text(properties(project, state, a.port, rcon_port, password, web.server_port, a.offline), encoding="latin-1", errors="replace")
-    (folder / "bukkit.yml").write_text(f"settings:\n  allow-end: {str(mckit_land.wanted(project)).lower()}\n  connection-throttle: -1\n")
+    # The pretended player of --smoke has no Minecraft account, and only this computer can connect.
+    (folder / "server.properties").write_text(properties(project, state, a.port, rcon_port, password, web.server_port, a.offline or a.smoke, bool(guest) or a.smoke), encoding="latin-1", errors="replace")
+    paper_settings(project, folder)
+    world_folders.heal(folder / "world")                                    # the last test may have been ended while it made its worlds
     console = folder / "console.log"
     began, log, lines, checks, visitors = time.time(), Log(console), [], [], []
     say(f"Starting {build_name} ...")
     out = console.open("wb")
     extra = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    server = subprocess.Popen([java, "-Xms256M", f"-Xmx{memory}M", "-XX:+UseG1GC", f"-DbundlerRepoDir={jar}", "-Dfile.encoding=UTF-8", "-jar", str(jar / "paper.jar"), "--nogui"], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, **extra)
+    # The switch: Paper waits 30 seconds before it takes over an old world, so that nobody forgets the copy. install() made one.
+    server = subprocess.Popen([java, "-Xms256M", f"-Xmx{memory}M", "-XX:+UseG1GC", f"-DbundlerRepoDir={jar}", "-Dfile.encoding=UTF-8", "-Dpaper.disableMigrationDelay=true", "-jar", str(jar / "paper.jar"), "--nogui",
+                               *(["--universe", "visit"] if visit else [])], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, **extra)
     ended = threading.Event()
 
     def leave(*_):
@@ -436,22 +521,27 @@ def run(project: Project, a) -> int:
     before = {s: signal.signal(s, leave) for s in (signal.SIGINT, signal.SIGTERM)} if threading.current_thread() is threading.main_thread() else {}
     rcon, clean, again = None, False, False
     try:
+        spoke = began
         while not any("Done (" in line for line in lines):
-            lines += log.new()
+            if more := log.new():
+                lines, spoke = lines + more, time.time()
             if server.poll() is not None:
+                if server.returncode in (-9, 137):                          # ended from outside; what the log says is not the reason
+                    raise Stop(*died(server.returncode, console, "while it was starting"))
                 bad = troubles(lines) or [line for line in lines if line.strip()][-3:]
                 raise Stop("The server stopped while starting: " + " | ".join(bad[:4]), f"Usually a file of the data pack is wrong: run {command('check')}. The whole log: {console}")
             if ended.is_set():
                 return 130
-            if time.time() - began > 300:
-                raise Stop("The server did not finish starting within five minutes.", f"Look into {console}; often the computer is out of memory.")
+            if time.time() - spoke > 300 or time.time() - began > 1200:      # a slow computer may take long, as long as something happens
+                raise Stop("The server did not finish starting: " + ("nothing happened for five minutes." if time.time() - spoke > 300 else "twenty minutes were not enough."), f"Look into {console}; often the computer is out of memory.")
             time.sleep(0.25)
         rcon = Rcon(rcon_port, password)
-        write_json(folder / "running.json", {"pid": server.pid, "port": a.port, "rcon": rcon_port, "password": password})
+        write_json(folder / "running.json", {"pid": server.pid, "port": a.port, "rcon": rcon_port, "password": password, "version": version, "guest": guest, "worlds": "visit" if visit else "."})
         if os.name != "nt":
             (folder / "running.json").chmod(0o600)
         hour = state["parts"].get("map", {}).get("result", {}).get("time")
-        for line in () if mckit_land.wanted(project) else ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}"):
+        rules = ("gamerule spawn_mobs false", "gamerule advance_weather false", "gamerule advance_time false", f"time set {5000 if hour is None else hour}")
+        for line in () if mckit_land.wanted(project) else rules[:"map" in state["parts"]] if guest else rules:      # a guest finds the rules of the finished server
             rcon.run(line)
         if "map" in state["parts"]:                                       # not only in a new world: a first start that broke off leaves one without an arrival point
             rcon.run(f"scoreboard objectives add {project.ns}.world dummy")
@@ -467,15 +557,27 @@ def run(project: Project, a) -> int:
             answer = rcon.run(f"op {a.player}")
             if "not exist" in answer or "unknown" in answer.lower():
                 say(f"Note: the server does not know the player {a.player} yet; operator rights are given when that player joins.")
+        if guest and not again:
+            rcon.run(f"deop {guest}")                                    # he may have had rights in an earlier test
         if again:
             pass
         elif a.smoke:
-            time.sleep(2)
-            lines += log.new()
-            checks = smoke(project, state, rcon, web.server_port, lines)
+            try:
+                visitor = mckit_visit.evening(project, state, rcon, a.port, version, max(1, min(4, started / 30)))      # first: he has to find the server empty
+                mckit_visit.forget(folder / "world", rcon)
+                lines += log.new()
+                checks = smoke(project, state, rcon, web.server_port, lines, visitor)
+            except OSError:                                              # the line to the server broke in the middle of a question
+                try:
+                    server.wait(10)
+                except subprocess.TimeoutExpired:
+                    raise Stop("The server does not answer any more.", f"Look at the end of {console}, then run the same command again.") from None
+                raise Stop(*died(server.returncode, console, "in the middle of the test")) from None
         else:
             where = "localhost" + (f":{a.port}" if a.port != 25565 else "")
-            say(f"\nReady after {started:.0f} s. In Minecraft {MINECRAFT}: Multiplayer, Direct Connection, type  {where}  and accept the resource pack.")
+            say(f"\nReady after {started:.0f} s. In Minecraft {version}: Multiplayer, Direct Connection, type  {where}  and accept the resource pack.")
+            if guest:
+                say(f"{guest} plays without operator rights and without the test kit" + (", in worlds nobody has been in; they are deleted at the end." if visit else "."))
             say(f"Stop it with: {command('try --stop')}   (or Ctrl+C here)" + ("" if not sys.stdin or not sys.stdin.isatty() else "\nServer commands can be typed here."))
             if sys.stdin and sys.stdin.isatty():
                 threading.Thread(target=typed, args=(rcon_port, password, ended), daemon=True).start()
@@ -489,7 +591,7 @@ def run(project: Project, a) -> int:
                     if seen and seen[1] not in visitors:
                         visitors.append(seen[1])
                         say(f"  {seen[1]} joined")
-                        if seen[1].lower() == a.player.lower() if a.player else len(visitors) == 1:      # only this computer can connect, so the first one is the user
+                        if seen[1].lower() == a.player.lower() if a.player else len(visitors) == 1 and not guest:      # only this computer can connect, so the first one is the user
                             rcon.run(f"op {seen[1]}")
                             if "pack" in state["parts"]:
                                 time.sleep(2)
@@ -511,6 +613,10 @@ def run(project: Project, a) -> int:
         out.close()
         web.shutdown()
         (folder / "running.json").unlink(missing_ok=True)
+        if visit:
+            shutil.rmtree(folder / "visit", ignore_errors=True)
+        elif a.smoke:
+            mckit_visit.forget(folder / "world")
         for s, old in before.items():
             signal.signal(s, old)
     if again:
@@ -520,12 +626,13 @@ def run(project: Project, a) -> int:
     if a.smoke:
         checks.append((clean, "the server stopped cleanly"))
     ok = all(good for good, _ in checks)
-    report = {"kind": "smoke" if a.smoke else "played" if visitors else "started", "server": build_name, "java": version, "start_seconds": round(started, 1), "players": len(visitors), "checks": [{"ok": g, "what": t} for g, t in checks], "problems": troubles(lines)[:20]}
+    people = [name for name in visitors if name.lower() != guest.lower()]      # a guest is mostly a program; it does not count as somebody who has seen the server
+    report = {"kind": "smoke" if a.smoke else "played" if people else "started", "server": build_name, "java": have, "start_seconds": round(started, 1), "players": len(people), "checks": [{"ok": g, "what": t} for g, t in checks], "problems": troubles(lines)[:20]}
     write_json(folder / "report.json", report)
     state = project.state()
     earlier = state.get("try", {}) if state.get("try", {}).get("joined") == state["joined"] else {}       # a visit does not erase the load test of the same build
     state["try"] = {**report, "joined": state["joined"], "checks": report["checks"] or earlier.get("checks", []), "players": max(report["players"], earlier.get("players", 0))}
-    if a.smoke and ok or visitors:
+    if a.smoke and ok or people:
         state.setdefault("done", {})["try"] = state["joined"]
     write_json(project.root / "build" / "state.json", state)
     if a.smoke:

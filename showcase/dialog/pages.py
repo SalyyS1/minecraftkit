@@ -237,10 +237,10 @@ def notice(title, words, theme, mark, *buttons, with_balance=False):
 
 # ---- quests, gifts, stars, card ---------------------------------------------------------------
 def quests():
-    rows, parts = [("seed", "mira", T("The Sleeping Seed", "Hạt Giống Ngủ Quên"), T("Find 3 blossoms, plant the seed", "Tìm 3 bông hoa rồi gieo hạt"), "#q_seed", 4, "petal"),
-                   ("hopper", "koa", T("Island Hopper", "Vòng Quanh Bốn Đảo"), T("Visit all four islands", "Ghé thăm đủ bốn hòn đảo"), "#q_isles", 4, "teal"),
-                   ("regular", "rowan", T("A Familiar Face", "Gương Mặt Quen"), T("Collect the gifts of 7 days", "Nhận đủ quà của 7 ngày"), "#q_days", 7, "gold"),
-                   ("gazer", "isolde", T("Stargazer", "Người Ngắm Sao"), T("Learn 6 stars", "Học được 6 ngôi sao"), "#q_stars", 6, "ice")], [strip("autumn")]
+    rows, parts = [("seed", "mira", T("The Sleeping Seed", "Hạt Giống Ngủ Quên"), T("Find 3 blossoms, plant the seed", "Tìm 3 bông hoa rồi gieo hạt"), "#quest_seed", 4, "petal"),
+                   ("hopper", "koa", T("Island Hopper", "Vòng Quanh Bốn Đảo"), T("Visit all four islands", "Ghé thăm đủ bốn hòn đảo"), "#quest_isles", 4, "teal"),
+                   ("regular", "rowan", T("A Familiar Face", "Gương Mặt Quen"), T("Collect the gifts of 7 days", "Nhận đủ quà của 7 ngày"), "#quest_days", 7, "gold"),
+                   ("gazer", "isolde", T("Stargazer", "Người Ngắm Sao"), T("Learn 6 stars", "Học được 6 ngôi sao"), "#quest_stars", 6, "ice")], [strip("autumn")]
     for i, (key, who, name, about, score, goal, ramp) in enumerate(rows):
         y = 55 + 32 * i
         face = portraits.portrait(who).crop((19, 15, 45, 41))
@@ -262,7 +262,7 @@ def daily():
 
         def look(card, shade, extra=()):
             return [{"type": "card", "w": 36, "h": 66, "look": card}, text(day, 0, 7, w=36, align="center", font="pixel", color=shade), sun, *extra]
-        parts.append({"type": "state", "x": 12 + 40 * i, "y": 74, "score": f"#d{i + 1} seasons.tmp", "states": [
+        parts.append({"type": "state", "x": 12 + 40 * i, "y": 74, "score": f"#gift{i + 1} seasons.tmp", "states": [
             {"elements": look("page", "wood:2", [text(f"+{amount}", 0, 40, w=36, align="center", font="pixel", color="wood:2")]), "plain": T(f"Day {i + 1}: {amount} petals", f"Ngày {i + 1}: {amount} cánh hoa")},
             {"elements": look("chosen", "coral:1", [text(f"+{amount}", 0, 38, w=36, align="center", font="pixel", color="petal:1"), text(T("Take", "Nhận"), 0, 51, w=36, align="center", font="pixel", color="leaf:1")]),
              "plain": T(f"» Day {i + 1}: take {amount} petals", f"» Ngày {i + 1}: nhận {amount} cánh hoa"), "color": SHADE["spring"], "click": run("daily/claim"), "tooltip": T("Click to take it", "Bấm để nhận quà")},
@@ -327,7 +327,7 @@ def stars():
                 mark = ("· ", "» ", "+ ")[k]
                 states.append({"elements": [image(medal(season, k), 0, 0)], "tooltip": tip, "color": SHADE[season] if k else "#A79BAC", "plain": {l: f"{mark}{name[l]}: {what[l]}" for l in ("en", "vi")},
                                **({"click": run("stars/learn_%d" % number)} if k == 1 else {})})
-            parts.append({"type": "state", "x": 34 + 69 * i, "y": 70 + 34 * j, "score": f"#t{number} seasons.tmp", "states": states})
+            parts.append({"type": "state", "x": 34 + 69 * i, "y": 70 + 34 * j, "score": f"#star{number} seasons.tmp", "states": states})
     return {"title": T("Star Chart", "Bản Đồ Sao"), "theme": "winter", "window": "deep", "prepare": "seasons:stars/prepare", "margin": 4, "elements": parts, "buttons": [back(width=120)]}
 
 

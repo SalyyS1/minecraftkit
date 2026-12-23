@@ -62,7 +62,13 @@ tasks.test {
     }
 }
 
-// ./gradlew runServer starts a real Paper server in run/ with this plugin installed.
+// ./gradlew runServer starts a real Paper server in run/ with this plugin installed. Another version: -PserverVersion=1.21.11
+val serverVersion = providers.gradleProperty("serverVersion").getOrElse("26.3")
+
 tasks.runServer {
-    minecraftVersion("1.21.11")
+    minecraftVersion(serverVersion)
+    // The jar is for Java 21, but servers since 26.1 run on Java 25 only.
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(if (serverVersion.startsWith("1.")) 21 else 25)
+    }
 }

@@ -6,8 +6,10 @@ State per player in scores: q_ID 0 running, 1 finished, 2 paid; n_ID the progres
 from __future__ import annotations
 
 import json
+import math
 import re
 
+from mckit_presets import LOST
 from mckit_project import Project, Stop, command, read_json, slug
 
 KINDS = ("find", "buy", "bring", "defeat")
@@ -16,21 +18,29 @@ ENEMY = {"spring": ("silverfish", "silverfish", "bọ bạc"), "summer": ("drown
          "cyberpunk": ("vindicator", "gang members", "tên du đãng"), "royal": ("vindicator", "traitors", "kẻ phản nghịch"), "jungle": ("spider", "spiders", "con nhện"), "sakura": ("vindicator", "bandits", "tên cướp"), "undersea": ("drowned", "drowned", "xác chết đuối"), "neutral": ("zombie", "zombies", "thây ma")}
 
 
-def starter(project: Project, preset: dict, T) -> dict:
+def lost_thing(preset: dict) -> tuple[str, str, str, str]:
+    """(id, drawing, English, Vietnamese) of what the first quest hides on the map. It is made for the quest: nobody sells it."""
+    draw, en, vi = preset.get("lost") or LOST[preset["name"]]
+    return slug(en), draw, en, vi
+
+
+def starter(project: Project, preset: dict, T, count: int | None = None) -> dict:
+    """The first quests. count: how many the wish asks for; without one there are three."""
     mob, en, vi = ENEMY.get(preset["name"], ENEMY["neutral"])
     quests = []
     if "map" in project.parts:
-        thing = "trinket" if "pack" in project.parts else "minecraft:emerald"
-        named = "{item:trinket}" if "pack" in project.parts else T("emerald", "ngọc lục bảo")
-        name = lambda x: named if isinstance(named, str) else named.get(x, named.get("en"))
-        quests.append({"id": "find", "icon": "gem", "title": T("Lost treasures", "Kho báu thất lạc"), "text": T(f"Find 5: {name('en')}", f"Tìm 5 món: {name('vi')}"), "goal": {"find": thing, "count": 5}, "reward": {"coins": 60}})
+        thing = lost_thing(preset)[0]
+        mine = thing in project.item_names()                               # quests that were added to an older pack look for emeralds
+        name = lambda x: f"{{item:{thing}}}" if mine else "ngọc lục bảo" if x == "vi" else "emerald"
+        quests.append({"id": "find", "icon": "gem", "title": T("Lost treasures", "Kho báu thất lạc"), "text": T(f"Find 5: {name('en')}", f"Tìm 5 món: {name('vi')}"), "hint": T("Follow the sparks, reward 60 coins", "Đi theo đốm sáng, thưởng 60 xu"),
+                       "guide": True, "goal": {"find": thing if mine else "minecraft:emerald", "count": 5}, "reward": {"coins": 60}})
     if "pack" in project.parts:
-        quests.append({"id": "buy", "icon": "bag", "title": T("First deal", "Khách mở hàng"), "text": T("Buy one thing in the shop", "Mua một món ở cửa hàng"), "goal": {"buy": 1}, "reward": {"coins": 30}})
+        quests.append({"id": "buy", "icon": "bag", "title": T("First deal", "Khách mở hàng"), "text": T("Buy one thing in the shop", "Mua một món ở cửa hàng"), "hint": T("Press G, then Shop, reward 30 coins", "Bấm G, chọn Cửa hàng, thưởng 30 xu"), "goal": {"buy": 1}, "reward": {"coins": 30}})
     else:
-        quests.append({"id": "bring", "icon": "bag", "title": T("A small favour", "Giúp một tay"), "text": T("Bring 3 loaves of bread", "Mang tới 3 ổ bánh mì"), "goal": {"bring": "minecraft:bread", "count": 3}, "reward": {"coins": 30}})
-    quests.append({"id": "defeat", "icon": "skull", "title": T("Trouble at the edge", "Rắc rối ngoài rìa"), "text": T(f"Defeat 3 {en}", f"Đánh bại 3 {vi}"), "goal": {"defeat": f"minecraft:{mob}", "count": 3},
-                   "reward": {"coins": 90, **({"item": preset["arms"][1][0]} if "pack" in project.parts else {})}})
-    return {"quests": quests}
+        quests.append({"id": "bring", "icon": "bag", "title": T("A small favour", "Giúp một tay"), "text": T("Bring 3 loaves of bread", "Mang tới 3 ổ bánh mì"), "hint": T("Press G, then Quests, reward 30 coins", "Bấm G, chọn Nhiệm vụ, thưởng 30 xu"), "goal": {"bring": "minecraft:bread", "count": 3}, "reward": {"coins": 30}})
+    quests.append({"id": "defeat", "icon": "skull", "title": T("Trouble at the edge", "Rắc rối ngoài rìa"), "text": T(f"Defeat 3 {en}", f"Đánh bại 3 {vi}"), "hint": T("Press G, then Quests to go there, reward 90 coins", "Bấm G, chọn Nhiệm vụ để tới đó, thưởng 90 xu"),
+                   "on_click": True, "goal": {"defeat": f"minecraft:{mob}", "count": 3}, "reward": {"coins": 90, **({"item": preset["arms"][1][0]} if "pack" in project.parts else {})}})
+    return {"quests": quests[:count or None]}
 
 
 def load(project: Project) -> list[dict]:
@@ -65,7 +75,7 @@ def load(project: Project) -> list[dict]:
         for key in ("title", "text"):
             if not q.get(key):
                 bad(where, f"has no {key}")
-        out.append({"id": q["id"], "kind": kind, "what": goal[kind], "count": count, "at": goal.get("at"), "places": goal.get("places"), "icon": q.get("icon", "quest"), "title": q["title"], "text": q["text"], "reward": q.get("reward", {})})
+        out.append({"id": q["id"], "kind": kind, "what": goal[kind], "count": count, "at": goal.get("at"), "places": goal.get("places"), "icon": q.get("icon", "quest"), "title": q["title"], "text": q["text"], "hint": q.get("hint"), "guide": bool(q.get("guide")) and kind == "find", "on_click": bool(q.get("on_click")) and kind == "defeat", "reward": q.get("reward", {})})
     if "dialog" not in project.parts:
         raise Stop("Quests need the dialog part: the quest page and the rewards are there.", f"Add it: {command('add dialog')}")
     if any(q["kind"] == "find" for q in out) and "map" not in project.parts:
@@ -85,9 +95,11 @@ def pages(project: Project, quests: list[dict], spec: dict) -> None:
         if name in have:
             continue
         elements = []
+        if any(q["kind"] in ("find", "defeat") for q in group):          # both lie somewhere on the map, and nobody else says where
+            elements.append({"type": "text", "x": 18, "y": 43, "w": 264, "align": "center", "text": T("Click a quest: it shows you the way", "Bấm vào nhiệm vụ để được chỉ đường")})
         for i, q in enumerate(group):
             y = 60 + 36 * i
-            click = {"buy": {"open": "shop"} if "shop" in have else None, "bring": {"run": f"{ns}:quest/bring_{q['id']}"}, "defeat": {"run": f"{ns}:quest/fight_{q['id']}"}}.get(q["kind"])
+            click = {"find": {"run": f"{ns}:quest/way_{q['id']}"}, "buy": {"open": "shop"} if "shop" in have else None, "bring": {"run": f"{ns}:quest/bring_{q['id']}"}, "defeat": {"run": f"{ns}:quest/fight_{q['id']}"}}.get(q["kind"])
             coins = q["reward"].get("coins", 0)
             states = []
             for state, look in enumerate(("page", "accent", "locked")):
@@ -122,16 +134,31 @@ def track_lines(project: Project, quests: list[dict]) -> list[dict]:
     return out
 
 
+def hint_lines(project: Project, quests: list[dict]) -> list[dict]:
+    """The second line for the same values: where to look and what it brings. A quest without "hint" has none."""
+    out = [{x: "" for x in project.languages}]
+    for q in quests:
+        out += [{x: project.text(q["hint"], x) if q.get("hint") else "" for x in project.languages}] * (q["count"] + 1)
+        out.append({x: ("Bấm G, chọn Nhiệm vụ" if x == "vi" else "Press G, then Quests") if q.get("hint") else "" for x in project.languages})
+    return out
+
+
+SECOND_LINE = {"quest_hint": [0, 0, 4, 18]}                             # a place of its own in the shader, below the line at the top left
+
+
 def hud_part(project: Project, quests: list[dict]) -> dict:
     """Ready text at the top left of the screen, for pack_kit's HUD. Its width is zero in every language: the spaces are translated too."""
     import core_shader_kit as s
-    kit = s.Kit(json.loads(s.compose(["hud_anchor"])[0][s.MANIFEST]))
+    hints = hint_lines(project, quests)
+    kit = s.Kit(json.loads(s.compose({"hud_anchor": {"slots": SECOND_LINE} if any(q.get("hint") for q in quests) else {}})[0][s.MANIFEST]))
     looks = [kit._styled("", tint, "none", 0, "top_left", "actionbar") for tint in ("white", "gold")]
+    below = {k: v for k, v in kit._styled("", "silver" if "silver" in kit.palette else "gray", "none", 0, "quest_hint", "actionbar").items() if k != "text"} if any(q.get("hint") for q in quests) else {}
     states, step = [{"text": ""}], 1
     for q in quests:
         for n in range(q["count"] + 2):
             look = {k: v for k, v in looks[n == q["count"] + 1].items() if k != "text"}
-            states.append({"text": "", "extra": [{"translate": f"{project.ns}.track.{step}", **look}, {"translate": f"{project.ns}.space.{step}", "font": s.FONT}]})
+            states.append({"text": "", "extra": [{"translate": f"{project.ns}.track.{step}", **look}, {"translate": f"{project.ns}.space.{step}", "font": s.FONT},
+                                                *([{"translate": f"{project.ns}.hint.{q['id']}{'_done' * (n > q['count'])}", **below}, {"translate": f"{project.ns}.hint_space.{q['id']}{'_done' * (n > q['count'])}", "font": s.FONT}] if any(hints[step].values()) else [])]})
             step += 1
     return {"id": "quest", "channel": "actionbar", "states": states, "source": f"score:{project.ns}.track", "max": len(states) - 1}
 
@@ -142,7 +169,8 @@ def words(project: Project, quests: list[dict]) -> dict[str, dict]:
         return {}
     import core_shader_kit as s
     out = {"quest.done": {"en": "Quest finished! Click here for your reward.", "vi": "Xong nhiệm vụ! Bấm vào đây để nhận thưởng."}, "quest.not_yet": {"en": "Not finished yet", "vi": "Chưa xong nhiệm vụ này"},
-           "quest.missing": {"en": "You do not have enough of it with you", "vi": "Bạn chưa mang đủ"}, "quest.near": {"en": "They are still there", "vi": "Bọn chúng vẫn còn ở đó"}}
+           "quest.missing": {"en": "You do not have enough of it with you", "vi": "Bạn chưa mang đủ"}, "quest.near": {"en": "They are still there", "vi": "Bọn chúng vẫn còn ở đó"},
+           "quest.way": {"en": "Follow the sparks. They fly to the nearest one.", "vi": "Hãy đi theo những đốm sáng. Chúng bay về phía món gần nhất."}}
     every = lambda value: {x: project.text(value, x) for x in dict.fromkeys([*project.languages, "en"])}
     for q in quests:
         out[f"quest.{q['id']}"] = every(q["title"])
@@ -150,7 +178,30 @@ def words(project: Project, quests: list[dict]) -> dict[str, dict]:
         if i:
             out[f"track.{i}"] = every(line)
             out[f"space.{i}"] = {x: s.space(-s.text_width(t)) for x, t in every(line).items()}
+    lines, at = hint_lines(project, quests), 1
+    for q in quests:
+        for name, line in ((q["id"], lines[at]), (f"{q['id']}_done", lines[at + q["count"] + 1])) if q.get("hint") else ():
+            out[f"hint.{name}"] = every(line)
+            out[f"hint_space.{name}"] = {x: s.space(-s.text_width(t)) for x, t in every(line).items()}
+        at += q["count"] + 2
     return out
+
+
+PAUSE = 40                                                              # half seconds without sparks between two showings
+SPARKS = ["# From the eyes towards the place this was called with.", *(f"particle minecraft:end_rod ^ ^-0.4 ^{1.5 + .8 * k:g} 0 0 0 0 1 force @s" for k in range(9))]
+
+
+def lead(ns: str, quest: str, places: list[tuple]) -> list[str]:
+    """Runs twice a second for a player who asked for the way: which place is the nearest one he has not found, and sparks towards it."""
+    n = lambda name: f"#{name} {ns}.tmp"
+    lines = ["# Twice a second after a click on the quest. The nearest place is the one with the smallest dx * dx + dz * dz.", f"scoreboard players remove @s {ns}.w_{quest} 1", f"scoreboard players set {n('near')} 0", f"scoreboard players set {n('best')} 2147483647",
+             *(f"execute store result score {n('p' + a)} run data get entity @s Pos[{axis}]" for a, axis in (("x", 0), ("z", 2)))]
+    for k, (x, _, z) in enumerate(places, 1):
+        for a, v in (("x", x), ("z", z)):
+            lines += [f"scoreboard players set {n(a)} {int(v // 1)}", f"scoreboard players operation {n(a)} -= {n('p' + a)}", f"scoreboard players operation {n(a)} *= {n(a)}"]
+        missing = f"execute if score @s {ns}.f_{quest}_{k} matches 0"
+        lines += [f"scoreboard players operation {n('x')} += {n('z')}", f"{missing} if score {n('x')} < {n('best')} run scoreboard players set {n('near')} {k}", f"{missing} run scoreboard players operation {n('best')} < {n('x')}"]
+    return lines + [f"execute if score {n('near')} matches {k} anchored eyes facing {x:g} {y:g} {z:g} run function {ns}:quest/sparks" for k, (x, y, z) in enumerate(places, 1)]
 
 
 def functions(project: Project, quests: list[dict], map_facts: dict | None, pack: dict | None) -> dict[str, list[str]]:
@@ -174,6 +225,8 @@ def functions(project: Project, quests: list[dict], map_facts: dict | None, pack
         elif q["kind"] == "defeat" and map_facts:
             if q["at"] and slug(q["at"]) not in marks:
                 raise Stop(f"Quest {q['id']} fights at {q['at']!r}, but the map has no such place.", 'Set it in map/spawn.py with m.marks["name"] = (x, y, z), or leave "at" out.')
+            if q.get("on_click") and not q["at"] and free:                    # the loneliest place: enemies near the stalls kill newcomers who only look round
+                free.sort(key=lambda s: min((math.dist(s, v) for v in marks.values()), default=0))
             where[q["id"]] = [marks[slug(q["at"])]] if q["at"] else [free.pop()] if free else [marks["spawn"]]
     text = lambda key, fallback, **more: {"translate": f"{ns}.{key}", "fallback": fallback, **more}
     js = lambda v: json.dumps(v, ensure_ascii=True, separators=(",", ":"))
@@ -209,6 +262,14 @@ def functions(project: Project, quests: list[dict], map_facts: dict | None, pack
         running = f"execute if score @s {ns}.q_{i} matches 0"
         if q["kind"] == "find":
             shown, _ = stack(q["what"])
+            load_lines.append(f"scoreboard objectives add {ns}.w_{i} dummy")
+            f[f"quest/way_{i}"] = ["# A click on the quest: for twenty seconds sparks fly to the nearest thing that is still missing.", f"execute unless score @s {ns}.q_{i} matches 0 run return 0", f"function {ns}:ui/close",
+                                   f"scoreboard players set @s {ns}.w_{i} 40", "tellraw @s " + js(text("quest.way", "Follow the sparks. They fly to the nearest one.", color=project.colour("glow")))]
+            if q.get("guide"):                                                   # four seconds of sparks at once and after every pause, without a click
+                begin.append(f"scoreboard players set @s {ns}.w_{i} 8")
+                player += [f"{running} if score @s {ns}.w_{i} matches ..0 run scoreboard players remove @s {ns}.w_{i} 1", f"{running} if score @s {ns}.w_{i} matches ..-{PAUSE} run scoreboard players set @s {ns}.w_{i} 8"]
+            player.append(f"{running} if score @s {ns}.w_{i} matches 1.. run function {ns}:quest/lead_{i}")
+            f[f"quest/lead_{i}"], f["quest/sparks"] = lead(ns, i, [(float(int(v[0] // 1)) + .5, v[1] + .9, float(int(v[2] // 1)) + .5) for v in where[i]]), SPARKS
             for k, v in enumerate(where[i], 1):
                 v = (float(int(v[0] // 1)) + .5, v[1], float(int(v[2] // 1)) + .5)
                 high = (v[0], v[1] + .9, v[2])
@@ -226,12 +287,15 @@ def functions(project: Project, quests: list[dict], map_facts: dict | None, pack
         if q["kind"] == "defeat" and i in where:
             v = where[i][0]
             tag = f"{ns}_foe_{i}"
-            player.append(f"{running} if entity @s[{box(v, 9)}] unless entity @e[tag={tag},{box(v, 40)}] run function {ns}:quest/foes_{i}")
+            asked = f" if score @s {ns}.go_{i} matches 1" if q.get("on_click") else ""
+            player.append(f"{running}{asked} if entity @s[{box(v, 9)}] unless entity @e[tag={tag},{box(v, 40)}] run function {ns}:quest/foes_{i}")
+            if asked:
+                load_lines.append(f"scoreboard objectives add {ns}.go_{i} dummy")
             spread = [(3, 0), (-3, 0), (0, -3), (2, 2), (-2, 2), (2, -2)]
             f[f"quest/foes_{i}"] = ["# As many as are still needed, at most six at a time. The button on the head keeps the sun from burning them.",
                                     f"scoreboard players set #left {ns}.tmp {n}", f"scoreboard players operation #left {ns}.tmp -= @s {ns}.n_{i}",
                                     *(f'execute if score #left {ns}.tmp matches {k + 1}.. positioned {point(v)} positioned ~{dx} ~ ~{dz} run summon {"minecraft:" + str(q["what"]).removeprefix("minecraft:")} ~ ~0.2 ~ {{Tags:["{tag}"],PersistenceRequired:1b,equipment:{{head:{{id:"minecraft:stone_button",count:1}}}},drop_chances:{{head:0f}}}}' for k, (dx, dz) in enumerate(spread[:min(6, n)]))]
-            f[f"quest/fight_{i}"] = [f"execute unless score @s {ns}.q_{i} matches 0 run return 0", f"function {ns}:ui/close", f"tp @s {point(v)}"]
+            f[f"quest/fight_{i}"] = [f"execute unless score @s {ns}.q_{i} matches 0 run return 0", *([f"scoreboard players set @s {ns}.go_{i} 1"] if asked else []), f"function {ns}:ui/close", f"tp @s {point(v)}"]
         elif q["kind"] == "defeat":
             f[f"quest/fight_{i}"] = [f"function {ns}:ui/close"]
         if q["kind"] == "bring":

@@ -17,13 +17,16 @@ import traceback
 import zipfile
 from pathlib import Path
 
+import mc_versions
 import mckit_figures
 import mckit_history
 import mckit_land
 import mckit_quests
-from mckit_project import GAME_LANGUAGE, KIT, MINECRAFT, SOURCES, Project, Stop, cache, command, digest, java_tool, files_in, read_json, say, slug, tree_digest, write_json
+import mckit_version
+import world_folders
+from mckit_project import GAME_LANGUAGE, KIT, MINECRAFT, SOURCES, Project, Stop, cache, command, digest, files_in, read_json, say, slug, tree_digest, write_json
 
-RESOURCE_META = {"min_format": [75, 0], "max_format": 75}              # version.json of 1.21.11
+RESOURCE_META = {"min_format": [75, 0], "max_format": 75}              # the parts are drawn in the form of 1.21.11, see for_version
 DATA_META = {"min_format": [94, 1], "max_format": 94}
 TOOLS = {"pack": ("pack_kit",), "dialog": ("dialog_kit",), "shader": ("core_shader_kit",), "map": ("map_",), "quests": ("mckit_quests",), "plugin": (), "minimap": ("hud_map",), "wardrobe": ("wardrobe_kit",)}
 ADDITIONS = ("minimap", "wardrobe")                                       # not files of their own: "minimap": true in mckit.json is enough
@@ -65,7 +68,7 @@ def part_key(project: Project, part: str) -> str:
         return digest(tool_digest(part), json.dumps([project.ns, project.name, project.languages, project.theme, project.config[part], needs], sort_keys=True))
     folder = project.source(part).parent
     shared = [project.ns, project.languages, project.name, MINECRAFT]
-    shared += [java_libraries() is not None, project.config.get("plugin_jar")] if part == "plugin" else [json.dumps(project.theme, sort_keys=True)]
+    shared += [str(java_libraries(mckit_version.of(project))), project.config.get("plugin_jar")] if part == "plugin" else [json.dumps(project.theme, sort_keys=True)]
     if part in ("pack", "dialog"):                                        # the quest page and the HUD line are made of the quests
         shared.append([tree_digest(project.root / "quests") if "quests" in project.parts else "", project.config.get("npc"), Path(mckit_quests.__file__).read_text(encoding="utf-8")])
     if part in ("dialog", "quests"):
@@ -80,7 +83,14 @@ def part_key(project: Project, part: str) -> str:
 
 
 def join_key(project: Project, keys: dict[str, str]) -> str:
-    return digest(json.dumps(project.config, sort_keys=True), tree_digest(project.root / "extra"), json.dumps(keys, sort_keys=True), Path(__file__).read_bytes(), (KIT / "scripts" / "mckit_figures.py").read_bytes(), (KIT / "scripts" / "mckit_land.py").read_bytes())
+    port = [f.read_bytes() for f in port_files()] if mckit_version.of(project) != MINECRAFT else []
+    return digest(json.dumps(project.config, sort_keys=True), tree_digest(project.root / "extra"), json.dumps(keys, sort_keys=True), Path(__file__).read_bytes(), (KIT / "scripts" / "mckit_figures.py").read_bytes(), (KIT / "scripts" / "mckit_land.py").read_bytes(), *port)
+
+
+@functools.lru_cache(maxsize=1)
+def port_files() -> tuple[Path, ...]:
+    """What decides how a pack is translated: a newer kit translates again."""
+    return tuple(f for name in ("pack_port", "shader_port", "mc_versions") if (f := KIT / "scripts" / f"{name}.py").is_file()) + tuple(f for name in ("versions", "pack-changes") if (f := KIT / "data" / f"{name}.json").is_file())
 
 
 def changes(project: Project) -> tuple[list[str], bool, dict[str, str]]:
@@ -120,7 +130,9 @@ def build_pack(project: Project, out: Path) -> dict:
     quests = mckit_quests.load(project)
     if quests and spec.get("hud", {}).get("parts"):
         spec["hud"]["parts"].append(mckit_quests.hud_part(project, quests))
-        spec.setdefault("shader_features", {}).setdefault("hud_anchor", {})
+        anchor = spec.setdefault("shader_features", {}).setdefault("hud_anchor", {})
+        if any(q.get("hint") for q in quests):
+            anchor["slots"] = {**mckit_quests.SECOND_LINE, **anchor.get("slots", {})}
     try:
         kit = pack_kit.build(spec, out, path.parent)
     except (ValueError, OSError) as e:
@@ -395,15 +407,16 @@ def build_map(project: Project, out: Path) -> dict:
     gates, arrivals = gate_places(m, at, yaw, dy)
     stats = m.stats()
     rules = draw_plan(project, getattr(module, "PLAN", None), out / "plan.png") or []
-    return {"summary": f"{m.w} x {m.h} x {m.d}, {len(marks)} places" + (f", {len(m.entities)} figures" if m.entities else ""), "notes": [f"plan: {text}" for text in rules], "plan": rules, "time": hour, "dy": dy, "spawn": [x, y, z], "yaw": yaw, "roof": int(roof), "npcs": clickable, "spots": [[x + .5, y + dy, z + .5] for x, y, z in spots], "marks": marks, "gates": gates, "arrivals": arrivals, "problems": m.problems(), "unreachable": [k for k, ok in reached.items() if not ok],
+    return {"summary": f"{m.w} x {m.h} x {m.d}, {len(marks)} places" + (f", {len(m.entities)} figures" if m.entities else ""), "notes": [f"plan: {text}" for text in rules], "plan": rules, "time": hour, "dy": dy, "spawn": [x, y, z], "yaw": yaw, "roof": int(roof), "npcs": clickable, "touch": [[*spot, *front] for spot, front in signs_to_touch(m, dy)], "spots": [[x + .5, y + dy, z + .5] for x, y, z in spots], "marks": marks, "gates": gates, "arrivals": arrivals, "problems": m.problems(), "unreachable": [k for k, ok in reached.items() if not ok],
             "views": list(getattr(module, "VIEWS", ["25:22", "205:30", "!spawn", "top"])), "sky": getattr(module, "SKY", "#BED4E8"), "tint": getattr(module, "TINT", None) or {}, "outside": m.outside, "stats": {k: v for k, v in stats.items() if isinstance(v, (int, float, str))}}
 
 
 # ---------------------------------------------------------------- plugin
-def java_libraries() -> Path | None:
-    """The API jars that a prepared Paper unpacked, newest first."""
-    found = [p for p in cache().glob("paper-*/libraries") if (p.parent / "ready").is_file()]
-    return max(found, key=lambda p: ((p.parent / "ready").stat().st_mtime, p.parent.name)) if found else None
+def java_libraries(minecraft: str) -> Path | None:
+    """The API jars that a prepared Paper of this version unpacked, newest first. Code for one version must not be compiled against another one."""
+    found = [p for p in cache().glob(f"paper-{minecraft}-*/libraries") if (p.parent / "ready").is_file()]
+    own = [p for p in cache().glob("paper-own-*/libraries") if (p.parent / "ready").is_file() and (told := mc_versions.of_jar(p.parent / "paper.jar")) and told["version"] == minecraft]
+    return max([*found, *own], key=lambda p: ((p.parent / "ready").stat().st_mtime, p.parent.name), default=None)
 
 
 def build_plugin(project: Project, out: Path) -> dict:
@@ -419,11 +432,12 @@ def build_plugin(project: Project, out: Path) -> dict:
     name = re.search(r"^name:\s*[\"']?([A-Za-z0-9_.-]+)", project.source("plugin").read_text(encoding="utf-8"), re.M)
     if not name or not sources:
         raise Stop(f"{folder} has no {'name in plugin.yml' if sources else 'Java files in src/main/java'}.", 'Add it, or point "plugin_jar" in mckit.json at a jar that Gradle built.')
-    libraries, (javac, version) = java_libraries(), java_tool("javac")
+    need = mckit_version.java(mckit_version.of(project))               # javac reads the classes of Paper only when it is as new as they are
+    libraries, (javac, version) = java_libraries(mckit_version.of(project)), mckit_version.java_tool("javac", need)
     if not libraries:
         return {"summary": "not compiled yet", "waiting": f"The plugin needs Paper to compile against. It is fetched by: {command('try --accept-eula')}", "notes": []}
-    if not javac or version < 21:
-        return {"summary": "not compiled yet", "waiting": f"The plugin needs a Java 21 JDK (javac {'is version ' + str(version) if javac else 'was not found'}). Get it with: {command('prepare --java')}", "notes": []}
+    if not javac or version < need:
+        return {"summary": "not compiled yet", "waiting": f"The plugin needs a Java {need} JDK (javac {'is version ' + str(version) if javac else 'was not found'}). Get it with: {command('prepare --java')}", "notes": []}
     with tempfile.TemporaryDirectory(prefix="mckit-") as temp:
         run = subprocess.run([javac, "-proc:none", "-nowarn", "--release", "21", "-encoding", "UTF-8", "-cp", os.pathsep.join(str(p) for p in sorted(libraries.rglob("*.jar"))), "-d", temp, *map(str, sources)], capture_output=True, text=True)
         if run.returncode:
@@ -478,7 +492,7 @@ def build_minimap(project: Project, out: Path, results: dict) -> dict:
     if vi:
         spec["about"] = {"title": "Bản đồ", "world": "Bản đồ lớn", "zoom": "Phóng to", "spin": "Xoay theo mình", "hide": "Bật/tắt bản đồ nhỏ", "stop": "Dừng chỉ đường", **own.get("about", {})}
     try:
-        hud_map.build(spec, out / "resourcepack", out / "datapack")
+        hud_map.build(spec, out / "resourcepack", out / "datapack", daylight=mckit_version.of(project) != "1.21.11")      # newer games do not tell the drawing the hour
     except (ValueError, OSError, TypeError, KeyError) as e:
         raise Stop(f"The minimap could not be built: {e}", 'Correct "minimap" in mckit.json; true alone takes everything from the map. Fields: references/minimap-waypoints-wardrobe.md') from None
     return {"summary": f"{len(spec['places'])} places: " + ", ".join(p["name"] if "name" in p else p["id"] for p in spec["places"]), "notes": [], "namespace": spec["namespace"]}
@@ -543,9 +557,8 @@ def join_data(parts: list[tuple[str, dict[str, bytes]]]) -> dict[str, bytes]:
     return out
 
 
-def without_overlays(files: dict[str, bytes], who: str) -> dict[str, bytes]:
-    """A pack as 1.21.11 sees it: the overlay folders whose range fits lie on top of the base, the last one uppermost. The joined pack
-    is for this one version, so it needs no overlays of its own."""
+def without_overlays(files: dict[str, bytes], who: str, version: str = MINECRAFT) -> dict[str, bytes]:
+    """A pack as one version sees it: the overlay folders whose range fits lie on top of the base, the last one uppermost."""
     if "pack.mcmeta" not in files:
         return files
     try:
@@ -569,10 +582,58 @@ def without_overlays(files: dict[str, bytes], who: str) -> dict[str, bytes]:
                 low, high = (pair[0], 0), (pair[1], 10**9)
         except (TypeError, KeyError, IndexError, ValueError):
             raise Stop(f"The overlay {name!r} in {who} does not say for which versions it is.", "Repair pack.mcmeta of that pack: min_format and max_format.") from None
-        for side, meta in (("assets/", RESOURCE_META), ("data/", DATA_META)):
-            if low <= tuple(meta["min_format"]) <= high:
+        for side, kind in (("assets/", "resource"), ("data/", "data")):
+            if low <= tuple(mc_versions.release(version)[kind]) <= high:
                 out |= {k: v for k, v in inside.items() if k.startswith(side)}
     return out
+
+
+def only_newer(files: dict[str, bytes]) -> bool:
+    """A pack that says it is not for 1.21.11: it stays as it is, because the translation begins there."""
+    try:
+        low, _ = mc_versions.formats(json.loads(files["pack.mcmeta"].decode("utf-8-sig")))
+    except (KeyError, ValueError):
+        return False
+    return low > mc_versions.release(MINECRAFT)["resource" if any(n.startswith("assets/") for n in files) else "data"]
+
+
+def lay_over(files: dict[str, bytes], kind: str, newer: list[tuple[str, dict[str, bytes]]], version: str) -> dict[str, bytes]:
+    """Packs in extra/ that only newer versions can read, on top of the finished pack: as overlays with the range they name themselves."""
+    if not newer:
+        return files
+    side, meta, out = {"resource": "assets/", "data": "data/"}[kind], json.loads(files["pack.mcmeta"]), dict(files)
+    for number, (who, pack) in enumerate(newer, 1):
+        inside = {k: v for k, v in without_overlays(pack, who, version).items() if k.startswith(side)}
+        if not inside:
+            continue
+        now, folder = without_overlays(out, "the finished pack", version), f"own_{number}"
+        for path, body in inside.items():
+            out[f"{folder}/{path}"] = body if now.get(path, body) == body else both(path, now[path], body, who)
+        (low, _), (high, small) = mc_versions.formats(json.loads(pack["pack.mcmeta"].decode("utf-8-sig")))
+        here = mc_versions.release(version)[kind]
+        entry = {"directory": folder, "min_format": max([low, 0], here), "max_format": high if small > 1000 else [high, small]}
+        meta.setdefault("overlays", {}).setdefault("entries", []).append(entry)
+    out["pack.mcmeta"] = (json.dumps(meta, ensure_ascii=False, indent=1) + "\n").encode()
+    return out
+
+
+def both(path: str, old: bytes, new: bytes, who: str) -> bytes:
+    """Two packs with the same file. Lists of the game are added up; of anything else there can be only one."""
+    try:
+        a, b = json.loads(old), json.loads(new)
+        if "/tags/" in path:
+            b["values"] = [*a["values"], *(v for v in b["values"] if v not in a["values"])]
+        elif "/lang/" in path or path.endswith("/sounds.json"):
+            b = {**a, **b}
+        elif "/atlases/" in path:
+            b["sources"] = [*a["sources"], *(v for v in b["sources"] if v not in a["sources"])]
+        elif "/font/" in path:
+            b["providers"] = [*b["providers"], *(v for v in a["providers"] if v not in b["providers"])]
+        else:
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        raise Stop(f"The project and {who} both contain {path}, with different content.", "Rename one of them, or leave that pack out of extra/.") from None
+    return (json.dumps(b, ensure_ascii=False, indent=1) + "\n").encode()
 
 
 def foreign_shaders(parts: list[tuple[str, dict[str, bytes]]]) -> dict[str, tuple[str, bytes]]:
@@ -611,7 +672,8 @@ def extras(project: Project) -> list[tuple[str, dict[str, bytes]]]:
             except (zipfile.BadZipFile, OSError) as e:
                 raise Stop(f"{item} cannot be read: {e}", "Copy the file again, or remove it from extra/.") from None
         who = item.relative_to(project.root).as_posix()
-        files = without_overlays(files, who)
+        if mckit_version.of(project) == MINECRAFT or not only_newer(files):
+            files = without_overlays(files, who)
         if not any(n.startswith(("assets/", "data/")) for n in files):
             raise Stop(f"{item} contains neither assets/ nor data/ at its top.", "Use a folder or zip whose first level is assets/ or data/, like a normal pack.")
         out.append((who, files))
@@ -622,6 +684,29 @@ def extra_plugins(project: Project) -> dict[str, bytes]:
     """Finished plugins in extra/plugins: jars and the folders with their settings, as they belong into plugins/ of a server."""
     folder = project.root / "extra" / "plugins"
     return {k: v for k, v in tree(folder).items() if k not in PLUGIN_PACKS}
+
+
+def uses_mana(project: Project) -> bool:
+    """Does the HUD of this project show the score mana? New projects have that bar only when the wish names mana."""
+    path = project.source("pack")
+    return path.is_file() and f"{project.ns}.mana" in path.read_text(encoding="utf-8")
+
+
+def signs_to_touch(m, dy: int) -> list[tuple]:
+    """Signs of the map that do something when they are touched: ((x, y, z) in the world, (step to the front in x and z))."""
+    fronts = {"east": (1, 0), "west": (-1, 0), "south": (0, 1), "north": (0, -1)}
+    out = []
+    for (x, y, z), data in sorted(m.data.items()):
+        if "click_event" in json.dumps(data.get("front_text", {}), default=str) and (found := re.search(r"facing=(\w+)", m.get(x, y, z))):
+            out.append(((x, y + dy, z), fronts[found[1]]))
+    return out
+
+
+def beside_arrival(info: dict) -> str:
+    """The name of a figure that opens a page and stands within eight steps of the arrival, "" when there is none."""
+    marks = info.get("marks") or {}
+    near = [(math.dist(marks["spawn"], at), name) for name in info.get("npcs") or [] if "spawn" in marks and (at := marks.get(f"npc_{slug(name)}"))]
+    return min(near)[1] if near and min(near)[0] <= 8 else ""
 
 
 def welcome(project: Project, results: dict, final: Path, gates: list[dict]) -> tuple[dict[str, bytes], dict[str, str]]:
@@ -635,15 +720,20 @@ def welcome(project: Project, results: dict, final: Path, gates: list[dict]) -> 
     load, first = [], []
     kit = s.Kit(final) if (final / s.MANIFEST).is_file() else None
     if "pack" in parts:
-        load += [f"scoreboard objectives add {ns}.coins dummy", f"scoreboard objectives add {ns}.bought dummy", f"scoreboard objectives add {ns}.mana dummy"]
-        first += [f"scoreboard players set @s {ns}.coins 250", f"scoreboard players set @s {ns}.mana 100"]
+        load += [f"scoreboard objectives add {ns}.coins dummy", f"scoreboard objectives add {ns}.bought dummy"]
+        first.append(f"scoreboard players set @s {ns}.coins 250")
+        if uses_mana(project):
+            load.append(f"scoreboard objectives add {ns}.mana dummy")
+            first.append(f"scoreboard players set @s {ns}.mana 100")
         made = parts["pack"]
         dressed = [f"function {ns}:wear/{n}" for n in made["wear"][:1]]
         if dressed and (final / "assets/mck/equipment/wardrobe_chest.json").is_file():      # worn armour would hide the clothes of the wardrobe
             wear = project.root / "build" / "pack" / "datapack" / "data" / ns / "function" / "wear" / f"{made['wear'][0]}.mcfunction"
             items = re.findall(r"^item replace entity @s armor\.\w+ with (.+)$", wear.read_text(encoding="utf-8"), re.M) if wear.is_file() else []
             dressed = [f"give @s {item}" for item in items]
-        f["start/kit"] = ["# One of everything, for testing.", *dressed, *(f"function {ns}:give/{n}" for n in made["weapons"] + made["animated"])]
+        sold = {str(g.get("item")) for g in read_json(project.source("pack"), "The pack description").get("menus", {}).get("shop", {}).get("goods", []) if isinstance(g, dict)}
+        hidden = {q["what"] for q in parts.get("quests", {}).get("quests", []) if q["kind"] == "find"} - sold      # in the bag it would look as if it was found
+        f["start/kit"] = ["# One of everything, for testing.", *dressed, *(f"function {ns}:give/{n}" for n in made["weapons"] + made["animated"] if n not in hidden)]
         if made["hud"]:
             first.append(f"function {ns}:hud/show")
     if "dialog" in parts:
@@ -687,6 +777,9 @@ def welcome(project: Project, results: dict, final: Path, gates: list[dict]) -> 
             button = {**text("start.menu", "[ Open the menu ]"), "color": project.colour("glow"), "bold": True, "click_event": {"action": "run_command", "command": f"trigger {ns}.menu"}}
             line = [button, " ", {**text("start.hint", words["start.hint"]["en"]), "color": "gray"}]
             names = {"en": "English", "vi": "Tiếng Việt", "de": "Deutsch", "fr": "Français", "es": "Español", "pt": "Português", "pl": "Polski", "ru": "Русский", "zh": "中文", "ja": "日本語", "ko": "한국어"}
+            if guide := beside_arrival(parts.get("map", {})):                 # no key, no command and no line of the chat to press: a phone has a finger
+                words["start.touch"] = {"en": f"On a phone: touch {guide} beside you, or the board.", "vi": f"Chơi bằng điện thoại: chạm vào {guide} ở ngay bên cạnh, hoặc chạm tấm bảng."} if parts["map"].get("touch") else {"en": f"On a phone: touch {guide} beside you.", "vi": f"Chơi bằng điện thoại: chạm vào {guide} ở ngay bên cạnh."}
+                line += ["\n", {**text("start.touch", words["start.touch"]["en"]), "color": "gray"}]
             first.append("tellraw @s " + s.snbt(line))
             if len(parts["dialog"]["languages"]) > 1:
                 first.append("tellraw @s " + s.snbt([x for i, code in enumerate(parts["dialog"]["languages"], 1) for x in ({"text": f"[ {names.get(code, code)} ]", "color": project.colour("page", 4), "click_event": {"action": "run_command", "command": f"trigger {ns}.menu set {10 + i}"}}, " ")]))
@@ -711,6 +804,9 @@ def welcome(project: Project, results: dict, final: Path, gates: list[dict]) -> 
             else:
                 f.setdefault(key, []).append(line)
     npcs = mckit_figures.click_files(project, parts.get("map", {}).get("npcs", []))
+    if npcs:
+        load.append(f"scoreboard objectives add {ns}.figure dummy")
+        words.update(mckit_figures.COMPLAINTS)
     out = {f"data/{ns}/function/{k}.mcfunction": ("\n".join(v) + "\n").encode() for k, v in f.items()} | npcs | gate_part
     if load:
         out[f"data/{ns}/function/start/load.mcfunction"] = ("\n".join(load) + "\n").encode()
@@ -901,9 +997,11 @@ def join(project: Project, results: dict) -> dict:
     build = project.root / "build"
     ns = project.ns
     gates = gate_targets(project, results.get("map"))
-    staged = build / "joined"
+    staged, version = build / "joined", mckit_version.of(project)
     shutil.rmtree(staged, ignore_errors=True)
     more = extras(project)
+    newer = [(who, files) for who, files in more if version != MINECRAFT and only_newer(files)]
+    more = [pack for pack in more if pack not in newer]
     foreign = foreign_shaders(more)
     # Two passes: the language keys go into the resource pack, the texts with shader colours need the finished pack.
     base = staged / "base"
@@ -955,26 +1053,29 @@ def join(project: Project, results: dict) -> dict:
     data = [(f"the {p} part", tree(build / p / "datapack")) for p in results if (build / p / "datapack").is_dir()]
     data += [("the welcome functions", start)] + [(who, {k: v for k, v in files.items() if k.startswith("data/")}) for who, files in more]
     data = {"pack.mcmeta": meta(DATA_META), "pack.png": resources["pack.png"], **join_data(data)}
+    if f"data/{ns}/function/ui/close.mcfunction" in data:               # who jumps to a place wants to see it, not the menu in front of it
+        data = {k: f"function {ns}:ui/close\n".encode() + v if k.startswith(f"data/{ns}/function/map/go/") else v for k, v in data.items()}
     data = mckit_land.land_files(project, results, data, gates)
     data = {k: first_language(v, words) if k.startswith(f"data/{ns}/function/") else v for k, v in data.items()}
     folder("datapack", data)
 
     dist = project.generated(project.results, clear=True)
-    made: dict[str, bytes] = {}
-    sha1 = write_zip(dist / f"{ns}-resources.zip", resources)
-    write_zip(dist / f"{ns}-data.zip", data)
+    asks: list[dict] = []
+    finished = lambda files, kind: lay_over(mckit_version.translated(files, kind, version, asks), kind, newer, version)
+    sha1 = write_zip(dist / f"{ns}-resources.zip", finished(resources, "resource"))
+    write_zip(dist / f"{ns}-data.zip", finished(data, "data"))
     (dist / f"{ns}-resources.sha1").write_text(sha1 + "\n", encoding="ascii", newline="\n")
-    facts = {"sha1": sha1, "size": (dist / f"{ns}-resources.zip").stat().st_size, "resource_files": len(resources), "data_files": len(data), "gates": gates}
+    facts = {"sha1": sha1, "size": (dist / f"{ns}-resources.zip").stat().st_size, "resource_files": len(resources), "data_files": len(data), "gates": gates, **({"minecraft": version, "asks": asks} if version != MINECRAFT else {})}
     if "map" in results:
         world = dist / "map" / f"{ns}_spawn"                            # a world folder that only has to be copied
         if land:
             mckit_land.write_world(project, world)
         else:
-            shutil.copytree(build / "map" / "region", world / "region")
+            shutil.copytree(build / "map" / "region", dist / "map" / world_folders.dimension(version, world=world.name) / "region")
         (world / "datapacks").mkdir()
         shutil.copyfile(dist / f"{ns}-data.zip", world / "datapacks" / f"{ns}-data.zip")
         if not land:                                                    # the land sets itself up
-            write_zip(world / "datapacks" / f"{ns}-first-start.zip", first_start(project))
+            write_zip(world / "datapacks" / f"{ns}-first-start.zip", mckit_version.translated(first_start(project), "data", version))
         shutil.copyfile(build / "map" / "spawn.schem", dist / "map" / f"{ns}-spawn.schem")
     plugins = extra_plugins(project)
     if results.get("plugin", {}).get("jar"):
@@ -1011,7 +1112,7 @@ def commands_text(project: Project, results: dict, data: dict, gates: list[dict]
     rows += [(f"/function {ns}:fx/{n}", "plays the effect in front of you") for n in results.get("pack", {}).get("effects", [])]
     rows += [(f"/function {ns}:menu/{n}", "places a container with this picture at your feet; clicks need a plugin") for n in results.get("pack", {}).get("menus", []) if has(f"menu/{n}")]
     if has("hud/show"):
-        rows += [(f"/function {ns}:hud/show", "HUD on, for the player who runs it"), (f"/function {ns}:hud/hide", "HUD off"), (f"/scoreboard players set PLAYER {ns}.mana 60", "changes the mana bar"), (f"/scoreboard players add PLAYER {ns}.coins 100", "gives coins")]
+        rows += [(f"/function {ns}:hud/show", "HUD on, for the player who runs it"), (f"/function {ns}:hud/hide", "HUD off"), *([(f"/scoreboard players set PLAYER {ns}.mana 60", "changes the mana bar")] if uses_mana(project) else []), (f"/scoreboard players add PLAYER {ns}.coins 100", "gives coins")]
     if "minimap" in results:
         m = results["minimap"]["namespace"]
         rows += [(f"/trigger {m}.do set 6", "every player: map, zoom, places to be guided to"), (f"/function {m}:show", "minimap on, for the player who runs it"), (f"/function {m}:hide", "minimap off")]

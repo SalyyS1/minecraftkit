@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Static Minecraft 1.21+ / 26.x Datapack Integrity & Performance Auditor (DP-001..DP-004).
+"""Static Minecraft 1.21+ / 26.x Datapack Integrity & Performance Auditor (DP-001..DP-005).
 
 Validates a datapack directory (or inline pack.mcmeta + file map) before deploying to Paper/Folia:
   - DP-001: Deprecated plural folders (functions/, loot_tables/, recipes/, advancements/, predicates/, structures/) on pack_format >= 48 (MC 1.21+)
   - DP-002: Missing/malformed pack.mcmeta or pack_format mismatch for target Minecraft version
   - DP-003: Invalid JSON syntax in loot_table/recipe/advancement/tag/predicate files
   - DP-004: Performance & 1.21+ syntax hazards in .mcfunction (unbounded @e selectors, legacy NBT item syntax)
+  - DP-005: Files in the form of an older version: from 26.3 on a server refuses to start with them, on 26.1 and 26.2 they load and do nothing
+Numbers of versions come from mc_versions.py, the rules of DP-005 from pack_port.py. official_server.py asks the game itself.
 """
 
 from __future__ import annotations
@@ -14,6 +16,8 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+
+import mc_versions
 
 PLURAL_TO_SINGULAR = {
     "functions": "function",
@@ -25,16 +29,49 @@ PLURAL_TO_SINGULAR = {
     "structures": "structure",
 }
 
-TARGET_MIN_FORMAT = {
-    "1.21": 48,
-    "1.21.1": 48,
-    "1.21.4": 61,
-    "1.21.5": 71,
-    "1.21.11": 94,
-    "26.1": 101,
-    "26.2": 107,
-    "26.3": 93,
-}
+OLDER_FORMATS = {"1.21": 48, "1.21.1": 48, "1.21.2": 57, "1.21.3": 57}      # before the first entry of data/versions.json
+# Files that only stop working by themselves; every other kind belongs to a registry, and a broken registry stops the server.
+ALONE = re.compile(r"data/[^/]+/(?:advancement|recipe|function)/")
+
+
+def lowest_format(version: str) -> int:
+    """The data pack format of a release. A version nobody knows yet counts like the newest one."""
+    if version in OLDER_FORMATS:
+        return OLDER_FORMATS[version]
+    known = mc_versions.releases()
+    named = version if version in known else next((v for v in reversed(known) if v.startswith(version + ".")), None)
+    if named is None and re.fullmatch(mc_versions.NUMBER, version) and mc_versions.order(version) > mc_versions.order(known[-1]):
+        named = known[-1]
+    return mc_versions.release(named)["data"][0] if named else 48
+
+
+def old_forms(root: Path, target: str) -> list[dict[str, Any]]:
+    """Files that the version asked for cannot read, because they are written the way an older one wants them."""
+    import pack_port
+
+    if mc_versions.form(target) in (None, mc_versions.forms()[0]):
+        return []
+    try:
+        files = pack_port.read(root)
+        meta = json.loads(files["pack.mcmeta"].decode("utf-8-sig"))
+        if meta.get("overlays", {}).get("entries"):                     # it has folders for versions, so it was thought of
+            return []
+        new, _ = pack_port.port(files, "data", target)
+    except (pack_port.PortError, KeyError, ValueError, AttributeError, OSError):
+        return []
+    old = sorted(path for path, body in files.items() if path.startswith("data/") and new.get(path) != body)
+    if not old:
+        return []
+    stops = [path for path in old if not ALONE.match(path)] if mc_versions.order(target) >= (26, 3) else [path for path in old if re.match(r"data/[^/]+/(?:dimension_type|timeline)/", path)]
+    first = (stops or old)[0]
+    return [{
+        "code": "DP-005",
+        "severity": "error",
+        "path": first,
+        "message": f"{len(old)} file{'s have' if len(old) > 1 else ' has'} the form of an older version. "
+        + (f"A server of {target} refuses to start with this pack." if stops else f"A server of {target} starts, but what these files do no longer happens."),
+        "remediation": "Let the kit translate the pack: pack_port.py all PACK makes one zip for every version from 1.21.11 on.",
+    }]
 
 
 def _extract_major(value: Any) -> int | None:
@@ -66,7 +103,7 @@ def audit_datapack_directory(
     findings: list[dict[str, Any]] = []
     pack_mcmeta = root / "pack.mcmeta"
     pack_format: int | None = None
-    expected_min = TARGET_MIN_FORMAT.get(target_mc_version, 48)
+    expected_min = lowest_format(target_mc_version)
 
     if not pack_mcmeta.is_file():
         findings.append({
@@ -171,6 +208,7 @@ def audit_datapack_directory(
                         "remediation": "Migrate to component syntax [minecraft:custom_model_data=...] or 1.21.4+ minecraft:item_model.",
                     })
 
+    findings += old_forms(root, target_mc_version)
     penalty = sum(25 if f["severity"] == "error" else 10 for f in findings)
     score = max(0, min(100, 100 - penalty))
     grade = "A" if score >= 90 else "B" if score >= 78 else "C" if score >= 62 else "D" if score >= 45 else "F"
