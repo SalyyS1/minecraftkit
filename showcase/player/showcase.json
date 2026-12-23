@@ -32,8 +32,15 @@
   {
    "file": "media/player/page.webp",
    "alt": {
-    "en": "The page after three evenings on a lantern town, in Vietnamese: three players, six things to repair, five that were fun",
-    "vi": "Trang báo cáo sau ba buổi chơi ở phố đèn lồng: ba người, sáu chỗ cần sửa, năm điều vui"
+    "en": "The page after three evenings on a lantern town, in Vietnamese: who played, what they wanted, and whether they come back",
+    "vi": "Trang báo cáo sau ba buổi chơi ở phố đèn lồng: ai đã chơi, họ muốn gì, và mai có quay lại không"
+   }
+  },
+  {
+   "file": "media/player/findings.webp",
+   "alt": {
+    "en": "Below on the same page: six things to repair, five that were fun",
+    "vi": "Phần dưới của trang: sáu chỗ cần sửa, năm điều vui"
    }
   },
   {
