@@ -14,7 +14,7 @@ local serde = require("@lune/serde")
 local Stage = require("../../scripts/lib/screens/stage")
 
 local Ui = {}
-Ui.kit = string.match(debug.info(1, "s"), "^(.*)/tests/luau/") or "."
+Ui.kit = string.match((string.gsub(debug.info(1, "s"), "\\", "/")), "^(.*)/tests/luau/") or "."
 Ui.styles = { "sunny", "island", "hearth", "lantern", "neon", "orbit" }
 
 local styles = {}

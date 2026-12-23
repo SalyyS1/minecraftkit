@@ -11,7 +11,7 @@ Light decides more than all pieces together. A new Roblox place has one known li
 | `bright-jump` | pale sky, mint shadows, everything readable against the air | obbies, sport |
 | `storybook` | cream light, low contrast, pale distance | pets, farms, cosy games |
 | `candy-dusk` | pink and lilac sky, peach light | lobbies, dress-up, parties |
-| `village-afternoon` | late sun from the side, thick cool air, first warm windows | fantasy villages, tower defence |
+| `village-afternoon` | an orange sky, long soft shadows, first warm windows | fantasy villages, tower defence |
 | `golden` | low sun, warm faces, blue shadows | islands, villages, the end of a day |
 | `sea-morning` | fresh light from the side, turquoise air | fishing, boats |
 | `pink-dawn` | rose shadows, haze that hides the horizon | the first minute of a story |

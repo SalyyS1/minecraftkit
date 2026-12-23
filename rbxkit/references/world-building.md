@@ -91,11 +91,14 @@ Measured in 95 pictures of published games in December 2026. The kit keeps these
 |---|---|---|
 | `plaza` | paved square, landmark in the middle, houses that close it | `r`, `houses`, `stalls`, `landmark` |
 | `main-street` | street with a bend, shops on both sides | `long`, `bend`, `width` |
-| `village` | houses around a green, gardens, field, landmark on a rise | `houses`, `field`, `entry`, `climb` |
+| `village` | houses around a green, gardens, field, landmark on a rise. In `hearth`: a paved market square below a castle hill, other houses with every seed | `houses`, `field`, `entry`, `climb`; hearth also `landmark`, `mirror`, `people` |
+| `keep-square` | the market square below the giant stone knight, always the same place: inn, bakery, stall, a road up to him | `people`, `landmark`, `field` |
 | `farm` | yard with barn, mill, fields, sheep, pond | `inside` |
 | `harbour` | arrival by dock, quay with market, lighthouse on the cliff | `houses` |
 | `camp` | clearing with fire, tents, cabin, lake | `tents`, `cabin`, `lake` |
+| `night-lane` | wet square before the gate of a night market, open noodle bar, arcade, a lane of small shops | `text`, `people`, `wet` |
 | `city-corner` | crossing between tall houses, noodles, cars, neon | `floors`, `cars`, `wet` |
+| `orbit-garden` | round heart of a station: a gallery over a court with an old tree, rooms around it in which people work | `alarm`, `people` |
 | `station-ring` | hall with reactor, corridors, greenhouse, hangar, bridge | `alarm` |
 | `arena` | round floor, gates, seats, cover | `r`, `cover` |
 | `stage` | stage with lights and screen, benches | `text`, `rows` |
@@ -109,13 +112,25 @@ Measured in 95 pictures of published games in December 2026. The kit keeps these
 
 `w:plate` makes flat ground of parts: `pattern` is `checks`, `tiles`, `slabs`, `planks` or `rings` (with `round = true`). `under = "cliff"` turns it into a floating island. Use it for `sunny`, `neon` and `orbit`.
 
+Without water and caves, `w:land({ facets = true, ... })` makes the same land as large plain triangles of parts: a calm low poly lawn, few points where it is even and more where it bends. The style `hearth` does it by itself.
+
+**Paving.** `kind = "paving"` for a way and `w:pave({ x, z, w, d, round })` or `w:pave({ x, z, r })` for a square lay uneven chipped stones in dark earth. All of them melt into one floor with one kerb around it, also where a way meets a square.
+
+**Wet ground.** `w:wet({ x, z, w, d })` is ground after rain without any mirror: soft streaks in the colours of the shops and signs beside it lie under half transparent stones. A piece of your own tells its streak with `pen:shine(wide, reach, look)`. No other ground may lie below.
+
 `w:path(points, { width, kind })`: `ground` is pressed into terrain, `slabs`, `stones`, `planks` and `strip` lie on anything, `road` has lanes and sidewalks. Paths come before plants and small things.
 
 The end of the world is closed by one of these: a `ring` of hills with `far-woods` on it, a `bowl` of cliffs with a grass lid, a `ring-wall` around a deck, a sea (`sea = 900`) with `backdrop`, or walls.
 
 ## Pieces
 
-More than 130, listed by `rbx parts --world`. In every style the same general names work and give the piece that fits: `house`, `shop`, `tree`, `bush`, `rock`, `grass`, `lamp`, `fence`, `wall`, `backdrop`, `landmark`. A few to remember: `gate`, `bridge`, `tower`, `ruin`, `arch`, `well`, `stall`, `sign`, `signpost` (its boards turn to places by themselves), `notice-board`, `campfire`, `tent`, `cart`, `dock`, `sailboat`, `person`, `string-lights`, `mist`, `fireflies`, `birds`.
+More than 180, listed by `rbx parts --world`. In every style the same general names work and give the piece that fits: `house`, `shop`, `tree`, `bush`, `rock`, `grass`, `lamp`, `fence`, `wall`, `backdrop`, `landmark`. A few to remember: `gate`, `bridge`, `tower`, `ruin`, `arch`, `well`, `stall`, `sign`, `signpost` (its boards turn to places by themselves), `notice-board`, `campfire`, `tent`, `cart`, `dock`, `sailboat`, `person`, `string-lights`, `mist`, `fireflies`, `birds`.
+
+Sets that belong together:
+
+- **Timber village**: `inn`, `gable-house` (`far = true` is the cheap copy for the distance), `porch-cottage`, `chapel`, `tower-mill`, `round-tower`, `castle-gate`, `curtain-wall`, `stone-knight`, `knight-castle`, `bread-stall`, `bread-shelf`, `tiled-well`, `arrow-post`, `arm-lamp`, `inn-table`, `garden-beds`, `pumpkin-patch`, `pennants`, `dry-wall`, `old-tree`, `forest`. These houses are solid; for rooms with furniture take `timber-house`, `cottage` or `shop`.
+- **Night street**: `city-block` with `kind` = `books`, `plants`, `games`, `sweets`, `laundry`, `radios` or `noodles` (what stands in its shop), `street-gate`, `bowl-sign`, `scooter`, `cable-pole`.
+- **Rounded station**: `shell-wall`, `shell-window`, `shell-door`, `shell-bay` (a room behind it), `shell-corner`, `shell-pillar`, `low-wall`, `light-ring`, `ring-roof`, `garden-tree`, `rover`, `service-bot`. Wall parts are 16 wide and 14 high. Side by side they make a hall; n of them with `w = 2 * r * math.tan(math.pi / n)`, each turned to the middle, close a circle.
 
 All of them take `x`, `z`, `y`, `turn` or `face`, `scale`, `name`, `seed`, `tag`, `set = { Attribute = value }`, `looks = { wall = "brick" }`. Lines such as `fence`, `castle-wall` and `hedge` take `points = { { x, z }, ... }`. Copies differ by themselves in size, turn and shade: leave `scale` and `turn` away for plants.
 
@@ -151,7 +166,9 @@ Behaviour hangs on tags and attributes, so decorating needs no code. `w:mark("Co
 
 A piece is a table with `say`, `size`, `options` and `make(pen, o, w)`. The pen stands on the ground and knows the style: `pen:box(4, 1, 2, 0, 0, 0, "wood")` is wide, high, deep, x, y of the underside, z, look. `./world/kit/base/pen.luau` explains all of it in its head. Give `{ name = "Door" }` only to what somebody looks for; everything else stays `Part` ([names.md](names.md)). Never write a colour; `"wood-"` is darker, `"wood~"` another shade each time.
 
-**Shapes instead of boxes.** `pen:form("clump", 6, 4, 6, 0, 8, 0, "leaf~", { pass = true })` is a worn shape in the plain colour of a look: `clump`, `skirt`, `trunk`, `root`, `stone`, `rock`, `cliff`, `mountain`, `mound`, `plank`, `beam`, `log`, `slab`, `cloud`, `tuft`. y is its middle.
+**Shapes instead of boxes.** `pen:form("clump", 6, 4, 6, 0, 8, 0, "leaf~", { pass = true })` is a worn shape in the plain colour of a look: `clump`, `skirt`, `trunk`, `root`, `stone`, `rock`, `cliff`, `mountain`, `mound`, `plank`, `beam`, `log`, `slab`, `cloud`, `tuft`, `reed`, `hewn`, `flag`, `fir`, `leaf-tree`, `dry-wall`, `tub`, `jar`, `stool`. y is its middle.
+
+**Shapes from points.** `./world/kit/base/solid.luau` has triangles, round towers, cones, bent beams and `Solid.tiles`, a roof that is laid tile by tile and sags a little (`far = true` for houses nobody walks up to). Two wedges make any triangle.
 
 **Whole meshes.** 322 pieces that Roblox gives away stand in `./world/kit/meshes.json` and are named by their number: nothing is uploaded, `w:put("car-taxi", { ... })` works at once; search the file for a word such as `barrel`. `w:put("tree-round", { tint = "#DFFFB4" })` lays a colour over the picture, `color = "#8FA0B8"` replaces it. A style exchanges its pieces of parts for them under `"finish"`; `World.new({ finish = false })` makes everything of parts. `data/meshes.json` of the kit also knows 363 free pieces called `cc0-...` and `apache-...`: they wait for an upload, so the kit puts its own piece of parts there. One family in one view: low poly never beside the ones called `real-`, `st-`, `lab-`.
 
@@ -159,4 +176,4 @@ Own meshes of a game: `./world/meshes.json` with `{ "oak": { "mesh": "rbxassetid
 
 ## What this kit does not do
 
-No unions, no rooms with several floors to walk through, no interiors for city houses, no roads that climb. Numbers and measures: `data/measures.json`. A place with 3,000 to 6,000 parts is normal here; for weak phones use `inside = false`, `simple = true` for far trees and fewer `flowers` and `field`. The pictures of the kit come from its own renderer, which loads the shapes once from Roblox; before a release look at the place once in Studio.
+No unions, no rooms with several floors to walk through, no interiors for city houses above the shop, no road with lanes that climbs. Numbers and measures: `data/measures.json`. A place with 2,000 to 7,000 parts is normal here; for weak phones use `inside = false`, `simple = true` for far trees and fewer `flowers` and `field`. The pictures of the kit come from its own renderer, which loads the shapes once from Roblox; before a release look at the place once in Studio.

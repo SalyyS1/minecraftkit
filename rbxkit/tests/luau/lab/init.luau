@@ -39,7 +39,7 @@ function Lab.state(object)
 end
 
 -- The folder that plays the part of `game`: core/ of the kit. A game puts its own src/ before it.
-Lab.core = string.match(debug.info(1, "s"), "^(.*)/tests/luau/lab") .. "/core"
+Lab.core = string.match((string.gsub(debug.info(1, "s"), "\\", "/")), "^(.*)/tests/luau/lab") .. "/core"
 
 -- A small copy of Random: the same seed gives the same numbers.
 local Random = {}

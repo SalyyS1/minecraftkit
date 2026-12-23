@@ -439,12 +439,58 @@ Plants["grow-box"] = {
 }
 
 Plants.tuft = {
-	say = "A tuft of tall grass.", size = { 2, 2, 2 }, vary = 0.3, free = true, sink = 0.15, pass = true, folder = "Plants", options = {},
-	make = function(pen: any)
+	say = "A loose tuft of long grass.", size = { 2, 2, 2 }, vary = 0.3, free = true, sink = 0.12, pass = true, folder = "Plants", options = { look = "look of the blades (leaf2+)" },
+	make = function(pen: any, o: any)
+		pen:form("reed", 2, 1.9, 1.9, 0, 0.95, 0, o.look or "leaf2~+", { pass = true, name = "Grass", CastShadow = false })
+	end,
+}
+
+Plants.lavender = {
+	say = "A few tall flower spikes in violet with grass at their foot.", size = { 2, 3.4, 2 }, vary = 0.2, free = true, sink = 0.1, pass = true, folder = "Plants", options = { look = "look of the flowers (a soft violet)", n = "how many spikes (5)" },
+	make = function(pen: any, o: any)
 		local random = pen.random
-		for i = 1, 5 do
-			local h = random:number(1.1, 2.1)
-			pen:at(0, 0, 0, i * 72 + random:number(-25, 25)):wedge(0.12, h, 0.4, 0, 0, 0.3, if i % 2 == 0 then "leaf2~" else "leaf~", { rx = random:number(8, 24), pass = true, name = "Blade", CastShadow = false })
+		local look, quiet = o.look or "#9A7BB4", { pass = true, name = "Flower", CastShadow = false }
+		for i = 1, o.n or 5 do
+			local p = pen:at(0, 0, 0, i * 137, random:number(5, 20))
+			local h = random:number(1.7, 2.6)
+			p:box(0.1, h, 0.1, 0, 0, 0.3, "leaf~", { pass = true, name = "Stem", CastShadow = false })
+			for k = 0, 1 do
+				p:bar(0.27 - k * 0.1, 0.72, 0.27 - k * 0.1, 0, h + k * 0.58, 0.3, if k == 1 then look .. "+" else look, { ry = k * 45, pass = true, name = "Flower", CastShadow = false })
+			end
+		end
+		pen:form("reed", 1.5, 1.2, 1.5, 0, 0.6, 0, "leaf~", quiet)
+	end,
+}
+
+Plants["old-tree"] = {
+	say = "A broad old tree: a bent trunk with roots, branches that reach out, a crown in layers one can stand under.", size = { 28, 28, 28 }, stem = 2.4, vary = 0.08, free = true, sink = 0.2, folder = "Plants",
+	options = { leaf = "look of the leaves (leaf)", clumps = "clumps in the crown (10)" },
+	make = function(pen: any, o: any)
+		local random = pen.random
+		local leaf = o.leaf or "leaf"
+		local lx, lz = random:number(-1.4, 1.4), random:number(-1.4, 1.4)
+		local trunk = { { 0, -1, 0 }, { lx * 0.3, 5, lz * 0.3 }, { lx, 11, lz } }
+		for i = 1, 2 do
+			for q = 0, 1 do
+				pen:beam(trunk[i], trunk[i + 1], 3.5 - i * 0.6, 3.5 - i * 0.6, "trunk", { more = 0.9 + q * 0.1, rx = q * 45, name = "Trunk" })
+			end
+		end
+		for i = 0, 4 do
+			pen:at(0, 0, 0, i * 72 + 10):beam({ 0, 2, 0.7 }, { 0, -0.7, 3 }, 1.5, 1.3, "trunk", { name = "Root" })
+		end
+		for _, b in { { 6.5, 14, 1.5 }, { -5.8, 14.4, -2.6 }, { -1, 14.4, 6 } } do
+			pen:beam({ lx * 0.7, 8.4, lz * 0.6 }, b, 1.3, 1.2, "trunk", { more = 0.6, name = "Branch" })
+		end
+		local n = o.clumps or 10
+		local low = math.floor(n * 0.62)
+		for i = 1, n do
+			local a, far, y, s, look
+			if i <= low then
+				a, far, y, s, look = i * 360 / low + random:number(-12, 12), 7.2, 12 + (i % 2) * 1.6, random:number(10.4, 12.6), if i % 2 == 0 then leaf else leaf .. "-"
+			else
+				a, far, y, s, look = i * 137, if i == n then 0.5 else 3.6, 16.4 + (i - low) * 0.8, random:number(9.6, 11.6), leaf .. "+"
+			end
+			pen:form("clump", s, s * 0.7, s * 0.94, lx + math.sin(math.rad(a)) * far, y + s * 0.35, lz + math.cos(math.rad(a)) * far, look, leaves({ ry = random:number(0, 360), shape = i % 2 + 1 }))
 		end
 	end,
 }

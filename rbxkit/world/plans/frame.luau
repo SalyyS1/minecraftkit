@@ -131,6 +131,10 @@ end
 function Frame.paved(self: Frame, x: number, z: number, r: number, looks: { string }?, o: any?)
 	local y = self:level(x, z, r * 2, r * 2, 14)
 	local wx, wz = self:at(x, z)
+	if self.w.style.path.kind == "paving" then
+		self.w:pave({ x = wx, z = wz, r = r })
+		return
+	end
 	local spec = if o then table.clone(o) else {}
 	spec.x, spec.z, spec.y = wx, wz, y + (spec.up or 0.34)
 	spec.round, spec.size, spec.thick = true, { r * 2, r * 2 }, spec.thick or 2
@@ -141,7 +145,8 @@ end
 
 -- Is this world one of soft terrain (island, hearth, lantern) or one of plates (sunny, neon, orbit)?
 function Frame.soft(self: Frame): boolean
-	return self.w.ground ~= nil or self.w.style.path.kind == "ground"
+	local kind = self.w.style.path.kind
+	return self.w.ground ~= nil or kind == "ground" or kind == "paving"
 end
 
 -- The ground for a plan that starts in an empty world.
@@ -152,10 +157,17 @@ function Frame.base(self: Frame, o: any?)
 	end
 	local spec = o or {}
 	local w, r = self.w, spec.r or self.r
+	if spec.holes then -- the plan lays its own ground between houses that close it on all sides
+		self.far = { { id = "far-skyline", r = r + 90 } }
+		return
+	end
 	local id = self.style
-	local soft = w.style.path.kind == "ground"
+	local soft = self:soft()
 	if soft or spec.sea then
 		local shapes: { any } = { { "hills", high = spec.hills or 2.4, wide = 62 } }
+		if spec.ring then -- hills around the place, before its own shapes: a castle hill keeps its height
+			table.insert(shapes, { "ring", x = self.x, z = self.z, r = spec.ring, high = 40, wide = 70, gap = spec.gap })
+		end
 		for _, shape in spec.shapes or {} do
 			local own = table.clone(shape)
 			if own.x or own.z then
@@ -175,10 +187,14 @@ function Frame.base(self: Frame, o: any?)
 			self.far = { { id = "far-islands", r = r + 330 } }
 		else
 			local dark = id == "lantern"
-			table.insert(shapes, { "ring", x = self.x, z = self.z, r = r + (if dark then 26 else 46), high = if dark then 24 else 40, wide = if dark then 50 else 70, gap = spec.gap })
+			if not spec.ring then
+				table.insert(shapes, { "ring", x = self.x, z = self.z, r = r + (if dark then 26 else 46), high = if dark then 24 else 40, wide = if dark then 50 else 70, gap = spec.gap })
+			end
 			local side = 2 * (r + (if dark then 84 else 110))
-			w:land({ size = { side, side }, base = spec.level or 8, water = spec.water, height = spec.height, shapes = shapes })
-			self.far = if dark then { { id = "far-woods", r = r + 30 } } else { { id = "far-woods", r = r + 34, high = 40, rows = 2 }, { id = "far-peaks", r = r + 300 } }
+			w:land({ size = { side, side }, base = spec.level or 8, water = spec.water, facets = w.style.path.kind == "paving" and not spec.water, wood = { x = self.x, z = self.z, r = spec.wood or r - 12 }, height = spec.height, shapes = shapes })
+			self.far = if dark then { { id = "far-woods", r = r + 30 } }
+				elseif w.style.path.kind == "paving" then { { id = "forest", r = spec.forest or r - 4, deep = side / 2 - (spec.forest or r - 4) - 6, y = 0 }, { id = "far-peaks", r = r + 300 }, { id = "clouds", r = 440, high = 150 } }
+				else { { id = "far-woods", r = r + 34, high = 40, rows = 2 }, { id = "far-peaks", r = r + 300 } }
 		end
 	else
 		local side = 2 * (r + (if id == "sunny" then 6 else 20))

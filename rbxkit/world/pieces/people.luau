@@ -1,148 +1,207 @@
 --!strict
--- @part world/pieces/people | simple figures with clothes, hair, hats and poses, and a few animals | needs world/pen
+-- @part world/pieces/people | villagers, crews and animals: plain bodies in clothes, with faces, hair, hats, tools and poses | needs world/pen
 --
--- They are made of parts, so they need no upload. The face is the one every Roblox has. For a figure that walks,
--- the game makes a real character later; these stand, wave and sell. The body is about 5 studs high.
+-- The bodies are the plain limbs of two free characters of Roblox, named by number, so nothing is uploaded. Every limb has one
+-- colour, like cut cloth. They stand still: for somebody who walks and talks keep a place with w:mark("Npc", { Id = "bram" }).
 --
---   w:put("person", { x = 3, z = 8, face = { 0, 20 }, hat = "cap", pose = "wave", set = { Id = "mai" }, tag = "Npc" })
+--   w:put("person", { x = 3, z = 8, face = { 0, 20 }, hat = "cap", pose = "wave", job = "apron", set = { Id = "mai" }, tag = "Npc" })
 
 local roblox: any = require("@lune/roblox")
 local Vector3, Enum = roblox.Vector3 :: any, roblox.Enum :: any
 
 local People: { [string]: any } = {}
 
-local HATS = { "none", "cap", "straw", "wool", "band", "helmet" }
-local HAIR = { "short", "long", "bun", "spikes", "none" }
+local HATS = { "none", "cap", "straw", "wool", "band" }
+local HAIR = { "short", "long", "bun", "none" }
+local PASS = { pass = true }
+
+-- Studs from the middle of the hips; the figure looks to -z here, its right side is +x. Middle and joint of every limb.
+local BODY: { [string]: any } = {
+	soft = {
+		form = "body-soft", hip = 2.1, neck = 1.87, z = 0.1, chest = { 0, 1.014, 0.056, 1.815, 1.773, 1.11 }, hips = { 1.696, 0.935, 0.952 },
+		arm = { { 1, 1.633, 0.1 }, { 1.193, 1.17, 0.119, 0.57, 1.095, 0.783 }, { 1.4, 0.98, 0.1 }, { 1.31, 0.623, 0.202, 0.627, 0.948, 0.617 }, { 1.42, 0.2, 0.12 }, { 1.383, -0.072, 0.102, 0.693, 1.102, 0.744 } },
+		leg = { { 0.5, -0.13, 0.1 }, { 0.424, -0.569, 0.042, 0.76, 1.478, 0.769 }, { 0.47, -1.067, 0.1 }, { 0.446, -1.385, 0.145, 0.742, 1.144, 0.821 }, { 0.453, -1.741, 0.111 }, { 0.453, -1.788, -0.039, 0.836, 0.628, 1.242 } },
+	},
+	softer = {
+		form = "body-softer", hip = 2.315, neck = 1.657, z = 0.022, chest = { 0, 0.799, 0.024, 1.815, 1.777, 0.993 }, hips = { 1.714, 0.623, 0.96 },
+		arm = { { 1, 1.42, 0.022 }, { 1.154, 0.943, 0.077, 0.493, 1.037, 0.673 }, { 1.3, 0.75, 0.06 }, { 1.235, 0.32, 0.12, 0.54, 0.925, 0.536 }, { 1.34, -0.03, 0.05 }, { 1.367, -0.314, 0.046, 0.618, 0.884, 0.638 } },
+		leg = { { 0.5, -0.343, 0.022 }, { 0.418, -0.766, -0.001, 0.786, 1.445, 0.796 }, { 0.46, -1.165, 0.022 }, { 0.456, -1.628, 0.014, 0.623, 1.17, 0.674 }, { 0.47, -2.05, 0.022 }, { 0.436, -2.024, -0.115, 0.588, 0.581, 1.021 } },
+	},
+}
+-- Degrees: upper limb { forward, turn, outward }, lower limb { bend, turn, outward }; r and l are the right and the left arm, legs go in pairs.
+local POSE: { [string]: any } = {
+	stand = { r = { { 4, 0, 5 }, { 10, 0, 0 } }, l = { { -2, 0, 6 }, { 14, 0, 0 } } },
+	wave = { r = { { 14, 0, 142 }, { 26, 0, 10 } }, l = { { 0, 0, 5 }, { 10, 0, 0 } } },
+	hips = { r = { { -14, 0, 42 }, { 30, 0, -92 } }, l = { { -14, 0, 42 }, { 30, 0, -92 } } },
+	point = { r = { { 86, 0, 2 }, { 4, 0, 0 } }, l = { { -4, 0, 6 }, { 12, 0, 0 } } },
+	hold = { r = { { 42, 0, 4 }, { 56, 0, 0 } }, l = { { 2, 0, 6 }, { 14, 0, 0 } } },
+	talk = { r = { { 34, 0, 10 }, { 78, 0, 0 } }, l = { { 20, 0, 10 }, { 58, 0, 0 } }, head = { -4, 0, 5 } },
+	sit = { r = { { 44, 0, 4 }, { 62, 0, 0 } }, l = { { 34, 0, 4 }, { 40, 0, 0 } }, legs = { { 88, 0, 6 }, { -88, 0, 0 } }, head = { 5, 0, 0 } },
+	work = { r = { { 58, 0, -4 }, { 30, 0, 0 } }, l = { { 48, 0, -4 }, { 44, 0, 0 } }, head = { -14, 0, 0 }, chest = -6 },
+	carry = { r = { { 40, 0, -2 }, { 62, 0, 0 } }, l = { { 40, 0, -2 }, { 62, 0, 0 } } },
+	walk = { r = { { -26, 0, 5 }, { 18, 0, 0 } }, l = { { 30, 0, 5 }, { 26, 0, 0 } }, stride = 26 },
+}
 
 People.person = {
+	raised = function(o: any): number
+		return if o.pose == "sit" then 1 else 0
+	end,
 	name = "Person", say = "A person with own clothes, hair and hat, standing in a pose.", size = { 4, 6, 2 }, folder = "Props", stem = 1.4, lazy = 8,
 	options = {
-		pose = "stand, wave, hips, point, hold, sit or talk (stand)", hat = "none, cap, straw, wool, band or helmet (any)", hair = "short, long, bun, spikes or none (any)",
-		job = "apron, robe, vest, suit or none", item = "staff, lantern, box, rod, broom or none", face = "none: no face", stone = "",
+		pose = "stand, wave, hips, point, hold, sit, talk, work, carry or walk (stand)", hat = "none, cap, straw, wool, band or helmet (any)", hair = "short, long, bun or none (any)", beard = "true for a beard",
+		job = "apron, robe, vest, suit or none", item = "staff, lantern, box, rod, broom, mug, tablet or none", face = "none: no face", body = "soft or softer (any)", shirt = "look of the shirt (shirt)", stone = "",
 	},
 	make = function(pen: any, o: any, _w: any)
 		local random = pen.random
-		local pose = o.pose or "stand"
-		local job = o.job or (if random:chance(0.4) then "vest" else "none")
-		local hat = o.hat or random:pick(HATS)
-		local hair = o.hair or random:pick(HAIR)
-		local sit = pose == "sit"
-		local up = if sit then -0.1 else 0
-		-- legs with shoes
-		for _, x in { -1, 1 } do
-			if sit then
-				pen:bar(0.95, 0.95, 2, x * 0.5, 1.95, 0.75, "pants")
-				pen:bar(0.93, 1.6, 0.93, x * 0.5, 1.1, 1.5, "pants")
-				pen:bar(1, 0.4, 1.25, x * 0.5, 0.2, 1.6, "dark", { pass = true })
-			elseif job ~= "robe" then
-				pen:box(0.95, 1.65, 0.95, x * 0.5, 0.35, 0, "pants", { ry = x * 4 })
-				pen:box(1, 0.4, 1.25, x * 0.52, 0, 0.12, "dark", { ry = x * 6 })
+		local b = BODY[o.body or random:pick({ "soft", "softer" })] or BODY.soft
+		local pose = POSE[o.pose or "stand"] or POSE.stand
+		local job = o.job or random:pick({ "none", "vest", "none", "apron" })
+		local hat, hair = o.hat or random:pick(HATS), o.hair or random:pick(HAIR)
+		local stone = o.stone ~= nil and o.stone ~= ""
+		local shirt, legs, skin, boots = o.shirt or "shirt", "pants", "skin", "pants--"
+		local sleeve = if job == "vest" then "cloth2" else shirt
+		local long = job == "suit" or job == "robe" or random:chance(0.45)
+		local sit = o.pose == "sit"
+		local root = pen:at(0, if sit then b.hip - 0.25 else b.hip, 0, 180)
+		local function limb(at: any, n: number, size: { number }, from: number, look: string, name: string)
+			at:form(b.form, size[from], size[from + 1], size[from + 2], 0, 0, 0, look, { shape = n, pass = true, name = name })
+		end
+		limb(root, 1, b.hips, 1, if job == "robe" then shirt else legs, "Hips")
+		local chest = root:at(0, 0.2, b.z, 0, pose.chest or 0)
+		local c = b.chest
+		limb(chest:at(0, c[2] - 0.2, c[3] - b.z), 2, c, 4, shirt, "Torso")
+		local body = chest:at(0, c[2] - 0.2, c[3] - b.z, 180) -- a pen in the middle of the chest that looks forward
+		local tw, th, td = c[4], c[5], c[6]
+
+		-- arms and legs hang on their joints
+		local function chain(parent: any, base: { number }, joints: any, side: number, angles: any, n: number, looks: { string }, names: { string }): any
+			local at, from = parent, base
+			for i = 1, 3 do
+				local j, m, a = joints[i * 2 - 1], joints[i * 2], angles[i] or { 0, 0, 0 }
+				at = at:at((j[1] - from[1]) * side, j[2] - from[2], j[3] - from[3], side * a[2], a[1]):at(0, 0, 0, 0, 0, side * a[3])
+				limb(at:at((m[1] - j[1]) * side, m[2] - j[2], m[3] - j[3]), n + i - 1, m, 4, looks[i], names[i])
+				from = j
 			end
+			return at
 		end
-		if job == "robe" then
-			pen:box(2.3, 1.3, 1.5, 0, 0.9, 0, "shirt")
-			pen:box(2.6, 1, 1.8, 0, 0, 0, "shirt-")
-		end
-		local body = pen:at(0, 2 + up, 0)
-		local torso = body:box(2, 2, 1, 0, 0, 0, "shirt", { name = "Torso" })
-		body:box(2.08, 0.36, 1.08, 0, -0.05, 0, "dark", { pass = true, name = "Belt" })
-		if job == "apron" then
-			body:box(1.6, 2.3, 0.12, 0, -0.7, 0.55, "cloth2", { pass = true, name = "Apron" })
-			body:box(1.1, 0.8, 0.14, 0, 0.05, 0.6, "cloth2-", { pass = true, name = "Pocket" })
-		elseif job == "vest" then
-			for _, x in { -1, 1 } do
-				body:box(0.62, 1.78, 1.12, x * 0.73, 0.26, 0, "accent2", { pass = true, name = "Vest" })
+		local arms = { "Arm", "Arm", "Hand" }
+		local cloth = { sleeve, if long then sleeve else skin, skin }
+		local right = chain(chest, { 0, 0.2, b.z }, b.arm, 1, pose.r, 3, cloth, arms)
+		chain(chest, { 0, 0.2, b.z }, b.arm, -1, pose.l, 6, cloth, arms)
+		if job ~= "robe" or sit then
+			local boot = { legs, if random:chance(0.4) then boots else legs, boots }
+			for side = -1, 1, 2 do
+				local hip = if pose.legs then pose.legs else { { (pose.stride or 0) * side, 0, 2 }, { if pose.stride then -20 else 0, 0, 0 } }
+				chain(root, { 0, 0, 0 }, b.leg, side, hip, if side > 0 then 9 else 12, boot, { "Leg", "Leg", "Foot" })
 			end
-			body:box(2.02, 1.76, 0.1, 0, 0.26, -0.55, "accent2", { pass = true, name = "Vest" })
-		elseif job == "suit" then
-			body:box(2.1, 0.5, 1.1, 0, 1.3, 0, "accent", { pass = true, name = "Stripe" })
-			body:box(1.4, 1.5, 0.6, 0, 0.3, -0.75, "metal", { pass = true, name = "Pack" })
-		end
-		-- arms: the shoulder is the joint
-		local function arm(side: number, rx: number, rz: number, bend: number): any
-			local s = body:at(side * 1.45, 1.8, 0, 0, rx, side * rz)
-			s:box(0.9, 1.15, 0.9, 0, -1.05, 0, "shirt", { name = "Arm" })
-			local e = s:at(0, -0.95, 0, 0, bend)
-			e:box(0.84, 0.75, 0.84, 0, -0.7, 0, if o.stone then "shirt" else "skin", { name = "Arm" })
-			e:box(0.8, 0.4, 0.8, 0, -1.08, 0, "skin", { name = "Hand" })
-			return e:at(0, -0.95, 0)
-		end
-		local right: any, left: any
-		if pose == "wave" then
-			right, left = arm(-1, 0, 6, 0), arm(1, -8, 152, -14)
-		elseif pose == "hips" then
-			right, left = arm(-1, 10, 38, -70), arm(1, 10, 38, -70)
-		elseif pose == "point" then
-			right, left = arm(-1, 0, 6, 0), arm(1, -86, 8, 0)
-		elseif pose == "hold" then
-			right, left = arm(-1, -6, 8, -8), arm(1, -34, 10, -46)
-		elseif pose == "talk" then
-			right, left = arm(-1, -20, 14, -62), arm(1, -12, 16, -78)
 		else
-			right, left = arm(-1, 3, 5, -8), arm(1, -4, 6, -10)
+			for i = 0, 3 do
+				pen:box(2 - i * 0.16, (b.hip + 0.1) / 4 + 0.04, 1.7 - i * 0.16, 0, i * (b.hip + 0.1) / 4, 0, if i == 0 then shirt .. "-" else shirt, { ry = 0, name = "Robe" })
+			end
 		end
-		local item = o.item or "none"
-		if item == "staff" then
-			left:at(0, 0, 0, 0, 80):box(0.3, 6, 0.3, 0, -3.2, 0, "wood", { pass = true, name = "Staff" })
-		elseif item == "lantern" then
-			local l = left:at(0, -0.9, 0.1)
-			l:box(0.5, 0.7, 0.5, 0, -0.5, 0, "glow", { pass = true, name = "Lamp" })
-			l:box(0.7, 0.15, 0.7, 0, 0.2, 0, "dark", { pass = true })
-			l:box(0.7, 0.15, 0.7, 0, -0.62, 0, "dark", { pass = true })
-		elseif item == "box" then
-			body:box(2.2, 1.5, 1.6, 0, 0.1, 1.5, "plank", { pass = true, name = "Box" })
-		elseif item == "rod" then
-			left:at(0, 0, 0, 0, 40):tube({ 0, -0.8, 0 }, { 0, 7, 0 }, 0.16, "wood", { pass = true, name = "Rod" })
-		elseif item == "broom" then
-			local l = right:at(0, 0, 0.3, 0, 8)
-			l:box(0.22, 5, 0.22, 0, -2, 0, "wood", { pass = true, name = "Broom" })
-			l:box(1.1, 1, 0.5, 0, -2.6, 0, "hay", { pass = true, name = "Broom" })
+		-- what lies over the clothes
+		if job == "apron" then
+			local look = if stone then shirt else "cloth2"
+			body:bar(tw * 0.74, th * 0.7, 0.09, 0, -0.18, td / 2 + 0.03, look, { pass = true, name = "Apron" })
+			body:egg(tw * 0.8, 0.22, td * 0.98, 0, -th * 0.42, 0, look, { pass = true, name = "Apron" })
+			for _, s in { -1, 1 } do
+				body:beam({ s * tw * 0.3, th * 0.16, td / 2 + 0.03 }, { s * tw * 0.2, th * 0.52, td * 0.2 }, 0.1, 0.16, look, { pass = true, name = "Apron" })
+			end
+			if not sit then
+				body:bar(tw * 0.9, 1.15, 0.1, 0, -th * 0.5 - 0.62, td / 2 + 0.02, look, { rx = -4, pass = true, name = "Apron" })
+			end
+		elseif job == "suit" then
+			body:egg(tw * 0.94, 0.3, td * 1.08, 0, th * 0.12, 0, "accent", { pass = true, name = "Stripe" })
+			body:bar(tw * 0.62, th * 0.62, 0.5, 0, 0, -td / 2 - 0.12, "metal", { pass = true, name = "Pack" })
+			body:bar(0.46, 0.3, 0.08, tw * 0.22, th * 0.26, td / 2 + 0.01, "accent", { pass = true, name = "Badge" })
 		end
-		-- head
-		local head = body:at(0, 2, 0, random:number(-12, 12), 0, if pose == "talk" then 5 else 0)
-		local skull = head:bar(1.25, 1.25, 1.25, 0, 0.62, 0, "skin", { name = "Head" })
-		pen:make("SpecialMesh", { MeshType = Enum.MeshType.Head, Scale = Vector3.new(1.05, 1.05, 1.05) }, skull)
+		if job ~= "apron" and job ~= "robe" then
+			body:egg(tw * 0.86, 0.32, td * 1.08, 0, -th * 0.47, 0, boots, { pass = true, name = "Belt" })
+			body:bar(0.3, 0.26, 0.1, 0, -th * 0.47, td * 0.5, "gold", PASS)
+		end
+		if job == "vest" or random:chance(0.3) then
+			body:egg(tw * 0.74, 0.32, td * 1.1, 0, th * 0.47, 0.02, "cloth", { pass = true, name = "Scarf" })
+		end
+
+		-- the head: a face that says something
+		local tilt = pose.head or { 0, 0, 0 }
+		local head = chest:at(0, b.neck - 0.2 + 0.5, 0, 180 + random:number(-14, 14), -tilt[1], tilt[3])
+		local skull = head:bar(1.25, 1.25, 1.25, 0, 0, 0, skin, { name = "Head", pass = true })
+		pen:make("SpecialMesh", { MeshType = Enum.MeshType.Head, Scale = Vector3.new(1, 1, 1) }, skull)
+		local hairs = if stone then skin else "hair"
 		if o.face ~= "none" then
-			pen:make("Decal", { Name = "Face", Texture = "rbxasset://textures/face.png", Face = Enum.NormalId.Back }, skull)
+			local ink = if stone then "stone--" else "#2C2A2E"
+			for _, s in { -1, 1 } do
+				head:egg(0.17, 0.27, 0.1, s * 0.235, 0.08, 0.565, ink, { ry = s * 16, pass = true, name = "Eye" })
+				head:bar(0.27, 0.075, 0.1, s * 0.25, 0.3, 0.55, hairs, { rz = s * 6, ry = s * 18, pass = true, name = "Brow" })
+			end
+			head:dot(0.17, 0, -0.03, 0.61, skin, PASS)
+			if random:chance(0.6) then
+				head:egg(0.36, 0.17, 0.12, 0, -0.25, 0.58, ink, { pass = true, name = "Mouth" })
+				head:egg(0.42, 0.13, 0.14, 0, -0.19, 0.585, skin, PASS)
+			else
+				head:bar(0.24, 0.05, 0.08, 0, -0.24, 0.58, ink, { pass = true, name = "Mouth" })
+			end
+		end
+		local own = { pass = true, name = "Hair" }
+		if o.beard or (o.beard == nil and b == BODY.soft and random:chance(0.25) and o.face ~= "none") then
+			head:egg(1.06, 0.7, 0.5, 0, -0.44, 0.32, hairs, own)
 		end
 		if hair ~= "none" and hat ~= "helmet" then
-			local soft = { pass = true, name = "Hair" }
-			head:bar(1.36, 0.5, 1.36, 0, 1.12, -0.06, "hair", soft)
-			head:bar(1.36, 0.9, 0.4, 0, 0.78, -0.52, "hair", soft)
-			for _, x in { -1, 1 } do
-				head:bar(0.22, 0.62, 0.8, x * 0.62, 0.84, -0.24, "hair", soft)
-			end
+			head:pole(0.66, 1.38, 0, 0.1, -0.13, hairs, own)
+			head:egg(1.4, 0.8, 1.42, 0, 0.62, -0.1, hairs, own)
+			head:egg(1.3, 1, 0.7, 0, 0.1, -0.42, hairs, own)
 			if hair == "long" then
-				head:bar(1.3, 1.5, 0.34, 0, 0.1, -0.58, "hair", soft)
-				head:bar(0.3, 1.2, 0.5, -0.64, 0.3, -0.3, "hair", soft)
-				head:bar(0.3, 1.2, 0.5, 0.64, 0.3, -0.3, "hair", soft)
+				head:egg(1.36, 1.8, 0.7, 0, -0.36, -0.42, hairs, own)
 			elseif hair == "bun" then
-				head:ball(0.75, 0, 1.4, -0.42, "hair", soft)
-			elseif hair == "spikes" then
-				for i = -1, 1 do
-					head:bar(0.36, 0.6, 0.42, i * 0.4, 1.42, 0.05, "hair", { rz = i * -20, rx = 14, pass = true, name = "Hair" })
-				end
+				head:egg(0.7, 0.7, 0.7, 0, 0.66, -0.5, hairs, own)
 			end
 		end
-		local soft = { pass = true, name = "Hat" }
+		local wear = { pass = true, name = "Hat" }
 		if hat == "cap" then
-			head:bar(1.42, 0.55, 1.42, 0, 1.24, 0, "hat", soft)
-			head:bar(1.3, 0.14, 0.8, 0, 1.04, 0.9, "hat-", { rx = 8, pass = true, name = "Hat" })
+			head:egg(1.46, 0.56, 1.46, 0, 0.56, -0.05, "hat", wear)
+			head:pole(0.24, 1.36, 0, 0.34, -0.02, "hat-", wear)
+			head:egg(0.96, 0.16, 0.6, 0, 0.4, 0.64, "hat-", wear)
 		elseif hat == "straw" then
-			head:pole(0.16, 3, 0, 1.08, 0, "hay", { rx = 5, pass = true, name = "Hat" })
-			head:pole(0.72, 1.56, 0, 1.18, 0, "hay+", { rx = 5, pass = true, name = "Hat" })
-			head:pole(0.2, 1.62, 0, 1.2, 0, "cloth", { rx = 5, pass = true, name = "Hat" })
+			head:pole(0.12, 2.5, 0, 0.4, 0, "hay", { pass = true, name = "Hat", rx = 4 })
+			head:egg(1.36, 1.1, 1.36, 0, 0.56, 0, "hay", wear)
+			head:pole(0.22, 1.38, 0, 0.5, 0, "hat", wear)
 		elseif hat == "wool" then
-			head:pole(0.75, 1.5, 0, 1.02, 0, "hat", soft)
-			head:pole(0.3, 1.62, 0, 0.98, 0, "hat+", soft)
-			head:ball(0.5, 0, 1.92, 0, "white", soft)
+			head:egg(1.44, 1.24, 1.44, 0, 0.4, -0.05, "hat", wear)
+			head:pole(0.32, 1.46, 0, 0.2, -0.03, "hat+", wear)
 		elseif hat == "band" then
-			head:bar(1.42, 0.26, 1.42, 0, 1, 0, "hat", soft)
+			head:pole(0.2, 1.42, 0, 0.26, -0.04, "cloth", wear)
 		elseif hat == "helmet" then
-			head:egg(1.9, 1.8, 1.9, 0, 0.72, 0, "glass", { pass = true, name = "Helmet" })
-			head:pole(0.35, 1.7, 0, -0.18, 0, "white", soft)
+			head:egg(1.6, 1.3, 1.62, 0, 0.3, -0.04, "accent", wear)
+			head:pole(0.14, 1.74, 0, 0.22, 0.02, "accent-", wear)
 		end
-		pen.model.PrimaryPart = torso
+
+		-- what the right hand holds; the pen stands in the palm and looks upright again
+		local item = o.item or "none"
+		if item ~= "none" then
+			local palm = pen:upright(right:at((b.arm[6][1] - b.arm[5][1]), b.arm[6][2] - b.arm[5][2] - 0.2, 0))
+			if item == "staff" then
+				palm:box(0.26, 6.4, 0.26, 0, -b.hip - 0.6, 0, "wood", { pass = true, name = "Staff" })
+			elseif item == "lantern" then
+				palm:box(0.7, 0.15, 0.7, 0, -0.5, 0.1, "dark", PASS)
+				palm:box(0.5, 0.7, 0.5, 0, -1.2, 0.1, "glow", { pass = true, name = "Lamp" })
+				palm:box(0.7, 0.15, 0.7, 0, -1.34, 0.1, "dark", PASS)
+			elseif item == "box" then
+				body:bar(1.9, 1.4, 1.5, 0, -0.25, td / 2 + 0.95, "plank", { pass = true, name = "Box" })
+				body:bar(1.96, 0.24, 1.56, 0, 0.1, td / 2 + 0.95, "wood", { pass = true, name = "Box" })
+			elseif item == "rod" then
+				palm:tube({ 0, -0.8, -0.5 }, { 0, 5.2, 4.6 }, 0.14, "wood", { pass = true, name = "Rod" })
+			elseif item == "broom" then
+				palm:box(0.2, 5, 0.2, 0, -b.hip + 0.2, 0, "wood", { pass = true, name = "Broom" })
+				palm:box(1.1, 1, 0.5, 0, -b.hip - 0.5, 0, "hay", { pass = true, name = "Broom" })
+			elseif item == "mug" then
+				palm:pole(0.6, 0.5, 0, -0.2, 0.2, "wood+", { pass = true, name = "Mug" })
+				palm:pole(0.12, 0.46, 0, 0.38, 0.2, "white", PASS)
+			elseif item == "tablet" then
+				palm:bar(1.1, 0.75, 0.1, -0.35, 0.1, 0.34, "dark", { rx = -40, pass = true, name = "Tablet" })
+				palm:bar(0.95, 0.6, 0.1, -0.35, 0.115, 0.32, "glow2", { rx = -40, pass = true, name = "Tablet" })
+			end
+		end
 	end,
 }
 
@@ -165,23 +224,23 @@ People.duck = {
 }
 
 People.sheep = {
-	say = "A woolly sheep.", size = { 3, 3.4, 4.6 }, folder = "Props", vary = 0.12, free = true, stem = 1.6, options = { wool = "look of the wool (white)" },
+	say = "A round woolly sheep with a dark head.", size = { 2.6, 3.7, 4.6 }, folder = "Props", vary = 0.12, free = true, stem = 1.6, options = { wool = "look of the wool (white)", graze = "true or false: the head in the grass (every second one)" },
 	make = function(pen: any, o: any)
 		local wool = o.wool or "white"
-		for _, x in { -0.7, 0.7 } do
-			for _, z in { -1, 1 } do
-				pen:box(0.45, 1.4, 0.45, x, 0, z, "dark", { pass = true, name = "Leg" })
+		local soft = { pass = true, name = "Wool" }
+		pen:egg(2.5, 2.3, 3.3, 0, 2.1, 0, wool, { name = "Wool" })
+		for _, x in { -0.6, 0.6 } do
+			for _, z in { -0.9, 0.9 } do
+				pen:tube({ x, 1.3, z }, { x, -0.1, z + 0.1 }, 0.42, "dark", { pass = true, name = "Leg" })
 			end
 		end
-		pen:egg(2.6, 2.2, 3.7, 0, 2, 0, wool, { name = "Body" })
-		for i, p in { { -0.7, 2.6, 0.8 }, { 0.7, 2.7, 0 }, { -0.4, 2.8, -0.9 }, { 0.5, 2.4, 1.2 } } do
-			pen:ball(1.2 + i * 0.05, p[1], p[2], p[3], wool .. (if i % 2 == 0 then "-" else ""), { pass = true, name = "Wool" })
-		end
-		pen:bar(0.95, 1.1, 1.3, 0, 2.6, 2.1, "dark", { rx = 14, pass = true, name = "Head" })
-		pen:ball(1, 0, 3.2, 1.75, wool, { pass = true, name = "Wool" })
+		local graze = if o.graze == nil then pen.random:chance(0.5) else o.graze
+		local h = if graze then pen:at(0, 1.35, 1.72, 0, 50) else pen:at(0, 2.9, 1.7, pen.random:number(-24, 24), 14)
+		h:egg(0.95, 1.05, 1.35, 0, 0, 0.2, "dark", { pass = true, name = "Head" })
+		h:egg(1.05, 0.7, 0.9, 0, 0.46, -0.12, wool, soft)
 		for _, x in { -1, 1 } do
-			pen:bar(0.7, 0.2, 0.4, x * 0.72, 2.95, 1.95, "dark", { rz = x * -20, pass = true, name = "Ear" })
-			pen:ball(0.2, x * 0.36, 2.8, 2.72, "white", { pass = true, name = "Eye" })
+			h:bar(0.6, 0.16, 0.3, x * 0.68, 0.16, -0.05, "dark", { rz = x * -20, pass = true, name = "Ear" })
+			h:dot(0.16, x * 0.3, 0.18, 0.72, "white", { pass = true, name = "Eye" })
 		end
 	end,
 }
@@ -203,19 +262,31 @@ People.chicken = {
 }
 
 People.cat = {
-	say = "A sitting cat that looks around.", size = { 1.6, 2.6, 2 }, folder = "Props", vary = 0.1, free = true, pass = true, stem = 0.6, options = { fur = "look of the fur (hair)" },
+	say = "A cat that sits and waits for crumbs.", size = { 2, 3, 2.4 }, folder = "Props", vary = 0.1, free = true, pass = true, stem = 0.8, options = { fur = "look of the fur (a ginger tone)", look = "turn of the head" },
 	make = function(pen: any, o: any)
-		local fur = o.fur or "hair"
-		pen:bar(1.1, 1.5, 1.3, 0, 0.75, -0.1, fur, { rx = -16, pass = true, name = "Body" })
-		local h = pen:at(0, 1.7, 0.3, pen.random:number(-30, 30))
-		h:bar(1, 0.85, 0.9, 0, 0.2, 0, fur, { pass = true, name = "Head" })
+		local fur = o.fur or "#D08B45"
+		local body = { pass = true, name = "Body" }
+		pen:egg(1.25, 1.3, 1.5, 0, 0.62, -0.2, fur, body)
+		pen:egg(0.98, 1.6, 0.98, 0, 1.05, 0.22, fur, { rx = -14, pass = true, name = "Body" })
+		pen:egg(0.6, 1, 0.4, 0, 1.05, 0.62, "white", { rx = -12, pass = true })
 		for _, x in { -1, 1 } do
-			h:bar(0.3, 0.45, 0.16, x * 0.32, 0.72, 0, fur, { rz = x * -8, pass = true, name = "Ear" })
-			h:ball(0.18, x * 0.24, 0.28, 0.42, "gold", { pass = true, name = "Eye" })
-			pen:box(0.3, 1, 0.3, x * 0.28, 0, 0.55, fur, { pass = true, name = "Leg" })
+			pen:tube({ x * 0.24, 0.9, 0.55 }, { x * 0.24, 0.12, 0.72 }, 0.3, fur, { pass = true, name = "Leg" })
+			pen:egg(0.32, 0.22, 0.46, x * 0.24, 0.11, 0.82, "white", { pass = true, name = "Paw" })
+			pen:egg(0.5, 0.5, 0.9, x * 0.52, 0.28, 0.1, fur, body)
 		end
-		pen:beam({ 0, 0.25, -0.7 }, { 1, 0.25, -0.4 }, 0.26, 0.26, fur, { pass = true, name = "Tail" })
-		pen:beam({ 1, 0.25, -0.4 }, { 1.1, 0.25, 0.4 }, 0.26, 0.26, fur, { pass = true, name = "Tail" })
+		local h = pen:at(0, 2.1, 0.4, o.look or pen.random:number(-28, 28), -8)
+		h:egg(1.2, 1, 1.04, 0, 0, 0, fur, { pass = true, name = "Head" })
+		h:egg(0.56, 0.36, 0.4, 0, -0.2, 0.42, "white", { pass = true })
+		h:dot(0.13, 0, -0.08, 0.62, "#C98372", { pass = true, name = "Nose" })
+		for _, x in { -1, 1 } do
+			h:pyramid(0.42, 0.52, 0.26, x * 0.36, 0.34, 0, fur, { rz = -x * 14, pass = true, name = "Ear" })
+			h:egg(0.19, 0.24, 0.1, x * 0.26, 0.06, 0.48, "dark", { ry = x * 24, pass = true, name = "Eye" })
+		end
+		local last = { 0.3, 0.2, -0.8 }
+		for _, p in { { 1, 0.22, -0.62 }, { 1.3, 0.22, -0.1 }, { 1.05, 0.22, 0.35 } } do
+			pen:beam(last, p, 0.3, 0.3, fur, { more = 0.12, pass = true, name = "Tail" })
+			last = p
+		end
 	end,
 }
 

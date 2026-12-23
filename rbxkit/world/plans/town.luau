@@ -8,6 +8,7 @@
 -- times as high as the houses, nothing tall in the line of sight, houses turned to the place and never in one row.
 
 local Frame = require("./frame")
+local Square = require("./square") :: any
 
 local Town: { [string]: any } = {}
 
@@ -310,8 +311,11 @@ Town["main-street"] = {
 
 Town.village = {
 	say = "Houses around a green with a well and an old tree; gardens, a field, a barn; the landmark on a rise behind it.", size = { 260, 90, 280 },
-	options = options({ houses = "how many houses (7)", r = "radius of the green (27)", inside = "false: no furnished houses (cheaper)", field = "false: no fields and barn", entry = "false: you lead the way in yourself", climb = "false: you lead the way to the landmark yourself" }),
+	options = options({ houses = "how many houses (7)", r = "radius of the green (27)", inside = "false: no furnished houses (cheaper)", field = "false: no fields and barn", entry = "false: you lead the way in yourself", people = "false: nobody stands there (hearth)", mirror = "true: left and right change places (hearth)", climb = "false: you lead the way to the landmark yourself" }),
 	make = function(w: any, o: any)
+		if w.style.id == "hearth" then -- a paved market square below a castle hill instead of a green
+			return Square.build.make(w, o, false)
+		end
 		local r, n = o.r or 27, o.houses or 7
 		local f = Frame.new(w, o, 128)
 		f:base({ hills = 3, shapes = { { "hill", x = -34, z = -104, r = 66, high = 20, steep = 0.42 }, { "hill", x = 92, z = -78, r = 48, high = 9 } } })

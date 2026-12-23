@@ -1,25 +1,46 @@
 // What does the place cost on an ordinary phone? An estimate from the file, without running anything: how much stands in
 // the fullest view of 500 studs, how many different things that are, how many shadows, streams and pictures.
 // It says where the most can be saved. The truth is measured on a real phone (Shift F2, or the numbers of Creator Hub).
-//   triangles per shape: block 12, wedge 8, corner 6, cylinder 64, ball 384; an uploaded mesh is not known, taken as 1,000
+//   triangles per shape: block 12, wedge 8, corner 6, cylinder 64, ball 384; a mesh of the kit has its true number from
+//   data/meshes.json, any other mesh is not known and taken as 1,000
+import { existsSync, readFileSync } from "node:fs";
 import { finding } from "./rules.mjs";
 
 const TRIANGLES = { block: 12, wedge: 8, corner: 6, cylinder: 64, ball: 384, head: 400, truss: 200, mesh: 1000 };
 const SEES = 500, SECTORS = 16, HALF = 50; // studs; a camera sees about 100 degrees from side to side
+const LIST = new URL("../../../data/meshes.json", import.meta.url);
+let known = null;
+// number of a mesh -> its triangles, for every mesh the kit knows
+export function meshTriangles(list = null) {
+  if (!list && known) return known;
+  const all = list ?? (existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {}), found = new Map();
+  const add = (address, n) => { const id = /\d{5,}/.exec(String(address ?? ""))?.[0]; if (id && n > 0) found.set(id, n); };
+  for (const one of Object.values(all.meshes ?? {})) for (const part of one.parts ?? [one]) add(part.mesh, part.triangles ?? (one.parts ? one.triangles / one.parts.length : one.triangles));
+  for (const form of Object.values(all.forms ?? {})) for (const [id, , n] of form.shapes) add(id, n);
+  if (!list) known = found;
+  return found;
+}
+function trianglesOf(part) {
+  if (part.k !== "mesh") return TRIANGLES[part.k];
+  const id = /\d{5,}/.exec(String(meshOf(part.thing)))?.[0];
+  return meshTriangles().get(id) ?? TRIANGLES.mesh;
+}
 const count = (n) => Math.round(n).toLocaleString("en-US");
 
+// Files of today write MeshContent and TextureContent, older ones MeshId and TextureID.
+const meshOf = (thing) => thing.get("MeshId") ?? thing.get("MeshContent") ?? thing.kids.find((kid) => kid.cls === "SpecialMesh")?.get("MeshId") ?? "";
 function sortOf(part) {
   const { thing } = part;
   let what = part.k;
   if (part.k === "mesh") {
     const skin = thing.kids.find((kid) => kid.cls === "SurfaceAppearance"), special = thing.kids.find((kid) => kid.cls === "SpecialMesh");
-    what = `${thing.get("MeshId") ?? special?.get("MeshId") ?? thing.get("AssetId") ?? ""}|${skin ? skin.get("ColorMap") ?? "skin" : thing.get("TextureID") ?? special?.get("TextureId") ?? ""}`;
+    what = `${meshOf(thing) || (thing.get("AssetId") ?? "")}|${skin ? skin.get("ColorMap") ?? "skin" : thing.get("TextureID") ?? thing.get("TextureContent") ?? special?.get("TextureId") ?? ""}`;
   }
   return `${what}|${part.m}|${thing.get("MaterialVariant") ?? ""}|${part.t > 0.02 ? "glass" : ""}`;
 }
 
 export function measure({ place, scene }) {
-  const parts = scene.parts.filter((part) => part.t < 0.98).map((part) => ({ part, sort: sortOf(part), tris: TRIANGLES[part.k] }));
+  const parts = scene.parts.filter((part) => part.t < 0.98).map((part) => ({ part, sort: sortOf(part), tris: trianglesOf(part) }));
   // where to look from: the spawns, the marks for pictures, the fullest corners
   const cells = new Map();
   for (const { part, tris } of parts) { const key = `${Math.floor(part.c[0] / 64)},${Math.floor(part.c[2] / 64)}`, cell = cells.get(key) ?? { n: 0, x: 0, z: 0 }; cell.n += tris; cell.x += part.c[0] * tris; cell.z += part.c[2] * tris; cells.set(key, cell); }
@@ -48,7 +69,7 @@ export function measure({ place, scene }) {
   for (const thing of place.things) {
     if (thing.cls === "Decal" || thing.cls === "Texture" || thing.cls === "ParticleEmitter" || thing.cls === "Beam" || thing.cls === "Trail") picture(thing, "Texture", 0.35);
     else if (thing.cls === "ImageLabel" || thing.cls === "ImageButton") picture(thing, "Image", 0.35);
-    else if (thing.cls === "MeshPart") picture(thing, "TextureID", 1.4);
+    else if (thing.cls === "MeshPart") { picture(thing, "TextureID", 1.4); picture(thing, "TextureContent", 1.4); }
     else if (thing.cls === "SurfaceAppearance" || thing.cls === "MaterialVariant") for (const map of ["ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap"]) picture(thing, map, 1.4);
   }
   const flat = new Set(of("Decal", "Texture").map((thing) => String(thing.get("Texture") ?? "")));

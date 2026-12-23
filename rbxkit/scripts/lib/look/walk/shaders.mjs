@@ -17,7 +17,11 @@ const vec4 DAY[9] = vec4[9](vec4(0.,.23,.45,.525), vec4(2.,.19,.405,.48), vec4(5
 const vec3 NIGHT_LOW = vec3(.006,.011,.02), NIGHT_HIGH = vec3(.0025,.005,.0105);
 float wave(vec2 p) { return texture(uNoise, p * .00390625).r; } // 8 points a hill, the tile has 32 hills
 float toSun(vec3 d) { float flat2 = length(d.xz) * length(uSunDir.xz); return flat2 > 1e-4 ? dot(d.xz, uSunDir.xz) / flat2 : 0.; }
-vec3 hazeColor(float s) { float g = min(1., uHaze.z * 1.6), away = g * (.5 - .5 * s), near = uHaze.z * pow(max(0., s), 3.) * uDay.x; return uAir * mix(uColor, uDecay, away) + near * vec3(.3,.4,.5) * uColor; }
+vec3 shining(vec3 v) { return pow(clamp((pow(max(v, 0.), vec3(1. / 2.2)) - .64) / .36, 0., 1.), vec3(1.15)); }
+vec3 hazeColor(float s) { // the same sum as in light.mjs
+  float g = min(1.1, 1.227 * (1. - exp(-2.25 * uHaze.z))) * uDay.x; vec3 dust = mix(uAir, vec3(.184,.242,.347), min(1., g)) * uColor;
+  return dust + g * mix(shining(uDecay), shining(uColor), .72 * sqrt(clamp((s + .35) / 1.3, 0., 1.))) * max(vec3(0.), .82 - dust);
+}
 vec3 skyAt(vec3 d) {
   float e = max(0., degrees(asin(clamp(d.y, -1., 1.)))); vec4 a = DAY[0], b = DAY[1];
   for (int i = 1; i < 9; i++) { a = DAY[i - 1]; b = DAY[i]; if (e <= b.x) break; }

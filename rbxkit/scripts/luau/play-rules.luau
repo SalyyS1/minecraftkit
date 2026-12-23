@@ -9,7 +9,7 @@ local Things = require("../../tests/luau/lab/things")
 local state = Things.state
 
 local project, place, parts = process.args[1], process.args[2], string.split(process.args[3] or "start,forger,returner", ",")
-local HERE = string.gsub(string.match(debug.info(1, "s"), "^(.*)[/\\][^/\\]*$") or ".", '^%[string "', "")
+local HERE = string.gsub(string.match((string.gsub(debug.info(1, "s"), "\\", "/")), "^(.*)/[^/]*$") or ".", '^%[string "', "")
 local STAGE = HERE .. "/../lib/play/stage"
 local SERVICES = { "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage" }
 

@@ -271,7 +271,7 @@ check("floats", "Everything stands on something.", function(w: any, facts: any, 
 		if water and foot < water - 0.8 then
 			held = true -- it stands in the sea; nobody looks under it
 		end
-		if not held and gap > LIMIT.air and gap < huge then
+		if not held and gap > LIMIT.air + (item.raised or 0) and gap < huge then
 			add("bad", string.format("The %s at %s hangs %.1f studs in the air.", name(item), at(item.x, item.z), gap), { item.x, item.y, item.z }, "Leave y away so that it finds the ground, or put something under it.")
 		elseif ground and item.high > 1.2 and ground - foot > max(1, item.high * LIMIT.deep) then
 			add("bad", string.format("The %s at %s is %.1f studs deep in the ground.", name(item), at(item.x, item.z), ground - foot), { item.x, item.y, item.z }, "Leave y away so that it finds the ground.")
@@ -300,9 +300,9 @@ check("floats", "Everything stands on something.", function(w: any, facts: any, 
 			end
 		end
 		if count > 0 then
-			if gap > LIMIT.air and not item.pass then
+			if gap > LIMIT.air + (item.raised or 0) and not item.pass then
 				add("bad", string.format("The %s at %s hangs %.1f studs in the air.", name(item), at(item.x, item.z), gap), { item.x, item.y, item.z }, "Leave y away so that it finds the ground, or give it a sink.")
-			elseif worst > 1.2 and not item.plant and item.folder ~= "Marks" then
+			elseif worst > 1.2 + (item.raised or 0) * 1.5 and not item.plant and item.folder ~= "Marks" then
 				add("look", string.format("The %s at %s stands on a slope: one side hangs %.1f studs in the air.", name(item), at(item.x, item.z), worst), { wx, item.y, wz }, `w:level(\{ x = {floor(item.x)}, z = {floor(item.z)}, w = ..., d = ... }) before it is put, or another place.`)
 			end
 		end

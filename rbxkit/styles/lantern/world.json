@@ -54,6 +54,10 @@
 		"rock": "SmoothPlastic 525D6B 4B5664 v=.03",
 		"room": "SmoothPlastic 6A5548 v=.02",
 		"flame": "Neon D6924E",
+		"joint": "SmoothPlastic 3A3F48",
+		"fir": "SmoothPlastic 2A4349 263D43 v=.03",
+		"pane": "SmoothPlastic 2E3A48",
+		"wet": "SmoothPlastic 2C3440 v=.02",
 		"cliff": "SmoothPlastic 47525F 414B58 v=.03",
 		"moss": "SmoothPlastic 36504F",
 		"crop": "SmoothPlastic 4A5F56",
@@ -80,7 +84,8 @@
 	},
 	"pieces": {
 		"house": { "is": "cabin" }, "tree": ["tall-pine", "tall-pine", "tall-pine", "dead-tree"], "bush": "low-bush", "rock": "rock", "lamp": "hook-lantern", "fence": { "is": "fence", "kind": "crooked" },
-		"grass": ["tuft", "tuft", "tuft", "tuft", "mushrooms"], "wall": { "is": "palisade" }, "backdrop": "far-woods", "landmark": "lantern-tree"
+		"grass": ["tuft", "tuft", "tuft", "tuft", "mushrooms"], "wall": { "is": "palisade" }, "backdrop": "far-woods", "landmark": "lantern-tree",
+		"well": "tiled-well", "signpost": "arrow-post", "stone-wall": "dry-wall"
 	},
 	"finish": {"barrel": {"is": "barrel-oak"}, "crate": ["crate-braced", "crate-iron"], "stump": ["stump-cut", {"is": "stump-roots", "scale": 0.45}], "dead-tree": [{"is": "tree-dead-big", "scale": 0.6}]},
 	"moods": ["lantern-night", "moon-fog", "campfire-evening", "misty-forest", "dark-rooms"],

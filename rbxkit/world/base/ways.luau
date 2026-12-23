@@ -10,6 +10,7 @@
 -- kind   ground   terrain: another material, levelled and a little deeper
 --        slabs    big flat stones with joints                  stones   single steps in the grass
 --        planks   boards across the way                        strip    one smooth band with a border
+--        paving   uneven flat stones in dark earth; all ways and squares of this kind melt into one floor (base/paving.luau)
 --        road     asphalt with lane marks, curbs and sidewalks (walk = width of one sidewalk)
 -- width  walking width, 10 to 16 for a main way (two players pass at 10)
 -- round  false keeps the corners of the points (roads); otherwise the way swings through them
@@ -17,9 +18,11 @@
 local roblox: any = require("@lune/roblox")
 local Pen = require("./pen")
 local Shape = require("./shape")
+local Paving = require("./paving") :: any
 local Instance, CFrame = roblox.Instance :: any, roblox.CFrame :: any
 
 local Ways = {}
+local abs = math.abs
 
 -- Points moved to the side of a way: + is to the right of the walking direction.
 local function beside(points: { { number } }, by: number): { { number } }
@@ -73,7 +76,7 @@ function Ways.make(w: any, given: { { number } }, o: any)
 	local width = o.width or own.width or 12
 	local points = if o.round == false or (kind == "road" and o.round ~= true) then given else Shape.curve(given, if kind == "ground" then 6 else 8)
 	local way = Shape.way(points)
-	table.insert(w.ways, { way = way, width = width + (if kind == "road" then 2 * (o.walk or 10) else 0), kind = kind, points = points, main = o.main ~= false, kerb = if o.kerb == false or kind == "road" or kind == "stones" or kind == "planks" then false else true, y = o.y })
+	table.insert(w.ways, { way = way, width = width + (if kind == "road" then 2 * (o.walk or 10) else 0), kind = kind, points = points, main = o.main ~= false, kerb = if o.kerb == false or kind == "road" or kind == "stones" or kind == "planks" or kind == "paving" then false else true, y = o.y })
 	local random = w.row:fork("way", given[1][1], given[1][2], given[#given][1], given[#given][2])
 	local model = Instance.new("Model")
 	model.Name = o.name or (if kind == "road" then "Road" else "Path")
@@ -87,6 +90,11 @@ function Ways.make(w: any, given: { { number } }, o: any)
 			error('A path of the kind "ground" needs terrain (w:land). On plates use slabs, planks, stones, strip or road.', 0)
 		end
 		w.ground:way(points, width, { material = o.material or style.terrain.path or "Ground", even = o.even, sink = o.sink, soft = o.soft, ragged = o.ragged })
+	elseif kind == "paving" then
+		if w.ground then
+			w.ground:way(points, width + 1, { even = o.even, sink = 0, soft = o.soft, ragged = 0.3, material = style.terrain.shore or "Ground" })
+		end
+		Paving.add(w, { points = points, wide = width })
 	elseif kind == "slabs" then
 		local look, tile = o.look or own.look or "path", o.tile or own.tile or 6
 		local y = level(points[1][1], points[1][2])
@@ -155,12 +163,12 @@ function Ways.make(w: any, given: { { number } }, o: any)
 			local s = 5
 			while s < way.long - 5 do
 				local x, z, turn = way:at(s)
-				pen:box(0.8, 0.06, 5, x, y + 0.1, z, "line", { ry = turn, pass = true })
+				pen:box(0.8, 0.06, 5, x, y + 0.13, z, "line", { ry = turn, pass = true })
 				s += 11
 			end
 		end
 	else
-		error(`There is no path kind "{kind}". There are: ground, slabs, planks, stones, strip, road`, 0)
+		error(`There is no path kind "{kind}". There are: ground, paving, slabs, planks, stones, strip, road`, 0)
 	end
 
 	if #model:GetChildren() > 0 then
@@ -182,9 +190,12 @@ function Ways.row(pen: any, points: { { number } }, how: any, height: (number, n
 			long = way.long - s
 		end
 		local x, z, turn = way:at(s + long / 2)
-		local y = if skip(x, z) then nil else height(x, z)
+		local y = if skip(x, z) or (how.gaps and random:chance(how.gaps)) then nil else height(x, z)
 		if y then
-			local extra = { ry = turn + 90 + random:number(-3.5, 3.5), rz = random:number(-1.6, 1.6), name = "Kerb" }
+			local bx, bz = way:at(s)
+			local fx, fz = way:at(s + long)
+			local climb = math.deg(math.atan2((height(bx, bz) or y) - (height(fx, fz) or y), long))
+			local extra = { ry = turn + 90 + random:number(-3.5, 3.5), rz = (if abs(climb) < 25 then climb else 0) + random:number(-1.6, 1.6), name = "Kerb" }
 			local size = { long * 0.97, high * random:number(0.9, 1.15), wide * random:number(0.9, 1.1) }
 			if how.plain then
 				pen:bar(long + 0.02, high, wide, x, y + lift - high / 2, z, how.look or "curb", { ry = turn + 90, name = "Kerb" })
@@ -205,9 +216,9 @@ function Ways.borders(w: any)
 	local model = Instance.new("Model")
 	model.Name = "Kerbs"
 	local pen = Pen.new(model, CFrame.new(0, 0, 0), w.style, w.row:fork("kerbs", 0, 0, #w.ways))
-	local function onWay(x: number, z: number, but: any, more: number): boolean
+	local function onWay(x: number, z: number, but: any, more: number, laid: boolean?): boolean
 		for _, one in w.ways do
-			if one ~= but and (one.way:distance(x, z)) < one.width / 2 + more then
+			if one ~= but and not (laid and one.kind == "paving") and (one.way:distance(x, z)) < one.width / 2 + more then
 				return true
 			end
 		end
@@ -240,6 +251,16 @@ function Ways.borders(w: any)
 		return false
 	end
 	local water = if w.ground then w.ground.water else nil
+	if w.floors then
+		for _, line in Paving.outline(w, 0.72) do
+			Ways.row(pen, line, how, function(x: number, z: number): number?
+				local y = if w.ground then w.ground:height(x, z) else (w:deck(x, z) or 0) + 0.34
+				return if not water or y > water + 0.4 then y else nil
+			end, function(x: number, z: number): boolean
+				return onWay(x, z, nil, 0.3, true) or onDeck(x, z, nil) or inThing(x, z)
+			end)
+		end
+	end
 	for _, one in w.ways do
 		if one.kerb then
 			for _, side in { -1, 1 } do

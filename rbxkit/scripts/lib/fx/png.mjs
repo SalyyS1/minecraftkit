@@ -1,5 +1,5 @@
 // Writes PNG pictures and small letters, without any package.
-import { crc32, deflateSync } from "node:zlib";
+import * as zlib from "node:zlib"; // crc32 is missing before Node 20.15, and a missing name would stop the whole file
 
 // pixels: r, g, b bytes, row by row
 export function png(wide, high, pixels, { level = 6 } = {}) {
@@ -11,7 +11,7 @@ export function png(wide, high, pixels, { level = 6 } = {}) {
   }
   const head = Buffer.alloc(13);
   head.writeUInt32BE(wide, 0); head.writeUInt32BE(high, 4); head[8] = 8; head[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", deflateSync(raw, { level })), part("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", zlib.deflateSync(raw, { level })), part("IEND", Buffer.alloc(0))]);
 }
 function part(name, data) {
   const body = Buffer.concat([Buffer.from(name, "latin1"), data]), out = Buffer.alloc(body.length + 8);
@@ -20,7 +20,7 @@ function part(name, data) {
 }
 const TABLE = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
 function crc(bytes) {
-  if (crc32) return crc32(bytes) >>> 0; // Node 20.15 and newer
+  if (zlib.crc32) return zlib.crc32(bytes) >>> 0;
   let c = 0xffffffff;
   for (const byte of bytes) c = TABLE[(c ^ byte) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;

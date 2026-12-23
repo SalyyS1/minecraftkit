@@ -29,6 +29,9 @@ local Shape = require("./base/shape")
 local Land = require("./base/land")
 local Plate = require("./base/plate")
 local Ways = require("./base/ways")
+local Paving = require("./base/paving") :: any
+local Wet = require("./base/wet") :: any
+local Facets = require("./base/facets") :: any
 local Mood = require("./base/mood")
 local Style = require("./base/style")
 local Check = require("./check")
@@ -93,7 +96,7 @@ local PIECES: { [string]: any } = {}
 for _, group in {
 	require("./pieces/houses"), require("./pieces/castle"), require("./pieces/plants"), require("./pieces/props"), require("./pieces/lamps"), require("./pieces/water"),
 	require("./pieces/city"), require("./pieces/station"), require("./pieces/obby"), require("./pieces/people"), require("./pieces/far"),
-	require("./pieces/show"),
+	require("./pieces/show"), require("./pieces/timber"), require("./pieces/stronghold"), require("./pieces/market"), require("./pieces/shells"),
 } :: { any } do
 	for id, piece in group do
 		if piece.hidden then
@@ -175,8 +178,17 @@ end
 -- ------------------------------------------------------------------------------------------ the ground
 
 -- Terrain. See base/land.luau for the shapes. { size, water, base, height, shapes, sea, snow, beach }
+-- facets = true: the same land as large plain triangles made of parts (base/facets.luau), for land without water and caves.
 function World.land(self: World, spec: any): World
 	self.ground = Land.new(spec, self.style.terrain, self.seed)
+	if spec.facets and (spec.water or #self.ground.caves > 0) then
+		error("Land of facets has no water and no caves. Leave facets away, then it becomes terrain.", 0)
+	end
+	self.ground.facets = spec.facets == true
+	self.ground.wood = spec.wood
+	self.ground.sunk = function(x: number, z: number): number
+		return if self.floors then Paving.drop(self, x, z) else 0
+	end
 	return self
 end
 
@@ -186,9 +198,38 @@ function World.plate(self: World, spec: any?): World
 	return self
 end
 
--- The height of the ground at a place: terrain, the highest plate, a dock, a bridge, a sidewalk; nil over nothing.
+-- A paved square, melted into all other paving: { x, z, w, d, turn, round } or { x, z, r }. See base/paving.luau.
+function World.pave(self: World, spec: any): World
+	Paving.add(self, spec)
+	return self
+end
+
+-- Ground after rain, with the shine of shops and signs in it: { x, z, w, d, turn, y }. See base/wet.luau.
+function World.wet(self: World, spec: any): World
+	Wet.make(self, spec)
+	return self
+end
+
+-- Does somebody stand on paving here?
+function World.paved_at(self: World, x: number, z: number): boolean
+	return self.floors ~= nil and Paving.edge(self, x, z) < 0.6
+end
+
+-- The height people walk on: paving lies a hand over a plate, and the lawn beside it a little lower.
+local function lie(self: World, x: number, z: number): number?
+	local ground = self.ground
+	if self:paved_at(x, z) then
+		return if ground then ground:height(x, z) else (self:deck(x, z) or 0) + 0.34
+	end
+	if not ground then
+		return nil
+	end
+	return (if self.lawn then self.lawn(x, z) else nil) or ground:height(x, z) - ground.sunk(x, z)
+end
+
+-- The height of the ground at a place: terrain, paving, the highest plate, a dock, a bridge, a sidewalk; nil over nothing.
 function World.height(self: World, x: number, z: number): number?
-	local ground: number? = if self.ground then self.ground:height(x, z) else nil
+	local ground = lie(self, x, z)
 	local deck = self:deck(x, z)
 	return if ground and deck then max(ground, deck) else ground or deck
 end
@@ -371,7 +412,7 @@ function World.put(self: World, id: string, o: any): any
 		if not flat and self.ground and piece.folder ~= "Plants" and piece.folder ~= "Paths" and piece.folder ~= "Marks" and max(size[1], size[3]) >= 5 and self:slope(x, z) > 0.05 then
 			flat = 7
 		end
-		if flat and self.ground and not line and (not self:deck(x, z)) then
+		if flat and self.ground and not line and not self:deck(x, z) and not (self.floors and Paving.edge(self, x, z) < -3) then
 			y = self.ground:pad(x, z, size[1] / 2 * scale + 1, size[3] / 2 * scale + 1, turn, given.level, flat)
 		else
 			local ground = self:height(x, z)
@@ -394,6 +435,10 @@ function World.put(self: World, id: string, o: any): any
 	end
 	piece.make(pen, given, self)
 	model.Parent = self.folders[given.folder or piece.folder or "Props"]
+	if pen.tally.shine then
+		self.shines = self.shines or {}
+		table.move(pen.tally.shine, 1, #pen.tally.shine, #self.shines + 1, self.shines)
+	end
 	if given.landmark then
 		model:AddTag("Landmark")
 	end
@@ -408,6 +453,7 @@ function World.put(self: World, id: string, o: any): any
 	local item = {
 		id = real, asked = id, model = model, x = x, y = y, z = z, turn = turn, scale = scale, auto = auto and not line and not own_floor, box = box, folder = piece.folder or "Props",
 		landmark = given.landmark, high = box[4] - box[3], parts = pen.tally.parts, plant = piece.folder == "Plants", stem = piece.stem, line = line, room = own_floor, given = given.y ~= nil, hangs = piece.air or piece.pass or piece.rise ~= nil or piece.folder == "Lights" or piece.folder == "Marks" or piece.folder == "Ground", air = piece.air or given.y ~= nil,
+		raised = (given.lift or 0) + (if piece.raised then piece.raised(given) else 0), -- it shall stand in the air: a runner, somebody on a stool
 		frame = frame, sink = (given.sink or (if self.ground then piece.sink or 0 else 0)) * scale - (given.lift or 0) - rise, pass = piece.pass, points = if line then given.points or { given.from or { x, z }, given.to } else nil,
 	}
 	table.insert(self.items, item)
@@ -827,17 +873,29 @@ local function settle(self: World)
 	end
 end
 
--- What can only be made when everything else stands: the kerbs of all ways.
+-- What can only be made when everything else stands: the lawn, the paving, the kerbs of all ways.
 local function complete(self: World)
+	local ground = self.ground
+	if ground and ground.facets and not self.lawn then
+		self.lawn = Facets.make(self, function(x: number, z: number): number
+			return ground:height(x, z) - ground.sunk(x, z)
+		end, function(x: number, z: number): number
+			return Paving.edge(self, x, z)
+		end)
+	end
+	settle(self)
 	if not self.bordered then
 		self.bordered = true
+		Paving.lay(self, function(x: number, z: number): number
+			return if ground then ground:height(x, z) else (self:deck(x, z) or 0) + 0.34
+		end)
 		Ways.borders(self)
+		Wet.shine(self)
 	end
 end
 
 -- Looks for the usual faults and gives rows { name, state = "ok" | "look" | "bad", say, where, do }. See check.luau.
 function World.check(self: World, options: any?): { any }
-	settle(self)
 	complete(self)
 	return Check.run(self, options)
 end
@@ -847,7 +905,6 @@ end
 function World.save(self: World, options: any?): any
 	local o = options or {}
 	local to = o.to or "gen"
-	settle(self)
 	complete(self)
 	clearViews(self)
 	if not fs.isDir(to) then
@@ -879,7 +936,7 @@ function World.save(self: World, options: any?): any
 	end
 	local terrain = Instance.new("Terrain") -- always there, so that every project may name the file
 	terrain.Name = "Terrain"
-	if self.ground then
+	if self.ground and not self.ground.facets then
 		local blob, used = self.ground:encode()
 		terrain.SmoothGrid = blob
 		for _, amount in used do

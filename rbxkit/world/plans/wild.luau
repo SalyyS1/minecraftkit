@@ -119,10 +119,10 @@ Wild.camp = {
 		local f = Frame.new(w, o, 108)
 		local lake = o.lake ~= false
 		local shapes: { any } = { { "hill", x = 6, z = -66, r = 40, high = 7, steep = 0.3 } }
-		if lake and f.w.style.path.kind == "ground" then
+		if lake and f:soft() then
 			table.insert(shapes, { "pond", x = -62, z = 8, r = 30, rz = 36, deep = 9, level = 4 })
 		end
-		f:base({ hills = 3.4, shapes = shapes, water = if lake and f.w.style.path.kind == "ground" then 4 else nil })
+		f:base({ hills = 3.4, shapes = shapes, water = if lake and f:soft() then 4 else nil })
 		f:level(0, 0, 44, 44, 26)
 		f:put(o.landmark or "landmark", 6, -58, { landmark = true, face = { 0, 0 } })
 		f:open({ 11, 88 }, { 6, -58 })
@@ -187,7 +187,7 @@ Wild.farm = {
 	options = options({ inside = "false: no furnished house (cheaper)" }),
 	make = function(w: any, o: any)
 		local f = Frame.new(w, o, 118)
-		local soft = f.w.style.path.kind == "ground"
+		local soft = f:soft()
 		f:base({ hills = 2.6, water = if soft then 3.4 else nil, shapes = if soft then { { "hill", x = -48, z = -78, r = 52, high = 15, steep = 0.34 }, { "pond", x = -58, z = 22, r = 17, rz = 13, deep = 5, level = 3.4 } } else {} })
 		f:level(4, -10, 70, 60, 24)
 		f:put(o.landmark or "windmill", -48, -78, { landmark = true, face = { 6, 20 } })

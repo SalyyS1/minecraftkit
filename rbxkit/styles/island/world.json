@@ -5,7 +5,7 @@
 	"font": "DenkOne",
 	"plain": "SmoothPlastic",
 	"share": { "60": ["grass", "sand", "leaf"], "30": ["wall", "plank", "roof"], "10": ["accent", "accent2"] },
-	"shapes": { "roof": "gable", "pitch": 52, "wall": "plaster" },
+	"shapes": { "roof": "gable", "pitch": 52, "wall": "plaster", "tiles": true },
 	"looks": {
 		"grass": "SmoothPlastic 8DAA5C v=.02",
 		"grass2": "SmoothPlastic 86A357 v=.02",
@@ -54,6 +54,10 @@
 		"rock": "SmoothPlastic 8F8A82 87827B v=.03",
 		"room": "SmoothPlastic E6D6B8 v=.02",
 		"flame": "Neon E0A35C",
+		"joint": "SmoothPlastic 9C8A64",
+		"fir": "SmoothPlastic 4B7A4A 447044 v=.02",
+		"pane": "SmoothPlastic 5F8E96",
+		"wet": "SmoothPlastic 7F8E92 v=.02",
 		"cliff": "SmoothPlastic 8F8576 877D6F v=.03",
 		"moss": "SmoothPlastic 76A050",
 		"crop": "SmoothPlastic 6CA04A",
@@ -80,7 +84,8 @@
 	},
 	"pieces": {
 		"house": { "is": "cottage" }, "tree": ["round-tree", "round-tree", "palm"], "bush": "bush", "rock": "rock", "lamp": "post-lantern", "fence": { "is": "fence", "kind": "rail" },
-		"grass": ["tuft", "tuft", "flowers"], "wall": { "is": "stone-wall" }, "backdrop": "far-islands", "landmark": "lighthouse"
+		"grass": ["tuft", "tuft", "flowers"], "wall": { "is": "dry-wall" }, "backdrop": "far-islands", "landmark": "lighthouse",
+		"stone-wall": "dry-wall", "bunting": "pennants", "signpost": "arrow-post"
 	},
 	"finish": {"barrel": ["barrel-oak", {"is": "barrel-open", "scale": 1.36}], "crate": ["crate-braced", "crate-long"], "stump": {"is": "stump-cut"}},
 	"moods": ["golden", "sea-morning", "clear-noon", "pink-dawn", "blue-hour", "storm"],

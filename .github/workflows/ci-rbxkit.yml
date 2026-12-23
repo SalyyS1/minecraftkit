@@ -80,9 +80,9 @@ jobs:
           node npm/work/pack.mjs "$RUNNER_TEMP/package"
           cp "$RUNNER_TEMP"/package/rbxkit-*.tgz "$RUNNER_TEMP/rbxkit.tgz"
 
-      # In a pretended home folder with a blank and Vietnamese letters: first installation, tools, new game, make, check, update, uninstall.
+      # In a pretended home folder with a blank and Vietnamese letters: first installation, tools, new game, make, check, look, screens, play, update, uninstall.
       - name: First installation, a game, an update, taking it away
-        run: node npm/work/try-package.mjs "$RUNNER_TEMP/rbxkit.tgz" --tools
+        run: node npm/work/try-package.mjs "$RUNNER_TEMP/rbxkit.tgz" --engine
 
       # What a person types. The black window first, then both kinds of PowerShell.
       - name: npx in the Command Prompt

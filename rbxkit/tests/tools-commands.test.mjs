@@ -1,11 +1,12 @@
 // Every command, whoever wrote it: it can be explained, it speaks JSON when asked, and it never ends in a stack trace.
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { allCommands } from "../scripts/lib/core/commands.mjs";
+import { walk } from "../scripts/lib/core/files.mjs";
 import { nearest } from "../scripts/lib/core/words.mjs";
-import { rbx, room } from "./tools-lib.mjs";
+import { KIT, rbx, room } from "./tools-lib.mjs";
 
 const NOTHING = (home) => ({ RBXKIT_TOOLS: "", RBXKIT_HOME: join(home, "kit"), ROBLOX_API_KEY: "" });
 const all = await allCommands(), shown = [...all.values()].filter((command) => !command.hidden);
@@ -49,4 +50,15 @@ describe("commands", { concurrency: 4 }, () => {
     assert.match((await rbx(home, ["--version"], { text: true })).out, /^\d+\.\d+\.\d+/);
     assert.equal(nearest("xyzzy", ["make", "undo"]), null, "no guess where nothing is near");
   });
+});
+
+// package.json promises Node 18. A name that came later, asked for in the braces of an import, stops the whole file there.
+test("no file imports a name that the first Node 18 does not have", () => {
+  const later = ["crc32", "zstdCompressSync", "zstdDecompressSync", "createZstdDecompress", "statfsSync", "statfs", "globSync", "glob", "openAsBlob", "availableParallelism", "getBuiltinModule", "styleText", "parseEnv", "getCallSites", "stripTypeScriptTypes", "hash", "registerHooks", "DatabaseSync"];
+  const found = [];
+  for (const folder of ["scripts", "npm"]) for (const file of walk(join(KIT, folder)).filter((one) => one.endsWith(".mjs"))) {
+    const text = readFileSync(join(KIT, folder, file), "utf8");
+    for (const [, names, from] of text.matchAll(/^import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*"(node:[\w/]+)"/gm)) for (const name of names.split(",").map((one) => one.trim().split(/\s+as\s+/)[0])) if (later.includes(name) || from === "node:sqlite") found.push(`${folder}/${file}: ${name}`);
+  }
+  assert.deepEqual(found, []);
 });

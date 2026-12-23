@@ -113,9 +113,9 @@ function Mesh.usable(id: string): boolean
 	return known
 end
 
--- One shape of a form ("clump", "stone", "mountain" ...): its number and the size of its file, or nil when there is no list.
+-- One shape of a form ("clump", "stone", "mountain" ...): its number and the size of its file. which = the first, the second ..., else any.
 local forms: { [string]: any } = {}
-function Mesh.form(kind: string, random: any): (string?, any)
+local function formOf(kind: string): any
 	local form = forms[kind]
 	if form == nil then
 		form = Mesh.load().forms[kind]
@@ -124,9 +124,18 @@ function Mesh.form(kind: string, random: any): (string?, any)
 		end
 		forms[kind] = form
 	end
+	return form
+end
+function Mesh.form(kind: string, random: any, which: number?): (string?, any)
+	local form = formOf(kind)
 	used[form.from] = true
-	local one = form.shapes[random:whole(1, #form.shapes)]
+	local one = form.shapes[which or random:whole(1, #form.shapes)]
 	return `rbxassetid://{one[1]}`, one[2]
+end
+
+-- The corners of every shape of a form, seen from above: { x, z, x, z ... }, 0 is the middle and 0.5 the edge. Only paving stones have them.
+function Mesh.outlines(kind: string): { { number } }
+	return formOf(kind).outlines
 end
 
 -- A MeshPart with what a file must say about it: the size of the mesh file and "collides as a box". CollisionFidelity is never saved.

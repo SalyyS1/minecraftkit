@@ -262,6 +262,11 @@ function Land.slope(self: Land, x: number, z: number): number
 	return sqrt(dx * dx + dz * dz) / 4
 end
 
+-- Where the ground itself lies: a hand lower beside paving, so that its kerb stands out.
+function Land.lie(self: Land, x: number, z: number): number
+	return self:height(x, z) - (if self.sunk then self.sunk(x, z) else 0)
+end
+
 -- A flat place for a house: level inside, soft `soft` studs around it.
 function Land.pad(self: Land, x: number, z: number, hw: number, hd: number, turn: number?, level: number?, soft: number?): number
 	local y = level or self:height(x, z)
@@ -422,7 +427,7 @@ function Land.encode(self: Land): (string, { [string]: number })
 	local grid, lowest: number, highest: number = {}, math.huge, -math.huge
 	for iz = 0, hd / 2 + 1 do
 		for ix = 0, hw / 2 + 1 do
-			local h = self:height(-hw + (ix - 0.5) * 4, -hd + (iz - 0.5) * 4)
+			local h = self:lie(-hw + (ix - 0.5) * 4, -hd + (iz - 0.5) * 4)
 			grid[iz * wide + ix] = h
 			lowest, highest = min(lowest, h), max(highest, h)
 		end

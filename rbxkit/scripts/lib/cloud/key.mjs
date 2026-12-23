@@ -5,8 +5,9 @@
 //   needKey(ctx, ["test"])     -> the same, or a stop that explains how to get one
 //   keyLink(["test"], 123)     -> the address that opens the form with the right boxes ticked
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { isText, walk } from "../core/files.mjs";
+import { inside } from "../core/paths.mjs";
 
 export const FORM = "https://create.roblox.com/dashboard/credentials";
 export const VARIABLE = "ROBLOX_API_KEY";
@@ -53,7 +54,7 @@ export function findKey(ctx) {
   let text = process.env[VARIABLE], from = `the variable ${VARIABLE}`;
   if (!text?.trim()) {
     if (!existsSync(file)) return null;
-    if (ctx.hasProject && !relative(ctx.project.root, resolve(file)).startsWith("..")) ctx.fail(`The key file lies inside the project (${file}).`, `Move it to ${keyFile(ctx)}. Whoever gets a copy of the project would get the key too.`);
+    if (ctx.hasProject && inside(resolve(file), ctx.project.root)) ctx.fail(`The key file lies inside the project (${file}).`, `Move it to ${keyFile(ctx)}. Whoever gets a copy of the project would get the key too.`);
     if (statSync(file).size > 20_000) ctx.fail(`${file} is much too large for a key.`, "Put only the key into it.");
     text = readFileSync(file, "utf8"), from = file;
   }

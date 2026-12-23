@@ -7,8 +7,8 @@
 //   maker.close()                ends the helper threads
 //
 // quality: "quick" (sketch, about a second), "normal", "fine". Results are the same for any number of threads.
-import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
+import { processors } from "../core/system.mjs";
 import { decalImage } from "./decals.mjs";
 import { paintBoard } from "./letters.mjs";
 import { lightOf } from "./light.mjs";
@@ -35,7 +35,7 @@ export class PictureMaker {
 
   constructor(scene, options = {}) {
     this.scene = scene; this.options = options; this.quality = QUALITY[options.quality ?? "normal"] ?? QUALITY.normal; this.frames = new Map(); this.maps = new Map();
-    const threads = Math.max(1, Math.min(8, options.threads ?? Number(process.env.RBXKIT_THREADS || Math.min(4, availableParallelism()))));
+    const threads = Math.max(1, Math.min(8, options.threads ?? Number(process.env.RBXKIT_THREADS || Math.min(4, processors()))));
     this.counter = new SharedArrayBuffer(4); this.count = new Int32Array(this.counter); this.painter = new Painter(); this.painter.counter = this.count;
     this.workers = Array.from({ length: threads - 1 }, () => new Worker(new URL("./worker.mjs", import.meta.url), { workerData: { counter: this.counter } }));
     for (const w of this.workers) w.setMaxListeners(0);

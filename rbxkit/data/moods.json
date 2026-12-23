@@ -52,14 +52,14 @@
 			"Clouds": {"Cover": 0.38, "Density": 0.32, "Color": [255, 206, 222]}
 		},
 		"village-afternoon": {
-			"say": "Late afternoon, low sun from the side, thick cool air, first warm windows", "use": "fantasy villages, tower defence, adventure", "styles": ["hearth"], "inside": false,
-			"Lighting": {"LightingStyle": "Realistic", "PrioritizeLightingQuality": true, "ClockTime": 15.9, "GeographicLatitude": 35, "Brightness": 2.9, "Ambient": [112, 112, 128], "OutdoorAmbient": [134, 138, 162], "ColorShift_Top": [255, 214, 164], "ColorShift_Bottom": [0, 0, 0], "EnvironmentDiffuseScale": 0.6, "EnvironmentSpecularScale": 0.12, "ExposureCompensation": -0.12, "ShadowSoftness": 0.25},
-			"Atmosphere": {"Density": 0.36, "Offset": 0.06, "Color": [208, 212, 216], "Decay": [232, 198, 166], "Glare": 0.2, "Haze": 2.1},
+			"say": "Late afternoon over a village: an orange sky, long soft shadows, the first warm windows", "use": "fantasy villages, tower defence, adventure", "styles": ["hearth"], "inside": false,
+			"Lighting": {"LightingStyle": "Realistic", "PrioritizeLightingQuality": true, "ClockTime": 15.6, "GeographicLatitude": 54, "Brightness": 2.7, "Ambient": [108, 108, 124], "OutdoorAmbient": [132, 136, 158], "ColorShift_Top": [255, 208, 156], "ColorShift_Bottom": [0, 0, 0], "EnvironmentDiffuseScale": 0.6, "EnvironmentSpecularScale": 0.1, "ExposureCompensation": -0.12, "ShadowSoftness": 0.2},
+			"Atmosphere": {"Density": 0.28, "Offset": 0, "Color": [236, 214, 192], "Decay": [253, 194, 130], "Glare": 0.75, "Haze": 2.4},
 			"Sky": {"SunAngularSize": 16, "MoonAngularSize": 11, "StarCount": 3000},
-			"Bloom": {"Intensity": 0.4, "Size": 24, "Threshold": 1.6},
-			"Color": {"Brightness": 0, "Contrast": 0.08, "Saturation": 0.03, "TintColor": [255, 248, 240]},
+			"Bloom": {"Intensity": 0.4, "Size": 24, "Threshold": 1.8},
+			"Color": {"Brightness": 0, "Contrast": 0.1, "Saturation": -0.02, "TintColor": [255, 250, 244]},
 			"SunRays": {"Intensity": 0.03, "Spread": 0.5},
-			"Clouds": {"Cover": 0.12, "Density": 0.1, "Color": [255, 236, 220]}
+			"Clouds": {"Cover": 0.1, "Density": 0.06, "Color": [255, 232, 210]}
 		},
 		"golden": {
 			"say": "Low sun, warm faces, blue shadows, far things in gold", "use": "islands, villages, the end of a day", "styles": ["island", "hearth"], "inside": false,
@@ -213,11 +213,11 @@
 		},
 		"neon-night": {
 			"say": "Violet night, lit windows, two sign colours on wet ground", "use": "city fights, races, parties", "styles": ["neon"], "inside": false,
-			"Lighting": {"LightingStyle": "Realistic", "PrioritizeLightingQuality": true, "ClockTime": 22.0, "GeographicLatitude": 55, "Brightness": 1.2, "Ambient": [112, 92, 134], "OutdoorAmbient": [118, 100, 148], "ColorShift_Top": [130, 140, 230], "ColorShift_Bottom": [0, 0, 0], "EnvironmentDiffuseScale": 0.4, "EnvironmentSpecularScale": 1, "ExposureCompensation": 0.3, "ShadowSoftness": 0.3},
+			"Lighting": {"LightingStyle": "Realistic", "PrioritizeLightingQuality": true, "ClockTime": 22.0, "GeographicLatitude": 55, "Brightness": 1.2, "Ambient": [122, 102, 146], "OutdoorAmbient": [128, 110, 160], "ColorShift_Top": [130, 140, 230], "ColorShift_Bottom": [0, 0, 0], "EnvironmentDiffuseScale": 0.4, "EnvironmentSpecularScale": 1, "ExposureCompensation": 0.42, "ShadowSoftness": 0.3},
 			"Atmosphere": {"Density": 0.38, "Offset": 0, "Color": [108, 80, 150], "Decay": [78, 52, 116], "Glare": 0, "Haze": 2.2},
 			"Sky": {"SunAngularSize": 11, "MoonAngularSize": 10, "StarCount": 1200},
 			"Bloom": {"Intensity": 0.35, "Size": 28, "Threshold": 1.9},
-			"Color": {"Brightness": 0, "Contrast": 0.06, "Saturation": 0.0, "TintColor": [246, 240, 255]},
+			"Color": {"Brightness": 0, "Contrast": 0.05, "Saturation": -0.12, "TintColor": [246, 240, 255]},
 			"SunRays": {"Intensity": 0, "Spread": 0.5},
 			"Clouds": {"Cover": 0.5, "Density": 0.36, "Color": [96, 78, 140]}
 		},

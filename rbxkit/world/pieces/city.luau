@@ -6,9 +6,12 @@
 -- One channel of every neon colour stays below 200, or the glow turns it white.
 
 local Shared = require("./shared")
+local Solid = require("../base/solid") :: any
+local Fronts = (require("./fronts") :: any).fronts
 local Lamps = require("./lamps")
 local Props = require("./props")
 
+local PASS = { pass = true }
 local City: { [string]: any } = {}
 
 -- ----------------------------------------------------------------------------------------------- signs
@@ -26,6 +29,7 @@ local function neonSign(pen: any, w: number, h: number, words: string, look: str
 	if o.both then
 		pen:text(board, "Front", words, { glow = 2.2, color = o.color or color, font = o.font, wide = 0.88, high = 0.7 })
 	end
+	pen:shine(w * 0.7, 17, look)
 	if o.light ~= false then
 		pen:light(board, "Surface", { color = pen:look(look).Color, brightness = o.light or 2, range = o.range or 16, angle = 120, face = "Back" })
 	end
@@ -71,49 +75,23 @@ City["tall-sign"] = {
 
 -- ----------------------------------------------------------------------------------------------- houses of a city
 
+-- The ground floor: a shop with a room behind it, and beside it the door of the house with a lamp.
 local function shopFront(pen: any, W: number, o: any, w: any, look: string)
-	-- the pen stands at the foot of the facade, in the middle, looking to the street
 	local random = pen.random
-	local dx = if random:chance(0.5) then W / 2 - 5 else -W / 2 + 5
-	local wx = if dx > 0 then -3.4 else 3.4
-	local ww = W - 13.4
-	-- an open box of light: a room of six studs behind the glass, lit by its own lamp, with shelves and somebody's goods
-	pen:box(W - 1, 11, 0.5, 0, 0, -6.6, "room", { name = "Wall" })
-	pen:box(W - 1, 0.4, 6, 0, 0, -3.4, "floor", { name = "Floor" })
-	pen:box(W - 1, 0.4, 6, 0, 10.8, -3.4, "room", { name = "Ceiling" })
-	local tube = pen:box(ww * 0.8, 0.25, 0.7, wx, 10.5, -3.2, "window", { name = "Light", pass = true })
-	pen:light(tube, "Point", { color = "FFC98A", brightness = 1.5, range = 17 })
-	pen:box(ww, 7.6, 0.2, wx, 2.2, -0.3, "glass", { name = "Pane" })
-	pen:box(ww + 0.8, 2.2, 1.2, wx, 0, -0.2, "wall2", { name = "Base" })
-	for i = 0, 2 do
-		pen:box(0.6, 7.8, 0.9, wx - ww / 2 + i * ww / 2, 2.2, -0.1, "trim")
-	end
-	for _, y in { 3.6, 6.4 } do
-		pen:box(ww - 1, 0.35, 1.6, wx, y, -5.6, "wood", { name = "Shelf", pass = true })
-		for i = 0, 6 do
-			if random:chance(0.7) then
-				pen:box(random:number(0.8, 1.6), random:number(0.8, 1.9), 0.9, wx - ww / 2 + 1.4 + i * (ww - 2.8) / 6, y + 0.35, -5.6, ({ "cloth", "cloth2", "gold", "wall2" })[random:whole(1, 4)], { pass = true, name = "Goods" })
-			end
-		end
-	end
-	pen:box(5.5, 3.4, 1.8, wx + ww * 0.12, 0.4, -3, "wood", { name = "Counter" })
-	Shared.door(pen:at(dx, 0, 0), 5.4, 8.8, { open = 0, glass = true, trim = "trim" })
-	pen:box(1.6, 11.4, 1.6, -W / 2 + 0.8, 0, -0.1, "trim")
-	pen:box(1.6, 11.4, 1.6, W / 2 - 0.8, 0, -0.1, "trim")
-	pen:box(W, 1, 2.2, 0, 11.2, 0.2, "trim")
-	-- awning
-	local n = 6
-	if random:chance(0.6) then
-		for i = 0, n - 1 do
-			pen:bar(ww / n, 0.22, 4.4, wx - ww / 2 + (i + 0.5) * ww / n, 10.36, 2.2, if i % 2 == 0 then "cloth" else "cloth2", { rx = 22, name = "Awning", pass = true })
-		end
-	end
-	local words = o.text or w.style.names[random:whole(1, #w.style.names)]
-	if o.loud or (o.loud == nil and random:chance(0.3)) then
-		neonSign(pen:at(0, 13.6, 0.7), W - 5, 3.6, words, look, { light = 1.6, range = 18 })
-	else -- most shops have a painted board: a street where every sign shouts has none
-		local board = pen:bar(W - 9, 2.5, 0.5, 0, 13.7, 1.35, "board", { name = "Board" })
-		pen:text(board, "Back", words, { color = "FFD9A8", glow = 0.9, wide = 0.86, high = 0.66 })
+	local side = if o.entry == "left" or (o.entry == nil and random:chance(0.5)) then -1 else 1
+	local entry = if W < 20 then 0 else 7.4
+	local loud = o.loud or (o.loud == nil and random:chance(0.2))
+	Fronts.shop(pen:at(-side * entry / 2, 0, 0), W - entry, {
+		kind = o.kind, text = o.text or w.style.names[random:whole(1, #w.style.names)], sign = if loud then "neon" else "painted", neon = neonSign, look = look,
+		awning = if o.awning ~= nil then o.awning else random:chance(0.5), cloth = o.cloth, light = o.light,
+	})
+	if entry > 0 then
+		local p = pen:at(side * (W - entry) / 2, 0, 0)
+		p:box(entry - 0.04, 12.38, 7.9, 0, 0, -4.2, "wall2-")
+		Shared.door(p:at(0, 0.5, 0), 4.6, 8, { open = 0, trim = "trim" })
+		p:box(entry - 1, 0.62, 2, 0, 0, 0.8, "base", { name = "Step" })
+		p:box(2.6, 0.3, 0.9, 0, 9.9, 0.4, "dark", PASS)
+		p:box(2.2, 0.16, 0.6, 0, 9.76, 0.4, "flame", { name = "Light", pass = true })
 	end
 end
 
@@ -121,7 +99,7 @@ City["city-block"] = {
 	say = "A house of a city street with a shop below, floors of windows, balconies, pipes and signs.", size = { 30, 70, 26 }, folder = "Buildings", flat = 4,
 	options = {
 		w = "width (28)", d = "depth (24)", floors = "floors above the shop (4)", text = "name of the shop", tall = "words of the tall sign at the corner", look = "neon colour: glow or glow2",
-		wall = "look of the wall (wall or wall2)", roof = "tank, antenna, garden, sign or none (any)", shop = "false: a plain ground floor", loud = "true: a neon sign over the shop, false: a painted board (every third)", back = "true: windows on the back too", sides = "false: no windows at the sides, when neighbours stand close", corner = "left or right: the tall sign (right)",
+		wall = "look of the wall (wall or wall2)", roof = "tank, antenna, garden, sign or none (any)", shop = "false: a plain ground floor", loud = "true: a neon sign over the shop, false: a painted board (every third)", kind = "what the shop sells: books, plants, games, sweets, laundry, radios or noodles (any)", awning = "true or false", entry = "left or right: the door of the house beside the shop", cloth = "look of the awning (cloth)", back = "true: windows on the back too", sides = "false: no windows at the sides, when neighbours stand close", corner = "left or right: the tall sign (right)",
 	},
 	make = function(pen: any, o: any, w: any)
 		local random = pen.random
@@ -141,14 +119,13 @@ City["city-block"] = {
 				end
 			end
 			front:box(W, 0.9, 1, 0, ground - 0.6, 0.2, "trim")
-			pen:box(W + 0.02, 1.4, D + 0.8, 0, 0, 0, "base")
-			Shared.door(front:at(0, 0, 0.1), 6, 9, { open = 0, trim = "trim", lamp = true })
+			pen:box(W + 0.06, 1.4, D + 0.8, 0, 0.03, 0, "base")
+			Shared.door(front:at(0, 0, 0.3), 6, 9, { open = 0, trim = "trim", lamp = true })
 		else
-			pen:box(W, ground, D - 7, 0, 0, -3.5, "wall2")
+			pen:box(W, ground, D - 8.6, 0, 0, -4.3, "wall2")
 			for _, x in { -1, 1 } do
-				pen:box(1, ground, 7, x * (W / 2 - 0.58), 0, D / 2 - 3.52, "wall2")
+				pen:box(0.3, ground - 0.02, 8.7, x * (W / 2 - 0.12), 0, D / 2 - 4.4, "wall2")
 			end
-			pen:box(W - 0.1, ground - 11.24, 7, 0, 11.24, D / 2 - 3.56, "wall2")
 			shopFront(front, W, o, w, look)
 		end
 		pen:box(W, H - ground, D, 0, ground, 0, "wall", { name = "Body" })
@@ -183,18 +160,30 @@ City["city-block"] = {
 			local step = (long - 4) / panes
 			for f = 0, floors - 1 do
 				local y = ground + f * story + 2.6 + (if s == 1 then 0 else shift)
-				face:box(long - 3, 5.6, 0.3, 0, y, 0.02, "dark", { Reflectance = 0.12 })
-				for i = 0, panes - 1 do
-					if random:chance(if f == 0 then 0.34 else 0.12) then -- above the second floor one window in eight
-						local lit = "window~"
-						face:box(step - 1, 4.8, 0.3, -long / 2 + 2 + (i + 0.5) * step, y + 0.4, 0.1, lit, { name = "Pane", Transparency = random:number(0, 0.35) })
+				if s == 1 then -- the front: single windows in frames; where somebody is at home a curtain hangs at one side
+					for i = 0, panes - 1 do
+						local x = -long / 2 + 2 + (i + 0.5) * step
+						local wide = step - 1.7
+						if f < 2 then -- further up nobody sees a frame
+							face:box(wide + 0.8, 5.9, 0.5, x, y - 0.4, 0.02, "trim")
+							face:box(wide + 0.2, 0.3, 0.6, x, y + 3.2, 0.12, "trim")
+						end
+						local lit = random:chance(if f == 0 then 0.24 else 0.12) -- above the second floor one window in eight
+						face:box(wide + 0.1, 5.1, 0.5, x, y - 0.05, 0.1, if lit then "window~" else "pane", { name = "Pane" })
+						if lit then
+							face:box(wide * 0.3, 4.9, 0.5, x + (if i % 2 == 0 then 1 else -1) * wide * 0.33, y + 0.05, 0.14, "window-", { name = "Curtain" })
+						end
 					end
-				end
-				if s == 1 then
-					for i = 0, panes do
-						face:box(0.7, 6.2, 0.9, -long / 2 + 2 + i * step, y - 0.3, 0.1, "trim")
+					if f % 2 == 0 then
+						face:box(long + 0.6, 0.8, 1.4, 0, y - 1.5, 0.2, "trim")
 					end
-					face:box(long + 0.6, 0.8, 1.4, 0, y - 1.4, 0.2, "trim")
+				else
+					face:box(long - 3, 5.6, 0.3, 0, y, 0.02 + shift * 0.3, "pane")
+					for i = 0, panes - 1 do
+						if random:chance(0.08) then
+							face:box(step - 1, 4.8, 0.3, -long / 2 + 2 + (i + 0.5) * step, y + 0.4, 0.13 + shift * 0.3, "window-", { name = "Pane" })
+						end
+					end
 				end
 			end
 		end
@@ -336,6 +325,119 @@ City["sign-tower"] = {
 	end,
 }
 
+City["street-gate"] = {
+	say = "A gate over a street: two posts, a board with a frame of small bulbs and letters of light. Give w for the street.", size = { 30, 24, 3 }, folder = "Buildings", lazy = 0,
+	options = { text = "the words (NIGHT MARKET)", w = "studs between the posts (27)", look = "neon colour: glow or glow2 (glow)", high = "height of the lower edge of the board (13)", light = "false: no lamp" },
+	make = function(pen: any, o: any)
+		local w, high, look = o.w or 27, o.high or 13, o.look or "glow"
+		local H = 6.4
+		for _, s in { -1, 1 } do
+			local x = s * (w / 2 + 1)
+			pen:box(3, 1.6, 3, x, 0, 0, "base")
+			pen:box(1.9, high + H + 1.6, 1.9, x, 0, 0, "trim")
+			pen:box(2.5, 0.8, 2.5, x, high + H + 1.6, 0, "wall2")
+			pen:box(0.3, high - 3.2, 0.3, x, 2, 1.05, look, { pass = true, name = "Neon" })
+			pen:beam({ s * (w / 2 + 0.2), high - 3.4, 0 }, { s * (w / 2 - 4), high, 0 }, 0.7, 0.8, "trim", PASS)
+		end
+		pen:box(w + 2, 0.9, 2.1, 0, high - 0.6, 0, "trim")
+		pen:box(w + 4.6, 1, 2.6, 0, high + H, 0, "wall2")
+		local board = pen:box(w, H - 0.2, 0.9, 0, high + 0.1, 0, "board", { name = "Board" })
+		for _, side in { -1, 1 } do
+			pen:box(w - 1.2, 0.26, 0.26, 0, high + 0.9, side * 0.5, look, { pass = true, name = "Neon" })
+			pen:box(w - 1.2, 0.26, 0.26, 0, high + H - 1, side * 0.5, look, { pass = true, name = "Neon" })
+			pen:text(board, if side > 0 then "Back" else "Front", o.text or "NIGHT MARKET", { glow = 2.4, color = if look == "glow2" then "A8F1FF" else "FFB0D0", wide = 0.86, high = 0.66 })
+		end
+		local n = math.floor(w / 1.9)
+		for i = 0, n do -- small bulbs under and over the board
+			local x = -w / 2 + i * w / n
+			pen:dot(0.5, x, high - 0.4, 1.15, "flame", { pass = true, name = "Bulb" })
+			pen:dot(0.5, x, high + H + 0.5, 1.4, "flame", { pass = true, name = "Bulb" })
+		end
+		pen:at(0, 6, 0):shine(w * 0.7, 40, look, { both = true, clear = 0.91 })
+		if o.light ~= false then
+			pen:light(board, "Surface", { color = pen:look(look).Color, brightness = 2.4, range = 34, angle = 130, face = "Back" })
+			pen:light(board, "Surface", { color = pen:look(look).Color, brightness = 1.8, range = 26, angle = 130, face = "Front" })
+		end
+	end,
+}
+
+City["bowl-sign"] = {
+	say = "A giant bowl of noodles with an egg and chopsticks, lit from below: the sign of a noodle bar. Give y for the roof or arm it stands on.", size = { 11, 11, 9 }, folder = "Lights", pass = true, options = { look = "look of the bowl (accent)", light = "false: no lamp" },
+	make = function(given: any, o: any)
+		local look = o.look or "accent"
+		given:box(3, 1, 3, 0, 0, 0, "dark", { name = "Foot" })
+		local pen = given:at(0, 0.8, 0.4, 0, 32) -- it leans to the street, so that one looks into it from below
+		pen:pole(0.8, 3.4, 0, 0, 0, look .. "-", { name = "Bowl" })
+		Solid.lathe(pen, { { 2, 0.7 }, { 3.7, 2.3 }, { 4.5, 4.6 } }, 10, look, 0.4)
+		pen:pole(0.5, 9.3, 0, 4.4, 0, "cloth2", { name = "Bowl" })
+		pen:pole(0.34, 8.4, 0, 4.72, 0, "#C9803C", { name = "Soup" })
+		for i = 0, 6 do -- noodles in loops
+			local a = i * 0.9
+			pen:egg(3.3, 0.9, 1, math.cos(a) * 1.7, 5.15 + (i % 3) * 0.16, math.sin(a) * 1.7, "#F0CD84", { ry = i * 50, pass = true, name = "Noodle" })
+		end
+		pen:egg(2.3, 1.3, 1.9, -1.6, 5.5, 1.6, "white", { pass = true, name = "Egg", rz = 14 })
+		pen:egg(1.1, 0.7, 1, -1.5, 6, 1.8, "gold", { pass = true, name = "Egg" })
+		pen:bar(2.4, 2.9, 0.25, 2.4, 6.2, -1.4, "#4C6B4E", { rx = -12, rz = -10, pass = true, name = "Leaf" })
+		for i = 0, 1 do
+			pen:tube({ -1 + i * 0.9, 5, -1 }, { 5.2 + i * 0.7, 10.4 - i * 0.5, -2.6 }, 0.42, "gold", { pass = true, name = "Chopstick" })
+		end
+		if o.light ~= false then
+			local lamp = pen:box(1.4, 0.4, 0.6, 0, 0.6, 5.2, "dark", PASS)
+			pen:light(lamp, "Point", { color = "FFC07A", brightness = 2.4, range = 14 })
+		end
+	end,
+}
+
+City.scooter = {
+	say = "A small scooter on its stand, with a box on the back.", size = { 2.4, 4.6, 6.6 }, folder = "Props", lazy = 14, options = { look = "colour (accent2)", box = "false: no box on the back" },
+	make = function(pen: any, o: any)
+		local look = o.look or "accent2"
+		local p = pen:at(0, 0, 0, 0, 0, -7)
+		for _, z in { -2, 2.2 } do
+			p:roll(0.62, 1.9, 0, 0.95, z, "dark", { name = "Wheel" })
+			p:roll(0.7, 1, 0, 0.95, z, "metal", { pass = true, name = "Wheel" })
+		end
+		p:bar(1.1, 0.5, 2.2, 0, 1.1, 0.4, look)
+		p:bar(1.5, 1.7, 2.6, 0, 2, -1.7, look, { rx = -6 })
+		p:bar(1.6, 2.5, 0.5, 0, 2.2, 1.5, look, { rx = 20 })
+		p:bar(1.2, 0.4, 2.5, 0, 3, -1.5, "dark", { name = "Seat" })
+		p:bar(0.9, 0.35, 1.7, 0, 2, 2.3, look, { rx = -8, name = "Fender" })
+		p:tube({ 0, 1.2, 2.2 }, { 0, 4.1, 1.2 }, 0.3, "metal", PASS)
+		p:roll(2.4, 0.26, 0, 4.1, 1.2, "dark", { pass = true, name = "Handle" })
+		p:bar(0.8, 0.6, 0.5, 0, 3.6, 1.62, look .. "+")
+		p:bar(0.5, 0.36, 0.2, 0, 3.6, 1.9, "flame", { pass = true, name = "Lamp" })
+		p:bar(0.6, 0.24, 0.2, 0, 2.6, -3.04, "danger", { pass = true, name = "Lamp" })
+		if o.box ~= false then
+			p:box(1.8, 1.7, 1.7, 0, 3.1, -3, "cloth2")
+			p:box(1.96, 0.3, 1.86, 0, 4.72, -3, "accent")
+		end
+		pen:beam({ 0.3, 1.2, 0 }, { 0.9, 0, -0.2 }, 0.16, 0.16, "metal", PASS)
+	end,
+}
+
+City["cable-pole"] = {
+	say = "A street pole with cross arms, a grey box and a lamp; hang cables on it at 22 studs.", size = { 6, 28, 6 }, folder = "Lights", stem = 1, lazy = 6, options = { light = "false: the lamp is off", arm = "how far the lamp reaches out (5)" },
+	make = function(pen: any, o: any)
+		pen:pole(28, 1.1, 0, 0, 0, "metal-")
+		pen:pole(2.4, 1.7, 0, 0, 0, "base")
+		for i, y in { 21.4, 24.6 } do
+			pen:box(6 - i * 0.8, 0.4, 0.4, 0, y, 0.6, "dark", PASS)
+			for _, x in { -2.2, -0.9, 0.9, 2.2 } do
+				pen:pole(0.7, 0.36, x, y + 0.4, 0.6, "metal", PASS)
+			end
+		end
+		pen:pole(3.4, 1.9, 1.1, 16.4, -0.6, "metal", { name = "Box" })
+		local reach = o.arm or 5
+		pen:beam({ 0, 13, 0 }, { 0, 14, reach }, 0.35, 0.35, "metal-", PASS)
+		pen:box(1.5, 0.4, 2.2, 0, 13.7, reach, "dark", PASS)
+		local lamp = pen:box(1.1, 0.16, 1.7, 0, 13.56, reach, "flame", { name = "Light", pass = true })
+		if o.light ~= false then
+			pen:light(lamp, "Spot", { color = "FFC98A", brightness = 2.2, range = 26, angle = 110 })
+		end
+		pen:box(1.5, 2.2, 0.1, 0, 4.4, 0.6, "cloth2", { pass = true, name = "Poster", rz = 2 })
+	end,
+}
+
 City.billboard = {
 	say = "A large board on two legs with words, lit from below.", size = { 24, 26, 6 }, folder = "Props", lazy = 6, options = { text = "the words", w = "width (22)", h = "height (10)", high = "underside (13)", look = "colour of the board (accent)" },
 	make = function(pen: any, o: any, w: any)
@@ -415,6 +517,7 @@ City.vending = {
 			end
 		end
 		pen:box(3.4, 0.9, 0.3, 0, 0.8, 1.4, "dark")
+		pen:shine(3, 8, "window+")
 		local head = pen:box(3.8, 0.9, 0.2, 0, 7.1 - 0.3, 1.36, "white", { name = "Head" })
 		pen:text(head, "Back", o.text or "COLD", { color = "20304A", pixels = 30 })
 		if o.light ~= false then
@@ -550,7 +653,7 @@ City.crosswalk = {
 		local w, d = o.w or 26, o.d or 9
 		local n = math.floor(w / 4)
 		for i = 0, n - 1 do
-			pen:box(2.1, 0.07, d, -w / 2 + (i + 0.5) * w / n, 0.1, 0, "line", { pass = true })
+			pen:box(2.1, 0.07, d, -w / 2 + (i + 0.5) * w / n, 0.12, 0, "line", { pass = true })
 		end
 	end,
 }
@@ -560,7 +663,7 @@ City.puddle = {
 	make = function(pen: any, o: any)
 		local s, random = o.s or 8, pen.random
 		for i = 1, 3 do
-			pen:pole(0.02 + i * 0.012, s * random:number(0.45, 0.8), random:number(-s * 0.25, s * 0.25), 0.1, random:number(-s * 0.2, s * 0.2), "dark", { Reflectance = 0.45, Transparency = 0.25, pass = true, name = "Puddle", Material = pen:look("glass").Material })
+			pen:pole((0.01 + i * 0.011) / pen.k, s * random:number(0.45, 0.8), random:number(-s * 0.25, s * 0.25), 0.1 / pen.k, random:number(-s * 0.2, s * 0.2), "dark", { Reflectance = 0.45, Transparency = 0.25, pass = true, name = "Puddle", Material = pen:look("glass").Material })
 		end
 	end,
 }

@@ -79,6 +79,13 @@ function Pen.at(self: Pen, x: number, y: number, z: number, ry: number?, rx: num
 	return setmetatable({ model = self.model, frame = frame, style = self.style, random = self.random, k = k, looks = self.looks, worn = self.worn, tally = self.tally }, Pen)
 end
 
+-- The same place as another pen, but level and turned like this one: for a lantern in a bent hand.
+function Pen.upright(self: Pen, other: Pen): Pen
+	local pen = self:at(0, 0, 0)
+	pen.frame = self.frame - self.frame.Position + other.frame.Position
+	return pen
+end
+
 -- A pen that writes into its own model inside this one (a door, a wheel: things a script wants to find or move).
 function Pen.group(self: Pen, name: string, x: number?, y: number?, z: number?, ry: number?, rx: number?, rz: number?): Pen
 	local pen = self:at(x or 0, y or 0, z or 0, ry, rx, rz)
@@ -247,6 +254,12 @@ local function turned(cf: any, extra: Extra?): any
 	return cf
 end
 
+-- A part of any class with its middle at a frame of the world, size already in studs of the world: for shapes that are reckoned
+-- from points (base/solid.luau).
+function Pen.place(self: Pen, class: string, w: number, h: number, d: number, cf: any, look: Look, extra: Extra?): any
+	return finish(self, Instance.new(class), look, w, h, d, cf, extra and extra.name, extra)
+end
+
 -- y is the MIDDLE of the box
 function Pen.bar(self: Pen, w: number, h: number, d: number, x: number, y: number, z: number, look: Look, extra: Extra?): any
 	local k = self.k
@@ -266,21 +279,25 @@ function Pen.mesh(self: Pen, one: any, size: { number }): any
 end
 
 -- A worn shape in the plain colour of a look: clump (leaves), skirt (fir), trunk, root, log (along z), stone, plank, cloud (along x),
--- beam (along z), rock, cliff, mountain, mound, slab, tuft. y is the MIDDLE. These are meshes that Roblox gives away, named by their
+-- beam (along z), rock, cliff, mountain, mound, slab, tuft, hewn (a block, upright), flag (a paving stone), fir, far-fir, leaf-tree,
+-- dry-wall (along x), reed, tub, jar, round-table, stool, swell. y is the MIDDLE. These are meshes that Roblox gives away, named by their
 -- number (data/meshes.json, forms). In a world made with finish = false plain parts of the same size stand there.
 function Pen.form(self: Pen, kind: string, w: number, h: number, d: number, x: number, y: number, z: number, look: Look, extra: Extra?): any
 	if self.style.forms == false then
-		if kind == "skirt" or kind == "mountain" then
+		if kind == "skirt" or kind == "mountain" or kind == "fir" or kind == "far-fir" then
 			return self:pyramid(w, h, d, x, y - h / 2, z, look, extra)
-		elseif kind == "trunk" or kind == "root" then
+		elseif kind == "trunk" or kind == "root" or kind == "tub" or kind == "stool" then
 			return self:pole(h, (w + d) / 2, x, y - h / 2, z, look, extra)
-		elseif kind == "mound" or kind == "cloud" then
+		elseif kind == "round-table" then
+			self:box(w, h * 0.14, d, x, y + h * 0.36, z, look, extra)
+			return self:pole(h * 0.86, w * 0.2, x, y - h / 2, z, look, extra)
+		elseif kind == "mound" or kind == "cloud" or kind == "swell" or kind == "leaf-tree" or kind == "jar" then
 			return self:egg(w, h, d, x, y, z, look, extra)
 		end
 		return self:bar(w, h, d, x, y, z, look, extra)
 	end
 	local k = self.k
-	local mesh, first = Mesh.form(kind, self.random)
+	local mesh, first = Mesh.form(kind, self.random, extra and extra.shape)
 	return finish(self, Mesh.part(mesh, first), look, w * k, h * k, d * k, turned(self.frame * CFrame.new(x * k, y * k, z * k), extra), extra and extra.name, extra)
 end
 
@@ -355,6 +372,13 @@ local function between(self: Pen, a: { number }, b: { number }): (any, number)
 	-- x looks from a to b
 	cf = cf * CFrame.Angles(0, math.atan2(-dz, dx), 0) * CFrame.Angles(0, 0, math.atan2(dy, flat))
 	return cf, long
+end
+
+-- A tiny round thing (a crumb, a nail, a glint) as a cube on its corner: a real ball costs thirty times as much. y is the middle.
+function Pen.dot(self: Pen, thick: number, x: number, y: number, z: number, look: Look, extra: Extra?): any
+	local own: any = if extra then table.clone(extra) else {}
+	own.rx, own.rz = 45, 35
+	return self:bar(thick * 0.84, thick * 0.84, thick * 0.84, x, y, z, look, own)
 end
 
 -- A square bar from point a to point b, `high` and `deep` thick.
@@ -467,6 +491,14 @@ function Pen.light(self: Pen, part: any, kind: string, o: { [string]: any }): an
 	light.Shadows = o.shadows == true
 	light.Parent = part
 	return light
+end
+
+-- What wet ground shows of this place (base/wet.luau): a streak w studs wide that runs `reach` studs to +z of the pen.
+-- extra: both = true (to both sides, for things that hang over the street), clear (transparency of one layer, 0.8)
+function Pen.shine(self: Pen, w: number, reach: number, look: Look, extra: Extra?)
+	local list = self.tally.shine or {}
+	self.tally.shine = list
+	table.insert(list, { frame = self.frame, w = w * self.k, reach = reach * self.k, look = look, both = extra and extra.both, clear = extra and extra.clear })
 end
 
 -- Any other object: pen:make("Smoke", { Opacity = 0.1 }, chimney)

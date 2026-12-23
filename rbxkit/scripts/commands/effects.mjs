@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { availableParallelism, cpus } from "node:os";
 import { join, relative } from "node:path";
 import { Worker } from "node:worker_threads";
 import { openPath } from "../lib/cloud/open.mjs";
+import { processors } from "../lib/core/system.mjs";
 import { nearest, plural } from "../lib/core/words.mjs";
 import { drawCalls } from "../lib/fx/scene.mjs";
 import { ready } from "../lib/fx/list.mjs";
@@ -11,7 +11,7 @@ const GROUPS = { fight: "Fights and magic", reward: "Rewards and rounds", move: 
 
 // Checks many effects on all cores; the order of the answers is the order of the table.
 export function checkAll(kit, ids, pictures = true) {
-  const list = [...ids], found = new Map(), crew = Math.max(1, Math.min(6, Math.floor((availableParallelism?.() ?? cpus().length) / 2), list.length));
+  const list = [...ids], found = new Map(), crew = Math.max(1, Math.min(6, Math.floor((processors()) / 2), list.length));
   return new Promise((done, broken) => {
     let open = crew;
     for (let i = 0; i < crew; i++) {

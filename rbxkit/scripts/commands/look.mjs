@@ -120,8 +120,11 @@ function general(scene, plan, maker, views, told) {
   const out = [], add = (name, say, todo) => out.push({ name, state: "look", say, do: todo });
   if (!plan.start().sure) add("no-spawn", "There is no spawn: players will drop into the middle of the world.", "w:spawn{ x = 0, z = 100, face = { 0, 0 } } in world/make.luau.");
   if (!plan.marks().length && views.length > 1) add("no-views", "The world has no View marks, so there are only the first view and the map.", 'Add three to six: w:eyes(1, "What a new player sees first", x, z, { goalX, goalZ }) or w:view(...).');
-  if (maker.unknown) add("unknown-meshes", `${maker.unknown} part${maker.unknown === 1 ? " is a mesh" : "s are meshes"} without a file of ${maker.unknown === 1 ? "its" : "their"} shape here; the pictures show a box in ${maker.unknown === 1 ? "its" : "their"} place.`, "In Studio they look as they should. Shapes from files lie in gen/meshes, see references/looking.md.");
-  void told; void scene;
+  const shapes = scene.shapes ?? {};
+  if (maker.unknown && !shapes.offline && !shapes.closed) add("unknown-meshes", `${maker.unknown} part${maker.unknown === 1 ? " is a mesh" : "s are meshes"} without a file of ${maker.unknown === 1 ? "its" : "their"} shape here; the pictures show a box in ${maker.unknown === 1 ? "its" : "their"} place.`, "In Studio they look as they should. Shapes of your own files lie in gen/meshes, see references/free-assets.md.");
+  if (shapes.offline) add("shapes-not-loaded", "The shapes of the trees, stones and people could not be loaded from Roblox: the pictures show boxes in their place.", "Look again with a connection to the internet; what has come once is kept in ~/.rbxkit/shapes.");
+  else if (shapes.closed) add("shapes-closed", `${shapes.closed} shape${shapes.closed === 1 ? "" : "s"} of this place answer${shapes.closed === 1 ? "s" : ""} only to an account of Roblox: the pictures show a box in ${shapes.closed === 1 ? "its" : "their"} place.`, "Look at them in Studio, or take a mesh that everybody may use: references/free-assets.md.");
+  void told;
   return out;
 }
 

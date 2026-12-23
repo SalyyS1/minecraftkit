@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { hash } from "../core/files.mjs";
+import { realPath } from "../core/paths.mjs";
 import { know } from "./luau/know.mjs";
 import { SyntaxFault } from "./luau/parse.mjs";
 
@@ -29,8 +30,12 @@ export function inProject(root, path) {
     if (/^\/[a-z]:/i.test(file)) file = file.slice(1);
   }
   file = plain(file);
-  const base = plain(root) + (/[\\/]$/.test(root) ? "" : "/"), same = windows ? (text) => text.toLowerCase() : (text) => text;
-  if (same(file).startsWith(same(base))) return file.slice(base.length);
+  const same = windows ? (text) => text.toLowerCase() : (text) => text;
+  // The folder of a project can have two names: /var is /private/var on macOS, NGUYEN~1 is Nguyễn An on Windows. A program answers with either.
+  for (const name of [() => root, () => realPath(root) ?? root]) {
+    const base = plain(name()).replace(/\/?$/, "/");
+    if (same(file).startsWith(same(base))) return file.slice(base.length);
+  }
   return file.startsWith("./") ? file.slice(2) : file;
 }
 

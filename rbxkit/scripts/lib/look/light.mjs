@@ -38,7 +38,7 @@ export function lightOf(L = {}) {
   const color = a ? lin3(a.color) : [1, 1, 1], decay = a ? lin3(a.decay) : [1, 1, 1];
   const night = 1 - day, air = AIR.map((v, c) => v * day + NIGHT_LOW[c] * night);
   // how strongly haze covers the sky: divided by the height above the horizon
-  const byDay = haze > 0 ? 0.026 * Math.exp(0.7 * (haze - 1) + 0.4 * (haze - 1) ** 2 * (haze > 1 ? 1 : -1)) * smooth(0, 0.6, haze) : 0;
+  const byDay = haze > 0 ? 0.026 * Math.exp(0.7 * (haze - 1) + 0.4 * (haze - 1) ** 2 * (haze > 1 ? 1 : -1)) * smooth(0, 0.6, haze) * (1 + 3.6 * smooth(1.8, 2.35, haze)) : 0; // from about 2 on it climbs up the whole sky
   const byNight = haze > 0 ? 0.57 * Math.log(1 + Math.exp(3.6 * (haze - 1.85))) * smooth(0, 0.6, haze) : 0, band = byDay * day + byNight * night; // the dark sky is covered far sooner
   const light = {
     time, day, night, dusk: clamp(dusk), sunDir, dir, bySun, sun, back: low.map((v) => v * 0.12 * power * (bySun ? day : 0.2)),
@@ -86,11 +86,17 @@ export function skyAt(light, x, y, z, out) {
   out[0] = r; out[1] = g; out[2] = l;
   return out;
 }
-// Colour of the hazy air in a direction; with Glare it is brighter towards the sun and turns to Decay on the other side.
-const tint = [0, 0, 0];
+// Colour of the hazy air in a direction. Without Glare it is dust in the tone of Color. With Glare the air itself shines: half in the
+// tone of Color towards the sun, wholly in the tone of Decay on the other side, and only channels stronger than about 0.64 take part,
+// so a pale orange Decay gives an orange sky. (Fitted to eight test skies of another renderer, four directions each.)
+const tint = [0, 0, 0], GREY = [0.184, 0.242, 0.347], FULL = 0.82;
+const shining = (v) => clamp((Math.max(0, v) ** (1 / 2.2) - 0.64) / 0.36) ** 1.15;
 export function hazeColor(light, toSun) {
-  const g = Math.min(1, light.glare * 1.6), away = g * (0.5 - 0.5 * toSun), near = light.glare * Math.max(0, toSun) ** 3 * light.day;
-  for (let c = 0; c < 3; c++) tint[c] = light.dust[c] * mix(light.color[c], light.decay[c], away) + near * (0.3 + c * 0.1) * light.color[c];
+  const g = Math.min(1.1, 1.227 * (1 - Math.exp(-2.25 * light.glare))) * light.day, near = 0.72 * Math.sqrt(clamp((toSun + 0.35) / 1.3));
+  for (let c = 0; c < 3; c++) {
+    const dust = mix(light.dust[c], GREY[c], Math.min(1, g)) * light.color[c];
+    tint[c] = dust + g * mix(shining(light.decay[c]), shining(light.color[c]), near) * Math.max(0, FULL - dust);
+  }
   return tint;
 }
 

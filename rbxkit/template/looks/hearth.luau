@@ -5,10 +5,10 @@ return {
 	place = "village",
 	with = {},
 	-- the board with the name of the game
-	sign = { x = 15, z = 98, face = { 6, 122 } },
+	sign = { x = -8, z = 73, face = { -31, 96 } },
 	-- where the ten coins lie, first those on the way to the landmark. Each moves to the next free spot by itself.
 	coins = {
-		{ 2, 94 }, { 8, 62 }, { 28, 18 }, { -33, 0 }, { -5, -48 }, { -26, -72 },
-		{ 60, -28 }, { 66, -84 }, { -78, -14 }, { 24, 68 },
+		{ -27, 80 }, { -16, 62 }, { -9, 42 }, { -3, 22 }, { -14, 2 }, { 12, -14 },
+		{ 5, -40 }, { 10, -66 }, { 18, -96 }, { 28, -124 },
 	},
 }

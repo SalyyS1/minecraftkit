@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { parse } from "../lib/check/luau/parse.mjs";
 import { hash, readJson, writeJson, writeWhole } from "../lib/core/files.mjs";
+import { inside } from "../lib/core/paths.mjs";
 import { listed, plain, plural } from "../lib/core/words.mjs";
 
 const LIST = "list.json", KINDS = /\.rbx[lm]x?$/i;
@@ -47,7 +48,7 @@ function compare(ctx, folder) {
   const changed = [], gone = [];
   for (const one of list.scripts) {
     const at = resolve(folder, one.file);
-    if (relative(folder, at).startsWith("..")) ctx.fail("list.json names a file outside of its folder.", "Take the scripts out again.");
+    if (!inside(at, folder)) ctx.fail("list.json names a file outside of its folder.", "Take the scripts out again.");
     if (!existsSync(at)) { gone.push(one); continue; }
     const source = readFileSync(at, "utf8").replace(/^\uFEFF/, "");
     if (hash(source) === one.sum) continue;

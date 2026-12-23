@@ -2,15 +2,16 @@
 // taking everything away again. The home folder is a pretended one with a blank and Vietnamese letters in its path; on macOS it
 // lies behind a link of the system, as everything for temporary files does there.
 //   node npm/work/try-package.mjs rbxkit-1.0.0.tgz            without internet
-//   node npm/work/try-package.mjs rbxkit-1.0.0.tgz --tools    also loads the outside tools, then makes and checks the game
+//   node npm/work/try-package.mjs rbxkit-1.0.0.tgz --tools    also loads the outside tools, then makes and checks the game and looks at it
+//   node npm/work/try-package.mjs rbxkit-1.0.0.tgz --engine   also loads the test engine and its sisters (GPL, about 80 MB), then plays the game
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, parse, resolve } from "node:path";
 import { unpack } from "../../scripts/lib/core/unpack.mjs";
 import { KIT, findNpm, run } from "./npm.mjs";
 
-const [file, ...more] = process.argv.slice(2), tools = more.includes("--tools");
-if (!file || !existsSync(file)) { console.error("Which archive? node npm/work/try-package.mjs rbxkit-1.0.0.tgz [--tools]"); process.exit(2); }
+const [file, ...more] = process.argv.slice(2), engine = more.includes("--engine"), tools = engine || more.includes("--tools");
+if (!file || !existsSync(file)) { console.error("Which archive? node npm/work/try-package.mjs rbxkit-1.0.0.tgz [--tools | --engine]"); process.exit(2); }
 const archive = resolve(file), version = JSON.parse(readFileSync(join(KIT, "kit.json"), "utf8")).version;
 const base = mkdtempSync(join(tmpdir(), "rbxkit của Bé Ơi "));
 const REAL = [".rbxkit", ".claude/skills/rbxkit", ".agents/skills/rbxkit"].map((path) => [path, existsSync(join(homedir(), path))]); // of whoever runs this
@@ -50,6 +51,12 @@ const complete = (home) => [
   ["the short skills lie inside of the main one too", () => !existsSync(join(home, ".claude/skills/rbxkit/skills"))],
 ];
 
+// What remains after "uninstall", besides the games, the loaded programs and what the driver of the graphics card keeps for itself.
+const leftover = (one, before) => {
+  const rest = () => all(one.home).filter((path) => !/^(Documents\/(cho-noi|floating-market)|\.rbxkit|\.cache\/mesa_shader_cache\w*|AppData\/Local\/D3DSCache)\//.test(path) && !before.includes(path));
+  return [["something of the person is gone", () => before.every((path) => existsSync(join(one.home, path)))], ["something stays behind", () => { const list = rest(); if (list.length > 0) console.log(`      stays behind: ${list.slice(0, 8).join(", ")}`); return list.length === 0; }]];
+};
+
 try {
   // 1. An empty computer.
   const an = person("Nguyễn An"), before = all(an.home), game = join(an.home, "Documents", "cho-noi");
@@ -63,9 +70,17 @@ try {
     await step("another game", an.rbx(["new", "Floating Market"]), ["the game is not there", () => existsSync(join(market, "rbxkit.json"))]);
     await step("the tools are loaded", an.rbx(["doctor", "--fix"]), ["they do not lie in the pretended home", () => readdirSync(join(an.home, ".rbxkit/tools")).length > 3]);
     await step("the game is made", an.rbx(["make"], market), ["there is no place file", () => statSync(join(market, "out/floating-market.rbxl")).size > 5000]);
-    await step("the game is checked", an.rbx(["check"], market));
+    await step("the game is checked", an.rbx(["check"], market), ["a check did not run", ({ text }) => !/ skipped /.test(text)]);
+    const picture = (path) => () => statSync(join(market, path)).size > 20_000;
+    await step("pictures of the world", an.rbx(["look"], market), ["there is no sheet of pictures", picture("out/look/sheet.jpg")]);
+    if (engine) await step("the test engine is loaded", an.rbx(["doctor", "--fix", "--with", "r-engine,r-object,r-interface"]));
+    await step("the screens are measured", an.rbx(["screens"], market), ...(engine ? [["no picture was drawn", ({ text }) => !/No pictures/.test(text)]] : []));
+    // Exit code 1 is a verdict about the game, and other tests give that one. Here somebody has to walk and to get something.
+    const verdict = (end) => (end.code === 1 ? { ...end, code: 0 } : end);
+    if (engine) await step("a newcomer plays the game", an.rbx(["play", "--only", "start,newcomer"], market).then(verdict), ["nobody got a reward", ({ text }) => /After \d+ seconds the first reward/.test(text)], ["there is no page", () => existsSync(join(market, "out/play/index.html"))]);
+    else await step("the game is played without the test engine", an.rbx(["play"], market).then(verdict), ["it does not say what was left out", ({ text }) => /doctor --fix --with r-engine/.test(text)]);
   }
-  await step("taken away again", an.npx("uninstall"), ["something stays behind", () => all(an.home).filter((path) => !/^(Documents\/(cho-noi|floating-market)|\.rbxkit)\//.test(path)).join() === before.join()], ["the game is gone", () => existsSync(join(game, "rbxkit.json"))]);
+  await step("taken away again", an.npx("uninstall"), ...leftover(an, before), ["the game is gone", () => existsSync(join(game, "rbxkit.json"))]);
 
   // 2. A computer with an older kit, in which the person changed one file and added another.
   const be = person("Bé Ơi"), old = join(base, "older"), kit = join(be.home, ".claude/skills/rbxkit");

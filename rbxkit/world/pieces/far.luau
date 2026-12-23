@@ -9,6 +9,7 @@
 
 local roblox: any = require("@lune/roblox")
 local Plants: any = require("./plants")
+local Shape = require("../base/shape")
 local Enum = roblox.Enum :: any
 
 local Far: { [string]: any } = {}
@@ -198,6 +199,86 @@ Far["far-woods"] = {
 					q:form("skirt", h * one[1], h * one[2], h * one[1], 0, y + h * one[3], 0, look .. (if i == 1 then "~-" else "~"), quiet({ ry = random:number(0, 360), name = "Far tree" }))
 				end
 			end)
+		end
+	end,
+}
+
+Far.forest = {
+	say = "A wood that closes a place: leaf trees at its edge, firs behind them in groups of one height, a clearing here and there. One mesh a tree.", size = { 500, 45, 500 }, folder = "Ground", air = true,
+	options = options({ deep = "how far the wood goes back (120)", gap_near = "studs between two trees at the edge (12)", free = "true or false: keep pieces, ways and wanted views open (true)", leaf = "share of leaf trees at the edge (0.55)" }),
+	make = function(pen: any, o: any, w: any)
+		stay(pen)
+		local random = pen.random
+		local r, deep = o.r or 128, o.deep or 120
+		local cx, _, cz = pen:point(0, 0, 0)
+		local foot = select(2, pen:point(0, 0, 0))
+		local grid: { [number]: { { number } } } = {}
+		local function crowded(x: number, z: number, room: number): boolean
+			local gx, gz = math.floor(x / 24), math.floor(z / 24)
+			for i = gx - 1, gx + 1 do
+				for k = gz - 1, gz + 1 do
+					for _, p in grid[i * 4096 + k] or {} do
+						if (p[1] - x) ^ 2 + (p[2] - z) ^ 2 < room * room then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end
+		local tries = math.floor((r + deep) ^ 2 * 0.16)
+		for _ = 1, tries do
+			local a = random:number(0, 2 * math.pi)
+			local far = math.sqrt(random:number((r - 10) ^ 2, (r + deep) ^ 2))
+			local x, z = math.sin(a) * far, math.cos(a) * far
+			local turn = math.deg(a)
+			local back = (far - r) / deep -- 0 at the edge, 1 at the end
+			if o.gap and math.abs((turn - o.gap[1] + 540) % 360 - 180) < o.gap[2] / 2 then
+				continue
+			end
+			-- the edge is no circle, and there are clearings
+			if far < r + 14 * Shape.noise(cx + x, cz + z, 40, 9) or (back > 0.15 and Shape.noise(cx + x, cz + z, 34, 14) > 0.3) then
+				continue
+			end
+			if crowded(x, z, (o.gap_near or 12) + math.max(0, back) * 6) then
+				continue
+			end
+			if o.free ~= false and w ~= nil and back < 0.7 and not w:free(cx + x, cz + z, 5, true) then
+				continue
+			end
+			if w ~= nil and w.ways ~= nil and back < 0.7 then
+				local onWay = false
+				for _, way in w.ways do
+					onWay = onWay or (way.way:distance(cx + x, cz + z)) < way.width / 2 + 5
+				end
+				if onWay then
+					continue
+				end
+			end
+			local ground: number? = if w ~= nil then w:height(cx + x, cz + z) else 0
+			if not ground then
+				continue
+			end
+			local at = math.floor(x / 24) * 4096 + math.floor(z / 24)
+			grid[at] = grid[at] or {}
+			table.insert(grid[at], { x, z })
+			-- neighbours have about the same height and tone, so that the wood falls into groups
+			local patch = Shape.noise(cx + x, cz + z, 46, 23)
+			local size = (1.12 + patch * 0.9 + math.max(0, back) * 0.2) * random:number(0.86, 1.14)
+			local p = pen:at(x, ground - foot, z, random:number(0, 360), random:number(-2, 2), random:number(-2, 2))
+			local tone = if patch > 0.12 then "+" elseif patch < -0.12 then "-" else ""
+			if random:number() < (o.leaf or 0.55) - back * 2.2 + Shape.noise(cx + x, cz + z, 30, 5) * 1.4 then
+				local h = 22 * size
+				p:form("leaf-tree", h * random:number(0.66, 0.82), h, h * random:number(0.6, 0.74), 0, h / 2 - 1, 0, (if random:chance(0.3) then "leaf2~" else "leaf~") .. tone, quiet({ name = "Tree", CastShadow = back < 0.25 }))
+				if back < 0.12 then -- the first ones show a trunk
+					p:tube({ 0, -1, 0 }, { 0, h * 0.4, 0 }, 2.6, "trunk", quiet({ name = "Trunk" }))
+				end
+			else
+				local h = 33 * size
+				local wide = h * random:number(0.4, 0.5)
+				local near = back < 0.3
+				p:form(if near then "fir" else "far-fir", wide, h, wide * 0.96, 0, h * 0.46 - 1, 0, "fir~" .. tone, quiet({ name = "Tree", CastShadow = back < 0.4 }))
+			end
 		end
 	end,
 }

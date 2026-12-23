@@ -3,8 +3,10 @@
 //   names   lute lint with the rules of Roblox (data/api/lints); where Lute has no version, selene (data/api/selene)
 // Each gives { findings } or { skipped: "why" }. A program that is missing or falls over is never counted as "ok".
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { writeWhole } from "../core/files.mjs";
+import { ascii, inside, plainFolder, plainWay } from "../core/paths.mjs";
 import { finding } from "./rules.mjs";
 import { inProject } from "./project.mjs";
 
@@ -13,7 +15,7 @@ const kitFile = (file) => /(^|\/)(Libraries|Vendor|Dependencies|Packages|_Index)
 // Luau's own small hints that are worth a word; unused names are not a mistake a player sees
 const HINTS = { TableLiteral: "double-key", MisleadingAndOr: "always-same", ForRange: "lint", UninitializedLocal: "lint", DuplicateCondition: "lint", DuplicateFunction: "lint", FormatString: "lint", TableOperations: "lint", ComparisonPrecedence: "lint", UnreachableCode: "lint", IntegerParsing: "lint", CommentDirective: "lint" };
 
-function plainType(message, api, root) {
+function plainType(message, api, named) {
   let m;
   if ((m = /^Key '(.+?)' not found in (?:external type|class) '(?:Enum\.(\w+)|(\w+))'/.exec(message))) {
     const near = m[2] ? api.near(m[1], Object.keys(api.enums[m[2]] ?? {})) : api.has(m[3]) ? api.near(m[1], [...new Set(api.chain(m[3]).flatMap((cls) => [...api.own(cls).keys()]))]) : null;
@@ -26,33 +28,44 @@ function plainType(message, api, root) {
   if ((m = /^Expected this to be '(.+?)', but got '(.+?)'/s.exec(message))) return { say: `A ${m[1].replace(/\s+/g, " ").slice(0, 60)} is needed here, but this is a ${m[2].replace(/\s+/g, " ").slice(0, 60)}.` };
   if ((m = /^Argument count mismatch\. (.+)/s.exec(message))) return { say: `Wrong number of values: ${m[1][0].toLowerCase()}${m[1].slice(1).replace(/\s+/g, " ")}.`.replace(/\.\.$/, "."), do: "A method is called with a colon: thing:Destroy()." };
   if ((m = /^Property (\w+) of type '(.+?)' is read-only/.exec(message))) return { rule: "engine-name", say: `${m[2]} has no "${m[1]}" that can be written.` };
-  if ((m = /^Unknown require: (.+)/.exec(message))) return { say: `There is no module ${inProject(root, m[1]).replace(/\.luau?$/, "")}.`, do: "Correct the path in require, or bring the module in; when it belongs to the kit: rbx parts." };
+  if ((m = /^Unknown require: (.+)/.exec(message))) return { say: `There is no module ${named(m[1]).replace(/\.luau?$/, "")}.`, do: "Correct the path in require, or bring the module in; when it belongs to the kit: rbx parts." };
   return { say: message.replace(/\s+/g, " ").slice(0, 220).replace(/\.?$/, ".") };
 }
 
 // Modules of the kit that nobody has changed were tested by its makers: a third of the time is saved without them.
 // Very many names do not fit into one command of Windows; then the whole folder is given and the answer is sifted.
 const own = (unit) => !unit.tool && !unit.foreign && unit.original !== "same";
-function wanted(units, folders) {
+// front: letters that come before each name.
+function wanted(units, folders, front = 0) {
   if (!units.length) return folders;
   const files = units.filter((unit) => own(unit) && /\.luau?$/.test(unit.file)).map((unit) => unit.file);
-  return files.join(" ").length < 20_000 ? files : folders;
+  return files.reduce((sum, file) => sum + file.length + front + 3, 0) < 24_000 ? files : folders;
+}
+
+// The source map of Rojo names files from the project folder on. luau-lsp works elsewhere, so it gets a copy with whole ways.
+function wholeMap(root, map) {
+  const go = (node) => ({ ...node, ...(node.filePaths ? { filePaths: node.filePaths.map((file) => resolve(root, file)) } : {}), ...(node.children ? { children: node.children.map(go) } : {}) });
+  const file = join(root, "out", "check", "sourcemap-whole.json");
+  writeWhole(file, JSON.stringify(go(JSON.parse(readFileSync(map, "utf8")))));
+  return file;
 }
 
 export async function types({ root, folders, run, program, kitRoot, map, api, units = [] }) {
   const definitions = join(kitRoot, "data", "api", "roblox.d.luau");
   if (!program) return { skipped: "luau-lsp is not installed" };
   if (!existsSync(definitions)) return { skipped: "the types of Roblox are missing in the kit" };
-  const files = wanted(units, folders);
+  const files = wanted(units, folders, root.length);
   if (!files.length) return { findings: [] };
-  const args = ["analyze", "--platform=roblox", `--definitions=@roblox=${definitions}`, "--formatter=plain", ...(map ? [`--sourcemap=${map}`] : []), "--ignore=**/Libraries/**", "--ignore=**/Vendor/**", "--ignore=**/Packages/**", ...files];
-  const end = await run(program, args, { cwd: root, timeout: 60_000 });
+  // It works from the beginning of the drive and gets whole ways; core/paths.mjs says why. It names files from there on.
+  const front = plainFolder(root), named = (text) => inProject(root, inside(resolve(front, text), root) ? resolve(front, text) : text);
+  const args = ["analyze", "--platform=roblox", `--definitions=@roblox=${definitions}`, "--formatter=plain", ...(map ? [`--sourcemap=${wholeMap(root, map)}`] : []), "--ignore=**/Libraries/**", "--ignore=**/Vendor/**", "--ignore=**/Packages/**", ...files.map((file) => join(root, file))];
+  const end = await run(program, args, { cwd: front, timeout: 60_000 });
   const lines = `${end.out}\n${end.err}`.split(/\r?\n/), found = [], kits = new Set(units.filter((unit) => unit.kit && unit.original === "same").map((unit) => unit.file));
   let last = null;
   for (const line of lines) {
     const m = /^(.+?):(\d+):(\d+)-(\d+): \((?:E|W)\d+\) (\w+): ([\s\S]*)$/.exec(line);
     // with a source map the name is followed by the place in the game: src/A.luau [game/ServerScriptService/A]
-    if (m) found.push((last = { file: inProject(root, m[1].replace(/ \[[^\]]*\]$/, "")), line: Number(m[2]), kind: m[5], message: m[6] }));
+    if (m) found.push((last = { file: named(m[1].replace(/ \[[^\]]*\]$/, "")), line: Number(m[2]), kind: m[5], message: m[6] }));
     else if (last && /^\s+\S/.test(line)) last.message += "\n" + line;
     else if (!/^\[(INFO|WARN)\]/.test(line)) last = null;
   }
@@ -64,7 +77,7 @@ export async function types({ root, folders, run, program, kitRoot, map, api, un
     // a mistake that follows from another one: a module that cannot be read has no types
     if (message.includes("*error-type*") && found.some((other) => other.file !== file && ["SyntaxError", "TypeError"].includes(other.kind) && !other.message.includes("*error-type*"))) continue;
     if (kind === "SyntaxError") out.push(finding("syntax", { file, line, say: `This cannot be read: ${message.replace(/\s+/g, " ").slice(0, 160)}.` }));
-    else if (kind === "TypeError") { const { rule = "type", ...more } = plainType(message, api, root); out.push(finding(rule, { file, line, ...more, check: "types", raw: message.slice(0, 400) })); }
+    else if (kind === "TypeError") { const { rule = "type", ...more } = plainType(message, api, named); out.push(finding(rule, { file, line, ...more, check: "types", raw: message.slice(0, 400) })); }
     else if (kind === "DeprecatedApi") out.push(finding("engine-old", { file, line, say: message.replace(/^(?:Function|Member) '(.+?)' is deprecated,? ?(?:use '(.+?)' instead)?.*$/s, (all, old, now) => `${old} is old${now ? `; ${now} is the new name` : ""}.`), check: "types" }));
     else if (HINTS[kind]) out.push(finding(HINTS[kind], { file, line, say: message.replace(/\s+/g, " ").replace(/\.?$/, "."), check: "types" }));
   }
@@ -94,11 +107,13 @@ export async function ownTests({ root, files, run, lune }) {
 const NAMES = new Set(["unknown_enum", "enum_from_argument", "invalid_class_name", "unknown_member", "unknown_datatype_member"]);
 const WRONG = new Set(["suspicious_udim2_new", "color3_new_out_of_range"]);
 
-export async function names({ root, folders, run, lute, selene, kitRoot, home, api, units = [] }) {
+export async function names({ root, folders, run, lute, selene, kitRoot, home, api, units = [], windows = process.platform === "win32" }) {
   const mine = (file) => !kitFile(file) && !units.some((unit) => unit.file === file && !own(unit)), files = wanted(units, folders);
   if (!files.length && (lute || selene)) return { findings: [] };
   if (lute) {
-    const end = await run(lute, ["lint", "--json", "--no-default-lints", "-r", join(kitRoot, "data", "api", "lints", "rules"), ...files], { cwd: root, timeout: 60_000 });
+    const rules = join(plainWay(join(kitRoot, "data", "api", "lints"), { from: root, shelf: join(root, "out", "check", "lints"), windows }), "rules");
+    const end = await run(lute, ["lint", "--json", "--no-default-lints", "-r", rules, ...(windows && !files.every(ascii) ? folders : files)], { cwd: root, timeout: 60_000 });
+    if (end.late) return { skipped: "lute was not ready after 60 seconds" };
     let answer = null;
     try { answer = JSON.parse(end.out.slice(end.out.indexOf("{"))); } catch { /* said below */ }
     if (end.code === 2 || !answer) return { skipped: `lute stopped: ${(end.err || end.out).trim().split("\n")[0].slice(0, 160) || `code ${end.code}`}` };

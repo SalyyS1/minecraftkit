@@ -187,6 +187,7 @@ Lamps["string-lights"] = {
 				bulb = pen:egg(1.9, 2.2, 1.9, p[1], p[2] - 1.5, p[3], if i % 3 == 0 then "cloth" else look, { pass = true, name = "Lantern" })
 				pen:pole(0.2, 1.1, p[1], p[2] - 0.55, p[3], "dark", { pass = true })
 				pen:pole(0.2, 1, p[1], p[2] - 2.7, p[3], "dark", { pass = true })
+				pen:at(p[1], p[2] - 2, p[3], math.deg(math.atan2(-(b[3] - a[3]), b[1] - a[1]))):shine(1.7, 6, if i % 3 == 0 then "cloth" else look, { both = true, clear = 0.93 })
 			else
 				bulb = pen:ball(0.55, p[1], p[2] - 0.31, p[3], look, { pass = true, name = "Bulb" })
 			end

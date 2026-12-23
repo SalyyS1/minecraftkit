@@ -1,7 +1,7 @@
 // Helpers for the tests of cloud, publish, ship, numbers, find, assets and studio: a small project, the stand-in, commands without a new process.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { env } from "node:process";
 import { fileURLToPath } from "node:url";
 import { loadCommand } from "../scripts/lib/core/commands.mjs";
@@ -41,13 +41,15 @@ export function smallProject(t, more = {}) {
   };
 }
 
-const NAMES = ["RBXKIT_CLOUD_BASE", "ROBLOX_API_KEY", "ROBLOX_API_KEY_FILE", "RBXKIT_CLOUD_STEP", "RBXKIT_CLOUD_PATIENCE", "RBXKIT_HOME", "RBXKIT_NO_WINDOWS"];
+// The programs of this computer lie in the folder of tools, which the pretended home hides: they stay where they are and are named.
+const PROGRAMS = (() => { const { tools } = makeContext({ folder: kit, quiet: true }); return ["lune", "rojo"].map((name) => tools.find(name)).filter(Boolean).map((path) => dirname(path)); })();
+const NAMES = ["RBXKIT_TOOLS", "RBXKIT_CLOUD_BASE", "ROBLOX_API_KEY", "ROBLOX_API_KEY_FILE", "RBXKIT_CLOUD_STEP", "RBXKIT_CLOUD_PATIENCE", "RBXKIT_HOME", "RBXKIT_NO_WINDOWS"];
 
 // Starts the stand-in and points the kit at it. The variables are put back after the test.
 export async function withRoblox(t, project, settings = {}) {
   const roblox = await startStandin(settings), old = NAMES.map((name) => [name, env[name]]);
   for (const name of NAMES) delete env[name];
-  Object.assign(env, { RBXKIT_CLOUD_BASE: roblox.url, ROBLOX_API_KEY: roblox.key, RBXKIT_CLOUD_STEP: "0.01", RBXKIT_HOME: project.home, RBXKIT_NO_WINDOWS: "1" });
+  Object.assign(env, { RBXKIT_TOOLS: PROGRAMS.join(delimiter), RBXKIT_CLOUD_BASE: roblox.url, ROBLOX_API_KEY: roblox.key, RBXKIT_CLOUD_STEP: "0.01", RBXKIT_HOME: project.home, RBXKIT_NO_WINDOWS: "1" });
   t.after(async () => { for (const [name, value] of old) { if (value === undefined) delete env[name]; else env[name] = value; } await roblox.close(); });
   return roblox;
 }

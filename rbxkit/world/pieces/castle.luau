@@ -4,6 +4,7 @@
 -- Line pieces (fence, castle-wall, stone-wall, palisade, block-wall) take points = { {x, z}, {x, z}, ... } or to = { x, z }
 -- and follow the ground. Towers and gates stand alone; let walls end inside of them.
 
+local Shape = require("../base/shape")
 local Shared = require("./shared")
 local Lamps = require("./lamps")
 local People = require("./people")
@@ -151,6 +152,43 @@ Castle["stone-wall"] = {
 				p:box(1.2, 0.4, 1.2, random:number(-1, 1), high * 0.9 + lift, 0, "moss", { pass = true, name = "Moss" })
 			end
 		end)
+	end,
+}
+
+Castle["dry-wall"] = {
+	say = "A wall of piled field stones through points; its top runs in one calm line over the bumps of the ground.", size = { 30, 3.4, 2 }, line = true, folder = "Props",
+	options = { high = "height (3)", look = "look of the stones (curb)" },
+	make = function(pen: any, o: any, w: any)
+		local random = pen.random
+		local points = o.points or { o.from or { o.x or 0, o.z or 0 }, o.to or { (o.x or 0) + 30, o.z or 0 } }
+		local way = Shape.way(points)
+		local high = o.high or 3
+		local n = math.max(1, math.floor(way.long / 9 + 0.5))
+		local step = way.long / n
+		local y = {}
+		for i = 0, n do
+			local x, z = way:at(i * step)
+			y[i] = o.y or w:height(x, z) or 0
+		end
+		local top = {}
+		for i = 0, n do -- one bump more or less does not show
+			top[i] = (y[math.max(0, i - 1)] + 2 * y[i] + y[math.min(n, i + 1)]) / 4
+		end
+		for i = 1, n do
+			local x0, z0 = way:at((i - 1) * step)
+			local x1, z1 = way:at(i * step)
+			local a, b = top[i - 1], top[i]
+			local low = 0 -- the foot goes down to the lowest place under this run
+			for k = 0, 4 do
+				local x, z = x0 + (x1 - x0) * k / 4, z0 + (z1 - z0) * k / 4
+				low = math.max(low, a + (b - a) * k / 4 - (o.y or w:height(x, z) or 0))
+			end
+			local tall = high + low + 0.4
+			local flip = i % 2 == 0
+			local long = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+			pen:at((x0 + x1) / 2, (a + b) / 2, (z0 + z1) / 2, math.deg(math.atan2(-(z1 - z0), x1 - x0)) + (if flip then 180 else 0), 0, math.deg(math.atan2(if flip then a - b else b - a, long)))
+				:form("dry-wall", long * 1.1, tall, 1.9, 0, high - tall / 2, 0, (o.look or "curb") .. "~", { ry = random:number(-1.2, 1.2), name = "Wall" })
+		end
 	end,
 }
 

@@ -22,7 +22,7 @@ local Things = require("@self/things")
 
 local Stage = {}
 
-Stage.kit = string.match(debug.info(1, "s"), "^(.*)/scripts/lib/screens/stage") or "."
+Stage.kit = string.match((string.gsub(debug.info(1, "s"), "\\", "/")), "^(.*)/scripts/lib/screens/stage") or "."
 
 local opened = {} -- letters are read once
 local compiled = {}

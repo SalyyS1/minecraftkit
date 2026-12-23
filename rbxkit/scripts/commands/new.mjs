@@ -1,12 +1,11 @@
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { findProject } from "../lib/core/context.mjs";
+import { inside as within, realPath } from "../lib/core/paths.mjs";
 import { createProject, isEmpty, lookOf } from "../lib/core/project.mjs";
 import { games, moods, styles, usualMood } from "../lib/core/shelf.mjs";
 import { pageTexts, readKinds, understand } from "../lib/core/understand.mjs";
 import { folderName, listed, nearest, plural, shorten } from "../lib/core/words.mjs";
-
-const real = (path) => { try { return realpathSync(path); } catch { return path; } };
 
 export default {
   name: "new",
@@ -33,7 +32,7 @@ It works without internet, never overwrites anything and needs no account.`,
     // Where to. Never inside another project or inside the kit, never over something.
     const folder = resolve(ctx.folder, given.folder ?? folderName(title)), name = folderName(given.folder ? basename(folder) : title), inside = findProject(dirname(folder));
     if (inside) ctx.fail(`This folder is already the game "${basename(inside)}".`, "A new game gets its own folder beside it: go one folder up and run the same command again.");
-    if (!relative(real(kit), real(existsSync(folder) ? folder : dirname(folder))).startsWith("..")) ctx.fail("This is the folder of RBXKit itself. A game in here would be lost with the next update.", "Go into a folder of your own, for example Documents, and run the same command again.");
+    if (within(realPath(folder) ?? folder, realPath(kit) ?? kit)) ctx.fail("This is the folder of RBXKit itself. A game in here would be lost with the next update.", "Go into a folder of your own, for example Documents, and run the same command again.");
     if (existsSync(folder) && !isEmpty(folder)) ctx.fail(`The folder ${basename(folder)} exists already and is not empty. Nothing was changed.`, `Take another name, or another folder: rbx new "${title}" --folder ${basename(folder)}-2`);
 
     const pick = (word, list, what, how) => { if (list.some((one) => one.id === word)) return word; const near = nearest(word, list.map((one) => one.id)); return ctx.fail(`There is no ${what} "${word}".`, `${near ? `Did you mean ${near}? ` : ""}${list.length > 0 ? `There are: ${list.map((one) => one.id).join(", ")}.` : how}`); };

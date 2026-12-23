@@ -23,6 +23,119 @@ end
 
 -- ----------------------------------------------------------------------------------------------- city corner
 
+Night["night-lane"] = {
+	say = "A wet square before the gate of a market lane: an open noodle bar, an arcade, shops with something in every window, lanterns, and a sign tower above the end.", size = { 170, 150, 280 },
+	options = options({ text = "the words on the gate (NIGHT MARKET)", wet = "false: a dry street", people = "false: nobody there", rain = "false: no steam" }),
+	make = function(w: any, o: any)
+		local f = Frame.new(w, o, 112)
+		local random = f.random
+		f:base({ holes = true, r = 150 })
+		local list = random:shuffle({ "FERN & FOG", "SUGAR MOTH", "RADIO KID", "KARAOKE", "PAPER CRANE", "RAMEN BAR", "OPEN LATE", "SEVEN SOCKS", "DEAR MOON", "TIN ROBOT" })
+		local i = 0
+		local function name(): string
+			i += 1
+			return list[(i - 1) % #list + 1]
+		end
+		-- the floor: a square of 52 and a lane of 26 behind it; the rest is dry ground below the houses
+		local function floor(x0: number, x1: number, z0: number, z1: number, wet: boolean)
+			local x, z = f:at((x0 + x1) / 2, (z0 + z1) / 2)
+			if wet and o.wet ~= false then
+				w:wet({ x = x, z = z, w = x1 - x0, d = z1 - z0, turn = f.turn })
+			else
+				w:plate({ x = x, z = z, turn = f.turn, size = { x1 - x0, z1 - z0 }, pattern = "plain", looks = { "path" }, name = "Ground" })
+			end
+		end
+		floor(-22, 26, 34, 96, true)
+		floor(-13, 13, -104, 34, true)
+		floor(-130, -22, 34, 150, false)
+		floor(26, 130, 34, 150, false)
+		floor(-22, 26, 96, 150, false)
+		floor(-130, -13, -104, 34, false)
+		floor(13, 130, -104, 34, false)
+		floor(-130, 130, -220, -104, false)
+		-- a raised step along the shops of the lane
+		for _, s in { -1, 1 } do
+			local ax, az = f:at(s * 14.1, -35)
+			w:plate({ x = ax, z = az, y = 0.5, turn = f.turn, size = { 2.44, 138.2 }, thick = 0.94, pattern = "plain", looks = { "curb" }, name = "Step" })
+		end
+
+		local points = f:points({ { 5, 72 }, { 1, 40 }, { 0, 20 }, { 0, -100 } }) -- where one walks: nothing is laid there, but things keep out of it
+		table.insert(w.ways, { way = Frame.way(points), points = points, width = 9, kind = "wet", main = true, kerb = false })
+
+		f:put(o.landmark or "sign-tower", -8, -166, { landmark = true, turn = 4 })
+		f:open({ 5, 69 }, { -8, -166 })
+
+		-- the square: noodles on the left, games on the right, both seen at an angle by those who arrive
+		f:put("city-block", -34.2, 48, { turn = 90, w = 26, floors = 3, kind = "noodles", text = "NOODLE 88", loud = false, awning = false, entry = "left", sides = false, roof = "tank" })
+		f:put("city-block", 38.2, 48, { turn = -90, w = 26, floors = 4, kind = "games", text = "ARCADE", loud = true, look = "glow2", awning = false, entry = "right", sides = false, roof = "antenna" })
+		-- their neighbours step back and stay dark, so that nothing bright is cut off at the edge of the first picture
+		f:put("city-block", -42, 80, { turn = 90, w = 36, floors = 4, shop = false, sides = false, roof = "boxes" })
+		f:put("city-block", 46, 80, { turn = -90, w = 36, floors = 3, shop = false, sides = false, roof = "garden" })
+		f:put("city-block", -16, 118, { turn = 180, w = 34, floors = 4, kind = "laundry", text = "BLUE MOON WASH", sides = false })
+		f:put("city-block", 20, 118, { turn = 180, w = 34, floors = 3, kind = "books", text = "TAPE & VINYL", sides = false })
+		-- the mouth of the lane
+		f:put("city-block", -30.7, 21.8, { turn = 0, w = 30, floors = 5, kind = "books", text = name(), loud = false, awning = true, entry = "left", tall = "HOTEL", corner = "right", look = "glow" })
+		f:put("city-block", 30.7, 21.8, { turn = 0, w = 30, floors = 4, kind = "plants", text = name(), loud = false, awning = true, entry = "right" })
+		f:put("bowl-sign", -19.4, 41.6, { turn = 70, scale = 0.82, y = f:height(0, 60) + 13.4 })
+		f:put("street-gate", 0, 28, { w = 27.4, text = o.text })
+		-- the lane: small shops, no two alike side by side, the floors above them dark
+		local kinds = { "sweets", "radios", "noodles", "laundry", "books", "games", "plants", "radios" }
+		for k = 0, 3 do
+			for _, s in { -1, 1 } do
+				local z = -3.4 - k * 26.6
+				local n = k * 2 + (if s > 0 then 2 else 1)
+				f:put("city-block", s * 27.4, z, { turn = -90 * s, w = 26, floors = 3 + (n * 3) % 4, kind = kinds[n], text = name(), awning = n % 3 == 1, loud = n == 4, look = "glow2", sides = false, tall = if n == 5 then "KARAOKE" else nil, corner = "left" })
+			end
+		end
+		f:put("city-block", 0, -117, { turn = 0, w = 34, floors = 2, kind = "sweets", text = "LUCKY FOX", loud = true, look = "glow", awning = true, sides = false, roof = "boxes" })
+
+		-- over the lane: paper lanterns, warm like the shops, and cables between them
+		for k, z in { 10, -18, -44, -70 } do
+			f:hang("string-lights", { -15, 19 + (k % 2) * 2, z }, { 15, 20 - (k % 2) * 2, z - 5 }, { sag = 3, lanterns = true, look = "flame", gap = 5 })
+		end
+		f:hang("cables", { -22, 27, 44 }, { 23.4, 22.6, 38 }, { sag = 3 })
+		f:hang("cables", { 23.4, 22.6, 38 }, { 15.4, 26, -20 }, { sag = 2 })
+		f:put("cable-pole", 23.4, 38, { turn = -120 })
+		f:put("cable-pole", 24.4, 74, { turn = -80, arm = 8 })
+		f:put("cable-pole", -20, 67, { turn = 60, arm = 6 })
+		-- small things stand in groups of two or three at the walls
+		for k = 0, 1 do
+			f:put("vending", -14.4, 16 - k * 4.8, { turn = 90, look = if k == 0 then "accent2" else "accent", light = if k == 0 then nil else false, y = 0.5 + f:height(0, 0) })
+		end
+		f:put("scooter", 13, 20, { turn = 160 })
+		f:put("scooter", 12.6, 14, { turn = 172, look = "gold", box = false })
+		f:put("scooter", 20.6, 54, { turn = 200 })
+		f:put("crates", -17, 73, { turn = 20 })
+		f:put("trash", -17, 36.8, {})
+		f:put("planter", 18, 37, {})
+		f:put("bench", -2, 88, { turn = 180 })
+		f:put("trash", 12, -44, { turn = -90 })
+		f:put("crates", -10.4, -60, { turn = 80 })
+		f:put("vending", 14.2, -91.4, { turn = -90, look = "gold", light = false, y = 0.5 + f:height(0, 0) })
+		if o.people ~= false then
+			f:put("person", -27.4, 46, { turn = 90, pose = "work", job = "apron", hat = "band", body = "soft", lift = 0.4, name = "Cook" })
+			f:put("person", -17.8, 43.4, { turn = -90, pose = "hold", hat = "none", hair = "long", job = "none" })
+			f:put("person", -17.6, 51.8, { turn = -80, pose = "talk", hat = "cap", job = "vest" })
+			f:put("person", -12, 50.4, { turn = -100, pose = "stand", hat = "wool" })
+			f:put("person", 12.6, 50, { turn = -30, pose = "point", hat = "cap", job = "none" })
+			f:put("person", 15.6, 47, { turn = -60, pose = "hips", hair = "bun", hat = "none" })
+			f:put("person", -6.4, -4, { turn = 180, pose = "walk", item = "box", hat = "none" })
+			f:put("person", -5, -26, { turn = 8, pose = "walk", hat = "wool" })
+			f:put("person", 6, -52, { turn = -70, pose = "stand", hat = "none", item = "tablet" })
+			f:put("cat", -15, 58.4, { turn = -60, fur = "dark" })
+		end
+		if o.rain ~= false then
+			f:put("mist", 0, -40, { w = 40, rate = 2, color = "8A78B0", thick = 0.16 })
+			f:put("mist", 0, -86, { w = 40, rate = 2, color = "8A78B0", thick = 0.2 })
+		end
+		return f:finish({
+			spawn = { 5, 69 }, goal = { -5, 26, -60 }, aside = 0,
+			views = { { "At the noodle bar", -8, 60, { -30, 6, 46 }, 10 }, { "Under the lanterns", 2, -4, { -6, 10, -90 }, 12 }, { "Back to the square", -2, -46, { 3, 12, 60 }, 12 } },
+			above = { { 58, 92, 118 }, { -4, 6, -10 } },
+		})
+	end,
+}
+
 Night["city-corner"] = {
 	say = "A crossing between tall houses: shops with neon, a noodle stand, cars, traffic lights, puddles, and a sign tower at the end of the street.", size = { 260, 150, 300 },
 	options = options({ floors = "floors of the houses (3 to 7)", cars = "how many cars (5)", wet = "false: no puddles" }),
@@ -61,14 +174,14 @@ Night["city-corner"] = {
 		local tall = { "HOTEL", "KARAOKE", "ARCADE", "NOODLES", "CINEMA", "SUSHI" }
 		for _, s in { -1, 1 } do
 			for k = 0, 3 do
-				f:put("city-block", s * off, z0 + 38.4 + k * 28.9, { face = { 0, z0 + 38.4 + k * 28.9 }, floors = floors(), sides = k == 0 or k == 3, text = name(), tall = if k % 2 == 0 then tall[(k + (if s > 0 then 1 else 3)) % 6 + 1] else nil, corner = if s > 0 then "left" else "right" })
+				f:put("city-block", s * off, z0 + 38.4 + k * 28.9, { face = { 0, z0 + 38.4 + k * 28.9 }, floors = floors(), sides = k == 0 or k == 3, shop = if k == 3 then false else nil, text = name(), tall = if k % 2 == 0 then tall[(k + (if s > 0 then 1 else 3)) % 6 + 1] else nil, corner = if s > 0 then "left" else "right" })
 			end
 			for k = 0, 2 do
-				f:put("city-block", s * off, z0 - 38.4 - k * 28.9, { face = { 0, z0 - 38.4 - k * 28.9 }, floors = floors() + 1, sides = k == 0, text = name(), tall = if k == 1 then tall[(if s > 0 then 5 else 2)] else nil })
+				f:put("city-block", s * off, z0 - 38.4 - k * 28.9, { face = { 0, z0 - 38.4 - k * 28.9 }, floors = floors(), sides = k == 0, text = name(), tall = if k == 1 then tall[(if s > 0 then 5 else 2)] else nil })
 			end
 			for _, t in { -1, 1 } do
 				for k = 0, 1 do
-					f:put("city-block", s * (half + walk + 25.6 + 14.4 + k * 28.9), z0 + t * off, { face = { s * (half + walk + 40 + k * 28.9), z0 }, floors = floors(), sides = false, text = name() })
+					f:put("city-block", s * (half + walk + 25.6 + 14.4 + k * 28.9), z0 + t * off, { face = { s * (half + walk + 40 + k * 28.9), z0 }, floors = floors(), sides = false, text = name(), shop = if k == 1 then false else nil })
 				end
 			end
 			-- the side streets end between two dark towers
@@ -124,6 +237,130 @@ Night["city-corner"] = {
 }
 
 -- ----------------------------------------------------------------------------------------------- station
+
+Night["orbit-garden"] = {
+	say = "The round heart of a station: a gallery that looks down on a court with an old tree under a ring of light, large windows to a planet, and rooms all around in which people work.", size = { 140, 40, 140 },
+	options = options({ alarm = "true: red lamps, for the second half of a round", people = "false: nobody there", plain = "true: fewer rooms and people, for cheap phones" }),
+	make = function(w: any, o: any)
+		local f = Frame.new(w, o, 78)
+		local glow = if o.alarm then "danger" else nil
+		if not w.light then
+			w:mood(if o.alarm then "red-alert" else "orbit-night")
+		end
+		if f.alone then
+			f.far = { { id = "planet", angle = 194 + f.turn, up = 24, r = 760, s = 420, look = "#F2B183" } }
+		end
+		local R, N, UP = 52, 20, 5 -- radius of the walls, parts of the ring, height of the gallery over the court
+		local wide = 2 * R * math.tan(math.rad(180 / N))
+		local inner = 34
+		local function on(i: number, r: number): (number, number, number) -- part i of the ring: 0 is behind the visitor, 5 on the right hand, 10 straight ahead
+			local a = i * 360 / N
+			return math.sin(math.rad(a)) * r, math.cos(math.rad(a)) * r, a
+		end
+		-- floors: the court, a step around it, the gallery out of parts that lie over each other in one colour
+		local cx, cz = f:at(0, 0)
+		w:plate({ x = cx, z = cz, y = 0, round = true, size = { inner * 2 + 3, inner * 2 + 3 }, thick = 3, pattern = "plain", looks = { "floor" }, name = "Court", rim = false })
+		w:plate({ x = cx, z = cz, y = 0.06, round = true, size = { 40, 40 }, thick = 0.5, pattern = "plain", looks = { "walk" }, name = "Court", rim = false })
+		for i = 0, N - 1 do
+			local x, z, a = on(i, (R + inner) / 2 + 1)
+			local wx, wz = f:at(x, z)
+			w:plate({ x = wx, z = wz, y = UP - (i % 2) * 0.04, turn = f.turn + a, size = { wide + 0.7, R - inner + 2.4 }, thick = 5.6, pattern = "plain", looks = { "path" }, name = "Gallery" })
+		end
+		for i = 0, N - 1 do -- joints of the court: calm lines that point at the tree
+			local x, z, a = on(i + 0.5, 27)
+			f:put("deck-line", x, z, { turn = a, y = 0, long = 14 })
+			x, z = on(i + 0.5, 43.4)
+			f:put("deck-line", x, z, { turn = a, y = UP, long = 16.4 })
+		end
+		-- the ring of rooms
+		local kinds: { [number]: any } = {
+			[0] = { "shell-door", text = "AIRLOCK" }, [1] = { "shell-wall", kind = "lockers" }, [2] = { "shell-door", text = "CABINS 1-20" }, [3] = { "shell-wall", kind = "stripe" }, [4] = { "shell-bay", kind = "supply", text = "SUPPLY" },
+			[5] = { "shell-wall", kind = "screen" }, [6] = { "shell-bay", kind = "workshop", text = "WORKSHOP" }, [7] = { "shell-wall", kind = "vent" }, [13] = { "shell-wall", kind = "stripe" },
+			[14] = { "shell-bay", kind = "hydro", text = "GREEN ROOM" }, [15] = { "shell-door", text = "BRIDGE", open = 0.7 }, [16] = { "shell-bay", kind = "medical", text = "DOCTOR" }, [17] = { "shell-wall", kind = "screen", text = "NEXT SHUTTLE\n14:20  GATE 2" }, [18] = { "shell-door", text = "CABINS 21-40" }, [19] = { "shell-wall", kind = "lockers" },
+		}
+		for i = 0, N - 1 do
+			local x, z, a = on(i, R)
+			local own = kinds[i] or { "shell-window" }
+			local opts: any = { turn = a + 180, w = wide, y = UP, light = i % 3 == 0 or nil }
+			for key, value in own do
+				if key ~= 1 then
+					opts[key] = value
+				end
+			end
+			f:put(own[1], x, z, opts)
+		end
+		f:put("ring-roof", 0, 0, { y = UP + 13.6, r = R - 2.6, inner = 23, up = 17, n = N })
+		f:put("light-ring", 0, 0, { y = UP + 28, r = 23.4, n = N, look = glow, lights = 8, range = 44 })
+		-- the edge of the gallery: low walls, green in every second; four stairs lead down
+		local stairs = { [0] = true, [5] = true, [10] = true, [15] = true }
+		for i = 0, N - 1 do
+			local x, z, a = on(i, inner + 1)
+			if stairs[i] then
+				for s = 1, 6 do
+					local far = inner + 0.6 - s * 1.7
+					local sx, sz = on(i, far)
+					local wx, wz = f:at(sx, sz)
+					w:plate({ x = wx, z = wz, y = UP - s * UP / 7, turn = f.turn + a, size = { 9, 1.8 }, thick = UP - s * UP / 7 + 0.4, pattern = "plain", looks = { "walk" }, name = "Stair" })
+				end
+			else
+				f:put("low-wall", x, z, { turn = a, w = 2 * (inner + 1) * math.tan(math.rad(180 / N)) + 0.3, y = UP, plants = i % 3 == 0, stripe = i % 3 ~= 0 })
+			end
+		end
+
+		f:put(o.landmark or "garden-tree", 0, 0, { landmark = true, y = 0.1, high = if o.landmark then nil else 31 })
+		f:open({ 0, 44 }, { 0, 0 })
+		local points = f:points({ { 0, 44 }, { 0, 24 }, { 15, 12 }, { 16, -14 }, { 0, -24 }, { 0, -44 } }) -- where one walks: down, around the tree, up to the windows
+		table.insert(w.ways, { way = Frame.way(points), points = points, width = 8, kind = "deck", main = false, kerb = false })
+		w:put("fireflies", { x = cx, z = cz, y = 14, w = 26, h = 14, rate = 4 })
+		-- the court: desks, a map one can walk around, boxes that wait
+		f:put("holo-table", -19, 8, { y = 0 })
+		f:put("console", 21.6, -4, { y = 0, face = { 34, -10 }, text = "WATER 82 %" })
+		f:put("cargo", 20, 15, { y = 0, turn = 40 })
+		f:put("bench", -8, -20.4, { y = 0, face = { 0, 0 }, plain = true })
+		f:put("bench", 10, 20.4, { y = 0, face = { 0, 0 }, plain = true })
+		-- the gallery: desks before the windows, a rover on its round, small helpers
+		local gx, gz = on(8.4, 45)
+		f:put("console", gx, gz, { y = UP, face = { gx * 2, gz * 2 }, text = "ORBIT 412 KM" })
+		gx, gz = on(12, 45)
+		f:put("bench", gx, gz, { y = UP, face = { gx * 2, gz * 2 }, plain = true })
+		gx, gz = on(3, 44)
+		f:put("service-bot", gx, gz, { y = UP, face = { 0, 10 }, tray = true })
+		f:put("service-bot", -11, 17, { y = 0, face = { 4, 30 } })
+		gx, gz = on(17.2, 47)
+		f:put("cargo", gx, gz, { y = UP, turn = 70 })
+		if o.people ~= false then
+			local suit = { job = "suit", hat = "none", y = UP }
+			local function crew(i: number, r: number, face: { number }, more: any)
+				local x, z = on(i, r)
+				local own = table.clone(suit)
+				own.face = face
+				for key, value in more do
+					own[key] = value
+				end
+				f:put("person", x, z, own)
+			end
+			local wx, wz = on(6.12, 55.6)
+			crew(6.28, 56.4, { wx, wz }, { pose = "work", hat = "helmet", name = "Mechanic" })
+			crew(4, 53.4, { 0, 0 }, { pose = "talk", job = "vest", hat = "cap" })
+			crew(3.9, 46.6, { 80, 24 }, { pose = "hold", item = "tablet" })
+			crew(14, 57, { -90, -40 }, { pose = "work", job = "apron", hat = "none", hair = "bun" })
+			crew(16.1, 55, { -60, 20 }, { pose = "work", job = "none", shirt = "white", hair = "long" })
+			crew(8.3, 41.6, { 60, -70 }, { pose = "work", hair = "bun" })
+			crew(11.3, 40.4, { -8, 0 }, { pose = "talk", job = "vest" })
+			crew(11.6, 42.6, { -14, -36 }, { pose = "hips" })
+			crew(17.9, 45, { -30, -4 }, { pose = "point", hat = "none" })
+			f:put("person", -15.6, 11.4, { y = 0, face = { -19, 8 }, pose = "point", job = "suit", hat = "none" })
+			f:put("person", -20.8, 4, { y = 0, face = { -19, 8 }, pose = "hips", job = "vest", hat = "cap" })
+			f:put("person", 15.6, 19, { y = 0, face = { 4, 30 }, pose = "carry", item = "box", job = "suit", hat = "helmet" })
+			f:put("person", 18.8, -4.4, { y = 0, face = { 40, -8 }, pose = "work", job = "suit", hat = "none" })
+		end
+		return f:finish({
+			spawn = { 2, 38.6 }, goal = { -5, 14, 0 }, y = UP, back = 12, aside = 0,
+			views = { { "In the court", -6, 26, { 10, 9, -30 }, 9 }, { "At the workshop", 40, -2, { 53, 3, -18 }, 9 }, { "Before the windows", 6, -36, { -14, 14, -90 }, 10 }, { "Back over the garden", -14, -38, { 8, 6, 40 }, 8 } },
+			above = { { 40, 30, 40 }, { -6, 4, -12 } },
+		})
+	end,
+}
 
 Night["station-ring"] = {
 	say = "A space station: an airlock, a corridor, the hall with the reactor under a glass roof, and around it a greenhouse, a hangar with a shuttle and the bridge.", size = { 260, 40, 260 },

@@ -6,6 +6,7 @@
 
 local roblox: any = require("@lune/roblox")
 local Shape = require("../base/shape")
+local Solid = require("../base/solid") :: any
 local NumberSequence, NumberSequenceKeypoint = roblox.NumberSequence :: any, roblox.NumberSequenceKeypoint :: any
 
 local Shared = {}
@@ -116,11 +117,14 @@ end
 
 -- A gable roof whose ridge runs along x, over walls of w x d. The pen stands on top of the walls, in the middle.
 -- o: pitch, over (eaves), side (verge), look, rows, thick, flare (the lowest row turns up), ends (look of the gable triangles)
--- Gives the height of the ridge above the pen.
+-- tiles = false: boards also in a style that lays tiles. Gives the height of the ridge above the pen.
 function Shared.roof(pen: any, w: number, d: number, o: any): number
 	local pitch, over, side = o.pitch or pen.style.shapes.pitch or 40, o.over or 3, o.side or 2.2
 	local look, rows, thick = o.look or "roof", o.rows or 5, o.thick or 0.55
 	local rise = tan(rad(pitch)) * d / 2
+	if pen.style.shapes.tiles and o.tiles ~= false then -- laid tile by tile, with a little sag (styles with "tiles": true)
+		return Solid.tiles(pen, w, d, { rise = rise, over = over, side = side, sag = 0.5, swing = 0.12, rows = rows + 1, tile = 5, look = look, edge = o.edge or "trim", ends = if o.ends == nil then "wall" else o.ends, frame = false, rafters = false, boards = 3, caps = 3, far = o.far })
+	end
 	if o.ends ~= false then
 		for _, x in { -1, 1 } do
 			pen:at(x * (w / 2 - 0.45), 0, 0, 90):gable(d, rise, 0.9, 0, 0, 0, o.ends or "wall")

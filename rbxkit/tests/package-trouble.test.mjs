@@ -2,7 +2,7 @@
 // These tests start the real program with the real files of the kit. Every variable that names a home folder points to a pretended one.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, parse } from "node:path";
 import { after, describe, test } from "node:test";
@@ -152,7 +152,8 @@ describe("trouble", { concurrency: true }, () => {
 const theirs = join(KIT, "../npm/lib/posix-installer.js");
 test("MCKit and RBXKit live beside each other", { skip: !existsSync(theirs) && "only in the repository, where MCKit lies beside this kit" }, async (t) => {
   const { installFromSourceRoot } = await import(`file://${theirs.split(/[\\/]/).map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/, "/$1:")}`);
-  const an = person(t, { signs: [".claude", ".codex"] }), source = join(an.base, "minecraftkit");
+  // MCKit asks the system for the real home folder first; on macOS the one of this test lies behind the link /var.
+  const an = person(t, { signs: [".claude", ".codex"] }), home = realpathSync(an.home), source = join(realpathSync(an.base), "minecraftkit");
   const mckit = (version) => {
     rmSync(source, { recursive: true, force: true });
     put(source, {
@@ -160,7 +161,7 @@ test("MCKit and RBXKit live beside each other", { skip: !existsSync(theirs) && "
       "data/minecraft-domain-catalog.json": JSON.stringify({ schema_version: 1, domains: [{ id: "map", route: "mc:map", skill_directory: "mc-map" }] }),
       "skill-wrappers/mc-map/SKILL.md": "---\nname: mc-map\n---\n", "commands/mc.md": "# /mc\n", "commands/mc/map.md": "# /mc:map\n",
     });
-    installFromSourceRoot({ sourceRoot: source, codexSkillsRoot: join(an.home, ".agents/skills"), claudeSkillsRoot: join(an.home, ".claude/skills"), claudeCommandsRoot: join(an.home, ".claude/commands"), backupsRoot: join(an.home, ".minecraftkit/backups"), pythonExecutable: "python", spawn: () => ({ status: 0 }), output: () => {} });
+    installFromSourceRoot({ sourceRoot: source, codexSkillsRoot: join(home, ".agents/skills"), claudeSkillsRoot: join(home, ".claude/skills"), claudeCommandsRoot: join(home, ".claude/commands"), backupsRoot: join(home, ".minecraftkit/backups"), pythonExecutable: "python", spawn: () => ({ status: 0 }), output: () => {} });
   };
   const only = (mine) => Object.fromEntries(Object.entries(all(an.home)).filter(([path]) => /rbx/.test(path) === mine));
 

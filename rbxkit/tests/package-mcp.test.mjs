@@ -190,9 +190,10 @@ describe("answers", { concurrency: true }, () => {
   test("no answer, a crash, a command without end", async (t) => {
     const quiet = await start(["x"], room(t), { program: program(t, 'process.stderr.write("something broke\\n"); process.exitCode = 3;') }).done;
     assert.match((await resultOf("x", ".", quiet)).content[0].text, /no answer \(exit code 3\)\.\nsomething broke/);
-    const late = await start(["x"], room(t), { program: program(t, "setInterval(() => {}, 1000);"), most: 150 }).done;
+    const endless = start(["x"], room(t), { program: program(t, "setInterval(() => {}, 1000);"), most: 150 }), gone = new Promise((ready) => endless.child.on("close", ready)), late = await endless.done;
     assert.equal(late.late, true);
     assert.equal((await resultOf("x", ".", late)).isError, true);
+    await gone; // Windows keeps the folder of a program until it has ended
   });
 
   test("a long answer is shortened and says so; a finding is no error, a stop is one", async () => {

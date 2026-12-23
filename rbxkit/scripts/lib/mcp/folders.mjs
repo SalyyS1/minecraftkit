@@ -1,19 +1,10 @@
 // The server works only inside of the folders the person named when it was set up. Links are followed first, then the rule is
 // applied to the real path: on macOS and on some Linux systems the home folder itself lies behind a link.
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { findProject } from "../core/context.mjs";
-
-// The real path, also of something that does not exist yet: then of the nearest folder above that does. The native way also turns
-// short names of Windows (NGUYEN~1) into the long ones, so that both names of a folder count as the same.
-export function realPath(path) {
-  const rest = [];
-  for (let at = resolve(path); ; at = dirname(at)) {
-    try { return join(realpathSync.native(at), ...rest); } catch (error) { if (dirname(at) === at) return resolve(path); rest.unshift(basename(at)); if (!["ENOENT", "ENOTDIR"].includes(error.code)) return null; }
-  }
-}
-export const inside = (path, folder) => { const way = relative(folder, path); return way === "" || (!way.startsWith("..") && !isAbsolute(way)); };
+import { inside, realPath } from "../core/paths.mjs";
 
 const withHome = (path) => (path === "~" || /^~[\\/]/.test(path) ? join(homedir(), path.slice(1)) : path);
 
