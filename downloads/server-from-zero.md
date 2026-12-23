@@ -47,15 +47,15 @@ At most one round of questions. Without an answer take: survival, 20 players, la
 |---|---|
 | `plan "words"` | reads kind, players, memory, Bedrock, offline and language from English or Vietnamese words. Options win over words: `--kind survival|smp|skyblock|lobby|rpg|boxpvp|creative`, `--players`, `--memory GB`, `--bedrock`, `--offline`, `--language`, `--name`, `--add PLUGIN` |
 | `make FOLDER "words"` | downloads with checksum, writes settings, ranks, menu, kit, shop, start scripts, and `GUIDE.md` or `HUONG-DAN.md` with a reason for every change. `--java` also puts Java into the folder |
-| `start FOLDER --accept-eula` | first start on this computer only: places the guide and the floating text, protects a lobby, then proves that every plugin is enabled and kept its settings, and stops |
+| `start FOLDER --accept-eula` | first start on this computer only: places the guide and the floating text, protects a lobby, then proves that every plugin is enabled and kept its settings, and stops. "This computer was too busy" is no fault of the server: close other programs and run it again |
 | `add NAME --folder FOLDER` | one plugin with what it needs; refuses a second plugin for the same job |
-| `check FOLDER_OR_LOG` | BREAKS, RISK, NOTE, each with what to do; exit code 1 when something breaks |
+| `check FOLDER_OR_LOG` | names the plugin that is missing or failing; BREAKS, RISK, NOTE, each with what to do; exit code 1 when something breaks |
 | `join-help` | tests from the server outwards; the first BAD line is usually the reason |
 | `refresh` | maintainers: newest versions into `data/server-setup.json`; repeat the real server test afterwards |
 
-`make` refuses a folder with other files. For a server that already exists use `check` and `add`; `add` never writes over a file that is there. After `add` give the ranks their rights yourself.
+`make` refuses a folder with other files. For a server that already exists use `check` and `add`; `add` never writes over a file that is there. After `add` give the ranks their rights yourself. A map, menus or items made with `mckit.py` go into the same folder with `mckit.py deploy --folder FOLDER`: [hosting](hosting-vps-sftp-ops.md), part 5.
 
-**Java 25.** Paper 1.21.11 itself runs on Java 21. Several current plugins do not: WorldEdit, FancyNpcs, DecentHolograms and BentoBox are built for Java 25 and fail with `UnsupportedClassVersionError`. The start scripts check it.
+**Java 25.** Paper 1.21.11 itself runs on Java 21. Several current plugins do not: WorldEdit, FancyNpcs, DecentHolograms and BentoBox are built for Java 25 and fail with `UnsupportedClassVersionError`. The start scripts check it. BetterModel stays at 2.2.0, the last version that also runs on Java 21; 3.0.0 and later are for Minecraft 26.
 
 ## Which plugin for which job
 
@@ -78,6 +78,7 @@ One plugin per job. All of these are free; sources, versions and licences are in
 | login in offline mode | AuthMe Reloaded | |
 | islands | BentoBox with BSkyBlock and Level | |
 | bosses, skills | MythicMobs free edition, AuraSkills | MMOItems, 19.99 EUR |
+| finished bosses | BossStage of this kit, needs BetterModel 2.2.0 (`S add bossstage` brings both) | ModelEngine |
 | quests | `mckit.py add quests` (no plugin), or Quests: it makes every start 30 seconds longer | |
 | own items | the pack this kit builds, or CraftEngine (beta) | ItemsAdder, Oraxen, 19.99 EUR each |
 | plots | PlotMe (small project) | PlotSquared, 15 EUR |
@@ -201,16 +202,20 @@ Backups: stop the server or use `save-off`, `save-all flush`, copy, `save-on`; k
 
 ## Error lines and what they mean
 
-Read the **first** error and the last `Caused by` below it; the rest is usually a consequence. `S check latest.log` does it.
+Read the **first** error and the last `Caused by` below it; the rest is usually a consequence. `S check latest.log` does it and also reads the complaints of the Mythic plugins. The tool `mc_diagnose_server_log` uses the same reader. X is the name from the log. A plugin is a suspect only when it stands in the stack trace of that very error.
 
 | Line in the log or on the screen | Meaning | Do |
 |---|---|---|
 | UnsupportedClassVersionError | The plugin needs a newer Java (class file 65 = Java 21, 69 = Java 25). | Install that Java and start with it. |
-| Unknown/missing dependency plugins: [X] | The plugin needs another plugin that is not there or did not load. | Install X. If it is there, look for its own error further up. |
+| Unknown/missing dependency plugins: [X] | A plugin needs X, and X is not there or did not load. | Install X. If it is there, look for its own error further up. |
 | Ambiguous plugin name | The same plugin is in the folder twice. | Delete the older file. |
 | Unsupported API version | The plugin was made for a newer Minecraft. | Take the version of the plugin for 1.21.11. |
 | Jar does not contain plugin.yml | The file is no server plugin: a mod, a source archive or a broken download. | Download the plugin again from its own page. |
-| Error occurred while enabling X | The plugin gave up while starting. The reason stands in the lines with Caused by. | Read Caused by. Often a wrong version or a broken settings file. |
+| Error occurred while enabling X | X gave up while starting. The reason stands in the lines with Caused by. | Read Caused by. Often a wrong version of X or a broken settings file in plugins/X. |
+| Could not pass event E to X | X makes an error every time this event happens, so what X should do then does not happen. | Compare the settings of X with a fresh copy, update X, or send its author the lines. |
+| Error in a command or task of X | X makes an error while it works. | Update X, or send its author the lines. |
+| Failed to load function X | The game skips the whole function X, because one of its lines is wrong. Commands of plugins do not exist yet when functions load. | Correct the line named below the error. Write a plugin command as a macro line ($...). |
+| Thread failed main thread check | A plugin touches the world from the wrong thread. On Folia that means: it was not made for Folia. | Update the plugin named in the lines below the error; on Folia take one that says it supports Folia. |
 | NoSuchMethodError, NoClassDefFoundError | Plugin and server, or two plugins, do not fit together. | Update the plugin named in the lines below the error. |
 | ScannerException, ParserException, InvalidConfigurationException | A settings file has a typing mistake. The log names line and column. | Correct that line: spaces instead of tabs, text in quotes. |
 | You need to agree to the EULA | The owner has not accepted Minecraft's rules yet. | Read aka.ms/MinecraftEULA, then eula=true in eula.txt. |
@@ -219,8 +224,9 @@ Read the **first** error and the last `Caused by` below it; the rest is usually 
 | OutOfMemoryError | Java's memory is full: too many players, chunks or a plugin that keeps too much. | Look at a spark heap report; then more -Xmx or fewer plugins. |
 | Could not reserve enough space, insufficient memory | The start script asks for more memory than the computer has free. | Smaller -Xms and -Xmx, or close other programs. |
 | Unable to access jarfile, Invalid or corrupt jarfile | paper.jar is missing, has another name or is damaged. | Download it again and keep the name. |
-| Can't keep up! | The server needs more than 50 ms per step. Once after the start is normal, often means lag. | Make a spark profile while it lags; lower view-distance. |
-| A single server tick took 60 seconds | The server stood still and was ended by its watchdog. | The plugin in the first lines of the report is the suspect. |
+| Can't keep up! | The server needed more than 50 ms per step. Now and then is normal, above all after the start; many times means lag. | Nothing for a single line. When it keeps coming: make a spark profile while it lags; lower view-distance. |
+| The server has stopped responding (watchdog) | The server stood still and its watchdog wrote down what it was doing. Without a plugin in that report this computer was too busy. | Close other programs and try again. A plugin in the part Server thread dump is the suspect. |
+| The database does not answer | A plugin cannot reach its database, or name and password are wrong. While it waits the whole server may stand still. | Is the database running? Compare address, name and password in the settings of the plugin. |
 | Failed to verify username, invalid session | The player's login at Minecraft is not valid: launcher too long open, or no bought account. | Restart game and launcher. Do not switch online-mode off for this. |
 | not whitelisted | The whitelist is on and the name is not on it. | /whitelist add NAME |
 | IP forwarding / Unable to verify player details | Proxy (Velocity, BungeeCord) and server disagree about forwarding. | Same forwarding mode and secret on both sides; players join through the proxy only. |
