@@ -178,7 +178,8 @@ export async function runSetup(options, {
       log += `${result.stdout || ""}${result.stderr || ""}`;
       return result;
     };
-    const result = runInstaller({ command: "install", target, dryRun: false, releaseVersion: options.releaseVersion }, { platform, spawn: hushed });
+    // kitVersion lets the installer fetch this release by its address when GitHub rate-limits the release lookup.
+    const result = runInstaller({ command: "install", target, dryRun: false, releaseVersion: options.releaseVersion, kitVersion: version }, { platform, spawn: hushed });
     if (result.code !== 0) {
       error(`${say.failed}\n${[log.trim().split("\n").slice(-6).join("\n"), result.error].filter(Boolean).join("\n")}`);
       return result.code || 1;

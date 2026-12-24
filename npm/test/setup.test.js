@@ -103,6 +103,12 @@ test("only an older or missing kit is replaced", () => {
   assert.equal(isOlder("13.0.1", "13.0.0"), false);
 });
 
+test("the installer is told the version of this package, its way through when GitHub refuses the release question", async () => {
+  const requests = [];
+  await computer({ options: { yes: true }, version: "2.0.0", runInstaller: (request) => { requests.push(request); return { code: 0 }; } });
+  assert.equal(requests[0].kitVersion, "2.0.0");
+});
+
 test("a newer copy is not replaced when the other assistant is updated", async () => {
   const pc = await computer({ apps: [".claude", ".codex"], options: { yes: true }, version: "2.0.0", prepare: (home) => {
     const root = join(home, ".claude", "skills", "minecraftkit");
